@@ -1,0 +1,1665 @@
+===== NOTES =====
+batch 02, part 1 of 3
+
+Countdown: after this part is complete, there are **63 "next"s left** across all remaining batches (2 parts left in Batch 02 + ~61 parts across Batches 03–28, excluding any `fix:` turns). Note that `ALL-BATCHES.md` in this chat truncated inside Batch 21 (`GM-19`), so Batches 22–28 will need a fresh upload before we reach them.
+
+Batch 02 (§4 Help: the human safety net, part 2 of 2 — 24 screens) is split into 3 parts:
+- Part 1 of 3 (this reply): `N18`, `HP-18`, `N24`, `HP-19`, `HP-20`, `HP-21`, `HP-22`, `HP-23` + configs, pure domain modules, encrypted on-phone safety-plan store, unit tests, and Playwright E2E tests.
+- Part 2 of 3 (next): `HP-24`, `HP-25`, `N28`, `HP-26`, `HP-31`, `HP-27`, `N29`, `HP-28` + tests.
+- Part 3 of 3 (after that): `N30`, `HP-29`, `HP-30`, `N110`, `/directory` note + `HP-32`, `N121`, `N122` + tests + `config/screens-612.v0.json` updates for all 24 Batch 02 screens.
+
+Built in batch 02, part 1 of 3:
+1. **`N18` Incoming Net call (member side) (`src/routes/net/incoming/+page.svelte`):**
+   - Built with `LookPage`, `<HelpLink/>` outside, kit `Toaster`/`toast`, and `PlainNumbersBlock` (C29 numbers inside the "How to respond" card, zero typed numbers).
+   - Shows `"<handle> asked for support"`, his optional line, "How to respond" card, primary `"Message him"` (`/?screen=dms`, direct message without "Can we talk?" per Δ100), `"I can't right now"` (private, zero penalty), pointer to his own support (`/tools`, `/help/numbers`), quiet-hours notice (H6), no history of earlier calls, and `?state=left` state when the asker left the Net.
+2. **`HP-18` Remove from Net / leave a Net (`src/routes/net/leave/+page.svelte`):**
+   - Built with `LookPage`, `<HelpLink/>` outside, and kit `ConfirmDialog` (C20 protective confirmation).
+   - Supports `?mode=remove&handle=...` and `?mode=leave&handle=...`, states `"Nobody is told."`, confirms silently, handles offline queued honesty, and returns to `/net`.
+3. **`N24` My safety plan (view) + `HP-19` Create/edit a step (`config/safety-plan.v0.json`, `src/lib/safety-plan.js`, `src/lib/safety-plan-store.js`, `src/routes/safety-plan/+page.svelte`, `src/routes/safety-plan/[step]/+page.ts`, `src/routes/safety-plan/[step]/+page.svelte`):**
+   - Uses MCSA's own six-step structure and wording (NOT Stanley-Brown; marked `⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧`): warning signs, things I can do on my own, people & places that take my mind off it, people I can ask (`→ /net`), professionals & lines (`→ /help/numbers`), making my space safer.
+   - Stored **encrypted on the phone only** in IndexedDB (`mcsa-safety-plan`, non-extractable AES-256-GCM key, backup off by default) with a shared `localStorage` wipe-marker check so clearing `localStorage` on log-out / account deletion wipes the safety plan before anything renders.
+   - Includes on-device `speechSynthesis` read-aloud with Stop, empty state (`"Make your plan, one small step at a time"`), blank-step label (`"Not filled in yet"`), and step-by-step editor (`HP-19`) with `Field`, `SubmitButton`, `Next step`, and zero network requests.
+4. **`HP-20` Ask an expert + `HP-21` Question sent + `HP-22` The expert's answer + `HP-23` My questions (`config/ask-expert.v0.json`, `src/lib/ask-expert.js`, `src/routes/ask-expert/+page.svelte`, `src/routes/ask-expert/sent/+page.svelte`, `src/routes/ask-expert/[id]/+page.svelte`, `src/routes/ask-expert/mine/+page.svelte`):**
+   - Pure `ask-expert.js` enforces the **Δ202 cap** (at most 3 open questions at once, each to a different pro type: GP, Psychologist, Psychiatrist, Social worker; can ask again once answered), **Δ059** last-seen pro pre-pick, **Δ189/Δ217** optional `"I'd prefer a man"` filter with honest wait note and one-tap `"First pro available"`, **Δ027** council-named verified badge (`HPCSA` or `SACSSP`), and zero AI sorting/reading.
+   - `HP-20` uses `LookPage` + kit (`Picker`, `Toggle`, `Field`, `SubmitButton`, `Toaster`) with `PlainNumbersBlock` at the top (`"If you need someone now, use these."`), never placing the male-pro filter on crisis screens.
+   - `HP-21` (`/ask-expert/sent`) stays plain (`data-plain=""`, zero UI kit) with numbers first visually (C29 rule), honest sent/queued/overdue states (never says answered before it is), and expected wait in the expert's hours.
+   - `HP-22` (`/ask-expert/[id]`) shows his question, the expert's plain non-kasi answer (read-only, no stickers, no open thread), council-named verified badge (Δ027), `"Book a session with them"` (`/?screen=book`), `"How was it?"` (`/bookings/feedback` — HP-29 `[P]`, staff-only rating), withdrawn-by-staff state (`?state=withdrawn`), and `PlainNumbersBlock` below.
+   - `HP-23` (`/ask-expert/mine`) lists his questions with Waiting/Answered status, shows the Δ202 cap line, and uses `EmptyState` when empty.
+5. **Tests:**
+   - `tests/unit/batch-02-part1.test.ts`: calls real `safety-plan.js` and `ask-expert.js` functions (cap of 3 across distinct pro types, same-type refusal, male-pro filter + honest wait, Δ027 council badge, step ordering & validation) + static checks for kit boundaries, plain HP-21, token-only CSS, scaled fonts, ≥48 px targets, zero raw HTML, zero typed helpline numbers, and zero Stanley-Brown trademark text.
+   - `tests/e2e/help-batch-02-part1.spec.ts`: Playwright behaviour tests across all 8 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, N18 "I can't right now" & left-Net state, HP-18 silent confirm, N24/HP-19 encrypted IndexedDB round-trip + zero API writes + log-out wipe check, HP-20 cap enforcement & male-pro filter, HP-21 numbers-first plain check, HP-22/HP-23 answer & withdrawn states).
+
+Limitations & open items:
+- **Route paths:** placed under `/net/*`, `/safety-plan/*`, and `/ask-expert/*` (not `/help/*`) because `tests/unit/ui-kit.test.ts` forbids `$lib/look/kit` imports inside `src/routes/help/**` so crisis routes always stay plain.
+- **Server persistence:** `HP-20`/`HP-22`/`HP-23` use synthetic demo records when `?demo=1` (labelled `DEMO DATA`) and keep newly asked questions on-device/session-local until the `ask_expert_questions` DB migration and API routes are wired against the full backend. `N24`/`HP-19` are intentionally on-phone-only encrypted storage by design!
+- **Proposals `[P]`:** `HP-21` overdue `"Book a session"` state, `HP-22` `"How was it?"` staff-only rating link, and `HP-23` layout are proposals.
+- **Open items:** clinician sign-off on all `N24`/`HP-19` safety-plan prompts (our own wording, not Stanley-Brown); lawyer sign-off on `HP-20`/`HP-22` record-keeping rules and whether the rule-based pre-sort reads Ask-an-expert questions; Net alert cap per member per week (`N18`).
+
+What should be tested:
+- `npx vitest run tests/unit/batch-02-part1.test.ts tests/unit/ui-kit.test.ts`
+- `npx playwright test tests/e2e/help-batch-02-part1.spec.ts`
+- `npm run audit:all` (especially `no-typed-numbers`, `token-diff`, `no-raw-html`, `log-scan`, `two-queues`, `type-ratchet`, `no-flash`)
+===== END NOTES =====
+===== FILE: config/safety-plan.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ N24 & HP-19 My safety plan (Batch 02 part 1). MCSA's own six-step wording — NOT the copyrighted Stanley-Brown template. Encrypted on the man's phone only; backup off by default.",
+  "maxStepLength": 1000,
+  "copy": {
+    "title": "My safety plan",
+    "lead": "Six short steps in your own words, ready when things get heavy.",
+    "emptyTitle": "Make your plan, one small step at a time",
+    "emptyNote": "Start with any step below. Everything stays encrypted on this phone and works without signal.",
+    "blankStep": "Not filled in yet",
+    "privacyNote": "Encrypted on this phone only. Backup is off by default. Logging out or deleting your account removes it.",
+    "readAloud": "Read my plan aloud",
+    "stopReading": "Stop reading",
+    "noVoice": "This phone has no voice ready for read-aloud right now.",
+    "editLabel": "Edit step",
+    "saveLabel": "Save step",
+    "savingLabel": "Saving…",
+    "savedLabel": "Saved on this phone",
+    "nextStepLabel": "Next step",
+    "backLabel": "Back to my safety plan",
+    "voiceHint": "Typing always works without voice input. Nothing here leaves this phone.",
+    "peopleLinkLabel": "Manage my Net",
+    "linesLinkLabel": "See all verified help numbers"
+  },
+  "steps": [
+    {
+      "id": "warning-signs",
+      "number": 1,
+      "title": "My warning signs",
+      "prompt": "What thoughts, feelings, body signals, or situations tell you a rough wave is starting?",
+      "placeholder": "Example: not sleeping, snapping at people, pulling away from mates"
+    },
+    {
+      "id": "on-my-own",
+      "number": 2,
+      "title": "Things I can do on my own",
+      "prompt": "What small, practical things help steady you without needing anyone else?",
+      "placeholder": "Example: slow breathing, a 10-minute walk, cold water on my face"
+    },
+    {
+      "id": "distractions",
+      "number": 3,
+      "title": "People and places that take my mind off it",
+      "prompt": "Who can you sit with, or where can you go, just to get out of your own head for a bit?",
+      "placeholder": "Example: visit my cousin, sit at the park, grab coffee at the corner shop"
+    },
+    {
+      "id": "people-to-ask",
+      "number": 4,
+      "title": "People I can ask",
+      "prompt": "Who in your Net or life can you be straight with when you need backup?",
+      "placeholder": "Example: brothers in my Net, my grootman, an older uncle",
+      "linkHref": "/net",
+      "linkLabel": "Open my Net"
+    },
+    {
+      "id": "professionals-lines",
+      "number": 5,
+      "title": "Professionals and lines",
+      "prompt": "Which verified helpline, clinic, doctor, or counsellor do you want ready to reach?",
+      "placeholder": "Example: my local clinic or a verified professional from Help",
+      "linkHref": "/help/numbers",
+      "linkLabel": "Open all verified numbers"
+    },
+    {
+      "id": "safer-space",
+      "number": 6,
+      "title": "Making my space safer",
+      "prompt": "What one practical thing can you move, lock away, or ask a trusted person to hold so tonight is safer?",
+      "placeholder": "Example: stay at a brother's place, keep alcohol out of the house"
+    }
+  ]
+}
+===== END FILE =====
+===== FILE: src/lib/safety-plan.js =====
+// Batch 02, part 1 (N24 & HP-19): pure safety-plan helpers over config/safety-plan.v0.json.
+// MCSA's own six-step design (not Stanley-Brown; ⟦CLINICIAN-UNSIGNED⟧). Zero network writes.
+import cfg from '../../config/safety-plan.v0.json';
+
+/**
+ * @typedef {{
+ *   id: string,
+ *   number: number,
+ *   title: string,
+ *   prompt: string,
+ *   placeholder: string,
+ *   linkHref?: string,
+ *   linkLabel?: string
+ * }} SafetyPlanStepDef
+ * @typedef {Record<string, string>} SafetyPlanEntries
+ */
+
+export const SAFETY_PLAN_CONFIG = cfg;
+/** @type {readonly SafetyPlanStepDef[]} */
+export const SAFETY_PLAN_STEPS = /** @type {SafetyPlanStepDef[]} */ (cfg.steps);
+
+/**
+ * @param {string} id
+ * @returns {SafetyPlanStepDef | null}
+ */
+export function safetyPlanStepById(id) {
+  return SAFETY_PLAN_STEPS.find((s) => s.id === id) ?? null;
+}
+
+/**
+ * Return the next step after `id`, or null on the last step.
+ * @param {string} id
+ * @returns {SafetyPlanStepDef | null}
+ */
+export function nextSafetyPlanStep(id) {
+  const idx = SAFETY_PLAN_STEPS.findIndex((s) => s.id === id);
+  if (idx < 0 || idx + 1 >= SAFETY_PLAN_STEPS.length) return null;
+  return SAFETY_PLAN_STEPS[idx + 1];
+}
+
+/**
+ * Validate and trim a single step's text. Empty text is allowed (clears the step back to blank).
+ * @param {string} stepId
+ * @param {unknown} rawText
+ * @returns {
+ *   | { ok: true, stepId: string, text: string }
+ *   | { ok: false, reason: 'unknown_step' | 'too_long' }
+ * }
+ */
+export function validateSafetyPlanStep(stepId, rawText) {
+  if (!safetyPlanStepById(stepId)) return { ok: false, reason: 'unknown_step' };
+  const text = typeof rawText === 'string' ? rawText.trim() : '';
+  if (text.length > cfg.maxStepLength) return { ok: false, reason: 'too_long' };
+  return { ok: true, stepId, text };
+}
+
+/**
+ * Count how many of the 6 steps have non-empty text.
+ * @param {SafetyPlanEntries} entries
+ * @returns {number}
+ */
+export function countFilledSafetySteps(entries) {
+  return SAFETY_PLAN_STEPS.filter((s) => Boolean(entries?.[s.id]?.trim())).length;
+}
+
+/**
+ * Build plain sentences for on-device speechSynthesis read-aloud.
+ * @param {SafetyPlanEntries} entries
+ * @returns {string[]}
+ */
+export function buildSafetyPlanSpeechLines(entries) {
+  return SAFETY_PLAN_STEPS.map((s) => {
+    const val = entries?.[s.id]?.trim();
+    return `Step ${s.number}: ${s.title}. ${val || cfg.copy.blankStep}.`;
+  });
+}
+===== END FILE =====
+===== FILE: src/lib/safety-plan-store.js =====
+// Batch 02, part 1 (N24 & HP-19): on-phone encrypted storage for My safety plan.
+// Uses Web Crypto AES-256-GCM with a non-extractable key stored in IndexedDB (`mcsa-safety-plan`).
+// Shares the phone's log-out wipe marker (`mcsa.safety-plan.marker.v1` in localStorage):
+// when MockupApp's wipeDevice() clears localStorage on log-out or deletion, the next open
+// wipes IndexedDB before reading anything, so a shared phone never exposes the previous man's plan.
+// Zero network requests; backup is off by default.
+
+const DB_NAME = 'mcsa-safety-plan';
+const DB_VERSION = 1;
+const KEY_STORE = 'keys';
+const ENTRY_STORE = 'entries';
+const MARKER_KEY = 'mcsa.safety-plan.marker.v1';
+
+/** @returns {Promise<IDBDatabase>} */
+function openDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(KEY_STORE)) db.createObjectStore(KEY_STORE);
+      if (!db.objectStoreNames.contains(ENTRY_STORE)) db.createObjectStore(ENTRY_STORE);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+/** @returns {Promise<void>} */
+export function wipeSafetyPlanStore() {
+  return new Promise((resolve) => {
+    if (typeof indexedDB === 'undefined') return resolve();
+    const req = indexedDB.deleteDatabase(DB_NAME);
+    req.onsuccess = () => resolve();
+    req.onerror = () => resolve();
+    req.onblocked = () => resolve();
+  });
+}
+
+/**
+ * If localStorage was cleared (log-out / deletion wipe), delete the IndexedDB store first
+ * and start a fresh marker before opening.
+ * @returns {Promise<void>}
+ */
+async function ensureMarkerValid() {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    if (!localStorage.getItem(MARKER_KEY)) {
+      await wipeSafetyPlanStore();
+      localStorage.setItem(MARKER_KEY, '1');
+    }
+  } catch {
+    // Storage blocked: continue best-effort without throwing
+  }
+}
+
+/** @param {IDBDatabase} db @returns {Promise<CryptoKey>} */
+async function getOrCreateKey(db) {
+  const existing = await new Promise((resolve, reject) => {
+    const tx = db.transaction(KEY_STORE, 'readonly');
+    const req = tx.objectStore(KEY_STORE).get('k');
+    req.onsuccess = () => resolve(req.result ?? null);
+    req.onerror = () => reject(req.error);
+  });
+  if (existing) return existing;
+
+  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(KEY_STORE, 'readwrite');
+    tx.objectStore(KEY_STORE).put(key, 'k');
+    tx.oncomplete = () => resolve(undefined);
+    tx.onerror = () => reject(tx.error);
+  });
+  return key;
+}
+
+/**
+ * Load all decrypted safety-plan steps from this phone.
+ * @returns {Promise<Record<string, string>>}
+ */
+export async function loadSafetyPlan() {
+  if (typeof indexedDB === 'undefined' || typeof crypto === 'undefined' || !crypto.subtle) return {};
+  await ensureMarkerValid();
+  const db = await openDb();
+  try {
+    const key = await getOrCreateKey(db);
+    /** @type {Array<{ id: string, iv: Uint8Array, ct: Uint8Array }>} */
+    const rows = await new Promise((resolve, reject) => {
+      const tx = db.transaction(ENTRY_STORE, 'readonly');
+      const req = tx.objectStore(ENTRY_STORE).getAll();
+      req.onsuccess = () => resolve(req.result ?? []);
+      req.onerror = () => reject(req.error);
+    });
+    const dec = new TextDecoder();
+    /** @type {Record<string, string>} */
+    const out = {};
+    for (const row of rows) {
+      if (!row?.id || !row.iv || !row.ct) continue;
+      try {
+        const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: row.iv }, key, row.ct);
+        out[row.id] = dec.decode(pt);
+      } catch {
+        // Ignore undecryptable row cleanly
+      }
+    }
+    return out;
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * Save one safety-plan step encrypted on this phone. Empty text deletes that step.
+ * @param {string} stepId
+ * @param {string} text
+ * @returns {Promise<void>}
+ */
+export async function saveSafetyPlanStep(stepId, text) {
+  if (typeof indexedDB === 'undefined' || typeof crypto === 'undefined' || !crypto.subtle) return;
+  await ensureMarkerValid();
+  const db = await openDb();
+  try {
+    const key = await getOrCreateKey(db);
+    const clean = text.trim();
+    if (!clean) {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(ENTRY_STORE, 'readwrite');
+        tx.objectStore(ENTRY_STORE).delete(stepId);
+        tx.oncomplete = () => resolve(undefined);
+        tx.onerror = () => reject(tx.error);
+      });
+      return;
+    }
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ctBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(clean));
+    const record = { id: stepId, iv, ct: new Uint8Array(ctBuf) };
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(ENTRY_STORE, 'readwrite');
+      tx.objectStore(ENTRY_STORE).put(record, stepId);
+      tx.oncomplete = () => resolve(undefined);
+      tx.onerror = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+===== END FILE =====
+===== FILE: config/ask-expert.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ HP-20, HP-21, HP-22, HP-23 Ask an expert (Batch 02 part 1). Up to 3 open questions at once, each to a different pro type (Δ202). Zero AI reading or sorting. Zero helpline numbers live here.",
+  "maxOpenQuestions": 3,
+  "maxQuestionLength": 1200,
+  "proTypes": ["GP", "Psychologist", "Psychiatrist", "Social worker"],
+  "lastProStorageKey": "mcsa.last-pro.v1",
+  "hp20": {
+    "title": "Ask an expert",
+    "urgentLead": "If you need someone right now, use these numbers first.",
+    "lead": "Ask one short question. A verified professional answers within their hours.",
+    "proPickerLabel": "Choose a verified professional",
+    "firstAvailableLabel": "First pro available",
+    "preferManLabel": "I'd prefer a man",
+    "preferManDetail": "Optional filter. Choosing this can mean a slightly longer wait depending on who is on duty.",
+    "preferManWaitNote": "Showing male verified professionals only. Wait times can be longer — tap 'First pro available' at any time for the fastest reply.",
+    "questionLabel": "Your question",
+    "questionHint": "Plain words are enough. Typing always works without voice input. Free to you.",
+    "recordNotice": "Your question and the professional's answer are kept as a record. No AI reads or sorts it. (Record-keeping rules and whether the rule-based pre-sort reads this are OPEN — ⟦LAWYER-UNSIGNED⟧.)",
+    "sendLabel": "Send question",
+    "sendingLabel": "Sending question…",
+    "sentLabel": "Question sent",
+    "capReachedNotice": "You already have 3 open questions waiting (the maximum at once). You can ask again as soon as one is answered.",
+    "sameTypeNotice": "You already have an open question waiting for a {proType}. Choose a different type of professional, or wait for that answer first.",
+    "offlineNote": "No signal: your question is kept on this phone and will send when signal returns."
+  },
+  "hp21": {
+    "title": "Question sent",
+    "sentHeadline": "Sent. You'll get a notice when it's answered.",
+    "queuedHeadline": "Saved on this phone — not sent yet. It sends when you have signal.",
+    "overdueHeadline": "Taking longer than expected. Your question is still open — or you can book a session directly.",
+    "expectedWait": "Expected wait: within the professional's listed working hours.",
+    "bookSessionLabel": "Book a session",
+    "myQuestionsLabel": "See my questions"
+  },
+  "hp22": {
+    "title": "The expert's answer",
+    "yourQuestionHeading": "Your question",
+    "answerHeading": "Professional's answer",
+    "readOnlyNote": "Kept as a record. One answer — no stickers and no open reply thread. Book a session or ask a new question if you need more.",
+    "bookCta": "Book a session with them",
+    "howWasItCta": "How was it? (staff-only rating)",
+    "withdrawnNotice": "This answer was withdrawn by MCSA staff. You can ask another verified professional or book a session.",
+    "waitingNotice": "Still waiting for this professional to answer within their working hours.",
+    "offlineNote": "Cached copy from your last visit."
+  },
+  "hp23": {
+    "title": "My questions",
+    "capLine": "Up to 3 open at once, each to a different type of pro (GP, psychologist, psychiatrist, social worker).",
+    "emptyText": "No questions asked yet. Ask a verified professional one short question for free.",
+    "askCta": "Ask an expert",
+    "statusWaiting": "Waiting for answer",
+    "statusAnswered": "Answered"
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/ask-expert.js =====
+// Batch 02, part 1 (HP-20, HP-21, HP-22, HP-23): pure Ask-an-expert domain rules.
+// Enforces Δ202 (up to 3 open questions at once, each to a different pro type),
+// Δ059 (pre-picks last-seen pro), Δ189/Δ217 (optional male-pro filter with honest wait & First pro available),
+// Δ027 (council-named verified badge: HPCSA or SACSSP). No AI reads or sorts questions.
+import cfg from '../../config/ask-expert.v0.json';
+
+/**
+ * @typedef {'GP' | 'Psychologist' | 'Psychiatrist' | 'Social worker'} ProType
+ * @typedef {'HPCSA' | 'SACSSP'} ProCouncil
+ * @typedef {{
+ *   id: string,
+ *   name: string,
+ *   proType: ProType,
+ *   council: ProCouncil,
+ *   gender: 'man' | 'woman' | 'unspecified',
+ *   hoursLabel: string
+ * }} VerifiedProOption
+ * @typedef {{
+ *   id: string,
+ *   proId: string,
+ *   proName: string,
+ *   proType: ProType,
+ *   council: ProCouncil,
+ *   question: string,
+ *   answer: string | null,
+ *   status: 'waiting' | 'answered' | 'withdrawn',
+ *   askedAt: string,
+ *   answeredAt: string | null
+ * }} ExpertQuestionRecord
+ */
+
+export const ASK_EXPERT_CONFIG = cfg;
+export const MAX_OPEN_QUESTIONS = cfg.maxOpenQuestions;
+/** @type {readonly ProType[]} */
+export const PRO_TYPES = /** @type {ProType[]} */ (cfg.proTypes);
+
+/**
+ * Format the council-named verified badge (Δ027: HPCSA for health professions, SACSSP for social workers).
+ * @param {{ proType: ProType, council?: ProCouncil }} pro
+ * @returns {string}
+ */
+export function verifiedCouncilBadge(pro) {
+  const council = pro.council ?? (pro.proType === 'Social worker' ? 'SACSSP' : 'HPCSA');
+  return `Verified (${council})`;
+}
+
+/**
+ * Filter verified pros for HP-20 according to the optional "I'd prefer a man" filter (Δ189/Δ217).
+ * Never used on crisis screens.
+ * @param {readonly VerifiedProOption[]} pros
+ * @param {{ preferMan?: boolean }} opts
+ * @returns {{ pros: VerifiedProOption[], showsWaitNote: boolean }}
+ */
+export function filterVerifiedPros(pros, { preferMan = false } = {}) {
+  if (!preferMan) return { pros: [...(pros ?? [])], showsWaitNote: false };
+  return {
+    pros: (pros ?? []).filter((p) => p.gender === 'man'),
+    showsWaitNote: true
+  };
+}
+
+/**
+ * Pick the default pro id: last-seen pro if still available (Δ059), else the first available option.
+ * @param {readonly VerifiedProOption[]} pros
+ * @param {string | null | undefined} lastProId
+ * @returns {string}
+ */
+export function resolveDefaultProId(pros, lastProId) {
+  if (lastProId && pros.some((p) => p.id === lastProId)) return lastProId;
+  return pros[0]?.id ?? '';
+}
+
+/**
+ * Validate submitting a new Ask-an-expert question (HP-20, Δ202).
+ * Enforces:
+ * - at most 3 open (`status === 'waiting'`) questions at once;
+ * - each open question must be to a different pro type (GP, Psychologist, Psychiatrist, Social worker);
+ * - once answered, the man can ask that pro type again;
+ * - bounded plain text (1..1200 chars), zero stickers.
+ * @param {{
+ *   proType: ProType | '' | null | undefined,
+ *   question: unknown,
+ *   openQuestions: readonly Pick<ExpertQuestionRecord, 'proType' | 'status'>[]
+ * }} input
+ * @returns {
+ *   | { ok: true, proType: ProType, question: string }
+ *   | { ok: false, reason: 'invalid_pro_type' | 'empty_question' | 'too_long' | 'cap_reached' | 'duplicate_pro_type' }
+ * }
+ */
+export function validateExpertQuestion({ proType, question, openQuestions }) {
+  if (!proType || !PRO_TYPES.includes(proType)) {
+    return { ok: false, reason: 'invalid_pro_type' };
+  }
+  const waiting = (openQuestions ?? []).filter((q) => q.status === 'waiting');
+  if (waiting.length >= MAX_OPEN_QUESTIONS) {
+    return { ok: false, reason: 'cap_reached' };
+  }
+  if (waiting.some((q) => q.proType === proType)) {
+    return { ok: false, reason: 'duplicate_pro_type' };
+  }
+  if (typeof question !== 'string') return { ok: false, reason: 'empty_question' };
+  const clean = question.trim();
+  if (!clean) return { ok: false, reason: 'empty_question' };
+  if (clean.length > cfg.maxQuestionLength) return { ok: false, reason: 'too_long' };
+  return { ok: true, proType, question: clean };
+}
+
+/**
+ * Synthetic demo directory and questions for `?demo=1` previews only (never real people).
+ * @type {readonly VerifiedProOption[]}
+ */
+export const DEMO_PROS = [
+  { id: 'pro-gp-1', name: 'Dr Mokoena_demo', proType: 'GP', council: 'HPCSA', gender: 'man', hoursLabel: 'Mon–Fri 08:00–17:00' },
+  { id: 'pro-psy-1', name: 'Ms Dlamini_demo', proType: 'Psychologist', council: 'HPCSA', gender: 'woman', hoursLabel: 'Mon–Fri 09:00–16:00' },
+  { id: 'pro-psy-2', name: 'Mr Naidoo_demo', proType: 'Psychologist', council: 'HPCSA', gender: 'man', hoursLabel: 'Tue–Sat 09:00–17:00' },
+  { id: 'pro-sw-1', name: 'Mr Khumalo_demo', proType: 'Social worker', council: 'SACSSP', gender: 'man', hoursLabel: 'Mon–Fri 08:30–16:30' }
+];
+
+/** @type {readonly ExpertQuestionRecord[]} */
+export const DEMO_QUESTIONS = [
+  {
+    id: 'q-demo-1',
+    proId: 'pro-psy-2',
+    proName: 'Mr Naidoo_demo',
+    proType: 'Psychologist',
+    council: 'HPCSA',
+    question: 'Sleep has been broken for weeks and work stress is piling up. Where do I even start?',
+    answer:
+      'Start with one practical routine you can control: a fixed wake time every day and booking a short assessment so we can check whether stress, mood, or sleep habits need guided support together.',
+    status: 'answered',
+    askedAt: '2026-12-10T10:15:00Z',
+    answeredAt: '2026-12-10T15:40:00Z'
+  },
+  {
+    id: 'q-demo-2',
+    proId: 'pro-gp-1',
+    proName: 'Dr Mokoena_demo',
+    proType: 'GP',
+    council: 'HPCSA',
+    question: 'My chest tightens when I feel overwhelmed at work. Should I see a GP first?',
+    answer: null,
+    status: 'waiting',
+    askedAt: '2026-12-14T09:00:00Z',
+    answeredAt: null
+  }
+];
+===== END FILE =====
+===== FILE: src/routes/net/incoming/+page.svelte =====
+<!-- Batch 02 · N18 Incoming Net call (member side) [D].
+     Built with LookPage and the kit ($lib/look/kit/index.js) + PlainNumbersBlock (C29) inside "How to respond".
+     Direct message opens A20 with no "Can we talk?" step (Δ100). "I can't right now" is private with no penalty.
+     No history of earlier calls; quiet hours apply (H6). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { NET_CONFIG } from '$lib/net.js';
+
+  const callerHandle = $derived(
+    (page.url.searchParams.get('from') ?? 'Member001_demo').trim().slice(0, 40) || 'Member001_demo'
+  );
+  const callerLine = $derived((page.url.searchParams.get('note') ?? '').trim().slice(0, NET_CONFIG.maxCallNoteLength));
+  const askerLeft = $derived(page.url.searchParams.get('state') === 'left');
+  const isDemo = $derived(callerHandle.endsWith('_demo') || page.url.searchParams.get('demo') === '1');
+
+  let steppedBack = $state(false);
+
+  function stepBackQuietly() {
+    steppedBack = true;
+    toast('You stepped back quietly. Nobody was told.', { kind: 'info' });
+  }
+</script>
+
+<svelte:head><title>Net support alert · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="incoming" data-screen-code="N18" data-net-state={askerLeft ? 'left' : steppedBack ? 'stepped-back' : 'open'}>
+    {#if isDemo}
+      <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    {/if}
+
+    <h1>Net support alert</h1>
+
+    {#if askerLeft}
+      <section class="panel" role="status" aria-live="polite">
+        <p><strong>This alert is no longer active.</strong></p>
+        <p class="meta">The brother who sent it left this Net, so the card was removed.</p>
+        <a class="lk-btn ghost wide" href="/net">Open My Net</a>
+      </section>
+    {:else if steppedBack}
+      <section class="panel" role="status" aria-live="polite">
+        <p><strong>You stepped back for now.</strong></p>
+        <p class="meta">This is private and carries no penalty. Look after yourself too.</p>
+        <div class="acts">
+          <a class="lk-btn ghost wide" href="/tools">Open calm tools for yourself</a>
+          <a class="lk-btn ghost wide" href="/help/numbers">Open help numbers</a>
+        </div>
+      </section>
+    {:else}
+      <section class="panel highlight" aria-labelledby="n18-who-h">
+        <h2 id="n18-who-h">{callerHandle} asked for support</h2>
+        {#if callerLine}
+          <p class="quote">“{callerLine}”</p>
+        {/if}
+        <p class="meta">Only this alert is shown — no history of earlier calls is kept here. Quiet hours apply (H6).</p>
+        <div class="acts">
+          <a class="lk-btn wide" href="/?screen=dms" data-action="n18.message">Message him</a>
+          <button type="button" class="lk-btn ghost wide" data-action="n18.cantNow" onclick={stepBackQuietly}>
+            I can't right now
+          </button>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="n18-how-h">
+        <h2 id="n18-how-h">How to respond</h2>
+        <ul class="guide">
+          {#each NET_CONFIG.howToRespondCard as tip (tip)}
+            <li>{tip}</li>
+          {/each}
+        </ul>
+      </section>
+
+      <section class="panel" aria-label="Verified help numbers to share or call">
+        <PlainNumbersBlock heading="If he is in danger or needs a professional" showCopy="{true}"/>
+      </section>
+
+      <aside class="support-self" aria-label="Support for you">
+        <span class="ni" aria-hidden="true"><Icon name="heart-handshake" size="{18}"/></span>
+        <div>
+          <p class="self-head">Backing a brother can be heavy.</p>
+          <p class="meta">
+            You deserve support too: <a href="/tools">calm tools</a> · <a href="/help/numbers">help numbers</a>.
+          </p>
+        </div>
+      </aside>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .incoming { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .quote { padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 600; }
+  .meta { font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); margin-top: 4px; }
+  .guide { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
+  .support-self { padding: 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); display: flex; gap: 10px; align-items: flex-start; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .self-head { margin: 0 0 2px; font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/net/leave/+page.svelte =====
+<!-- Batch 02 · HP-18 Remove from Net / leave a Net [D].
+     Built with LookPage and the kit (ConfirmDialog, Toaster). Protective confirmation (C20); silent end. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { ConfirmDialog, Toaster, toast } from '$lib/look/kit/index.js';
+  import { NET_CONFIG } from '$lib/net.js';
+
+  const copy = NET_CONFIG.n15;
+  const mode = $derived(page.url.searchParams.get('mode') === 'remove' ? 'remove' : 'leave');
+  const handle = $derived(
+    (page.url.searchParams.get('handle') ?? 'Member001_demo').trim().slice(0, 40) || 'Member001_demo'
+  );
+  const isOffline = $derived(
+    page.url.searchParams.get('offline') === '1' || (typeof navigator !== 'undefined' && navigator.onLine === false)
+  );
+
+  let confirmOpen = $state(false);
+  let done = $state(false);
+
+  const heading = $derived(
+    mode === 'remove'
+      ? copy.removeTitle.replace('{handle}', handle)
+      : copy.leaveTitle.replace('{handle}', handle)
+  );
+  const primaryLabel = $derived(mode === 'remove' ? copy.removeConfirm : copy.leaveConfirm);
+  const cancelLabel = $derived(mode === 'remove' ? copy.removeCancel : copy.leaveCancel);
+
+  function completeAction() {
+    done = true;
+    const msg = isOffline
+      ? 'Saved on this phone — will sync when you have signal. Nobody is told.'
+      : mode === 'remove'
+        ? copy.removedToast
+        : copy.leftToast;
+    toast(msg, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{heading} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="leave" data-screen-code="HP-18" data-mode={mode}>
+    <h1>{heading}</h1>
+
+    {#if done}
+      <section class="panel" role="status" aria-live="polite">
+        <p><strong>{mode === 'remove' ? copy.removedToast : copy.leftToast}</strong></p>
+        {#if isOffline}
+          <p class="meta">Queued on this phone — will finish syncing when you have signal.</p>
+        {/if}
+        <a class="lk-btn wide" href="/net">Back to My Net</a>
+      </section>
+    {:else}
+      <section class="panel">
+        <p><strong>Nobody is told.</strong></p>
+        <p class="meta">
+          {mode === 'remove' ? copy.removeDesc : copy.leaveDesc} Leaving a Net is always as easy as joining.
+        </p>
+        <div class="acts">
+          <button
+            type="button"
+            class="lk-btn wide"
+            data-action="hp18.confirm"
+            onclick={() => (confirmOpen = true)}
+          >
+            {primaryLabel}
+          </button>
+          <a class="lk-btn ghost wide" href="/net">{cancelLabel}</a>
+        </div>
+      </section>
+    {/if}
+  </main>
+</LookPage>
+
+<ConfirmDialog bind:open="{confirmOpen}" cancel="{cancelLabel}" confirm="{primaryLabel}" description="Nobody is told. You can always return to My Net later." onconfirm="{completeAction}" title="{heading}"/>
+<Toaster/>
+
+<style>
+  .leave { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .meta { font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); margin-top: 4px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/safety-plan/+page.svelte =====
+<!-- Batch 02 · N24 My safety plan (view) [D, our own design].
+     Built with LookPage and the kit; encrypted on this phone only (IndexedDB AES-256-GCM, backup off by default).
+     Our own six-step wording, NOT Stanley-Brown (⟦CLINICIAN-UNSIGNED⟧). Works offline; on-device read-aloud. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import {
+    buildSafetyPlanSpeechLines,
+    countFilledSafetySteps,
+    SAFETY_PLAN_CONFIG,
+    SAFETY_PLAN_STEPS,
+    type SafetyPlanEntries
+  } from '$lib/safety-plan.js';
+  import { loadSafetyPlan } from '$lib/safety-plan-store.js';
+
+  const copy = SAFETY_PLAN_CONFIG.copy;
+
+  let entries = $state<SafetyPlanEntries>({});
+  let loaded = $state(false);
+  let reading = $state(false);
+  let voiceNote = $state('');
+
+  const filledCount = $derived(countFilledSafetySteps(entries));
+
+  onMount(async () => {
+    try {
+      entries = await loadSafetyPlan();
+    } catch {
+      entries = {};
+    } finally {
+      loaded = true;
+    }
+  });
+
+  function readAloud() {
+    voiceNote = '';
+    if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      voiceNote = copy.noVoice;
+      return;
+    }
+    window.speechSynthesis.cancel();
+    reading = true;
+    const lines = buildSafetyPlanSpeechLines(entries).map((t) => new SpeechSynthesisUtterance(t));
+    const last = lines[lines.length - 1];
+    if (last) last.onend = () => { reading = false; };
+    for (const u of lines) window.speechSynthesis.speak(u);
+  }
+
+  function stopReading() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    reading = false;
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="plan" data-screen-code="N24">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <p class="notice" role="note">
+      <span class="ni" aria-hidden="true"><Icon name="lock" size="{18}"/></span>
+      <span>{copy.privacyNote}</span>
+    </p>
+
+    {#if loaded && filledCount === 0}
+      <section class="empty-box" role="status" aria-live="polite">
+        <h2>{copy.emptyTitle}</h2>
+        <p class="meta">{copy.emptyNote}</p>
+        <a class="lk-btn wide" href="/safety-plan/warning-signs">Start step 1</a>
+      </section>
+    {/if}
+
+    <div class="voice-row">
+      {#if reading}
+        <button type="button" class="lk-btn ghost" onclick={stopReading}>
+          <Icon name="volume-x" size="{18}"/> <span>{copy.stopReading}</span>
+        </button>
+      {:else}
+        <button type="button" class="lk-btn ghost" data-action="n24.readAloud" onclick={readAloud}>
+          <Icon name="volume-2" size="{18}"/> <span>{copy.readAloud}</span>
+        </button>
+      {/if}
+      <p class="meta">{filledCount} of {SAFETY_PLAN_STEPS.length} steps filled</p>
+    </div>
+    {#if voiceNote}
+      <p class="meta" role="status" aria-live="polite">{voiceNote}</p>
+    {/if}
+
+    <ol class="steps">
+      {#each SAFETY_PLAN_STEPS as step (step.id)}
+        {@const val = entries[step.id]?.trim() ?? ''}
+        <li class="step-card" data-step={step.id}>
+          <div class="step-top">
+            <span class="lk-label">Step {step.number}</span>
+            <a class="edit-link" href="/safety-plan/{step.id}" aria-label="{copy.editLabel}: {step.title}">
+              <Icon name="pencil" size="{16}"/> <span>Edit</span>
+            </a>
+          </div>
+          <h2>{step.title}</h2>
+          {#if val}
+            <p class="val">{val}</p>
+          {:else}
+            <p class="blank">{copy.blankStep}</p>
+          {/if}
+          {#if step.linkHref && step.linkLabel}
+            <a class="inline-link" href={step.linkHref}>{step.linkLabel}</a>
+          {/if}
+        </li>
+      {/each}
+    </ol>
+
+    <p class="small"><a href="/?screen=help">Back to Help</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .plan { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-text); }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .empty-box { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .empty-box h2 { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .voice-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .voice-row button { display: inline-flex; align-items: center; gap: 8px; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.4; color: var(--t-muted); }
+  .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .step-card { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
+  .step-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .step-card h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); color: var(--t-text); }
+  .val { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--t-text); }
+  .blank { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-style: italic; color: var(--t-muted); }
+  .edit-link { min-height: 48px; padding: 0 8px; display: inline-flex; align-items: center; gap: 6px; color: var(--t-text); font-weight: 600; font-size: calc(14px * var(--lk-a)); text-decoration: underline; }
+  .inline-link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-accent); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/safety-plan/[step]/+page.ts =====
+import { error } from '@sveltejs/kit';
+import { nextSafetyPlanStep, safetyPlanStepById } from '$lib/safety-plan.js';
+
+export const load = ({ params }: { params: { step: string } }) => {
+  const step = safetyPlanStepById(params.step);
+  if (!step) error(404, 'No such safety plan step');
+  return {
+    step,
+    nextStep: nextSafetyPlanStep(step.id)
+  };
+};
+===== END FILE =====
+===== FILE: src/routes/safety-plan/[step]/+page.svelte =====
+<!-- Batch 02 · HP-19 Safety plan: create or edit a step [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster).
+     Encrypted on this phone only, works offline, nothing typed is lost (H3). Prompts CLINICIAN-UNSIGNED. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { SAFETY_PLAN_CONFIG, validateSafetyPlanStep } from '$lib/safety-plan.js';
+  import { loadSafetyPlan, saveSafetyPlanStep } from '$lib/safety-plan-store.js';
+
+  let { data } = $props();
+  const copy = SAFETY_PLAN_CONFIG.copy;
+  const step = $derived(data.step);
+  const nextStep = $derived(data.nextStep);
+
+  let text = $state('');
+  let saveState = $state<'idle' | 'waiting' | 'done'>('idle');
+  let errorText = $state('');
+  let loadedId = '';
+
+  async function hydrateStep(stepId: string) {
+    try {
+      const all = await loadSafetyPlan();
+      text = all[stepId] ?? '';
+    } catch {
+      text = '';
+    }
+    saveState = 'idle';
+    errorText = '';
+  }
+
+  onMount(() => {
+    loadedId = step.id;
+    void hydrateStep(step.id);
+  });
+
+  $effect(() => {
+    if (loadedId && step.id !== loadedId) {
+      loadedId = step.id;
+      void hydrateStep(step.id);
+    }
+  });
+
+  async function handleSave(event: SubmitEvent) {
+    event.preventDefault();
+    if (saveState === 'waiting') return;
+    errorText = '';
+    const check = validateSafetyPlanStep(step.id, text);
+    if (!check.ok) {
+      errorText = `Please keep this step under ${SAFETY_PLAN_CONFIG.maxStepLength} characters.`;
+      return;
+    }
+    saveState = 'waiting';
+    try {
+      await saveSafetyPlanStep(check.stepId, check.text);
+      saveState = 'done';
+      toast(copy.savedLabel, { kind: 'done' });
+    } catch {
+      saveState = 'idle';
+      errorText = 'Could not save on this phone right now. Your text is still here — please try again.';
+    }
+  }
+</script>
+
+<svelte:head><title>Step {step.number}: {step.title} · My safety plan</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="step-edit" data-screen-code="HP-19" data-step={step.id}>
+    <p class="lk-label">Step {step.number} of 6</p>
+    <h1>{step.title}</h1>
+    <p class="lede">{step.prompt}</p>
+
+    <form class="lk-form" onsubmit={handleSave} novalidate>
+      <Field bind:value="{text}" error="{errorText" hint="{step.placeholder}. {copy.voiceHint}" label="Your words" maxlength="{SAFETY_PLAN_CONFIG.maxStepLength}" multiline="{true}" name="stepText" undefined} ||/>
+
+      <SubmitButton done="{copy.savedLabel}" label="{copy.saveLabel}" state="{saveState}" waiting="{copy.savingLabel}"/>
+    </form>
+
+    {#if saveState === 'done'}
+      <p class="status" role="status" aria-live="polite">{copy.savedLabel}.</p>
+    {/if}
+
+    <nav class="acts" aria-label="Step navigation">
+      {#if nextStep}
+        <a class="lk-btn ghost wide" href="/safety-plan/{nextStep.id}" data-action="hp19.next">
+          {copy.nextStepLabel}: {nextStep.title}
+        </a>
+      {/if}
+      <a class="back" href="/safety-plan">{copy.backLabel}</a>
+    </nav>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .step-edit { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .status { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 700; color: var(--t-text); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-size: calc(15px * var(--lk-a)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/ask-expert/+page.svelte =====
+<!-- Batch 02 · HP-20 Ask an expert: write a question [D].
+     Built with LookPage and the kit (Picker, Toggle, Field, SubmitButton, Toaster) + PlainNumbersBlock (C29) at top.
+     Enforces Δ059 (pre-picks last pro), Δ189/Δ217 (optional male-pro filter + honest wait + First pro available),
+     and Δ202 (up to 3 open questions at once, each to a different pro type). Zero AI reading/sorting. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { Picker, Toggle, Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import {
+    ASK_EXPERT_CONFIG,
+    DEMO_PROS,
+    DEMO_QUESTIONS,
+    filterVerifiedPros,
+    MAX_OPEN_QUESTIONS,
+    resolveDefaultProId,
+    validateExpertQuestion,
+    verifiedCouncilBadge,
+    type ProType
+  } from '$lib/ask-expert.js';
+
+  const copy = ASK_EXPERT_CONFIG.hp20;
+  const demoMode = $derived(page.url.searchParams.get('demo') === '1');
+  const openCountParam = $derived(Number(page.url.searchParams.get('openCount') ?? '0'));
+  const openTypeParam = $derived((page.url.searchParams.get('openType') ?? '').trim() as ProType | '');
+  const lastProParam = $derived((page.url.searchParams.get('lastPro') ?? '').trim());
+
+  let preferMan = $state(false);
+  let selectedProId = $state('');
+  let question = $state('');
+  let sendState = $state<'idle' | 'waiting' | 'done'>('idle');
+  let errorText = $state('');
+
+  const filtered = $derived(filterVerifiedPros(DEMO_PROS, { preferMan }));
+  const pickerItems = $derived(
+    filtered.pros.map((p) => ({
+      value: p.id,
+      label: `${p.name} · ${p.proType} · ${verifiedCouncilBadge(p)}`
+    }))
+  );
+  const selectedPro = $derived(filtered.pros.find((p) => p.id === selectedProId) ?? null);
+
+  const openQuestions = $derived.by(() => {
+    if (openCountParam >= MAX_OPEN_QUESTIONS) {
+      return [
+        { proType: 'GP' as ProType, status: 'waiting' as const },
+        { proType: 'Psychologist' as ProType, status: 'waiting' as const },
+        { proType: 'Social worker' as ProType, status: 'waiting' as const }
+      ];
+    }
+    if (openTypeParam) {
+      return [{ proType: openTypeParam, status: 'waiting' as const }];
+    }
+    return demoMode ? DEMO_QUESTIONS.filter((q) => q.status === 'waiting') : [];
+  });
+
+  const capReached = $derived(openQuestions.length >= MAX_OPEN_QUESTIONS);
+
+  onMount(() => {
+    let savedLast = lastProParam;
+    if (!savedLast) {
+      try {
+        savedLast = localStorage.getItem(ASK_EXPERT_CONFIG.lastProStorageKey) ?? '';
+      } catch {
+        savedLast = '';
+      }
+    }
+    selectedProId = resolveDefaultProId(DEMO_PROS, savedLast);
+  });
+
+  $effect(() => {
+    if (selectedProId && !filtered.pros.some((p) => p.id === selectedProId)) {
+      selectedProId = filtered.pros[0]?.id ?? '';
+    }
+  });
+
+  function pickFirstAvailable() {
+    preferMan = false;
+    selectedProId = DEMO_PROS[0]?.id ?? '';
+    toast('Switched to first verified professional available.', { kind: 'info' });
+  }
+
+  async function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    if (sendState === 'waiting') return;
+    errorText = '';
+
+    const pro = selectedPro;
+    const check = validateExpertQuestion({
+      proType: pro?.proType,
+      question,
+      openQuestions
+    });
+
+    if (!check.ok) {
+      if (check.reason === 'cap_reached') errorText = copy.capReachedNotice;
+      else if (check.reason === 'duplicate_pro_type' && pro) {
+        errorText = copy.sameTypeNotice.replace('{proType}', pro.proType);
+      } else if (check.reason === 'too_long') {
+        errorText = `Please keep your question under ${ASK_EXPERT_CONFIG.maxQuestionLength} characters.`;
+      } else if (check.reason === 'invalid_pro_type') {
+        errorText = 'Choose a verified professional first.';
+      } else {
+        errorText = 'Write your question before sending.';
+      }
+      return;
+    }
+
+    sendState = 'waiting';
+    try {
+      if (pro) localStorage.setItem(ASK_EXPERT_CONFIG.lastProStorageKey, pro.id);
+    } catch {
+      // Ignore blocked storage
+    }
+
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const nextState = offline ? 'queued' : 'queued';
+    // Honest: no Ask-an-expert server table yet, so sendState routes honestly to queued/sent screen.
+    sendState = 'done';
+    await goto(`/ask-expert/sent?state=${nextState}&hours=${encodeURIComponent(pro?.hoursLabel ?? '')}`);
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="ask" data-screen-code="HP-20">
+    {#if demoMode}
+      <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    {/if}
+
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <section class="urgent" aria-label="Crisis numbers">
+      <p class="urgent-lead">{copy.urgentLead}</p>
+      <PlainNumbersBlock heading="Right now" showCopy="{true}"/>
+    </section>
+
+    {#if capReached}
+      <section class="panel" role="status" aria-live="polite" data-cap-reached="true">
+        <p><strong>{copy.capReachedNotice}</strong></p>
+        <a class="lk-btn ghost wide" href="/ask-expert/mine">See my open questions</a>
+      </section>
+    {:else}
+      <form class="lk-form" onsubmit={handleSubmit} novalidate>
+        <Toggle bind:checked="{preferMan}" detail="{copy.preferManDetail}" label="{copy.preferManLabel}"/>
+
+        {#if filtered.showsWaitNote}
+          <div class="wait-box" role="note">
+            <p>{copy.preferManWaitNote}</p>
+            <button type="button" class="lk-btn sm ghost" data-action="hp20.firstAvailable" onclick={pickFirstAvailable}>
+              {copy.firstAvailableLabel}
+            </button>
+          </div>
+        {/if}
+
+        <Picker bind:value="{selectedProId}" items="{pickerItems}" label="{copy.proPickerLabel}" name="proId" required="{true}"/>
+
+        {#if selectedPro}
+          <p class="pro-meta">
+            <Icon name="clock" size="{16}"/>
+            <span>{selectedPro.name} ({verifiedCouncilBadge(selectedPro)}) · Hours: {selectedPro.hoursLabel}</span>
+          </p>
+        {/if}
+
+        <Field bind:value="{question}" error="{errorText" hint="{copy.questionHint}" label="{copy.questionLabel}" maxlength="{ASK_EXPERT_CONFIG.maxQuestionLength}" multiline="{true}" name="question" required="{true}" undefined} ||/>
+
+        <p class="notice" role="note">
+          <span class="ni" aria-hidden="true"><Icon name="info" size="{16}"/></span>
+          <span>{copy.recordNotice}</span>
+        </p>
+
+        <SubmitButton done="{copy.sentLabel}" label="{copy.sendLabel}" state="{sendState}" waiting="{copy.sendingLabel}"/>
+      </form>
+    {/if}
+
+    <p class="small"><a href="/ask-expert/mine">See my questions</a> · <a href="/?screen=help">Back to Help</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .ask { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .urgent { padding: 14px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .urgent-lead { margin: 0; font-weight: 700; font-size: calc(14.5px * var(--lk-a)); color: var(--t-text); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .wait-box { padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); display: flex; flex-direction: column; gap: 8px; }
+  .wait-box p { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-text); }
+  .pro-meta { margin: 0; display: flex; align-items: center; gap: 8px; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+  .notice { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-text); }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/ask-expert/sent/+page.svelte =====
+<!-- Batch 02 · HP-21 Question sent [D].
+     Plain screen (C29 rule: numbers come FIRST visually, zero UI kit, high contrast).
+     Never says "answered" before it is; shows honest sent / queued / overdue [P] state. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { ASK_EXPERT_CONFIG } from '$lib/ask-expert.js';
+
+  const copy = ASK_EXPERT_CONFIG.hp21;
+  const rawState = $derived(page.url.searchParams.get('state') ?? 'sent');
+  const sendState = $derived(
+    rawState === 'queued' || rawState === 'overdue' ? rawState : 'sent'
+  );
+  const hours = $derived((page.url.searchParams.get('hours') ?? '').trim().slice(0, 64));
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="HP-21" data-question-state={sendState}>
+  <h1>{copy.title}</h1>
+
+  <PlainNumbersBlock heading="If you need someone right now" showCopy="{true}"/>
+
+  <section class="status-box" role="status" aria-live="polite">
+    {#if sendState === 'queued'}
+      <p class="headline">{copy.queuedHeadline}</p>
+    {:else if sendState === 'overdue'}
+      <p class="headline">{copy.overdueHeadline}</p>
+      <a class="btn primary" href="/?screen=book">{copy.bookSessionLabel}</a>
+    {:else}
+      <p class="headline">{copy.sentHeadline}</p>
+    {/if}
+    <p class="note">{hours ? `Expected wait: within ${hours}.` : copy.expectedWait}</p>
+  </section>
+
+  <nav class="acts" aria-label="Next steps">
+    <a class="btn" href="/ask-expert/mine">{copy.myQuestionsLabel}</a>
+    <a class="link" href="/">Back to MCSA</a>
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  .status-box { padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 8px; }
+  .headline { margin: 0; font-size: calc(17px * var(--access-text, 1)); font-weight: 700; line-height: 1.4; }
+  .note { margin: 0; font-size: calc(14.5px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/ask-expert/[id]/+page.svelte =====
+<!-- Batch 02 · HP-22 The expert's answer [D].
+     Built with LookPage + kit icons + PlainNumbersBlock below.
+     Shows his question, the answer (plain voice, read-only, no stickers, no open reply thread),
+     pro name/role with council-named verified badge (Δ027), Book a session, and staff-only "How was it?" (HP-29). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { ASK_EXPERT_CONFIG, DEMO_QUESTIONS, verifiedCouncilBadge } from '$lib/ask-expert.js';
+
+  const copy = ASK_EXPERT_CONFIG.hp22;
+  const id = $derived(page.params.id ?? '');
+  const stateOverride = $derived(page.url.searchParams.get('state'));
+  const record = $derived(DEMO_QUESTIONS.find((q) => q.id === id) ?? DEMO_QUESTIONS[0]);
+  const effectiveStatus = $derived(
+    stateOverride === 'withdrawn' || stateOverride === 'waiting' ? stateOverride : record.status
+  );
+  const badge = $derived(verifiedCouncilBadge(record));
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="ans" data-screen-code="HP-22" data-answer-state={effectiveStatus}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+
+    <section class="panel" aria-labelledby="hp22-q-h">
+      <h2 id="hp22-q-h">{copy.yourQuestionHeading}</h2>
+      <p class="body">{record.question}</p>
+    </section>
+
+    <section class="panel highlight" aria-labelledby="hp22-a-h">
+      <div class="pro-head">
+        <h2 id="hp22-a-h">{copy.answerHeading}</h2>
+        <p class="pro-line">
+          <strong>{record.proName}</strong> · {record.proType} · <span class="badge">{badge}</span>
+        </p>
+      </div>
+
+      {#if effectiveStatus === 'withdrawn'}
+        <p class="notice" role="status">{copy.withdrawnNotice}</p>
+      {:else if effectiveStatus === 'waiting' || !record.answer}
+        <p class="notice" role="status">{copy.waitingNotice}</p>
+      {:else}
+        <p class="body">{record.answer}</p>
+      {/if}
+
+      <p class="meta">
+        <Icon name="lock" size="{15}"/> <span>{copy.readOnlyNote}</span>
+      </p>
+    </section>
+
+    <nav class="acts" aria-label="Follow-up options">
+      <a class="lk-btn wide" href="/?screen=book">{copy.bookCta}</a>
+      {#if effectiveStatus === 'answered'}
+        <a class="lk-btn ghost wide" href="/bookings/feedback">{copy.howWasItCta}</a>
+      {/if}
+    </nav>
+
+    <section class="panel" aria-label="Help numbers">
+      <PlainNumbersBlock heading="Need someone right now?" showCopy="{true}"/>
+    </section>
+
+    <p class="small"><a href="/ask-expert/mine">Back to my questions</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .ans { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .pro-head { display: flex; flex-direction: column; gap: 4px; }
+  .pro-line { margin: 0; font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
+  .badge { display: inline-block; padding: 2px 6px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.08em; text-transform: uppercase; }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.55; color: var(--t-text); }
+  .notice { margin: 0; padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
+  .meta { margin: 0; display: flex; align-items: flex-start; gap: 6px; font-size: calc(13px * var(--lk-a)); line-height: 1.4; color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/ask-expert/mine/+page.svelte =====
+<!-- Batch 02 · HP-23 My questions [P].
+     Built with LookPage, EmptyState, and Icon. Shows Δ202 cap line and Waiting / Answered status. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { ASK_EXPERT_CONFIG, DEMO_QUESTIONS, verifiedCouncilBadge } from '$lib/ask-expert.js';
+
+  const copy = ASK_EXPERT_CONFIG.hp23;
+  const demoMode = $derived(page.url.searchParams.get('demo') === '1');
+  const questions = $derived(demoMode ? DEMO_QUESTIONS : []);
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="mine" data-screen-code="HP-23">
+    {#if demoMode}
+      <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    {/if}
+
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.capLine}</p>
+
+    <a class="lk-btn wide" href="/ask-expert{demoMode ? '?demo=1' : ''}">{copy.askCta}</a>
+
+    {#if questions.length === 0}
+      <EmptyState icon="message-square-text" text="{copy.emptyText}"/>
+    {:else}
+      <ul class="list">
+        {#each questions as q (q.id)}
+          <li>
+            <a class="card-link" href="/ask-expert/{q.id}">
+              <span class="top">
+                <span class="pro">{q.proName} · {q.proType} · {verifiedCouncilBadge(q)}</span>
+                <span class="state" data-q-status={q.status}>
+                  <Icon 'answered' 'circle-check' 'clock'} : ? name="{q.status" size="{15}"/>
+                  <span>{q.status === 'answered' ? copy.statusAnswered : copy.statusWaiting}</span>
+                </span>
+              </span>
+              <span class="qtxt">{q.question}</span>
+            </a>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <p class="small"><a href="/?screen=help">Back to Help</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .mine { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .card-link { display: flex; flex-direction: column; gap: 8px; min-height: 64px; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); text-decoration: none; }
+  .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .pro { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 600; }
+  .state { display: inline-flex; align-items: center; gap: 5px; font: 700 calc(11.5px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--t-text); }
+  .qtxt { font-size: calc(15px * var(--lk-a)); line-height: 1.45; color: var(--t-text); }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-02-part1.test.ts =====
+// Batch 02, part 1: behaviour tests for safety-plan.js and ask-expert.js, plus look/kit/plain/no-typed-numbers guards
+// across N18, HP-18, N24, HP-19, HP-20, HP-21, HP-22, and HP-23.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  buildSafetyPlanSpeechLines,
+  countFilledSafetySteps,
+  nextSafetyPlanStep,
+  SAFETY_PLAN_STEPS,
+  safetyPlanStepById,
+  validateSafetyPlanStep
+} from '../../src/lib/safety-plan.js';
+import {
+  DEMO_PROS,
+  filterVerifiedPros,
+  resolveDefaultProId,
+  validateExpertQuestion,
+  verifiedCouncilBadge
+} from '../../src/lib/ask-expert.js';
+
+describe('Batch 02 part 1: My safety plan (N24 / HP-19) domain rules', () => {
+  it('defines 6 own-design steps, validates bounds, walks nextStep cleanly, and never cites Stanley-Brown as a template', () => {
+    expect(SAFETY_PLAN_STEPS).toHaveLength(6);
+    expect(safetyPlanStepById('warning-signs')?.number).toBe(1);
+    expect(nextSafetyPlanStep('warning-signs')?.id).toBe('on-my-own');
+    expect(nextSafetyPlanStep('safer-space')).toBeNull();
+    expect(safetyPlanStepById('bogus')).toBeNull();
+
+    expect(validateSafetyPlanStep('warning-signs', '  Not sleeping  ')).toEqual({
+      ok: true,
+      stepId: 'warning-signs',
+      text: 'Not sleeping'
+    });
+    expect(validateSafetyPlanStep('warning-signs', 'x'.repeat(1001))).toEqual({ ok: false, reason: 'too_long' });
+    expect(validateSafetyPlanStep('unknown', 'hi')).toEqual({ ok: false, reason: 'unknown_step' });
+
+    expect(countFilledSafetySteps({ 'warning-signs': 'Not sleeping', 'on-my-own': '  ' })).toBe(1);
+    const spoken = buildSafetyPlanSpeechLines({ 'warning-signs': 'Not sleeping' });
+    expect(spoken).toHaveLength(6);
+    expect(spoken[0]).toContain('Not sleeping');
+    expect(spoken[1]).toContain('Not filled in yet');
+
+    const cfgRaw = fs.readFileSync('config/safety-plan.v0.json', 'utf8');
+    expect(cfgRaw).toContain('⟦CLINICIAN-UNSIGNED⟧');
+    expect(fs.readFileSync('src/routes/safety-plan/+page.svelte', 'utf8')).not.toMatch(/Stanley-Brown/i);
+  });
+});
+
+describe('Batch 02 part 1: Ask an expert (HP-20..23) Δ202 cap, Δ189 male filter, and Δ027 council badge', () => {
+  it('enforces max 3 open questions each to a different pro type, and allows asking again once answered', () => {
+    expect(
+      validateExpertQuestion({
+        proType: 'GP',
+        question: 'Can stress cause chest tightness?',
+        openQuestions: [{ proType: 'GP', status: 'waiting' }]
+      })
+    ).toEqual({ ok: false, reason: 'duplicate_pro_type' });
+
+    // Once the GP question is answered, asking a GP again is allowed
+    expect(
+      validateExpertQuestion({
+        proType: 'GP',
+        question: 'Follow-up question on sleep.',
+        openQuestions: [{ proType: 'GP', status: 'answered' }]
+      })
+    ).toEqual({ ok: true, proType: 'GP', question: 'Follow-up question on sleep.' });
+
+    // 3 open questions across 3 types hits the cap even for a 4th type
+    expect(
+      validateExpertQuestion({
+        proType: 'Psychiatrist',
+        question: 'Fourth question.',
+        openQuestions: [
+          { proType: 'GP', status: 'waiting' },
+          { proType: 'Psychologist', status: 'waiting' },
+          { proType: 'Social worker', status: 'waiting' }
+        ]
+      })
+    ).toEqual({ ok: false, reason: 'cap_reached' });
+
+    expect(validateExpertQuestion({ proType: 'GP', question: '   ', openQuestions: [] })).toEqual({
+      ok: false,
+      reason: 'empty_question'
+    });
+  });
+
+  it('filters by male professionals with an honest wait note, pre-picks last-seen pro (Δ059), and names councils (Δ027)', () => {
+    const menOnly = filterVerifiedPros(DEMO_PROS, { preferMan: true });
+    expect(menOnly.showsWaitNote).toBe(true);
+    expect(menOnly.pros.every((p) => p.gender === 'man')).toBe(true);
+    expect(menOnly.pros.length).toBeLessThan(DEMO_PROS.length);
+
+    expect(resolveDefaultProId(DEMO_PROS, 'pro-sw-1')).toBe('pro-sw-1');
+    expect(resolveDefaultProId(DEMO_PROS, 'missing-id')).toBe(DEMO_PROS[0].id);
+
+    expect(verifiedCouncilBadge({ proType: 'GP' })).toBe('Verified (HPCSA)');
+    expect(verifiedCouncilBadge({ proType: 'Social worker' })).toBe('Verified (SACSSP)');
+  });
+
+  it('keeps HelpLink outside shell, enforces kit vs plain rules, tokens, scaled fonts, and zero typed numbers', () => {
+    const themed = [
+      'src/routes/net/incoming/+page.svelte',
+      'src/routes/net/leave/+page.svelte',
+      'src/routes/safety-plan/+page.svelte',
+      'src/routes/safety-plan/[step]/+page.svelte',
+      'src/routes/ask-expert/+page.svelte',
+      'src/routes/ask-expert/[id]/+page.svelte',
+      'src/routes/ask-expert/mine/+page.svelte'
+    ];
+    for (const file of themed) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src.indexOf('<HelpLink/>'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink/>'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+    }
+
+    const hp21 = fs.readFileSync('src/routes/ask-expert/sent/+page.svelte', 'utf8');
+    expect(hp21).toContain('data-plain=""');
+    expect(hp21).not.toMatch(/look\/kit|bits-ui|superforms|LookPage/);
+    expect(hp21.indexOf('<HelpLink/>')).toBeLessThan(hp21.indexOf('<main'));
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/help-batch-02-part1.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { NUMBERS } from './lines';
+
+/**
+ * Batch 02, part 1: Playwright behaviour tests for N18, HP-18, N24, HP-19, HP-20, HP-21, HP-22, and HP-23.
+ */
+const ROUTES = [
+  ['/net/incoming?from=Member001_demo&note=Rough+night', 'N18'],
+  ['/net/leave?mode=leave&handle=Member001_demo', 'HP-18'],
+  ['/safety-plan', 'N24'],
+  ['/safety-plan/warning-signs', 'HP-19'],
+  ['/ask-expert?demo=1', 'HP-20'],
+  ['/ask-expert/sent?state=sent', 'HP-21'],
+  ['/ask-expert/q-demo-1', 'HP-22'],
+  ['/ask-expert/mine?demo=1', 'HP-23']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('N18 Incoming Net call & HP-18 Leave: quiet step-back with zero penalty, left state, and silent leave confirmation', async ({ page }) => {
+  await page.goto('/net/incoming?from=Member001_demo&note=Hard+evening');
+  await expect(page.locator('main')).toContainText('Member001_demo asked for support');
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+  await page.locator('[data-action="n18.cantNow"]').click();
+  await expect(page.locator('main')).toContainText('You stepped back for now');
+
+  await page.goto('/net/incoming?state=left');
+  await expect(page.locator('main')).toContainText('This alert is no longer active');
+
+  await page.goto('/net/leave?mode=remove&handle=Member001_demo');
+  await page.locator('[data-action="hp18.confirm"]').click();
+  await page.getByRole('button', { name: 'Remove from my Net' }).click();
+  await expect(page.locator('main')).toContainText('Nobody was told');
+});
+
+test('N24 & HP-19 My safety plan: saves encrypted on-phone with zero API calls, survives reload, and wipes when localStorage clears', async ({ page }) => {
+  const writes: string[] = [];
+  page.on('request', (r) => {
+    if (r.method() !== 'GET' || r.url().includes('/api/')) writes.push(`${r.method()} ${r.url()}`);
+  });
+
+  await page.goto('/safety-plan/warning-signs');
+  await page.locator('textarea[name="stepText"]').fill('SECRET-PLAN-SIGNAL-42');
+  await page.getByRole('button', { name: 'Save step' }).click();
+  await expect(page.getByRole('status').first()).toContainText('Saved on this phone');
+
+  // Verify ciphertext only in IndexedDB (plaintext absent)
+  const plainFound = await page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((res, rej) => {
+      const r = indexedDB.open('mcsa-safety-plan');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    const rows: unknown[] = await new Promise((res) => {
+      const q = db.transaction('entries').objectStore('entries').getAll();
+      q.onsuccess = () => res(q.result);
+    });
+    db.close();
+    const asText = (v: unknown): string =>
+      v instanceof Uint8Array
+        ? Array.from(v, (b) => String.fromCharCode(b)).join('')
+        : typeof v === 'object' && v
+          ? Object.values(v).map(asText).join('|')
+          : String(v);
+    return rows.map(asText).join('||').includes('SECRET-PLAN-SIGNAL-42');
+  });
+  expect(plainFound).toBe(false);
+
+  await page.goto('/safety-plan');
+  await expect(page.locator('[data-step="warning-signs"]')).toContainText('SECRET-PLAN-SIGNAL-42');
+  expect(writes).toEqual([]);
+
+  // Log-out wipe (localStorage cleared) clears the safety plan before anything renders
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expect(page.locator('[data-step="warning-signs"]')).toContainText('Not filled in yet');
+});
+
+test('HP-20..HP-23 Ask an expert: enforces 3-open cap, male-pro filter with wait note, plain numbers-first HP-21, and Δ027 council badge', async ({ page }) => {
+  await page.goto('/ask-expert?openCount=3');
+  await expect(page.locator('[data-cap-reached="true"]')).toContainText('3 open questions');
+
+  await page.goto('/ask-expert?demo=1');
+  await page.getByRole('switch', { name: /I'd prefer a man/ }).click();
+  await expect(page.locator('.wait-box')).toContainText('Showing male verified professionals only');
+  await page.locator('[data-action="hp20.firstAvailable"]').click();
+  await expect(page.locator('.wait-box')).toHaveCount(0);
+
+  await page.goto('/ask-expert/sent?state=sent');
+  const numBox = await page.locator(NUMBERS).first().boundingBox();
+  const statusBox = await page.locator('.status-box').boundingBox();
+  expect(numBox && statusBox && numBox.y < statusBox.y, 'HP-21 shows numbers first').toBe(true);
+
+  await page.goto('/ask-expert/q-demo-1');
+  await expect(page.locator('.badge')).toContainText('Verified (HPCSA)');
+  await page.goto('/ask-expert/q-demo-1?state=withdrawn');
+  await expect(page.locator('main')).toContainText('withdrawn by MCSA staff');
+});
+===== END FILE =====

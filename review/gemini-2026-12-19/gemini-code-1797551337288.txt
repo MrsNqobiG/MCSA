@@ -1,0 +1,1791 @@
+===== NOTES =====
+batch 07, part 1 of 2
+
+Progress against the total (~77 turns total = 19 Batches 00–06 + 7 fix parts + ~51 turns for Batches 07–28):
+- After this reply: **27 / ~77 turns (~35%)**
+- Remaining: **~50 "next"s left** (1 part left in Batch 07 + ~49 across Batches 08–28).
+
+Batch 07 (§2 Majita: the brotherhood, part 3 of 3 — 16 screens) is split into 2 parts:
+- Part 1 of 2 (this reply): `config/crews-community.v0.json`, `src/lib/crews-community.js`, `MJ-17` (`/wins/new`), `N97` (`/pass-it-down`), `N102` (`/shoutouts/new`), `N103` (`/shoutouts`), `N86` (`/crews`), `N87` (`/crews/join`), `MJ-18` (`/crews/browse`), `MJ-19` (`/crews/charter`), plus unit and Playwright E2E behaviour tests.
+- Part 2 of 2 (next): `N88` (`/crews/start`), `N89` (`/crews/[id]`), `MJ-33` (`/crews/[id]/goal`), `N90` (`/crews/[id]/huddle`), `MJ-34` (`/crews/[id]/awards`), `MJ-35` (`/crews/[id]/awards/suggest`), `MJ-20` (`/crews/[id]/merge`), `MJ-21` (`/crews/[id]/leave`), tests, and `config/screens-612.v0.json` updates for all 16 Batch 07 screens.
+
+Built in batch 07, part 1 of 2:
+1. **`config/crews-community.v0.json` + `src/lib/crews-community.js`:**
+   - Pure domain rules and copy (`⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers, zero raw hex colours) covering all Batch 07 flows.
+   - `validateWinPost` (`MJ-17`): defaults audience to `'crew'` when he has a crew or `'wall'` when he has none (changeable in place, Δ078), supports `"Others can try this"` (Δ163), runs deterministic `hasHeavyWordsInText` pre-sort (no AI), enforces `awardsManPower: false`.
+   - `validatePassItDownQuestion`, `validatePassItDownAnswer`, `markAnswerHelpful` (`N97`): only the asker marks an answer helpful (earns the giver Man Power once a day under Δ123), hides helpful counts, never ranks givers `[P]`.
+   - `validateShoutout` (`N102`) & `resolveShoutoutVisibility` (`N103`): blocks shoutouts to professionals (pros never get shoutouts), keeps reason chips optional with none pre-picked (Δ083), delivers privately first (`N103`), awards Man Power only to receiver (`Δ123`), never shows counts or `"top grootman"`.
+   - `matchOpenCrew` (`N87`), `lookupCrewByCode` (`MJ-18`), `validateCharterJoin` (`MJ-19`): rule-based matching on theme, language, weekly time, and province (zero profiling); returns Δ084 no-match waitlist line + browse + Start-one fallback; codes reveal nothing about who shared them `[P]`; no member counts `[P]`; welcome card appears in crew only if shared by his tap (Δ067).
+2. **`MJ-17` Post a win [D] (`src/routes/wins/new/+page.svelte`):**
+   - One-line win composer with browser voice-input hint (first-use privacy note), theme tag chips, `"Who sees this"` defaulting to his crew (or Wins wall if `?crew=0`, Δ078), `"Others can try this"` tick (Δ163), optional sticker pick, deterministic heavy-words help offer, and honest offline queue state.
+3. **`N97` Pass it down (ask / answer) [D] (`src/routes/pass-it-down/+page.svelte`):**
+   - Shared lessons from older brothers & grootmen, `"Ask: how did you…?"` composer with heavy-words pre-sort, per-question answers, `"Helpful"` button (no counts shown, no rankings `[P]`), and `"A grootman will see this."` empty-answer state `[P]`.
+4. **`N102` Shoutout compose [D] (`src/routes/shoutouts/new/+page.svelte`):**
+   - One-line shoutout for a grootman or crew mate (refuses `?role=pro` cleanly), 5 optional reason chips with none pre-picked (Δ083), heavy-words check, private-first delivery note, daily-cap OPEN state (`?cap=1`), and offline queue state.
+5. **`N103` Shoutouts received [D] (`src/routes/shoutouts/+page.svelte`):**
+   - Lists received shoutouts (from, line, optional reason) with per-item visibility switcher (`Keep private` default, `Show on my profile`, `Show on the wins wall`), zero counts, zero rankings, and `"None yet."` empty state (`?empty=1`).
+6. **`N86` Crews home [D] (`src/routes/crews/+page.svelte`):**
+   - Shows his active crew and next huddle time (or `"Join a crew"` prompt when `?crew=0`), `"Join a crew"` (`N87`), `"Start a crew"` (`N88`), and one plain line per brotherhood circle (Firesides / Crew / Net / Grootman `[P]`).
+7. **`N87` Join a crew: theme → language → time [D] (`src/routes/crews/join/+page.svelte`):**
+   - Rule-based theme, language, weekly time, and province chips (marks sensitive themes, notes money/body content is not professional advice), `"Match me"`, honest Δ084 no-match waitlist state (`"We'll start a crew when enough men pick this"` + browse + `"Start one"`), `"Browse open crews instead"` (`MJ-18`), and `"I have a code"` (`MJ-18`).
+8. **`MJ-18` Browse open crews / join by code [D] (`src/routes/crews/browse/+page.svelte`):**
+   - Open crews list (name, theme, language, time, guide type — zero member counts `[P]`), invite code lookup (reveals nothing about who shared it; handles invalid/full codes cleanly), and `"Start one"` (`N88`, Δ084).
+9. **`MJ-19` Crew charter and small-group privacy [D charter; P privacy note] (`src/routes/crews/charter/+page.svelte`):**
+   - Five charter commitments, plain small-group privacy note (`<10` figures never leave the crew; charter asks, never enforces `[P]`), who guides this crew, welcome-card visibility note (Δ067), and equal `"I agree, join"` / `"Not now"` actions.
+10. **Tests:**
+    - `tests/unit/batch-07-part1.test.ts`: calls every pure function in `src/lib/crews-community.js` + static kit, `HelpLink`-outside-`LookPage`, token, scaled-font, no-raw-HTML, no-typed-numbers, and zero-`any` guards across all 8 routes.
+    - `tests/e2e/majita-batch-07-part1.spec.ts`: Playwright behaviour tests across all 8 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, plus interactive checks on `MJ-17`, `N97`, `N102`, `N103`, `N86`, `N87`, `MJ-18`, `MJ-19`).
+
+Limitations & open items:
+- **Server persistence:** wins posts, Pass-it-down threads, shoutouts, and crew memberships/codes operate on local/synthetic state until their PostgreSQL tables & `/api/*` endpoints are added.
+- **Open items:** `N97` formal confirmation of who may mark helpful (built as asker-only per Claude's reading of Δ123); `N102` daily shoutout cap (`⟦OPEN-OPERATOR⟧`); `N86` whether a man may join more than one crew (`⟦OPEN-OPERATOR⟧`).
+
+What should be tested:
+- `npm run check`
+- `npx vitest run tests/unit/batch-07-part1.test.ts`
+- `npx playwright test tests/e2e/majita-batch-07-part1.spec.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: config/crews-community.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ Batch 07 (§2 Majita: the brotherhood, part 3 of 3). Zero helpline numbers and zero raw hex colours live here.",
+  "mj17": {
+    "title": "Post a win",
+    "lead": "Share one real step that went well. Your goals stay on this phone — only the line you post is shared, and posting earns no Man Power.",
+    "lineLabel": "Your win (one line)",
+    "lineHint": "Plain words. Typing always works; optional voice input stays in your browser.",
+    "voiceNotice": "Voice input uses your browser's speech recogniser (it may send audio to your browser maker). You always review the text before posting.",
+    "themes": ["Fatherhood", "Money & hustle", "Steady habits", "Relationships", "Skills & work"],
+    "stickers": ["I hear you", "Respect", "Celebrate", "Stay standing"],
+    "tryThisLabel": "Others can try this",
+    "tryThisDetail": "Lets brothers start their own small Plan from your win (Δ163).",
+    "submitLabel": "Post",
+    "postedCrew": "Win shared with your crew.",
+    "postedWall": "Win shared to the Wins wall.",
+    "queuedOffline": "Saved on this phone — will post when signal returns."
+  },
+  "n97": {
+    "title": "Pass it down",
+    "lead": "Practical wisdom from grootmen and older brothers. Ask how another man handled something real.",
+    "askLabel": "Ask: how did you…?",
+    "askHint": "Keep it pseudonymous — no real names or identifying details.",
+    "askSubmit": "Post question",
+    "emptyAnswers": "A grootman will see this.",
+    "helpfulLabel": "Helpful",
+    "helpfulDone": "Marked helpful",
+    "helpfulNote": "Marking a reply helpful gives its brother Man Power (if he has it on, Δ123). Helpful counts are never shown and nobody is ranked.",
+    "demoQuestions": [
+      {
+        "id": "pid-1",
+        "asker": "Member001_demo",
+        "askedByMe": true,
+        "at": "Yesterday",
+        "question": "How did you start talking calmly with your child's mother after months of fighting?",
+        "answers": [
+          {
+            "id": "ans-1",
+            "by": "GrootmanThabo_demo",
+            "role": "Grootman",
+            "at": "Yesterday",
+            "body": "I stopped replying the same night. I wrote what I needed to say in my notes, slept on it, and only sent the two sentences about our boy the next morning."
+          }
+        ]
+      },
+      {
+        "id": "pid-2",
+        "asker": "Member004_demo",
+        "askedByMe": false,
+        "at": "2 days ago",
+        "question": "How did you climb out of mashonisa debt without hiding from your family?",
+        "answers": []
+      }
+    ]
+  },
+  "n102": {
+    "title": "Send a shoutout",
+    "lead": "Back a grootman or a crew mate for showing up. Delivered privately to him first — pros never receive shoutouts.",
+    "lineLabel": "Your shoutout (one line)",
+    "lineHint": "Focus on what he did — never mention another man's private struggles.",
+    "reasons": [
+      "Showed up",
+      "Kept his word",
+      "Helped a brother",
+      "Made us laugh",
+      "Pass-it-down wisdom"
+    ],
+    "submitLabel": "Send",
+    "proBlockedNotice": "Verified professionals do not receive shoutouts. You can share private feedback after a session instead.",
+    "capReachedNotice": "You have reached today's shoutout limit (daily cap: ⟦OPEN-OPERATOR: shoutout daily cap⟧). You can send another tomorrow.",
+    "sentNotice": "Sent privately to @{handle}. He decides whether to keep it private or display it.",
+    "queuedNotice": "Saved on this phone — will deliver privately when signal returns."
+  },
+  "n103": {
+    "title": "Shoutouts received",
+    "lead": "Private until you choose where to show each one. Zero counts and no rankings.",
+    "emptyText": "None yet.",
+    "demoShoutouts": [
+      {
+        "id": "sh-1",
+        "from": "GrootmanSipho_demo",
+        "at": "Yesterday",
+        "line": "Appreciate how you showed up to Thursday's huddle even after a 12-hour shift.",
+        "reason": "Showed up"
+      },
+      {
+        "id": "sh-2",
+        "from": "Member007_demo",
+        "at": "Last week",
+        "line": "Your budget template actually helped me face my debit orders.",
+        "reason": "Helped a brother"
+      }
+    ]
+  },
+  "crews": {
+    "circles": [
+      { "name": "Firesides", "line": "Open topic rooms where brothers across South Africa talk straight." },
+      { "name": "Crew", "line": "5 to 8 brothers on one theme with a weekly huddle — growth and peer support, not therapy." },
+      { "name": "Net", "line": "Up to 5 brothers you personally trust to tap on a hard night." },
+      { "name": "Grootman", "line": "One trained older brother matched to walk beside you (never a counsellor)." }
+    ],
+    "themes": [
+      { "id": "fatherhood", "label": "Fatherhood & relationships", "sensitive": false },
+      { "id": "money", "label": "Money & hustle", "sensitive": false },
+      { "id": "body", "label": "Body & fitness", "sensitive": false },
+      { "id": "skills", "label": "Skills & purpose", "sensitive": false },
+      { "id": "habits", "label": "Steadier habits & anger", "sensitive": true }
+    ],
+    "languages": ["English", "isiZulu", "isiXhosa", "Setswana", "Afrikaans"],
+    "times": ["Weekday evenings (19:00)", "Saturday mornings (08:00)", "Sunday afternoons (16:00)"],
+    "provinces": ["Gauteng", "Western Cape", "KwaZulu-Natal", "Eastern Cape", "Free State", "Limpopo", "Mpumalanga", "North West", "Northern Cape"],
+    "noMatchLine": "We'll start a crew when enough men pick this.",
+    "notAdviceNote": "Crew conversations about money, fitness, or habits are peer support — never financial or medical advice.",
+    "charterRules": [
+      "What is said in this crew stays in this crew — no screenshots, real names, or outings.",
+      "Listen first — no lecturing, diagnosing, or trying to fix another brother.",
+      "No selling, lending schemes, or spam.",
+      "Show up when you can, or drop a quick line when you cannot — zero guilt.",
+      "Help is always one tap away — nothing in a crew ever replaces human crisis care."
+    ],
+    "privacyNote": "Small-group privacy: no crew-level figures ever leave your crew (groups under 10 are never reported). This charter asks brothers to respect privacy; software cannot enforce what someone repeats outside the app.",
+    "demoCrews": [
+      {
+        "id": "crew-dads-gp",
+        "name": "Thursday Dads (Synthetic)",
+        "themeId": "fatherhood",
+        "themeLabel": "Fatherhood & relationships",
+        "language": "English",
+        "time": "Weekday evenings (19:00)",
+        "province": "Gauteng",
+        "guideType": "Trained member rotating · Grootman backup",
+        "guideHandle": "Member003_demo (backup: GrootmanSipho_demo)",
+        "sensitive": false,
+        "code": "DADS-2026",
+        "full": false
+      },
+      {
+        "id": "crew-money-wc",
+        "name": "Hustle & Budget (Synthetic)",
+        "themeId": "money",
+        "themeLabel": "Money & hustle",
+        "language": "English",
+        "time": "Saturday mornings (08:00)",
+        "province": "Western Cape",
+        "guideType": "Grootman-guided",
+        "guideHandle": "GrootmanThabo_demo",
+        "sensitive": false,
+        "code": "HUSTLE-2026",
+        "full": false
+      },
+      {
+        "id": "crew-body-kzn",
+        "name": "Walk & Steady (Synthetic)",
+        "themeId": "body",
+        "themeLabel": "Body & fitness",
+        "language": "isiZulu",
+        "time": "Saturday mornings (08:00)",
+        "province": "KwaZulu-Natal",
+        "guideType": "Trained member rotating · Grootman backup",
+        "guideHandle": "Member009_demo (backup: GrootmanBongani_demo)",
+        "sensitive": false,
+        "code": "WALK-2026",
+        "full": true
+      },
+      {
+        "id": "crew-steady-gp",
+        "name": "Cool Heads Circle (Synthetic)",
+        "themeId": "habits",
+        "themeLabel": "Steadier habits & anger",
+        "language": "English",
+        "time": "Sunday afternoons (16:00)",
+        "province": "Gauteng",
+        "guideType": "Grootman-guided",
+        "guideHandle": "GrootmanSipho_demo",
+        "sensitive": true,
+        "code": "STEADY-2026",
+        "full": false
+      }
+    ]
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/crews-community.js =====
+// Batch 07, part 1 (MJ-17, N97, N102, N103, N86, N87, MJ-18, MJ-19): pure domain helpers.
+// Zero side effects, zero network calls, zero AI, strict boundary validation.
+import cfg from '../../config/crews-community.v0.json';
+import { hasHeavyWordsInText } from './onboarding-part2.js';
+
+/**
+ * @typedef {'crew' | 'wall'} WinAudience
+ * @typedef {'private' | 'profile' | 'wins_wall'} ShoutoutVisibility
+ * @typedef {{
+ *   id: string,
+ *   name: string,
+ *   themeId: string,
+ *   themeLabel: string,
+ *   language: string,
+ *   time: string,
+ *   province: string,
+ *   guideType: string,
+ *   guideHandle: string,
+ *   sensitive: boolean,
+ *   code: string,
+ *   full: boolean
+ * }} DemoCrew
+ */
+
+export const CREWS_COMMUNITY = cfg;
+/** @type {readonly DemoCrew[]} */
+export const DEMO_CREWS = /** @type {DemoCrew[]} */ (cfg.crews.demoCrews);
+
+const ALLOWED_WIN_THEMES = new Set(cfg.mj17.themes);
+const ALLOWED_WIN_STICKERS = new Set(cfg.mj17.stickers);
+const ALLOWED_SHOUTOUT_REASONS = new Set(cfg.n102.reasons);
+const CREW_CODE_RE = /^[A-Z0-9-]{4,24}$/;
+
+/**
+ * MJ-17: default audience is his crew when he belongs to one, else the Wins wall (Δ078).
+ * @param {boolean} hasCrew
+ * @returns {WinAudience}
+ */
+export function defaultWinAudience(hasCrew) {
+  return hasCrew ? 'crew' : 'wall';
+}
+
+/**
+ * MJ-17: validate a win post at the boundary. No Man Power awarded for posts.
+ * @param {{
+ *   text: unknown,
+ *   theme?: unknown,
+ *   audience?: unknown,
+ *   hasCrew?: boolean,
+ *   othersCanTry?: boolean,
+ *   sticker?: unknown
+ * }} input
+ */
+export function validateWinPost({
+  text,
+  theme = '',
+  audience = '',
+  hasCrew = true,
+  othersCanTry = false,
+  sticker = ''
+}) {
+  const clean = typeof text === 'string' ? text.trim() : '';
+  if (!clean) return { ok: false, reason: 'empty' };
+  if (clean.length > 280) return { ok: false, reason: 'too_long' };
+
+  const cleanTheme =
+    typeof theme === 'string' && ALLOWED_WIN_THEMES.has(theme) ? theme : cfg.mj17.themes[0];
+  const cleanAudience =
+    audience === 'crew' || audience === 'wall' ? audience : defaultWinAudience(Boolean(hasCrew));
+  const cleanSticker =
+    typeof sticker === 'string' && ALLOWED_WIN_STICKERS.has(sticker) ? sticker : '';
+
+  return {
+    ok: true,
+    text: clean,
+    theme: cleanTheme,
+    audience: cleanAudience,
+    othersCanTry: othersCanTry === true,
+    sticker: cleanSticker,
+    heavyWords: hasHeavyWordsInText(clean),
+    awardsManPower: false
+  };
+}
+
+/**
+ * N97: validate a "Pass it down" question at the boundary.
+ * @param {unknown} raw
+ */
+export function validatePassItDownQuestion(raw) {
+  const clean = typeof raw === 'string' ? raw.trim() : '';
+  if (clean.length < 8) return { ok: false, reason: 'too_short' };
+  if (clean.length > 280) return { ok: false, reason: 'too_long' };
+  return {
+    ok: true,
+    question: clean,
+    heavyWords: hasHeavyWordsInText(clean),
+    showsHelpfulCount: false,
+    ranksGivers: false
+  };
+}
+
+/**
+ * N97: validate a "Pass it down" answer at the boundary.
+ * @param {unknown} raw
+ */
+export function validatePassItDownAnswer(raw) {
+  const clean = typeof raw === 'string' ? raw.trim() : '';
+  if (clean.length < 4) return { ok: false, reason: 'too_short' };
+  if (clean.length > 800) return { ok: false, reason: 'too_long' };
+  return {
+    ok: true,
+    body: clean,
+    heavyWords: hasHeavyWordsInText(clean)
+  };
+}
+
+/**
+ * N97 (Δ123): marking an answer helpful by the person helped earns its giver Man Power (once a day).
+ * No counts are shown and givers are never ranked.
+ * @param {{ isAsker: boolean, alreadyMarked?: boolean }} ctx
+ */
+export function markAnswerHelpful({ isAsker, alreadyMarked = false }) {
+  if (!isAsker) return { ok: false, reason: 'only_person_helped_marks_helpful' };
+  if (alreadyMarked) return { ok: true, earnsManPowerForGiver: false, showsHelpfulCount: false };
+  return { ok: true, earnsManPowerForGiver: true, showsHelpfulCount: false };
+}
+
+/**
+ * N102: validate a shoutout. Pros NEVER receive shoutouts; reason chip is optional and never pre-picked (Δ083).
+ * @param {{
+ *   recipientHandle: unknown,
+ *   recipientRole?: unknown,
+ *   line: unknown,
+ *   reason?: unknown,
+ *   dailyCapReached?: boolean
+ * }} input
+ */
+export function validateShoutout({
+  recipientHandle,
+  recipientRole = 'member',
+  line,
+  reason = '',
+  dailyCapReached = false
+}) {
+  if (recipientRole === 'pro' || recipientRole === 'expert') {
+    return { ok: false, reason: 'pros_no_shoutouts' };
+  }
+  if (dailyCapReached) {
+    return { ok: false, reason: 'daily_cap_reached' };
+  }
+  const cleanHandle = typeof recipientHandle === 'string' ? recipientHandle.trim().slice(0, 24) : '';
+  if (!cleanHandle) return { ok: false, reason: 'recipient_required' };
+  const cleanLine = typeof line === 'string' ? line.trim() : '';
+  if (!cleanLine) return { ok: false, reason: 'empty' };
+  if (cleanLine.length > 200) return { ok: false, reason: 'too_long' };
+  const cleanReason =
+    typeof reason === 'string' && ALLOWED_SHOUTOUT_REASONS.has(reason) ? reason : '';
+
+  return {
+    ok: true,
+    recipientHandle: cleanHandle,
+    line: cleanLine,
+    reason: cleanReason,
+    heavyWords: hasHeavyWordsInText(cleanLine),
+    deliveredPrivatelyFirst: true,
+    awardsManPowerToGiver: false,
+    awardsManPowerToReceiver: true
+  };
+}
+
+/**
+ * N103: resolve shoutout visibility (private by default, zero counts, zero rankings).
+ * @param {unknown} raw
+ * @returns {{ visibility: ShoutoutVisibility, showsCounts: false, ranksGivers: false }}
+ */
+export function resolveShoutoutVisibility(raw) {
+  const v =
+    raw === 'profile' || raw === 'wins_wall'
+      ? /** @type {ShoutoutVisibility} */ (raw)
+      : 'private';
+  return { visibility: v, showsCounts: false, ranksGivers: false };
+}
+
+/**
+ * N87: rule-based crew match strictly on theme, language, weekly time, and optional province (zero profiling).
+ * On no match, returns Δ084 wait-list line + open crews to browse + Start one link.
+ * @param {readonly DemoCrew[]} crews
+ * @param {{ themeId?: string, language?: string, time?: string, province?: string }} prefs
+ */
+export function matchOpenCrew(crews, { themeId = '', language = '', time = '', province = '' } = {}) {
+  const open = (crews ?? []).filter((c) => c && !c.full);
+  const exact = open.find(
+    (c) =>
+      (!themeId || c.themeId === themeId) &&
+      (!language || c.language === language) &&
+      (!time || c.time === time) &&
+      (!province || c.province === province)
+  );
+  if (exact) {
+    return { matched: exact, waitlisted: false, waitlistLine: '', openAlternatives: open.filter((c) => c.id !== exact.id) };
+  }
+  const byThemeAndLang = open.find(
+    (c) => (!themeId || c.themeId === themeId) && (!language || c.language === language)
+  );
+  if (byThemeAndLang) {
+    return {
+      matched: byThemeAndLang,
+      waitlisted: false,
+      waitlistLine: '',
+      openAlternatives: open.filter((c) => c.id !== byThemeAndLang.id)
+    };
+  }
+  return {
+    matched: null,
+    waitlisted: true,
+    waitlistLine: cfg.crews.noMatchLine,
+    openAlternatives: open
+  };
+}
+
+/**
+ * MJ-18: look up a crew by invite code without revealing who shared the code or member counts.
+ * @param {readonly DemoCrew[]} crews
+ * @param {unknown} rawCode
+ */
+export function lookupCrewByCode(crews, rawCode) {
+  if (typeof rawCode !== 'string') return { ok: false, reason: 'invalid_code', crew: null };
+  const code = rawCode.trim().toUpperCase().replace(/\s+/g, '');
+  if (!CREW_CODE_RE.test(code)) return { ok: false, reason: 'invalid_code', crew: null };
+  const found = (crews ?? []).find((c) => c && c.code.toUpperCase() === code) ?? null;
+  if (!found) return { ok: false, reason: 'not_found', crew: null };
+  if (found.full) return { ok: false, reason: 'crew_full', crew: null };
+  return {
+    ok: true,
+    reason: null,
+    crew: found,
+    revealsSharer: false,
+    showsMemberCount: false
+  };
+}
+
+/**
+ * MJ-19: validate joining a crew via charter agreement.
+ * Welcome card shows inside the crew ONLY if he chose to share it (Δ067).
+ * @param {{ crewId: unknown, agreed: boolean, sharedWelcomeCard?: boolean }} input
+ */
+export function validateCharterJoin({ crewId, agreed, sharedWelcomeCard = false }) {
+  const cleanId = typeof crewId === 'string' ? crewId.trim() : '';
+  if (!cleanId) return { ok: false, reason: 'crew_required' };
+  if (agreed !== true) return { ok: false, reason: 'charter_required' };
+  return {
+    ok: true,
+    crewId: cleanId,
+    showsWelcomeCardInCrew: sharedWelcomeCard === true,
+    enforcesCharterBySoftware: false
+  };
+}
+===== END FILE =====
+===== FILE: src/routes/wins/new/+page.svelte =====
+<!-- Batch 07 · MJ-17 Post a win [D].
+     Built with LookPage and the kit (Field, Toggle, SubmitButton, Toaster, toast, Icon).
+     Audience defaults to his crew (or Wins wall when ?crew=0, Δ078), changeable in place;
+     "Others can try this" tick (Δ163), optional sticker, heavy-words pre-sort, zero Man Power. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, Toggle, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+  import { CREWS_COMMUNITY, defaultWinAudience, validateWinPost, type WinAudience } from '$lib/crews-community.js';
+
+  const copy = CREWS_COMMUNITY.mj17;
+  const micIconProps = { name: 'mic', size: 16 };
+  const hasCrew = $derived(page.url.searchParams.get('crew') !== '0');
+
+  let value = $state('');
+  let theme = $state(copy.themes[0]);
+  let audience: WinAudience = $state('crew');
+  let hydratedCrew: boolean | null = null;
+  let checked = $state(false);
+  let sticker = $state('');
+  let voiceNoticeVisible = $state(false);
+  let errorText = $state('');
+  let postedMessage = $state('');
+
+  $effect(() => {
+    if (hydratedCrew !== hasCrew) {
+      hydratedCrew = hasCrew;
+      audience = defaultWinAudience(hasCrew);
+    }
+  });
+
+  const heavyWords = $derived(hasHeavyWordsInText(value));
+  const fieldProps = $derived({
+    name: 'winLine',
+    label: copy.lineLabel,
+    hint: copy.lineHint,
+    multiline: true,
+    maxlength: 280,
+    required: true,
+    error: errorText || undefined
+  });
+  const toggleProps = { label: copy.tryThisLabel, detail: copy.tryThisDetail };
+  const submitProps = { label: copy.submitLabel, waiting: 'Posting…', done: 'Posted', state: 'idle' as const };
+
+  function handleVoiceClick() {
+    voiceNoticeVisible = true;
+    toast('Type or use your keyboard microphone — review your text before posting.', { kind: 'info' });
+  }
+
+  function handlePost(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateWinPost({
+      text: value,
+      theme,
+      audience,
+      hasCrew,
+      othersCanTry: checked,
+      sticker
+    });
+    if (!check.ok) {
+      errorText =
+        check.reason === 'too_long'
+          ? 'Keep your win to one short line (under 280 characters).'
+          : 'Write one line about your win before posting.';
+      return;
+    }
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    postedMessage = offline
+      ? copy.queuedOffline
+      : check.audience === 'crew'
+        ? copy.postedCrew
+        : copy.postedWall;
+    value = '';
+    toast(postedMessage, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="post-win" data-screen-code="MJ-17" data-audience={audience}>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    {#if postedMessage}
+      <section class="panel highlight" role="status" aria-live="polite" data-win-posted="true">
+        <p class="body"><strong>{postedMessage}</strong></p>
+        <div class="acts">
+          <a class="lk-btn wide" href={audience === 'crew' ? '/crews' : '/wins'}>
+            {audience === 'crew' ? 'Go to my crew' : 'Open Wins wall'}
+          </a>
+          <button type="button" class="lk-btn ghost wide" onclick={() => (postedMessage = '')}>
+            Post another win
+          </button>
+        </div>
+      </section>
+    {:else}
+      <form class="lk-form panel" onsubmit={handlePost} novalidate>
+        <Field bind:value {...fieldProps}/>
+
+        <button type="button" class="lk-btn sm ghost self-start" onclick={handleVoiceClick}>
+          <Icon {...micIconProps}/> <span>Voice input note</span>
+        </button>
+        {#if voiceNoticeVisible}
+          <p class="meta" role="note">{copy.voiceNotice}</p>
+        {/if}
+
+        {#if heavyWords}
+          <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+            <p>Those words sound heavy. Your win is not blocked — and real human help is one tap away.</p>
+            <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+          </aside>
+        {/if}
+
+        <fieldset class="grp">
+          <legend>Theme</legend>
+          <div class="chips">
+            {#each copy.themes as t (t)}
+              <button type="button" class="chip" aria-pressed={theme === t} onclick={() => (theme = t)}>
+                {t}
+              </button>
+            {/each}
+          </div>
+        </fieldset>
+
+        <fieldset class="grp">
+          <legend>Who sees this</legend>
+          <div class="chips">
+            {#if hasCrew}
+              <button
+                type="button"
+                class="chip"
+                data-pick-audience="crew"
+                aria-pressed={audience === 'crew'}
+                onclick={() => (audience = 'crew')}
+              >
+                My crew (default)
+              </button>
+            {/if}
+            <button
+              type="button"
+              class="chip"
+              data-pick-audience="wall"
+              aria-pressed={audience === 'wall'}
+              onclick={() => (audience = 'wall')}
+            >
+              Wins wall{hasCrew ? '' : ' (default)'}
+            </button>
+          </div>
+        </fieldset>
+
+        <Toggle bind:checked {...toggleProps}/>
+
+        <fieldset class="grp">
+          <legend>Sticker (optional)</legend>
+          <div class="chips">
+            {#each copy.stickers as st (st)}
+              <button
+                type="button"
+                class="chip"
+                aria-pressed={sticker === st}
+                onclick={() => (sticker = sticker === st ? '' : st)}
+              >
+                {st}
+              </button>
+            {/each}
+          </div>
+        </fieldset>
+
+        <SubmitButton {...submitProps}/>
+        <a class="lk-btn ghost wide" href="/wins">Back to Wins wall</a>
+      </form>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .post-win { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .self-start { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
+  .grp { border: 0; padding: 0; margin: 0; }
+  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/pass-it-down/+page.svelte =====
+<!-- Batch 07 · N97 Pass it down (ask / answer) [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast, Icon).
+     Asker marks an answer helpful (earns giver Man Power per Δ123); zero helpful counts shown; no rankings. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+  import {
+    CREWS_COMMUNITY,
+    markAnswerHelpful,
+    validatePassItDownAnswer,
+    validatePassItDownQuestion
+  } from '$lib/crews-community.js';
+
+  type PidAnswer = { id: string; by: string; role: string; at: string; body: string };
+  type PidQuestion = { id: string; asker: string; askedByMe: boolean; at: string; question: string; answers: PidAnswer[] };
+
+  const copy = CREWS_COMMUNITY.n97;
+  const checkIconProps = { name: 'circle-check', size: 16 };
+
+  let value = $state('');
+  let askError = $state('');
+  let questions: PidQuestion[] = $state(
+    copy.demoQuestions.map((q) => ({ ...q, answers: [...q.answers] }))
+  );
+  let helpfulMarked: Record<string, boolean> = $state({});
+  let answerDrafts: Record<string, string> = $state({});
+
+  const heavyAsk = $derived(hasHeavyWordsInText(value));
+  const askFieldProps = $derived({
+    name: 'askQuestion',
+    label: copy.askLabel,
+    hint: copy.askHint,
+    multiline: true,
+    maxlength: 280,
+    required: true,
+    error: askError || undefined
+  });
+  const askSubmitProps = { label: copy.askSubmit, waiting: 'Posting…', done: 'Posted', state: 'idle' as const };
+
+  function postQuestion(event: SubmitEvent) {
+    event.preventDefault();
+    askError = '';
+    const check = validatePassItDownQuestion(value);
+    if (!check.ok) {
+      askError =
+        check.reason === 'too_long'
+          ? 'Keep your question under 280 characters.'
+          : 'Write a clear question (at least 8 characters).';
+      return;
+    }
+    questions = [
+      {
+        id: `pid-local-${questions.length + 1}`,
+        asker: 'You',
+        askedByMe: true,
+        at: 'Just now',
+        question: check.question,
+        answers: []
+      },
+      ...questions
+    ];
+    value = '';
+    toast('Question posted to Pass it down.', { kind: 'done' });
+  }
+
+  function postAnswer(questionId: string) {
+    const check = validatePassItDownAnswer(answerDrafts[questionId] ?? '');
+    if (!check.ok) {
+      toast('Write a short practical answer first.', { kind: 'info' });
+      return;
+    }
+    questions = questions.map((q) =>
+      q.id === questionId
+        ? {
+            ...q,
+            answers: [
+              ...q.answers,
+              { id: `ans-local-${Date.now()}`, by: 'You', role: 'Brother', at: 'Just now', body: check.body }
+            ]
+          }
+        : q
+    );
+    answerDrafts = { ...answerDrafts, [questionId]: '' };
+    toast('Answer posted.', { kind: 'done' });
+  }
+
+  function tapHelpful(ansId: string, askedByMe: boolean) {
+    const res = markAnswerHelpful({ isAsker: askedByMe, alreadyMarked: Boolean(helpfulMarked[ansId]) });
+    if (!res.ok) {
+      toast('Only the brother who asked marks an answer helpful.', { kind: 'info' });
+      return;
+    }
+    helpfulMarked = { ...helpfulMarked, [ansId]: true };
+    toast('Marked helpful. Counts stay hidden and nobody is ranked.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pid" data-screen-code="N97" data-no-counts="true">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <form class="lk-form panel" onsubmit={postQuestion} novalidate>
+      <Field bind:value {...askFieldProps}/>
+
+      {#if heavyAsk}
+        <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+          <p>Those words sound heavy. Your question is not blocked — and real human help is one tap away.</p>
+          <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+        </aside>
+      {/if}
+
+      <SubmitButton {...askSubmitProps}/>
+    </form>
+
+    <p class="meta">{copy.helpfulNote}</p>
+
+    <section class="threads" aria-label="Pass it down questions and answers">
+      {#each questions as q (q.id)}
+        <article class="panel highlight">
+          <p class="who">@{q.asker} · {q.at}</p>
+          <h2 class="q-text">{q.question}</h2>
+
+          {#if q.answers.length === 0}
+            <p class="empty-ans" role="status">{copy.emptyAnswers}</p>
+          {:else}
+            <ol class="answers">
+              {#each q.answers as ans (ans.id)}
+                <li class="ans">
+                  <p class="who">@{ans.by} · {ans.role} · {ans.at}</p>
+                  <p class="body">{ans.body}</p>
+                  {#if q.askedByMe}
+                    <button
+                      type="button"
+                      class="help-btn"
+                      data-action="n97.helpful"
+                      aria-pressed={Boolean(helpfulMarked[ans.id])}
+                      onclick={() => tapHelpful(ans.id, q.askedByMe)}
+                    >
+                      <Icon {...checkIconProps}/>
+                      <span>{helpfulMarked[ans.id] ? copy.helpfulDone : copy.helpfulLabel}</span>
+                    </button>
+                  {/if}
+                </li>
+              {/each}
+            </ol>
+          {/if}
+
+          <div class="reply-box">
+            <label class="sr-only" for="ans-{q.id}">Write an answer for {q.asker}</label>
+            <textarea
+              id="ans-{q.id}"
+              rows={2}
+              maxlength={800}
+              placeholder="Share what worked for you…"
+              value={answerDrafts[q.id] ?? ''}
+              oninput={(e) => (answerDrafts = { ...answerDrafts, [q.id]: e.currentTarget.value })}
+            ></textarea>
+            <button type="button" class="lk-btn sm ghost" onclick={() => postAnswer(q.id)}>
+              Add answer
+            </button>
+          </div>
+        </article>
+      {/each}
+    </section>
+
+    <p class="small"><a href="/wins">Back to Wins wall</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .pid { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .threads { display: flex; flex-direction: column; gap: 14px; }
+  .who { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 600; }
+  .q-text { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.25 var(--lk-display); }
+  .empty-ans { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
+  .answers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .ans { padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; flex-direction: column; gap: 8px; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .help-btn { align-self: flex-start; min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-surface); color: var(--t-text); font: 700 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .help-btn[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
+  .reply-box { display: flex; flex-direction: column; gap: 8px; }
+  .reply-box textarea { padding: 10px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 400 calc(14.5px * var(--lk-a)) / 1.45 var(--lk-body, system-ui, sans-serif); resize: vertical; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/shoutouts/new/+page.svelte =====
+<!-- Batch 07 · N102 Shoutout compose [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Pros never get shoutouts; optional reason chips with NONE pre-picked (Δ083); sent privately first (N103). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+  import { CREWS_COMMUNITY, validateShoutout } from '$lib/crews-community.js';
+
+  const copy = CREWS_COMMUNITY.n102;
+  const recipientHandle = $derived(
+    (page.url.searchParams.get('to') ?? 'GrootmanSipho_demo').trim().slice(0, 24) || 'GrootmanSipho_demo'
+  );
+  const recipientRole = $derived(page.url.searchParams.get('role') ?? 'grootman');
+  const capReached = $derived(page.url.searchParams.get('cap') === '1');
+  const isPro = $derived(recipientRole === 'pro' || recipientRole === 'expert');
+
+  let value = $state('');
+  let reason = $state('');
+  let errorText = $state('');
+  let sent = $state(false);
+  let sentNotice = $state('');
+
+  const heavyWords = $derived(hasHeavyWordsInText(value));
+  const fieldProps = $derived({
+    name: 'shoutoutLine',
+    label: copy.lineLabel,
+    hint: copy.lineHint,
+    multiline: true,
+    maxlength: 200,
+    required: true,
+    error: errorText || undefined
+  });
+  const submitProps = { label: copy.submitLabel, waiting: 'Sending…', done: 'Sent', state: 'idle' as const };
+
+  function toggleReason(r: string) {
+    reason = reason === r ? '' : r;
+  }
+
+  function handleSend(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateShoutout({
+      recipientHandle,
+      recipientRole,
+      line: value,
+      reason,
+      dailyCapReached: capReached
+    });
+    if (!check.ok) {
+      errorText =
+        check.reason === 'too_long'
+          ? 'Keep your shoutout under 200 characters.'
+          : 'Write one short line for your brother before sending.';
+      return;
+    }
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    sentNotice = offline ? copy.queuedNotice : copy.sentNotice.replace('{handle}', recipientHandle);
+    sent = true;
+    value = '';
+    toast(sentNotice, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="shout-new" data-screen-code="N102" data-pro-blocked={isPro ? 'true' : 'false'}>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    {#if isPro}
+      <section class="panel" role="status">
+        <p class="body">{copy.proBlockedNotice}</p>
+        <a class="lk-btn wide" href="/bookings/feedback">Share private session feedback</a>
+      </section>
+    {:else if capReached}
+      <section class="panel" role="status">
+        <p class="body">{copy.capReachedNotice}</p>
+        <a class="lk-btn wide" href="/?screen=home">Back to Majita</a>
+      </section>
+    {:else if sent}
+      <section class="panel highlight" role="status" aria-live="polite" data-shoutout-sent="true">
+        <p class="body"><strong>{sentNotice}</strong></p>
+        <div class="acts">
+          <a class="lk-btn wide" href="/shoutouts">Preview Shoutouts received (N103)</a>
+          <a class="lk-btn ghost wide" href="/?screen=home">Back to Majita</a>
+        </div>
+      </section>
+    {:else}
+      <form class="lk-form panel" onsubmit={handleSend} novalidate>
+        <p class="to-line">To: <strong>@{recipientHandle}</strong></p>
+
+        <Field bind:value {...fieldProps}/>
+
+        {#if heavyWords}
+          <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+            <p>Those words sound heavy. Real human help is one tap away right now.</p>
+            <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+          </aside>
+        {/if}
+
+        <fieldset class="grp">
+          <legend>Reason (optional — none pre-picked)</legend>
+          <div class="chips">
+            {#each copy.reasons as r (r)}
+              <button
+                type="button"
+                class="chip"
+                data-reason-chip={r}
+                aria-pressed={reason === r}
+                onclick={() => toggleReason(r)}
+              >
+                {r}
+              </button>
+            {/each}
+          </div>
+        </fieldset>
+
+        <SubmitButton {...submitProps}/>
+      </form>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .shout-new { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .to-line { margin: 0; font-size: calc(15px * var(--lk-a)); }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
+  .grp { border: 0; padding: 0; margin: 0; }
+  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/shoutouts/+page.svelte =====
+<!-- Batch 07 · N103 Shoutouts received [D].
+     Built with LookPage and the kit (EmptyState, Toaster, toast).
+     Private until he chooses where to show each shoutout; zero counts and zero rankings. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { CREWS_COMMUNITY, resolveShoutoutVisibility, type ShoutoutVisibility } from '$lib/crews-community.js';
+
+  const copy = CREWS_COMMUNITY.n103;
+  const emptyPreview = $derived(page.url.searchParams.get('empty') === '1');
+  const items = $derived(emptyPreview ? [] : copy.demoShoutouts);
+  const emptyProps = { icon: 'star', text: copy.emptyText };
+
+  let visibilityById: Record<string, ShoutoutVisibility> = $state({});
+
+  function currentVis(id: string): ShoutoutVisibility {
+    return resolveShoutoutVisibility(visibilityById[id]).visibility;
+  }
+
+  function setVis(id: string, next: ShoutoutVisibility) {
+    visibilityById = { ...visibilityById, [id]: next };
+    const labels: Record<ShoutoutVisibility, string> = {
+      private: 'Kept private.',
+      profile: 'Shown on your profile.',
+      wins_wall: 'Shared on the Wins wall.'
+    };
+    toast(labels[next], { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="shout-list" data-screen-code="N103" data-no-counts="true">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    {#if items.length === 0}
+      <section class="panel">
+        <EmptyState {...emptyProps}/>
+      </section>
+    {:else}
+      <ul class="list" aria-label="Your shoutouts">
+        {#each items as item (item.id)}
+          {@const vis = currentVis(item.id)}
+          <li class="panel highlight" data-shoutout-id={item.id} data-vis={vis}>
+            <p class="who">From @{item.from} · {item.at}{#if item.reason} · {item.reason}{/if}</p>
+            <p class="body">“{item.line}”</p>
+            <div class="vis-row" role="group" aria-label="Where to show this shoutout">
+              <button
+                type="button"
+                class="chip"
+                aria-pressed={vis === 'private'}
+                onclick={() => setVis(item.id, 'private')}
+              >
+                Keep private
+              </button>
+              <button
+                type="button"
+                class="chip"
+                aria-pressed={vis === 'profile'}
+                onclick={() => setVis(item.id, 'profile')}
+              >
+                Show on my profile
+              </button>
+              <button
+                type="button"
+                class="chip"
+                aria-pressed={vis === 'wins_wall'}
+                onclick={() => setVis(item.id, 'wins_wall')}
+              >
+                Show on the wins wall
+              </button>
+            </div>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <div class="acts">
+      <a class="lk-btn ghost wide" href="/shoutouts/new">Send a shoutout to a brother</a>
+      <a class="lk-btn ghost wide" href="/?screen=profile">Back to my profile</a>
+    </div>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .shout-list { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .who { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 600; }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
+  .vis-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/crews/+page.svelte =====
+<!-- Batch 07 · N86 Crews home [D].
+     Built with LookPage and the kit (Icon).
+     Shows his active crew and next huddle time (or join prompt when ?crew=0), Join/Start links,
+     and one plain line per brotherhood circle (Firesides / Crew / Net / Grootman [P]). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { CREWS_COMMUNITY, DEMO_CREWS } from '$lib/crews-community.js';
+
+  const hasCrew = $derived(page.url.searchParams.get('crew') !== '0');
+  const myCrew = DEMO_CREWS[0];
+  const arrowProps = { name: 'arrow-right', size: 18 };
+</script>
+
+<svelte:head><title>Crews · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="crews-home" data-screen-code="N86">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>My crew</h1>
+    <p class="lede">5 to 8 brothers on one theme with a weekly huddle. Growth and peer support — never therapy.</p>
+
+    {#if hasCrew}
+      <section class="panel highlight" aria-labelledby="n86-my-h">
+        <p class="lk-label">Your active crew</p>
+        <h2 id="n86-my-h">{myCrew.name}</h2>
+        <p class="meta">{myCrew.themeLabel} · {myCrew.language} · Next huddle: {myCrew.time}</p>
+        <a class="lk-btn wide" href="/crews/{myCrew.id}">
+          <span>Open crew page</span> <Icon {...arrowProps}/>
+        </a>
+      </section>
+    {:else}
+      <section class="panel highlight" role="status">
+        <p class="body"><strong>You are not in a crew yet.</strong> Match with 5 to 8 brothers on your theme, browse open crews, or start one.</p>
+      </section>
+    {/if}
+
+    <nav class="acts" aria-label="Crew actions">
+      <a class="lk-btn wide" href="/crews/join">Join a crew</a>
+      <a class="lk-btn ghost wide" href="/crews/browse">Browse open crews or use a code</a>
+      <a class="lk-btn ghost wide" href="/crews/start">Start a crew</a>
+    </nav>
+
+    <section class="panel" aria-labelledby="n86-circles-h">
+      <h2 id="n86-circles-h">How the four circles fit together</h2>
+      <dl class="circles">
+        {#each CREWS_COMMUNITY.crews.circles as c (c.name)}
+          <div class="circle">
+            <dt>{c.name}</dt>
+            <dd>{c.line}</dd>
+          </div>
+        {/each}
+      </dl>
+    </section>
+
+    <p class="small"><a href="/?screen=home">Back to Majita</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .crews-home { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .panel a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .circles { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+  .circle dt { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  .circle dd { margin: 2px 0 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/crews/join/+page.svelte =====
+<!-- Batch 07 · N87 Join a crew: theme -> language -> time [D].
+     Built with LookPage and the kit (Toaster, toast).
+     Rule-based matching only (zero profiling); Δ084 no-match waitlist + open crews + Start one fallback. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { CREWS_COMMUNITY, DEMO_CREWS, matchOpenCrew } from '$lib/crews-community.js';
+
+  const cfg = CREWS_COMMUNITY.crews;
+
+  let themeId = $state(cfg.themes[0].id);
+  let language = $state(cfg.languages[0]);
+  let time = $state(cfg.times[0]);
+  let province = $state(cfg.provinces[0]);
+  let ranMatch = $state(false);
+
+  const matchResult = $derived(
+    matchOpenCrew(DEMO_CREWS, { themeId, language, time, province })
+  );
+
+  function runMatch() {
+    ranMatch = true;
+    if (matchResult.matched) {
+      toast(`Found a rule-based match: ${matchResult.matched.name}.`, { kind: 'done' });
+    } else {
+      toast(cfg.noMatchLine, { kind: 'info' });
+    }
+  }
+</script>
+
+<svelte:head><title>Join a crew · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="crew-join" data-screen-code="N87">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>Join a crew</h1>
+    <p class="lede">Matched only on what you pick below — zero profiling. Crews stay small (5 to 8 brothers).</p>
+
+    <section class="panel" aria-label="Crew preferences">
+      <fieldset class="grp">
+        <legend>1. Theme</legend>
+        <div class="chips">
+          {#each cfg.themes as t (t.id)}
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={themeId === t.id}
+              onclick={() => (themeId = t.id)}
+            >
+              {t.label}{t.sensitive ? ' · Sensitive' : ''}
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+
+      <fieldset class="grp">
+        <legend>2. Language</legend>
+        <div class="chips">
+          {#each cfg.languages as lang (lang)}
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={language === lang}
+              onclick={() => (language = lang)}
+            >
+              {lang}
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+
+      <fieldset class="grp">
+        <legend>3. Weekly huddle time</legend>
+        <div class="chips">
+          {#each cfg.times as tm (tm)}
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={time === tm}
+              onclick={() => (time = tm)}
+            >
+              {tm}
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+
+      <fieldset class="grp">
+        <legend>4. Province</legend>
+        <div class="chips">
+          {#each cfg.provinces as prov (prov)}
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={province === prov}
+              onclick={() => (province = prov)}
+            >
+              {prov}
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+
+      <p class="meta">{cfg.notAdviceNote}</p>
+
+      <button type="button" class="lk-btn wide" data-action="n87.match" onclick={runMatch}>
+        Match me
+      </button>
+    </section>
+
+    {#if ranMatch}
+      <section class="panel highlight" role="status" aria-live="polite" data-match-box="true">
+        {#if matchResult.matched}
+          <h2>Matched by your choices</h2>
+          <p class="body"><strong>{matchResult.matched.name}</strong></p>
+          <p class="meta">
+            {matchResult.matched.themeLabel} · {matchResult.matched.language} · {matchResult.matched.time} · {matchResult.matched.guideType}
+          </p>
+          <a class="lk-btn wide" href="/crews/charter?crew={encodeURIComponent(matchResult.matched.id)}">
+            Read charter &amp; join
+          </a>
+        {:else}
+          <h2>On the wait-list</h2>
+          <p class="body" data-waitlist="true">{matchResult.waitlistLine}</p>
+          <div class="acts">
+            <a class="lk-btn wide" href="/crews/browse">Browse open crews</a>
+            <a class="lk-btn ghost wide" href="/crews/start">Start one</a>
+          </div>
+        {/if}
+      </section>
+    {/if}
+
+    <div class="acts">
+      <a class="lk-btn ghost wide" href="/crews/browse">Browse open crews instead</a>
+      <a class="lk-btn ghost wide" href="/crews/browse#code">I have a code</a>
+    </div>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .crew-join { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .grp { border: 0; padding: 0; margin: 0; }
+  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 6px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.25 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/crews/browse/+page.svelte =====
+<!-- Batch 07 · MJ-18 Browse open crews / join by code [D].
+     Built with LookPage and the kit (Field, SubmitButton, EmptyState, Toaster, toast).
+     No member counts shown [P]; invite codes reveal nothing about who shared them [P]; "Start one" (Δ084). -->
+<script lang="ts">
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { DEMO_CREWS, lookupCrewByCode } from '$lib/crews-community.js';
+
+  const openCrews = DEMO_CREWS.filter((c) => !c.full);
+  const emptyProps = { icon: 'users', text: 'No open crews listed right now. You can start one below.' };
+
+  let value = $state('');
+  let codeError = $state('');
+
+  const codeFieldProps = $derived({
+    name: 'crewCode',
+    label: 'Have a crew invite code?',
+    hint: 'Codes never show who shared them. Synthetic demo code: DADS-2026.',
+    maxlength: 24,
+    error: codeError || undefined
+  });
+  const submitProps = { label: 'Check code', waiting: 'Checking…', done: 'Found', state: 'idle' as const };
+
+  async function checkCode(event: SubmitEvent) {
+    event.preventDefault();
+    codeError = '';
+    const res = lookupCrewByCode(DEMO_CREWS, value);
+    if (!res.ok || !res.crew) {
+      if (res.reason === 'crew_full') codeError = 'That crew is full right now. Pick another open crew or start one.';
+      else if (res.reason === 'not_found') codeError = 'Code not recognised. Check the spelling and try again.';
+      else codeError = 'Enter a 4 to 24 character invite code.';
+      return;
+    }
+    toast(`Found ${res.crew.name}. Review the charter next.`, { kind: 'done' });
+    await goto(`/crews/charter?crew=${encodeURIComponent(res.crew.id)}`);
+  }
+</script>
+
+<svelte:head><title>Browse open crews · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="crew-browse" data-screen-code="MJ-18" data-no-member-counts="true">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>Browse open crews</h1>
+    <p class="lede">Pick an open crew by theme, language, and weekly huddle time, or enter an invite code.</p>
+
+    <form id="code" class="lk-form panel" onsubmit={checkCode} novalidate>
+      <Field bind:value {...codeFieldProps}/>
+      <SubmitButton {...submitProps}/>
+    </form>
+
+    {#if openCrews.length === 0}
+      <section class="panel">
+        <EmptyState {...emptyProps}/>
+      </section>
+    {:else}
+      <ul class="list" aria-label="Open crews">
+        {#each openCrews as c (c.id)}
+          <li class="panel highlight">
+            <h2 class="cname">{c.name}{#if c.sensitive} · Sensitive{/if}</h2>
+            <p class="meta">{c.themeLabel} · {c.language} · {c.time}</p>
+            <p class="meta">Guide: {c.guideType}</p>
+            <a class="lk-btn ghost sm" href="/crews/charter?crew={encodeURIComponent(c.id)}">
+              Read charter &amp; join
+            </a>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <div class="acts">
+      <a class="lk-btn wide" href="/crews/start">Start one</a>
+      <a class="lk-btn ghost wide" href="/crews/join">Match me instead</a>
+    </div>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .crew-browse { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .cname { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/crews/charter/+page.svelte =====
+<!-- Batch 07 · MJ-19 Crew charter and small-group privacy [D charter; P privacy note].
+     Built with LookPage and the kit (Toaster, toast, Icon).
+     Welcome card shows in crew ONLY if he chose to share it (Δ067); offline join queued honestly. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { CREWS_COMMUNITY, DEMO_CREWS, validateCharterJoin } from '$lib/crews-community.js';
+
+  const cfg = CREWS_COMMUNITY.crews;
+  const lockProps = { name: 'lock', size: 18 };
+  const crewId = $derived(page.url.searchParams.get('crew') ?? DEMO_CREWS[0].id);
+  const crew = $derived(DEMO_CREWS.find((c) => c.id === crewId) ?? DEMO_CREWS[0]);
+
+  let shareCard = $state(false);
+  let queued = $state(false);
+
+  async function agreeAndJoin() {
+    const check = validateCharterJoin({ crewId: crew.id, agreed: true, sharedWelcomeCard: shareCard });
+    if (!check.ok) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      queued = true;
+      toast('Join saved on this phone — will complete when signal returns.', { kind: 'info' });
+      return;
+    }
+    toast(`Joined ${crew.name}.`, { kind: 'done' });
+    await goto(`/crews/${encodeURIComponent(crew.id)}`);
+  }
+</script>
+
+<svelte:head><title>Crew charter · {crew.name}</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="charter" data-screen-code="MJ-19">
+    <h1>{crew.name}</h1>
+    <p class="lede">Guided by: <strong>{crew.guideHandle}</strong> ({crew.guideType})</p>
+
+    <section class="panel highlight" aria-labelledby="mj19-rules-h">
+      <h2 id="mj19-rules-h">Crew charter</h2>
+      <ol class="rules">
+        {#each cfg.charterRules as rule (rule)}
+          <li>{rule}</li>
+        {/each}
+      </ol>
+    </section>
+
+    <p class="privacy" role="note">
+      <span class="ni" aria-hidden="true"><Icon {...lockProps}/></span>
+      <span>{cfg.privacyNote}</span>
+    </p>
+
+    <label class="card-opt">
+      <input type="checkbox" bind:checked={shareCard}/>
+      <span>Show my welcome card inside this crew (optional — off by default, Δ067).</span>
+    </label>
+
+    {#if queued}
+      <p class="status" role="status">Saved on this phone — will join once signal returns.</p>
+    {/if}
+
+    <div class="acts">
+      <button type="button" class="lk-btn wide" data-action="mj19.join" onclick={agreeAndJoin}>
+        I agree, join
+      </button>
+      <a class="lk-btn ghost wide" href="/crews">Not now</a>
+    </div>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .charter { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .rules { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .privacy { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .card-opt { display: flex; gap: 10px; align-items: flex-start; min-height: 48px; font-size: calc(14px * var(--lk-a)); line-height: 1.45; cursor: pointer; }
+  .card-opt input { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: var(--t-text); }
+  .status { margin: 0; font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-07-part1.test.ts =====
+// Batch 07, part 1: behaviour tests for crews-community.js + static guards across
+// MJ-17, N97, N102, N103, N86, N87, MJ-18, and MJ-19.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  DEMO_CREWS,
+  defaultWinAudience,
+  lookupCrewByCode,
+  markAnswerHelpful,
+  matchOpenCrew,
+  resolveShoutoutVisibility,
+  validateCharterJoin,
+  validatePassItDownAnswer,
+  validatePassItDownQuestion,
+  validateShoutout,
+  validateWinPost
+} from '../../src/lib/crews-community.js';
+
+const PART1_ROUTES = [
+  'src/routes/wins/new/+page.svelte',
+  'src/routes/pass-it-down/+page.svelte',
+  'src/routes/shoutouts/new/+page.svelte',
+  'src/routes/shoutouts/+page.svelte',
+  'src/routes/crews/+page.svelte',
+  'src/routes/crews/join/+page.svelte',
+  'src/routes/crews/browse/+page.svelte',
+  'src/routes/crews/charter/+page.svelte'
+] as const;
+
+describe('Batch 07 part 1: wins, Pass it down, shoutouts, and crew discovery rules', () => {
+  it('defaults MJ-17 audience to crew when in a crew and wall when not (Δ078), with zero Man Power', () => {
+    expect(defaultWinAudience(true)).toBe('crew');
+    expect(defaultWinAudience(false)).toBe('wall');
+    expect(validateWinPost({ text: '   ' })).toEqual({ ok: false, reason: 'empty' });
+    expect(
+      validateWinPost({ text: 'Walked 20 minutes after work', hasCrew: true, othersCanTry: true })
+    ).toMatchObject({
+      ok: true,
+      audience: 'crew',
+      othersCanTry: true,
+      awardsManPower: false
+    });
+  });
+
+  it('enforces N97 Pass-it-down asker-only helpful marks with zero counts or rankings', () => {
+    expect(validatePassItDownQuestion('short')).toEqual({ ok: false, reason: 'too_short' });
+    expect(validatePassItDownQuestion('How did you handle money stress calmly?')).toMatchObject({
+      ok: true,
+      showsHelpfulCount: false,
+      ranksGivers: false
+    });
+    expect(validatePassItDownAnswer('Wrote every debit order down first.')).toMatchObject({ ok: true });
+    expect(markAnswerHelpful({ isAsker: false })).toEqual({
+      ok: false,
+      reason: 'only_person_helped_marks_helpful'
+    });
+    expect(markAnswerHelpful({ isAsker: true })).toEqual({
+      ok: true,
+      earnsManPowerForGiver: true,
+      showsHelpfulCount: false
+    });
+  });
+
+  it('blocks shoutouts to pros (N102), keeps reasons optional, and defaults N103 visibility to private', () => {
+    expect(
+      validateShoutout({ recipientHandle: 'DrNdlovu', recipientRole: 'pro', line: 'Thanks doc' })
+    ).toEqual({ ok: false, reason: 'pros_no_shoutouts' });
+
+    expect(
+      validateShoutout({ recipientHandle: 'GrootmanSipho_demo', recipientRole: 'grootman', line: 'Thank you for showing up' })
+    ).toMatchObject({
+      ok: true,
+      reason: '',
+      deliveredPrivatelyFirst: true,
+      awardsManPowerToGiver: false,
+      awardsManPowerToReceiver: true
+    });
+
+    expect(resolveShoutoutVisibility(undefined)).toEqual({
+      visibility: 'private',
+      showsCounts: false,
+      ranksGivers: false
+    });
+    expect(resolveShoutoutVisibility('wins_wall').visibility).toBe('wins_wall');
+  });
+
+  it('matches crews by rules only (N87), looks up codes without sharer/count leaks (MJ-18), and gates charter join (MJ-19)', () => {
+    const hit = matchOpenCrew(DEMO_CREWS, {
+      themeId: 'fatherhood',
+      language: 'English',
+      time: 'Weekday evenings (19:00)',
+      province: 'Gauteng'
+    });
+    expect(hit.matched?.id).toBe('crew-dads-gp');
+    expect(hit.waitlisted).toBe(false);
+
+    const miss = matchOpenCrew(DEMO_CREWS, {
+      themeId: 'skills',
+      language: 'Setswana',
+      time: 'Sunday afternoons (16:00)',
+      province: 'Limpopo'
+    });
+    expect(miss.matched).toBeNull();
+    expect(miss.waitlisted).toBe(true);
+    expect(miss.waitlistLine).toContain('start a crew');
+
+    expect(lookupCrewByCode(DEMO_CREWS, 'DADS-2026')).toMatchObject({
+      ok: true,
+      revealsSharer: false,
+      showsMemberCount: false
+    });
+    expect(lookupCrewByCode(DEMO_CREWS, 'WALK-2026')).toMatchObject({
+      ok: false,
+      reason: 'crew_full'
+    });
+
+    expect(validateCharterJoin({ crewId: 'crew-dads-gp', agreed: false })).toEqual({
+      ok: false,
+      reason: 'charter_required'
+    });
+    expect(validateCharterJoin({ crewId: 'crew-dads-gp', agreed: true, sharedWelcomeCard: false })).toMatchObject({
+      ok: true,
+      showsWelcomeCardInCrew: false
+    });
+  });
+
+  it('keeps HelpLink outside LookPage, enforces kit boundaries, tokens, scaled fonts, and zero typed numbers', () => {
+    for (const file of PART1_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src.indexOf('<HelpLink'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/majita-batch-07-part1.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Batch 07, part 1: Playwright behaviour tests for MJ-17, N97, N102, N103, N86, N87, MJ-18, and MJ-19.
+ */
+const ROUTES = [
+  ['/wins/new', 'MJ-17'],
+  ['/pass-it-down', 'N97'],
+  ['/shoutouts/new', 'N102'],
+  ['/shoutouts', 'N103'],
+  ['/crews', 'N86'],
+  ['/crews/join', 'N87'],
+  ['/crews/browse', 'MJ-18'],
+  ['/crews/charter', 'MJ-19']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('MJ-17 Post a win & N97 Pass it down: audience defaults to crew (wall when no crew), asker marks helpful', async ({ page }) => {
+  await page.goto('/wins/new');
+  await expect(page.locator('main')).toHaveAttribute('data-audience', 'crew');
+  await page.locator('textarea[name="winLine"]').fill('Cooked supper and sat with my kids.');
+  await page.getByRole('button', { name: 'Post' }).click();
+  await expect(page.locator('[data-win-posted="true"]')).toBeVisible();
+
+  await page.goto('/wins/new?crew=0');
+  await expect(page.locator('main')).toHaveAttribute('data-audience', 'wall');
+
+  await page.goto('/pass-it-down');
+  const helpBtn = page.locator('[data-action="n97.helpful"]').first();
+  await helpBtn.click();
+  await expect(helpBtn).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('N102/N103 Shoutouts & N87/MJ-18/MJ-19 Crews: no reason pre-picked, pro blocked, code lookup & charter join', async ({ page }) => {
+  await page.goto('/shoutouts/new?role=pro');
+  await expect(page.locator('main')).toHaveAttribute('data-pro-blocked', 'true');
+
+  await page.goto('/shoutouts/new');
+  const pressedReasons = await page.locator('[data-reason-chip][aria-pressed="true"]').count();
+  expect(pressedReasons).toBe(0);
+  await page.locator('textarea[name="shoutoutLine"]').fill('Appreciate your steady words this week.');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.locator('[data-shoutout-sent="true"]')).toBeVisible();
+
+  await page.goto('/shoutouts');
+  await page.getByRole('button', { name: 'Show on my profile' }).first().click();
+  await expect(page.locator('[data-shoutout-id="sh-1"]')).toHaveAttribute('data-vis', 'profile');
+
+  await page.goto('/crews/join');
+  await page.locator('[data-action="n87.match"]').click();
+  await expect(page.locator('[data-match-box="true"]')).toContainText('Thursday Dads');
+
+  await page.goto('/crews/browse');
+  await page.locator('input[name="crewCode"]').fill('DADS-2026');
+  await page.getByRole('button', { name: 'Check code' }).click();
+  await expect(page).toHaveURL(/\/crews\/charter\?crew=crew-dads-gp/);
+});
+===== END FILE =====

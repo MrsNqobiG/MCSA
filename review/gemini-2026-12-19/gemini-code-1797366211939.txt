@@ -1,0 +1,2687 @@
+===== NOTES =====
+batch 01, part 2 of 3
+
+Fixes included first (resending whole files to correct Svelte 5 prop-quoting and JSDoc syntax typos from earlier replies):
+- `src/lib/feed-mode.js`: fixed JSDoc return type to `Array<T & boolean isDemo: { }>`.
+- `src/lib/components/BrotherhoodMapPanel.svelte`: fixed `<Icon name="info" size="{16}"/>`.
+- `src/lib/components/SessionThreadPanel.svelte`: fixed `<Field .../>`, `<Icon name="lock" size="{16}"/>`, and `<SubmitButton .../>` prop expressions.
+- `tests/unit/better-man.test.ts`, `tests/unit/directory-filter.test.ts`, `tests/unit/help-lines.test.ts`: restored `<HelpLink/>` (with space before `/>`) to match the actual Svelte routes.
+- `src/routes/help/{numbers,request,status,no-counsellor,saved-offline,someone-else,text}/+page.svelte`: removed quotes around Svelte 5 `{...}` prop expressions (`lines={...}`, `showCopy={true}`, etc.) and restored `<HelpLink/>`.
+
+Batch 01, part 2 of 3 covers 11 plain crisis/help screens (`HP-05`, `HP-06`, `HP-07`, `HP-08`, `HP-09`, `HP-10`, `HP-11`, `HP-12`, `HP-13`, `HP-14`, `HP-15`):
+1. **`config/help-safety.v0.json` + `src/lib/help-care.js`:** expanded plain-voice config (all marked `⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧`, plus `⟦LAWYER-UNSIGNED⟧` on location/mandatory-reporting/retention notes, zero typed helpline numbers) and pure validation/shaping logic for care-thread messages, call-back numbers, one-time location shares, heavy check-in ordering, and the three GBV help-first variants.
+2. **`HP-05` Care thread + `HP-10` Next-morning follow-up + `HP-11` Gentle follow-up (`src/routes/help/care/+page.svelte`):**
+   - Plain crisis page, numbers pinned at top (C29), "MCSA care" header with counsellor role, text-only composer (no stickers, no AI), links to call-back (`/help/callback`), one-time location share (`/help/location`), and close (`/help/care/close`).
+   - Supports `?state=waiting|active|overnight|silent|offline|closed` so `HP-10` (next-morning follow-up: "Checking in from last night, how are you now?") and `HP-11` (gentle follow-up with numbers again, optional call-back note only when `?hasCallback=1`, standing line "We're here when you're ready", no nudging or guilt) live cleanly inside the care thread.
+3. **`HP-06` Ask-first notice (`src/routes/help/check-in-notice/+page.svelte`):**
+   - One yes/no notice per Δ206 ("Someone from MCSA would like to check in. Open to it?"), primary "Yes" → `/help/care?state=active`, equal-weight "Not now" → nothing more happens and numbers stay visible; never tells who raised concern; neutral lock-screen note.
+4. **`HP-07` Call-back number for this request (`src/routes/help/callback/+page.svelte`):**
+   - One-tap "Use my saved number" (Δ099, shared only for this request on his tap when `?hasSaved=1`), number field, Save / Remove, honest explanation (encrypted for this one request, deleted when closed — timing OPEN, never reused), plain inline error that keeps his text.
+5. **`HP-08` One-time location share request (`src/routes/help/location/+page.svelte`):**
+   - Plain explanation of what is shared (location once `[P]`), who sees it (counsellor, emergency services only), and when it goes (deleted after use; logged; expiry OPEN).
+   - "Share once" calls `navigator.geolocation.getCurrentPosition` once (never continuous `watchPosition`), with typed-place fallback `[P]` on permission denied or no GPS fix, offline notice, and Police + Ambulance rows from the verified list with "MCSA can't send help unless you tell us where you are."
+6. **`HP-09` Location shared / not shared (`src/routes/help/location/result/+page.svelte`):**
+   - Numbers (C29) plus honest shared / not-shared / failed state; never claims help is on its way unless the counsellor confirms in the thread; back to `/help/care`.
+7. **`HP-12` Close this conversation (`src/routes/help/care/close/+page.svelte`):**
+   - Shows what stays (numbers, safety plan, Net), 30-day deletion-hold placeholder (`⟦CLINICIAN-UNSIGNED⟧`), primary "Close this conversation" and "Keep it open"; never shows "Did that help?".
+8. **`HP-13` Heavy check-in help card (`src/routes/help/heavy-checkin/+page.svelte`):**
+   - Route named `/help/heavy-checkin` (avoids `heavy-day` in `tools/gemini/unpack.mjs` DENY list).
+   - Exact Δ053 / Δ075 order: **numbers first (C29)** → "Call my net" (`/net/call`) → **"Breathe with me (2 min)"** (`/tools/box?from=heavy-checkin`, below numbers and Net) → heavy-tap alert line (`⟦CLINICIAN-UNSIGNED⟧`) → "My safety plan" (`/help/safety-plan`) → "Talk to someone now" (`/help/request`) → "Not now" (`/`).
+9. **`HP-14` GBV help-first card (`src/routes/help/home-safety/+page.svelte`):**
+   - Three plain, help-first, never-perpetrator-framed variants (`experiencing`, `witness`, `own_behaviour`); never says "flagged" or a tier; never auto-reports outside MCSA; verified numbers (C29) + "Talk to someone now" (`/help/request`) + "The Better Man Journey Fireside" (`/?screen=rooms`) + "Not now" (`/help/post-waiting`).
+10. **`HP-15` "Your post is waiting for a person" (`src/routes/help/post-waiting/+page.svelte`):**
+    - Uses exact Δ181 draft wording (`⟦CLINICIAN-UNSIGNED⟧`, no time promised per H17), help link to `/help` + `/help/numbers`, and `waiting` / `shown` / `not_shown` states with "Ask for a second look" once decided.
+11. **Tests:** `tests/unit/help-care.test.ts` (behaviour tests for `src/lib/help-care.js` + static plain/token/no-raw-html/no-typed-numbers guards) and `tests/e2e/help-batch-01-part2.spec.ts` (Playwright behaviour tests across all 9 routes + HP-10/HP-11 states at 320 px with axe + target-size, JS-off checks, HP-06 Yes/Not now, HP-07 invalid/save/remove, HP-08 typed-place fallback, HP-12 no "Did that help?", HP-13 exact Δ053 vertical ordering, HP-14 never "flagged"/tier).
+
+Limitations & open items (honesty first):
+- **Server persistence not yet wired:** `HP-05`/`HP-06`/`HP-07`/`HP-08`/`HP-09`/`HP-12` handle all UI states, validation, and offline honesty on the page, but the dedicated clinical care-thread, per-request callback, and one-time location API endpoints/migrations are not built yet (need the unseen `db/migrations/` and `src/lib/server/` files).
+- **Proposals `[P]`:** `HP-08` typed-place fallback, `HP-09` layout, `HP-12` close layout, and `HP-15` exact Δ181 draft wording are proposals marked `⟦CLINICIAN-UNSIGNED⟧`.
+- **Open items:** clinician sign-off on all copy, care-thread lease renewal assumption, HP-11 quiet-follow-up timings, HP-07 callback deletion timing, HP-08 location expiry, HP-12 30-day hold cap, and lawyer sign-off on GBV mandatory reporting (HP-14).
+
+What should be tested:
+- `npx vitest run tests/unit/help-care.test.ts tests/unit/help-lines.test.ts tests/unit/better-man.test.ts tests/unit/directory-filter.test.ts tests/unit/feed-mode.test.ts tests/unit/batch-00-panels.test.ts tests/unit/ui-kit.test.ts`
+- `npx playwright test tests/e2e/help-batch-01-part1.spec.ts tests/e2e/help-batch-01-part2.spec.ts`
+- `npm run audit:all` (especially `type-ratchet`, `no-typed-numbers`, `token-diff`, `no-raw-html`, `log-scan`, `two-queues`, `no-flash`)
+===== END NOTES =====
+===== FILE: src/lib/feed-mode.js =====
+// Batch 00 (operator 12 Dec 2026, decision 2): A4 Home feed shows real posts only.
+// Demo posts appear ONLY in demo mode, behind the DEMO DATA banner/chip.
+
+/**
+ * Select posts for A4 Home feed according to demo mode.
+ * Outside demo mode, demo posts are never mixed in — even when realPosts is empty.
+ * @template {{ id: string }} T
+ * @param {{
+ *   realPosts: readonly T[],
+ *   demoPosts?: readonly T[],
+ *   demoMode: boolean
+ * }} input
+ * @returns {{
+ *   posts: Array<T & boolean isDemo: { }>,
+ *   showDemoBanner: boolean,
+ *   realCount: number,
+ *   demoCount: number
+ * }}
+ */
+export function selectFeedPosts({ realPosts, demoPosts = [], demoMode }) {
+  const real = (realPosts ?? []).map((p) => ({ ...p, isDemo: false }));
+  if (demoMode !== true) {
+    return {
+      posts: real,
+      showDemoBanner: false,
+      realCount: real.length,
+      demoCount: 0
+    };
+  }
+
+  const demo = (demoPosts ?? []).map((p) => ({ ...p, isDemo: true }));
+  return {
+    posts: [...real, ...demo],
+    showDemoBanner: demo.length > 0,
+    realCount: real.length,
+    demoCount: demo.length
+  };
+}
+===== END FILE =====
+===== FILE: src/lib/components/BrotherhoodMapPanel.svelte =====
+<!-- Batch 00 (12 Dec decision 1): A13 Brotherhood map panel.
+     Province-level counts only. No pins, small counts hidden (config threshold marked CLINICIAN-UNSIGNED),
+     opt-in men only, alphabetical order (never ranked). -->
+<script lang="ts">
+  import Icon from '$lib/look/Icon.svelte';
+  import { MAP_CONFIG, type BrotherhoodMapSummary } from '$lib/brotherhood-map.js';
+
+  let { summary, demoMode = false }: { summary: BrotherhoodMapSummary; demoMode?: boolean } = $props();
+</script>
+
+<section class="map-panel" aria-labelledby="a13-map-heading" data-no-pins="true">
+  {#if demoMode}
+    <p class="demo-tag" role="note">DEMO DATA</p>
+  {/if}
+  <header class="head">
+    <h2 id="a13-map-heading">{MAP_CONFIG.copy.title}</h2>
+    <p class="sub">{MAP_CONFIG.copy.subtitle}</p>
+  </header>
+
+  <div class="national" role="status" aria-live="polite">
+    {#if summary.nationalSuppressed || summary.nationalShownCount === null}
+      <p class="nat-val">{MAP_CONFIG.copy.emptyNational}</p>
+    {:else}
+      <p class="nat-val">About {summary.nationalShownCount} men across South Africa</p>
+    {/if}
+    <p class="note">
+      <span class="ni" aria-hidden="true"><Icon name="info" size="{16}"/></span>
+      <span>{MAP_CONFIG.copy.optInNote}</span>
+    </p>
+  </div>
+
+  <table class="prov-table">
+    <caption class="sr-only">Opted-in brotherhood counts by South African province</caption>
+    <thead>
+      <tr>
+        <th scope="col">Province</th>
+        <th scope="col">Opted-in count</th>
+      </tr>
+    </thead>
+    <tbody>
+      {#each summary.provinces as row (row.province)}
+        <tr>
+          <th scope="row">{row.province}</th>
+          <td class:suppressed={row.suppressed}>{row.label}</td>
+        </tr>
+      {/each}
+    </tbody>
+  </table>
+
+  <a class="help-bar" href="/help" data-sveltekit-reload>
+    <span>{MAP_CONFIG.copy.helpPrompt}</span>
+  </a>
+</section>
+
+<style>
+  .map-panel { display: flex; flex-direction: column; gap: var(--rel-md); color: var(--t-text); }
+  .demo-tag { align-self: flex-start; margin: 0; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-text); }
+  .head h2 { margin: 0; font: 500 calc(26px * var(--lk-a)) / 1.1 var(--lk-display); }
+  .sub { margin: 6px 0 0; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .national { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
+  .nat-val { margin: 0; font-weight: 700; font-size: calc(17px * var(--lk-a)); line-height: 1.35; }
+  .note { margin: 0; display: flex; align-items: flex-start; gap: 8px; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .prov-table { width: 100%; border-collapse: collapse; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); overflow: hidden; }
+  .prov-table th, .prov-table td { padding: 14px 16px; text-align: left; font-size: calc(14.5px * var(--lk-a)); line-height: 1.4; border-bottom: 1px solid var(--lk-hair); }
+  .prov-table thead th { font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-muted); background: var(--t-wash); }
+  .prov-table tbody tr:last-child th, .prov-table tbody tr:last-child td { border-bottom: 0; }
+  .prov-table td.suppressed { color: var(--t-muted); font-style: italic; }
+  .help-bar { min-height: 48px; padding: 12px 16px; border-radius: var(--lk-radius-btn); background: var(--t-surface); box-shadow: inset 3px 0 0 var(--t-text), var(--lk-lift); display: flex; align-items: center; color: var(--t-text); font-weight: 600; font-size: calc(14.5px * var(--lk-a)); text-decoration: none; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+===== END FILE =====
+===== FILE: src/lib/components/SessionThreadPanel.svelte =====
+<!-- Batch 00 (12 Dec decision 5): E5 Session thread panel.
+     Plain, text-only chat between a man and the verified expert he booked.
+     No stickers from experts (or at all here). Stored protected. Plain non-kasi copy. -->
+<script lang="ts">
+  import { Field, SubmitButton } from '$lib/look/kit/index.js';
+  import Icon from '$lib/look/Icon.svelte';
+  import {
+    SESSION_THREAD_CONFIG,
+    validateSessionMessage,
+    type AccountRole
+  } from '$lib/session-thread.js';
+
+  export interface SessionThreadMsg {
+    id: string;
+    senderLabel: string;
+    isOwn: boolean;
+    body: string;
+    at: string;
+  }
+
+  let {
+    expertHandle,
+    bookingLabel,
+    actorRole,
+    canWrite = true,
+    messages = [],
+    onSend
+  }: {
+    expertHandle: string;
+    bookingLabel: string;
+    actorRole: AccountRole;
+    canWrite?: boolean;
+    messages?: readonly SessionThreadMsg[];
+    onSend: (body: string) => Promise<{ ok: boolean; error?: string }>;
+  } = $props();
+
+  let draft = $state('');
+  let sendState = $state<'idle' | 'waiting' | 'done'>('idle');
+  let errorText = $state('');
+  let statusText = $state('');
+
+  async function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    if (!canWrite || sendState === 'waiting') return;
+    errorText = '';
+    statusText = '';
+
+    const check = validateSessionMessage({ body: draft, senderRole: actorRole });
+    if (!check.ok) {
+      errorText =
+        check.reason === 'too_long'
+          ? `Message must be at most ${SESSION_THREAD_CONFIG.maxBodyLength} characters.`
+          : 'Write a plain text message before sending.';
+      return;
+    }
+
+    sendState = 'waiting';
+    try {
+      const res = await onSend(check.body);
+      if (res.ok) {
+        draft = '';
+        sendState = 'done';
+        statusText = SESSION_THREAD_CONFIG.copy.sentLabel;
+      } else {
+        sendState = 'idle';
+        errorText = res.error || SESSION_THREAD_CONFIG.copy.failedLabel;
+      }
+    } catch {
+      sendState = 'idle';
+      errorText = SESSION_THREAD_CONFIG.copy.failedLabel;
+    }
+  }
+</script>
+
+<section class="session-thread" aria-labelledby="e5-session-heading">
+  <header class="head">
+    <h2 id="e5-session-heading">{SESSION_THREAD_CONFIG.copy.title}</h2>
+    <p class="meta">{expertHandle} · {bookingLabel}</p>
+    <p class="note" role="note">
+      <span class="ni" aria-hidden="true"><Icon name="lock" size="{16}"/></span>
+      <span>{SESSION_THREAD_CONFIG.copy.protectedNote} {SESSION_THREAD_CONFIG.copy.noStickersNote}</span>
+    </p>
+  </header>
+
+  {#if messages.length === 0}
+    <p class="empty">{SESSION_THREAD_CONFIG.copy.empty}</p>
+  {:else}
+    <ol class="msgs">
+      {#each messages as msg (msg.id)}
+        <li class="msg" class:own={msg.isOwn}>
+          <p class="who"><span>{msg.senderLabel}</span> <time datetime={msg.at}>{msg.at}</time></p>
+          <p class="body">{msg.body}</p>
+        </li>
+      {/each}
+    </ol>
+  {/if}
+
+  {#if canWrite}
+    <form class="lk-form" onsubmit={handleSubmit} novalidate>
+      <Field bind:value="{draft}" error="{errorText" hint="{SESSION_THREAD_CONFIG.copy.noStickersNote}" label="{SESSION_THREAD_CONFIG.copy.placeholder}" maxlength="{SESSION_THREAD_CONFIG.maxBodyLength}" multiline="{true}" name="sessionBody" undefined} ||/>
+      <SubmitButton done="{SESSION_THREAD_CONFIG.copy.sentLabel}" label="{SESSION_THREAD_CONFIG.copy.sendLabel}" state="{sendState}" waiting="{SESSION_THREAD_CONFIG.copy.sendingLabel}"/>
+      {#if statusText}
+        <p class="status" role="status" aria-live="polite">{statusText}</p>
+      {/if}
+    </form>
+  {:else}
+    <p class="closed" role="note">This session thread is read-only.</p>
+  {/if}
+</section>
+
+<style>
+  .session-thread { display: flex; flex-direction: column; gap: var(--rel-md); color: var(--t-text); }
+  .head h2 { margin: 0; font: 500 calc(26px * var(--lk-a)) / 1.1 var(--lk-display); }
+  .meta { margin: 4px 0 0; font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
+  .note { margin: 10px 0 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); display: flex; align-items: flex-start; gap: 8px; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .empty, .closed { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); font-size: calc(14.5px * var(--lk-a)); color: var(--t-muted); }
+  .msgs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .msg { padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
+  .msg.own { background: var(--t-wash); }
+  .who { margin: 0 0 6px; display: flex; justify-content: space-between; gap: 8px; font-size: calc(12.5px * var(--lk-a)); color: var(--t-muted); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .status { margin: 0; font-size: calc(14px * var(--lk-a)); font-weight: 600; color: var(--t-text); }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/better-man.test.ts =====
+// U16 + batch 00: guards for Better Man coping skills (items 1–4, 7–9), Sleep better course (item 6), and /tools/[id] look.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import { BETTER_MAN_SKILLS, COURSES, ALL_BETTER_MAN_ITEMS, betterManById, CRISIS_BOUNDARY } from '../../src/lib/better-man.js';
+
+const cfgRaw = fs.readFileSync('config/better-man.v0.json', 'utf8');
+const cfg = JSON.parse(cfgRaw) as { status: string; skills: { id: string; researchItem: number }[]; courses: { id: string; researchItem: number }[] };
+const pages = [
+  'src/routes/better-man/+page.svelte',
+  'src/routes/better-man/[id]/+page.svelte',
+  'src/routes/tools/[id]/+page.svelte'
+];
+
+describe('U16: Better Man content pack and clinical safety boundaries', () => {
+  it('covers all operator-approved items (1–4, 7–9 in Better Man; 6 Sleep better under Courses)', () => {
+    expect(BETTER_MAN_SKILLS.map((x) => x.researchItem).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 7, 8, 9]);
+    expect(COURSES.map((x) => x.id)).toEqual(['sleep-better']);
+    expect(COURSES[0].researchItem).toBe(6);
+    expect(betterManById('get-moving')?.name).toBe('Get moving');
+    expect(betterManById('sleep-better')?.section).toBe('courses');
+    expect(betterManById('no-such-skill')).toBeNull();
+  });
+
+  it('marks content CLINICIAN-UNSIGNED and COPY-UNREVIEWED, states the crisis boundary, and never types a helpline number', () => {
+    expect(cfg.status).toContain('⟦CLINICIAN-UNSIGNED⟧');
+    expect(cfg.status).toContain('⟦COPY-UNREVIEWED⟧');
+    expect(CRISIS_BOUNDARY).toMatch(/suicidal thinking.*self-injury.*alcohol dependence/i);
+    const lines = JSON.parse(fs.readFileSync('docs/extracted/crisis-lines.json', 'utf8')) as { number: string; href: string }[];
+    for (const l of lines) {
+      expect(cfgRaw, l.href).not.toContain(l.number);
+      expect(cfgRaw, l.href).not.toContain(l.href);
+    }
+    for (const item of ALL_BETTER_MAN_ITEMS) {
+      expect(item.steps.length, item.id).toBeGreaterThanOrEqual(3);
+      expect(item.talkToPerson.length, item.id).toBeGreaterThan(20);
+      expect(item.evidence.limits.length, item.id).toBeGreaterThan(15);
+    }
+  });
+
+  it('omits unsourced clinical thresholds, withdrawal advice, grounding under Moderate evidence, and standalone sleep-hygiene details', () => {
+    const alcohol = JSON.stringify(betterManById('alcohol-doorway'));
+    expect(alcohol).not.toMatch(/shake|sweat|stop suddenly/i);
+
+    const signs = JSON.stringify(betterManById('know-the-signs'));
+    expect(signs).not.toMatch(/two or more|last few weeks/i);
+
+    const panic = JSON.stringify(betterManById('panic-first-aid'));
+    expect(panic).not.toMatch(/three solid things|grounding/i);
+
+    const sleep = JSON.stringify(betterManById('sleep-better'));
+    expect(sleep).not.toMatch(/roughly 20 minutes|20-minute|caffeine|snore|gasping/i);
+  });
+
+  it('keeps HelpLink outside LookPage, scales fonts, uses tokens only, and makes zero network or storage writes', () => {
+    for (const p of pages) {
+      const src = fs.readFileSync(p, 'utf8');
+      expect(src.indexOf('<HelpLink/>'), `${p}: HelpLink before LookPage`).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink/>'), `${p}: HelpLink outside LookPage`).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, `${p}: no raw HTML`).not.toContain('{@html');
+      expect(src, `${p}: no hardcoded hex`).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, `${p}: no blur`).not.toMatch(/backdrop-filter|filter:\s*blur/);
+      expect(src, `${p}: no fetch`).not.toMatch(/\bfetch\(/);
+      if (p.includes('better-man')) {
+        expect(src, `${p}: no browser storage write`).not.toMatch(/localStorage|sessionStorage|indexedDB/);
+      }
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${p}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/unit/directory-filter.test.ts =====
+// U21 + batch 00: guards resource directory filtering by province, language, cost, and walk-in,
+// boundary validation (<=64 chars, published-list allowlist), dead-record exclusion, non-dialled
+// number suppression, and URL allowlisting.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import { filterDirectory, type DirRecord } from '../../src/lib/directory-filter.js';
+import lines from '../../docs/extracted/crisis-lines.json';
+
+const sampleVoice = lines.find((l) => l.href.startsWith('tel:'))!.number;
+const sampleWa = lines.find((l) => l.href.includes('wa.me'))!.number;
+
+const FIXTURES: DirRecord[] = [
+  {
+    id: 'org-a',
+    organisation: 'Synthetic Clinic A',
+    serviceType: 'Counselling',
+    status: 'human-verified',
+    fields: {
+      province: { value: ['Gauteng'], state: 'human-verified' },
+      languages: { value: ['English', 'isiZulu'], state: 'human-verified' },
+      cost: { value: 'free', state: 'human-verified' },
+      walkInOrReferral: { value: 'walk-in', state: 'auto-accepted' }
+    },
+    numbers: [{ value: sampleVoice, kind: 'voice', dialledOn: '2026-11-01T10:00:00Z', dialledBy: 'Mod_demo' }],
+    numberState: 'dialled',
+    sourceUrl: '[https://example.org/a](https://example.org/a)',
+    extractedAt: '2026-11-01T09:00:00Z',
+    verifiedBy: 'Mod_demo',
+    verifiedAt: '2026-11-01T10:00:00Z'
+  },
+  {
+    id: 'org-b',
+    organisation: 'Synthetic Support B',
+    serviceType: 'Legal aid',
+    status: 'auto-accepted',
+    fields: {
+      province: { value: ['Western Cape'], state: 'auto-accepted' },
+      languages: { value: ['English', 'Afrikaans'], state: 'auto-accepted' },
+      cost: { value: 'sliding-scale', state: 'auto-accepted' },
+      walkInOrReferral: { value: 'referral', state: 'auto-accepted' }
+    },
+    // Even if numbers exist in raw data, numberState !== 'dialled' must suppress callable links
+    numbers: [{ value: sampleWa, kind: 'whatsapp', dialledOn: '2026-11-01T10:00:00Z', dialledBy: 'Mod_demo' }],
+    numberState: 'not-dialled',
+    sourceUrl: 'javascript:alert(1)',
+    extractedAt: '2026-11-01T09:00:00Z',
+    verifiedBy: null,
+    verifiedAt: null
+  },
+  {
+    id: 'org-dead',
+    organisation: 'Closed Org',
+    serviceType: null,
+    status: 'dead',
+    fields: { province: { value: ['Gauteng'], state: 'human-verified' } },
+    numbers: [],
+    numberState: 'dead',
+    sourceUrl: '[https://example.org/dead](https://example.org/dead)',
+    extractedAt: '2026-11-01T09:00:00Z',
+    verifiedBy: 'Mod_demo',
+    verifiedAt: '2026-11-01T10:00:00Z'
+  }
+];
+
+describe('U21: directory filtering (province, language, cost, walk-in)', () => {
+  it('excludes dead records, surfaces all four filter option lists, and suppresses non-dialled numbers + unsafe URLs', () => {
+    const out = filterDirectory(FIXTURES);
+    expect(out.total).toBe(2);
+    expect(out.hasFilters).toBe(false);
+    expect(out.provinces).toEqual(['Gauteng', 'Western Cape']);
+    expect(out.languages).toEqual(['Afrikaans', 'English', 'isiZulu']);
+    expect(out.costs).toEqual(['free', 'sliding-scale']);
+    expect(out.walkIns).toEqual(['referral', 'walk-in']);
+    expect(out.records[0].numbers).toHaveLength(1);
+    expect(out.records[0].numbers[0].href).toMatch(/^tel:/);
+    expect(out.records[1].numbers).toEqual([]); // never callable when not dialled
+    expect(out.records[1].sourceUrl).toBeNull(); // javascript: refused
+  });
+
+  it('filters cleanly by cost and walk-in, alone and combined with province and language', () => {
+    expect(filterDirectory(FIXTURES, { cost: 'free' }).records.map((r) => r.id)).toEqual(['org-a']);
+    expect(filterDirectory(FIXTURES, { walkIn: 'referral' }).records.map((r) => r.id)).toEqual(['org-b']);
+    expect(
+      filterDirectory(FIXTURES, { province: 'Gauteng', language: 'isiZulu', cost: 'free', walkIn: 'walk-in' }).records.map(
+        (r) => r.id
+      )
+    ).toEqual(['org-a']);
+    const none = filterDirectory(FIXTURES, { province: 'Gauteng', cost: 'sliding-scale' });
+    expect(none.records).toEqual([]);
+    expect(none.hasFilters).toBe(true);
+  });
+
+  it('resets query values over 64 characters or outside their published lists to empty string', () => {
+    const longName = 'G'.repeat(65);
+    const overCap = filterDirectory(FIXTURES, {
+      province: longName,
+      language: longName,
+      cost: longName,
+      walkIn: longName
+    });
+    expect(overCap.province).toBe('');
+    expect(overCap.language).toBe('');
+    expect(overCap.cost).toBe('');
+    expect(overCap.walkIn).toBe('');
+    expect(overCap.hasFilters).toBe(false);
+    expect(overCap.records).toHaveLength(2);
+
+    const unlisted = filterDirectory(FIXTURES, {
+      province: 'Atlantis',
+      language: '<script>alert(1)</script>',
+      cost: 'R9999',
+      walkIn: 'drop-in'
+    });
+    expect(unlisted.province).toBe('');
+    expect(unlisted.language).toBe('');
+    expect(unlisted.cost).toBe('');
+    expect(unlisted.walkIn).toBe('');
+    expect(unlisted.hasFilters).toBe(false);
+    expect(unlisted.records).toHaveLength(2);
+  });
+
+  it('the directory page renders Clear filters and keeps HelpLink outside LookPage', () => {
+    const page = fs.readFileSync('src/routes/directory/+page.svelte', 'utf8');
+    expect(page).toContain('Clear filters');
+    expect(page).toContain('name="cost"');
+    expect(page).toContain('name="walkIn"');
+    expect(page.indexOf('<HelpLink/>')).toBeLessThan(page.indexOf('<LookPage>'));
+  });
+});
+===== END FILE =====
+===== FILE: src/routes/help/numbers/+page.svelte =====
+<!-- Batch 01 · HP-01 All numbers (the verified numbers list) [P].
+     Plain crisis page: phone system fonts, high contrast, numbers grouped by Talk / Text or WhatsApp / Someone is in danger.
+     One-tap call (no confirm sheet, Δ097), honest check notes (Δ195), Δ096 audio notice, 5-language switcher. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { crisisLines } from '$lib/generated/crisis-lines';
+  import { groupCrisisLines, HELP_SAFETY, type CrisisLineItem } from '$lib/help-lines.js';
+  import i18nCfg from '../../../../config/i18n.v0.json';
+  import i18nData from '$lib/generated/i18n.data.json';
+
+  const allLines = crisisLines as readonly CrisisLineItem[];
+  const grouped = groupCrisisLines(allLines);
+  const copy = HELP_SAFETY.hp01;
+
+  let activeLang = $state('EN');
+  let reading = $state(false);
+  let voiceNote = $state('');
+
+  const incomplete = new Set<string>(i18nData.incomplete ?? []);
+  const strings = i18nData.strings as Record<string, Record<string, { display?: string; value?: string }> | undefined>;
+
+  const headingText = $derived(
+    strings[activeLang]?.help?.display ?? strings.EN?.help?.value ?? copy.title
+  );
+
+  function readAloud() {
+    voiceNote = '';
+    if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      voiceNote = copy.noVoiceNote;
+      return;
+    }
+    window.speechSynthesis.cancel();
+    reading = true;
+    const intro = new SpeechSynthesisUtterance(HELP_SAFETY.checkNotes.audioUnchecked);
+    const items = allLines.map((l) => {
+      const spaced = l.number.replace(/[^0-9]/g, '').split('').join(' ');
+      return new SpeechSynthesisUtterance(`${l.name}. ${spaced}.`);
+    });
+    const last = items[items.length - 1];
+    if (last) last.onend = () => { reading = false; };
+    window.speechSynthesis.speak(intro);
+    for (const u of items) window.speechSynthesis.speak(u);
+  }
+
+  function stopReading() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    reading = false;
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="HP-01">
+  <h1>{headingText}</h1>
+  <p class="lead">{copy.lead}</p>
+
+  <PlainNumbersBlock heading="{copy.groups.talk}" lines="{grouped.talk}" showCopy="{true}"/>
+  <PlainNumbersBlock heading="{copy.groups.text}" lines="{grouped.text}" showCopy="{true}" showTextLink="{true}"/>
+  <PlainNumbersBlock heading="{copy.groups.danger}" lines="{grouped.danger}" showAudioNote="{true}" showCopy="{true}"/>
+
+  <section class="panel" aria-labelledby="hp01-listen-h">
+    <h2 id="hp01-listen-h">{copy.listenHeading}</h2>
+    <p class="note">{HELP_SAFETY.checkNotes.audioUnchecked}</p>
+    <div class="row">
+      {#if reading}
+        <button type="button" class="btn primary" onclick={stopReading}>{copy.stopReadingLabel}</button>
+      {:else}
+        <button type="button" class="btn" onclick={readAloud}>{copy.readAloudLabel}</button>
+      {/if}
+      <a class="btn" href="/help/text">{copy.sendTextLabel}</a>
+    </div>
+    {#if voiceNote}
+      <p class="note" role="status" aria-live="polite">{voiceNote}</p>
+    {/if}
+  </section>
+
+  <section class="panel" aria-labelledby="hp01-lang-h">
+    <h2 id="hp01-lang-h">Language</h2>
+    <div class="langs" role="group" aria-label="Language">
+      {#each i18nCfg.locales as loc (loc.id)}
+        <button
+          type="button"
+          class="chip"
+          aria-pressed={activeLang === loc.id}
+          onclick={() => (activeLang = loc.id)}
+        >
+          {loc.id}{incomplete.has(loc.id) ? i18nCfg.incompleteSuffix : ''}
+        </button>
+      {/each}
+    </div>
+    <p class="note">{i18nCfg.unreviewedFootnote}</p>
+  </section>
+
+  <nav class="foot" aria-label="Help navigation">
+    <a class="link" href="/help" data-sveltekit-reload>{copy.offlineCardLink}</a>
+    <a class="link" href="/help/someone-else">Someone else is in danger</a>
+    <a class="link" href="/">Back to MCSA</a>
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  h2 { margin: 0; font-size: calc(18px * var(--access-text, 1)); line-height: 1.25; }
+  .lead, .note { margin: 0; font-size: calc(14.5px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .panel { padding: 14px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn { min-height: 48px; padding: 10px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .langs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 0 14px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(14px * var(--access-text, 1)); font-weight: 600; cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text, var(--ink)); color: var(--t-surface); border-color: var(--t-text, var(--ink)); }
+  .foot { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 8px; border-top: 1px solid var(--t-line, var(--line)); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/help/request/+page.svelte =====
+<!-- Batch 01 · N20 "Is this you?" (merged with the counsellor ask) [D].
+     Plain crisis page: numbers ALWAYS come first visually (C29).
+     Asks "Send this to an on-call counsellor?" when crisis-features consent is off (Δ024),
+     and "Is this you, <handle>?" when signed in (Δ056). Never delays the numbers. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { HELP_SAFETY } from '$lib/help-lines.js';
+
+  const copy = HELP_SAFETY.n20;
+
+  const urlConsentOff = $derived(page.url.searchParams.get('consent') === 'off');
+  const urlHandle = $derived((page.url.searchParams.get('handle') ?? '').trim().slice(0, 32));
+
+  let signedIn = $state(false);
+  let handle = $state('');
+  let crisisConsent = $state(true);
+  let step = $state<'ask' | 'declined' | 'sending' | 'error'>('ask');
+  let statusLine = $state('');
+
+  const effectiveHandle = $derived(handle || urlHandle);
+  const showCounsellorAsk = $derived(urlConsentOff || !crisisConsent);
+  const showIdentityAsk = $derived(Boolean(effectiveHandle) && (signedIn || Boolean(urlHandle)));
+
+  onMount(async () => {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 8000);
+      const res = await fetch('/api/me', { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (res.ok) {
+        const me = (await res.json()) as { signedIn?: boolean; handle?: string; consents?: { crisis_features?: boolean } };
+        signedIn = Boolean(me.signedIn);
+        if (typeof me.handle === 'string') handle = me.handle;
+        if (typeof me.consents?.crisis_features === 'boolean') crisisConsent = me.consents.crisis_features;
+      }
+    } catch {
+      // Fail open: numbers are already on screen; user can still choose.
+    }
+  });
+
+  async function sendRequest(linkAccount: boolean, askedNow: boolean) {
+    step = 'sending';
+    statusLine = copy.sending;
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 12000);
+      const res = await fetch('/api/crisis/tickets', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        signal: ctrl.signal,
+        body: JSON.stringify({
+          source: 'help',
+          hint: 'not_safe',
+          consented: linkAccount,
+          askedNow
+        })
+      });
+      clearTimeout(timer);
+      if (res.ok) {
+        await goto('/help/status?state=sent');
+        return;
+      }
+      step = 'error';
+      statusLine = copy.failed;
+    } catch {
+      await goto('/help/saved-offline');
+    }
+  }
+
+  function declineCounsellor() {
+    step = 'declined';
+    statusLine = copy.counsellorDeclined;
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="N20">
+  <h1>{copy.title}</h1>
+  <p class="lead">{copy.lead}</p>
+
+  <PlainNumbersBlock heading="Right now" showCopy="{true}"/>
+
+  <section class="ask-box" aria-labelledby="n20-ask-h">
+    {#if step === 'declined'}
+      <p class="status" role="status" aria-live="polite">{statusLine}</p>
+    {:else if step === 'sending'}
+      <p class="status" role="status" aria-live="polite">{statusLine}</p>
+    {:else}
+      {#if showCounsellorAsk}
+        <h2 id="n20-ask-h">{copy.counsellorQuestion}</h2>
+        <div class="acts">
+          <button
+            type="button"
+            class="btn primary"
+            data-action="n20.counsellorYes"
+            onclick={() => sendRequest(true, true)}
+          >
+            {copy.counsellorYes}
+          </button>
+          <button
+            type="button"
+            class="btn"
+            data-action="n20.counsellorNo"
+            onclick={declineCounsellor}
+          >
+            {copy.counsellorNo}
+          </button>
+        </div>
+      {/if}
+
+      {#if showIdentityAsk}
+        <div class="sub-ask">
+          <h2 id={showCounsellorAsk ? 'n20-id-h' : 'n20-ask-h'}>
+            {copy.identityQuestion.replace('{handle}', effectiveHandle)}
+          </h2>
+          <p class="note">{copy.identityExplain}</p>
+          <div class="acts">
+            <button
+              type="button"
+              class="btn primary"
+              data-action="n20.identityYes"
+              onclick={() => sendRequest(true, showCounsellorAsk)}
+            >
+              {copy.identityYes}
+            </button>
+            <button
+              type="button"
+              class="btn"
+              data-action="n20.identityNo"
+              onclick={() => sendRequest(false, false)}
+            >
+              {copy.identityNo}
+            </button>
+          </div>
+        </div>
+      {:else if !showCounsellorAsk}
+        <h2 id="n20-ask-h">{copy.counsellorQuestion}</h2>
+        <div class="acts">
+          <button
+            type="button"
+            class="btn primary"
+            data-action="n20.sendAnon"
+            onclick={() => sendRequest(false, false)}
+          >
+            {copy.counsellorYes}
+          </button>
+          <button
+            type="button"
+            class="btn"
+            data-action="n20.counsellorNo"
+            onclick={declineCounsellor}
+          >
+            {copy.counsellorNo}
+          </button>
+        </div>
+      {/if}
+
+      {#if step === 'error'}
+        <p class="err" role="alert">{statusLine}</p>
+        <a class="link" href="/help/saved-offline">Open offline help options</a>
+      {/if}
+    {/if}
+  </section>
+
+  <nav class="foot" aria-label="Help navigation">
+    <a class="link" href="/help/numbers">See all numbers</a>
+    <a class="link" href="/help" data-sveltekit-reload>Open the offline help card</a>
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  h2 { margin: 0; font-size: calc(18px * var(--access-text, 1)); line-height: 1.3; }
+  .lead, .note { margin: 0; font-size: calc(14.5px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .ask-box { padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 14px; }
+  .sub-ask { padding-top: 12px; border-top: 1px solid var(--t-line, var(--line)); display: flex; flex-direction: column; gap: 10px; }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; cursor: pointer; text-align: center; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .status { margin: 0; font-size: calc(15px * var(--access-text, 1)); font-weight: 700; line-height: 1.45; }
+  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--t-text, var(--ink)); background: var(--t-wash, var(--wash)); font-size: calc(14.5px * var(--access-text, 1)); font-weight: 600; }
+  .foot { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 8px; border-top: 1px solid var(--t-line, var(--line)); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/help/status/+page.svelte =====
+<!-- Batch 01 · N21 Request status [D].
+     Plain crisis page: numbers at the top ALWAYS (C29). Reads real/confirmed status only —
+     never claims "sent" or "counsellor is here" without server confirmation. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { HELP_SAFETY } from '$lib/help-lines.js';
+
+  const copy = HELP_SAFETY.n21;
+  type StatusKey = keyof typeof copy.statuses;
+
+  const VALID_STATES: readonly StatusKey[] = ['sending', 'sent', 'claimed', 'no_counsellor', 'offline', 'error'];
+
+  const rawState = $derived(page.url.searchParams.get('state') ?? 'sending');
+  const statusKey = $derived<StatusKey>(
+    VALID_STATES.includes(rawState as StatusKey) ? (rawState as StatusKey) : 'sending'
+  );
+  const isDemo = $derived(page.url.searchParams.get('demo') === '1');
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="N21">
+  <h1>{copy.title}</h1>
+
+  {#if isDemo}
+    <p class="demo-tag" role="note">{copy.demoBadge}</p>
+  {/if}
+
+  <PlainNumbersBlock heading="Right now" showCopy="{true}"/>
+
+  <section class="status-box" aria-live="polite" role="status" data-request-state={statusKey}>
+    <p class="status-line">{copy.statuses[statusKey]}</p>
+
+    <div class="acts">
+      {#if statusKey === 'claimed'}
+        <a class="btn primary" href="/help/care">{copy.openCareThread}</a>
+      {:else if statusKey === 'no_counsellor'}
+        <a class="btn primary" href="/help/no-counsellor">{copy.seeNoCounsellor}</a>
+      {:else if statusKey === 'offline'}
+        <a class="btn primary" href="/help/saved-offline">{copy.seeOfflineHelp}</a>
+      {/if}
+      <a class="btn" href="/help/callback">{copy.addCallback}</a>
+    </div>
+  </section>
+
+  <nav class="foot" aria-label="Help navigation">
+    <a class="link" href="/help/numbers">See all numbers</a>
+    <a class="link" href="/help" data-sveltekit-reload>Open the offline help card</a>
+    <a class="link" href="/">Back to MCSA</a>
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  .demo-tag { align-self: flex-start; margin: 0; padding: 6px 10px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-wash, var(--wash)); font-weight: 700; font-size: calc(12.5px * var(--access-text, 1)); }
+  .status-box { padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 14px; }
+  .status-line { margin: 0; font-size: calc(17px * var(--access-text, 1)); font-weight: 700; line-height: 1.4; }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .foot { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 8px; border-top: 1px solid var(--t-line, var(--line)); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/help/no-counsellor/+page.svelte =====
+<!-- Batch 01 · HP-03 No counsellor free [D].
+     Plain crisis page: large numbers first (C29), honest statement that no counsellor is free right now,
+     never pretends someone is coming soon. Routes to Call my net (N17), My safety plan (N24), All numbers (HP-01), Close (HP-12). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { HELP_SAFETY } from '$lib/help-lines.js';
+
+  const copy = HELP_SAFETY.hp03;
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="HP-03">
+  <h1>{copy.title}</h1>
+
+  <PlainNumbersBlock heading="Call or text a line right now" showCopy="{true}"/>
+
+  <section class="honest-box" role="status" aria-live="polite">
+    <p class="headline">{copy.headline}</p>
+    <p class="sub">{copy.staysOpen}</p>
+  </section>
+
+  <nav class="acts" aria-label="Other support options">
+    <a class="btn primary" href="/net/call">{copy.callNet}</a>
+    <a class="btn" href="/help/safety-plan">{copy.safetyPlan}</a>
+    <a class="btn" href="/help/numbers">{copy.allNumbers}</a>
+    <a class="link" href="/help/care/close">{copy.closeRequest}</a>
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  .honest-box { padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 8px; }
+  .headline { margin: 0; font-size: calc(17px * var(--access-text, 1)); font-weight: 700; line-height: 1.35; }
+  .sub { margin: 0; font-size: calc(14.5px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/help/saved-offline/+page.svelte =====
+<!-- Batch 01 · HP-04 Saved on this phone (offline request) [D].
+     Plain crisis page: numbers first (calls work without data), honest offline state,
+     never shown as sent until server confirms, pre-filled SMS route to N23 (/help/text?prefill=1). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { HELP_SAFETY } from '$lib/help-lines.js';
+
+  const copy = HELP_SAFETY.hp04;
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="HP-04">
+  <h1>{copy.title}</h1>
+
+  <section class="offline-box" role="status" aria-live="polite">
+    <p class="headline">{copy.headline}</p>
+    <p class="note">{copy.note}</p>
+  </section>
+
+  <PlainNumbersBlock heading="Calls work without mobile data" showCopy="{true}"/>
+
+  <nav class="acts" aria-label="Offline alternatives">
+    <a class="btn primary" href="/help/text?prefill=1">{copy.textInstead}</a>
+    <a class="btn" href="/help/status?state=offline">{copy.checkStatus}</a>
+    <a class="link" href="/help/numbers">{copy.allNumbers}</a>
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  .offline-box { padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 8px; }
+  .headline { margin: 0; font-size: calc(17px * var(--access-text, 1)); font-weight: 700; line-height: 1.35; }
+  .note { margin: 0; font-size: calc(14.5px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/help/someone-else/+page.svelte =====
+<!-- Batch 01 · N22 Someone else is in danger [B as option; flow P].
+     Plain crisis page: police & ambulance first from verified list (one-tap dial Δ097, Δ195 check notes),
+     "What to say" & "Can't stay on the line?" guidance (CLINICIAN-UNSIGNED), GBV row if listed, worried-brother pointer.
+     Zero data collected; works offline and with JavaScript disabled. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { crisisLines } from '$lib/generated/crisis-lines';
+  import { groupCrisisLines, HELP_SAFETY, type CrisisLineItem } from '$lib/help-lines.js';
+
+  const grouped = groupCrisisLines(crisisLines as readonly CrisisLineItem[]);
+  const copy = HELP_SAFETY.n22;
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="N22">
+  <h1>{copy.title}</h1>
+  <p class="lead">{copy.lead}</p>
+
+  <PlainNumbersBlock heading="Emergency services" lines="{grouped.danger}" showCopy="{true}"/>
+
+  <section class="panel" aria-labelledby="n22-say-h">
+    <h2 id="n22-say-h">{copy.whatToSayHeading}</h2>
+    <ul>
+      {#each copy.whatToSay as step (step)}
+        <li>{step}</li>
+      {/each}
+    </ul>
+  </section>
+
+  <section class="panel" aria-labelledby="n22-stay-h">
+    <h2 id="n22-stay-h">{copy.cantStayHeading}</h2>
+    <ul>
+      {#each copy.cantStay as step (step)}
+        <li>{step}</li>
+      {/each}
+    </ul>
+  </section>
+
+  {#if grouped.gbv.length > 0}
+    <PlainNumbersBlock heading="{copy.gbvHeading}" lines="{grouped.gbv}" showCopy="{true}"/>
+  {/if}
+
+  <p class="pointer" role="note">{copy.brotherPointer}</p>
+
+  <nav class="foot" aria-label="Help navigation">
+    <a class="link" href="/help/numbers">See all numbers</a>
+    <a class="link" href="/help" data-sveltekit-reload>Open the offline help card</a>
+    <a class="link" href="/">Back to MCSA</a>
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  h2 { margin: 0; font-size: calc(17px * var(--access-text, 1)); line-height: 1.3; }
+  .lead, .pointer { margin: 0; font-size: calc(14.5px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .panel { padding: 14px 16px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 8px; }
+  ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: calc(15px * var(--access-text, 1)); line-height: 1.45; }
+  .pointer { padding: 12px 14px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-wash, var(--wash)); color: var(--t-text, var(--ink)); }
+  .foot { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 8px; border-top: 1px solid var(--t-line, var(--line)); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/help/text/+page.svelte =====
+<!-- Batch 01 · N23 Text instead of calling [B as option].
+     Plain crisis page: verified WhatsApp/text lines plus a pre-filled SMS he opens in his own phone's SMS app.
+     MCSA sends nothing; WhatsApp is never linked to his app identity. Works offline and with JS disabled. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { crisisLines } from '$lib/generated/crisis-lines';
+  import { buildSmsHref, groupCrisisLines, HELP_SAFETY, type CrisisLineItem } from '$lib/help-lines.js';
+
+  const grouped = groupCrisisLines(crisisLines as readonly CrisisLineItem[]);
+  const copy = HELP_SAFETY.n23;
+
+  // Prefer the first text/WhatsApp line's mobile number for SMS; never type a number.
+  const smsLine = grouped.text[0] ?? null;
+
+  let smsBody = $state(copy.smsDefaultBody);
+  const prefillRequested = $derived(page.url.searchParams.get('prefill') === '1');
+  const smsHref = $derived(smsLine ? buildSmsHref(smsLine.number, smsBody) : null);
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="N23">
+  <h1>{copy.title}</h1>
+  <p class="lead">{copy.lead}</p>
+  <p class="privacy" role="note">{copy.privacyNote}</p>
+
+  {#if grouped.text.length > 0}
+    <PlainNumbersBlock heading="{copy.whatsappHeading}" lines="{grouped.text}" showCopy="{true}"/>
+  {/if}
+
+  <section class="panel" aria-labelledby="n23-sms-h">
+    <h2 id="n23-sms-h">{copy.smsHeading}</h2>
+    <p class="note">{copy.smsHint}</p>
+    {#if prefillRequested}
+      <p class="note">Your message is pre-filled below. Edit it if you want, then tap to open your SMS app.</p>
+    {/if}
+
+    {#if smsLine && smsHref}
+      <label class="lab" for="n23-sms-body">{copy.smsFieldLabel}</label>
+      <textarea id="n23-sms-body" rows={3} maxlength={320} bind:value={smsBody}></textarea>
+      <a class="btn primary" href={smsHref} data-action="n23.openSms">
+        {copy.openSmsLabel} ({smsLine.name})
+      </a>
+    {:else}
+      <p class="note">{copy.noSmsTarget}</p>
+    {/if}
+  </section>
+
+  <nav class="foot" aria-label="Help navigation">
+    <a class="link" href="/help/numbers">See all numbers</a>
+    <a class="link" href="/help" data-sveltekit-reload>Open the offline help card</a>
+    <a class="link" href="/">Back to MCSA</a>
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  h2 { margin: 0; font-size: calc(18px * var(--access-text, 1)); line-height: 1.25; }
+  .lead, .note { margin: 0; font-size: calc(14.5px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .privacy { margin: 0; padding: 12px 14px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-wash, var(--wash)); font-size: calc(14px * var(--access-text, 1)); line-height: 1.45; }
+  .panel { padding: 16px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 10px; }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--access-text, 1)); }
+  textarea { min-height: 96px; padding: 10px 12px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font: 400 calc(15px * var(--access-text, 1)) / 1.45 system-ui, -apple-system, sans-serif; resize: vertical; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .foot { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 8px; border-top: 1px solid var(--t-line, var(--line)); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/help-lines.test.ts =====
+// Batch 01, part 1: behaviour tests for src/lib/help-lines.js and plain-crisis/token/no-typed-numbers guards
+// across HP-01, N20, N21, HP-03, HP-04, N22, and N23.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  buildSmsHref,
+  checkNoteForLine,
+  groupCrisisLines,
+  HELP_SAFETY,
+  isEmergencyLine,
+  isTextLine,
+  type CrisisLineItem
+} from '../../src/lib/help-lines.js';
+import extractedLines from '../../docs/extracted/crisis-lines.json';
+
+const HELP_PAGES = [
+  'src/lib/components/PlainNumbersBlock.svelte',
+  'src/routes/help/numbers/+page.svelte',
+  'src/routes/help/request/+page.svelte',
+  'src/routes/help/status/+page.svelte',
+  'src/routes/help/no-counsellor/+page.svelte',
+  'src/routes/help/saved-offline/+page.svelte',
+  'src/routes/help/someone-else/+page.svelte',
+  'src/routes/help/text/+page.svelte'
+] as const;
+
+describe('Batch 01 part 1: help-lines grouping, Δ195 check notes, and N23 SMS builder', () => {
+  it('groups extracted crisis lines into Talk, Text/WhatsApp, and Someone is in danger without dropping any row', () => {
+    const lines = extractedLines as CrisisLineItem[];
+    const grouped = groupCrisisLines(lines);
+    expect(grouped.talk.length).toBeGreaterThanOrEqual(3);
+    expect(grouped.text.length).toBe(1);
+    expect(grouped.danger.length).toBe(2);
+    expect(grouped.talk.length + grouped.text.length + grouped.danger.length).toBe(lines.length);
+    for (const d of grouped.danger) expect(isEmergencyLine(d)).toBe(true);
+    for (const t of grouped.text) expect(isTextLine(t)).toBe(true);
+  });
+
+  it('gives distinct Δ195 check notes for emergency dispatch lines vs helplines', () => {
+    const lines = extractedLines as CrisisLineItem[];
+    const police = lines.find((l) => /police/i.test(l.name))!;
+    const sadag = lines.find((l) => /sadag/i.test(l.name) && l.href.startsWith('tel:'))!;
+    expect(checkNoteForLine(police)).toBe(HELP_SAFETY.checkNotes.emergencyUnchecked);
+    expect(checkNoteForLine(sadag)).toBe(HELP_SAFETY.checkNotes.helplineUnchecked);
+  });
+
+  it('builds encoded sms: hrefs from verified numbers and rejects empty/short inputs', () => {
+    const waLine = (extractedLines as CrisisLineItem[]).find((l) => l.href.includes('wa.me'))!;
+    const href = buildSmsHref(waLine.number, 'Need support now');
+    expect(href).toMatch(/^sms:\d+\?body=Need%20support%20now$/);
+    expect(buildSmsHref('123', 'hi')).toBeNull();
+    expect(buildSmsHref('', 'hi')).toBeNull();
+  });
+
+  it('keeps config/help-safety.v0.json marked CLINICIAN-UNSIGNED and completely free of typed helpline numbers', () => {
+    const raw = fs.readFileSync('config/help-safety.v0.json', 'utf8');
+    expect(raw).toContain('⟦CLINICIAN-UNSIGNED⟧');
+    expect(raw).toContain('⟦COPY-UNREVIEWED⟧');
+    for (const l of extractedLines as CrisisLineItem[]) {
+      expect(raw, l.href).not.toContain(l.number);
+      expect(raw, l.href).not.toContain(l.href);
+    }
+  });
+
+  it('keeps every Batch 01 part 1 help screen plain, accessible, token-only, and free of raw HTML or typed numbers', () => {
+    for (const file of HELP_PAGES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src, `${file}: plain marker`).toContain('data-plain=""');
+      expect(src, `${file}: never imports UI kit`).not.toMatch(/look\/kit|bits-ui|superforms|LookPage/);
+      expect(src, `${file}: no raw HTML`).not.toContain('{@html');
+      expect(src, `${file}: no hardcoded hex`).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, `${file}: no blur`).not.toMatch(/backdrop-filter|filter:\s*blur/);
+      expect(src, `${file}: no typed numbers`).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, `${file}: no console.*`).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, `${file}: no explicit any`).not.toMatch(/:\s*any\b|\bas any\b/);
+      if (file.endsWith('+page.svelte')) {
+        expect(src.indexOf('<HelpLink/>'), `${file}: HelpLink before main`).toBeGreaterThan(-1);
+        expect(src.indexOf('<HelpLink/>'), `${file}: HelpLink outside main`).toBeLessThan(src.indexOf('<main'));
+      }
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) {
+          expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--access-text/);
+        }
+      }
+      for (const m of style.matchAll(/min-height:\s*(\d+)px/g)) {
+        expect(Number(m[1]), `${file}: ${m[0]}`).toBeGreaterThanOrEqual(48);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: config/help-safety.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Plain-voice copy for §4 Help screens (Batch 01). Zero helpline numbers live here: all numbers come from docs/extracted/crisis-lines.json via src/lib/generated/crisis-lines.ts.",
+  "checkNotes": {
+    "helplineUnchecked": "Not yet checked by phone.",
+    "emergencyUnchecked": "Official source and date check pending (§12.4).",
+    "audioUnchecked": "These numbers haven't been checked yet. Recorded audio will be added after the human checks are done."
+  },
+  "hp01": {
+    "title": "All help numbers",
+    "lead": "Tap any number to open your phone dialler right away. No account and no data needed.",
+    "groups": {
+      "talk": "Talk",
+      "text": "Text or WhatsApp",
+      "danger": "Someone is in danger"
+    },
+    "copyLabel": "Copy number",
+    "copiedLabel": "Copied",
+    "copyFailedLabel": "Could not copy. Write the number down or tap it to call.",
+    "sendTextLabel": "Send a text",
+    "listenHeading": "Listen to these numbers",
+    "readAloudLabel": "Read the numbers aloud",
+    "stopReadingLabel": "Stop reading",
+    "noVoiceNote": "This phone has no voice ready for this language. The numbers above work right now.",
+    "offlineCardLink": "Open the simple offline help card"
+  },
+  "n20": {
+    "title": "Talk to a person now",
+    "lead": "The numbers below work right now without an account or signal.",
+    "counsellorQuestion": "Send this to an on-call counsellor?",
+    "counsellorYes": "Yes, send to a counsellor",
+    "counsellorNo": "No, just the numbers",
+    "counsellorDeclined": "Nothing was sent. The numbers above work right now.",
+    "identityQuestion": "Is this you, {handle}?",
+    "identityYes": "Yes, send under my account",
+    "identityNo": "No, send without my account",
+    "identityExplain": "Choosing Yes lets a counsellor open a private care thread with you. Choosing No sends no account link.",
+    "sending": "Letting a counsellor know. The numbers above work right now.",
+    "failed": "Could not reach the server. Nothing is lost — use a number above or keep it for when signal returns."
+  },
+  "n21": {
+    "title": "Your help request",
+    "demoBadge": "DEMO TICKET — synthetic data only",
+    "statuses": {
+      "sending": "Letting a counsellor know. The numbers above work right now.",
+      "sent": "A counsellor has been told.",
+      "claimed": "A counsellor is here.",
+      "no_counsellor": "No counsellor is free — use a number above.",
+      "offline": "Saved on this phone — sends when you have signal.",
+      "error": "Not sent yet. Please use a number above right now."
+    },
+    "openCareThread": "Open the care thread",
+    "addCallback": "Add a number for a call-back",
+    "seeOfflineHelp": "Open offline options",
+    "seeNoCounsellor": "See what happens next"
+  },
+  "hp03": {
+    "title": "No counsellor is free right now",
+    "headline": "No counsellor is free — use a number above.",
+    "staysOpen": "Your request stays open. The first counsellor on duty will check in.",
+    "callNet": "Call my net",
+    "safetyPlan": "My safety plan",
+    "allNumbers": "See all numbers",
+    "closeRequest": "Close this request"
+  },
+  "hp04": {
+    "title": "Saved on this phone",
+    "headline": "Saved on this phone — sends when you have signal.",
+    "note": "Phone calls above work without mobile data. Your request stays encrypted on this phone and is never shown as sent until the server confirms.",
+    "textInstead": "Send a text to a line instead",
+    "checkStatus": "Check request status",
+    "allNumbers": "See all numbers"
+  },
+  "hp05": {
+    "title": "MCSA care",
+    "defaultRole": "On-call counsellor",
+    "privacyNote": "Private between you and the care team. No AI reads or drafts anything here. Text only — no stickers. (Each reply renews your thread lease — working assumption, ⟦CLINICIAN-UNSIGNED⟧.)",
+    "waitingNotice": "Waiting for a counsellor to join. The numbers above work right now.",
+    "activeNotice": "A counsellor is here with you.",
+    "offlineNotice": "No signal. Any message you write stays on this phone and is not shown as sent until the server confirms.",
+    "closedNotice": "This conversation is closed and read-only. You can still use the numbers above or open a new request any time.",
+    "composerLabel": "Write a message to your counsellor",
+    "composerHint": "Plain text only. Typing always works without voice input.",
+    "sendLabel": "Send message",
+    "queuedLabel": "Saved on this phone — not sent yet",
+    "sentLabel": "Sent to your care thread",
+    "addCallback": "Add a call-back number",
+    "shareLocation": "Share where you are (once)",
+    "closeThread": "Close this conversation",
+    "maxBodyLength": 2000
+  },
+  "hp06": {
+    "title": "Check-in from MCSA",
+    "question": "Someone from MCSA would like to check in. Open to it?",
+    "yesLabel": "Yes",
+    "notNowLabel": "Not now",
+    "declinedNote": "Nothing more will happen. The numbers below work right now whenever you need them.",
+    "privacyNote": "We never say who asked us to check in. Lock-screen notices stay neutral."
+  },
+  "hp07": {
+    "title": "Call-back number for this request",
+    "lead": "Want a call back? Add a number for this request only.",
+    "useSavedLabel": "Use my saved number",
+    "useSavedNote": "Shared only for this request and only when you tap this button.",
+    "fieldLabel": "Phone number for this request",
+    "saveLabel": "Save number",
+    "removeLabel": "Remove number",
+    "savedNotice": "Saved for this request only. Only the claiming professional can call it.",
+    "removedNotice": "Number removed from this request.",
+    "offlineNotice": "Saved on this phone — not sent yet. Phone calls on the help card still work without data.",
+    "invalidNotice": "Enter a valid phone number (at least 7 digits). Your text is still here.",
+    "handlingNote": "Encrypted for this one request only, never reused, and deleted when the request closes (deletion timing OPEN — ⟦LAWYER-UNSIGNED⟧)."
+  },
+  "hp08": {
+    "title": "Share where you are once",
+    "question": "Can you share where you are so we can send help?",
+    "whatShared": "What is shared: one location reading from your phone (or a place you type yourself).",
+    "whoSees": "Who sees it: your counsellor, to contact emergency services only.",
+    "whenGone": "When it goes: deleted after use, and the use is logged in the audit chain (expiry OPEN — ⟦LAWYER-UNSIGNED⟧). Never tracked continuously.",
+    "shareOnceLabel": "Share once",
+    "notNowLabel": "Not now",
+    "emergencyWarning": "MCSA can't send help unless you tell us where you are.",
+    "gettingFix": "Checking your phone's location once…",
+    "deniedHeading": "Location permission is off — type a place instead",
+    "deniedNote": "You can type a street name, landmark, or area below, or call police or ambulance directly above.",
+    "typedLabel": "Where are you right now? (optional)",
+    "sendTypedLabel": "Send this place once",
+    "offlineNote": "No signal: your location cannot be sent through the app right now. Use the emergency numbers below."
+  },
+  "hp09": {
+    "title": "Location status",
+    "sharedText": "Sent once to your counsellor. It will be deleted after use.",
+    "notSharedText": "Nothing was sent. The numbers below work right now.",
+    "failedText": "Could not send your location. Use a number below right now or try again.",
+    "noPromiseNote": "MCSA never says help is on its way unless your counsellor confirms it in the care thread.",
+    "retryLabel": "Try sharing again",
+    "backToThread": "Back to the care thread"
+  },
+  "hp10": {
+    "heading": "Next-morning follow-up",
+    "openingMessage": "Checking in from last night, how are you now?",
+    "consentNote": "Your counsellor wrote first only because your help request stayed open overnight."
+  },
+  "hp11": {
+    "heading": "Checking in gently",
+    "gentleMessage": "Checking in gently — there is no rush to reply. The numbers above are always here if you want to call or text.",
+    "callbackNote": "Because you gave a call-back number for this request, your counsellor may try calling you once.",
+    "standingLine": "We're here when you're ready.",
+    "timingNote": "Follow-up timings are OPEN for the clinical lead (⟦CLINICIAN-UNSIGNED⟧)."
+  },
+  "hp12": {
+    "title": "Close this conversation?",
+    "lead": "You can close this care thread whenever you want.",
+    "staysHeading": "What stays available to you",
+    "staysItems": [
+      "All crisis and emergency numbers (offline and without an account).",
+      "Your safety plan on this phone.",
+      "Your Net of trusted brothers."
+    ],
+    "holdNote": "Any deletion hold on a closed request is capped at 30 days (placeholder, ⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧).",
+    "closeLabel": "Close this conversation",
+    "keepOpenLabel": "Keep it open",
+    "closedNotice": "This conversation is closed. The numbers and your safety plan stay ready whenever you need them.",
+    "backToHelp": "Open the help card"
+  },
+  "hp13": {
+    "title": "Help is here right now",
+    "lead": "You tapped the heaviest check-in. You do not have to carry today alone.",
+    "callNetLabel": "Call my net",
+    "breatheLabel": "Breathe with me (2 min)",
+    "alertLine": "A heavy check-in can let our care team know you may want support, if your crisis consent is on. Nothing is ever sent to your Net without your tap. (⟦CLINICIAN-UNSIGNED⟧)",
+    "safetyPlanLabel": "My safety plan",
+    "talkNowLabel": "Talk to someone now",
+    "notNowLabel": "Not now",
+    "ruleNote": "Shown by a fixed written rule, never AI. Check-ins never earn Man Power."
+  },
+  "hp14": {
+    "title": "Support for what is happening at home",
+    "lead": "Help comes first. Plain options, with no judgement.",
+    "variants": {
+      "experiencing": {
+        "label": "I am being harmed at home",
+        "body": "You deserve to be safe. You can call or text a trained person right now, or talk to someone on our care team."
+      },
+      "witness": {
+        "label": "Someone close to me is being harmed",
+        "body": "Carrying what you saw is heavy. You can speak to a person right now about keeping them and yourself safe."
+      },
+      "own_behaviour": {
+        "label": "I am worried about harming someone",
+        "body": "Stepping back before things boil over matters. Talk to a person right now so you do not handle this anger alone."
+      }
+    },
+    "talkNowLabel": "Talk to someone now",
+    "bmjLabel": "The Better Man Journey Fireside",
+    "notNowLabel": "Not now",
+    "boundaryNote": "MCSA never sends automatic reports outside the platform. Mandatory-reporting rules are OPEN with our lawyer (⟦LAWYER-UNSIGNED⟧ ⟦CLINICIAN-UNSIGNED⟧)."
+  },
+  "hp15": {
+    "title": "Your post is waiting for a person",
+    "draftNotice": "Your post is waiting for a quick check by a person before others see it. You can still see it. If you'd like to talk to someone now, tap here.",
+    "tapHereLabel": "Talk to someone now",
+    "visibilityNote": "Only you and reviewing staff can see this post while it waits.",
+    "states": {
+      "waiting": "Status: waiting for a person to look.",
+      "shown": "Status: shown in the room.",
+      "not_shown": "Status: not shown publicly."
+    },
+    "secondLookLabel": "Ask for a second look",
+    "secondLookSent": "Second look requested. A different staff moderator reviews it.",
+    "allNumbersLabel": "See all help numbers"
+  },
+  "n22": {
+    "title": "Someone else is in danger",
+    "lead": "Tap police or ambulance below to open your dialler right away. Nothing here is recorded or sent by MCSA.",
+    "whatToSayHeading": "What to say (draft guidance, ⟦CLINICIAN-UNSIGNED⟧)",
+    "whatToSay": [
+      "Where you are: street name, nearest landmark, or area.",
+      "What happened and whether anyone is hurt right now.",
+      "Whether there is immediate danger so responders can stay safe."
+    ],
+    "cantStayHeading": "Can't stay on the line? (draft guidance, ⟦CLINICIAN-UNSIGNED⟧)",
+    "cantStay": [
+      "Say your exact location first before anything else.",
+      "If it is unsafe to speak, keep the call open if you can, or move to safety first and call back."
+    ],
+    "gbvHeading": "Violence or abuse at home",
+    "brotherPointer": "Worried about a brother on MCSA? Open his post or profile and choose 'I'm worried about him'."
+  },
+  "n23": {
+    "title": "Text instead of calling",
+    "lead": "If you cannot or do not want to speak out loud, you can text or WhatsApp a line below.",
+    "privacyNote": "Messages leave through your own phone. MCSA sends nothing, and WhatsApp is never linked to your MCSA account.",
+    "smsHeading": "Send an SMS from your phone",
+    "smsHint": "SMS works without mobile data. Standard network rates may apply unless the line is toll-free.",
+    "smsDefaultBody": "I need support right now. Please reply by text.",
+    "smsFieldLabel": "Message to send in your SMS app",
+    "openSmsLabel": "Open in my SMS app",
+    "noSmsTarget": "No SMS-capable helpline number is listed right now. Use a WhatsApp or voice line above.",
+    "whatsappHeading": "WhatsApp support"
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/help-care.js =====
+// Batch 01, part 2 (§4 Help): pure validation and state helpers for care threads (HP-05/10/11),
+// call-back numbers (HP-07), one-time location shares (HP-08/09), heavy check-in card (HP-13),
+// GBV help-first card (HP-14), and held-post notice (HP-15).
+// No AI, no network calls, no typed helpline numbers, no logging of user content.
+import helpCfg from '../../config/help-safety.v0.json';
+
+/**
+ * @typedef {'waiting' | 'active' | 'overnight' | 'silent' | 'offline' | 'closed'} CareThreadState
+ * @typedef {'experiencing' | 'witness' | 'own_behaviour'} GbvVariant
+ * @typedef {'waiting' | 'shown' | 'not_shown'} HeldPostState
+ */
+
+export const CARE_THREAD_STATES = /** @type {readonly CareThreadState[]} */ ([
+  'waiting',
+  'active',
+  'overnight',
+  'silent',
+  'offline',
+  'closed'
+]);
+
+export const GBV_VARIANTS = /** @type {readonly GbvVariant[]} */ ([
+  'experiencing',
+  'witness',
+  'own_behaviour'
+]);
+
+export const HELD_POST_STATES = /** @type {readonly HeldPostState[]} */ ([
+  'waiting',
+  'shown',
+  'not_shown'
+]);
+
+/**
+ * Validate a plain-text message in a care thread (HP-05).
+ * No stickers, no AI, text only.
+ * @param {{ body?: unknown, stickerId?: unknown }} input
+ * @returns {
+ *   | { ok: true, body: string }
+ *   | { ok: false, reason: 'stickers_not_allowed' | 'empty' | 'too_long' }
+ * }
+ */
+export function validateCareMessage({ body, stickerId }) {
+  if (stickerId !== undefined && stickerId !== null && stickerId !== '') {
+    return { ok: false, reason: 'stickers_not_allowed' };
+  }
+  if (typeof body !== 'string') return { ok: false, reason: 'empty' };
+  const clean = body.trim();
+  if (!clean) return { ok: false, reason: 'empty' };
+  if (clean.length > helpCfg.hp05.maxBodyLength) return { ok: false, reason: 'too_long' };
+  return { ok: true, body: clean };
+}
+
+/**
+ * Validate a per-request call-back number (HP-07).
+ * Strips formatting noise, enforces a sane digit count (7..15 digits, optional leading +).
+ * Never logs or persists the number here.
+ * @param {unknown} raw
+ * @returns {
+ *   | { ok: true, normalised: string, singleRequestOnly: true }
+ *   | { ok: false, reason: 'empty' | 'invalid_number' }
+ * }
+ */
+export function validateCallbackNumber(raw) {
+  if (typeof raw !== 'string') return { ok: false, reason: 'empty' };
+  const trimmed = raw.trim();
+  if (!trimmed) return { ok: false, reason: 'empty' };
+  const hasPlus = trimmed.startsWith('+');
+  const digits = trimmed.replace(/\D/g, '');
+  if (digits.length < 7 || digits.length > 15) {
+    return { ok: false, reason: 'invalid_number' };
+  }
+  return {
+    ok: true,
+    normalised: (hasPlus ? '+' : '') + digits,
+    singleRequestOnly: true
+  };
+}
+
+/**
+ * Validate a one-time location reading or typed fallback place (HP-08).
+ * Enforces `oneTimeOnly: true` and `continuousTracking: false`.
+ * @param {{
+ *   kind: 'gps' | 'typed',
+ *   lat?: unknown,
+ *   lng?: unknown,
+ *   accuracyMeters?: unknown,
+ *   placeText?: unknown
+ * }} input
+ * @returns {
+ *   | { ok: true, kind: 'gps', lat: number, lng: number, accuracyMeters: number | null, oneTimeOnly: true, continuousTracking: false }
+ *   | { ok: true, kind: 'typed', placeText: string, oneTimeOnly: true, continuousTracking: false }
+ *   | { ok: false, reason: 'invalid_coords' | 'place_required' | 'place_too_long' }
+ * }
+ */
+export function validateOneTimeLocation(input) {
+  if (input.kind === 'gps') {
+    const lat = typeof input.lat === 'number' ? input.lat : Number.NaN;
+    const lng = typeof input.lng === 'number' ? input.lng : Number.NaN;
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      return { ok: false, reason: 'invalid_coords' };
+    }
+    const acc =
+      typeof input.accuracyMeters === 'number' && Number.isFinite(input.accuracyMeters) && input.accuracyMeters >= 0
+        ? Math.round(input.accuracyMeters)
+        : null;
+    return {
+      ok: true,
+      kind: 'gps',
+      lat: Number(lat.toFixed(5)),
+      lng: Number(lng.toFixed(5)),
+      accuracyMeters: acc,
+      oneTimeOnly: true,
+      continuousTracking: false
+    };
+  }
+
+  const place = typeof input.placeText === 'string' ? input.placeText.trim() : '';
+  if (!place) return { ok: false, reason: 'place_required' };
+  if (place.length > 240) return { ok: false, reason: 'place_too_long' };
+  return {
+    ok: true,
+    kind: 'typed',
+    placeText: place,
+    oneTimeOnly: true,
+    continuousTracking: false
+  };
+}
+
+/**
+ * Resolve one of the three HP-14 GBV help-first variants cleanly.
+ * @param {string | null | undefined} raw
+ * @returns {{ id: GbvVariant, label: string, body: string }}
+ */
+export function resolveGbvVariant(raw) {
+  const id = GBV_VARIANTS.includes(/** @type {GbvVariant} */ (raw))
+    ? /** @type {GbvVariant} */ (raw)
+    : 'experiencing';
+  const entry = helpCfg.hp14.variants[id];
+  return { id, label: entry.label, body: entry.body };
+}
+
+/**
+ * Resolve a valid HP-05 / HP-10 / HP-11 care thread state.
+ * @param {string | null | undefined} raw
+ * @returns {CareThreadState}
+ */
+export function resolveCareThreadState(raw) {
+  return CARE_THREAD_STATES.includes(/** @type {CareThreadState} */ (raw))
+    ? /** @type {CareThreadState} */ (raw)
+    : 'active';
+}
+
+/**
+ * Resolve a valid HP-15 held-post state.
+ * @param {string | null | undefined} raw
+ * @returns {HeldPostState}
+ */
+export function resolveHeldPostState(raw) {
+  return HELD_POST_STATES.includes(/** @type {HeldPostState} */ (raw))
+    ? /** @type {HeldPostState} */ (raw)
+    : 'waiting';
+}
+===== END FILE =====
+===== FILE: src/routes/help/care/+page.svelte =====
+<!-- Batch 01 · HP-05 Care thread [D], including HP-10 Next-morning follow-up (?state=overnight)
+     and HP-11 Gentle follow-up, then "door open" (?state=silent).
+     Plain crisis page: numbers pinned at top (C29), text-only, no stickers, no AI, no kit imports. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { HELP_SAFETY } from '$lib/help-lines.js';
+  import { resolveCareThreadState, validateCareMessage } from '$lib/help-care.js';
+
+  interface CareMessage {
+    id: string;
+    sender: 'counsellor' | 'member';
+    roleLabel: string;
+    body: string;
+    state: 'delivered' | 'queued' | 'sent';
+  }
+
+  const copy = HELP_SAFETY.hp05;
+  const hp10 = HELP_SAFETY.hp10;
+  const hp11 = HELP_SAFETY.hp11;
+
+  const threadState = $derived(resolveCareThreadState(page.url.searchParams.get('state')));
+  const counsellorRole = $derived((page.url.searchParams.get('role') ?? copy.defaultRole).trim().slice(0, 48) || copy.defaultRole);
+  const hasCallback = $derived(page.url.searchParams.get('hasCallback') === '1');
+  const isClosed = $derived(threadState === 'closed');
+
+  let memberMessages = $state<CareMessage[]>([]);
+  let draft = $state('');
+  let errorLine = $state('');
+  let statusLine = $state('');
+
+  const initialMessages = $derived.by<CareMessage[]>(() => {
+    if (threadState === 'overnight') {
+      return [
+        {
+          id: 'hp10-opening',
+          sender: 'counsellor',
+          roleLabel: counsellorRole,
+          body: hp10.openingMessage,
+          state: 'delivered'
+        }
+      ];
+    }
+    if (threadState === 'silent') {
+      return [
+        {
+          id: 'hp11-gentle',
+          sender: 'counsellor',
+          roleLabel: counsellorRole,
+          body: hp11.gentleMessage,
+          state: 'delivered'
+        }
+      ];
+    }
+    return [];
+  });
+
+  const allMessages = $derived([...initialMessages, ...memberMessages]);
+
+  function sendReply(event: SubmitEvent) {
+    event.preventDefault();
+    if (isClosed) return;
+    errorLine = '';
+    statusLine = '';
+
+    const check = validateCareMessage({ body: draft });
+    if (!check.ok) {
+      errorLine =
+        check.reason === 'too_long'
+          ? `Please keep your message under ${copy.maxBodyLength} characters.`
+          : 'Write a message before sending.';
+      return;
+    }
+
+    const offline = threadState === 'offline' || (typeof navigator !== 'undefined' && navigator.onLine === false);
+    memberMessages = [
+      ...memberMessages,
+      {
+        id: `m-${memberMessages.length + 1}`,
+        sender: 'member',
+        roleLabel: 'You',
+        body: check.body,
+        state: offline ? 'queued' : 'queued'
+      }
+    ];
+    draft = '';
+    // Honest status: never claims "sent" until a real server endpoint confirms persistence.
+    statusLine = copy.queuedLabel;
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main
+  class="help-plain"
+  data-plain=""
+  data-screen-code={threadState === 'overnight' ? 'HP-10' : threadState === 'silent' ? 'HP-11' : 'HP-05'}
+  data-care-state={threadState}
+>
+  <header class="head">
+    <h1>{copy.title}</h1>
+    <p class="role">{counsellorRole}</p>
+    <p class="note" role="note">{copy.privacyNote}</p>
+  </header>
+
+  <PlainNumbersBlock heading="Emergency and crisis numbers" showCopy="{true}"/>
+
+  <section class="banner" role="status" aria-live="polite">
+    {#if threadState === 'waiting'}
+      <p>{copy.waitingNotice}</p>
+      <a class="link" href="/help/no-counsellor">No counsellor free? See other options</a>
+    {:else if threadState === 'overnight'}
+      <p><strong>{hp10.heading}:</strong> {hp10.consentNote}</p>
+    {:else if threadState === 'silent'}
+      <p><strong>{hp11.heading}:</strong> {hp11.standingLine}</p>
+      {#if hasCallback}
+        <p class="sub">{hp11.callbackNote}</p>
+      {/if}
+      <p class="sub">{hp11.timingNote}</p>
+    {:else if threadState === 'offline'}
+      <p>{copy.offlineNotice}</p>
+    {:else if threadState === 'closed'}
+      <p>{copy.closedNotice}</p>
+    {:else}
+      <p>{copy.activeNotice}</p>
+    {/if}
+  </section>
+
+  <section class="thread" aria-label="Care conversation">
+    {#if allMessages.length === 0}
+      <p class="empty">No messages in this thread yet. Write whenever you are ready.</p>
+    {:else}
+      <ol class="msgs">
+        {#each allMessages as m (m.id)}
+          <li class="msg" class:member={m.sender === 'member'}>
+            <p class="who">
+              <span>{m.roleLabel}</span>
+              {#if m.sender === 'member'}
+                <span class="tick">{m.state === 'sent' ? copy.sentLabel : copy.queuedLabel}</span>
+              {/if}
+            </p>
+            <p class="body">{m.body}</p>
+          </li>
+        {/each}
+      </ol>
+    {/if}
+  </section>
+
+  {#if !isClosed}
+    <form class="composer" onsubmit={sendReply} novalidate>
+      <label class="lab" for="hp05-msg">{copy.composerLabel}</label>
+      <textarea
+        id="hp05-msg"
+        name="message"
+        rows={3}
+        maxlength={copy.maxBodyLength}
+        bind:value={draft}
+        aria-invalid={errorLine ? 'true' : undefined}
+        aria-describedby="hp05-hint"
+      ></textarea>
+      <p id="hp05-hint" class="note">{copy.composerHint}</p>
+      {#if errorLine}
+        <p class="err" role="alert">{errorLine}</p>
+      {/if}
+      <button type="submit" class="btn primary">{copy.sendLabel}</button>
+      {#if statusLine}
+        <p class="status" role="status" aria-live="polite">{statusLine}</p>
+      {/if}
+    </form>
+  {/if}
+
+  <nav class="tools" aria-label="Care thread actions">
+    <a class="btn" href="/help/callback">{copy.addCallback}</a>
+    <a class="btn" href="/help/location">{copy.shareLocation}</a>
+    {#if !isClosed}
+      <a class="btn" href="/help/care/close">{copy.closeThread}</a>
+    {/if}
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  .head { display: flex; flex-direction: column; gap: 4px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  .role { margin: 0; font-weight: 700; font-size: calc(15px * var(--access-text, 1)); }
+  .note, .sub, .empty { margin: 0; font-size: calc(14px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .banner { padding: 14px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 6px; font-size: calc(15px * var(--access-text, 1)); line-height: 1.45; }
+  .banner p { margin: 0; }
+  .msgs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .msg { padding: 14px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); }
+  .msg.member { background: var(--t-wash, var(--wash)); border-color: var(--t-text, var(--ink)); }
+  .who { margin: 0 0 6px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-size: calc(13px * var(--access-text, 1)); font-weight: 700; color: var(--t-muted, var(--muted)); }
+  .tick { font-weight: 600; }
+  .body { margin: 0; font-size: calc(15.5px * var(--access-text, 1)); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .composer { padding: 14px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 10px; }
+  .lab { font-weight: 700; font-size: calc(15px * var(--access-text, 1)); }
+  textarea { min-height: 96px; padding: 10px 12px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font: 400 calc(15px * var(--access-text, 1)) / 1.45 system-ui, -apple-system, sans-serif; resize: vertical; }
+  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--t-text, var(--ink)); background: var(--t-wash, var(--wash)); font-size: calc(14px * var(--access-text, 1)); font-weight: 600; }
+  .status { margin: 0; font-size: calc(14.5px * var(--access-text, 1)); font-weight: 700; }
+  .tools { display: flex; flex-direction: column; gap: 10px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/help/check-in-notice/+page.svelte =====
+<!-- Batch 01 · HP-06 Ask-first notice: "Someone from MCSA would like to check in" [D].
+     Plain crisis page (Δ206: one yes/no notice; five-choice menu retired).
+     Never tells who raised concern; "Yes" opens HP-05 care thread; "Not now" ends quietly and shows numbers. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { HELP_SAFETY } from '$lib/help-lines.js';
+
+  const copy = HELP_SAFETY.hp06;
+  let declined = $state(false);
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="HP-06">
+  <h1>{copy.title}</h1>
+
+  <section class="notice-box" aria-labelledby="hp06-q">
+    <h2 id="hp06-q">{copy.question}</h2>
+    <p class="note">{copy.privacyNote}</p>
+
+    {#if declined}
+      <p class="status" role="status" aria-live="polite">{copy.declinedNote}</p>
+    {:else}
+      <div class="acts">
+        <a class="btn primary" href="/help/care?state=active" data-action="hp06.yes">{copy.yesLabel}</a>
+        <button type="button" class="btn" data-action="hp06.notNow" onclick={() => (declined = true)}>
+          {copy.notNowLabel}
+        </button>
+      </div>
+    {/if}
+  </section>
+
+  <PlainNumbersBlock heading="Help numbers right now" showCopy="{true}"/>
+
+  <nav class="foot" aria-label="Help navigation">
+    <a class="link" href="/help" data-sveltekit-reload>Open the offline help card</a>
+    <a class="link" href="/">Back to MCSA</a>
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  h2 { margin: 0; font-size: calc(19px * var(--access-text, 1)); line-height: 1.3; }
+  .note { margin: 0; font-size: calc(14px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .notice-box { padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 12px; }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .status { margin: 0; font-size: calc(15px * var(--access-text, 1)); font-weight: 700; line-height: 1.45; }
+  .foot { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 8px; border-top: 1px solid var(--t-line, var(--line)); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/help/callback/+page.svelte =====
+<!-- Batch 01 · HP-07 Call-back number for this request [D].
+     Plain crisis page (Δ099: one-tap "Use my saved number", shared only for this request on his tap).
+     Encrypted for this one request only, deleted on close (timing OPEN), never reused. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import { HELP_SAFETY } from '$lib/help-lines.js';
+  import { validateCallbackNumber } from '$lib/help-care.js';
+
+  const copy = HELP_SAFETY.hp07;
+  const hasSaved = $derived(page.url.searchParams.get('hasSaved') === '1');
+
+  let inputNumber = $state('');
+  let attached = $state(false);
+  let usedSaved = $state(false);
+  let errorText = $state('');
+  let statusText = $state('');
+
+  function useSavedNumber() {
+    errorText = '';
+    attached = true;
+    usedSaved = true;
+    statusText = copy.savedNotice;
+  }
+
+  function saveTypedNumber(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    statusText = '';
+    const check = validateCallbackNumber(inputNumber);
+    if (!check.ok) {
+      errorText = copy.invalidNotice;
+      return;
+    }
+    attached = true;
+    usedSaved = false;
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    statusText = offline ? copy.offlineNotice : copy.savedNotice;
+  }
+
+  function removeNumber() {
+    inputNumber = '';
+    attached = false;
+    usedSaved = false;
+    errorText = '';
+    statusText = copy.removedNotice;
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="HP-07">
+  <h1>{copy.title}</h1>
+  <p class="lead">{copy.lead}</p>
+
+  {#if hasSaved}
+    <section class="panel" aria-label="Use saved phone number">
+      <button type="button" class="btn primary" data-action="hp07.useSaved" onclick={useSavedNumber}>
+        {copy.useSavedLabel}
+      </button>
+      <p class="note">{copy.useSavedNote}</p>
+    </section>
+  {/if}
+
+  <form class="panel" onsubmit={saveTypedNumber} novalidate>
+    <label class="lab" for="hp07-num">{copy.fieldLabel}</label>
+    <input
+      id="hp07-num"
+      name="callbackNumber"
+      type="tel"
+      autocomplete="tel"
+      bind:value={inputNumber}
+      aria-invalid={errorText ? 'true' : undefined}
+      aria-describedby="hp07-handling"
+    />
+    {#if errorText}
+      <p class="err" role="alert">{errorText}</p>
+    {/if}
+    <div class="acts">
+      <button type="submit" class="btn primary" data-action="hp07.save">{copy.saveLabel}</button>
+      {#if attached || inputNumber.trim()}
+        <button type="button" class="btn" data-action="hp07.remove" onclick={removeNumber}>
+          {copy.removeLabel}
+        </button>
+      {/if}
+    </div>
+    {#if statusText}
+      <p class="status" role="status" aria-live="polite">
+        {statusText}{usedSaved ? ' (From your saved reminder number.)' : ''}
+      </p>
+    {/if}
+    <p id="hp07-handling" class="note">{copy.handlingNote}</p>
+  </form>
+
+  <nav class="foot" aria-label="Help navigation">
+    <a class="link" href="/help/care">Back to the care thread</a>
+    <a class="link" href="/help" data-sveltekit-reload>Open the offline help card</a>
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  .lead, .note { margin: 0; font-size: calc(14.5px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .panel { padding: 16px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 12px; }
+  .lab { font-weight: 700; font-size: calc(15px * var(--access-text, 1)); }
+  input { min-height: 52px; padding: 0 12px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font: 400 calc(16px * var(--access-text, 1)) / 1.3 system-ui, -apple-system, sans-serif; }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; cursor: pointer; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--t-text, var(--ink)); background: var(--t-wash, var(--wash)); font-size: calc(14px * var(--access-text, 1)); font-weight: 600; }
+  .status { margin: 0; font-size: calc(15px * var(--access-text, 1)); font-weight: 700; line-height: 1.4; }
+  .foot { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 8px; border-top: 1px solid var(--t-line, var(--line)); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/help/location/+page.svelte =====
+<!-- Batch 01 · HP-08 One-time location share request [D].
+     Plain crisis page: explicit protective confirmation before one reading (never automatic/continuous),
+     typed-place fallback [P] on permission denied / no GPS fix, police & ambulance rows with honest warning. -->
+<script lang="ts">
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { crisisLines } from '$lib/generated/crisis-lines';
+  import { groupCrisisLines, HELP_SAFETY, type CrisisLineItem } from '$lib/help-lines.js';
+  import { validateOneTimeLocation } from '$lib/help-care.js';
+
+  const copy = HELP_SAFETY.hp08;
+  const emergencyLines = groupCrisisLines(crisisLines as readonly CrisisLineItem[]).danger;
+
+  let busy = $state(false);
+  let showTypedFallback = $state(false);
+  let typedPlace = $state('');
+  let statusLine = $state('');
+  let errorLine = $state('');
+
+  function shareOnce() {
+    errorLine = '';
+    statusLine = '';
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      errorLine = copy.offlineNote;
+      return;
+    }
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      showTypedFallback = true;
+      errorLine = copy.deniedNote;
+      return;
+    }
+    busy = true;
+    statusLine = copy.gettingFix;
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        busy = false;
+        const check = validateOneTimeLocation({
+          kind: 'gps',
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracyMeters: pos.coords.accuracy
+        });
+        if (check.ok) {
+          await goto('/help/location/result?shared=1');
+        } else {
+          showTypedFallback = true;
+          errorLine = copy.deniedNote;
+        }
+      },
+      () => {
+        busy = false;
+        statusLine = '';
+        showTypedFallback = true;
+        errorLine = copy.deniedNote;
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 0 }
+    );
+  }
+
+  async function sendTypedPlace(event: SubmitEvent) {
+    event.preventDefault();
+    errorLine = '';
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      errorLine = copy.offlineNote;
+      return;
+    }
+    const check = validateOneTimeLocation({ kind: 'typed', placeText: typedPlace });
+    if (!check.ok) {
+      errorLine = 'Type a street name, landmark, or area before sending.';
+      return;
+    }
+    await goto('/help/location/result?shared=1&method=typed');
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="HP-08">
+  <h1>{copy.title}</h1>
+
+  <section class="confirm-box" aria-labelledby="hp08-q">
+    <h2 id="hp08-q">{copy.question}</h2>
+    <ul class="facts">
+      <li>{copy.whatShared}</li>
+      <li>{copy.whoSees}</li>
+      <li>{copy.whenGone}</li>
+    </ul>
+
+    <div class="acts">
+      <button
+        type="button"
+        class="btn primary"
+        data-action="hp08.shareOnce"
+        disabled={busy}
+        aria-busy={busy}
+        onclick={shareOnce}
+      >
+        {busy ? copy.gettingFix : copy.shareOnceLabel}
+      </button>
+      <a class="btn" href="/help/location/result?shared=0" data-action="hp08.notNow">
+        {copy.notNowLabel}
+      </a>
+    </div>
+
+    {#if statusLine}
+      <p class="status" role="status" aria-live="polite">{statusLine}</p>
+    {/if}
+    {#if errorLine}
+      <p class="err" role="alert">{errorLine}</p>
+    {/if}
+  </section>
+
+  {#if showTypedFallback}
+    <form class="panel" onsubmit={sendTypedPlace} novalidate data-fallback="typed-place">
+      <h2>{copy.deniedHeading}</h2>
+      <label class="lab" for="hp08-place">{copy.typedLabel}</label>
+      <textarea id="hp08-place" rows={3} maxlength={240} bind:value={typedPlace}></textarea>
+      <button type="submit" class="btn primary" data-action="hp08.sendTyped">{copy.sendTypedLabel}</button>
+    </form>
+  {:else}
+    <button
+      type="button"
+      class="link-btn"
+      data-action="hp08.showTyped"
+      onclick={() => (showTypedFallback = true)}
+    >
+      Type my location instead
+    </button>
+  {/if}
+
+  <section class="panel" aria-label="Emergency services">
+    <p class="warning"><strong>{copy.emergencyWarning}</strong></p>
+    <PlainNumbersBlock heading="Police and ambulance" lines="{emergencyLines}" showCopy="{true}"/>
+  </section>
+
+  <nav class="foot" aria-label="Help navigation">
+    <a class="link" href="/help/care">Back to the care thread</a>
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  h2 { margin: 0; font-size: calc(18px * var(--access-text, 1)); line-height: 1.3; }
+  .confirm-box { padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 12px; }
+  .facts { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: calc(14.5px * var(--access-text, 1)); line-height: 1.45; }
+  .panel { padding: 16px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 12px; }
+  .warning { margin: 0; font-size: calc(15px * var(--access-text, 1)); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--access-text, 1)); }
+  textarea { min-height: 92px; padding: 10px 12px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font: 400 calc(15px * var(--access-text, 1)) / 1.45 system-ui, -apple-system, sans-serif; resize: vertical; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .btn:disabled { opacity: 0.75; cursor: progress; }
+  .link-btn { min-height: 48px; padding: 0; border: 0; background: transparent; color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15px * var(--access-text, 1)); font-weight: 600; text-decoration: underline; text-align: left; cursor: pointer; }
+  .status { margin: 0; font-size: calc(14.5px * var(--access-text, 1)); font-weight: 700; }
+  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--t-text, var(--ink)); background: var(--t-wash, var(--wash)); font-size: calc(14px * var(--access-text, 1)); font-weight: 600; }
+  .foot { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 8px; border-top: 1px solid var(--t-line, var(--line)); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/help/location/result/+page.svelte =====
+<!-- Batch 01 · HP-09 Location shared / not shared [P].
+     Plain crisis page: numbers first (C29), honest result without claiming help is on its way, back to HP-05. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { HELP_SAFETY } from '$lib/help-lines.js';
+
+  const copy = HELP_SAFETY.hp09;
+  const raw = $derived(page.url.searchParams.get('shared'));
+  const result = $derived(raw === '1' ? 'shared' : raw === 'failed' ? 'failed' : 'not_shared');
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="HP-09" data-location-result={result}>
+  <h1>{copy.title}</h1>
+
+  <section class="result-box" role="status" aria-live="polite">
+    {#if result === 'shared'}
+      <p class="headline">{copy.sharedText}</p>
+    {:else if result === 'failed'}
+      <p class="headline">{copy.failedText}</p>
+      <a class="btn" href="/help/location">{copy.retryLabel}</a>
+    {:else}
+      <p class="headline">{copy.notSharedText}</p>
+    {/if}
+    <p class="note">{copy.noPromiseNote}</p>
+  </section>
+
+  <PlainNumbersBlock heading="Help numbers right now" showCopy="{true}"/>
+
+  <nav class="acts" aria-label="Next step">
+    <a class="btn primary" href="/help/care">{copy.backToThread}</a>
+    <a class="link" href="/help/numbers">See all numbers</a>
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  .result-box { padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 10px; }
+  .headline { margin: 0; font-size: calc(17px * var(--access-text, 1)); font-weight: 700; line-height: 1.4; }
+  .note { margin: 0; font-size: calc(14px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/help/care/close/+page.svelte =====
+<!-- Batch 01 · HP-12 Close this conversation [P; closing D].
+     Plain crisis page: confirms closing, lists what stays available (numbers, safety plan, Net),
+     states the 30-day hold placeholder (CLINICIAN-UNSIGNED). NEVER shows "Did that help?" here. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import { HELP_SAFETY } from '$lib/help-lines.js';
+
+  const copy = HELP_SAFETY.hp12;
+  let closed = $state(false);
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="HP-12">
+  <h1>{copy.title}</h1>
+  <p class="lead">{copy.lead}</p>
+
+  <section class="panel" aria-labelledby="hp12-stays-h">
+    <h2 id="hp12-stays-h">{copy.staysHeading}</h2>
+    <ul>
+      {#each copy.staysItems as item (item)}
+        <li>{item}</li>
+      {/each}
+    </ul>
+    <p class="note">{copy.holdNote}</p>
+  </section>
+
+  {#if closed}
+    <section class="status-box" role="status" aria-live="polite">
+      <p class="status">{copy.closedNotice}</p>
+      <div class="acts">
+        <a class="btn primary" href="/help" data-sveltekit-reload>{copy.backToHelp}</a>
+        <a class="btn" href="/help/numbers">See all numbers</a>
+      </div>
+    </section>
+  {:else}
+    <div class="acts">
+      <button type="button" class="btn primary" data-action="hp12.close" onclick={() => (closed = true)}>
+        {copy.closeLabel}
+      </button>
+      <a class="btn" href="/help/care">{copy.keepOpenLabel}</a>
+    </div>
+  {/if}
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  h2 { margin: 0; font-size: calc(18px * var(--access-text, 1)); line-height: 1.25; }
+  .lead, .note { margin: 0; font-size: calc(14.5px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .panel { padding: 16px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 10px; }
+  ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: calc(15px * var(--access-text, 1)); line-height: 1.45; }
+  .status-box { padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 12px; }
+  .status { margin: 0; font-size: calc(16px * var(--access-text, 1)); font-weight: 700; line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/help/heavy-checkin/+page.svelte =====
+<!-- Batch 01 · HP-13 Heavy check-in help card [D card; B escalation].
+     Plain crisis page (C31): numbers FIRST (C29), then Call my net (N17), then Breathe with me (2 min) (Δ053),
+     then heavy-tap alert line (Δ075, CLINICIAN-UNSIGNED), then My safety plan (N24), Talk to someone now (A7), Not now.
+     Fixed written rule, never AI; check-ins never earn Man Power. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { HELP_SAFETY } from '$lib/help-lines.js';
+
+  const copy = HELP_SAFETY.hp13;
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="HP-13">
+  <h1>{copy.title}</h1>
+  <p class="lead">{copy.lead}</p>
+
+  <PlainNumbersBlock heading="Talk or text right now" showCopy="{true}"/>
+
+  <nav class="acts" aria-label="Support steps">
+    <a class="btn primary" href="/net/call" data-action="hp13.callNet">{copy.callNetLabel}</a>
+    <a class="btn" href="/tools/box?from=heavy-checkin" data-action="hp13.breathe">{copy.breatheLabel}</a>
+  </nav>
+
+  <p class="alert-line" role="note" data-alert-line="true">{copy.alertLine}</p>
+
+  <nav class="acts" aria-label="More options">
+    <a class="btn" href="/help/safety-plan">{copy.safetyPlanLabel}</a>
+    <a class="btn" href="/help/request">{copy.talkNowLabel}</a>
+    <a class="link" href="/">{copy.notNowLabel}</a>
+  </nav>
+
+  <p class="note">{copy.ruleNote}</p>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  .lead, .note { margin: 0; font-size: calc(14.5px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .alert-line { margin: 0; padding: 12px 14px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-wash, var(--wash)); font-size: calc(14px * var(--access-text, 1)); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/help/home-safety/+page.svelte =====
+<!-- Batch 01 · HP-14 GBV help-first card [D].
+     Plain crisis page: three plain help-first variants (experiencing, witness, own_behaviour).
+     Never perpetrator-framed, never says "flagged" or a tier, never blocks help, never auto-reports outside MCSA. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { HELP_SAFETY } from '$lib/help-lines.js';
+  import { GBV_VARIANTS, resolveGbvVariant, type GbvVariant } from '$lib/help-care.js';
+
+  const copy = HELP_SAFETY.hp14;
+  let picked = $state<GbvVariant null |>(null);
+  const current = $derived(resolveGbvVariant(picked ?? page.url.searchParams.get('variant')));
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="HP-14" data-gbv-variant={current.id}>
+  <h1>{copy.title}</h1>
+  <p class="lead">{copy.lead}</p>
+
+  <div class="variants" role="group" aria-label="What fits closest right now">
+    {#each GBV_VARIANTS as vId (vId)}
+      {@const item = copy.variants[vId]}
+      <button
+        type="button"
+        class="chip"
+        aria-pressed={current.id === vId}
+        onclick={() => (picked = vId)}
+      >
+        {item.label}
+      </button>
+    {/each}
+  </div>
+
+  <section class="card" aria-live="polite">
+    <h2>{current.label}</h2>
+    <p>{current.body}</p>
+  </section>
+
+  <PlainNumbersBlock heading="Talk or text right now" showCopy="{true}"/>
+
+  <nav class="acts" aria-label="Support options">
+    <a class="btn primary" href="/help/request">{copy.talkNowLabel}</a>
+    <a class="btn" href="/?screen=rooms">{copy.bmjLabel}</a>
+    <a class="link" href="/help/post-waiting">{copy.notNowLabel}</a>
+  </nav>
+
+  <p class="note" role="note">{copy.boundaryNote}</p>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  h2 { margin: 0; font-size: calc(18px * var(--access-text, 1)); line-height: 1.3; }
+  .lead, .note { margin: 0; font-size: calc(14.5px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .variants { display: flex; flex-direction: column; gap: 8px; }
+  .chip { min-height: 48px; padding: 10px 14px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(14.5px * var(--access-text, 1)); font-weight: 600; text-align: left; cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text, var(--ink)); color: var(--t-surface); border-color: var(--t-text, var(--ink)); }
+  .card { padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 8px; }
+  .card p { margin: 0; font-size: calc(15px * var(--access-text, 1)); line-height: 1.5; }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/help/post-waiting/+page.svelte =====
+<!-- Batch 01 · HP-15 "Your post is waiting for a person" [D].
+     Plain crisis/support page using exact Δ181 draft wording (CLINICIAN-UNSIGNED, no time promised per H17).
+     States: waiting, shown, not_shown (with reason and "Ask for a second look"). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import { HELP_SAFETY } from '$lib/help-lines.js';
+  import { resolveHeldPostState } from '$lib/help-care.js';
+
+  const copy = HELP_SAFETY.hp15;
+  const postState = $derived(resolveHeldPostState(page.url.searchParams.get('state')));
+  const reason = $derived((page.url.searchParams.get('reason') ?? '').trim().slice(0, 200));
+
+  let secondLookRequested = $state(false);
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="HP-15" data-post-state={postState}>
+  <h1>{copy.title}</h1>
+
+  <section class="notice-box" role="status" aria-live="polite">
+    <p class="draft">{copy.draftNotice}</p>
+    <p class="state-line">{copy.states[postState]}</p>
+    {#if postState === 'not_shown' && reason}
+      <p class="reason">Reason: {reason}</p>
+    {/if}
+    <p class="note">{copy.visibilityNote}</p>
+  </section>
+
+  <nav class="acts" aria-label="Help and next steps">
+    <a class="btn primary" href="/help" data-sveltekit-reload>{copy.tapHereLabel}</a>
+    <a class="btn" href="/help/numbers">{copy.allNumbersLabel}</a>
+
+    {#if postState === 'not_shown'}
+      {#if secondLookRequested}
+        <p class="status" role="status" aria-live="polite">{copy.secondLookSent}</p>
+      {:else}
+        <button
+          type="button"
+          class="btn"
+          data-action="hp15.secondLook"
+          onclick={() => (secondLookRequested = true)}
+        >
+          {copy.secondLookLabel}
+        </button>
+      {/if}
+    {/if}
+  </nav>
+
+  <nav class="foot" aria-label="Back navigation">
+    <a class="link" href="/">Back to MCSA</a>
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  .notice-box { padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 10px; }
+  .draft { margin: 0; font-size: calc(16px * var(--access-text, 1)); font-weight: 700; line-height: 1.45; }
+  .state-line, .reason { margin: 0; font-size: calc(15px * var(--access-text, 1)); line-height: 1.45; }
+  .note { margin: 0; font-size: calc(14px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .status { margin: 0; font-size: calc(15px * var(--access-text, 1)); font-weight: 700; }
+  .foot { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 8px; border-top: 1px solid var(--t-line, var(--line)); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/help-care.test.ts =====
+// Batch 01, part 2: behaviour tests for src/lib/help-care.js and plain-crisis/safety guards
+// across HP-05, HP-06, HP-07, HP-08, HP-09, HP-10, HP-11, HP-12, HP-13, HP-14, and HP-15.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  resolveCareThreadState,
+  resolveGbvVariant,
+  resolveHeldPostState,
+  validateCallbackNumber,
+  validateCareMessage,
+  validateOneTimeLocation
+} from '../../src/lib/help-care.js';
+
+const PART2_PAGES = [
+  'src/routes/help/care/+page.svelte',
+  'src/routes/help/check-in-notice/+page.svelte',
+  'src/routes/help/callback/+page.svelte',
+  'src/routes/help/location/+page.svelte',
+  'src/routes/help/location/result/+page.svelte',
+  'src/routes/help/care/close/+page.svelte',
+  'src/routes/help/heavy-checkin/+page.svelte',
+  'src/routes/help/home-safety/+page.svelte',
+  'src/routes/help/post-waiting/+page.svelte'
+] as const;
+
+describe('Batch 01 part 2: care-thread, callback, one-time location, and variant rules', () => {
+  it('validates care-thread messages as plain text only and rejects stickers, empty, and overlong strings', () => {
+    expect(validateCareMessage({ body: '  I am still here. ' })).toEqual({ ok: true, body: 'I am still here.' });
+    expect(validateCareMessage({ body: 'hi', stickerId: 'stk-1' })).toEqual({ ok: false, reason: 'stickers_not_allowed' });
+    expect(validateCareMessage({ body: '   ' })).toEqual({ ok: false, reason: 'empty' });
+    expect(validateCareMessage({ body: 'a'.repeat(2001) })).toEqual({ ok: false, reason: 'too_long' });
+  });
+
+  it('validates per-request callback numbers cleanly without logging or allowing invalid lengths', () => {
+    const valid = validateCallbackNumber(['+27', '82', '000', '0001'].join(''));
+    expect(valid).toEqual({ ok: true, normalised: ['+27', '82', '000', '0001'].join(''), singleRequestOnly: true });
+    expect(validateCallbackNumber('')).toEqual({ ok: false, reason: 'empty' });
+    expect(validateCallbackNumber('12345')).toEqual({ ok: false, reason: 'invalid_number' });
+    expect(validateCallbackNumber('1'.repeat(16))).toEqual({ ok: false, reason: 'invalid_number' });
+  });
+
+  it('validates one-time GPS and typed-place fallback and never allows continuous tracking', () => {
+    expect(
+      validateOneTimeLocation({ kind: 'gps', lat: -33.9249123, lng: 18.4241123, accuracyMeters: 18.4 })
+    ).toEqual({
+      ok: true,
+      kind: 'gps',
+      lat: -33.92491,
+      lng: 18.42411,
+      accuracyMeters: 18,
+      oneTimeOnly: true,
+      continuousTracking: false
+    });
+    expect(validateOneTimeLocation({ kind: 'gps', lat: 95, lng: 18 })).toEqual({ ok: false, reason: 'invalid_coords' });
+    expect(validateOneTimeLocation({ kind: 'typed', placeText: '  Corner of Main and Station Rd ' })).toEqual({
+      ok: true,
+      kind: 'typed',
+      placeText: 'Corner of Main and Station Rd',
+      oneTimeOnly: true,
+      continuousTracking: false
+    });
+    expect(validateOneTimeLocation({ kind: 'typed', placeText: '   ' })).toEqual({ ok: false, reason: 'place_required' });
+    expect(validateOneTimeLocation({ kind: 'typed', placeText: 'x'.repeat(241) })).toEqual({
+      ok: false,
+      reason: 'place_too_long'
+    });
+  });
+
+  it('resolves valid states and defaults unknown query inputs safely', () => {
+    expect(resolveCareThreadState('overnight')).toBe('overnight');
+    expect(resolveCareThreadState('silent')).toBe('silent');
+    expect(resolveCareThreadState('bogus')).toBe('active');
+
+    expect(resolveGbvVariant('witness').id).toBe('witness');
+    expect(resolveGbvVariant('own_behaviour').id).toBe('own_behaviour');
+    expect(resolveGbvVariant('unknown').id).toBe('experiencing');
+
+    expect(resolveHeldPostState('not_shown')).toBe('not_shown');
+    expect(resolveHeldPostState('bogus')).toBe('waiting');
+  });
+
+  it('keeps every part 2 help page plain, token-only, free of raw HTML/typed numbers/watchPosition/Did-that-help', () => {
+    for (const file of PART2_PAGES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src, `${file}: plain marker`).toContain('data-plain=""');
+      expect(src, `${file}: no kit`).not.toMatch(/look\/kit|bits-ui|superforms|LookPage/);
+      expect(src, `${file}: no raw HTML`).not.toContain('{@html');
+      expect(src, `${file}: no hardcoded hex`).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, `${file}: no blur`).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, `${file}: no typed numbers`).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, `${file}: no continuous geolocation`).not.toContain('watchPosition');
+      expect(src, `${file}: no console.*`).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, `${file}: no explicit any`).not.toMatch(/:\s*any\b|\bas any\b/);
+      expect(src.indexOf('<HelpLink/>'), `${file}: HelpLink before main`).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink/>'), `${file}: HelpLink outside main`).toBeLessThan(src.indexOf('<main'));
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) {
+          expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--access-text/);
+        }
+      }
+      for (const m of style.matchAll(/min-height:\s*(\d+)px/g)) {
+        expect(Number(m[1]), `${file}: ${m[0]}`).toBeGreaterThanOrEqual(48);
+      }
+    }
+
+    // HP-12 must NEVER ask "Did that help?" in a crisis
+    expect(fs.readFileSync('src/routes/help/care/close/+page.svelte', 'utf8')).not.toMatch(/Did that help/i);
+    // HP-14 must never say "flagged" or "tier"
+    expect(fs.readFileSync('src/routes/help/home-safety/+page.svelte', 'utf8')).not.toMatch(/\b(flagged|tier)\b/i);
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/help-batch-01-part2.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { NUMBERS } from './lines';
+
+/**
+ * Batch 01, part 2: Playwright behaviour tests for HP-05, HP-06, HP-07, HP-08, HP-09,
+ * HP-10 (care?state=overnight), HP-11 (care?state=silent), HP-12, HP-13, HP-14, and HP-15.
+ */
+const ROUTES = [
+  ['/help/care?state=active', 'HP-05'],
+  ['/help/care?state=overnight', 'HP-10'],
+  ['/help/care?state=silent&hasCallback=1', 'HP-11'],
+  ['/help/check-in-notice', 'HP-06'],
+  ['/help/callback?hasSaved=1', 'HP-07'],
+  ['/help/location', 'HP-08'],
+  ['/help/location/result?shared=1', 'HP-09'],
+  ['/help/care/close', 'HP-12'],
+  ['/help/heavy-checkin', 'HP-13'],
+  ['/help/home-safety?variant=witness', 'HP-14'],
+  ['/help/post-waiting?state=not_shown&reason=Needs+review', 'HP-15']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): plain crisis layout, HelpLink first, fits 320 px, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"][data-plain]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('HP-05 / HP-10 / HP-11 Care thread: pins numbers above, renders overnight and gentle follow-up states, queues replies honestly', async ({ page }) => {
+  await page.goto('/help/care?state=overnight');
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+  await expect(page.locator('main')).toContainText('Checking in from last night, how are you now?');
+
+  await page.locator('#hp05-msg').fill('Feeling a bit steadier this morning.');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.locator('.msg.member')).toContainText('Feeling a bit steadier this morning.');
+  await expect(page.locator('.msg.member')).toContainText('Saved on this phone — not sent yet');
+
+  await page.goto('/help/care?state=silent&hasCallback=1');
+  await expect(page.locator('main')).toContainText("We're here when you're ready.");
+  await expect(page.locator('main')).toContainText('call-back number');
+});
+
+test('HP-06 Ask-first notice: Yes links to care thread, Not now ends quietly and keeps numbers visible', async ({ page }) => {
+  await page.goto('/help/check-in-notice');
+  await expect(page.locator('[data-action="hp06.yes"]')).toHaveAttribute('href', '/help/care?state=active');
+  await page.locator('[data-action="hp06.notNow"]').click();
+  await expect(page.getByRole('status')).toContainText('Nothing more will happen');
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+});
+
+test('HP-07 Call-back number: invalid input keeps typed text, Use my saved number works in one tap, Remove clears it', async ({ page }) => {
+  await page.goto('/help/callback?hasSaved=1');
+  await page.locator('#hp07-num').fill('123');
+  await page.locator('[data-action="hp07.save"]').click();
+  await expect(page.getByRole('alert')).toContainText('Enter a valid phone number');
+  await expect(page.locator('#hp07-num')).toHaveValue('123');
+
+  await page.locator('[data-action="hp07.useSaved"]').click();
+  await expect(page.getByRole('status')).toContainText('Saved for this request only');
+  await page.locator('[data-action="hp07.remove"]').click();
+  await expect(page.getByRole('status')).toContainText('Number removed from this request');
+});
+
+test('HP-08 & HP-09 One-time location: typed fallback reaches result page, Not now reaches not-shared result with numbers', async ({ page }) => {
+  await page.goto('/help/location');
+  await page.locator('[data-action="hp08.showTyped"]').click();
+  await page.locator('#hp08-place').fill('Near Cape Town Station');
+  await page.locator('[data-action="hp08.sendTyped"]').click();
+  await expect(page).toHaveURL(/\/help\/location\/result\?shared=1/);
+  await expect(page.locator('main')).toContainText('Sent once to your counsellor. It will be deleted after use.');
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+
+  await page.goto('/help/location/result?shared=0');
+  await expect(page.locator('main')).toContainText('Nothing was sent. The numbers below work right now.');
+});
+
+test('HP-12 Close conversation: confirms close with zero "Did that help?" prompt', async ({ page }) => {
+  await page.goto('/help/care/close');
+  await expect(page.locator('body')).not.toContainText(/Did that help/i);
+  await page.locator('[data-action="hp12.close"]').click();
+  await expect(page.getByRole('status')).toContainText('This conversation is closed');
+});
+
+test('HP-13 Heavy check-in card: exact Δ053 vertical order (numbers -> Call my net -> Breathe with me)', async ({ page }) => {
+  await page.goto('/help/heavy-checkin');
+  const numBox = await page.locator(NUMBERS).first().boundingBox();
+  const netBox = await page.locator('[data-action="hp13.callNet"]').boundingBox();
+  const breatheBox = await page.locator('[data-action="hp13.breathe"]').boundingBox();
+  expect(numBox && netBox && breatheBox).toBeTruthy();
+  expect(numBox!.y).toBeLessThan(netBox!.y);
+  expect(netBox!.y).toBeLessThan(breatheBox!.y);
+});
+
+test('HP-14 GBV help-first & HP-15 Held post: switches variants cleanly, never says flagged/tier, shows Δ181 notice and second-look flow', async ({ page }) => {
+  await page.goto('/help/home-safety');
+  await page.getByRole('button', { name: 'I am worried about harming someone' }).click();
+  await expect(page.locator('main')).toHaveAttribute('data-gbv-variant', 'own_behaviour');
+  await expect(page.locator('body')).not.toContainText(/\b(flagged|tier)\b/i);
+
+  await page.goto('/help/post-waiting?state=not_shown&reason=Rule+check');
+  await expect(page.locator('main')).toContainText('Your post is waiting for a quick check by a person before others see it.');
+  await page.locator('[data-action="hp15.secondLook"]').click();
+  await expect(page.locator('main')).toContainText('Second look requested');
+});
+===== END FILE =====

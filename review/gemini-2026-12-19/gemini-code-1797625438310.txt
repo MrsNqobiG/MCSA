@@ -1,0 +1,1584 @@
+===== NOTES =====
+batch 17, part 1 of 2
+
+Progress against the total (~78 turns total = 19 Batches 00–06 + 7 fix parts + 2 Batch 07 + 3 Batch 08 + 2 Batch 09 + 2 Batch 10 + 2 Batch 11 + 2 Batch 12 + 2 Batch 13 + 2 Batch 14 + 2 Batch 15 + 2 Batch 16 + 2 Batch 17 + ~29 Batches 18–28):
+- After this reply: **48 / ~78 turns (~62%)**
+- Remaining: **~30 "next"s left** (1 part left in Batch 17 + ~29 across Batches 18–28).
+
+Batch 17 (§9 Moderation & Trust/Safety workspace — 16 screens) is split into 2 parts:
+- Part 1 of 2 (this reply — 8 screens): `config/mod-workspace.v0.json`, `src/lib/mod-workspace.js`, `MD-01` (`/mod`), `MD-02` (`/mod/reports`), `MD-03` (`/mod/reports/[id]`), `MD-04` (`/mod/held`), `MD-05` (`/mod/appeals`), `MD-06` (`/mod/appeals/[id]`), `MD-07` (`/mod/timeouts`), `MD-08` (`/mod/rooms`), plus unit and Playwright E2E behaviour tests.
+- Part 2 of 2 (next — 8 screens): `MD-09` (`/mod/crews`), `MD-10` (`/mod/dm-history/[id]`), `MD-11` (`/mod/scams`), `MD-12` (`/mod/words`), `MD-13` (`/mod/rituals`), `MD-14` (`/mod/wellbeing`), `MD-15` (`/mod/audit`), `MD-17` (`/mod/pro-concerns`), unit & E2E tests, and `config/screens-612.v0.json` updates for all 16 Batch 17 screens.
+
+Built in batch 17, part 1 of 2:
+1. **`config/mod-workspace.v0.json` + `src/lib/mod-workspace.js`:**
+   - Pure domain rules and copy (`⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers, zero raw hex colours, strict two-queue separation Δ113).
+   - `filterConductReports` (`MD-02`, Δ113): filters conduct reports by category and surface while stripping any `isWorryOrCrisis` record at the boundary (`crisisQueueExcluded: true`).
+   - `validateModerationDecision` (`MD-03`, Δ113, `MS-19`, `MJ-06`): if `isDistressOrSelfHarm` is true, immediately blocks enforcement and diverts to `divert_to_clinical_care` (never removes/times out as punishment); requires a plain member-facing reason (`10..300` chars) for removals, reply locks, or timeouts; guarantees `helpAlwaysUnaffected: true` and `auditLogged: true`.
+   - `resolveHeldPostAction` (`MD-04`, Δ045, Δ181): handles `release`, `remove_with_reason`, or `divert_home_safety_care` (never exposes reporter/trigger internals; routes harm-at-home disclosures to human clinical care + `HP-14`).
+   - `validateAppealDecision` (`MD-06`, `MS-20`, `MS-21`): enforces staff-moderator role AND deterministically blocks the original decision-maker from reviewing their own call (`must_be_different_staff_mod`); requires a plain member-facing reason (`10..400` chars) for both `reversed` and `upheld`; guarantees `helpAlwaysUnaffected: true` and `auditLogged: true`.
+   - `validateFiresideApproval` (`MD-08`, `N7`, Δ077, Δ138): blocks diagnostic/clinical Fireside names (`diagnosis_name_blocked`) and requires a named staff-vetted moderator before approving any new Fireside.
+   - Also exports Batch 17 part 2 pure helpers (`validateCrewApprovalDecision`, `validateDmHistoryReadReason`, `validateProConcernTriage`, `validateModWellbeingCap`) ready for Part 2.
+2. **`MD-01` Moderator home & queue overview [D] (`src/routes/mod/+page.svelte`):**
+   - Clearly separates conduct moderation from clinical care (`Δ113`: moderators NEVER see `/pro/care-queue` or `"I'm worried about him"` flags; onboarding tour `ON-30` blocked per Δ173).
+   - Summary counters for Conduct reports (`MD-02`), Auto-held & Δ181 posts (`MD-04`), Second-look appeals (`MD-05`, staff-mod only), Active timeouts (`MD-07`), Fireside approvals & rules (`MD-08`), plus links to Part 2 tools (`MD-09`..`MD-15`, `MD-17`) and 2FA / Δ197 staff security notice.
+3. **`MD-02` Conduct report queue [D] (`src/routes/mod/reports/+page.svelte`):**
+   - Lists conduct reports only (`N9` — spam/scam, harassment, personal details/doxxing, impersonation), category & surface filters + `"Clear filters"`, explicitly states `"I'm worried about him" flags never enter this queue`, and links each item to `MD-03`.
+4. **`MD-03` Report detail & decision desk [D] (`src/routes/mod/reports/[id]/+page.ts` + `+page.svelte`):**
+   - Displays reported content, surface, rule cited, and context (reporter handle stays hidden from the reported brother).
+   - Prominent `"Is this distress, self-harm, or immediate safety risk?"` switch — turning it on hides enforcement controls and diverts straight to clinical care handoff (`/worried` / clinical care rota, Δ113).
+   - Enforcement actions (`Dismiss`, `Remove post`, `Lock replies`, `Single-room timeout (MJ-06)`, `Escalate to staff`) require a plain reason shown on `MS-19` and display `"Help is never affected"`.
+5. **`MD-04` Auto-held & Δ181 anger/harm-at-home review queue [D] (`src/routes/mod/held/+page.svelte`):**
+   - Reviews posts held by fixed auto-rules (Δ045: phone/banking details, links/scams) and Δ181 anger/harm-at-home pre-sort (`HP-15` waiting state).
+   - Supports `Release to Fireside`, `Remove with plain reason`, or `Divert to clinical care + HP-14 home-safety card`, with empty-queue state (`?empty=1`).
+6. **`MD-05` Second-look appeals queue (staff moderators only) [D] (`src/routes/mod/appeals/+page.svelte`):**
+   - Lists pending `MS-20` appeals, visually marks any appeal where the signed-in staff moderator made the original call (`Conflict — different staff mod required`), and links eligible appeals to `MD-06`.
+7. **`MD-06` Appeal review & decision (staff moderators only) [D] (`src/routes/mod/appeals/[id]/+page.ts` + `+page.svelte`):**
+   - Deterministically blocks self-review when `reviewerHandle === originalModHandle`, requires a mandatory plain reason (`MS-21`), and records `Reverse decision` or `Uphold decision` in the audit chain (`Help remains unaffected`).
+8. **`MD-07` Active single-room timeouts & restrictions [D] (`src/routes/mod/timeouts/+page.svelte`):**
+   - Displays active room-scoped timeouts (`MJ-06`, default length `⟦OPEN-OPERATOR⟧`) and staff-level account restrictions, guarantees `/help` is NEVER restricted, and supports lifting a timeout early with protective `ConfirmDialog` (C20).
+9. **`MD-08` Fireside moderation, rules & N7 approvals [D] (`src/routes/mod/rooms/+page.svelte`):**
+   - Reviews pending `N7` Fireside requests enforcing Δ138 (life-and-interest names only — blocks diagnostic names like `"Depression"` or `"Bipolar"`) and Δ077 (requires assigning a staff-vetted moderator before approval), plus quick toggles for room rules/pins (`MJ-04`) and sensitive-room reply locks.
+10. **Tests:**
+    - `tests/unit/batch-17-part1.test.ts`: tests every pure function in `src/lib/mod-workspace.js` (including Δ113 clinical-care diversion, self-appeal rejection, and Δ138 diagnostic Fireside blocking) + static kit, `HelpLink`-outside-`LookPage`, token, scaled-font, no-raw-HTML, no-typed-numbers, and zero-`any` guards across all 8 routes.
+    - `tests/e2e/mod-batch-17-part1.spec.ts`: Playwright behaviour tests across all 8 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, plus interactive checks on `MD-01`..`MD-08`).
+
+Limitations & open items:
+- **Server persistence:** Conduct report queues (`MD-02`/`MD-03`), held-post triage (`MD-04`), staff-mod appeals (`MD-05`/`MD-06`), active timeout management (`MD-07`), and `N7` Fireside approvals (`MD-08`) run on local/synthetic state until wired to `operational.*` moderation tables and authenticated `moderator` / `staff_moderator` role endpoints.
+- **Open items:** Default single-room timeout length (`MD-07` / `MJ-06`, `OPEN-OPERATOR`); exact fixed auto-hold keyword list sign-off (`MD-04`, Δ045).
+
+What should be tested:
+- `npm run check`
+- `npx vitest run tests/unit/batch-17-part1.test.ts`
+- `npx playwright test tests/e2e/mod-batch-17-part1.spec.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: config/mod-workspace.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ Batch 17 (§9 Moderation & Trust/Safety workspace). Two-queue separation (Δ113): zero clinical care tickets appear here.",
+  "twoQueueRule": "Two-queue separation (Δ113): moderation handles community conduct only. Distress, self-harm, and 'I'm worried about him' flags belong strictly to the clinical care queue — never enforcement.",
+  "helpAlwaysUnaffected": "Help is never affected: no timeout, removal, or account restriction ever blocks /help, crisis lines, or counsellor requests.",
+  "currentMod": {
+    "handle": "ModThabo_demo",
+    "role": "staff_moderator",
+    "roleLabel": "Staff moderator (2FA active)"
+  },
+  "reportCategories": ["All", "Scam or spam", "Harassment or shaming", "Personal details / doxxing", "Impersonation"],
+  "surfaces": ["All", "Fireside post", "Reply", "Direct message", "Crew / Link-up"],
+  "demoReports": [
+    {
+      "id": "rep-1",
+      "category": "Personal details / doxxing",
+      "surface": "Fireside post",
+      "room": "Fatherhood",
+      "reportedHandle": "Member014_demo",
+      "at": "18 min ago",
+      "ruleCited": "No real names, phone numbers, or addresses in public posts",
+      "excerpt": "Shared another person's workplace and phone details in a heated reply about maintenance disputes.",
+      "isWorryOrCrisis": false
+    },
+    {
+      "id": "rep-2",
+      "category": "Scam or spam",
+      "surface": "Direct message",
+      "room": "Direct message (reported)",
+      "reportedHandle": "Member029_demo",
+      "at": "41 min ago",
+      "ruleCited": "No financial solicitation, crypto pitches, or loan schemes",
+      "excerpt": "Repeatedly messaging brothers offering fast-cash loan links outside MCSA.",
+      "isWorryOrCrisis": false
+    },
+    {
+      "id": "rep-3",
+      "category": "Harassment or shaming",
+      "surface": "Reply",
+      "room": "Money & Hustle",
+      "reportedHandle": "Member021_demo",
+      "at": "1 hour ago",
+      "ruleCited": "No mocking or shaming brothers who open up",
+      "excerpt": "Mocked a brother's debt post instead of offering practical backing.",
+      "isWorryOrCrisis": false
+    }
+  ],
+  "demoHeldPosts": [
+    {
+      "id": "held-1",
+      "trigger": "Δ045 fixed rule · External payment link / phone number pattern",
+      "room": "Money & Hustle",
+      "authorHandle": "Member031_demo",
+      "at": "12 min ago",
+      "kind": "auto_rule",
+      "excerpt": "Looking for quick cash loan partners — contact me off-platform for instant transfer."
+    },
+    {
+      "id": "held-2",
+      "trigger": "Δ181 pre-sort · Anger / harm-at-home waiting notice (HP-15)",
+      "room": "Better Man Journey",
+      "authorHandle": "Member016_demo",
+      "at": "27 min ago",
+      "kind": "anger_home_safety",
+      "excerpt": "Losing control when arguments start at home and scared I might cross a line tonight."
+    }
+  ],
+  "demoAppeals": [
+    {
+      "id": "app-1",
+      "memberHandle": "Member014_demo",
+      "originalModHandle": "ModKabelo_demo",
+      "decisionType": "One-room timeout in Fatherhood",
+      "originalReason": "Post appeared to include identifying workplace details.",
+      "memberNote": "I edited out the workplace name immediately and meant only the general industry.",
+      "at": "2 hours ago"
+    },
+    {
+      "id": "app-2",
+      "memberHandle": "Member021_demo",
+      "originalModHandle": "ModThabo_demo",
+      "decisionType": "Post removal in Money & Hustle",
+      "originalReason": "Reply crossed the shaming rule.",
+      "memberNote": "My joke landed badly in text; requesting a second look.",
+      "at": "3 hours ago"
+    }
+  ],
+  "demoTimeouts": [
+    {
+      "id": "to-1",
+      "memberHandle": "Member014_demo",
+      "scope": "Fatherhood only (single-room timeout · MJ-06)",
+      "duration": "⟦OPEN-OPERATOR: default timeout length⟧",
+      "reason": "Personal details shared in a heated thread.",
+      "helpUnaffected": true
+    },
+    {
+      "id": "to-2",
+      "memberHandle": "Member029_demo",
+      "scope": "Account posting & DM hold (staff moderator)",
+      "duration": "Pending scam review",
+      "reason": "Repeated off-platform loan solicitation.",
+      "helpUnaffected": true
+    }
+  ],
+  "demoFiresideRequests": [
+    {
+      "id": "fr-1",
+      "proposedName": "Night Shift Fathers",
+      "description": "For dads working rotating or night shifts who still want steady routines with their kids.",
+      "proposedBy": "Member004_demo"
+    },
+    {
+      "id": "fr-2",
+      "proposedName": "Severe Depression Support",
+      "description": "A room to discuss clinical depression diagnosis and medication side effects.",
+      "proposedBy": "Member017_demo"
+    }
+  ],
+  "staffVettedModerators": ["ModKabelo_demo", "ModThabo_demo", "ModLwazi_demo"],
+  "demoCrewRequests": [
+    {
+      "id": "cr-1",
+      "name": "Cape Town Night Dads",
+      "theme": "Fatherhood",
+      "language": "English",
+      "time": "Wednesdays 19:30",
+      "guideChoice": "rotating_with_grootman_backup",
+      "charterOk": true
+    }
+  ],
+  "demoProConcerns": [
+    {
+      "id": "pc-1",
+      "memberHandle": "Member001_demo",
+      "proHandle": "DrDemo_unverified",
+      "scopeRequested": "Full private journal entries",
+      "at": "Yesterday",
+      "note": "Member tapped 'Something feels off' on ST-18 because request asked for unrelated personal topics."
+    }
+  ]
+}
+===== END FILE =====
+===== FILE: src/lib/mod-workspace.js =====
+// Batch 17 (§9 Moderation & Trust/Safety workspace): pure domain helpers for MD-01..MD-15 and MD-17.
+// Enforces two-queue separation (Δ113), distinct staff-moderator appeal reviews (MS-20/MS-21),
+// non-diagnostic Fireside names (Δ138) + staff-vetted moderators (Δ077), and Help-never-affected invariant.
+// Zero network calls, zero AI, strict boundary validation.
+import cfg from '../../config/mod-workspace.v0.json';
+
+/**
+ * @typedef {'dismiss' | 'remove_post' | 'lock_replies' | 'room_timeout' | 'escalate_staff'} ModActionKind
+ * @typedef {{ id: string, category: string, surface: string, room: string, reportedHandle: string, at: string, ruleCited: string, excerpt: string, isWorryOrCrisis?: boolean }} ConductReport
+ */
+
+export const MOD_WORKSPACE = cfg;
+export const MOD_WELLBEING_KEY = 'mcsa.mod-wellbeing.v1';
+
+// Deterministic Δ138 diagnostic-name guard (Firesides use life-and-interest names, never clinical diagnoses).
+const DIAGNOSIS_ROOM_RE =
+  /\b(depression|bipolar|schizophren\w*|ptsd|adhd|autism|ocd|borderline|psychosis|clinical\s+anxiety|suicid\w*|self-harm)\b/i;
+
+/**
+ * MD-02 (Δ113): filter conduct reports while stripping any worry/crisis item at the boundary.
+ * @param {readonly ConductReport[]} reports
+ * @param {{ category?: string, surface?: string }} [filters]
+ */
+export function filterConductReports(reports, { category = 'All', surface = 'All' } = {}) {
+  const safe = (reports ?? []).filter((r) => {
+    if (!r || r.isWorryOrCrisis === true) return false;
+    if (category && category !== 'All' && r.category !== category) return false;
+    if (surface && surface !== 'All' && r.surface !== surface) return false;
+    return true;
+  });
+  const hasFilters = Boolean((category && category !== 'All') || (surface && surface !== 'All'));
+  return { items: safe, hasFilters, crisisQueueExcluded: true };
+}
+
+/**
+ * MD-03 (Δ113, MS-19, MJ-06): validate a moderation decision on a conduct report.
+ * If distress/self-harm is present, enforcement is blocked and diverted straight to clinical care.
+ * @param {{
+ *   reportId: unknown,
+ *   action: ModActionKind,
+ *   reason?: unknown,
+ *   isDistressOrSelfHarm?: boolean
+ * }} input
+ */
+export function validateModerationDecision({
+  reportId,
+  action,
+  reason = '',
+  isDistressOrSelfHarm = false
+}) {
+  const cleanId = typeof reportId === 'string' ? reportId.trim() : '';
+  if (!cleanId) return { ok: false, reason: 'report_required' };
+  if (isDistressOrSelfHarm) {
+    return {
+      ok: false,
+      reason: 'divert_to_clinical_care',
+      enforcementBlocked: true,
+      helpAlwaysUnaffected: true
+    };
+  }
+  const cleanReason = typeof reason === 'string' ? reason.trim() : '';
+  const needsReason = action !== 'dismiss';
+  if (needsReason && (cleanReason.length < 10 || cleanReason.length > 300)) {
+    return { ok: false, reason: 'plain_reason_required' };
+  }
+  return {
+    ok: true,
+    reportId: cleanId,
+    action,
+    reason: cleanReason,
+    helpAlwaysUnaffected: true,
+    notifiesReporterIdentity: false,
+    auditLogged: true
+  };
+}
+
+/**
+ * MD-04 (Δ045, Δ181): resolve a held-post triage decision.
+ * @param {{
+ *   heldId: unknown,
+ *   decision: 'release' | 'remove_with_reason' | 'divert_home_safety_care',
+ *   reason?: unknown
+ * }} input
+ */
+export function resolveHeldPostAction({ heldId, decision, reason = '' }) {
+  const cleanId = typeof heldId === 'string' ? heldId.trim() : '';
+  if (!cleanId) return { ok: false, reason: 'held_required' };
+  const cleanReason = typeof reason === 'string' ? reason.trim() : '';
+  if (decision === 'remove_with_reason' && cleanReason.length < 10) {
+    return { ok: false, reason: 'plain_reason_required' };
+  }
+  return {
+    ok: true,
+    heldId: cleanId,
+    decision,
+    reason: cleanReason,
+    routesToClinicalCare: decision === 'divert_home_safety_care',
+    helpAlwaysUnaffected: true,
+    auditLogged: true
+  };
+}
+
+/**
+ * MD-06 (MS-20, MS-21): validate a second-look appeal decision.
+ * MUST be a staff moderator AND strictly different from the original decision-maker.
+ * @param {{
+ *   appealId: unknown,
+ *   reviewerRole: string,
+ *   reviewerHandle: string,
+ *   originalModHandle: string,
+ *   outcome: 'reversed' | 'upheld',
+ *   reason: unknown
+ * }} input
+ */
+export function validateAppealDecision({
+  appealId,
+  reviewerRole,
+  reviewerHandle,
+  originalModHandle,
+  outcome,
+  reason
+}) {
+  const cleanId = typeof appealId === 'string' ? appealId.trim() : '';
+  if (!cleanId) return { ok: false, reason: 'appeal_required' };
+  if (reviewerRole !== 'staff_moderator') {
+    return { ok: false, reason: 'staff_moderator_required' };
+  }
+  if (
+    !reviewerHandle ||
+    !originalModHandle ||
+    reviewerHandle.trim().toLowerCase() === originalModHandle.trim().toLowerCase()
+  ) {
+    return { ok: false, reason: 'must_be_different_staff_mod' };
+  }
+  const cleanReason = typeof reason === 'string' ? reason.trim() : '';
+  if (cleanReason.length < 10 || cleanReason.length > 400) {
+    return { ok: false, reason: 'plain_reason_required' };
+  }
+  return {
+    ok: true,
+    appealId: cleanId,
+    outcome,
+    reason: cleanReason,
+    helpAlwaysUnaffected: true,
+    auditLogged: true
+  };
+}
+
+/**
+ * MD-08 (N7, Δ077, Δ138): validate approval or decline of a new Fireside request.
+ * Blocks clinical/diagnostic room names and requires assigning a staff-vetted moderator.
+ * @param {{
+ *   proposedName: unknown,
+ *   decision: 'approve' | 'decline',
+ *   assignedModerator?: unknown,
+ *   declineReason?: unknown
+ * }} input
+ */
+export function validateFiresideApproval({
+  proposedName,
+  decision,
+  assignedModerator = '',
+  declineReason = ''
+}) {
+  const cleanName = typeof proposedName === 'string' ? proposedName.trim() : '';
+  if (decision === 'decline') {
+    const cleanReason = typeof declineReason === 'string' ? declineReason.trim() : '';
+    if (cleanReason.length < 10) return { ok: false, reason: 'decline_reason_required' };
+    return { ok: true, approved: false, reason: cleanReason, auditLogged: true };
+  }
+  if (DIAGNOSIS_ROOM_RE.test(cleanName)) {
+    return { ok: false, reason: 'diagnosis_name_blocked' };
+  }
+  const cleanMod = typeof assignedModerator === 'string' ? assignedModerator.trim() : '';
+  if (!cfg.staffVettedModerators.includes(cleanMod)) {
+    return { ok: false, reason: 'staff_moderator_assignment_required' };
+  }
+  return {
+    ok: true,
+    approved: true,
+    assignedModerator: cleanMod,
+    auditLogged: true
+  };
+}
+
+/**
+ * MD-09 (N88, Δ006, Δ085): validate crew creation approval (requires valid guide model + charter).
+ * @param {{ decision: 'approve' | 'decline', guideChoice: string, charterOk: boolean, reason?: unknown }} input
+ */
+export function validateCrewApprovalDecision({ decision, guideChoice, charterOk, reason = '' }) {
+  if (decision === 'decline') {
+    const cleanReason = typeof reason === 'string' ? reason.trim() : '';
+    if (cleanReason.length < 10) return { ok: false, reason: 'decline_reason_required' };
+    return { ok: true, approved: false, reason: cleanReason, auditLogged: true };
+  }
+  if (!charterOk) return { ok: false, reason: 'charter_required' };
+  const validGuides = new Set(['rotating_with_grootman_backup', 'grootman_led', 'self_run']);
+  if (!validGuides.has(guideChoice)) return { ok: false, reason: 'guide_model_required' };
+  return {
+    ok: true,
+    approved: true,
+    invitesUnlockSharedOnly: true,
+    auditLogged: true
+  };
+}
+
+/**
+ * MD-10 (MS-07): staff-moderator-only read guard for earlier versions of a REPORTED DM.
+ * Never permits browsing unreported private DMs; requires audit reason.
+ * @param {{ role: string, isReportedMessage: boolean, auditReason: unknown }} input
+ */
+export function validateDmHistoryReadReason({ role, isReportedMessage, auditReason }) {
+  if (role !== 'staff_moderator') return { ok: false, reason: 'staff_moderator_required' };
+  if (!isReportedMessage) return { ok: false, reason: 'reported_messages_only' };
+  const cleanReason = typeof auditReason === 'string' ? auditReason.trim() : '';
+  if (cleanReason.length < 10 || cleanReason.length > 240) return { ok: false, reason: 'audit_reason_required' };
+  return { ok: true, auditLogged: true, reason: cleanReason };
+}
+
+/**
+ * MD-17 (ST-18): triage a member's "Something feels off" flag on a professional's access request.
+ * Never opens member journal or clinical notes; escalates conduct concerns to clinical lead.
+ * @param {{ concernId: unknown, action: 'escalate_clinical_lead' | 'pause_pro_requests' | 'close_reviewed', note: unknown }} input
+ */
+export function validateProConcernTriage({ concernId, action, note }) {
+  const cleanId = typeof concernId === 'string' ? concernId.trim() : '';
+  if (!cleanId) return { ok: false, reason: 'concern_required' };
+  const cleanNote = typeof note === 'string' ? note.trim() : '';
+  if (cleanNote.length < 10 || cleanNote.length > 300) return { ok: false, reason: 'note_required' };
+  return {
+    ok: true,
+    concernId: cleanId,
+    action,
+    note: cleanNote,
+    readsClinicalNotes: false,
+    auditLogged: true
+  };
+}
+
+/**
+ * MD-14: enforce moderator shift wellbeing caps (max 2..4 hours per shift, guilt-free break).
+ * @param {{ maxShiftHours?: number, onBreak?: boolean }} input
+ */
+export function validateModWellbeingCap({ maxShiftHours = 2, onBreak = false } = {}) {
+  const capped = Math.min(4, Math.max(1, Math.floor(Number(maxShiftHours) || 2)));
+  return {
+    maxShiftHours: capped,
+    onBreak: Boolean(onBreak),
+    guiltFreeBreak: true,
+    freeProDebriefAvailable: true
+  };
+}
+===== END FILE =====
+===== FILE: src/routes/mod/+page.svelte =====
+<!-- Batch 17 · MD-01 Moderator home & queue overview [D] (Δ113 two-queue separation, Δ173 no onboarding tour).
+     Built with LookPage and the kit (Icon).
+     Conduct moderation ONLY — clinical care tickets and "I'm worried about him" flags never appear here. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { MOD_WORKSPACE } from '$lib/mod-workspace.js';
+
+  const mod = MOD_WORKSPACE.currentMod;
+  const arrowProps = { name: 'arrow-right', size: 16 };
+  const checkProps = { name: 'circle-check', size: 18 };
+</script>
+
+<svelte:head><title>Moderation workspace · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="mod-home" data-screen-code="MD-01" data-two-queue-isolated="true">
+    <p class="lk-label demo-chip" role="note">DEMO DATA · {mod.roleLabel}</p>
+    <h1>Moderation workspace</h1>
+    <p class="lede">Signed in as <strong>@{mod.handle}</strong>. Community conduct and trust safety only.</p>
+
+    <aside class="panel highlight" role="note">
+      <p class="body"><strong>{MOD_WORKSPACE.twoQueueRule}</strong></p>
+      <p class="safe-line">
+        <span class="ni" aria-hidden="true"><Icon {...checkProps}/></span>
+        <span>{MOD_WORKSPACE.helpAlwaysUnaffected}</span>
+      </p>
+    </aside>
+
+    <nav class="panel" aria-label="Primary moderation queues">
+      <h2>Queues</h2>
+      <a class="row-link" href="/mod/reports">
+        <span>Conduct reports ({MOD_WORKSPACE.demoReports.length} open · MD-02)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/mod/held">
+        <span>Auto-held &amp; Δ181 posts ({MOD_WORKSPACE.demoHeldPosts.length} waiting · MD-04)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/mod/appeals">
+        <span>Second-look appeals ({MOD_WORKSPACE.demoAppeals.length} pending · Staff only · MD-05)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/mod/timeouts">
+        <span>Active single-room timeouts ({MOD_WORKSPACE.demoTimeouts.length} · MD-07)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/mod/rooms">
+        <span>Fireside rules &amp; N7 approvals ({MOD_WORKSPACE.demoFiresideRequests.length} waiting · MD-08)</span> <Icon {...arrowProps}/>
+      </a>
+    </nav>
+
+    <nav class="panel" aria-label="Trust, crews, and staff governance">
+      <h2>Trust, safety &amp; governance</h2>
+      <a class="row-link" href="/mod/crews">
+        <span>Crew creation approvals (N88 · MD-09)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/mod/pro-concerns">
+        <span>"Something feels off" pro access flags (ST-18 · MD-17)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/mod/scams">
+        <span>Scam, impersonation &amp; spam shield (MD-11)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/mod/words">
+        <span>Fixed auto-hold rules &amp; pre-sort transparency (MD-12)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/mod/rituals">
+        <span>Weekly Fireside ritual host console (N11 · MD-13)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/mod/wellbeing">
+        <span>Moderator wellbeing, shift cap &amp; break (MD-14)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/mod/audit">
+        <span>Moderation decision audit log (MD-15)</span> <Icon {...arrowProps}/>
+      </a>
+    </nav>
+
+    <p class="meta">
+      Security (Δ197): 2FA is mandatory for staff moderators, and every action writes to the append-only hash-chained audit log (N33).
+    </p>
+  </main>
+</LookPage>
+
+<style>
+  .mod-home { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .safe-line { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-size: calc(14px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .row-link { min-height: 50px; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); text-decoration: none; font-weight: 600; font-size: calc(14.5px * var(--lk-a)); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/mod/reports/+page.svelte =====
+<!-- Batch 17 · MD-02 Conduct report queue [D] (Δ113).
+     Built with LookPage and the kit (EmptyState, Icon).
+     Conduct reports from N9 ONLY — zero "I'm worried about him" or clinical items ever appear here. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { filterConductReports, MOD_WORKSPACE } from '$lib/mod-workspace.js';
+
+  const arrowProps = { name: 'arrow-right', size: 16 };
+  const emptyProps = { icon: 'circle-check', text: 'No open conduct reports match those filters.' };
+
+  let category = $state('All');
+  let surface = $state('All');
+
+  const filtered = $derived(
+    filterConductReports(MOD_WORKSPACE.demoReports, { category, surface })
+  );
+
+  function clearFilters() {
+    category = 'All';
+    surface = 'All';
+  }
+</script>
+
+<svelte:head><title>Conduct reports · Moderation</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="mod-reps" data-screen-code="MD-02" data-crisis-excluded="true">
+    <p class="lk-label demo-chip" role="note">DEMO DATA · CONDUCT QUEUE ONLY (Δ113)</p>
+    <h1>Conduct reports</h1>
+    <p class="lede">
+      Reports filed via N9 for rule breaks only. "I'm worried about him" flags route straight to clinical care and never enter this queue.
+    </p>
+
+    <section class="panel" aria-label="Filter conduct reports">
+      <fieldset class="grp">
+        <legend>Category</legend>
+        <div class="chips">
+          {#each MOD_WORKSPACE.reportCategories as cat (cat)}
+            <button type="button" class="chip" aria-pressed={category === cat} onclick={() => (category = cat)}>
+              {cat}
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+
+      <fieldset class="grp">
+        <legend>Surface</legend>
+        <div class="chips">
+          {#each MOD_WORKSPACE.surfaces as surf (surf)}
+            <button type="button" class="chip" aria-pressed={surface === surf} onclick={() => (surface = surf)}>
+              {surf}
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+
+      {#if filtered.hasFilters}
+        <button type="button" class="lk-btn ghost wide" data-action="md02.clear" onclick={clearFilters}>
+          Clear filters
+        </button>
+      {/if}
+    </section>
+
+    {#if filtered.items.length === 0}
+      <section class="panel">
+        <EmptyState {...emptyProps}/>
+      </section>
+    {:else}
+      <ul class="list" aria-label="Open conduct reports">
+        {#each filtered.items as r (r.id)}
+          <li class="panel highlight" data-report-id={r.id}>
+            <p class="meta">{r.category} · {r.surface} ({r.room}) · {r.at}</p>
+            <p class="who">Reported account: @{r.reportedHandle}</p>
+            <p class="body">{r.excerpt}</p>
+            <a class="lk-btn sm" href="/mod/reports/{encodeURIComponent(r.id)}">
+              <span>Review report</span> <Icon {...arrowProps}/>
+            </a>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <p class="small"><a href="/mod">Back to Moderation workspace</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .mod-reps { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel a.lk-btn { display: inline-flex; align-items: center; gap: 6px; }
+  .grp { border: 0; padding: 0; margin: 0; width: 100%; }
+  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 6px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.25 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .who { margin: 0; font-weight: 700; font-size: calc(15.5px * var(--lk-a)); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/mod/reports/[id]/+page.ts =====
+import { error } from '@sveltejs/kit';
+import { MOD_WORKSPACE } from '$lib/mod-workspace.js';
+
+export const load = ({ params }: { params: { id: string } }) => {
+  const report = MOD_WORKSPACE.demoReports.find((r) => r.id === params.id);
+  if (!report) error(404, 'Report not found');
+  return { report };
+};
+===== END FILE =====
+===== FILE: src/routes/mod/reports/[id]/+page.svelte =====
+<!-- Batch 17 · MD-03 Report detail & decision desk [D] (Δ113, MS-19, MJ-06).
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Distress/self-harm toggle immediately blocks enforcement and diverts to clinical care;
+     requires plain member-facing reason; guarantees "Help is never affected." -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import {
+    MOD_WORKSPACE,
+    validateModerationDecision,
+    type ModActionKind
+  } from '$lib/mod-workspace.js';
+
+  let { data } = $props();
+  const rep = $derived(data.report);
+
+  const actionOptions: readonly { id: ModActionKind; label: string }[] = [
+    { id: 'dismiss', label: 'Dismiss (no rule broken)' },
+    { id: 'remove_post', label: 'Remove content (MS-19 notice)' },
+    { id: 'lock_replies', label: 'Lock replies only' },
+    { id: 'room_timeout', label: 'Single-room timeout (MJ-06)' },
+    { id: 'escalate_staff', label: 'Escalate to senior staff moderator' }
+  ];
+
+  let isDistress = $state(false);
+  let action: ModActionKind = $state('remove_post');
+  let value = $state('');
+  let errorText = $state('');
+  let decided = $state('');
+
+  const reasonProps = $derived({
+    name: 'modReason',
+    label: 'Plain reason shown to the member (MS-19)',
+    hint: '10 to 300 characters when taking action. Never reveals who reported.',
+    multiline: true,
+    maxlength: 300,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Record decision', waiting: 'Saving…', done: 'Saved', state: 'idle' as const };
+
+  function handleDecision(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateModerationDecision({
+      reportId: rep.id,
+      action,
+      reason: value,
+      isDistressOrSelfHarm: isDistress
+    });
+    if (!check.ok) {
+      errorText =
+        check.reason === 'divert_to_clinical_care'
+          ? 'Enforcement blocked — route distress or self-harm directly to clinical care.'
+          : 'Write a plain member-facing reason (10 to 300 characters) before taking action.';
+      return;
+    }
+    decided = `Recorded (${action}). Audit-logged; Help remains unaffected.`;
+    toast(decided, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Review report · @{rep.reportedHandle}</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main
+    class="mod-rep-det"
+    data-screen-code="MD-03"
+    data-diverted={isDistress ? 'true' : 'false'}
+    data-decided={decided ? 'true' : 'false'}
+  >
+    <p class="lk-label demo-chip" role="note">DEMO DATA · REPORTER IDENTITY HIDDEN</p>
+    <h1>Review report: @{rep.reportedHandle}</h1>
+    <p class="meta">{rep.category} · {rep.surface} ({rep.room}) · {rep.at}</p>
+
+    <section class="panel highlight" aria-label="Reported item">
+      <p class="lk-label">Rule cited</p>
+      <p class="meta">{rep.ruleCited}</p>
+      <p class="quote">“{rep.excerpt}”</p>
+      {#if rep.surface === 'Direct message'}
+        <a class="inline-link" href="/mod/dm-history/{encodeURIComponent(rep.id)}">
+          View reported DM edit history (Staff mod only · audit-logged · MD-10)
+        </a>
+      {/if}
+    </section>
+
+    <section class="panel">
+      <label class="sw-row">
+        <span>
+          <strong>Does this look like distress, self-harm, or immediate danger? (Δ113)</strong>
+          <small>If yes, stop enforcement and hand immediately to clinical care.</small>
+        </span>
+        <input type="checkbox" role="switch" data-action="md03.distress" bind:checked={isDistress}/>
+      </label>
+    </section>
+
+    {#if isDistress}
+      <section class="panel highlight" role="alert" data-clinical-diversion="true">
+        <p class="body"><strong>Enforcement blocked.</strong> Hand straight to the human care team — never issue a timeout or warning for distress.</p>
+        <div class="acts">
+          <a class="lk-btn wide" href="/worried?handle={encodeURIComponent(rep.reportedHandle)}">
+            Route to clinical care (/worried)
+          </a>
+          <a class="lk-btn ghost wide" href="/help/someone-else">Immediate life-safety emergency (N22)</a>
+        </div>
+      </section>
+    {:else if decided}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="body"><strong>{decided}</strong></p>
+        <p class="meta">The member receives a plain notice (MS-19) with a one-tap second-look appeal link (MS-20).</p>
+        <a class="lk-btn wide" href="/mod/reports">Back to Conduct reports</a>
+      </section>
+    {:else}
+      <form class="lk-form panel highlight" onsubmit={handleDecision} novalidate>
+        <fieldset class="grp">
+          <legend>Action</legend>
+          <div class="opts" role="radiogroup" aria-label="Moderation action">
+            {#each actionOptions as opt (opt.id)}
+              <button
+                type="button"
+                class="opt"
+                role="radio"
+                aria-checked={action === opt.id}
+                data-pick-action={opt.id}
+                onclick={() => (action = opt.id)}
+              >
+                {opt.label}
+              </button>
+            {/each}
+          </div>
+        </fieldset>
+
+        <Field bind:value {...reasonProps}/>
+        <p class="meta">{MOD_WORKSPACE.helpAlwaysUnaffected}</p>
+        <SubmitButton {...submitProps}/>
+      </form>
+    {/if}
+
+    <p class="small"><a href="/mod/reports">Back to Conduct reports</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .mod-rep-det { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .quote { margin: 0; padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .sw-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; cursor: pointer; }
+  .sw-row span { display: flex; flex-direction: column; gap: 2px; font-size: calc(15px * var(--lk-a)); }
+  .sw-row small { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); line-height: 1.4; }
+  .sw-row input { width: 24px; height: 24px; flex: none; accent-color: var(--t-text); }
+  .grp { border: 0; padding: 0; margin: 0; }
+  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .opts { display: flex; flex-direction: column; gap: 8px; }
+  .opt { min-height: 48px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
+  .opt[aria-checked='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .inline-link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(14px * var(--lk-a)); text-decoration: underline; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/mod/held/+page.svelte =====
+<!-- Batch 17 · MD-04 Auto-held & Δ181 anger/harm-at-home review queue [D] (Δ045, Δ181, MJ-09, HP-15).
+     Built with LookPage and the kit (EmptyState, Toaster, toast).
+     Release, remove with plain reason, or divert harm-at-home disclosures to clinical care + HP-14. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { MOD_WORKSPACE, resolveHeldPostAction } from '$lib/mod-workspace.js';
+
+  const emptyPreview = $derived(page.url.searchParams.get('empty') === '1');
+  const items = $derived(emptyPreview ? [] : MOD_WORKSPACE.demoHeldPosts);
+  const emptyProps = { icon: 'circle-check', text: 'No held posts waiting right now.' };
+
+  let outcomes: Record<string, string> = $state({});
+
+  function decide(
+    heldId: string,
+    decision: 'release' | 'remove_with_reason' | 'divert_home_safety_care'
+  ) {
+    const res = resolveHeldPostAction({
+      heldId,
+      decision,
+      reason: decision === 'remove_with_reason' ? 'Removed under fixed off-platform solicitation rule (Δ045).' : ''
+    });
+    if (!res.ok) return;
+    const msg =
+      decision === 'release'
+        ? 'Released cleanly to the Fireside.'
+        : decision === 'divert_home_safety_care'
+          ? 'Diverted to clinical care + HP-14 home-safety help (zero enforcement penalty).'
+          : 'Removed with plain MS-19 reason and second-look link.';
+    outcomes = { ...outcomes, [heldId]: msg };
+    toast(msg, { kind: decision === 'divert_home_safety_care' ? 'info' : 'done' });
+  }
+</script>
+
+<svelte:head><title>Held posts queue · Moderation</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="mod-held" data-screen-code="MD-04">
+    <p class="lk-label demo-chip" role="note">DEMO DATA · Δ045 &amp; Δ181 HELD QUEUE</p>
+    <h1>Auto-held &amp; Δ181 review queue</h1>
+    <p class="lede">
+      Posts held by fixed rules (Δ045) or Δ181 anger/harm-at-home pre-sort (HP-15). A person makes every final call — zero AI auto-bans.
+    </p>
+
+    {#if items.length === 0}
+      <section class="panel">
+        <EmptyState {...emptyProps}/>
+      </section>
+    {:else}
+      <ul class="list" aria-label="Held posts waiting for human review">
+        {#each items as item (item.id)}
+          <li class="panel highlight" data-held-id={item.id} data-handled={outcomes[item.id] ? 'true' : 'false'}>
+            <p class="meta">{item.trigger}</p>
+            <p class="meta">Author: @{item.authorHandle} · Room: {item.room} · {item.at}</p>
+            <p class="quote">“{item.excerpt}”</p>
+
+            {#if outcomes[item.id]}
+              <p class="status" role="status" aria-live="polite">{outcomes[item.id]}</p>
+            {:else}
+              <div class="row">
+                <button
+                  type="button"
+                  class="lk-btn sm"
+                  data-action="md04.release"
+                  onclick={() => decide(item.id, 'release')}
+                >
+                  Release
+                </button>
+                <button
+                  type="button"
+                  class="lk-btn sm ghost"
+                  data-action="md04.remove"
+                  onclick={() => decide(item.id, 'remove_with_reason')}
+                >
+                  Remove with reason
+                </button>
+                <button
+                  type="button"
+                  class="lk-btn sm ghost"
+                  data-action="md04.divertCare"
+                  onclick={() => decide(item.id, 'divert_home_safety_care')}
+                >
+                  Divert to clinical care + HP-14
+                </button>
+              </div>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <p class="small"><a href="/mod">Back to Moderation workspace</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .mod-held { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .quote { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .status { margin: 4px 0 0; font-weight: 700; font-size: calc(14px * var(--lk-a)); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/mod/appeals/+page.svelte =====
+<!-- Batch 17 · MD-05 Second-look appeals queue (staff moderators only) [D] (MS-20, MS-21).
+     Built with LookPage and the kit (Icon).
+     Visibly marks conflicts where the current staff moderator made the original decision. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { MOD_WORKSPACE } from '$lib/mod-workspace.js';
+
+  const currentMod = MOD_WORKSPACE.currentMod;
+  const arrowProps = { name: 'arrow-right', size: 16 };
+</script>
+
+<svelte:head><title>Second-look appeals · Moderation</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="mod-app" data-screen-code="MD-05">
+    <p class="lk-label demo-chip" role="note">STAFF MODERATORS ONLY · INDEPENDENT REVIEW</p>
+    <h1>Second-look appeals</h1>
+    <p class="lede">
+      Every MS-20 appeal must be reviewed by a different staff moderator who did not make the original call. Crisis items are exempt.
+    </p>
+
+    <ul class="list" aria-label="Pending second-look appeals">
+      {#each MOD_WORKSPACE.demoAppeals as a (a.id)}
+        {@const conflict = a.originalModHandle.toLowerCase() === currentMod.handle.toLowerCase()}
+        <li class="panel" class:highlight={!conflict} data-appeal-id={a.id} data-conflict={conflict ? 'true' : 'false'}>
+          <p class="meta">Member: @{a.memberHandle} · Original call by @{a.originalModHandle} · {a.at}</p>
+          <h2>{a.decisionType}</h2>
+          <p class="body">“{a.memberNote}”</p>
+          {#if conflict}
+            <p class="conflict" role="note">
+              Conflict: you made the original decision — another staff moderator must review this appeal.
+            </p>
+          {/if}
+          <a class="lk-btn sm" class:ghost={conflict} href="/mod/appeals/{encodeURIComponent(a.id)}">
+            <span>{conflict ? 'View read-only (conflict)' : 'Review appeal'}</span>
+            <Icon {...arrowProps}/>
+          </a>
+        </li>
+      {/each}
+    </ul>
+
+    <p class="small"><a href="/mod">Back to Moderation workspace</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .mod-app { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .panel a.lk-btn { display: inline-flex; align-items: center; gap: 6px; }
+  .conflict { margin: 0; padding: 8px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); font-weight: 700; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/mod/appeals/[id]/+page.ts =====
+import { error } from '@sveltejs/kit';
+import { MOD_WORKSPACE } from '$lib/mod-workspace.js';
+
+export const load = ({ params }: { params: { id: string } }) => {
+  const appeal = MOD_WORKSPACE.demoAppeals.find((a) => a.id === params.id);
+  if (!appeal) error(404, 'Appeal not found');
+  return { appeal };
+};
+===== END FILE =====
+===== FILE: src/routes/mod/appeals/[id]/+page.svelte =====
+<!-- Batch 17 · MD-06 Appeal review & decision (staff moderators only) [D] (MS-20, MS-21).
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Deterministically blocks the original moderator from reviewing their own call; requires plain reason for MS-21. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { MOD_WORKSPACE, validateAppealDecision } from '$lib/mod-workspace.js';
+
+  let { data } = $props();
+  const appeal = $derived(data.appeal);
+  const mod = MOD_WORKSPACE.currentMod;
+  const isSelfConflict = $derived(
+    appeal.originalModHandle.toLowerCase() === mod.handle.toLowerCase()
+  );
+
+  let outcome: 'reversed' | 'upheld' = $state('reversed');
+  let value = $state('');
+  let errorText = $state('');
+  let recorded = $state('');
+
+  const reasonProps = $derived({
+    name: 'appealDecisionReason',
+    label: 'Plain reason shown to the member on MS-21',
+    hint: '10 to 400 characters. Member is always told why.',
+    multiline: true,
+    maxlength: 400,
+    required: true,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Record appeal outcome', waiting: 'Saving…', done: 'Saved', state: 'idle' as const };
+
+  function handleSave(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateAppealDecision({
+      appealId: appeal.id,
+      reviewerRole: mod.role,
+      reviewerHandle: mod.handle,
+      originalModHandle: appeal.originalModHandle,
+      outcome,
+      reason: value
+    });
+    if (!check.ok) {
+      errorText =
+        check.reason === 'must_be_different_staff_mod'
+          ? 'You cannot review your own decision. Another staff moderator must decide.'
+          : 'Write a clear plain reason (10 to 400 characters) for the member.';
+      return;
+    }
+    recorded = `Appeal ${check.outcome}. Plain reason sent to @${appeal.memberHandle} (MS-21) and logged in audit chain.`;
+    toast(recorded, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Review appeal · @{appeal.memberHandle}</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main
+    class="mod-app-det"
+    data-screen-code="MD-06"
+    data-conflict={isSelfConflict ? 'true' : 'false'}
+    data-recorded={recorded ? 'true' : 'false'}
+  >
+    <p class="lk-label demo-chip" role="note">STAFF MODERATOR SECOND-LOOK REVIEW</p>
+    <h1>Appeal by @{appeal.memberHandle}</h1>
+
+    <section class="panel highlight">
+      <p class="meta"><strong>Original decision:</strong> {appeal.decisionType} (by @{appeal.originalModHandle})</p>
+      <p class="meta"><strong>Original reason:</strong> {appeal.originalReason}</p>
+      <p class="quote">Member's note: “{appeal.memberNote}”</p>
+    </section>
+
+    {#if isSelfConflict}
+      <section class="panel" role="alert" data-self-conflict-blocked="true">
+        <p class="body">
+          <strong>Blocked: you made the original decision (@{mod.handle}).</strong> A different staff moderator must review this appeal.
+        </p>
+        <a class="lk-btn wide" href="/mod/appeals">Back to Appeals queue</a>
+      </section>
+    {:else if recorded}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="body"><strong>{recorded}</strong></p>
+        <a class="lk-btn wide" href="/mod/appeals">Back to Appeals queue</a>
+      </section>
+    {:else}
+      <form class="lk-form panel highlight" onsubmit={handleSave} novalidate>
+        <fieldset class="grp">
+          <legend>Outcome</legend>
+          <div class="row">
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={outcome === 'reversed'}
+              onclick={() => (outcome = 'reversed')}
+            >
+              Reverse decision
+            </button>
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={outcome === 'upheld'}
+              onclick={() => (outcome = 'upheld')}
+            >
+              Uphold decision
+            </button>
+          </div>
+        </fieldset>
+
+        <Field bind:value {...reasonProps}/>
+        <p class="meta">{MOD_WORKSPACE.helpAlwaysUnaffected}</p>
+        <SubmitButton {...submitProps}/>
+      </form>
+    {/if}
+
+    <p class="small"><a href="/mod/appeals">Back to Appeals queue</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .mod-app-det { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .quote { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .grp { border: 0; padding: 0; margin: 0; }
+  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/mod/timeouts/+page.svelte =====
+<!-- Batch 17 · MD-07 Active single-room timeouts & restrictions [D] (MJ-06).
+     Built with LookPage and the kit (ConfirmDialog, Toaster, toast).
+     Help is NEVER restricted; supports lifting a timeout early with protective ConfirmDialog. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { ConfirmDialog, Toaster, toast } from '$lib/look/kit/index.js';
+  import { MOD_WORKSPACE } from '$lib/mod-workspace.js';
+
+  let list = $state([...MOD_WORKSPACE.demoTimeouts]);
+  let pendingLiftId = $state('');
+  let open = $state(false);
+
+  const pendingItem = $derived(list.find((t) => t.id === pendingLiftId) ?? null);
+  const confirmProps = $derived({
+    title: pendingItem ? `Lift restriction for @${pendingItem.memberHandle}?` : 'Lift restriction?',
+    description: 'Restores posting access immediately and records the early lift in the audit chain.',
+    confirm: 'Lift early',
+    cancel: 'Keep active',
+    onconfirm: doLift
+  });
+
+  function askLift(id: string) {
+    pendingLiftId = id;
+    open = true;
+  }
+
+  function doLift() {
+    if (!pendingLiftId) return;
+    const item = list.find((t) => t.id === pendingLiftId);
+    list = list.filter((t) => t.id !== pendingLiftId);
+    pendingLiftId = '';
+    toast(`Restriction lifted for @${item?.memberHandle ?? 'member'} (audit-logged).`, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Active timeouts · Moderation</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="mod-to" data-screen-code="MD-07" data-active-count={list.length}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA · HELP ALWAYS UNAFFECTED</p>
+    <h1>Active timeouts &amp; holds</h1>
+    <p class="lede">{MOD_WORKSPACE.helpAlwaysUnaffected}</p>
+
+    {#if list.length === 0}
+      <section class="panel" role="status">
+        <p class="body">No active timeouts or posting holds right now.</p>
+      </section>
+    {:else}
+      <ul class="list" aria-label="Active timeouts">
+        {#each list as item (item.id)}
+          <li class="panel highlight" data-timeout-id={item.id}>
+            <p class="who">@{item.memberHandle}</p>
+            <p class="meta"><strong>Scope:</strong> {item.scope}</p>
+            <p class="meta"><strong>Duration:</strong> {item.duration}</p>
+            <p class="body">{item.reason}</p>
+            <p class="meta">Help status: <strong>Always open (/help never restricted)</strong></p>
+            <button
+              type="button"
+              class="lk-btn sm ghost"
+              data-action="md07.lift"
+              onclick={() => askLift(item.id)}
+            >
+              Lift early
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <p class="small"><a href="/mod">Back to Moderation workspace</a></p>
+  </main>
+</LookPage>
+
+<ConfirmDialog bind:open {...confirmProps}/>
+<Toaster/>
+
+<style>
+  .mod-to { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .who { margin: 0; font-weight: 700; font-size: calc(16px * var(--lk-a)); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/mod/rooms/+page.svelte =====
+<!-- Batch 17 · MD-08 Fireside moderation, rules & N7 approvals [D] (Δ077, Δ138, MJ-04, N7).
+     Built with LookPage and the kit (Toaster, toast).
+     Enforces Δ138 non-diagnostic Fireside names and Δ077 staff-assigned moderator on N7 requests. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { MOD_WORKSPACE, validateFiresideApproval } from '$lib/mod-workspace.js';
+
+  let assignedByReq: Record<string, string> = $state(
+    Object.fromEntries(MOD_WORKSPACE.demoFiresideRequests.map((r) => [r.id, MOD_WORKSPACE.staffVettedModerators[0]]))
+  );
+  let outcomes: Record<string, { ok: boolean; text: string }> = $state({});
+
+  function decide(id: string, proposedName: string, decision: 'approve' | 'decline') {
+    const res = validateFiresideApproval({
+      proposedName,
+      decision,
+      assignedModerator: assignedByReq[id],
+      declineReason: decision === 'decline' ? 'Firesides use everyday life-and-interest names rather than clinical diagnoses (Δ138).' : ''
+    });
+    if (!res.ok) {
+      const msg =
+        res.reason === 'diagnosis_name_blocked'
+          ? 'Blocked (Δ138): Fireside names must be everyday life-and-interest topics, never clinical diagnoses.'
+          : 'Assign a staff-vetted moderator (Δ077) before approving.';
+      outcomes = { ...outcomes, [id]: { ok: false, text: msg } };
+      toast(msg, { kind: 'info' });
+      return;
+    }
+    const msg = res.approved
+      ? `Approved "${proposedName}" with staff-vetted moderator @${res.assignedModerator} (Δ077).`
+      : `Declined "${proposedName}" with plain Δ138 explanation.`;
+    outcomes = { ...outcomes, [id]: { ok: true, text: msg } };
+    toast(msg, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Fireside approvals &amp; rules · Moderation</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="mod-rooms" data-screen-code="MD-08">
+    <p class="lk-label demo-chip" role="note">DEMO DATA · Δ077 &amp; Δ138 ENFORCED</p>
+    <h1>Fireside rules &amp; N7 approvals</h1>
+    <p class="lede">
+      New Firesides must use everyday life-and-interest names (never clinical diagnoses, Δ138) and always launch with a staff-assigned moderator (Δ077).
+    </p>
+
+    <ul class="list" aria-label="Pending N7 Fireside requests">
+      {#each MOD_WORKSPACE.demoFiresideRequests as req (req.id)}
+        {@const out = outcomes[req.id]}
+        <li
+          class="panel highlight"
+          data-req-id={req.id}
+          data-blocked={out && !out.ok ? 'true' : 'false'}
+          data-approved={out && out.ok ? 'true' : 'false'}
+        >
+          <p class="meta">Requested by @{req.proposedBy}</p>
+          <h2>{req.proposedName}</h2>
+          <p class="body">{req.description}</p>
+
+          <fieldset class="grp">
+            <legend>Assign staff-vetted moderator (Δ077)</legend>
+            <div class="chips">
+              {#each MOD_WORKSPACE.staffVettedModerators as m (m)}
+                <button
+                  type="button"
+                  class="chip"
+                  aria-pressed={assignedByReq[req.id] === m}
+                  onclick={() => (assignedByReq = { ...assignedByReq, [req.id]: m })}
+                >
+                  @{m}
+                </button>
+              {/each}
+            </div>
+          </fieldset>
+
+          {#if out}
+            <p class="status" role="status" aria-live="polite">{out.text}</p>
+          {/if}
+
+          <div class="row">
+            <button
+              type="button"
+              class="lk-btn sm"
+              data-action="md08.approve"
+              onclick={() => decide(req.id, req.proposedName, 'approve')}
+            >
+              Approve Fireside
+            </button>
+            <button
+              type="button"
+              class="lk-btn sm ghost"
+              data-action="md08.decline"
+              onclick={() => decide(req.id, req.proposedName, 'decline')}
+            >
+              Decline with reason
+            </button>
+          </div>
+        </li>
+      {/each}
+    </ul>
+
+    <div class="acts">
+      <a class="lk-btn ghost wide" href="/firesides/rules">View member-facing Fireside rules (MJ-04)</a>
+      <a class="lk-btn ghost wide" href="/mod">Back to Moderation workspace</a>
+    </div>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .mod-rooms { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .grp { border: 0; padding: 0; margin: 0; }
+  .grp legend { font-weight: 700; font-size: calc(13.5px * var(--lk-a)); padding: 0 0 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+  .status { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-17-part1.test.ts =====
+// Batch 17, part 1: behaviour tests for mod-workspace.js + static guards across MD-01..MD-08.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  MOD_WORKSPACE,
+  filterConductReports,
+  resolveHeldPostAction,
+  validateAppealDecision,
+  validateCrewApprovalDecision,
+  validateDmHistoryReadReason,
+  validateFiresideApproval,
+  validateModWellbeingCap,
+  validateModerationDecision,
+  validateProConcernTriage
+} from '../../src/lib/mod-workspace.js';
+
+const PART1_ROUTES = [
+  'src/routes/mod/+page.svelte',
+  'src/routes/mod/reports/+page.svelte',
+  'src/routes/mod/reports/[id]/+page.svelte',
+  'src/routes/mod/held/+page.svelte',
+  'src/routes/mod/appeals/+page.svelte',
+  'src/routes/mod/appeals/[id]/+page.svelte',
+  'src/routes/mod/timeouts/+page.svelte',
+  'src/routes/mod/rooms/+page.svelte'
+] as const;
+
+describe('Batch 17 part 1: Moderation two-queue isolation, independent appeals, and Fireside rules', () => {
+  it('excludes worry/crisis items from MD-02 conduct queue and blocks enforcement on distress in MD-03 (Δ113)', () => {
+    const filtered = filterConductReports([
+      ...MOD_WORKSPACE.demoReports,
+      {
+        id: 'worry-leak',
+        category: 'Harassment or shaming',
+        surface: 'Fireside post',
+        room: 'Fatherhood',
+        reportedHandle: 'Member999_demo',
+        at: 'Now',
+        ruleCited: 'None',
+        excerpt: 'Crisis item must never appear',
+        isWorryOrCrisis: true
+      }
+    ]);
+    expect(filtered.crisisQueueExcluded).toBe(true);
+    expect(filtered.items.some((i) => i.id === 'worry-leak')).toBe(false);
+
+    expect(
+      validateModerationDecision({
+        reportId: 'rep-1',
+        action: 'room_timeout',
+        reason: 'Rule broken',
+        isDistressOrSelfHarm: true
+      })
+    ).toEqual({
+      ok: false,
+      reason: 'divert_to_clinical_care',
+      enforcementBlocked: true,
+      helpAlwaysUnaffected: true
+    });
+
+    expect(
+      validateModerationDecision({
+        reportId: 'rep-1',
+        action: 'remove_post',
+        reason: 'Shared identifying workplace details.'
+      })
+    ).toMatchObject({ ok: true, helpAlwaysUnaffected: true, auditLogged: true });
+  });
+
+  it('enforces distinct staff-moderator review on MD-06 appeals and blocks diagnostic Firesides on MD-08 (Δ138)', () => {
+    expect(
+      validateAppealDecision({
+        appealId: 'app-2',
+        reviewerRole: 'staff_moderator',
+        reviewerHandle: 'ModThabo_demo',
+        originalModHandle: 'ModThabo_demo',
+        outcome: 'upheld',
+        reason: 'Trying to review my own call.'
+      })
+    ).toEqual({ ok: false, reason: 'must_be_different_staff_mod' });
+
+    expect(
+      validateAppealDecision({
+        appealId: 'app-1',
+        reviewerRole: 'staff_moderator',
+        reviewerHandle: 'ModThabo_demo',
+        originalModHandle: 'ModKabelo_demo',
+        outcome: 'reversed',
+        reason: 'Member removed identifying detail promptly; restoring post.'
+      })
+    ).toMatchObject({ ok: true, outcome: 'reversed', helpAlwaysUnaffected: true });
+
+    expect(
+      validateFiresideApproval({
+        proposedName: 'Severe Depression Support',
+        decision: 'approve',
+        assignedModerator: 'ModKabelo_demo'
+      })
+    ).toEqual({ ok: false, reason: 'diagnosis_name_blocked' });
+
+    expect(
+      validateFiresideApproval({
+        proposedName: 'Night Shift Fathers',
+        decision: 'approve',
+        assignedModerator: 'ModKabelo_demo'
+      })
+    ).toMatchObject({ ok: true, approved: true, assignedModerator: 'ModKabelo_demo' });
+  });
+
+  it('validates MD-04 held triage and Batch 17 part 2 pure helpers (crews, DM history, MD-17, wellbeing)', () => {
+    expect(resolveHeldPostAction({ heldId: 'held-2', decision: 'divert_home_safety_care' })).toMatchObject({
+      ok: true,
+      routesToClinicalCare: true,
+      helpAlwaysUnaffected: true
+    });
+    expect(
+      validateCrewApprovalDecision({ decision: 'approve', guideChoice: 'rotating_with_grootman_backup', charterOk: true })
+    ).toMatchObject({ ok: true, invitesUnlockSharedOnly: true });
+    expect(
+      validateDmHistoryReadReason({ role: 'room_moderator', isReportedMessage: true, auditReason: 'Checking report' })
+    ).toEqual({ ok: false, reason: 'staff_moderator_required' });
+    expect(
+      validateDmHistoryReadReason({ role: 'staff_moderator', isReportedMessage: false, auditReason: 'Browsing private chat' })
+    ).toEqual({ ok: false, reason: 'reported_messages_only' });
+    expect(
+      validateProConcernTriage({ concernId: 'pc-1', action: 'escalate_clinical_lead', note: 'Escalated to clinical lead for review.' })
+    ).toMatchObject({ ok: true, readsClinicalNotes: false, auditLogged: true });
+    expect(validateModWellbeingCap({ maxShiftHours: 8, onBreak: true })).toMatchObject({
+      maxShiftHours: 4,
+      onBreak: true,
+      guiltFreeBreak: true
+    });
+  });
+
+  it('keeps HelpLink outside LookPage, enforces kit boundaries, tokens, scaled fonts, and zero typed numbers', () => {
+    for (const file of PART1_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src.indexOf('<HelpLink'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/mod-batch-17-part1.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Batch 17, part 1: Playwright behaviour tests for MD-01..MD-08.
+ */
+const ROUTES = [
+  ['/mod', 'MD-01'],
+  ['/mod/reports', 'MD-02'],
+  ['/mod/reports/rep-1', 'MD-03'],
+  ['/mod/held', 'MD-04'],
+  ['/mod/appeals', 'MD-05'],
+  ['/mod/appeals/app-1', 'MD-06'],
+  ['/mod/timeouts', 'MD-07'],
+  ['/mod/rooms', 'MD-08']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('MD-03 Distress diversion, MD-04 Held divert, MD-06 Self-conflict block & MD-08 Δ138 Diagnosis room block', async ({ page }) => {
+  await page.goto('/mod/reports/rep-1');
+  await page.locator('[data-action="md03.distress"]').check();
+  await expect(page.locator('[data-clinical-diversion="true"]')).toBeVisible();
+
+  await page.goto('/mod/held');
+  await page.locator('[data-held-id="held-2"] [data-action="md04.divertCare"]').click();
+  await expect(page.locator('[data-held-id="held-2"]')).toHaveAttribute('data-handled', 'true');
+
+  await page.goto('/mod/appeals/app-2');
+  await expect(page.locator('[data-self-conflict-blocked="true"]')).toBeVisible();
+
+  await page.goto('/mod/rooms');
+  await page.locator('[data-req-id="fr-2"] [data-action="md08.approve"]').click();
+  await expect(page.locator('[data-req-id="fr-2"]')).toHaveAttribute('data-blocked', 'true');
+});
+===== END FILE =====

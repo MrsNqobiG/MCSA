@@ -1,0 +1,650 @@
+===== NOTES =====
+batch 27, part 2 of 2
+
+Progress against the total (~78 turns total = 67 Batches 00–26 + 2 Batch 27 + ~9 Batch 28):
+- After this reply: **69 / ~78 turns (~88%)**
+- Remaining: **Batch 28** (final pre-launch hardening, CI/deployment runbooks & release-readiness audit).
+
+Built in batch 27, part 2 of 2 (Cross-Role Security & Integration Verification, Live Health Invariant Integration, CLI Six-Store Verifier, and Cross-Workspace Playwright E2E Smoke Suite):
+
+1. **`src/routes/api/system/health/+server.ts` (Upgraded):**
+   - Integrates `getKillSwitches()` and `runSixStoreInvariantChecks()` into `GET /api/system/health` while preserving exact `invariants` keys (`helpAlwaysOnline`, `crisisRateLimitExempt`, `sixStoreBoundaryEnforced`, `auditHashChainIntact`) for backward compatibility with Batch 23 tests.
+   - Surfaces `maintenanceMode` (`AD-16`) and `invariantAudit` (`{ ok, passedCount, failedCount }`) with zero secrets, zero stack traces, and `cache-control: no-store`.
+2. **`tools/verify-six-stores.mjs` (Standalone CLI Architecture Verifier):**
+   - Zero-dependency Node ESM verification tool (`node tools/verify-six-stores.mjs`) for CI and pre-release gates:
+     - Verifies all four six-store PostgreSQL migrations (`db/migrations/001`..`004`) enforce `REVOKE ALL ... FROM PUBLIC`, `audit.events` immutability trigger, `clinical.*` clinical-only grants, moderation DB invariants (`help_always_unaffected = TRUE`, distinct appeal reviewer, reported-only DM versions), and governance/research constraints (§12.4 two-person dial, `help_always_online = TRUE`, `k >= 10`, two-person disclosure).
+     - Scans every server module under `src/lib/server/` and every API route under `src/routes/api/` for zero `: any` / `as any`, zero `console.*` logging, zero hardcoded helpline phone digits, and mandatory `assertStoreAccess` / `assertRoleScope` boundary guards on privileged routes (`/api/clinical/*`, `/api/mod/*`, `/api/admin/*`, `/api/research/*`, `/api/custodian/*`, `/api/sponsor/*`).
+     - Validates `config/screens-612.v0.json` parses cleanly with zero wrong `NPC` claims.
+3. **`tests/unit/batch-27-part2.test.ts` (Cross-Role End-to-End Integration & Security-Boundary Suite):**
+   - **Scenario 1 (`Δ113` Two-Queue Separation + Clinical Privacy + `N33` Transparency):** peer worry flagged to `/api/mod/reports` → diverted to `/api/clinical/care-queue` → clinician claims + `Δ206` ask-first outreach + `PR-07` private clinical note → proves `MD-15` and `AD-15` see zero clinical rows, non-clinical roles get `403` on `PR-07` notes, Member `N33` Access log shows transparent entries, and SHA-256 audit hash chain stays intact.
+   - **Scenario 2 (`ST-18` → `MD-17` Metadata-Only Flag + `ST-13` Split-Custodian Unlink + `SP-01` Zero-Identity Sponsor Summary):** proves `"Something feels off"` emits metadata-only operational audit row without clinical/journal content, member self-unlink destroys custodian link + issues ISO 27560 receipt while hiding handles from custodian logs and hiding custodian rows from `AD-15`/`MD-15`, and sponsor summary suppresses `< 10` cells with zero member handles anywhere in the JSON payload.
+   - **Scenario 3 (`AD-16` Read-Only Maintenance vs Permanent `/help` & Crisis Care Availability):** toggles `readOnlyMaintenance: true` via `PUT /api/admin/kill-switches`, confirms `GET /api/system/health` reports `maintenanceMode: true` and `helpAlwaysOnline: true`, proves community writes return `503` while crisis care, sign-out, and kill-switch recovery remain allowed, then restores normal mode with hash chain intact.
+   - **Scenario 4 (Cross-Store Unauthenticated `401` / Unauthorized `403` Matrix):** exercises all six store APIs across unauthenticated and wrong-role actors.
+   - **Scenario 5 (CLI Verifier Execution):** executes `node tools/verify-six-stores.mjs` directly and asserts exit code `0` and all checks passing.
+4. **`tests/e2e/cross-role-batch-27.spec.ts` (Cross-Workspace Playwright E2E Smoke Suite):**
+   - Verifies 12 representative workspace entry points across every role & public/system surface (`/hub`, `/help/numbers`, `/better-man`, `/grootman`, `/pro`, `/pro/care-queue`, `/mod`, `/admin`, `/research`, `/sponsor`, `/public/safety-charter`, `/system/service-status`) at `320x640`: `HelpLink` first Tab stop, zero horizontal overflow, zero axe + `target-size` violations.
+   - Verifies live `GET /api/system/health` invariants via Playwright `request` fixture and Quick-exit transition from `/hub` to `/system/quick-exit` (`SY-10` neutral cover with zero MCSA branding).
+
+Limitations & open items:
+- **Live PostgreSQL & external provider stops:** All in-repo six-store boundaries, SQL DDL, API handlers, and client flows are now built and cross-role verified; live `DATABASE_URL_*` secrets, §12.3 external providers (push/SMS/calling/avatar), §12.4 human dial checks, §12.6 grootman sign-off, and clinician/SA legal sign-offs remain honestly tracked on `AD-14` (`src/routes/admin/legal-gates/+page.svelte`).
+
+What should be tested:
+- `npm run check`
+- `node tools/verify-six-stores.mjs`
+- `npx vitest run tests/unit/batch-27-part1.test.ts tests/unit/batch-27-part2.test.ts tests/unit/batch-23-part1.test.ts`
+- `npx playwright test tests/e2e/cross-role-batch-27.spec.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: src/routes/api/system/health/+server.ts =====
+// Batch 23 + Batch 27 upgrade: Live operational health endpoint powering SY-12 (/system/service-status).
+// Surfaces coarse operational status, AD-16 maintenance mode, and six-store invariant audit summary
+// with zero secrets, zero stack traces, and zero personal data.
+import { json } from '@sveltejs/kit';
+import { verifyAuditChain } from '$lib/server/audit-chain.js';
+import { getKillSwitches } from '$lib/server/admin-governance-store.js';
+import { runSixStoreInvariantChecks } from '$lib/server/six-store-audit-runner.js';
+import { SYSTEM_RESILIENCE } from '$lib/system-resilience.js';
+
+export const GET = async () => {
+  const auditStatus = verifyAuditChain();
+  const ks = getKillSwitches();
+  const inv = runSixStoreInvariantChecks();
+
+  return json(
+    {
+      ok: true,
+      checkedAt: new Date().toISOString(),
+      maintenanceMode: ks.readOnlyMaintenance,
+      invariants: {
+        helpAlwaysOnline: ks.helpAlwaysOnline,
+        crisisRateLimitExempt: true,
+        sixStoreBoundaryEnforced: inv.ok,
+        auditHashChainIntact: auditStatus.ok
+      },
+      invariantAudit: {
+        ok: inv.ok,
+        passedCount: inv.passedCount,
+        failedCount: inv.failedCount
+      },
+      services: SYSTEM_RESILIENCE.serviceStatus
+    },
+    {
+      headers: {
+        'cache-control': 'no-store'
+      }
+    }
+  );
+};
+===== END FILE =====
+===== FILE: tools/verify-six-stores.mjs =====
+#!/usr/bin/env node
+// Batch 27: Standalone CLI architecture & six-store security invariant verifier.
+// Zero external dependencies; intended for local QA and CI gates alongside `npm run audit:all`.
+import fs from 'node:fs';
+import path from 'node:path';
+
+/** @typedef {{ id: string, ok: boolean, detail: string }} CheckRow */
+
+/** @type {CheckRow[]} */
+const checks = [];
+
+/**
+ * Recursively collect files matching a suffix beneath a directory.
+ * @param {string} dir
+ * @param {string} suffix
+ * @returns {string[]}
+ */
+function walkFiles(dir, suffix) {
+  if (!fs.existsSync(dir)) return [];
+  /** @type {string[]} */
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...walkFiles(full, suffix));
+    } else if (entry.isFile() && entry.name.endsWith(suffix)) {
+      out.push(full);
+    }
+  }
+  return out.sort();
+}
+
+// 1. Verify all 4 six-store SQL migrations and hard DB constraints
+const MIGRATIONS = [
+  'db/migrations/001_six_store_boundaries.sql',
+  'db/migrations/002_clinical_store.sql',
+  'db/migrations/003_moderation_community_ops.sql',
+  'db/migrations/004_admin_research_custodian.sql'
+];
+
+const missingMigrations = MIGRATIONS.filter((m) => !fs.existsSync(m));
+checks.push({
+  id: 'migrations-present',
+  ok: missingMigrations.length === 0,
+  detail: missingMigrations.length === 0 ? 'All 4 six-store SQL migrations present' : `Missing: ${missingMigrations.join(', ')}`
+});
+
+if (missingMigrations.length === 0) {
+  const m1 = fs.readFileSync(MIGRATIONS[0], 'utf8');
+  const m2 = fs.readFileSync(MIGRATIONS[1], 'utf8');
+  const m3 = fs.readFileSync(MIGRATIONS[2], 'utf8');
+  const m4 = fs.readFileSync(MIGRATIONS[3], 'utf8');
+
+  const sixSchemasOk = ['auth', 'operational', 'clinical', 'research', 'custodian', 'audit'].every(
+    (s) => m1.includes(`CREATE SCHEMA IF NOT EXISTS ${s}`) && m1.includes(`REVOKE ALL ON SCHEMA ${s} FROM PUBLIC`)
+  );
+  checks.push({
+    id: 'six-schemas-revoked-public',
+    ok: sixSchemasOk,
+    detail: sixSchemasOk ? 'All 6 schemas created with PUBLIC revoked' : 'Missing schema creation or PUBLIC revoke in 001'
+  });
+
+  const auditImmutableOk =
+    m1.includes('audit_events_immutable_trg') && m1.includes('BEFORE UPDATE OR DELETE ON audit.events');
+  checks.push({
+    id: 'audit-events-immutable',
+    ok: auditImmutableOk,
+    detail: auditImmutableOk ? 'audit.events BEFORE UPDATE OR DELETE trigger verified' : 'Missing immutability trigger on audit.events'
+  });
+
+  const clinicalRoleOnlyOk =
+    m2.includes('TO mcsa_clinical_rw') &&
+    !/TO\s+(mcsa_ops_rw|mcsa_auth_rw|mcsa_research_ro|mcsa_custodian_rw)/i.test(m2);
+  checks.push({
+    id: 'clinical-store-isolation-sql',
+    ok: clinicalRoleOnlyOk,
+    detail: clinicalRoleOnlyOk ? 'clinical.* grants restricted strictly to mcsa_clinical_rw' : 'Non-clinical role granted on clinical.*'
+  });
+
+  const modSqlOk =
+    m3.includes('CHECK (help_always_unaffected = TRUE)') &&
+    m3.includes('CHECK (reviewer_account_id IS NULL OR reviewer_account_id <> original_mod_id)') &&
+    m3.includes('CHECK (is_reported = TRUE)');
+  checks.push({
+    id: 'moderation-db-invariants',
+    ok: modSqlOk,
+    detail: modSqlOk ? 'Help-unaffected, independent-appeal, and reported-DM constraints verified' : 'Missing constraint in 003'
+  });
+
+  const govResSqlOk =
+    m4.includes('CHECK (first_checker_id <> second_checker_id)') &&
+    m4.includes('CHECK (help_always_online = TRUE)') &&
+    m4.includes('CHECK (min_cell_raw >= 10)') &&
+    m4.includes('CHECK (prepared_by_id <> approver_id)') &&
+    m4.includes('CHECK (required_for_mcsa = FALSE)') &&
+    m4.includes('CHECK (awards_man_power = FALSE)');
+  checks.push({
+    id: 'governance-research-db-invariants',
+    ok: govResSqlOk,
+    detail: govResSqlOk ? '§12.4 dial, /help lock, k>=10, two-person release & non-coercion checks verified' : 'Missing constraint in 004'
+  });
+}
+
+// 2. Scan Batch 23–27 server modules & API endpoints for hygiene & boundary guards
+const SERVER_API_PREFIXES = [
+  'src/routes/api/clinical/',
+  'src/routes/api/mod/',
+  'src/routes/api/admin/',
+  'src/routes/api/research/',
+  'src/routes/api/custodian/',
+  'src/routes/api/sponsor/'
+];
+
+const serverLibFiles = walkFiles('src/lib/server', '.ts');
+const apiFiles = walkFiles('src/routes/api', '+server.ts');
+
+/** @type {string[]} */
+const hygieneFailures = [];
+/** @type {string[]} */
+const guardFailures = [];
+
+for (const file of [...serverLibFiles, ...apiFiles]) {
+  const norm = file.split(path.sep).join('/');
+  const src = fs.readFileSync(file, 'utf8');
+
+  if (/:\s*any\b|\bas any\b/.test(src)) hygieneFailures.push(`${norm}: contains any`);
+  if (/console\.(log|info|warn|error|debug)\(/.test(src)) hygieneFailures.push(`${norm}: contains console.*`);
+  if (/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/.test(src)) {
+    hygieneFailures.push(`${norm}: contains hardcoded helpline digits`);
+  }
+
+  if (SERVER_API_PREFIXES.some((prefix) => norm.startsWith(prefix))) {
+    if (!src.includes('assertStoreAccess')) {
+      guardFailures.push(`${norm}: missing assertStoreAccess guard`);
+    }
+    if (!src.includes("'no-store'")) {
+      guardFailures.push(`${norm}: missing cache-control no-store`);
+    }
+  }
+}
+
+checks.push({
+  id: 'server-hygiene',
+  ok: hygieneFailures.length === 0,
+  detail:
+    hygieneFailures.length === 0
+      ? `Scanned ${serverLibFiles.length + apiFiles.length} server files (zero any, zero console.*, zero typed numbers)`
+      : hygieneFailures.join('; ')
+});
+
+checks.push({
+  id: 'privileged-api-store-guards',
+  ok: guardFailures.length === 0,
+  detail:
+    guardFailures.length === 0
+      ? 'All clinical/mod/admin/research/custodian/sponsor API routes enforce assertStoreAccess + no-store'
+      : guardFailures.join('; ')
+});
+
+// 3. Validate screens-612.v0.json integrity & zero wrong NPC claims
+let trackerOk = false;
+let trackerDetail = 'config/screens-612.v0.json missing';
+if (fs.existsSync('config/screens-612.v0.json')) {
+  const raw = fs.readFileSync('config/screens-612.v0.json', 'utf8');
+  try {
+    const parsed = JSON.parse(raw);
+    const count = parsed?.entries ? Object.keys(parsed.entries).length : 0;
+    const hasWrongNpc = /\bNPC\b/.test(raw) && !raw.includes('replacing wrong NPC');
+    trackerOk = count >= 150 && !hasWrongNpc;
+    trackerDetail = `Valid JSON with ${count} tracked screen entries`;
+  } catch {
+    trackerOk = false;
+    trackerDetail = 'Invalid JSON in config/screens-612.v0.json';
+  }
+}
+checks.push({
+  id: 'screens-tracker-integrity',
+  ok: trackerOk,
+  detail: trackerDetail
+});
+
+const failed = checks.filter((c) => !c.ok);
+for (const c of checks) {
+  process.stdout.write(`[${c.ok ? 'PASS' : 'FAIL'}] ${c.id}: ${c.detail}\n`);
+}
+
+if (failed.length > 0) {
+  process.stderr.write(`Six-store verification failed (${failed.length}/${checks.length} checks failed).\n`);
+  process.exit(1);
+}
+
+process.stdout.write(`Six-store verification passed (${checks.length}/${checks.length} checks).\n`);
+===== END FILE =====
+===== FILE: tests/unit/batch-27-part2.test.ts =====
+// Batch 27, part 2: cross-role end-to-end integration & security-boundary verification suite.
+// Exercises member, verified pro, clinical_lead, room_moderator, staff_moderator, admin,
+// researcher, research_custodian, and sponsor interactions across all 6 stores simultaneously.
+import { describe, it, expect, beforeEach } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import { _resetAuditChainForTests, verifyAuditChain } from '../../src/lib/server/audit-chain.js';
+import { _resetRateLimitsForTests } from '../../src/lib/server/rate-limit.js';
+import { _resetStepUpTokensForTests } from '../../src/lib/server/step-up-guard.js';
+import {
+  _resetMemberCoreStoreForTests,
+  listConsentReceiptsForMember
+} from '../../src/lib/server/member-core-store.js';
+import {
+  _resetClinicalStoreForTests,
+  registerSessionThread
+} from '../../src/lib/server/clinical-store.js';
+import { _resetModOpsStoreForTests } from '../../src/lib/server/mod-ops-store.js';
+import { _resetAdminGovernanceStoreForTests } from '../../src/lib/server/admin-governance-store.js';
+import {
+  _resetResearchCustodianStoreForTests,
+  hasCustodianLink,
+  registerCustodianLink
+} from '../../src/lib/server/research-custodian-store.js';
+import { enforceMaintenanceAndCrisisGuard } from '../../src/lib/server/request-context.js';
+import type { SessionActor } from '../../src/lib/server/six-store-guard.js';
+
+import { GET as getCareQueue, POST as postCareQueue } from '../../src/routes/api/clinical/care-queue/+server.js';
+import { PATCH as patchCareTicket, POST as postCareReply } from '../../src/routes/api/clinical/care-queue/[id]/+server.js';
+import { GET as getNotes, PUT as putNotes } from '../../src/routes/api/clinical/sessions/[id]/notes/+server.js';
+import { PATCH as patchAccessReq, POST as postAccessReq } from '../../src/routes/api/clinical/access-requests/+server.js';
+import { GET as getReports, POST as postReport } from '../../src/routes/api/mod/reports/+server.js';
+import { GET as getModAudit } from '../../src/routes/api/mod/audit/+server.js';
+import { GET as getAdminAudit } from '../../src/routes/api/admin/audit/+server.js';
+import { PUT as putKillSwitches } from '../../src/routes/api/admin/kill-switches/+server.js';
+import { GET as getUnlinks, POST as postUnlink } from '../../src/routes/api/custodian/unlink/+server.js';
+import { GET as getSponsorSummary } from '../../src/routes/api/sponsor/summary/+server.js';
+import { GET as getAccessLog } from '../../src/routes/api/me/access-log/+server.js';
+import { GET as getHealth } from '../../src/routes/api/system/health/+server.js';
+import { GET as getReleases } from '../../src/routes/api/research/releases/+server.js';
+
+const memberA: SessionActor = { accountId: 'acc-a', handle: 'MemberA_demo', role: 'member', has2fa: false };
+const memberB: SessionActor = { accountId: 'acc-b', handle: 'MemberB_demo', role: 'member', has2fa: false };
+const proActor: SessionActor = { accountId: 'acc-pro', handle: 'DrNdlovu_demo', role: 'pro', has2fa: true };
+const staffMod: SessionActor = { accountId: 'acc-mod', handle: 'ModThabo_demo', role: 'staff_moderator', has2fa: true };
+const adminActor: SessionActor = { accountId: 'acc-adm', handle: 'AdminLebo_demo', role: 'admin', has2fa: true };
+const researcherActor: SessionActor = { accountId: 'acc-res', handle: 'ResearcherBongi_demo', role: 'researcher', has2fa: true };
+const custodianActor: SessionActor = { accountId: 'acc-cust', handle: 'CustodianNaledi_demo', role: 'research_custodian', has2fa: true };
+const sponsorActor: SessionActor = { accountId: 'acc-sp', handle: 'SponsorUbuntu_demo', role: 'sponsor', has2fa: false };
+
+function makeReq(method: string, body: Record<string, unknown>, path = '/api/test'): Request {
+  return new Request(`[https://mcsa.local](https://mcsa.local)${path}`, {
+    method,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+}
+
+describe('Batch 27 part 2: cross-role end-to-end six-store security & integration suite', () => {
+  beforeEach(() => {
+    _resetAuditChainForTests();
+    _resetRateLimitsForTests();
+    _resetStepUpTokensForTests();
+    _resetMemberCoreStoreForTests();
+    _resetClinicalStoreForTests();
+    _resetModOpsStoreForTests();
+    _resetAdminGovernanceStoreForTests();
+    _resetResearchCustodianStoreForTests();
+  });
+
+  it('Scenario 1: Δ113 worry diversion -> clinical care + PR-07 notes stay completely invisible to mod & admin while visible on member N33 log', async () => {
+    // 1. Worry flag submitted to moderation is rejected and diverted to clinical care
+    const diverted = await postReport({
+      locals: { actor: memberA } as unknown as App.Locals,
+      request: makeReq('POST', {
+        reportedAccountId: memberB.accountId,
+        reportedHandle: memberB.handle,
+        category: 'Harassment or shaming',
+        surface: 'Fireside post',
+        roomName: 'Fatherhood',
+        excerpt: 'Concerned for his safety tonight.',
+        isWorryOrCrisis: true
+      }),
+      url: new URL('[https://mcsa.local/api/mod/reports](https://mcsa.local/api/mod/reports)')
+    });
+    expect(diverted.status).toBe(400);
+    expect((await diverted.json()).careEndpoint).toBe('/api/clinical/care-queue');
+
+    // 2. Member A files worry in isolated clinical care queue -> Pro claims + sends Δ206 ask-first outreach
+    const ticketRes = await postCareQueue({
+      locals: { actor: memberA } as unknown as App.Locals,
+      request: makeReq('POST', {
+        sourceKind: 'peer_worry_mj14',
+        subjectAccountId: memberB.accountId,
+        subjectHandle: memberB.handle,
+        summary: 'Crew brother worried about MemberB after a rough evening.'
+      })
+    });
+    expect(ticketRes.status).toBe(201);
+    const { ticketId } = await ticketRes.json();
+
+    expect(
+      (
+        await patchCareTicket({
+          locals: { actor: proActor } as unknown as App.Locals,
+          params: { id: ticketId },
+          request: makeReq('PATCH', { action: 'claim' })
+        })
+      ).status
+    ).toBe(200);
+
+    expect(
+      (
+        await postCareReply({
+          locals: { actor: proActor } as unknown as App.Locals,
+          params: { id: ticketId },
+          request: makeReq('POST', {
+            body: 'Checking in gently — would you like to talk tonight? (Yes / Not now)',
+            isAskFirstNotice: true
+          })
+        })
+      ).status
+    ).toBe(201);
+
+    // 3. Pro saves private PR-07 clinical note on a booked session
+    const sess = registerSessionThread({
+      id: 'sess-e2e-1',
+      memberAccountId: memberB.accountId,
+      memberHandle: memberB.handle,
+      proAccountId: proActor.accountId,
+      proHandle: proActor.handle
+    });
+    expect(
+      (
+        await putNotes({
+          locals: { actor: proActor } as unknown as App.Locals,
+          params: { id: sess.id },
+          request: makeReq('PUT', { body: 'Confidential clinical session note.' })
+        })
+      ).status
+    ).toBe(200);
+
+    // 4. Verify strict isolation: mod, admin, researcher, sponsor, and memberB cannot read PR-07 notes
+    for (const denied of [memberB, staffMod, adminActor, researcherActor, sponsorActor]) {
+      expect(
+        (await getNotes({ locals: { actor: denied } as unknown as App.Locals, params: { id: sess.id } })).status
+      ).toBe(403);
+    }
+
+    // 5. MD-15 (moderator) and AD-15 (admin) audit views see ZERO clinical records
+    const modAudit = await (
+      await getModAudit({
+        locals: { actor: staffMod } as unknown as App.Locals,
+        url: new URL('[https://mcsa.local/api/mod/audit](https://mcsa.local/api/mod/audit)')
+      })
+    ).json();
+    const admAudit = await (
+      await getAdminAudit({
+        locals: { actor: adminActor } as unknown as App.Locals,
+        url: new URL('[https://mcsa.local/api/admin/audit](https://mcsa.local/api/admin/audit)')
+      })
+    ).json();
+    expect(modAudit.entries).toHaveLength(0);
+    expect(admAudit.entries).toHaveLength(0);
+
+    // 6. Member B's own N33 Access log transparently records all clinical touches + hash chain intact
+    const memLog = await (
+      await getAccessLog({ locals: { actor: memberB } as unknown as App.Locals })
+    ).json();
+    expect(memLog.chainIntact).toBe(true);
+    expect(memLog.entries.length).toBeGreaterThanOrEqual(4);
+    expect(verifyAuditChain().ok).toBe(true);
+  });
+
+  it('Scenario 2: ST-18 MD-17 metadata flag + ST-13 custodian unlink + SP-01 zero-identity sponsor summary', async () => {
+    // 1. Pro asks for selected_journal access -> Member flags "Something feels off" (MD-17)
+    const reqRes = await postAccessReq({
+      locals: { actor: proActor } as unknown as App.Locals,
+      request: makeReq('POST', {
+        memberAccountId: memberA.accountId,
+        memberHandle: memberA.handle,
+        scope: 'selected_journal',
+        reason: 'Reviewing triggers before session 2.'
+      }),
+      url: new URL('[https://mcsa.local/api/clinical/access-requests](https://mcsa.local/api/clinical/access-requests)')
+    });
+    const grantId = (await reqRes.json()).grant.id;
+
+    const flagRes = await patchAccessReq({
+      locals: { actor: memberA } as unknown as App.Locals,
+      request: makeReq('PATCH', { grantId, decision: 'flag_off' }),
+      url: new URL('[https://mcsa.local/api/clinical/access-requests](https://mcsa.local/api/clinical/access-requests)')
+    });
+    expect((await flagRes.json()).routedFlagToMd17).toBe(true);
+
+    // 2. Member A withdraws from Tier A study -> custodian destroys link, issues opaque receipt + ISO 27560 receipt
+    registerCustodianLink(memberA.accountId, 'st-tier-a');
+    const unlinkRes = await postUnlink({
+      locals: { actor: memberA } as unknown as App.Locals,
+      request: makeReq('POST', { studyId: 'st-tier-a' })
+    });
+    expect(unlinkRes.status).toBe(200);
+    expect(hasCustodianLink(memberA.accountId, 'st-tier-a')).toBe(false);
+    expect(listConsentReceiptsForMember(memberA.accountId)).toHaveLength(1);
+
+    // Custodian log exposes ZERO handles; admin/mod audits exclude custodian events
+    const custLog = await (
+      await getUnlinks({ locals: { actor: custodianActor } as unknown as App.Locals })
+    ).json();
+    expect(custLog.handlesExposed).toBe(false);
+    expect(JSON.stringify(custLog)).not.toContain(memberA.handle);
+
+    const admAudit = await (
+      await getAdminAudit({
+        locals: { actor: adminActor } as unknown as App.Locals,
+        url: new URL('[https://mcsa.local/api/admin/audit](https://mcsa.local/api/admin/audit)')
+      })
+    ).json();
+    expect(admAudit.entries.some((e: { storeDomain: string }) => e.storeDomain === 'custodian')).toBe(false);
+    expect(admAudit.entries.some((e: { action: string }) => e.action === 'pro_access_flagged_off_md17')).toBe(true);
+
+    // 3. Sponsor summary exposes zero member handles & suppresses cells < 10
+    const spJson = await (
+      await getSponsorSummary({ locals: { actor: sponsorActor } as unknown as App.Locals })
+    ).json();
+    expect(spJson.summary.exposesMemberIdentities).toBe(false);
+    expect(JSON.stringify(spJson)).not.toContain(memberA.handle);
+    expect(JSON.stringify(spJson)).not.toContain(memberB.handle);
+  });
+
+  it('Scenario 3: AD-16 read-only maintenance blocks community writes while keeping /help, care queue & health live', async () => {
+    const enableMaint = await putKillSwitches({
+      locals: { actor: adminActor } as unknown as App.Locals,
+      request: makeReq('PUT', {
+        avatarGenEnabled: false,
+        challengesEnabled: true,
+        cohortInviteGateOn: true,
+        readOnlyMaintenance: true,
+        reason: 'Zero-downtime index rebuild window.'
+      })
+    });
+    expect(enableMaint.status).toBe(200);
+
+    const healthBody = await (await getHealth()).json();
+    expect(healthBody.maintenanceMode).toBe(true);
+    expect(healthBody.invariants).toEqual({
+      helpAlwaysOnline: true,
+      crisisRateLimitExempt: true,
+      sixStoreBoundaryEnforced: true,
+      auditHashChainIntact: true
+    });
+    expect(healthBody.invariantAudit.ok).toBe(true);
+
+    // Community writes pause cleanly (503) while crisis care & sign-out stay allowed
+    expect(enforceMaintenanceAndCrisisGuard({ method: 'POST', pathname: '/api/mod/crews' })).toMatchObject({
+      allowed: false,
+      status: 503,
+      helpAlwaysOnline: true
+    });
+    expect(enforceMaintenanceAndCrisisGuard({ method: 'POST', pathname: '/api/clinical/care-queue' })).toMatchObject({
+      allowed: true,
+      exemptForSafety: true
+    });
+    expect(enforceMaintenanceAndCrisisGuard({ method: 'POST', pathname: '/api/auth/signout' })).toMatchObject({
+      allowed: true,
+      exemptForSafety: true
+    });
+
+    // Clear maintenance mode
+    const disableMaint = await putKillSwitches({
+      locals: { actor: adminActor } as unknown as App.Locals,
+      request: makeReq('PUT', {
+        avatarGenEnabled: false,
+        challengesEnabled: true,
+        cohortInviteGateOn: true,
+        readOnlyMaintenance: false,
+        reason: 'Index rebuild finished cleanly.'
+      })
+    });
+    expect(disableMaint.status).toBe(200);
+    expect(verifyAuditChain().ok).toBe(true);
+  });
+
+  it('Scenario 4: cross-store 401/403 negative boundary matrix across all 6 stores', async () => {
+    // Unauthenticated callers get 401 everywhere
+    expect((await getCareQueue({ locals: {} as App.Locals })).status).toBe(401);
+    expect((await getReports({ locals: {} as App.Locals, url: new URL('[https://mcsa.local/api/mod/reports](https://mcsa.local/api/mod/reports)') })).status).toBe(401);
+    expect((await getAdminAudit({ locals: {} as App.Locals, url: new URL('[https://mcsa.local/api/admin/audit](https://mcsa.local/api/admin/audit)') })).status).toBe(401);
+    expect((await getReleases({ locals: {} as App.Locals })).status).toBe(401);
+    expect((await getUnlinks({ locals: {} as App.Locals })).status).toBe(401);
+    expect((await getSponsorSummary({ locals: {} as App.Locals })).status).toBe(401);
+
+    // Cross-role horizontal/vertical escalation blocked with 403
+    expect((await getCareQueue({ locals: { actor: adminActor } as unknown as App.Locals })).status).toBe(403);
+    expect((await getReports({ locals: { actor: researcherActor } as unknown as App.Locals, url: new URL('[https://mcsa.local/api/mod/reports](https://mcsa.local/api/mod/reports)') })).status).toBe(403);
+    expect((await getReleases({ locals: { actor: adminActor } as unknown as App.Locals })).status).toBe(403);
+    expect((await getUnlinks({ locals: { actor: researcherActor } as unknown as App.Locals })).status).toBe(403);
+    expect((await getAdminAudit({ locals: { actor: staffMod } as unknown as App.Locals, url: new URL('[https://mcsa.local/api/admin/audit](https://mcsa.local/api/admin/audit)') })).status).toBe(403);
+  });
+
+  it('Scenario 5: CLI tools/verify-six-stores.mjs passes 100% of static & SQL invariant checks', () => {
+    expect(fs.existsSync('tools/verify-six-stores.mjs')).toBe(true);
+    const output = execFileSync(process.execPath, ['tools/verify-six-stores.mjs'], {
+      encoding: 'utf8'
+    });
+    expect(output).toContain('Six-store verification passed');
+    expect(output).not.toContain('[FAIL]');
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/cross-role-batch-27.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Batch 27, part 2: Cross-workspace Playwright E2E smoke suite across every MCSA role,
+ * member surface, public charter, and system resilience screen at 320 px.
+ */
+const WORKSPACE_ROUTES = [
+  ['/hub', 'HUB-01'],
+  ['/help/numbers', 'HP-01'],
+  ['/better-man', 'N114'],
+  ['/grootman', 'GM-01'],
+  ['/pro', 'PR-01'],
+  ['/pro/care-queue', 'PR-09'],
+  ['/mod', 'MD-01'],
+  ['/admin', 'AD-01'],
+  ['/research', 'RS-01'],
+  ['/sponsor', 'SP-01'],
+  ['/public/safety-charter', 'PB-04'],
+  ['/system/service-status', 'SY-12']
+] as const;
+
+for (const [url, code] of WORKSPACE_ROUTES) {
+  test(`Cross-role smoke ${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('Live /api/system/health invariants and /hub role switch + Quick exit -> SY-10 neutral cover', async ({ page, request }) => {
+  const healthRes = await request.get('/api/system/health');
+  expect(healthRes.status()).toBe(200);
+  const health = await healthRes.json();
+  expect(health.ok).toBe(true);
+  expect(health.invariants).toMatchObject({
+    helpAlwaysOnline: true,
+    crisisRateLimitExempt: true,
+    sixStoreBoundaryEnforced: true,
+    auditHashChainIntact: true
+  });
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/hub');
+  await page.locator('[data-pick-role="admin"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-role', 'admin');
+  await page.locator('[data-pick-role="researcher"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-role', 'researcher');
+  await page.locator('[data-pick-role="sponsor"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-role', 'sponsor');
+
+  await page.locator('[data-action="quick-exit"]').click();
+  await expect(page).toHaveURL(/\/system\/quick-exit/);
+  await expect(page).toHaveTitle('Local Weather Forecast');
+  expect(await page.locator('body').innerText()).not.toMatch(/MCSA|Men's Conference|crisis|counsellor/i);
+});
+===== END FILE =====

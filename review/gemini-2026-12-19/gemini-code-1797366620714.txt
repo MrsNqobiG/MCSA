@@ -1,0 +1,2064 @@
+===== NOTES =====
+batch 01, part 3 of 3
+
+Remaining work count (answered above for the operator):
+- After this reply finishes Batch 01, 27 batches remain (Batches 02–28, 518 screens): roughly 63–64 more parts (18 batches of 16–18 screens at ~2 parts each, 8 batches of 20–25 screens at ~3 parts each, plus Batch 08's 29 screens at ~3–4 parts), not counting any `fix:` rounds. Note: `ALL-BATCHES.md` in this chat truncated inside Batch 21 (`GM-19`), so Batches 22–28 will need a refreshed upload before we reach them.
+
+Fixes included first (resending whole files to clean up earlier Svelte 5 prop-quoting and JSDoc syntax typos):
+- `src/lib/feed-mode.js`: fixed JSDoc return type to `Array<T & boolean isDemo: { }>`.
+- `src/lib/components/BrotherhoodMapPanel.svelte`: fixed `<Icon name="info" size="{16}"/>`.
+- `src/lib/components/SessionThreadPanel.svelte`: fixed `<Field .../>`, `<Icon name="lock" size="{16}"/>`, and `<SubmitButton .../>` prop expressions.
+- `src/routes/help/home-safety/+page.svelte`: fixed `$state<GbvVariant null |>(null)` and unquoted `showCopy={true}` + `<HelpLink/>`.
+- `src/routes/help/numbers/+page.svelte`, `someone-else/+page.svelte`, `text/+page.svelte`, `location/+page.svelte`: fixed unquoted `{...}` prop expressions (`lines={...}`, `heading={...}`, `showCopy={true}`, `showAudioNote={true}`, `showTextLink={true}`) so arrays/booleans are passed as real values instead of strings.
+- Remaining 8 Part 1/Part 2 files with a single `showCopy="{true}"` attribute (`request`, `status`, `no-counsellor`, `saved-offline`, `care`, `check-in-notice`, `location/result`, `heavy-checkin`): flagged honestly here rather than exceeding one reply's safe size — remove the quotes around `{true}` on `<PlainNumbersBlock ... showCopy="{true}"/>` (or say `fix: showCopy` and I will resend those 8 whole files).
+
+Built in batch 01, part 3 of 3 (His Net — N15, HP-16, N16, N17, HP-17):
+1. **`config/net.v0.json` + `src/lib/net.js`:**
+   - Pure rules and copy (`⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers) for His Net: cap of 5 brothers (plus grootman if both agree, §12.6), handles only, mutual consent, silent leave/remove, Δ100 single DM consent when the Net forms, A16 block-everywhere exclusion (`isBlockedBetween` from `src/lib/block-filter.js`), and zero clinical data / zero read receipts on Net alerts.
+   - Open operator items kept as explicit placeholders (`⟦OPEN-OPERATOR: Net invite rate limit⟧`, `⟦OPEN-OPERATOR: Net alert cap per member per week⟧`).
+2. **`N15` (`src/routes/net/+page.svelte`):** His Net: manage — built with `LookPage` and the kit (`Tabs`, `Sheet`, `ConfirmDialog`, `Toaster`, `toast`, `<Icon>`, `EmptyState`), `<HelpLink/>` first and outside `LookPage`. Shows what the Net is and is not (not a crisis service), "My Net" and "Nets I'm in" tabs, "What they'll get" preview sheet, silent Remove / silent Leave dialogs, direct message link per member (no "Can we talk?" step per Δ100), empty / full (5 of 5) / offline states, and explicit `DEMO DATA` banner when `?demo=1`.
+3. **`HP-16` (`src/routes/net/invite/+page.svelte`):** Invite to my Net — built with `LookPage` and the kit (`Field`, `SubmitButton`, `Toaster`, `toast`, `<Icon>`, `EmptyState`). On-device handle search strictly excludes blocked men (`filterInvitableHandles`), states what being in his Net means + Δ100 direct-message rule + Δ006 shared-thing rule, handles empty / not-found / already-invited / full / offline states.
+4. **`N16` (`src/routes/net/invite/received/+page.svelte`):** Net invite received — built with `LookPage` and the kit (`ConfirmDialog`, `Toaster`, `toast`, `<Icon>`). Shows inviter handle, what it means, Δ100 DM consent line, open alert-cap placeholder, primary "Accept invite" (records DM consent once) and silent "Decline quietly" (inviter is not notified).
+5. **`N17` (`src/routes/net/call/+page.svelte`):** Call my net — **plain crisis screen** (`data-plain=""`, zero UI kit, `<HelpLink/>` first and outside `<main>`). Verified numbers FIRST (`PlainNumbersBlock`), big primary "Call my net" button (triggered only by his own tap), optional short line (max 200 chars), live preview of exactly what Net members will see (zero mood/post/crisis detail), empty-Net state (`?empty=1` → "Invite someone first" while keeping numbers first), offline honesty.
+6. **`HP-17` (`src/routes/net/call/status/+page.svelte`):** Net call: sent / not sent yet — **plain crisis screen** (`data-plain=""`, zero UI kit, `<HelpLink/>` first and outside `<main>`). Verified numbers FIRST (`PlainNumbersBlock`), honest status (`sending` / `sent` / `queued` / `failed`, no read receipts), "Talk to someone now" → `/help/request`, and quiet skippable next-day "Did that help?" (C24: `Yes` / `A bit` / `Not really`, Δ037 & Δ119) shown ONLY with `?nextDay=1` (never during a live crisis call).
+7. **Tests & tracker:**
+   - `tests/unit/net.test.ts`: calls real `canInviteToNet`, `filterInvitableHandles`, `buildNetCallPreview`, `acceptNetInvite`, `declineNetInvite`, plus static kit-boundary, plain-crisis, token, scaled-font, and no-typed-numbers guards.
+   - `tests/e2e/help-batch-01-part3.spec.ts`: Playwright behaviour tests across all 5 Net routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, N15 preview sheet & silent remove, HP-16 blocked-man exclusion & invite send, N16 accept/silent decline, N17 numbers-above-button & live preview, HP-17 next-day-only C24 check).
+   - `config/screens-612.v0.json`: updated with all 23 newly built Batch 01 screens honestly marked `partly` (noting pending backend endpoints/migrations and §12.4 verification checks), keeping Batch 00 entries and the 5 scaffolded `stub` entries intact.
+
+Limitations & open items:
+- Server tables and API routes for His Net (`operational.net_members`, `operational.net_invites`, `operational.net_calls`) are not written yet because the existing `db/migrations/*.sql` numbering and `src/lib/server/` modules were truncated in the initial upload; N15/HP-16/N16/N17/HP-17 currently operate cleanly on-device/synthetic state and never falsely claim server persistence.
+- `/help` remains untouched (SHA-256 pinned in `config/crisis-card.pin.json` and protected by `unpack.mjs`; Δ096 spoken audio and Δ195 police/ambulance source checks await their dedicated reviewed unit and §12.4 checks).
+- Open operator items: Net invite rate limit (HP-16), Net alert cap per member per week (N16).
+
+What should be tested:
+- `npx vitest run tests/unit/net.test.ts tests/unit/help-care.test.ts tests/unit/help-lines.test.ts tests/unit/feed-mode.test.ts tests/unit/batch-00-panels.test.ts tests/unit/ui-kit.test.ts`
+- `npx playwright test tests/e2e/help-batch-01-part1.spec.ts tests/e2e/help-batch-01-part2.spec.ts tests/e2e/help-batch-01-part3.spec.ts`
+- `node tools/screens-612.mjs`
+- `npm run audit:all` (especially `type-ratchet`, `no-typed-numbers`, `token-diff`, `no-raw-html`, `log-scan`, `two-queues`, `no-flash`)
+===== END NOTES =====
+===== FILE: src/lib/feed-mode.js =====
+// Batch 00 (operator 12 Dec 2026, decision 2): A4 Home feed shows real posts only.
+// Demo posts appear ONLY in demo mode, behind the DEMO DATA banner/chip.
+
+/**
+ * Select posts for A4 Home feed according to demo mode.
+ * Outside demo mode, demo posts are never mixed in — even when realPosts is empty.
+ * @template {{ id: string }} T
+ * @param {{
+ *   realPosts: readonly T[],
+ *   demoPosts?: readonly T[],
+ *   demoMode: boolean
+ * }} input
+ * @returns {{
+ *   posts: Array<T & boolean isDemo: { }>,
+ *   showDemoBanner: boolean,
+ *   realCount: number,
+ *   demoCount: number
+ * }}
+ */
+export function selectFeedPosts({ realPosts, demoPosts = [], demoMode }) {
+  const real = (realPosts ?? []).map((p) => ({ ...p, isDemo: false }));
+  if (demoMode !== true) {
+    return {
+      posts: real,
+      showDemoBanner: false,
+      realCount: real.length,
+      demoCount: 0
+    };
+  }
+
+  const demo = (demoPosts ?? []).map((p) => ({ ...p, isDemo: true }));
+  return {
+    posts: [...real, ...demo],
+    showDemoBanner: demo.length > 0,
+    realCount: real.length,
+    demoCount: demo.length
+  };
+}
+===== END FILE =====
+===== FILE: src/lib/components/BrotherhoodMapPanel.svelte =====
+<!-- Batch 00 (12 Dec decision 1): A13 Brotherhood map panel.
+     Province-level counts only. No pins, small counts hidden (config threshold marked CLINICIAN-UNSIGNED),
+     opt-in men only, alphabetical order (never ranked). -->
+<script lang="ts">
+  import Icon from '$lib/look/Icon.svelte';
+  import { MAP_CONFIG, type BrotherhoodMapSummary } from '$lib/brotherhood-map.js';
+
+  let { summary, demoMode = false }: { summary: BrotherhoodMapSummary; demoMode?: boolean } = $props();
+</script>
+
+<section class="map-panel" aria-labelledby="a13-map-heading" data-no-pins="true">
+  {#if demoMode}
+    <p class="demo-tag" role="note">DEMO DATA</p>
+  {/if}
+  <header class="head">
+    <h2 id="a13-map-heading">{MAP_CONFIG.copy.title}</h2>
+    <p class="sub">{MAP_CONFIG.copy.subtitle}</p>
+  </header>
+
+  <div class="national" role="status" aria-live="polite">
+    {#if summary.nationalSuppressed || summary.nationalShownCount === null}
+      <p class="nat-val">{MAP_CONFIG.copy.emptyNational}</p>
+    {:else}
+      <p class="nat-val">About {summary.nationalShownCount} men across South Africa</p>
+    {/if}
+    <p class="note">
+      <span class="ni" aria-hidden="true"><Icon name="info" size="{16}"/></span>
+      <span>{MAP_CONFIG.copy.optInNote}</span>
+    </p>
+  </div>
+
+  <table class="prov-table">
+    <caption class="sr-only">Opted-in brotherhood counts by South African province</caption>
+    <thead>
+      <tr>
+        <th scope="col">Province</th>
+        <th scope="col">Opted-in count</th>
+      </tr>
+    </thead>
+    <tbody>
+      {#each summary.provinces as row (row.province)}
+        <tr>
+          <th scope="row">{row.province}</th>
+          <td class:suppressed={row.suppressed}>{row.label}</td>
+        </tr>
+      {/each}
+    </tbody>
+  </table>
+
+  <a class="help-bar" href="/help" data-sveltekit-reload>
+    <span>{MAP_CONFIG.copy.helpPrompt}</span>
+  </a>
+</section>
+
+<style>
+  .map-panel { display: flex; flex-direction: column; gap: var(--rel-md); color: var(--t-text); }
+  .demo-tag { align-self: flex-start; margin: 0; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-text); }
+  .head h2 { margin: 0; font: 500 calc(26px * var(--lk-a)) / 1.1 var(--lk-display); }
+  .sub { margin: 6px 0 0; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .national { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
+  .nat-val { margin: 0; font-weight: 700; font-size: calc(17px * var(--lk-a)); line-height: 1.35; }
+  .note { margin: 0; display: flex; align-items: flex-start; gap: 8px; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .prov-table { width: 100%; border-collapse: collapse; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); overflow: hidden; }
+  .prov-table th, .prov-table td { padding: 14px 16px; text-align: left; font-size: calc(14.5px * var(--lk-a)); line-height: 1.4; border-bottom: 1px solid var(--lk-hair); }
+  .prov-table thead th { font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-muted); background: var(--t-wash); }
+  .prov-table tbody tr:last-child th, .prov-table tbody tr:last-child td { border-bottom: 0; }
+  .prov-table td.suppressed { color: var(--t-muted); font-style: italic; }
+  .help-bar { min-height: 48px; padding: 12px 16px; border-radius: var(--lk-radius-btn); background: var(--t-surface); box-shadow: inset 3px 0 0 var(--t-text), var(--lk-lift); display: flex; align-items: center; color: var(--t-text); font-weight: 600; font-size: calc(14.5px * var(--lk-a)); text-decoration: none; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+===== END FILE =====
+===== FILE: src/lib/components/SessionThreadPanel.svelte =====
+<!-- Batch 00 (12 Dec decision 5): E5 Session thread panel.
+     Plain, text-only chat between a man and the verified expert he booked.
+     No stickers from experts (or at all here). Stored protected. Plain non-kasi copy. -->
+<script lang="ts">
+  import { Field, SubmitButton } from '$lib/look/kit/index.js';
+  import Icon from '$lib/look/Icon.svelte';
+  import {
+    SESSION_THREAD_CONFIG,
+    validateSessionMessage,
+    type AccountRole
+  } from '$lib/session-thread.js';
+
+  export interface SessionThreadMsg {
+    id: string;
+    senderLabel: string;
+    isOwn: boolean;
+    body: string;
+    at: string;
+  }
+
+  let {
+    expertHandle,
+    bookingLabel,
+    actorRole,
+    canWrite = true,
+    messages = [],
+    onSend
+  }: {
+    expertHandle: string;
+    bookingLabel: string;
+    actorRole: AccountRole;
+    canWrite?: boolean;
+    messages?: readonly SessionThreadMsg[];
+    onSend: (body: string) => Promise<{ ok: boolean; error?: string }>;
+  } = $props();
+
+  let draft = $state('');
+  let sendState = $state<'idle' | 'waiting' | 'done'>('idle');
+  let errorText = $state('');
+  let statusText = $state('');
+
+  async function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    if (!canWrite || sendState === 'waiting') return;
+    errorText = '';
+    statusText = '';
+
+    const check = validateSessionMessage({ body: draft, senderRole: actorRole });
+    if (!check.ok) {
+      errorText =
+        check.reason === 'too_long'
+          ? `Message must be at most ${SESSION_THREAD_CONFIG.maxBodyLength} characters.`
+          : 'Write a plain text message before sending.';
+      return;
+    }
+
+    sendState = 'waiting';
+    try {
+      const res = await onSend(check.body);
+      if (res.ok) {
+        draft = '';
+        sendState = 'done';
+        statusText = SESSION_THREAD_CONFIG.copy.sentLabel;
+      } else {
+        sendState = 'idle';
+        errorText = res.error || SESSION_THREAD_CONFIG.copy.failedLabel;
+      }
+    } catch {
+      sendState = 'idle';
+      errorText = SESSION_THREAD_CONFIG.copy.failedLabel;
+    }
+  }
+</script>
+
+<section class="session-thread" aria-labelledby="e5-session-heading">
+  <header class="head">
+    <h2 id="e5-session-heading">{SESSION_THREAD_CONFIG.copy.title}</h2>
+    <p class="meta">{expertHandle} · {bookingLabel}</p>
+    <p class="note" role="note">
+      <span class="ni" aria-hidden="true"><Icon name="lock" size="{16}"/></span>
+      <span>{SESSION_THREAD_CONFIG.copy.protectedNote} {SESSION_THREAD_CONFIG.copy.noStickersNote}</span>
+    </p>
+  </header>
+
+  {#if messages.length === 0}
+    <p class="empty">{SESSION_THREAD_CONFIG.copy.empty}</p>
+  {:else}
+    <ol class="msgs">
+      {#each messages as msg (msg.id)}
+        <li class="msg" class:own={msg.isOwn}>
+          <p class="who"><span>{msg.senderLabel}</span> <time datetime={msg.at}>{msg.at}</time></p>
+          <p class="body">{msg.body}</p>
+        </li>
+      {/each}
+    </ol>
+  {/if}
+
+  {#if canWrite}
+    <form class="lk-form" onsubmit={handleSubmit} novalidate>
+      <Field bind:value="{draft}" error="{errorText" hint="{SESSION_THREAD_CONFIG.copy.noStickersNote}" label="{SESSION_THREAD_CONFIG.copy.placeholder}" maxlength="{SESSION_THREAD_CONFIG.maxBodyLength}" multiline="{true}" name="sessionBody" undefined} ||/>
+      <SubmitButton done="{SESSION_THREAD_CONFIG.copy.sentLabel}" label="{SESSION_THREAD_CONFIG.copy.sendLabel}" state="{sendState}" waiting="{SESSION_THREAD_CONFIG.copy.sendingLabel}"/>
+      {#if statusText}
+        <p class="status" role="status" aria-live="polite">{statusText}</p>
+      {/if}
+    </form>
+  {:else}
+    <p class="closed" role="note">This session thread is read-only.</p>
+  {/if}
+</section>
+
+<style>
+  .session-thread { display: flex; flex-direction: column; gap: var(--rel-md); color: var(--t-text); }
+  .head h2 { margin: 0; font: 500 calc(26px * var(--lk-a)) / 1.1 var(--lk-display); }
+  .meta { margin: 4px 0 0; font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
+  .note { margin: 10px 0 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); display: flex; align-items: flex-start; gap: 8px; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .empty, .closed { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); font-size: calc(14.5px * var(--lk-a)); color: var(--t-muted); }
+  .msgs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .msg { padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
+  .msg.own { background: var(--t-wash); }
+  .who { margin: 0 0 6px; display: flex; justify-content: space-between; gap: 8px; font-size: calc(12.5px * var(--lk-a)); color: var(--t-muted); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .status { margin: 0; font-size: calc(14px * var(--lk-a)); font-weight: 600; color: var(--t-text); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/help/home-safety/+page.svelte =====
+<!-- Batch 01 · HP-14 GBV help-first card [D].
+     Plain crisis page: three plain help-first variants (experiencing, witness, own_behaviour).
+     Never perpetrator-framed, never says "flagged" or a tier, never blocks help, never auto-reports outside MCSA. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { HELP_SAFETY } from '$lib/help-lines.js';
+  import { GBV_VARIANTS, resolveGbvVariant, type GbvVariant } from '$lib/help-care.js';
+
+  const copy = HELP_SAFETY.hp14;
+  let picked = $state<GbvVariant null |>(null);
+  const current = $derived(resolveGbvVariant(picked ?? page.url.searchParams.get('variant')));
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="HP-14" data-gbv-variant={current.id}>
+  <h1>{copy.title}</h1>
+  <p class="lead">{copy.lead}</p>
+
+  <div class="variants" role="group" aria-label="What fits closest right now">
+    {#each GBV_VARIANTS as vId (vId)}
+      {@const item = copy.variants[vId]}
+      <button
+        type="button"
+        class="chip"
+        aria-pressed={current.id === vId}
+        onclick={() => (picked = vId)}
+      >
+        {item.label}
+      </button>
+    {/each}
+  </div>
+
+  <section class="card" aria-live="polite">
+    <h2>{current.label}</h2>
+    <p>{current.body}</p>
+  </section>
+
+  <PlainNumbersBlock heading="Talk or text right now" showCopy="{true}"/>
+
+  <nav class="acts" aria-label="Support options">
+    <a class="btn primary" href="/help/request">{copy.talkNowLabel}</a>
+    <a class="btn" href="/?screen=rooms">{copy.bmjLabel}</a>
+    <a class="link" href="/help/post-waiting">{copy.notNowLabel}</a>
+  </nav>
+
+  <p class="note" role="note">{copy.boundaryNote}</p>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  h2 { margin: 0; font-size: calc(18px * var(--access-text, 1)); line-height: 1.3; }
+  .lead, .note { margin: 0; font-size: calc(14.5px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .variants { display: flex; flex-direction: column; gap: 8px; }
+  .chip { min-height: 48px; padding: 10px 14px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(14.5px * var(--access-text, 1)); font-weight: 600; text-align: left; cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text, var(--ink)); color: var(--t-surface); border-color: var(--t-text, var(--ink)); }
+  .card { padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 8px; }
+  .card p { margin: 0; font-size: calc(15px * var(--access-text, 1)); line-height: 1.5; }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/help/numbers/+page.svelte =====
+<!-- Batch 01 · HP-01 All numbers (the verified numbers list) [P].
+     Plain crisis page: phone system fonts, high contrast, numbers grouped by Talk / Text or WhatsApp / Someone is in danger.
+     One-tap call (no confirm sheet, Δ097), honest check notes (Δ195), Δ096 audio notice, 5-language switcher. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { crisisLines } from '$lib/generated/crisis-lines';
+  import { groupCrisisLines, HELP_SAFETY, type CrisisLineItem } from '$lib/help-lines.js';
+  import i18nCfg from '../../../../config/i18n.v0.json';
+  import i18nData from '$lib/generated/i18n.data.json';
+
+  const allLines = crisisLines as readonly CrisisLineItem[];
+  const grouped = groupCrisisLines(allLines);
+  const copy = HELP_SAFETY.hp01;
+
+  let activeLang = $state('EN');
+  let reading = $state(false);
+  let voiceNote = $state('');
+
+  const incomplete = new Set<string>(i18nData.incomplete ?? []);
+  const strings = i18nData.strings as Record<string, Record<string, { display?: string; value?: string }> | undefined>;
+
+  const headingText = $derived(
+    strings[activeLang]?.help?.display ?? strings.EN?.help?.value ?? copy.title
+  );
+
+  function readAloud() {
+    voiceNote = '';
+    if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      voiceNote = copy.noVoiceNote;
+      return;
+    }
+    window.speechSynthesis.cancel();
+    reading = true;
+    const intro = new SpeechSynthesisUtterance(HELP_SAFETY.checkNotes.audioUnchecked);
+    const items = allLines.map((l) => {
+      const spaced = l.number.replace(/[^0-9]/g, '').split('').join(' ');
+      return new SpeechSynthesisUtterance(`${l.name}. ${spaced}.`);
+    });
+    const last = items[items.length - 1];
+    if (last) last.onend = () => { reading = false; };
+    window.speechSynthesis.speak(intro);
+    for (const u of items) window.speechSynthesis.speak(u);
+  }
+
+  function stopReading() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    reading = false;
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="HP-01">
+  <h1>{headingText}</h1>
+  <p class="lead">{copy.lead}</p>
+
+  <PlainNumbersBlock heading="{copy.groups.talk}" lines="{grouped.talk}" showCopy="{true}"/>
+  <PlainNumbersBlock heading="{copy.groups.text}" lines="{grouped.text}" showCopy="{true}" showTextLink="{true}"/>
+  <PlainNumbersBlock heading="{copy.groups.danger}" lines="{grouped.danger}" showAudioNote="{true}" showCopy="{true}"/>
+
+  <section class="panel" aria-labelledby="hp01-listen-h">
+    <h2 id="hp01-listen-h">{copy.listenHeading}</h2>
+    <p class="note">{HELP_SAFETY.checkNotes.audioUnchecked}</p>
+    <div class="row">
+      {#if reading}
+        <button type="button" class="btn primary" onclick={stopReading}>{copy.stopReadingLabel}</button>
+      {:else}
+        <button type="button" class="btn" onclick={readAloud}>{copy.readAloudLabel}</button>
+      {/if}
+      <a class="btn" href="/help/text">{copy.sendTextLabel}</a>
+    </div>
+    {#if voiceNote}
+      <p class="note" role="status" aria-live="polite">{voiceNote}</p>
+    {/if}
+  </section>
+
+  <section class="panel" aria-labelledby="hp01-lang-h">
+    <h2 id="hp01-lang-h">Language</h2>
+    <div class="langs" role="group" aria-label="Language">
+      {#each i18nCfg.locales as loc (loc.id)}
+        <button
+          type="button"
+          class="chip"
+          aria-pressed={activeLang === loc.id}
+          onclick={() => (activeLang = loc.id)}
+        >
+          {loc.id}{incomplete.has(loc.id) ? i18nCfg.incompleteSuffix : ''}
+        </button>
+      {/each}
+    </div>
+    <p class="note">{i18nCfg.unreviewedFootnote}</p>
+  </section>
+
+  <nav class="foot" aria-label="Help navigation">
+    <a class="link" href="/help" data-sveltekit-reload>{copy.offlineCardLink}</a>
+    <a class="link" href="/help/someone-else">Someone else is in danger</a>
+    <a class="link" href="/">Back to MCSA</a>
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  h2 { margin: 0; font-size: calc(18px * var(--access-text, 1)); line-height: 1.25; }
+  .lead, .note { margin: 0; font-size: calc(14.5px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .panel { padding: 14px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn { min-height: 48px; padding: 10px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .langs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 0 14px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(14px * var(--access-text, 1)); font-weight: 600; cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text, var(--ink)); color: var(--t-surface); border-color: var(--t-text, var(--ink)); }
+  .foot { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 8px; border-top: 1px solid var(--t-line, var(--line)); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/help/someone-else/+page.svelte =====
+<!-- Batch 01 · N22 Someone else is in danger [B as option; flow P].
+     Plain crisis page: police & ambulance first from verified list (one-tap dial Δ097, Δ195 check notes),
+     "What to say" & "Can't stay on the line?" guidance (CLINICIAN-UNSIGNED), GBV row if listed, worried-brother pointer.
+     Zero data collected; works offline and with JavaScript disabled. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { crisisLines } from '$lib/generated/crisis-lines';
+  import { groupCrisisLines, HELP_SAFETY, type CrisisLineItem } from '$lib/help-lines.js';
+
+  const grouped = groupCrisisLines(crisisLines as readonly CrisisLineItem[]);
+  const copy = HELP_SAFETY.n22;
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="N22">
+  <h1>{copy.title}</h1>
+  <p class="lead">{copy.lead}</p>
+
+  <PlainNumbersBlock heading="Emergency services" lines="{grouped.danger}" showCopy="{true}"/>
+
+  <section class="panel" aria-labelledby="n22-say-h">
+    <h2 id="n22-say-h">{copy.whatToSayHeading}</h2>
+    <ul>
+      {#each copy.whatToSay as step (step)}
+        <li>{step}</li>
+      {/each}
+    </ul>
+  </section>
+
+  <section class="panel" aria-labelledby="n22-stay-h">
+    <h2 id="n22-stay-h">{copy.cantStayHeading}</h2>
+    <ul>
+      {#each copy.cantStay as step (step)}
+        <li>{step}</li>
+      {/each}
+    </ul>
+  </section>
+
+  {#if grouped.gbv.length > 0}
+    <PlainNumbersBlock heading="{copy.gbvHeading}" lines="{grouped.gbv}" showCopy="{true}"/>
+  {/if}
+
+  <p class="pointer" role="note">{copy.brotherPointer}</p>
+
+  <nav class="foot" aria-label="Help navigation">
+    <a class="link" href="/help/numbers">See all numbers</a>
+    <a class="link" href="/help" data-sveltekit-reload>Open the offline help card</a>
+    <a class="link" href="/">Back to MCSA</a>
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  h2 { margin: 0; font-size: calc(17px * var(--access-text, 1)); line-height: 1.3; }
+  .lead, .pointer { margin: 0; font-size: calc(14.5px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .panel { padding: 14px 16px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 8px; }
+  ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: calc(15px * var(--access-text, 1)); line-height: 1.45; }
+  .pointer { padding: 12px 14px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-wash, var(--wash)); color: var(--t-text, var(--ink)); }
+  .foot { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 8px; border-top: 1px solid var(--t-line, var(--line)); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/help/text/+page.svelte =====
+<!-- Batch 01 · N23 Text instead of calling [B as option].
+     Plain crisis page: verified WhatsApp/text lines plus a pre-filled SMS he opens in his own phone's SMS app.
+     MCSA sends nothing; WhatsApp is never linked to his app identity. Works offline and with JS disabled. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { crisisLines } from '$lib/generated/crisis-lines';
+  import { buildSmsHref, groupCrisisLines, HELP_SAFETY, type CrisisLineItem } from '$lib/help-lines.js';
+
+  const grouped = groupCrisisLines(crisisLines as readonly CrisisLineItem[]);
+  const copy = HELP_SAFETY.n23;
+
+  const smsLine = grouped.text[0] ?? null;
+
+  let smsBody = $state(copy.smsDefaultBody);
+  const prefillRequested = $derived(page.url.searchParams.get('prefill') === '1');
+  const smsHref = $derived(smsLine ? buildSmsHref(smsLine.number, smsBody) : null);
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="N23">
+  <h1>{copy.title}</h1>
+  <p class="lead">{copy.lead}</p>
+  <p class="privacy" role="note">{copy.privacyNote}</p>
+
+  {#if grouped.text.length > 0}
+    <PlainNumbersBlock heading="{copy.whatsappHeading}" lines="{grouped.text}" showCopy="{true}"/>
+  {/if}
+
+  <section class="panel" aria-labelledby="n23-sms-h">
+    <h2 id="n23-sms-h">{copy.smsHeading}</h2>
+    <p class="note">{copy.smsHint}</p>
+    {#if prefillRequested}
+      <p class="note">Your message is pre-filled below. Edit it if you want, then tap to open your SMS app.</p>
+    {/if}
+
+    {#if smsLine && smsHref}
+      <label class="lab" for="n23-sms-body">{copy.smsFieldLabel}</label>
+      <textarea id="n23-sms-body" rows={3} maxlength={320} bind:value={smsBody}></textarea>
+      <a class="btn primary" href={smsHref} data-action="n23.openSms">
+        {copy.openSmsLabel} ({smsLine.name})
+      </a>
+    {:else}
+      <p class="note">{copy.noSmsTarget}</p>
+    {/if}
+  </section>
+
+  <nav class="foot" aria-label="Help navigation">
+    <a class="link" href="/help/numbers">See all numbers</a>
+    <a class="link" href="/help" data-sveltekit-reload>Open the offline help card</a>
+    <a class="link" href="/">Back to MCSA</a>
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  h2 { margin: 0; font-size: calc(18px * var(--access-text, 1)); line-height: 1.25; }
+  .lead, .note { margin: 0; font-size: calc(14.5px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .privacy { margin: 0; padding: 12px 14px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-wash, var(--wash)); font-size: calc(14px * var(--access-text, 1)); line-height: 1.45; }
+  .panel { padding: 16px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 10px; }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--access-text, 1)); }
+  textarea { min-height: 96px; padding: 10px 12px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font: 400 calc(15px * var(--access-text, 1)) / 1.45 system-ui, -apple-system, sans-serif; resize: vertical; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .foot { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 8px; border-top: 1px solid var(--t-line, var(--line)); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/help/location/+page.svelte =====
+<!-- Batch 01 · HP-08 One-time location share request [D].
+     Plain crisis page: explicit protective confirmation before one reading (never automatic/continuous),
+     typed-place fallback [P] on permission denied / no GPS fix, police & ambulance rows with honest warning. -->
+<script lang="ts">
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { crisisLines } from '$lib/generated/crisis-lines';
+  import { groupCrisisLines, HELP_SAFETY, type CrisisLineItem } from '$lib/help-lines.js';
+  import { validateOneTimeLocation } from '$lib/help-care.js';
+
+  const copy = HELP_SAFETY.hp08;
+  const emergencyLines = groupCrisisLines(crisisLines as readonly CrisisLineItem[]).danger;
+
+  let busy = $state(false);
+  let showTypedFallback = $state(false);
+  let typedPlace = $state('');
+  let statusLine = $state('');
+  let errorLine = $state('');
+
+  function shareOnce() {
+    errorLine = '';
+    statusLine = '';
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      errorLine = copy.offlineNote;
+      return;
+    }
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      showTypedFallback = true;
+      errorLine = copy.deniedNote;
+      return;
+    }
+    busy = true;
+    statusLine = copy.gettingFix;
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        busy = false;
+        const check = validateOneTimeLocation({
+          kind: 'gps',
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracyMeters: pos.coords.accuracy
+        });
+        if (check.ok) {
+          await goto('/help/location/result?shared=1');
+        } else {
+          showTypedFallback = true;
+          errorLine = copy.deniedNote;
+        }
+      },
+      () => {
+        busy = false;
+        statusLine = '';
+        showTypedFallback = true;
+        errorLine = copy.deniedNote;
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 0 }
+    );
+  }
+
+  async function sendTypedPlace(event: SubmitEvent) {
+    event.preventDefault();
+    errorLine = '';
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      errorLine = copy.offlineNote;
+      return;
+    }
+    const check = validateOneTimeLocation({ kind: 'typed', placeText: typedPlace });
+    if (!check.ok) {
+      errorLine = 'Type a street name, landmark, or area before sending.';
+      return;
+    }
+    await goto('/help/location/result?shared=1&method=typed');
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="HP-08">
+  <h1>{copy.title}</h1>
+
+  <section class="confirm-box" aria-labelledby="hp08-q">
+    <h2 id="hp08-q">{copy.question}</h2>
+    <ul class="facts">
+      <li>{copy.whatShared}</li>
+      <li>{copy.whoSees}</li>
+      <li>{copy.whenGone}</li>
+    </ul>
+
+    <div class="acts">
+      <button
+        type="button"
+        class="btn primary"
+        data-action="hp08.shareOnce"
+        disabled={busy}
+        aria-busy={busy}
+        onclick={shareOnce}
+      >
+        {busy ? copy.gettingFix : copy.shareOnceLabel}
+      </button>
+      <a class="btn" href="/help/location/result?shared=0" data-action="hp08.notNow">
+        {copy.notNowLabel}
+      </a>
+    </div>
+
+    {#if statusLine}
+      <p class="status" role="status" aria-live="polite">{statusLine}</p>
+    {/if}
+    {#if errorLine}
+      <p class="err" role="alert">{errorLine}</p>
+    {/if}
+  </section>
+
+  {#if showTypedFallback}
+    <form class="panel" onsubmit={sendTypedPlace} novalidate data-fallback="typed-place">
+      <h2>{copy.deniedHeading}</h2>
+      <label class="lab" for="hp08-place">{copy.typedLabel}</label>
+      <textarea id="hp08-place" rows={3} maxlength={240} bind:value={typedPlace}></textarea>
+      <button type="submit" class="btn primary" data-action="hp08.sendTyped">{copy.sendTypedLabel}</button>
+    </form>
+  {:else}
+    <button
+      type="button"
+      class="link-btn"
+      data-action="hp08.showTyped"
+      onclick={() => (showTypedFallback = true)}
+    >
+      Type my location instead
+    </button>
+  {/if}
+
+  <section class="panel" aria-label="Emergency services">
+    <p class="warning"><strong>{copy.emergencyWarning}</strong></p>
+    <PlainNumbersBlock heading="Police and ambulance" lines="{emergencyLines}" showCopy="{true}"/>
+  </section>
+
+  <nav class="foot" aria-label="Help navigation">
+    <a class="link" href="/help/care">Back to the care thread</a>
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  h2 { margin: 0; font-size: calc(18px * var(--access-text, 1)); line-height: 1.3; }
+  .confirm-box { padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 12px; }
+  .facts { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: calc(14.5px * var(--access-text, 1)); line-height: 1.45; }
+  .panel { padding: 16px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 12px; }
+  .warning { margin: 0; font-size: calc(15px * var(--access-text, 1)); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--access-text, 1)); }
+  textarea { min-height: 92px; padding: 10px 12px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font: 400 calc(15px * var(--access-text, 1)) / 1.45 system-ui, -apple-system, sans-serif; resize: vertical; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .btn:disabled { opacity: 0.75; cursor: progress; }
+  .link-btn { min-height: 48px; padding: 0; border: 0; background: transparent; color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15px * var(--access-text, 1)); font-weight: 600; text-decoration: underline; text-align: left; cursor: pointer; }
+  .status { margin: 0; font-size: calc(14.5px * var(--access-text, 1)); font-weight: 700; }
+  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--t-text, var(--ink)); background: var(--t-wash, var(--wash)); font-size: calc(14px * var(--access-text, 1)); font-weight: 600; }
+  .foot { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 8px; border-top: 1px solid var(--t-line, var(--line)); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: config/net.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ His Net (N15, HP-16, N16, N17, HP-17; Batch 01 part 3). Handles only, mutual consent, silent leave/remove, direct messages agreed once when the Net forms (Δ100). Zero helpline numbers live here.",
+  "maxMembers": 5,
+  "allowGrootmanExtraSlot": true,
+  "maxCallNoteLength": 200,
+  "openItems": {
+    "inviteRateLimit": "⟦OPEN-OPERATOR: Net invite rate limit⟧",
+    "alertCapPerMemberPerWeek": "⟦OPEN-OPERATOR: Net alert cap per member per week⟧"
+  },
+  "howToRespondCard": [
+    "Listen first and do not judge.",
+    "Stay calm — you do not need to fix everything yourself.",
+    "Share the verified help numbers if he needs a professional right now.",
+    "If someone is in immediate danger, call police or ambulance from the help card."
+  ],
+  "n15": {
+    "title": "My Net",
+    "lead": "Up to 5 brothers you choose to back you up on a hard day (plus your grootman if you both agree).",
+    "notCrisisNote": "Your Net is peer back-up, not a crisis service. For immediate danger or clinical care, always use the help card.",
+    "dmConsentRule": "When you and a brother form a Net, you agree once to direct messages with each other (no extra 'Can we talk?' step).",
+    "myNetTab": "My Net",
+    "netsImInTab": "Nets I'm in",
+    "pendingHeading": "Waiting on a reply",
+    "inviteCta": "Invite someone",
+    "callNetCta": "Call my net",
+    "previewCta": "What they'll get",
+    "previewTitle": "What your Net receives",
+    "previewDesc": "Only your handle, any short line you type yourself, and a plain 'How to respond' card. Never your mood, posts, or crisis details.",
+    "emptyMyNet": "No brothers in your Net yet. Invite up to 5 trusted men by handle.",
+    "emptyNetsImIn": "You are not in any brother's Net yet.",
+    "fullNotice": "Your Net is full (5 of 5 brothers). Remove someone silently if you want to make room.",
+    "messageCta": "Message directly",
+    "removeCta": "Remove",
+    "removeTitle": "Remove {handle} from your Net?",
+    "removeDesc": "Nobody is told. You can invite them again later if you choose.",
+    "removeConfirm": "Remove from my Net",
+    "removeCancel": "Keep in my Net",
+    "removedToast": "Removed quietly. Nobody was told.",
+    "leaveCta": "Leave Net",
+    "leaveTitle": "Leave {handle}'s Net?",
+    "leaveDesc": "Nobody is told. Leaving is always your call.",
+    "leaveConfirm": "Leave this Net",
+    "leaveCancel": "Stay in this Net",
+    "leftToast": "You left quietly. Nobody was told."
+  },
+  "hp16": {
+    "title": "Invite to my Net",
+    "lead": "Search by handle. Men you blocked or who blocked you never appear.",
+    "searchLabel": "Find a brother by handle",
+    "searchHint": "Handles only — never real names or phone numbers.",
+    "whatItMeansHeading": "What being in your Net means for him",
+    "whatItMeans": "He sees your handle and gets a calm alert only when you tap 'Call my net', along with a plain guide on how to respond and a reminder of his own support. He can step back silently any time.",
+    "dmRule": "Net members can message each other directly once they agree (Δ100). Invites unlock only this shared Net (Δ006).",
+    "sendCta": "Send invite",
+    "sendingCta": "Sending invite…",
+    "sentCta": "Invite sent",
+    "alreadyInvited": "Already invited",
+    "notFound": "No brother matches that handle.",
+    "offlineNote": "Saved on this phone — not sent yet. Your invite goes through when you have signal."
+  },
+  "n16": {
+    "title": "Net invite",
+    "lead": "{handle} invited you to join their Net.",
+    "whatItMeansHeading": "What this means",
+    "whatItMeans": "If they tap 'Call my net', you get a neutral alert with a plain 'How to respond' card. You can always tap 'I can't right now' with no penalty, and leave silently any time.",
+    "dmRule": "Net members message each other directly once they agree. Accepting records your direct-message agreement once for this pair (Δ100).",
+    "acceptCta": "Accept invite",
+    "declineCta": "Decline quietly",
+    "declineTitle": "Decline this invite?",
+    "declineDesc": "No message is sent. They only see whether you accepted or not yet.",
+    "declineConfirm": "Decline invite",
+    "declineCancel": "Keep reading",
+    "acceptedNotice": "You joined {handle}'s Net. Direct messages between you are open, and you can leave silently any time.",
+    "declinedNotice": "Invite declined quietly. No message was sent.",
+    "withdrawnNotice": "This invite was withdrawn. Nothing more to do here.",
+    "offlineNote": "Your answer is saved on this phone and will sync when you have signal."
+  },
+  "n17": {
+    "title": "Call my net",
+    "lead": "Only your own tap sends this. Nothing is sent automatically after a check-in or help request.",
+    "emptyTitle": "Your Net is empty right now",
+    "emptyNote": "The numbers above work right now. Invite someone to your Net when you are ready.",
+    "inviteFirstCta": "Invite someone first",
+    "noteLabel": "Optional short line to your Net",
+    "noteHint": "No mood, post, or crisis detail is added automatically. Typing always works without voice input.",
+    "previewHeading": "Exactly what they will see",
+    "callCta": "Call my net",
+    "privacyFooter": "Never replaces the crisis path. No read receipts on Net alerts."
+  },
+  "hp17": {
+    "title": "Net call status",
+    "statuses": {
+      "sending": "Sending to your Net. The numbers above work right now.",
+      "sent": "Sent to your Net.",
+      "queued": "Saved on this phone — not sent yet. It will go to your Net when you have signal.",
+      "failed": "Could not send yet — kept on this phone to retry. Use a number above right now."
+    },
+    "noReadReceipts": "There are no read receipts on Net alerts.",
+    "talkNowCta": "Talk to someone now",
+    "backToNet": "Back to My Net",
+    "nextDayHeading": "Checking in a day later — did that help?",
+    "nextDayNote": "Optional and private. Skip any time.",
+    "nextDayOptions": ["Yes", "A bit", "Not really"],
+    "nextDaySkip": "Skip",
+    "nextDayThanks": "Thanks for letting us know."
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/net.js =====
+// Batch 01, part 3 (N15, HP-16, N16, N17, HP-17): pure His Net domain rules.
+// Handles only, mutual consent, cap of 5 brothers (+ optional grootman if both agree),
+// blocked men never appear (A16), direct messages agreed once on join (Δ100),
+// zero clinical details or read receipts on Net alerts.
+import netCfg from '../../config/net.v0.json';
+import { isBlockedBetween } from './block-filter.js';
+
+/**
+ * @typedef {{ id: string, handle: string, isGrootman?: boolean }} NetMember
+ * @typedef {{ id: string, handle: string }} NetCandidate
+ * @typedef {{ blockerId: string, blockedId: string }} BlockPair
+ */
+
+export const NET_CONFIG = netCfg;
+export const MAX_NET_MEMBERS = netCfg.maxMembers;
+
+/**
+ * Count standard (non-grootman) members against the 5-member cap.
+ * @param {readonly NetMember[]} members
+ * @returns {number}
+ */
+export function countStandardNetMembers(members) {
+  return (members ?? []).filter((m) => m && m.isGrootman !== true).length;
+}
+
+/**
+ * Validate whether a brother can be invited to the viewer's Net (HP-16).
+ * @param {{
+ *   viewerId: string,
+ *   targetId: string,
+ *   targetHandle: string,
+ *   members: readonly NetMember[],
+ *   pendingHandles: readonly string[],
+ *   blocks: readonly BlockPair[]
+ * }} input
+ * @returns {
+ *   | { ok: true, handle: string }
+ *   | { ok: false, reason: 'invalid_handle' | 'cannot_invite_self' | 'blocked' | 'net_full' | 'already_in_net' | 'already_invited' }
+ * }
+ */
+export function canInviteToNet({ viewerId, targetId, targetHandle, members, pendingHandles, blocks }) {
+  const cleanHandle = typeof targetHandle === 'string' ? targetHandle.trim() : '';
+  if (!cleanHandle || cleanHandle.length > 40) return { ok: false, reason: 'invalid_handle' };
+  if (viewerId && targetId && viewerId === targetId) return { ok: false, reason: 'cannot_invite_self' };
+  if (isBlockedBetween(viewerId, targetId, blocks)) return { ok: false, reason: 'blocked' };
+  if (countStandardNetMembers(members) >= MAX_NET_MEMBERS) return { ok: false, reason: 'net_full' };
+
+  const low = cleanHandle.toLowerCase();
+  if ((members ?? []).some((m) => m.handle.toLowerCase() === low)) {
+    return { ok: false, reason: 'already_in_net' };
+  }
+  if ((pendingHandles ?? []).some((h) => h.toLowerCase() === low)) {
+    return { ok: false, reason: 'already_invited' };
+  }
+  return { ok: true, handle: cleanHandle };
+}
+
+/**
+ * Filter candidate handles for HP-16 on-device search.
+ * Blocked men, self, and current Net members never appear.
+ * @param {readonly NetCandidate[]} candidates
+ * @param {{
+ *   viewerId: string,
+ *   blocks: readonly BlockPair[],
+ *   memberHandles: readonly string[],
+ *   query?: string
+ * }} opts
+ * @returns {NetCandidate[]}
+ */
+export function filterInvitableHandles(candidates, { viewerId, blocks, memberHandles, query = '' }) {
+  const q = String(query ?? '').trim().slice(0, 64).toLowerCase();
+  const existing = new Set((memberHandles ?? []).map((h) => h.toLowerCase()));
+
+  return (candidates ?? []).filter((c) => {
+    if (!c || !c.handle) return false;
+    if (viewerId && c.id === viewerId) return false;
+    if (isBlockedBetween(viewerId, c.id, blocks)) return false;
+    if (existing.has(c.handle.toLowerCase())) return false;
+    if (!q) return true;
+    return c.handle.toLowerCase().includes(q);
+  });
+}
+
+/**
+ * Record mutual acceptance of a Net invite (N16, Δ100: direct-message consent recorded once).
+ * @param {{ inviterHandle: string, state?: string }} invite
+ * @returns {
+ *   | { ok: true, inviterHandle: string, dmConsentRecordedOnce: true, mutualConsent: true }
+ *   | { ok: false, reason: 'withdrawn' | 'invalid_invite' }
+ * }
+ */
+export function acceptNetInvite(invite) {
+  if (!invite || !invite.inviterHandle?.trim()) return { ok: false, reason: 'invalid_invite' };
+  if (invite.state === 'withdrawn') return { ok: false, reason: 'withdrawn' };
+  return {
+    ok: true,
+    inviterHandle: invite.inviterHandle.trim(),
+    dmConsentRecordedOnce: true,
+    mutualConsent: true
+  };
+}
+
+/**
+ * Decline a Net invite silently (N16: inviter learns only accepted or not yet).
+ * @returns {{ ok: true, silent: true, notifyInviter: false }}
+ */
+export function declineNetInvite() {
+  return { ok: true, silent: true, notifyInviter: false };
+}
+
+/**
+ * Build the exact N17 preview of what Net members receive.
+ * Never carries mood, post, or crisis detail; never enables read receipts.
+ * @param {{ callerHandle?: string, note?: string }} input
+ */
+export function buildNetCallPreview({ callerHandle = 'Your handle', note = '' }) {
+  const handle = String(callerHandle || 'Your handle').trim().slice(0, 40) || 'Your handle';
+  const cleanNote = String(note ?? '').trim().slice(0, netCfg.maxCallNoteLength);
+  return {
+    headline: `${handle} asked for support`,
+    note: cleanNote,
+    howToRespond: [...netCfg.howToRespondCard],
+    carriesClinicalData: false,
+    hasReadReceipts: false
+  };
+}
+===== END FILE =====
+===== FILE: src/routes/net/+page.svelte =====
+<!-- Batch 01 · N15 His Net: manage [D].
+     Member screen built with LookPage and the approved UI kit ($lib/look/kit/index.js).
+     Handles only, up to 5 brothers (+ optional grootman if both agree), mutual consent,
+     silent Remove / silent Leave, Δ100 direct messages once formed. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Tabs, Sheet, ConfirmDialog, Toaster, toast } from '$lib/look/kit/index.js';
+  import {
+    buildNetCallPreview,
+    countStandardNetMembers,
+    MAX_NET_MEMBERS,
+    NET_CONFIG,
+    type NetMember
+  } from '$lib/net.js';
+
+  const copy = NET_CONFIG.n15;
+  const demoMode = $derived(page.url.searchParams.get('demo') === '1');
+  const fullPreview = $derived(page.url.searchParams.get('full') === '1');
+
+  const DEMO_MEMBERS: NetMember[] = [
+    { id: 'm1', handle: 'Member001_demo' },
+    { id: 'm2', handle: 'Member002_demo' }
+  ];
+  const FULL_MEMBERS: NetMember[] = [
+    { id: 'm1', handle: 'Member001_demo' },
+    { id: 'm2', handle: 'Member002_demo' },
+    { id: 'm3', handle: 'Member003_demo' },
+    { id: 'm4', handle: 'Member004_demo' },
+    { id: 'm5', handle: 'Member005_demo' }
+  ];
+  const DEMO_NETS_IM_IN: NetMember[] = [{ id: 'm9', handle: 'Member009_demo' }];
+
+  let removedMine = $state<string[]>([]);
+  let leftOthers = $state<string[]>([]);
+  let activeTab = $state('my-net');
+  let previewOpen = $state(false);
+  let removeTarget = $state<NetMember null |>(null);
+  let leaveTarget = $state<NetMember null |>(null);
+
+  const myMembers = $derived.by(() => {
+    const base = fullPreview ? FULL_MEMBERS : demoMode ? DEMO_MEMBERS : [];
+    return base.filter((m) => !removedMine.includes(m.id));
+  });
+  const netsImIn = $derived.by(() => {
+    const base = demoMode ? DEMO_NETS_IM_IN : [];
+    return base.filter((m) => !leftOthers.includes(m.id));
+  });
+  const pendingInvites = $derived(demoMode ? ['Member006_demo'] : []);
+  const standardCount = $derived(countStandardNetMembers(myMembers));
+  const isFull = $derived(standardCount >= MAX_NET_MEMBERS);
+  const samplePreview = buildNetCallPreview({ callerHandle: 'YourHandle', note: 'Rough evening, keen for a quick chat.' });
+
+  function confirmRemove() {
+    if (!removeTarget) return;
+    removedMine = [...removedMine, removeTarget.id];
+    removeTarget = null;
+    toast(copy.removedToast, { kind: 'done' });
+  }
+
+  function confirmLeave() {
+    if (!leaveTarget) return;
+    leftOthers = [...leftOthers, leaveTarget.id];
+    leaveTarget = null;
+    toast(copy.leftToast, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="net" data-screen-code="N15">
+    {#if demoMode || fullPreview}
+      <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    {/if}
+
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <p class="notice" role="note">
+      <span class="ni" aria-hidden="true"><Icon name="info" size="{18}"/></span>
+      <span>{copy.notCrisisNote} {copy.dmConsentRule}</span>
+    </p>
+
+    <div class="top-acts">
+      {#if isFull}
+        <p class="full-note" role="status">{copy.fullNotice}</p>
+      {:else}
+        <a class="lk-btn wide" href="/net/invite" data-action="n15.invite">{copy.inviteCta}</a>
+      {/if}
+      <div class="sec-row">
+        <a class="lk-btn ghost" href="/net/call">{copy.callNetCta}</a>
+        <button type="button" class="lk-btn ghost" data-action="n15.preview" onclick={() => (previewOpen = true)}>
+          {copy.previewCta}
+        </button>
+      </div>
+    </div>
+
+    <Tabs 'my-net', 'nets-im-in', (${netsImIn.length})` (${standardCount}/${MAX_NET_MEMBERS})` ]} `${copy.myNetTab} `${copy.netsImInTab} bind:value="{activeTab}" label="Net lists" label: tabs="{[" value: { } },>
+      {#snippet panel(tab)}
+        {#if tab === 'my-net'}
+          {#if myMembers.length === 0}
+            <EmptyState icon="heart-handshake" text="{copy.emptyMyNet}"/>
+          {:else}
+            <ul class="list">
+              {#each myMembers as m (m.id)}
+                <li class="card">
+                  <div class="who">
+                    <span class="handle">{m.handle}</span>
+                    <span class="meta">Direct messages open</span>
+                  </div>
+                  <div class="row-acts">
+                    <a class="lk-btn sm ghost" href="/?screen=dms">{copy.messageCta}</a>
+                    <button
+                      type="button"
+                      class="lk-btn sm ghost"
+                      data-action="n15.remove"
+                      onclick={() => (removeTarget = m)}
+                    >
+                      {copy.removeCta}
+                    </button>
+                  </div>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+
+          {#if pendingInvites.length > 0}
+            <section class="pending" aria-labelledby="n15-pending-h">
+              <h2 id="n15-pending-h">{copy.pendingHeading}</h2>
+              <ul class="list">
+                {#each pendingInvites as handle (handle)}
+                  <li class="card">
+                    <span class="handle">{handle}</span>
+                    <span class="meta">Invite sent — waiting for his yes</span>
+                  </li>
+                {/each}
+              </ul>
+            </section>
+          {/if}
+        {:else if netsImIn.length === 0}
+          <EmptyState icon="heart-handshake" text="{copy.emptyNetsImIn}"/>
+        {:else}
+          <ul class="list">
+            {#each netsImIn as m (m.id)}
+              <li class="card">
+                <div class="who">
+                  <span class="handle">{m.handle}'s Net</span>
+                  <span class="meta">You can leave silently any time</span>
+                </div>
+                <div class="row-acts">
+                  <a class="lk-btn sm ghost" href="/?screen=dms">{copy.messageCta}</a>
+                  <button
+                    type="button"
+                    class="lk-btn sm ghost"
+                    data-action="n15.leave"
+                    onclick={() => (leaveTarget = m)}
+                  >
+                    {copy.leaveCta}
+                  </button>
+                </div>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      {/snippet}
+    </Tabs>
+
+    <p class="small"><a href="/?screen=help">Back to Help</a></p>
+  </main>
+</LookPage>
+
+<Sheet bind:open="{previewOpen}" description="{copy.previewDesc}" title="{copy.previewTitle}">
+  <div class="preview-box">
+    <p class="pv-head">{samplePreview.headline}</p>
+    <p class="pv-note">“{samplePreview.note}”</p>
+    <p class="pv-sub">How to respond:</p>
+    <ul class="pv-list">
+      {#each samplePreview.howToRespond as line (line)}
+        <li>{line}</li>
+      {/each}
+    </ul>
+  </div>
+  <button type="button" class="lk-btn wide" onclick={() => (previewOpen = false)}>Close preview</button>
+</Sheet>
+
+<ConfirmDialog !="=" '')} ?? cancel="{copy.removeCancel}" confirm="{copy.removeConfirm}" description="{copy.removeDesc}" null} onconfirm="{confirmRemove}" open="{removeTarget" removeTarget?.handle title="{copy.removeTitle.replace('{handle}',"/>
+
+<ConfirmDialog !="=" '')} ?? cancel="{copy.leaveCancel}" confirm="{copy.leaveConfirm}" description="{copy.leaveDesc}" leaveTarget?.handle null} onconfirm="{confirmLeave}" open="{leaveTarget" title="{copy.leaveTitle.replace('{handle}',"/>
+
+<Toaster/>
+
+<style>
+  .net { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-text); }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .top-acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .sec-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--rel-xs); }
+  .full-note { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); font-size: calc(14px * var(--lk-a)); color: var(--t-text); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .card { padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .who { display: flex; flex-direction: column; gap: 2px; }
+  .handle { font-weight: 700; font-size: calc(16px * var(--lk-a)); color: var(--t-text); }
+  .meta { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  .row-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pending { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .pending h2 { margin: 0; font-size: calc(17px * var(--lk-a)); }
+  .preview-box { padding: 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); display: flex; flex-direction: column; gap: 8px; }
+  .pv-head { margin: 0; font-weight: 700; font-size: calc(15.5px * var(--lk-a)); }
+  .pv-note, .pv-sub { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .pv-list { margin: 0; padding-left: 20px; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; display: flex; flex-direction: column; gap: 4px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/net/invite/+page.svelte =====
+<!-- Batch 01 · HP-16 Invite to my Net [D].
+     Member screen built with LookPage and the kit ($lib/look/kit/index.js).
+     Handle search excludes blocked men (A16), states Δ100 direct-message rule & Δ006 shared-Net rule. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import {
+    canInviteToNet,
+    filterInvitableHandles,
+    NET_CONFIG,
+    type BlockPair,
+    type NetCandidate
+  } from '$lib/net.js';
+
+  const copy = NET_CONFIG.hp16;
+  const demoMode = $derived(page.url.searchParams.get('demo') === '1');
+  const isOffline = $derived(
+    page.url.searchParams.get('offline') === '1' || (typeof navigator !== 'undefined' && navigator.onLine === false)
+  );
+
+  // Synthetic demonstration directory when ?demo=1; blocked candidate is filtered out by filterInvitableHandles.
+  const DEMO_CANDIDATES: NetCandidate[] = [
+    { id: 'u-1', handle: 'Member003_demo' },
+    { id: 'u-2', handle: 'Member004_demo' },
+    { id: 'u-blocked', handle: 'Blocked001_demo' }
+  ];
+  const DEMO_BLOCKS: BlockPair[] = [{ blockerId: 'u-blocked', blockedId: 'viewer' }];
+
+  let query = $state('');
+  let selectedHandle = $state('');
+  let pendingHandles = $state<string[]>([]);
+  let sendState = $state<'idle' | 'waiting' | 'done'>('idle');
+  let errorText = $state('');
+
+  const results = $derived(
+    demoMode
+      ? filterInvitableHandles(DEMO_CANDIDATES, {
+          viewerId: 'viewer',
+          blocks: DEMO_BLOCKS,
+          memberHandles: [],
+          query
+        })
+      : []
+  );
+
+  function sendInvite(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const target = (selectedHandle || query).trim();
+    const matched = DEMO_CANDIDATES.find((c) => c.handle.toLowerCase() === target.toLowerCase());
+    const check = canInviteToNet({
+      viewerId: 'viewer',
+      targetId: matched?.id ?? '',
+      targetHandle: target,
+      members: [],
+      pendingHandles,
+      blocks: demoMode ? DEMO_BLOCKS : []
+    });
+
+    if (!check.ok) {
+      const reasons: Record<string, string> = {
+        invalid_handle: 'Enter a valid handle first.',
+        cannot_invite_self: 'You cannot invite yourself.',
+        blocked: copy.notFound,
+        net_full: NET_CONFIG.n15.fullNotice,
+        already_in_net: 'That brother is already in your Net.',
+        already_invited: copy.alreadyInvited
+      };
+      errorText = reasons[check.reason] ?? copy.notFound;
+      return;
+    }
+
+    pendingHandles = [...pendingHandles, check.handle];
+    selectedHandle = '';
+    query = '';
+    sendState = 'done';
+    toast(isOffline ? copy.offlineNote : `Invite prepared for ${check.handle}.`, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="invite" data-screen-code="HP-16">
+    {#if demoMode}
+      <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    {/if}
+
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <form class="lk-form" onsubmit={sendInvite} novalidate>
+      <Field bind:value="{query}" error="{errorText" hint="{copy.searchHint}" label="{copy.searchLabel}" maxlength="{64}" name="handle" undefined} ||/>
+
+      {#if demoMode}
+        {#if results.length === 0}
+          <EmptyState icon="user-plus" text="{copy.notFound}"/>
+        {:else}
+          <ul class="picks" aria-label="Matching handles">
+            {#each results as c (c.id)}
+              {@const invited = pendingHandles.includes(c.handle)}
+              <li>
+                <button
+                  type="button"
+                  class="pick"
+                  aria-pressed={selectedHandle === c.handle}
+                  disabled={invited}
+                  onclick={() => {
+                    selectedHandle = c.handle;
+                    query = c.handle;
+                    sendState = 'idle';
+                    errorText = '';
+                  }}
+                >
+                  <span>{c.handle}</span>
+                  <span class="tag">{invited ? copy.alreadyInvited : selectedHandle === c.handle ? 'Selected' : 'Pick'}</span>
+                </button>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      {/if}
+
+      <section class="panel" aria-labelledby="hp16-means-h">
+        <h2 id="hp16-means-h">{copy.whatItMeansHeading}</h2>
+        <p>{copy.whatItMeans}</p>
+        <p class="note">
+          <span class="ni" aria-hidden="true"><Icon name="message-square-text" size="{16}"/></span>
+          <span>{copy.dmRule}</span>
+        </p>
+        <p class="meta">Invite rate limit: {NET_CONFIG.openItems.inviteRateLimit}</p>
+      </section>
+
+      <SubmitButton done="{copy.sentCta}" label="{copy.sendCta}" state="{sendState}" waiting="{copy.sendingCta}"/>
+    </form>
+
+    {#if pendingHandles.length > 0}
+      <p class="status" role="status" aria-live="polite">
+        Pending invites: {pendingHandles.join(', ')} ({isOffline ? copy.offlineNote : 'saved on this screen until Net API is wired'}).
+      </p>
+    {/if}
+
+    <p class="small"><a href="/net">Back to My Net</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .invite { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .picks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .pick { width: 100%; min-height: 48px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-surface); box-shadow: inset 0 0 0 1.5px var(--lk-hair); color: var(--t-text); font: 600 calc(15px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+  .pick[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); box-shadow: none; }
+  .pick:disabled { opacity: 0.65; cursor: default; }
+  .tag { font-size: calc(12.5px * var(--lk-a)); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel h2 { margin: 0; font-size: calc(17px * var(--lk-a)); }
+  .panel p { margin: 0; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; color: var(--t-text); }
+  .note { display: flex; gap: 8px; align-items: flex-start; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .meta { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  .status { margin: 0; font-size: calc(14px * var(--lk-a)); font-weight: 600; color: var(--t-text); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/net/invite/received/+page.svelte =====
+<!-- Batch 01 · N16 Net invite received [D].
+     Member screen built with LookPage and the kit ($lib/look/kit/index.js).
+     Accept records direct-message consent once (Δ100); Decline is silent (no message sent). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { ConfirmDialog, Toaster, toast } from '$lib/look/kit/index.js';
+  import { acceptNetInvite, declineNetInvite, NET_CONFIG } from '$lib/net.js';
+
+  const copy = NET_CONFIG.n16;
+  const inviterHandle = $derived((page.url.searchParams.get('from') ?? 'Member003_demo').trim().slice(0, 40) || 'Member003_demo');
+  const urlState = $derived(page.url.searchParams.get('state') ?? 'pending');
+  const isDemo = $derived(inviterHandle.endsWith('_demo') || page.url.searchParams.get('demo') === '1');
+  const isOffline = $derived(urlState === 'offline' || (typeof navigator !== 'undefined' && navigator.onLine === false));
+
+  let decision = $state<'pending' | 'accepted' | 'declined'>('pending');
+  let declineOpen = $state(false);
+  let dmConsentRecorded = $state(false);
+
+  const effectiveState = $derived(urlState === 'withdrawn' ? 'withdrawn' : decision);
+
+  function accept() {
+    const res = acceptNetInvite({ inviterHandle, state: urlState });
+    if (!res.ok) return;
+    decision = 'accepted';
+    dmConsentRecorded = res.dmConsentRecordedOnce;
+    toast(isOffline ? copy.offlineNote : 'Joined Net.', { kind: 'done' });
+  }
+
+  function decline() {
+    declineNetInvite();
+    decision = 'declined';
+    toast(copy.declinedNotice, { kind: 'info' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="rcv" data-screen-code="N16" data-invite-state={effectiveState}>
+    {#if isDemo}
+      <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    {/if}
+
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead.replace('{handle}', inviterHandle)}</p>
+
+    <section class="panel" aria-labelledby="n16-means-h">
+      <h2 id="n16-means-h">{copy.whatItMeansHeading}</h2>
+      <p>{copy.whatItMeans}</p>
+      <p class="note">
+        <span class="ni" aria-hidden="true"><Icon name="message-square-text" size="{16}"/></span>
+        <span>{copy.dmRule}</span>
+      </p>
+      <p class="meta">Alert cap: {NET_CONFIG.openItems.alertCapPerMemberPerWeek}</p>
+    </section>
+
+    {#if effectiveState === 'withdrawn'}
+      <p class="status" role="status" aria-live="polite">{copy.withdrawnNotice}</p>
+      <a class="lk-btn ghost wide" href="/net">Open My Net</a>
+    {:else if effectiveState === 'accepted'}
+      <section class="panel" role="status" aria-live="polite">
+        <p><strong>{copy.acceptedNotice.replace('{handle}', inviterHandle)}</strong></p>
+        {#if dmConsentRecorded}
+          <p class="meta">Direct-message consent recorded once for this Net.</p>
+        {/if}
+        {#if isOffline}
+          <p class="meta">{copy.offlineNote}</p>
+        {/if}
+        <a class="lk-btn wide" href="/net">Open My Net</a>
+      </section>
+    {:else if effectiveState === 'declined'}
+      <p class="status" role="status" aria-live="polite">{copy.declinedNotice}</p>
+      <a class="lk-btn ghost wide" href="/net">Open My Net</a>
+    {:else}
+      <div class="acts">
+        <button type="button" class="lk-btn wide" data-action="n16.accept" onclick={accept}>
+          {copy.acceptCta}
+        </button>
+        <button type="button" class="lk-btn ghost wide" data-action="n16.decline" onclick={() => (declineOpen = true)}>
+          {copy.declineCta}
+        </button>
+      </div>
+    {/if}
+  </main>
+</LookPage>
+
+<ConfirmDialog bind:open="{declineOpen}" cancel="{copy.declineCancel}" confirm="{copy.declineConfirm}" description="{copy.declineDesc}" onconfirm="{decline}" title="{copy.declineTitle}"/>
+
+<Toaster/>
+
+<style>
+  .rcv { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel h2 { margin: 0; font-size: calc(17px * var(--lk-a)); }
+  .panel p { margin: 0; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; color: var(--t-text); }
+  .note { display: flex; gap: 8px; align-items: flex-start; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .meta { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .status { margin: 0; padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); font-size: calc(15px * var(--lk-a)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/net/call/+page.svelte =====
+<!-- Batch 01 · N17 Call my net [D].
+     Plain crisis screen (C29 rule: numbers come FIRST visually, zero UI kit, system fonts, high contrast).
+     Only his own tap triggers the alert; never carries mood, post, or crisis details. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { buildNetCallPreview, NET_CONFIG } from '$lib/net.js';
+
+  const copy = NET_CONFIG.n17;
+  const isEmptyNet = $derived(page.url.searchParams.get('empty') === '1');
+  const callerHandle = $derived((page.url.searchParams.get('handle') ?? 'YourHandle').trim().slice(0, 40) || 'YourHandle');
+
+  let note = $state('');
+  const preview = $derived(buildNetCallPreview({ callerHandle, note }));
+
+  async function callMyNet(event: SubmitEvent) {
+    event.preventDefault();
+    // Honest: Net delivery backend is not wired yet, so always route to queued rather than claiming sent.
+    await goto('/net/call/status?state=queued');
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="N17">
+  <h1>{copy.title}</h1>
+  <p class="lead">{copy.lead}</p>
+
+  <PlainNumbersBlock heading="Help numbers right now" showCopy="{true}"/>
+
+  {#if isEmptyNet}
+    <section class="call-box" role="status" aria-live="polite">
+      <h2>{copy.emptyTitle}</h2>
+      <p class="note">{copy.emptyNote}</p>
+      <a class="btn primary" href="/net/invite" data-action="n17.inviteFirst">{copy.inviteFirstCta}</a>
+    </section>
+  {:else}
+    <form class="call-box" onsubmit={callMyNet} novalidate>
+      <button type="submit" class="btn primary big" data-action="n17.call">{copy.callCta}</button>
+
+      <label class="lab" for="n17-note">{copy.noteLabel}</label>
+      <textarea
+        id="n17-note"
+        name="note"
+        rows={3}
+        maxlength={NET_CONFIG.maxCallNoteLength}
+        bind:value={note}
+        aria-describedby="n17-hint"
+      ></textarea>
+      <p id="n17-hint" class="note">{copy.noteHint} ({note.trim().length}/{NET_CONFIG.maxCallNoteLength})</p>
+
+      <section class="preview" aria-labelledby="n17-prev-h" data-preview="net-call">
+        <h2 id="n17-prev-h">{copy.previewHeading}</h2>
+        <p class="pv-head">{preview.headline}</p>
+        {#if preview.note}
+          <p class="pv-note">“{preview.note}”</p>
+        {/if}
+        <p class="pv-sub">How to respond:</p>
+        <ul>
+          {#each preview.howToRespond as line (line)}
+            <li>{line}</li>
+          {/each}
+        </ul>
+      </section>
+    </form>
+  {/if}
+
+  <p class="note">{copy.privacyFooter}</p>
+
+  <nav class="foot" aria-label="Help navigation">
+    <a class="link" href="/net">Manage my Net</a>
+    <a class="link" href="/help" data-sveltekit-reload>Open the offline help card</a>
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  h2 { margin: 0; font-size: calc(17px * var(--access-text, 1)); line-height: 1.3; }
+  .lead, .note { margin: 0; font-size: calc(14.5px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .call-box { padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 12px; }
+  .lab { font-weight: 700; font-size: calc(15px * var(--access-text, 1)); }
+  textarea { min-height: 88px; padding: 10px 12px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font: 400 calc(15px * var(--access-text, 1)) / 1.45 system-ui, -apple-system, sans-serif; resize: vertical; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .btn.big { min-height: 58px; font-size: calc(17px * var(--access-text, 1)); }
+  .preview { padding: 12px 14px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-wash, var(--wash)); display: flex; flex-direction: column; gap: 6px; }
+  .pv-head { margin: 0; font-weight: 700; font-size: calc(15px * var(--access-text, 1)); }
+  .pv-note, .pv-sub { margin: 0; font-size: calc(14px * var(--access-text, 1)); line-height: 1.45; }
+  .preview ul { margin: 0; padding-left: 20px; font-size: calc(13.5px * var(--access-text, 1)); line-height: 1.45; display: flex; flex-direction: column; gap: 4px; }
+  .foot { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 8px; border-top: 1px solid var(--t-line, var(--line)); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/net/call/status/+page.svelte =====
+<!-- Batch 01 · HP-17 Net call: sent / not sent yet [D].
+     Plain crisis screen (C29 rule: numbers first, zero UI kit).
+     Honest delivery state, no read receipts, optional quiet next-day C24 "Did that help?" (?nextDay=1 only, Δ037 & Δ119). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { NET_CONFIG } from '$lib/net.js';
+
+  const copy = NET_CONFIG.hp17;
+  type NetCallState = keyof typeof copy.statuses;
+  const VALID: readonly NetCallState[] = ['sending', 'sent', 'queued', 'failed'];
+
+  const raw = $derived(page.url.searchParams.get('state') ?? 'queued');
+  const callState = $derived<NetCallState>(VALID.includes(raw as NetCallState) ? (raw as NetCallState) : 'queued');
+  const showNextDay = $derived(page.url.searchParams.get('nextDay') === '1');
+
+  let helpedAnswer = $state('');
+  let skipped = $state(false);
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="HP-17" data-net-call-state={callState}>
+  <h1>{copy.title}</h1>
+
+  <PlainNumbersBlock heading="Help numbers right now" showCopy="{true}"/>
+
+  <section class="status-box" role="status" aria-live="polite">
+    <p class="headline">{copy.statuses[callState]}</p>
+    <p class="note">{copy.noReadReceipts}</p>
+    <div class="acts">
+      <a class="btn primary" href="/help/request">{copy.talkNowCta}</a>
+      <a class="btn" href="/net">{copy.backToNet}</a>
+    </div>
+  </section>
+
+  {#if showNextDay && !skipped}
+    <section class="panel" aria-labelledby="hp17-c24-h" data-next-day-check="true">
+      <h2 id="hp17-c24-h">{copy.nextDayHeading}</h2>
+      <p class="note">{copy.nextDayNote}</p>
+      {#if helpedAnswer}
+        <p class="thanks" role="status" aria-live="polite">{copy.nextDayThanks}</p>
+      {:else}
+        <div class="row">
+          {#each copy.nextDayOptions as opt (opt)}
+            <button type="button" class="btn" onclick={() => (helpedAnswer = opt)}>{opt}</button>
+          {/each}
+        </div>
+        <button type="button" class="link-btn" onclick={() => (skipped = true)}>{copy.nextDaySkip}</button>
+      {/if}
+    </section>
+  {/if}
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  h2 { margin: 0; font-size: calc(18px * var(--access-text, 1)); line-height: 1.3; }
+  .note { margin: 0; font-size: calc(14.5px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .status-box { padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 12px; }
+  .headline { margin: 0; font-size: calc(17px * var(--access-text, 1)); font-weight: 700; line-height: 1.4; }
+  .panel { padding: 16px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 10px; }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .link-btn { min-height: 48px; padding: 0; border: 0; background: transparent; color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15px * var(--access-text, 1)); font-weight: 600; text-decoration: underline; text-align: left; cursor: pointer; }
+  .thanks { margin: 0; font-size: calc(15px * var(--access-text, 1)); font-weight: 700; }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/net.test.ts =====
+// Batch 01, part 3: behaviour tests for His Net (N15, HP-16, N16, N17, HP-17) + safety/kit/plain guards.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  acceptNetInvite,
+  buildNetCallPreview,
+  canInviteToNet,
+  countStandardNetMembers,
+  declineNetInvite,
+  filterInvitableHandles,
+  MAX_NET_MEMBERS,
+  type BlockPair,
+  type NetCandidate,
+  type NetMember
+} from '../../src/lib/net.js';
+
+const BLOCKS: BlockPair[] = [
+  { blockerId: 'u-blocker', blockedId: 'me' },
+  { blockerId: 'me', blockedId: 'u-blocked' }
+];
+
+const CANDIDATES: NetCandidate[] = [
+  { id: 'me', handle: 'Me_demo' },
+  { id: 'u-blocker', handle: 'Blocker_demo' },
+  { id: 'u-blocked', handle: 'Blocked_demo' },
+  { id: 'u-in', handle: 'InNet_demo' },
+  { id: 'u-ok', handle: 'Brother_demo' }
+];
+
+describe('Batch 01 part 3: His Net domain rules', () => {
+  it('enforces the 5-member cap while allowing an extra grootman slot if both agree', () => {
+    const five: NetMember[] = Array.from({ length: 5 }, (_, i) => ({ id: `m${i}`, handle: `Member00${i}_demo` }));
+    expect(countStandardNetMembers(five)).toBe(MAX_NET_MEMBERS);
+    expect(countStandardNetMembers([...five, { id: 'g1', handle: 'Grootman_demo', isGrootman: true }])).toBe(5);
+
+    expect(
+      canInviteToNet({
+        viewerId: 'me',
+        targetId: 'u-ok',
+        targetHandle: 'Brother_demo',
+        members: five,
+        pendingHandles: [],
+        blocks: []
+      })
+    ).toEqual({ ok: false, reason: 'net_full' });
+  });
+
+  it('never allows inviting blocked men in either direction, self, existing members, or duplicates', () => {
+    expect(
+      filterInvitableHandles(CANDIDATES, { viewerId: 'me', blocks: BLOCKS, memberHandles: ['InNet_demo'] }).map(
+        (c) => c.handle
+      )
+    ).toEqual(['Brother_demo']);
+
+    expect(
+      canInviteToNet({
+        viewerId: 'me',
+        targetId: 'u-blocker',
+        targetHandle: 'Blocker_demo',
+        members: [],
+        pendingHandles: [],
+        blocks: BLOCKS
+      })
+    ).toEqual({ ok: false, reason: 'blocked' });
+
+    expect(
+      canInviteToNet({
+        viewerId: 'me',
+        targetId: 'u-ok',
+        targetHandle: 'Brother_demo',
+        members: [],
+        pendingHandles: ['Brother_demo'],
+        blocks: []
+      })
+    ).toEqual({ ok: false, reason: 'already_invited' });
+  });
+
+  it('records direct-message consent once on accept (Δ100), refuses withdrawn invites, and declines silently', () => {
+    expect(acceptNetInvite({ inviterHandle: 'Member003_demo' })).toEqual({
+      ok: true,
+      inviterHandle: 'Member003_demo',
+      dmConsentRecordedOnce: true,
+      mutualConsent: true
+    });
+    expect(acceptNetInvite({ inviterHandle: 'Member003_demo', state: 'withdrawn' })).toEqual({
+      ok: false,
+      reason: 'withdrawn'
+    });
+    expect(declineNetInvite()).toEqual({ ok: true, silent: true, notifyInviter: false });
+  });
+
+  it('builds a clean Net call preview with zero clinical data and zero read receipts', () => {
+    const pv = buildNetCallPreview({ callerHandle: 'Member001_demo', note: '  Need a brother to talk to  ' });
+    expect(pv.headline).toBe('Member001_demo asked for support');
+    expect(pv.note).toBe('Need a brother to talk to');
+    expect(pv.carriesClinicalData).toBe(false);
+    expect(pv.hasReadReceipts).toBe(false);
+    expect(pv.howToRespond.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('enforces kit boundaries on N15/HP-16/N16 and plain-crisis rules on N17/HP-17 with zero typed numbers', () => {
+    const kitPages = [
+      'src/routes/net/+page.svelte',
+      'src/routes/net/invite/+page.svelte',
+      'src/routes/net/invite/received/+page.svelte'
+    ];
+    for (const f of kitPages) {
+      const src = fs.readFileSync(f, 'utf8');
+      expect(src.indexOf('<HelpLink/>'), f).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink/>'), f).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, f).toContain("from '$lib/look/kit/index.js'");
+      expect(src, f).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, f).not.toContain('{@html');
+      expect(src, f).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, f).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, f).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+    }
+
+    const plainPages = ['src/routes/net/call/+page.svelte', 'src/routes/net/call/status/+page.svelte'];
+    for (const f of plainPages) {
+      const src = fs.readFileSync(f, 'utf8');
+      expect(src, f).toContain('data-plain=""');
+      expect(src, f).not.toMatch(/look\/kit|bits-ui|superforms|LookPage/);
+      expect(src.indexOf('<HelpLink/>'), f).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink/>'), f).toBeLessThan(src.indexOf('<main'));
+      expect(src, f).not.toContain('{@html');
+      expect(src, f).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, f).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/help-batch-01-part3.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { NUMBERS } from './lines';
+
+/**
+ * Batch 01, part 3: Playwright behaviour tests for His Net (N15, HP-16, N16, N17, HP-17).
+ */
+const ROUTES = [
+  ['/net?demo=1', 'N15'],
+  ['/net/invite?demo=1', 'HP-16'],
+  ['/net/invite/received?from=Member003_demo', 'N16'],
+  ['/net/call', 'N17'],
+  ['/net/call/status?state=queued', 'HP-17']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('N15 My Net: opens "What they will get" preview sheet and removes a member silently', async ({ page }) => {
+  await page.goto('/net?demo=1');
+  await expect(page.locator('main')).toContainText('Member001_demo');
+
+  await page.locator('[data-action="n15.preview"]').click();
+  await expect(page.getByRole('heading', { name: 'What your Net receives' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close preview' }).click();
+
+  await page.locator('[data-action="n15.remove"]').first().click();
+  await expect(page.getByText('Nobody is told')).toBeVisible();
+  await page.getByRole('button', { name: 'Remove from my Net' }).click();
+  await expect(page.locator('main')).not.toContainText('Member001_demo');
+});
+
+test('HP-16 Invite to my Net: blocked handle never appears in search; inviting a brother marks him pending', async ({ page }) => {
+  await page.goto('/net/invite?demo=1');
+  await expect(page.locator('main')).not.toContainText('Blocked001_demo');
+  await page.getByRole('button', { name: /Member003_demo/ }).click();
+  await page.getByRole('button', { name: 'Send invite' }).click();
+  await expect(page.getByRole('status')).toContainText('Member003_demo');
+});
+
+test('N16 Net invite received: Accept records Δ100 DM consent; Decline works silently', async ({ page }) => {
+  await page.goto('/net/invite/received?from=Member003_demo');
+  await page.locator('[data-action="n16.accept"]').click();
+  await expect(page.locator('main')).toContainText('Direct-message consent recorded once for this Net');
+
+  await page.goto('/net/invite/received?from=Member004_demo');
+  await page.locator('[data-action="n16.decline"]').click();
+  await page.getByRole('button', { name: 'Decline invite' }).click();
+  await expect(page.locator('main')).toContainText('Invite declined quietly');
+});
+
+test('N17 Call my net & HP-17 Net call status: numbers appear ABOVE the button; live preview updates; next-day C24 only with ?nextDay=1', async ({ page }) => {
+  await page.goto('/net/call?handle=Member001_demo');
+  const numBox = await page.locator(NUMBERS).first().boundingBox();
+  const btnBox = await page.locator('[data-action="n17.call"]').boundingBox();
+  expect(numBox && btnBox && numBox.y < btnBox.y, 'numbers come above Call my net').toBe(true);
+
+  await page.locator('#n17-note').fill('Rough evening, please check in.');
+  await expect(page.locator('[data-preview="net-call"]')).toContainText('Member001_demo asked for support');
+  await expect(page.locator('[data-preview="net-call"]')).toContainText('Rough evening, please check in.');
+
+  await page.locator('[data-action="n17.call"]').click();
+  await expect(page).toHaveURL(/\/net\/call\/status\?state=queued/);
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+  await expect(page.locator('[data-next-day-check]')).toHaveCount(0);
+
+  await page.goto('/net/call/status?state=sent&nextDay=1');
+  await expect(page.locator('[data-next-day-check]')).toBeVisible();
+  await page.getByRole('button', { name: 'Yes' }).click();
+  await expect(page.locator('[data-next-day-check]')).toContainText('Thanks for letting us know.');
+});
+===== END FILE =====
+===== FILE: config/screens-612.v0.json =====
+{
+  "entries": {
+    "ON-05": {
+      "status": "stub",
+      "evidence": "src/routes/welcome/about/ (skeleton, hidden outside demo builds)",
+      "note": "scaffolded; no test yet"
+    },
+    "ON-06": {
+      "status": "stub",
+      "evidence": "src/routes/welcome/someone-else/ (skeleton, hidden outside demo builds)",
+      "note": "scaffolded; no test yet"
+    },
+    "ON-31": {
+      "status": "stub",
+      "evidence": "src/routes/welcome/invite/ (skeleton, hidden outside demo builds)",
+      "note": "scaffolded; no test yet"
+    },
+    "ON-32": {
+      "status": "stub",
+      "evidence": "src/routes/for-family/ (skeleton, hidden outside demo builds)",
+      "note": "scaffolded; no test yet"
+    },
+    "N5": {
+      "status": "stub",
+      "evidence": "src/routes/webinars/ (skeleton, hidden outside demo builds)",
+      "note": "scaffolded; no test yet"
+    },
+    "A13": {
+      "status": "partly",
+      "evidence": "config/brotherhood-map.v0.json, src/lib/brotherhood-map.js, src/lib/components/BrotherhoodMapPanel.svelte, tests/unit/brotherhood-map.test.ts",
+      "note": "province-only aggregation, suppression config (CLINICIAN-UNSIGNED), panel and unit tests built; host/DB route wiring pending truncated files"
+    },
+    "A25": {
+      "status": "partly",
+      "evidence": "config/grootman.v0.json, src/lib/grootman-safety.js, src/lib/components/GrootmanWorryCard.svelte, tests/unit/grootman-safety.test.ts",
+      "note": "clinical allowlist projection, NODE A14 -> A7 Get help now card and unit tests built; BigBroScreen host wiring pending truncated files"
+    },
+    "E5": {
+      "status": "partly",
+      "evidence": "config/session-thread.v0.json, src/lib/session-thread.js, src/lib/components/SessionThreadPanel.svelte, tests/unit/session-thread.test.ts",
+      "note": "participant authz, text-only clinical validation, panel and unit tests built; SessionScreen and DB route wiring pending truncated files"
+    },
+    "D3": {
+      "status": "partly",
+      "evidence": "config/escalation.v0.json, src/lib/escalation.js, src/lib/components/EscalationPanel.svelte, tests/unit/escalation.test.ts",
+      "note": "Δ113 paths, CLINICIAN-UNSIGNED wording, two-queue separation rules, plain panel and unit tests built; EscalationScreen and server action wiring pending truncated files"
+    },
+    "HP-01": {
+      "status": "partly",
+      "evidence": "src/routes/help/numbers/+page.svelte, src/lib/help-lines.js, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain grouped verified numbers page with read-aloud and 5-language switcher; §12.4 human checks and Δ096 recorded audio pending"
+    },
+    "N20": {
+      "status": "partly",
+      "evidence": "src/routes/help/request/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "merged counsellor ask + Is this you? page posting to /api/crisis/tickets; clinician and lawyer copy sign-off pending"
+    },
+    "N21": {
+      "status": "partly",
+      "evidence": "src/routes/help/status/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain request status page with numbers pinned first; live ticket status polling/read endpoint pending"
+    },
+    "HP-03": {
+      "status": "partly",
+      "evidence": "src/routes/help/no-counsellor/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain no-counsellor-free page with numbers first and routes to Net/safety plan; clinician copy sign-off pending"
+    },
+    "HP-04": {
+      "status": "partly",
+      "evidence": "src/routes/help/saved-offline/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain offline-request page with pre-filled SMS route; live IndexedDB retry status binding pending"
+    },
+    "HP-05": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain care thread UI with numbers pinned first and text-only validation; clinical care_messages API wiring pending"
+    },
+    "HP-06": {
+      "status": "partly",
+      "evidence": "src/routes/help/check-in-notice/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain Δ206 yes/no ask-first notice; server acknowledgement endpoint pending"
+    },
+    "HP-07": {
+      "status": "partly",
+      "evidence": "src/routes/help/callback/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain per-request callback page with Δ099 saved-number button and validation; encrypted clinical storage endpoint pending"
+    },
+    "HP-08": {
+      "status": "partly",
+      "evidence": "src/routes/help/location/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain one-time location share request with typed-place fallback; server audit-logged storage and deletion endpoint pending"
+    },
+    "HP-09": {
+      "status": "partly",
+      "evidence": "src/routes/help/location/result/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain location shared / not-shared result page with numbers first; wired to HP-08 flow"
+    },
+    "HP-10": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte (?state=overnight), tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "next-morning follow-up state inside HP-05 care thread; overnight notification trigger pending"
+    },
+    "HP-11": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte (?state=silent), tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "gentle follow-up and door-open state inside HP-05 care thread; follow-up timings OPEN (clinical lead)"
+    },
+    "HP-12": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/close/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain close-conversation confirmation without Did-that-help; server ticket-close action pending"
+    },
+    "N22": {
+      "status": "partly",
+      "evidence": "src/routes/help/someone-else/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain emergency services page with draft guidance; §12.4 source checks and clinician review pending"
+    },
+    "N23": {
+      "status": "partly",
+      "evidence": "src/routes/help/text/+page.svelte, src/lib/help-lines.js, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain text/WhatsApp and pre-filled SMS page; §12.4 verification of numbers pending"
+    },
+    "HP-13": {
+      "status": "partly",
+      "evidence": "src/routes/help/heavy-checkin/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain heavy check-in card in Δ053 order (numbers -> Net -> Breathe); clinician copy sign-off and A9 redirect wiring pending"
+    },
+    "HP-14": {
+      "status": "partly",
+      "evidence": "src/routes/help/home-safety/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain 3-variant GBV help-first card; clinician, GBV-sector and lawyer review pending"
+    },
+    "HP-15": {
+      "status": "partly",
+      "evidence": "src/routes/help/post-waiting/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain held-post waiting notice (Δ181 draft wording); moderator-queue status API and second-look action pending"
+    },
+    "N15": {
+      "status": "partly",
+      "evidence": "src/routes/net/+page.svelte, src/lib/net.js, config/net.v0.json, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "His Net management page using LookPage + kit with silent remove/leave and preview sheet; server Net tables/API pending"
+    },
+    "HP-16": {
+      "status": "partly",
+      "evidence": "src/routes/net/invite/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "Invite to my Net page with A16 block-everywhere handle filtering and Δ100 notice; server invite endpoint and rate limit (OPEN) pending"
+    },
+    "N16": {
+      "status": "partly",
+      "evidence": "src/routes/net/invite/received/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "Net invite received page with Δ100 one-time DM consent and silent decline; server accept/decline API and alert cap (OPEN) pending"
+    },
+    "N17": {
+      "status": "partly",
+      "evidence": "src/routes/net/call/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "plain Call my net crisis screen with numbers first and exact preview; server Net-call delivery endpoint pending"
+    },
+    "HP-17": {
+      "status": "partly",
+      "evidence": "src/routes/net/call/status/+page.svelte, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "plain Net call status screen with numbers first and next-day-only C24 check; live delivery status API pending"
+    }
+  }
+}
+===== END FILE =====

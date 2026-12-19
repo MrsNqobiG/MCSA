@@ -1,0 +1,2494 @@
+===== NOTES =====
+batch 16, part 2 of 2
+
+Progress against the total (~78 turns total = 19 Batches 00–06 + 7 fix parts + 2 Batch 07 + 3 Batch 08 + 2 Batch 09 + 2 Batch 10 + 2 Batch 11 + 2 Batch 12 + 2 Batch 13 + 2 Batch 14 + 2 Batch 15 + 2 Batch 16 + ~31 Batches 17–28):
+- After this reply: **47 / ~78 turns (~60%)**
+- Remaining: **~31 "next"s left** across Batches 17–28 (12 remaining batches).
+
+Built in batch 16, part 2 of 2 (final 8 screens of Batch 16: `PR-09`, `PR-10`, `PR-11`, `PR-52`, `PR-12`, `PR-13`, `PR-14`, `PR-15` + tracker updates for all 16 Batch 16 screens in `config/screens-612.v0.json`, unit tests, and Playwright E2E behaviour tests):
+
+1. **`PR-09` On-call crisis care queue [D] (`src/routes/pro/care-queue/+page.svelte`):**
+   - **Plain crisis-adjacent screen** (`data-plain=""`, phone system fonts, zero UI kit, `<HelpLink/>` first outside `<main>`).
+   - Strictly separated from community moderation (Δ113: room moderators never see this queue). Lists self-requested help tickets (`N20`) and brother worry flags (`MJ-14`/`MS-16`), lets an on-call clinician claim an unclaimed ticket, pins `PlainNumbersBlock` (C29), and links straight to `PR-10` ticket detail.
+2. **`PR-10` Care ticket detail, Δ206 ask-first outreach & D3 escalation [D] (`src/routes/pro/care-queue/[id]/+page.ts` + `+page.svelte`):**
+   - **Plain crisis-adjacent screen** (`data-plain=""`, zero UI kit, `<HelpLink/>` first outside `<main>`).
+   - Displays ticket context, callback/location availability (never exposes raw phone or coordinates without explicit member grant on `HP-07`/`HP-08`), validates ask-first outreach via `validateCareOutreach` (Δ206), and provides plain Δ113 statutory/emergency escalation paths (`D3`: emergency services dispatch, clinical supervisor consult, statutory child/GBV duty note — all `⟦CLINICIAN-UNSIGNED⟧` and audit-logged).
+3. **`PR-11` Request member details or journal access [D] (`src/routes/pro/access-requests/+page.svelte`):**
+   - Uses `validateProAccessRequest` (`ST-18`, `BM-33`): lets a verified pro request specific scope (`N28 details`, `Selected journal entries`, or `On-phone tool trends`) with a plain clinical reason; reminds that silence/48-hour expiry is automatically treated as `"No"`, member can revoke any time, and every request is audit-logged (`N33`).
+4. **`PR-52` Member shared tool trends (read-only) [D] (`src/routes/pro/trends/[handle]/+page.ts` + `+page.svelte`):**
+   - Consent-gated view of `BM-41` on-phone tool logs (`?consent=0` shows locked state — never reads without active opt-in).
+   - Displays raw factual counts and member-logged `"Did that help?"` tallies ONLY — zero AI summaries, zero diagnostic labels, and carries the Δ042 MHRA clinical-monitoring regulatory review banner.
+5. **`PR-12` Offer a task to a client [D] (`src/routes/pro/tasks/new/+page.svelte`):**
+   - Uses `validateProTaskOffer` (feeds `BM-31`): practical task templates + custom composer, explicitly notes the offer never expires, the member may decline or drop it at zero cost, and links to `BM-32` task confirmation.
+6. **`PR-13` Course authoring & second-expert review [D] (`src/routes/pro/authoring/+page.svelte`):**
+   - Uses `validateSecondExpertSignoff` (`BM-02`, `N115`): enforces two-expert review by deterministically blocking self-approval (`distinct_second_expert_required`), requires evidence-level & no-medical-claims ("inspired by / evidence-based, never treatment or proven") checkboxes before sign-off.
+7. **`PR-14` Clinical supervision & peer debrief [D] (`src/routes/pro/supervision/+page.svelte`):**
+   - Lists de-identified cases flagged from `PR-07`, lets clinicians log supervision notes (zero client handles or identifiers), shows `⟦OPEN-CLINICAL: supervision cadence⟧`, and links to `PR-04` pause-new-bookings if load is heavy.
+8. **`PR-15` Sponsor-pool ledger & staff-only thanks [D] (`src/routes/pro/payouts/+page.svelte`):**
+   - Shows completed & reserved sessions by funding pool (General CSR pool vs Sponsor pools Δ004, reserved 4-session courses Δ188), payout status placeholder (`⟦OPEN-OPERATOR: pro fee & billing schedule⟧`), and staff-only post-session appreciation (Δ170: zero public star ratings, zero testimonials, zero HPCSA Rule 3(2) breach).
+9. **Tracker & tests:**
+   - `config/screens-612.v0.json`: updated with all 16 Batch 16 entries (`PR-01`..`PR-15`, `PR-52`) honestly marked `partly`, preserving all Batch 00–15 entries.
+   - `tests/unit/batch-16-part2.test.ts`: static plain-crisis guards on `PR-09`/`PR-10` + kit, `HelpLink`-outside-`LookPage`, token, scaled-font, no-raw-HTML, no-typed-numbers, zero-AI-labels (`PR-52`), and zero-`any` guards across all 6 themed routes.
+   - `tests/e2e/pro-batch-16-part2.spec.ts`: Playwright behaviour tests across all 8 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, plus interactive checks on `PR-09`, `PR-10`, `PR-11`, `PR-52`, `PR-12`, `PR-13`, `PR-14`, `PR-15`).
+
+Limitations & open items:
+- **Server persistence:** Care-queue claiming & Δ206 outreach (`PR-09`/`PR-10`), member access-request dispatch (`PR-11`), consented trend reads (`PR-52`), task offers (`PR-12`), second-expert publishing (`PR-13`), supervision logs (`PR-14`), and sponsor-pool payout statements (`PR-15`) run on local/synthetic state until `clinical.*` and `operational.*` server endpoints are wired.
+- **Clinical & regulatory open items:** `PR-10` escalation copy remains `⟦CLINICIAN-UNSIGNED⟧`; `PR-52` clinical-monitoring regulatory review (`MHRA / SAHPRA` adviser flag, Δ042); `PR-14` supervision schedule (`OPEN-CLINICAL`); `PR-15` professional payout/invoicing structure (`OPEN-OPERATOR`).
+
+What should be tested:
+- `npm run check`
+- `npx vitest run tests/unit/batch-16-part2.test.ts tests/unit/batch-16-part1.test.ts`
+- `npx playwright test tests/e2e/pro-batch-16-part2.spec.ts`
+- `node tools/screens-612.mjs`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: src/routes/pro/care-queue/+page.svelte =====
+<!-- Batch 16 · PR-09 On-call crisis care queue [D] (Δ113 two-queue separation).
+     Plain crisis-adjacent screen (data-plain="", phone system fonts, zero UI kit, HelpLink first outside main).
+     Strictly separated from community moderation: room moderators never see this queue. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { PRO_WORKSPACE } from '$lib/pro-workspace.js';
+
+  const proHandle = PRO_WORKSPACE.demoPro.handle;
+  const numbersProps = { heading: 'Emergency & statutory crisis lines (C29)', showCopy: true };
+
+  let claimedById: Record<string, string> = $state(
+    Object.fromEntries(PRO_WORKSPACE.demoCareTickets.map((t) => [t.id, t.claimedBy]))
+  );
+
+  function claimTicket(id: string) {
+    claimedById = { ...claimedById, [id]: proHandle };
+  }
+</script>
+
+<svelte:head><title>On-call care queue · Professional workspace</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="PR-09" data-two-queue-isolated="true">
+  <p class="tag">DEMO DATA · CLINICAL CARE QUEUE ONLY (Δ113)</p>
+  <h1>On-call crisis care queue</h1>
+  <p class="lead">
+    Strictly separated from moderation and enforcement. Every ticket claim and view is written to the hash-chained audit log (N33).
+  </p>
+
+  <ul class="list" aria-label="Open clinical care tickets">
+    {#each PRO_WORKSPACE.demoCareTickets as t (t.id)}
+      {@const owner = claimedById[t.id]}
+      <li class="card" data-ticket-id={t.id} data-claimed={owner ? 'true' : 'false'}>
+        <p class="meta">@{t.clientHandle} · {t.openedAt} · {t.source}</p>
+        <p class="body">{t.summary}</p>
+        <p class="meta">
+          Callback: {t.callbackProvided ? 'Provided for this ticket' : 'Not provided'} ·
+          Location: {t.locationShared ? 'Shared once' : 'Not shared'}
+        </p>
+        <p class="owner">
+          Status: <strong>{owner ? `Claimed by ${owner}` : 'Unclaimed — waiting for an on-call clinician'}</strong>
+        </p>
+
+        <div class="acts">
+          {#if !owner}
+            <button type="button" class="btn primary" data-action="pr09.claim" onclick={() => claimTicket(t.id)}>
+              Claim ticket
+            </button>
+          {/if}
+          <a class="btn" href="/pro/care-queue/{encodeURIComponent(t.id)}">
+            Open care ticket (PR-10)
+          </a>
+        </div>
+      </li>
+    {/each}
+  </ul>
+
+  <PlainNumbersBlock {...numbersProps}/>
+
+  <p class="back"><a href="/pro">Back to Professional workspace</a></p>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 560px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 16px; }
+  .tag { margin: 8px 0 0; font-size: calc(12px * var(--access-text, 1)); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--t-muted, var(--muted)); }
+  h1 { margin: 0; font-size: calc(25px * var(--access-text, 1)); line-height: 1.2; }
+  .lead { margin: 0; font-size: calc(15px * var(--access-text, 1)); line-height: 1.5; }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .card { padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 8px; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--access-text, 1)); color: var(--t-muted, var(--muted)); line-height: 1.4; }
+  .body { margin: 0; font-size: calc(15.5px * var(--access-text, 1)); line-height: 1.45; font-weight: 600; }
+  .owner { margin: 0; font-size: calc(14px * var(--access-text, 1)); }
+  .acts { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .back { margin: 0; }
+  .back a { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-weight: 700; text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/pro/care-queue/[id]/+page.ts =====
+import { error } from '@sveltejs/kit';
+import { PRO_WORKSPACE } from '$lib/pro-workspace.js';
+
+export const load = ({ params }: { params: { id: string } }) => {
+  const ticket = PRO_WORKSPACE.demoCareTickets.find((t) => t.id === params.id);
+  if (!ticket) error(404, 'Care ticket not found');
+  return { ticket };
+};
+===== END FILE =====
+===== FILE: src/routes/pro/care-queue/[id]/+page.svelte =====
+<!-- Batch 16 · PR-10 Care ticket detail, Δ206 ask-first outreach & D3 escalation [D].
+     Plain crisis-adjacent screen (data-plain="", zero UI kit, HelpLink first outside main).
+     Enforces Δ206 ask-first outreach on peer worry flags and Δ113 clinical-only escalation paths. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { validateCareOutreach } from '$lib/pro-workspace.js';
+
+  let { data } = $props();
+  const ticket = $derived(data.ticket);
+  const numbersProps = { heading: 'Emergency dispatch & verified helplines (C29)', showCopy: true };
+
+  let outreachText = $state('Hi, I am a verified MCSA clinician checking in gently. Would you like to talk right now? (Yes / Not now)');
+  let outreachError = $state('');
+  let outreachSent = $state(false);
+  let escalationPath = $state('');
+
+  function sendOutreach(event: SubmitEvent) {
+    event.preventDefault();
+    outreachError = '';
+    const check = validateCareOutreach({
+      ticketId: ticket.id,
+      message: outreachText,
+      askFirstRequired: true
+    });
+    if (!check.ok) {
+      outreachError = 'Write a brief, calm ask-first message (8 to 1500 characters).';
+      return;
+    }
+    outreachSent = true;
+  }
+
+  function recordEscalation(label: string) {
+    escalationPath = label;
+  }
+</script>
+
+<svelte:head><title>Care ticket · @{ticket.clientHandle}</title></svelte:head>
+
+<HelpLink/>
+<main
+  class="help-plain"
+  data-plain=""
+  data-screen-code="PR-10"
+  data-outreach-sent={outreachSent ? 'true' : 'false'}
+  data-escalated={escalationPath ? 'true' : 'false'}
+>
+  <p class="tag">DEMO DATA · CLINICAL STORE ONLY · AUDIT-LOGGED</p>
+  <h1>Care ticket: @{ticket.clientHandle}</h1>
+  <p class="meta">{ticket.source} · Opened {ticket.openedAt}</p>
+
+  <section class="card" aria-label="Ticket details">
+    <p class="body">{ticket.summary}</p>
+    <p class="meta">
+      Callback number: {ticket.callbackProvided ? 'Encrypted on file for this ticket only (HP-07)' : 'Not shared'} ·
+      Location: {ticket.locationShared ? 'One-time location shared (HP-08)' : 'Not shared'}
+    </p>
+  </section>
+
+  <section class="card" aria-labelledby="pr10-out-h">
+    <h2 id="pr10-out-h">Ask-first clinical outreach (Δ206)</h2>
+    <p class="meta">Sends a gentle HP-06 Yes/Not-now notice. Room moderators never see this thread (⟦CLINICIAN-UNSIGNED⟧).</p>
+
+    {#if outreachSent}
+      <p class="strong" role="status" aria-live="polite">
+        Ask-first outreach sent to @{ticket.clientHandle}. Logged in the clinical audit chain.
+      </p>
+    {:else}
+      <form class="form" onsubmit={sendOutreach} novalidate>
+        <label class="lab" for="pr10-msg">Outreach message</label>
+        <textarea id="pr10-msg" name="outreachBody" rows={3} maxlength={1500} bind:value={outreachText}></textarea>
+        {#if outreachError}
+          <p class="err" role="alert">{outreachError}</p>
+        {/if}
+        <button type="submit" class="btn primary" data-action="pr10.send">Send ask-first check-in</button>
+      </form>
+    {/if}
+  </section>
+
+  <section class="card" aria-labelledby="pr10-esc-h">
+    <h2 id="pr10-esc-h">Escalation paths (D3 · Δ113 · ⟦CLINICIAN-UNSIGNED⟧)</h2>
+    <p class="meta">Use only for imminent life-safety risk or statutory duty. Every escalation is audit-logged and never sent to room moderators.</p>
+
+    {#if escalationPath}
+      <p class="strong" role="status" aria-live="polite" data-esc-note="true">
+        Escalation logged: {escalationPath}. Clinical lead notified.
+      </p>
+    {:else}
+      <div class="acts">
+        <button
+          type="button"
+          class="btn"
+          data-action="pr10.escSupervisor"
+          onclick={() => recordEscalation('Clinical supervisor consult requested')}
+        >
+          Request clinical supervisor consult
+        </button>
+        <button
+          type="button"
+          class="btn"
+          data-action="pr10.escEmergency"
+          onclick={() => recordEscalation('Emergency services handoff (imminent risk)')}
+        >
+          Log emergency services handoff (imminent risk)
+        </button>
+        <button
+          type="button"
+          class="btn"
+          onclick={() => recordEscalation('Statutory child / GBV duty review (clinical lead)')}
+        >
+          Log statutory duty review (clinical lead)
+        </button>
+      </div>
+    {/if}
+  </section>
+
+  <PlainNumbersBlock {...numbersProps}/>
+
+  <p class="back"><a href="/pro/care-queue">Back to On-call care queue</a></p>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 560px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 16px; }
+  .tag { margin: 8px 0 0; font-size: calc(12px * var(--access-text, 1)); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--t-muted, var(--muted)); }
+  h1 { margin: 0; font-size: calc(25px * var(--access-text, 1)); line-height: 1.2; }
+  h2 { margin: 0; font-size: calc(19px * var(--access-text, 1)); line-height: 1.25; }
+  .card { padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 10px; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--access-text, 1)); color: var(--t-muted, var(--muted)); line-height: 1.45; }
+  .body { margin: 0; font-size: calc(15.5px * var(--access-text, 1)); line-height: 1.5; font-weight: 600; }
+  .strong { margin: 0; font-size: calc(15px * var(--access-text, 1)); font-weight: 700; line-height: 1.45; }
+  .form { display: flex; flex-direction: column; gap: 10px; }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--access-text, 1)); }
+  textarea { min-height: 92px; padding: 10px 12px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font: 400 calc(15px * var(--access-text, 1)) / 1.45 system-ui, -apple-system, sans-serif; resize: vertical; }
+  .err { margin: 0; padding: 10px 12px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; font-weight: 700; font-size: calc(14px * var(--access-text, 1)); }
+  .acts { display: flex; flex-direction: column; gap: 8px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; text-align: center; cursor: pointer; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .back { margin: 0; }
+  .back a { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-weight: 700; text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/pro/access-requests/+page.svelte =====
+<!-- Batch 16 · PR-11 Request member details or journal access [D] (ST-18, BM-33).
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Silence / 48-hour expiry is automatically "No"; revocable any time; audit-logged (N33). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { validateProAccessRequest } from '$lib/pro-workspace.js';
+
+  type Scope = 'details' | 'selected_journal' | 'tool_trends';
+
+  const clientHandle = $derived(
+    (page.url.searchParams.get('client') ?? 'Member001_demo').trim().slice(0, 24) || 'Member001_demo'
+  );
+
+  const scopes: readonly { id: Scope; label: string; detail: string }[] = [
+    { id: 'details', label: 'Personal & emergency details (N28)', detail: 'Real name, area, and emergency contact for continuity or safety.' },
+    { id: 'selected_journal', label: 'Selected journal entries (BM-33)', detail: 'Member chooses exact entries himself — never whole journal by default.' },
+    { id: 'tool_trends', label: 'On-phone tool trends (PR-52)', detail: 'Factual on-phone tool counts only (no AI labels).' }
+  ];
+
+  let scope: Scope = $state('selected_journal');
+  let value = $state('');
+  let errorText = $state('');
+  let sent = $state(false);
+
+  const reasonProps = $derived({
+    name: 'accessReason',
+    label: `Plain reason shown to @${clientHandle}`,
+    hint: '10 to 240 characters. Explain clearly why this helps your upcoming session.',
+    multiline: true,
+    maxlength: 240,
+    required: true,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Send consent request', waiting: 'Sending…', done: 'Sent', state: 'idle' as const };
+
+  function handleSend(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateProAccessRequest({ clientHandle, scope, reason: value });
+    if (!check.ok) {
+      errorText = 'Write a plain reason between 10 and 240 characters.';
+      return;
+    }
+    sent = true;
+    value = '';
+    toast(`Consent request sent to @${clientHandle} (expires as "No" in 48 hours).`, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Request member access · Professional workspace</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pro-acc-req" data-screen-code="PR-11" data-sent={sent ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">CONSENT-FIRST · SILENCE IS "NO"</p>
+    <h1>Request access from @{clientHandle}</h1>
+    <p class="lede">
+      Requests appear in the member's Privacy centre (ST-18). Silence or expiry after 48 hours always means "No", and saying no never affects care.
+    </p>
+
+    {#if sent}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="body"><strong>Consent request sent to @{clientHandle}.</strong> Audit-logged (N33); expires automatically as "No" after 48 hours.</p>
+        <a class="lk-btn wide" href="/pro">Back to Professional workspace</a>
+      </section>
+    {:else}
+      <form class="lk-form panel highlight" onsubmit={handleSend} novalidate>
+        <fieldset class="grp">
+          <legend>What are you requesting?</legend>
+          <div class="opts" role="radiogroup" aria-label="Access scope">
+            {#each scopes as s (s.id)}
+              <button
+                type="button"
+                class="opt"
+                role="radio"
+                aria-checked={scope === s.id}
+                data-scope={s.id}
+                onclick={() => (scope = s.id)}
+              >
+                <strong>{s.label}</strong>
+                <span>{s.detail}</span>
+              </button>
+            {/each}
+          </div>
+        </fieldset>
+
+        <Field bind:value {...reasonProps}/>
+        <SubmitButton {...submitProps}/>
+      </form>
+    {/if}
+
+    <p class="small"><a href="/pro">Back to Professional workspace</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .pro-acc-req { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .grp { border: 0; padding: 0; margin: 0; }
+  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .opts { display: flex; flex-direction: column; gap: 8px; }
+  .opt { min-height: 54px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); text-align: left; display: flex; flex-direction: column; gap: 2px; cursor: pointer; font-family: var(--lk-body, system-ui, sans-serif); font-size: calc(13.5px * var(--lk-a)); }
+  .opt strong { font-size: calc(15px * var(--lk-a)); }
+  .opt[aria-checked='true'] { background: var(--t-text); color: var(--t-surface); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/pro/trends/[handle]/+page.ts =====
+export const load = ({ params }: { params: { handle: string } }) => {
+  const handle = params.handle.trim().slice(0, 24) || 'Member001_demo';
+  return { handle };
+};
+===== END FILE =====
+===== FILE: src/routes/pro/trends/[handle]/+page.svelte =====
+<!-- Batch 16 · PR-52 Member shared tool trends (read-only) [D] (Δ042, BM-41).
+     Built with LookPage. Strictly consent-gated (?consent=0 locked); factual counts only,
+     ZERO AI labels, carries MHRA/SAHPRA regulatory-adviser clinical-monitoring flag. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+
+  let { data } = $props();
+  const handle = $derived(data.handle);
+  const hasConsent = $derived(page.url.searchParams.get('consent') !== '0');
+
+  const demoRows = [
+    { tool: 'Box breathing', uses14d: 6, helpedYes: 4, helpedBit: 2, helpedNo: 0 },
+    { tool: '5-4-3-2-1 grounding', uses14d: 3, helpedYes: 2, helpedBit: 1, helpedNo: 0 },
+    { tool: 'Cool down before speaking', uses14d: 2, helpedYes: 2, helpedBit: 0, helpedNo: 0 }
+  ];
+</script>
+
+<svelte:head><title>Shared tool trends · @{handle}</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pro-trends" data-screen-code="PR-52" data-ai-labels="false" data-consent={hasConsent ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA · FACTS ONLY, ZERO AI LABELS (Δ042)</p>
+    <h1>Shared tool trends: @{handle}</h1>
+
+    <p class="notice" role="note">
+      Regulatory review note (Δ042): sharing on-phone trends with clinicians is flagged for regulatory-adviser review (MHRA / SAHPRA clinical-monitoring guidance) before live clinical rollout.
+    </p>
+
+    {#if !hasConsent}
+      <section class="panel" role="status" data-locked="true">
+        <p class="body"><strong>Not shared.</strong> @{handle} has not turned on tool-trend sharing (BM-41) for your sessions.</p>
+        <a class="lk-btn wide" href="/pro/access-requests?client={encodeURIComponent(handle)}">
+          Send a consent request (PR-11)
+        </a>
+      </section>
+    {:else}
+      <section class="panel highlight" aria-labelledby="pr52-tbl-h">
+        <h2 id="pr52-tbl-h">Last 14 days (member-logged facts only)</h2>
+        <p class="meta">Audit-logged read (N33). No automatic risk scores, diagnoses, or AI interpretations are generated.</p>
+
+        <ul class="list" aria-label="Shared tool log counts">
+          {#each demoRows as r (r.tool)}
+            <li class="row-card">
+              <p class="who">{r.tool}</p>
+              <p class="meta">
+                Logged {r.uses14d} times · Marked helpful: Yes ({r.helpedYes}), A bit ({r.helpedBit}), Not really ({r.helpedNo})
+              </p>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+
+    <p class="small"><a href="/pro/sessions/sess-1">Back to session thread</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .pro-trends { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .row-card { padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; flex-direction: column; gap: 4px; }
+  .who { margin: 0; font-weight: 700; font-size: calc(15px * var(--lk-a)); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/pro/tasks/new/+page.svelte =====
+<!-- Batch 16 · PR-12 Offer a task to a client (pro setter side for BM-31) [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Offer never expires; member can decline or drop it at zero cost; links to BM-32 confirm. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { validateProTaskOffer } from '$lib/pro-workspace.js';
+
+  const clientHandle = $derived(
+    (page.url.searchParams.get('client') ?? 'Member001_demo').trim().slice(0, 24) || 'Member001_demo'
+  );
+
+  const starters = [
+    'Practice 2-minute box breathing before evening arrival home',
+    'Note sleep & wake times for 4 nights before our next session',
+    'Write 3 things you want to discuss in Session 3'
+  ];
+
+  let title = $state('');
+  let value = $state('');
+  let errorText = $state('');
+  let sent = $state(false);
+
+  const noteProps = $derived({
+    name: 'proTaskNote',
+    label: 'Optional personal note for the brother',
+    hint: 'Up to 240 characters. He decides whether to accept on BM-31.',
+    multiline: true,
+    maxlength: 240,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Send task offer', waiting: 'Sending…', done: 'Sent', state: 'idle' as const };
+
+  function handleSend(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateProTaskOffer({ clientHandle, title, note: value });
+    if (!check.ok) {
+      errorText = 'Write a clear task title (4 to 160 characters).';
+      return;
+    }
+    sent = true;
+    toast(`Task offered to @${clientHandle}. Never expires and droppable at zero cost.`, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Offer a task · Professional workspace</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pro-task" data-screen-code="PR-12" data-sent={sent ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">FEEDS BM-31 · ZERO-PENALTY DECLINE</p>
+    <h1>Offer a task to @{clientHandle}</h1>
+    <p class="lede">
+      Appears in his Plans as an optional offer (BM-31). Never expires; he can decline or drop it any time at zero cost.
+    </p>
+
+    {#if sent}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="body"><strong>Task offer sent to @{clientHandle}.</strong></p>
+        <div class="acts">
+          <a class="lk-btn wide" href="/better-man/tasks/confirm?handle={encodeURIComponent(clientHandle)}">
+            Open task confirmation screen (BM-32)
+          </a>
+          <a class="lk-btn ghost wide" href="/pro">Back to Professional workspace</a>
+        </div>
+      </section>
+    {:else}
+      <form class="lk-form panel highlight" onsubmit={handleSend} novalidate>
+        <fieldset class="grp">
+          <legend>Quick starters</legend>
+          <div class="tpls">
+            {#each starters as s (s)}
+              <button type="button" class="tpl" onclick={() => { title = s; errorText = ''; }}>
+                {s}
+              </button>
+            {/each}
+          </div>
+        </fieldset>
+
+        <label class="lab" for="pr12-title">Task step</label>
+        <input id="pr12-title" name="taskTitle" maxlength={160} required bind:value={title}/>
+
+        <Field bind:value {...noteProps}/>
+        <SubmitButton {...submitProps}/>
+      </form>
+    {/if}
+
+    <p class="small"><a href="/pro">Back to Professional workspace</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .pro-task { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .grp { border: 0; padding: 0; margin: 0; }
+  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .tpls { display: flex; flex-direction: column; gap: 6px; }
+  .tpl { min-height: 48px; padding: 8px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  input { min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 500 calc(15px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/pro/authoring/+page.svelte =====
+<!-- Batch 16 · PR-13 Course authoring & second-expert review [D] (BM-02, N115, Δ033, Δ134).
+     Built with LookPage and the kit (Toaster, toast).
+     Deterministically blocks self-approval; requires evidence-level & no-medical-claims checklist before sign-off. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { PRO_WORKSPACE, validateSecondExpertSignoff } from '$lib/pro-workspace.js';
+
+  const currentReviewer = PRO_WORKSPACE.demoPro.handle;
+
+  const pendingDrafts = [
+    {
+      id: 'dr-1',
+      title: 'Facing debt without hiding · Lesson 2',
+      authorHandle: 'SbuSocial_demo',
+      evidenceLevel: 'Common practice',
+      summary: 'Talking straight with family about tight months — practical communication steps, not financial advice.'
+    },
+    {
+      id: 'dr-2',
+      title: 'Showing up as a present father · Template 3',
+      authorHandle: 'DrNdlovu_demo',
+      evidenceLevel: 'Moderate',
+      summary: 'Authored by you — requires a distinct second verified expert to sign off.'
+    }
+  ];
+
+  let activeId = $state(pendingDrafts[0].id);
+  let evidenceChecked = $state(false);
+  let noMedicalClaimsChecked = $state(false);
+  let errorText = $state('');
+  let signedIds: string[] = $state([]);
+
+  const activeDraft = $derived(pendingDrafts.find((d) => d.id === activeId) ?? pendingDrafts[0]);
+
+  function signOff() {
+    errorText = '';
+    const check = validateSecondExpertSignoff({
+      authorHandle: activeDraft.authorHandle,
+      reviewerHandle: currentReviewer,
+      evidenceChecked,
+      noMedicalClaimsChecked
+    });
+    if (!check.ok) {
+      errorText =
+        check.reason === 'distinct_second_expert_required'
+          ? 'Authors cannot self-approve their own draft. A different verified professional must review it.'
+          : 'Confirm both the evidence-level check and the non-medical wording check before signing off.';
+      return;
+    }
+    signedIds = [...new Set([...signedIds, activeDraft.id])];
+    evidenceChecked = false;
+    noMedicalClaimsChecked = false;
+    toast(`Second-expert sign-off recorded by ${currentReviewer}.`, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Second-expert review · Professional workspace</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pro-auth" data-screen-code="PR-13" data-signed-count={signedIds.length}>
+    <p class="lk-label demo-chip" role="note">TWO-EXPERT REVIEW REQUIRED</p>
+    <h1>Course authoring &amp; peer review</h1>
+    <p class="lede">
+      Every Better Man lesson and Plan template requires two verified experts before publishing (never self-approved, never medical/proven claims, Δ134).
+    </p>
+
+    <div class="tabs" role="group" aria-label="Select draft to review">
+      {#each pendingDrafts as d (d.id)}
+        <button
+          type="button"
+          class="chip"
+          data-pick-draft={d.id}
+          aria-pressed={activeId === d.id}
+          onclick={() => {
+            activeId = d.id;
+            errorText = '';
+          }}
+        >
+          {d.title}{signedIds.includes(d.id) ? ' · Signed' : ''}
+        </button>
+      {/each}
+    </div>
+
+    <section class="panel highlight" data-draft-id={activeDraft.id}>
+      <p class="meta">Author: {activeDraft.authorHandle} · Evidence badge: {activeDraft.evidenceLevel}</p>
+      <h2>{activeDraft.title}</h2>
+      <p class="body">{activeDraft.summary}</p>
+
+      {#if signedIds.includes(activeDraft.id)}
+        <p class="status" role="status" aria-live="polite">
+          Signed off by {currentReviewer} (second verified expert). Ready for publication.
+        </p>
+      {:else}
+        <label class="tick">
+          <input type="checkbox" data-check="evidence" bind:checked={evidenceChecked}/>
+          <span>Evidence level and cited sources match the draft honestly.</span>
+        </label>
+
+        <label class="tick">
+          <input type="checkbox" data-check="nomed" bind:checked={noMedicalClaimsChecked}/>
+          <span>Uses wellbeing / "inspired by" framing only — zero "treatment", "proven", or diagnosis claims.</span>
+        </label>
+
+        {#if errorText}
+          <p class="err" role="alert" data-self-blocked="true">{errorText}</p>
+        {/if}
+
+        <button type="button" class="lk-btn wide" data-action="pr13.sign" onclick={signOff}>
+          Record second-expert sign-off
+        </button>
+      {/if}
+    </section>
+
+    <p class="small"><a href="/pro">Back to Professional workspace</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .pro-auth { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .tabs { display: flex; flex-direction: column; gap: 8px; }
+  .chip { min-height: 48px; padding: 8px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .tick { display: flex; gap: 10px; align-items: flex-start; min-height: 48px; font-size: calc(14px * var(--lk-a)); line-height: 1.45; cursor: pointer; }
+  .tick input { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: var(--t-text); }
+  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .status { margin: 0; font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/pro/supervision/+page.svelte =====
+<!-- Batch 16 · PR-14 Clinical supervision & peer debrief [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     De-identified case notes only (zero client handles); burnout protection links back to PR-04 pause. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+
+  let value = $state('');
+  let errorText = $state('');
+  let logs: Array<{ id: string; at: string; summary: string }> = $state([
+    {
+      id: 'sup-1',
+      at: 'Last Friday',
+      summary: 'De-identified debrief on high-load December grief cases with senior supervisor.'
+    }
+  ]);
+
+  const fieldProps = $derived({
+    name: 'supervisionNote',
+    label: 'Log a de-identified supervision topic',
+    hint: 'Zero client handles, real names, or identifying details. Stored in your clinical supervision log.',
+    multiline: true,
+    maxlength: 600,
+    required: true,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Add to supervision log', waiting: 'Saving…', done: 'Saved', state: 'idle' as const };
+
+  function handleAdd(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const clean = value.trim();
+    if (clean.length < 8) {
+      errorText = 'Write at least 8 characters (keep out client handles or names).';
+      return;
+    }
+    if (/@[A-Za-z0-9_]+/.test(clean)) {
+      errorText = 'Remove @handles so supervision topics remain strictly de-identified.';
+      return;
+    }
+    logs = [{ id: `sup-${Date.now()}`, at: 'Just now', summary: clean }, ...logs];
+    value = '';
+    toast('De-identified supervision topic saved.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Clinical supervision · Professional workspace</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pro-sup" data-screen-code="PR-14" data-log-count={logs.length}>
+    <p class="lk-label demo-chip" role="note">DE-IDENTIFIED ONLY</p>
+    <h1>Clinical supervision &amp; debrief</h1>
+    <p class="lede">
+      Regular supervision protects both you and the men you support. Mandatory cadence: ⟦OPEN-CLINICAL: clinical supervision schedule⟧.
+    </p>
+
+    <form class="lk-form panel highlight" onsubmit={handleAdd} novalidate>
+      <Field bind:value {...fieldProps}/>
+      <SubmitButton {...submitProps}/>
+    </form>
+
+    <section class="panel" aria-labelledby="pr14-hist-h">
+      <h2 id="pr14-hist-h">Recent supervision items</h2>
+      <ul class="list">
+        {#each logs as item (item.id)}
+          <li class="item">
+            <p class="meta">{item.at}</p>
+            <p class="body">{item.summary}</p>
+          </li>
+        {/each}
+      </ul>
+    </section>
+
+    <div class="acts">
+      <a class="lk-btn ghost wide" href="/pro/availability">Heavy week? Pause new bookings (PR-04)</a>
+      <a class="lk-btn ghost wide" href="/pro">Back to Professional workspace</a>
+    </div>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .pro-sup { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .item { padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; flex-direction: column; gap: 4px; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .meta { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 700; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/pro/payouts/+page.svelte =====
+<!-- Batch 16 · PR-15 Sponsor-pool ledger & staff-only thanks [D] (Δ004, Δ170, Δ188).
+     Built with LookPage.
+     Shows completed & reserved sponsor-pool sessions and private staff appreciation (zero public star ratings/testimonials). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+
+  const poolSummary = [
+    { pool: 'General pool (CSR & grants)', completed: 6, reservedRemaining: 4 },
+    { pool: 'Employer Sponsor pool (UBUNTU-2026)', completed: 2, reservedRemaining: 3 }
+  ];
+</script>
+
+<svelte:head><title>Sponsor-pool ledger · Professional workspace</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pro-pay" data-screen-code="PR-15" data-public-ratings="false">
+    <p class="lk-label demo-chip" role="note">DEMO DATA · SPONSOR-FUNDED LEDGER</p>
+    <h1>Sponsor-pool ledger &amp; thanks</h1>
+    <p class="lede">
+      Members never pay out of pocket for core sessions. Reserved 4-session courses stay ring-fenced once accepted (Δ188).
+    </p>
+
+    <section class="panel highlight" aria-labelledby="pr15-pool-h">
+      <h2 id="pr15-pool-h">December 2026 sessions by funding pool (Δ004)</h2>
+      <ul class="list">
+        {#each poolSummary as row (row.pool)}
+          <li class="item">
+            <p class="who">{row.pool}</p>
+            <p class="meta">
+              Completed: <strong>{row.completed}</strong> · Reserved for active courses: <strong>{row.reservedRemaining}</strong>
+            </p>
+          </li>
+        {/each}
+      </ul>
+      <p class="meta">
+        Payout schedule &amp; invoicing workflow: ⟦OPEN-OPERATOR: verified professional fee &amp; settlement terms⟧.
+      </p>
+    </section>
+
+    <section class="panel" aria-labelledby="pr15-thanks-h">
+      <h2 id="pr15-thanks-h">Staff-only appreciation (Δ170)</h2>
+      <p class="body">
+        Thank you for standing with South African men across 8 completed sponsor-funded sessions this month.
+      </p>
+      <p class="meta">
+        To comply with HPCSA Rule 3(2), member ratings (HP-29) and professional recognition stay strictly private between MCSA staff and you — never published as public reviews or awards.
+      </p>
+    </section>
+
+    <p class="small"><a href="/pro">Back to Professional workspace</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .pro-pay { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .item { padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; flex-direction: column; gap: 4px; }
+  .who { margin: 0; font-weight: 700; font-size: calc(15px * var(--lk-a)); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: config/screens-612.v0.json =====
+{
+  "entries": {
+    "ON-01": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/install/+page.svelte, src/lib/welcome-flow.js, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "shared install prompt (X-32 merged, Δ036) with beforeinstallprompt, iOS link and neutral icon link; re-ask interval OPEN"
+    },
+    "ON-02": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/install/iphone/+page.svelte, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "proposal [P] 3-step iPhone Add-to-Home-Screen guide with read-aloud and zero storage writes"
+    },
+    "ON-03": {
+      "status": "partly",
+      "evidence": "src/lib/components/OfflineReadyBanner.svelte, src/routes/welcome/ready/+page.svelte, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "proposal [P] non-blocking offline-ready banner with always-live Help link; A0 host banner hook pending"
+    },
+    "N1": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/start/+page.svelte, src/lib/welcome-flow.js, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "proposal [P] splash/start router (PIN -> N4, signedIn -> A4 Δ055, else A0) with offline mark and update notice"
+    },
+    "ON-27": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/age/+page.svelte, src/lib/onboarding.js, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "18+ legal gate with Help before gate and zero-storage under-18 handoff; inline A0 landing hook pending host wiring"
+    },
+    "ON-28": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/story/+page.svelte, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "skippable 4-panel welcome story with read-aloud and zero storage writes"
+    },
+    "ON-31": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/invite/+page.svelte, src/routes/welcome/invite/+page.server.ts, src/routes/welcome/invite/schema.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with zod-validated kitForm founding-cohort invite entry (proposal [P]); server cohort-code table pending"
+    },
+    "ON-05": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/about/+page.svelte, src/routes/welcome/about/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with audio-first explainer, data warning on video, transcript and read-aloud; studio audio/video and SASL clips pending"
+    },
+    "N5": {
+      "status": "partly",
+      "evidence": "src/routes/webinars/+page.svelte, src/routes/webinars/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with inline 18+ gate, audio-first webinar player, video data warning and transcript; real webinar media/SASL pending"
+    },
+    "ON-06": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/someone-else/+page.svelte, src/routes/welcome/someone-else/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with verified numbers, draft guidance, read-aloud and ON-32/directory links; clinician copy review pending"
+    },
+    "ON-32": {
+      "status": "partly",
+      "evidence": "src/routes/for-family/+page.svelte, src/routes/for-family/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with public page for partners/family, verified numbers, read-aloud and zero-tracking share; clinician copy review pending"
+    },
+    "ON-29": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/customise/+page.svelte, src/lib/welcome-flow.js, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "5-step optional on-phone customisation (never guesses condition, Δ126) with reset and zero network calls"
+    },
+    "ON-30": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/tour/+page.svelte, src/lib/welcome-flow.js, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "Show me around offer + 5 user-paced stops + single-stop replay (Δ183); blocked for moderators and crisis contexts (Δ173)"
+    },
+    "ON-07": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/under-18/+page.svelte, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "plain zero-storage under-18 help page with verified crisis lines; dedicated verified SA youth helpline pending §12.4 dial"
+    },
+    "ON-08": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/access/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "onboarding accessibility step named by function (Δ040) with on-phone quick sets and link to full /access (N31); zero server writes"
+    },
+    "ON-09": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/phone-safety/+page.svelte, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "reduced per Δ066 to Quick exit (with live neutral preview) and one-time PIN offer wired to /lock/pin"
+    },
+    "ON-10": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/making/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "proposal [P] avatar generation waiting/slow/failed/offline/spend-cap screen; live generator awaits §12.3 provider & s72 check"
+    },
+    "ON-11": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/pick/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "side-by-side avatar attempts with 3-size preview [P] and 2-attempt cap; live generation output awaits §12.3 provider"
+    },
+    "ON-12": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/gallery/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "40 ready-made house-style portraits with alt text, tone filter, C27 offline fallback and scene handoff"
+    },
+    "ON-13": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/scene/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "10 offline token-based background scenes with mood-tint privacy notice (Δ200); operational.profiles scene column pending"
+    },
+    "N2": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/join/+page.svelte, src/lib/onboarding-part2.js, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "handle & passphrase screen with show/hide, strength hint, heavy-words help offer and real POST /api/auth/signup; just-in-time trigger hook pending"
+    },
+    "N3": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/codes/+page.svelte, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "five one-time spare keys page with Copy all, read-aloud, 10-minute session window and save confirmation"
+    },
+    "N98": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/striving/+page.svelte, src/lib/onboarding-part2.js, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "two equal unranked striving groups with POPIA special-info consent gate for health/faith picks and heavy-word pre-sort; server sync pending"
+    },
+    "ON-15": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/first-crew/+page.svelte, src/lib/onboarding-part2.js, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "rules-based first-crew match with N87 waitlist fallback, invite code entry and privacy note; server crew tables pending"
+    },
+    "N99": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/walkout/+page.svelte, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "walk-out celebration muted by default (F-R4) with Skip and from-help hold state"
+    },
+    "N100": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/card/+page.svelte, src/routes/majita/new-brothers/+page.svelte, tests/unit/batch-04-part1.test.ts, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "both his personal New Bruuuuu!! welcome card (Δ067) and the New majita strip (zero counts); server strip post pending; duplicate N100 code OPEN"
+    },
+    "ON-18": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/first-checkin/+page.svelte, src/lib/onboarding-part2.js, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "combined first-map reveal (rounded >=10, Δ068) and MJ-22 Want to talk about it? options; live aggregate count API pending"
+    },
+    "ON-19": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/notifications/+page.svelte, src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "just-in-time notification ask with neutral lock-screen line and 22:00-07:00 quiet hours (Δ069); §12.3 push sender pending"
+    },
+    "ON-20": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/pin-offer/+page.svelte, src/lib/pin-lock.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "one-time PIN offer (Δ066) storing only offered flag on-device"
+    },
+    "N4": {
+      "status": "partly",
+      "evidence": "src/routes/lock/pin/+page.svelte, src/routes/lock/unlock/+page.svelte, src/lib/pin-lock.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "on-phone PBKDF2-SHA256 PIN set & unlock with Help above keypad and Quick exit; wrong-PIN lockout rule OPEN"
+    },
+    "N101": {
+      "status": "partly",
+      "evidence": "src/routes/milestones/[id]/+page.ts, src/routes/milestones/[id]/+page.svelte, src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "shared milestone card (zero Man Power, blocked after help Δ005, handle-free outside share H13); server crew/wall share pending"
+    },
+    "ON-21": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/do-over/+page.svelte, src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "avatar do-over request with heavy-words pre-sort and gen-off/open states; vote parameters OPEN and server persistence pending"
+    },
+    "ON-22": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/do-over/vote/+page.svelte, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "do-over vote card (Yes only, no Man Power, Report sheet); server vote tally pending"
+    },
+    "ON-23": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/do-over/result/+page.svelte, src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "warm H7 do-over result page linking to avatar retry or gallery; server result fetch pending"
+    },
+    "ON-24": {
+      "status": "partly",
+      "evidence": "src/lib/components/WelcomeBackBanner.svelte, src/routes/welcome/back/+page.svelte, src/lib/welcome-recovery.js, tests/unit/batch-04-part3.test.ts, tests/e2e/onboarding-batch-04-part3.spec.ts",
+      "note": "batched zero-guilt welcome-back banner and C07 status line; A4 host mount pending"
+    },
+    "ON-25": {
+      "status": "partly",
+      "evidence": "src/routes/recover/cant-get-in/+page.svelte, tests/unit/batch-04-part3.test.ts, tests/e2e/onboarding-batch-04-part3.spec.ts",
+      "note": "proposal [P] zero-lookup Can't get back in page with Start fresh (ON-27) and /help routes"
+    },
+    "N6": {
+      "status": "partly",
+      "evidence": "src/routes/session-expired/+page.svelte, src/lib/welcome-recovery.js, tests/unit/batch-04-part3.test.ts, tests/e2e/onboarding-batch-04-part3.spec.ts",
+      "note": "shared session-expired screen (Δ036) with open-redirect-safe return link to /signin"
+    },
+    "ON-26": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/no-signal/+page.svelte, src/lib/welcome-recovery.js, tests/unit/batch-04-part3.test.ts, tests/e2e/onboarding-batch-04-part3.spec.ts",
+      "note": "plain first-visit no-signal screen with C29 numbers first, C27 placeholder art and JS-off /help fallback"
+    },
+    "A4": {
+      "status": "partly",
+      "evidence": "src/lib/feed-mode.js, src/lib/components/TodayCard.svelte, tests/unit/feed-mode.test.ts, tests/unit/batch-05-part1.test.ts",
+      "note": "real-only feed selector (12 Dec) and C33 Today card (Δ035/Δ055) built and tested; HomeScreen.svelte host wiring pending"
+    },
+    "A5": {
+      "status": "partly",
+      "evidence": "src/lib/composer-feeling.js, src/lib/components/HeavyWordsCard.svelte, config/majita-part2.v0.json, tests/unit/composer-feeling.test.ts, tests/unit/batch-06-part1.test.ts",
+      "note": "clinical-only consented feeling pick (12 Dec), HeavyWordsCard (Δ079/Δ181) and Δ159 wall-visibility line built; ComposerScreen.svelte host wiring pending"
+    },
+    "A16": {
+      "status": "partly",
+      "evidence": "src/lib/block-filter.js, src/lib/majita.js, tests/unit/block-filter.test.ts, tests/unit/batch-05-part1.test.ts",
+      "note": "Δ071 scope exclusion (crews/DMs/sensitive Firesides) and bidirectional dm_blocks filter built; SearchScreen/feed.ts wiring pending"
+    },
+    "MJ-01": {
+      "status": "partly",
+      "evidence": "src/routes/checkin/first/+page.svelte, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "plain first check-in notice (ON-17 merged) plus Δ074 combined first-heavy card with numbers first; server consent save pending"
+    },
+    "MJ-02": {
+      "status": "partly",
+      "evidence": "src/routes/checkin/done/+page.svelte, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "checked-in screen with rounded national count (no pep talk/streaks) and MJ-22 options; live count API pending"
+    },
+    "MJ-22": {
+      "status": "partly",
+      "evidence": "src/routes/checkin/talk/+page.svelte, src/lib/majita.js, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "Want to talk about it? in Δ057 order (journal, crew, pro first; rest under More) with pre-filled draft never auto-posted (Δ030)"
+    },
+    "MJ-23": {
+      "status": "partly",
+      "evidence": "src/routes/majita/week/+page.svelte, src/lib/majita.js, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "private unranked actions-only Your week summary (Δ161); live server action count query pending"
+    },
+    "MJ-24": {
+      "status": "partly",
+      "evidence": "src/routes/majita/week/checkins/+page.svelte, src/lib/majita.js, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "off-by-default on-phone mood week picture (Δ162, Δ200); gated pending clinician & regulatory adviser sign-off"
+    },
+    "MJ-03": {
+      "status": "partly",
+      "evidence": "src/routes/checkin/heavy/+page.svelte, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "plain heavy-day help card in exact Δ053 order with Δ127 encouragement line and optional Δ150 steady view; clinician sign-off pending"
+    },
+    "A13": {
+      "status": "partly",
+      "evidence": "config/brotherhood-map.v0.json, src/lib/brotherhood-map.js, src/lib/components/BrotherhoodMapPanel.svelte, src/routes/majita/map/+page.svelte, tests/unit/brotherhood-map.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "province-only map with Δ076 hidden-until-checkin/Not-today reveal, rounded >=10 totals and accessible table; live DB aggregate API pending"
+    },
+    "N7": {
+      "status": "partly",
+      "evidence": "src/routes/firesides/request/+page.svelte, src/routes/firesides/request/+page.server.ts, src/routes/firesides/request/schema.ts, src/lib/firesides-challenges.js, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "zod-validated Start a Fireside request enforcing Δ138 life-and-interest names (no diagnosis) and Δ077 staff-assigned moderator; DB write pending"
+    },
+    "MJ-04": {
+      "status": "partly",
+      "evidence": "src/routes/firesides/rules/+page.svelte, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "Fireside rules and pins with house-rules fallback [P] and first-join Got-it action; live room rules API pending"
+    },
+    "MJ-05": {
+      "status": "partly",
+      "evidence": "src/routes/firesides/better-man-journey/+page.svelte, src/lib/firesides-challenges.js, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "Better Man Journey sensitive Fireside (replies closed, gentle stickers only, hidden counts Δ133, anger/harm pre-sort -> HP-14/HP-15); DB wiring & lawyer review pending"
+    },
+    "MJ-25": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/new/+page.svelte, src/lib/firesides-challenges.js, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "Pick a rival excluding sensitive Firesides and hiding Man Power totals (Δ125); server challenge table & who-starts rule OPEN"
+    },
+    "MJ-26": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/invite/+page.svelte, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "Challenge invite with equal Accept/Decline (no penalty, hidden on decline Δ145); server state & who-accepts rule OPEN"
+    },
+    "MJ-27": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/join/+page.svelte, src/lib/firesides-challenges.js, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "One-tap Play (100%) or Cheer (50%) plus dual-Fireside rules (Δ125/Δ175); Man-Power-off rule OPEN & server tally pending"
+    },
+    "MJ-28": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/[id]/+page.svelte, src/lib/firesides-challenges.js, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "Challenge in progress showing handles and days left with zero live score numbers; live server state pending"
+    },
+    "MJ-29": {
+      "status": "partly",
+      "evidence": "src/lib/components/ScoringSheet.svelte, src/routes/challenges/scoring/+page.svelte, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "How scoring works bottom sheet and standalone page explaining Δ175 weighted scoring and draws"
+    },
+    "MJ-30": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/result/+page.svelte, src/lib/majita-part2.js, tests/unit/batch-06-part1.test.ts, tests/e2e/majita-batch-06-part1.spec.ts",
+      "note": "Challenge result card (win/loss/draw, zero numbers, C34 encouragement on loss, warm draw); live challenge result API pending"
+    },
+    "MJ-31": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/leaderboard/+page.svelte, src/lib/majita-part2.js, tests/unit/batch-06-part1.test.ts, tests/e2e/majita-batch-06-part1.spec.ts",
+      "note": "Fireside seasonal record leaderboard excluding sensitive Firesides and hiding Man Power totals (Δ125); live DB standings pending"
+    },
+    "MJ-32": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/walkthrough/+page.svelte, tests/unit/batch-06-part1.test.ts, tests/e2e/majita-batch-06-part1.spec.ts",
+      "note": "4-stop challenge walkthrough blocked on help/crisis path (Δ175)"
+    },
+    "N11": {
+      "status": "partly",
+      "evidence": "src/routes/firesides/ritual/+page.svelte, src/lib/majita-part2.js, tests/unit/batch-06-part1.test.ts, tests/e2e/majita-batch-06-part1.spec.ts",
+      "note": "Proposal [P] weekly Fireside ritual with moderator-present guard, text thread and C24 Did-that-help; live ritual backend & §12.3 audio pending"
+    },
+    "MJ-06": {
+      "status": "partly",
+      "evidence": "src/routes/firesides/timeout/+page.svelte, src/lib/majita-part2.js, tests/unit/batch-06-part1.test.ts, tests/e2e/majita-batch-06-part1.spec.ts",
+      "note": "Single-Fireside timeout notice keeping Help unaffected with second-look appeal flow; default timeout length OPEN & server record pending"
+    },
+    "MJ-07": {
+      "status": "partly",
+      "evidence": "src/lib/components/HeavyWordsCard.svelte, src/routes/posts/heavy-words/+page.svelte, tests/unit/batch-06-part1.test.ts, tests/e2e/majita-batch-06-part1.spec.ts",
+      "note": "Plain offline heavy-words card (Δ079/Δ181 draft wording) with distress and anger/home variants; clinician sign-off pending"
+    },
+    "MJ-09": {
+      "status": "partly",
+      "evidence": "src/routes/posts/held/+page.svelte, src/lib/majita-part2.js, tests/unit/batch-06-part1.test.ts, tests/e2e/majita-batch-06-part1.spec.ts",
+      "note": "Held-post screen covering fixed auto-rules (Δ045) and Δ181 anger/harm-at-home waiting notice; live moderation queue status API pending"
+    },
+    "N8": {
+      "status": "partly",
+      "evidence": "src/routes/posts/[id]/+page.ts, src/routes/posts/[id]/+page.svelte, src/lib/posts-rally-wins.js, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Post detail and thread with hidden reaction counts (Δ133), locked-replies handling and heavy-words reply pre-sort; server post/reply API wiring pending"
+    },
+    "MJ-10": {
+      "status": "partly",
+      "evidence": "src/lib/components/PostActionsSheet.svelte, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Someone-else post actions sheet (Save, Block both ways, Report N9, Worried MJ-14, Copy link); server block/save mutations pending"
+    },
+    "MJ-11": {
+      "status": "partly",
+      "evidence": "src/lib/components/PostActionsSheet.svelte, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Own post actions sheet (Edit MJ-12, Delete MJ-13, replies toggle respecting safety locks); server mutation pending"
+    },
+    "MJ-12": {
+      "status": "partly",
+      "evidence": "src/routes/posts/[id]/edit/+page.ts, src/routes/posts/[id]/edit/+page.svelte, src/lib/posts-rally-wins.js, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Edit post page with Edited marker and deterministic heavy-words pre-sort; server PATCH mutation pending"
+    },
+    "MJ-13": {
+      "status": "partly",
+      "evidence": "src/routes/posts/[id]/delete/+page.ts, src/routes/posts/[id]/delete/+page.svelte, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Delete post page with H5 ConfirmDialog and safety-report retention honesty; server DELETE mutation pending"
+    },
+    "N9": {
+      "status": "partly",
+      "evidence": "src/lib/components/ReportSheet.svelte, src/routes/posts/report/+page.svelte, src/lib/posts-rally-wins.js, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Shared report sheet & route for §2 posts and §5 messages (worry routes straight to MJ-14/MS-16, never enforcement); server enforcement queue API pending"
+    },
+    "MJ-14": {
+      "status": "partly",
+      "evidence": "src/routes/worried/+page.svelte, src/lib/posts-rally-wins.js, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Plain I'm worried about him page routing strictly to human care (HP-06) with emergency handoff to N22; clinician review & server care-queue endpoint pending"
+    },
+    "MJ-15": {
+      "status": "partly",
+      "evidence": "src/routes/rally/request/+page.svelte, src/lib/posts-rally-wins.js, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Ask for a rally with author-consent preview and crisis-ticket exclusion; server rally request API pending"
+    },
+    "MJ-16": {
+      "status": "partly",
+      "evidence": "src/routes/rally/confirm/+page.svelte, src/lib/posts-rally-wins.js, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Author-consent rally confirm and quiet live rally card with instant close; server rally state pending"
+    },
+    "N96": {
+      "status": "partly",
+      "evidence": "src/routes/wins/+page.svelte, src/lib/posts-rally-wins.js, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Unranked Wins wall (shared strictly by choice, zero Man Power bonus, hidden counts Δ133, Clear filters); server wins table pending"
+    },
+    "MJ-17": {
+      "status": "partly",
+      "evidence": "src/routes/wins/new/+page.svelte, src/lib/crews-community.js, tests/unit/batch-07-part1.test.ts, tests/e2e/majita-batch-07-part1.spec.ts",
+      "note": "Post a win defaulting audience to crew/wall (Δ078), Others-can-try tick (Δ163), heavy-words pre-sort, zero Man Power; server wins post API pending"
+    },
+    "N97": {
+      "status": "partly",
+      "evidence": "src/routes/pass-it-down/+page.svelte, src/lib/crews-community.js, tests/unit/batch-07-part1.test.ts, tests/e2e/majita-batch-07-part1.spec.ts",
+      "note": "Pass it down ask/answer thread with asker-only Helpful mark (Δ123) and hidden counts; server Q&A table pending"
+    },
+    "N102": {
+      "status": "partly",
+      "evidence": "src/routes/shoutouts/new/+page.svelte, src/lib/crews-community.js, tests/unit/batch-07-part1.test.ts, tests/e2e/majita-batch-07-part1.spec.ts",
+      "note": "Shoutout compose blocking pros, optional unpicked reasons (Δ083), private-first delivery; daily cap OPEN & server API pending"
+    },
+    "N103": {
+      "status": "partly",
+      "evidence": "src/routes/shoutouts/+page.svelte, src/lib/crews-community.js, tests/unit/batch-07-part1.test.ts, tests/e2e/majita-batch-07-part1.spec.ts",
+      "note": "Shoutouts received (shared between §2 Majita and §6 Profile) with private/profile/wins-wall controls and zero counts; server shoutout table pending"
+    },
+    "N86": {
+      "status": "partly",
+      "evidence": "src/routes/crews/+page.svelte, src/lib/crews-community.js, tests/unit/batch-07-part1.test.ts, tests/e2e/majita-batch-07-part1.spec.ts",
+      "note": "Crews home with active crew, next huddle, Join/Start actions and four-circles guide; server crew membership API pending"
+    },
+    "N87": {
+      "status": "partly",
+      "evidence": "src/routes/crews/join/+page.svelte, src/lib/crews-community.js, tests/unit/batch-07-part1.test.ts, tests/e2e/majita-batch-07-part1.spec.ts",
+      "note": "Rule-based Join a crew matcher (theme/language/time/province, zero profiling) with Δ084 wait-list fallback; server matcher API pending"
+    },
+    "MJ-18": {
+      "status": "partly",
+      "evidence": "src/routes/crews/browse/+page.svelte, src/lib/crews-community.js, tests/unit/batch-07-part1.test.ts, tests/e2e/majita-batch-07-part1.spec.ts",
+      "note": "Browse open crews (no member counts) and sharer-free invite code lookup; server crew code lookup pending"
+    },
+    "MJ-19": {
+      "status": "partly",
+      "evidence": "src/routes/crews/charter/+page.svelte, src/lib/crews-community.js, tests/unit/batch-07-part1.test.ts, tests/e2e/majita-batch-07-part1.spec.ts",
+      "note": "Crew charter and small-group privacy note with Δ067 opt-in welcome card; server crew join API pending"
+    },
+    "N88": {
+      "status": "partly",
+      "evidence": "src/routes/crews/start/+page.svelte, src/lib/crews-live.js, tests/unit/batch-07-part2.test.ts, tests/e2e/majita-batch-07-part2.spec.ts",
+      "note": "Start a crew form defaulting guide to rotating member with grootman backup (Δ085) and Δ006 shared-only invites; server approval table pending"
+    },
+    "N89": {
+      "status": "partly",
+      "evidence": "src/routes/crews/[id]/+layout.ts, src/routes/crews/[id]/+page.svelte, src/lib/crews-live.js, tests/unit/batch-07-part2.test.ts, tests/e2e/majita-batch-07-part2.spec.ts",
+      "note": "Crew page with shared goal (Δ131), zero streaks (Δ130), gentle stickers in sensitive crews, mutable warm nudges (Δ048) and C35 suggestions (Δ136); server sync pending"
+    },
+    "MJ-33": {
+      "status": "partly",
+      "evidence": "src/routes/crews/[id]/goal/+page.svelte, src/lib/crews-live.js, tests/unit/batch-07-part2.test.ts, tests/e2e/majita-batch-07-part2.spec.ts",
+      "note": "Shared crew goal showing done ticks only (never not-yet), no winner, no Man Power (Δ131); server goal tick API pending"
+    },
+    "N90": {
+      "status": "partly",
+      "evidence": "src/routes/crews/[id]/huddle/+page.svelte, src/lib/crews-live.js, tests/unit/batch-07-part2.test.ts, tests/e2e/majita-batch-07-part2.spec.ts",
+      "note": "Crew huddle with Δ086 advance opener handover, neutral .ics download (Δ147), C24 Did-that-help and Δ145 15-min note; live thread & audio [R] pending"
+    },
+    "MJ-34": {
+      "status": "partly",
+      "evidence": "src/routes/crews/[id]/awards/+page.svelte, src/lib/crews-live.js, tests/unit/batch-07-part2.test.ts, tests/e2e/majita-batch-07-part2.spec.ts",
+      "note": "Opt-in monthly huddle awards (one per man, no winner, human-reviewed pool Δ185, Share mine by tap C40); server monthly cycle pending"
+    },
+    "MJ-35": {
+      "status": "partly",
+      "evidence": "src/routes/crews/[id]/awards/suggest/+page.svelte, src/lib/crews-live.js, tests/unit/batch-07-part2.test.ts, tests/e2e/majita-batch-07-part2.spec.ts",
+      "note": "Private award suggestions supporting crew huddle awards (Δ185) and grootman awards (Δ184); server suggestion storage pending"
+    },
+    "MJ-20": {
+      "status": "partly",
+      "evidence": "src/routes/crews/[id]/merge/+page.svelte, src/lib/crews-live.js, tests/unit/batch-07-part2.test.ts, tests/e2e/majita-batch-07-part2.spec.ts",
+      "note": "Crew merge offer requiring each member's explicit yes while letting any crew size keep running; server merge API pending"
+    },
+    "MJ-21": {
+      "status": "partly",
+      "evidence": "src/routes/crews/[id]/leave/+page.svelte, src/lib/crews-live.js, tests/unit/batch-07-part2.test.ts, tests/e2e/majita-batch-07-part2.spec.ts",
+      "note": "Silent leave or guide-assisted move with post-block reassurance and warm copy; server leave/move API pending"
+    },
+    "A21": {
+      "status": "partly",
+      "evidence": "src/routes/messages/locked/+page.svelte, src/routes/api/dm/+server.ts, tests/unit/batch-08-part1.test.ts, tests/e2e/messages-batch-08-part1.spec.ts",
+      "note": "Inbox locked screen updated to Fireside naming (Δ026) with Net/crew/grootman bypass note (Δ100)"
+    },
+    "MS-01": {
+      "status": "partly",
+      "evidence": "src/routes/messages/request/+page.svelte, src/lib/messages-safety.js, tests/unit/batch-08-part1.test.ts, tests/e2e/messages-batch-08-part1.spec.ts",
+      "note": "Can we talk? send screen with Met-in-a-Fireside privacy (Δ082) and confidential crew-guide mode (Δ105); server request table pending"
+    },
+    "MS-02": {
+      "status": "partly",
+      "evidence": "src/routes/messages/request/sent/+page.svelte, tests/unit/batch-08-part1.test.ts, tests/e2e/messages-batch-08-part1.spec.ts",
+      "note": "Request sent screen with zero nudges and Withdraw action [P]; server withdraw mutation pending"
+    },
+    "MS-03": {
+      "status": "partly",
+      "evidence": "src/routes/messages/request/received/+page.svelte, tests/unit/batch-08-part1.test.ts, tests/e2e/messages-batch-08-part1.spec.ts",
+      "note": "Can we talk? received screen in Δ103 layout (Yes / Not now / single Block-or-report sheet); server accept/decline API pending"
+    },
+    "MS-04": {
+      "status": "partly",
+      "evidence": "src/routes/messages/request/outcome/+page.svelte, src/lib/messages-safety.js, tests/unit/batch-08-part1.test.ts, tests/e2e/messages-batch-08-part1.spec.ts",
+      "note": "Request outcome sender view (no decline reason stored); server state pending"
+    },
+    "MS-05": {
+      "status": "partly",
+      "evidence": "src/routes/messages/[id]/info/+page.svelte, tests/unit/batch-08-part1.test.ts, tests/e2e/messages-batch-08-part1.spec.ts",
+      "note": "Conversation info with Met-in-a-Fireside header (Δ082) and links to Mute, Read receipts, Block, N37, Report, Worried and Delete"
+    },
+    "MS-06": {
+      "status": "partly",
+      "evidence": "src/lib/components/MessageActionsSheet.svelte, tests/unit/batch-08-part1.test.ts, tests/e2e/messages-batch-08-part1.spec.ts",
+      "note": "Message actions bottom sheet keeping Report off the scrolling row"
+    },
+    "MS-07": {
+      "status": "partly",
+      "evidence": "src/routes/messages/[id]/edit/+page.svelte, src/lib/messages-safety.js, tests/unit/batch-08-part1.test.ts, tests/e2e/messages-batch-08-part1.spec.ts",
+      "note": "Edit DM screen keeping text if edit window ends mid-edit [P]; window length OPEN & server PATCH pending"
+    },
+    "MS-08": {
+      "status": "partly",
+      "evidence": "src/routes/messages/[id]/delete/+page.svelte, src/lib/messages-safety.js, tests/unit/batch-08-part1.test.ts, tests/e2e/messages-batch-08-part1.spec.ts",
+      "note": "Delete DM screen with H5 ConfirmDialog; retention OPEN & server DELETE pending"
+    },
+    "MS-09": {
+      "status": "partly",
+      "evidence": "src/routes/messages/read-receipts/+page.svelte, src/lib/messages-safety.js, tests/unit/batch-08-part1.test.ts, tests/e2e/messages-batch-08-part1.spec.ts",
+      "note": "Two-way read receipts switch on by default with ST-07 turn-off sheet; server pref sync pending"
+    },
+    "MS-11": {
+      "status": "partly",
+      "evidence": "src/lib/components/DmHeavyNudge.svelte, src/routes/messages/heavy-nudge/+page.svelte, src/lib/safety-tools.js, tests/unit/batch-08-part2.test.ts, tests/e2e/messages-batch-08-part2.spec.ts",
+      "note": "Plain offline writer-side DM heavy-words nudge staying strictly on-phone (nobody notified); clinician copy review pending"
+    },
+    "MS-12": {
+      "status": "partly",
+      "evidence": "src/routes/messages/mute/+page.svelte, src/lib/safety-tools.js, tests/unit/batch-08-part2.test.ts, tests/e2e/messages-batch-08-part2.spec.ts",
+      "note": "Silent cross-surface mute/unmute page; server mute table pending"
+    },
+    "N10": {
+      "status": "partly",
+      "evidence": "src/routes/safety/block/+page.svelte, src/lib/safety-tools.js, tests/unit/batch-08-part2.test.ts, tests/e2e/messages-batch-08-part2.spec.ts",
+      "note": "Block confirm with C20 protective dialog and Δ060 after-action confirmation; server everywhere-block hook pending"
+    },
+    "MS-13": {
+      "status": "partly",
+      "evidence": "src/routes/safety/block/crew-mate/+page.svelte, tests/unit/batch-08-part2.test.ts, tests/e2e/messages-batch-08-part2.spec.ts",
+      "note": "Blocked a crew mate reassurance page with Stay / Leave / Ask guide to move options"
+    },
+    "N37": {
+      "status": "partly",
+      "evidence": "src/routes/settings/blocked/+page.svelte, src/lib/safety-tools.js, tests/unit/batch-08-part2.test.ts, tests/e2e/messages-batch-08-part2.spec.ts",
+      "note": "Shared Blocked list in Settings (linked from Messages MS-05 & ST-06, Δ036); live dm_blocks list endpoint pending"
+    },
+    "MS-14": {
+      "status": "partly",
+      "evidence": "src/routes/settings/blocked/unblock/+page.svelte, src/lib/safety-tools.js, tests/unit/batch-08-part2.test.ts, tests/e2e/messages-batch-08-part2.spec.ts",
+      "note": "Unblock confirm on Δ104 protective-confirmation list keeping old threads closed; live dm_blocks unblock hook pending"
+    },
+    "MS-15": {
+      "status": "partly",
+      "evidence": "src/routes/safety/report-sent/+page.svelte, tests/unit/batch-08-part2.test.ts, tests/e2e/messages-batch-08-part2.spec.ts",
+      "note": "Report sent confirmation with optional Also-block handoff [P]"
+    },
+    "MS-16": {
+      "status": "partly",
+      "evidence": "src/routes/messages/worried/+page.svelte, src/lib/safety-tools.js, tests/unit/batch-08-part2.test.ts, tests/e2e/messages-batch-08-part2.spec.ts",
+      "note": "Plain DM I'm worried about him page routing to on-call pro rota with C29 verified numbers; rate limit OPEN & clinician review pending"
+    },
+    "MS-17": {
+      "status": "partly",
+      "evidence": "src/routes/messages/worried/sent/+page.svelte, tests/unit/batch-08-part2.test.ts, tests/e2e/messages-batch-08-part2.spec.ts",
+      "note": "Plain Worried sent confirmation with C29 numbers and N22 immediate-danger handoff"
+    },
+    "MS-18": {
+      "status": "partly",
+      "evidence": "src/routes/messages/notices/+page.svelte, tests/unit/batch-08-part3.test.ts, tests/e2e/messages-batch-08-part3.spec.ts",
+      "note": "Read-only MCSA staff notices list linking to decisions and appeal outcomes; live server notices query pending"
+    },
+    "MS-19": {
+      "status": "partly",
+      "evidence": "src/routes/messages/notices/decision/+page.svelte, tests/unit/batch-08-part3.test.ts, tests/e2e/messages-batch-08-part3.spec.ts",
+      "note": "Decision notice showing reason, timeout length, Help-never-affected assurance and Ask-for-a-second-look CTA"
+    },
+    "MS-20": {
+      "status": "partly",
+      "evidence": "src/routes/appeals/new/+page.svelte, src/lib/messages-notices.js, tests/unit/batch-08-part3.test.ts, tests/e2e/messages-batch-08-part3.spec.ts",
+      "note": "One-tap Ask for a second look appeal screen (exempting crisis items, routed to different staff moderator); server appeals table pending"
+    },
+    "MS-21": {
+      "status": "partly",
+      "evidence": "src/routes/appeals/outcome/+page.svelte, src/lib/messages-notices.js, tests/unit/batch-08-part3.test.ts, tests/e2e/messages-batch-08-part3.spec.ts",
+      "note": "Appeal outcome screen always stating outcome and plain reason; live appeal status API pending"
+    },
+    "MS-23": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/thread/+page.svelte, src/lib/messages-notices.js, tests/unit/batch-08-part3.test.ts, tests/e2e/messages-batch-08-part3.spec.ts",
+      "note": "Member-side booking thread stripping pro private notes, linking Join (N30) & Reschedule (HP-28); server booking messages API pending"
+    },
+    "MS-24": {
+      "status": "partly",
+      "evidence": "src/routes/messages/why/+page.svelte, src/lib/messages-notices.js, tests/unit/batch-08-part3.test.ts, tests/e2e/messages-batch-08-part3.spec.ts",
+      "note": "Why am I seeing this? explaining notices strictly from own actions/settings (Δ031, never guessing state)"
+    },
+    "MS-25": {
+      "status": "partly",
+      "evidence": "src/routes/messages/[id]/delete-thread/+page.svelte, src/lib/messages-notices.js, tests/unit/batch-08-part3.test.ts, tests/e2e/messages-batch-08-part3.spec.ts",
+      "note": "Delete conversation page with H5 ConfirmDialog and honest other-side retention note; retention OPEN & server endpoint pending"
+    },
+    "MS-26": {
+      "status": "partly",
+      "evidence": "src/routes/messages/notifications-ask/+page.svelte, src/lib/messages-notices.js, tests/unit/batch-08-part3.test.ts, tests/e2e/messages-batch-08-part3.spec.ts",
+      "note": "Opt-in notification permission ask with time picker and iPhone ON-02 handoff; §12.3 push sender pending"
+    },
+    "MS-27": {
+      "status": "partly",
+      "evidence": "src/routes/messages/lock-preview/+page.svelte, src/lib/messages-notices.js, tests/unit/batch-08-part3.test.ts, tests/e2e/messages-batch-08-part3.spec.ts",
+      "note": "Neutral lock-screen preview enforcing Δ034 (no private details, no streak-break alerts); PIN-vs-sign-in detail OPEN"
+    },
+    "N27": {
+      "status": "partly",
+      "evidence": "src/routes/profile/days/+page.svelte, src/lib/profile-settings.js, tests/unit/batch-09-part1.test.ts, tests/e2e/profile-batch-09-part1.spec.ts",
+      "note": "No-loss Days you showed up history (Δ130); qualifying actions definition OPEN & live server day log pending"
+    },
+    "PF-01": {
+      "status": "partly",
+      "evidence": "src/routes/profile/preview/+page.svelte, src/lib/profile-settings.js, tests/unit/batch-09-part1.test.ts, tests/e2e/profile-batch-09-part1.spec.ts",
+      "note": "How others see me preview (Anyone / Crew mate) hiding Man Power, Plans, bookings, check-ins & journal"
+    },
+    "N14": {
+      "status": "partly",
+      "evidence": "src/routes/profile/edit/+page.svelte, src/lib/profile-settings.js, tests/unit/batch-09-part1.test.ts, tests/e2e/profile-batch-09-part1.spec.ts",
+      "note": "Edit profile with pseudonym validation and heavy-words pre-sort; handle-change policy OPEN & server PATCH pending"
+    },
+    "PF-02": {
+      "status": "partly",
+      "evidence": "src/routes/profile/avatar/+page.svelte, tests/unit/batch-09-part1.test.ts, tests/e2e/profile-batch-09-part1.spec.ts",
+      "note": "My avatar three-size preview linking scene, gallery, do-over and walk-out; live avatar recipe sync pending"
+    },
+    "PF-03": {
+      "status": "partly",
+      "evidence": "src/routes/profile/man-power/+page.svelte, src/lib/profile-settings.js, tests/unit/batch-09-part1.test.ts, tests/e2e/profile-batch-09-part1.spec.ts",
+      "note": "Rebuilt My Man Power (Δ122/Δ144/Δ186: private total, 25/day cap, keep-vs-clear toggle-off sheet, MJ-32 offer); server ledger pending"
+    },
+    "PF-05": {
+      "status": "partly",
+      "evidence": "src/routes/profile/man-power/how/+page.svelte, src/lib/profile-settings.js, tests/unit/batch-09-part1.test.ts, tests/e2e/profile-batch-09-part1.spec.ts",
+      "note": "How Man Power works with 4 earning kinds (10/5/5/5), what never earns and C21 read-aloud; CPA s35 lawyer confirmation pending"
+    },
+    "PF-06": {
+      "status": "partly",
+      "evidence": "src/routes/profile/milestones/+page.svelte, src/lib/profile-settings.js, tests/unit/batch-09-part1.test.ts, tests/e2e/profile-batch-09-part1.spec.ts",
+      "note": "My milestones (BM-29 merged) showing reached non-help milestones only; server milestone ledger pending"
+    },
+    "PF-07": {
+      "status": "partly",
+      "evidence": "src/routes/profile/pros/+page.svelte, tests/unit/batch-09-part1.test.ts, tests/e2e/profile-batch-09-part1.spec.ts",
+      "note": "My pros and bookings hub linking N29, HP-23, N110, HP-29 and HP-24 sponsor code; live server booking query pending"
+    },
+    "A25": {
+      "status": "partly",
+      "evidence": "src/routes/profile/grootman/+page.svelte, config/grootman.v0.json, src/lib/grootman-safety.js, src/lib/components/GrootmanWorryCard.svelte, tests/unit/grootman-safety.test.ts, tests/e2e/profile-batch-09-part2.spec.ts",
+      "note": "Profile My grootman screen with NODE A14 worry card, direct chat (Δ100), shoutout and silent rematch/unmatch; §12.6 design stop & host wiring pending"
+    },
+    "ST-01": {
+      "status": "partly",
+      "evidence": "src/lib/components/PhoneModeSwitchSheet.svelte, src/routes/settings/phone-mode/+page.svelte, tests/unit/batch-09-part2.test.ts, tests/e2e/profile-batch-09-part2.spec.ts",
+      "note": "Quick-switch Phone mode bottom sheet applying Best / Offline-ready / Battery saver on-phone immediately"
+    },
+    "N113": {
+      "status": "partly",
+      "evidence": "src/routes/settings/phone-mode/+page.svelte, src/lib/profile-settings.js, tests/unit/batch-09-part2.test.ts, tests/e2e/profile-batch-09-part2.spec.ts",
+      "note": "Full Phone mode screen showing gets/trades and Help-always-works guarantee; runtime CSS/SW hook for modes pending"
+    },
+    "ST-02": {
+      "status": "partly",
+      "evidence": "src/routes/settings/phone-mode/fine-tune/+page.svelte, src/lib/profile-settings.js, tests/unit/batch-09-part2.test.ts, tests/e2e/profile-batch-09-part2.spec.ts",
+      "note": "Phone mode fine-tune switches keeping Help card, ticket retry and status line permanently on"
+    },
+    "ST-03": {
+      "status": "partly",
+      "evidence": "src/lib/components/LowBatterySheet.svelte, src/routes/settings/low-battery/+page.svelte, src/lib/profile-settings.js, tests/unit/batch-09-part2.test.ts, tests/e2e/profile-batch-09-part2.spec.ts",
+      "note": "Low-battery Battery-saver offer sheet suppressed on Help/crisis paths and never auto-switching"
+    },
+    "ST-04": {
+      "status": "partly",
+      "evidence": "src/routes/settings/language/+page.svelte, tests/unit/batch-09-part2.test.ts, tests/e2e/profile-batch-09-part2.spec.ts",
+      "note": "5-language Settings screen reading real generated i18n INCOMPLETE list with honest markers and on-phone mcsa.lang persistence"
+    },
+    "ST-25": {
+      "status": "partly",
+      "evidence": "src/routes/settings/area/+page.svelte, src/lib/profile-settings.js, tests/unit/batch-09-part2.test.ts, tests/e2e/profile-batch-09-part2.spec.ts",
+      "note": "Near-you province/town picker (Δ117) stored on-phone with zero GPS tracking and Clear my area button"
+    },
+    "N31": {
+      "status": "partly",
+      "evidence": "src/routes/settings/accessibility/+page.svelte, src/lib/AccessSettings.svelte, src/lib/profile-settings.js, tests/unit/batch-09-part2.test.ts, tests/e2e/profile-batch-09-part2.spec.ts",
+      "note": "Full Accessibility screen mounting AccessSettings (Δ040) plus Δ065 Wi-Fi-only lesson autoplay and captions/SASL switches"
+    },
+    "ST-06": {
+      "status": "partly",
+      "evidence": "src/routes/settings/messages-privacy/+page.svelte, src/lib/settings-privacy.js, tests/unit/batch-10-part1.test.ts, tests/e2e/settings-batch-10-part1.spec.ts",
+      "note": "Messages and privacy hiding reaction counts by default (Δ133), wiring ST-07, ST-08 and N37; server pref sync pending"
+    },
+    "ST-07": {
+      "status": "partly",
+      "evidence": "src/lib/components/ReadReceiptsOffSheet.svelte, tests/unit/batch-10-part1.test.ts, tests/e2e/settings-batch-10-part1.spec.ts",
+      "note": "Two-way Turn off read receipts? bottom sheet"
+    },
+    "ST-08": {
+      "status": "partly",
+      "evidence": "src/routes/settings/mood-ring/+page.svelte, src/lib/settings-privacy.js, tests/unit/batch-10-part1.test.ts, tests/e2e/settings-batch-10-part1.spec.ts",
+      "note": "Who sees my mood ring (default Nobody) pairing colour with word and face (Δ200); server sync pending"
+    },
+    "N32": {
+      "status": "partly",
+      "evidence": "src/routes/settings/notifications/+page.svelte, src/lib/settings-privacy.js, tests/unit/batch-10-part1.test.ts, tests/e2e/settings-batch-10-part1.spec.ts",
+      "note": "Shared Notifications & quiet hours (22:00-07:00 Δ069, Δ048 missed-you, Δ139 supportive, Δ146 heavy follow-up); §12.3 push sender pending"
+    },
+    "ST-09": {
+      "status": "partly",
+      "evidence": "src/routes/settings/sms-reminders/+page.svelte, tests/unit/batch-10-part1.test.ts, tests/e2e/settings-batch-10-part1.spec.ts",
+      "note": "Opt-in neutral SMS reminders with one-tap remove and Undo; §12.3 SMS sender & encrypted store pending"
+    },
+    "ST-10": {
+      "status": "partly",
+      "evidence": "src/routes/settings/research/+page.svelte, src/lib/settings-privacy.js, tests/unit/batch-10-part1.test.ts, tests/e2e/settings-batch-10-part1.spec.ts",
+      "note": "Research: your say (Tier A moved from joining Δ029; Tier B/C roadmap [R]; Δ010 data & AI guard); live /api/consent wiring pending"
+    },
+    "ST-13": {
+      "status": "partly",
+      "evidence": "src/routes/settings/research/leave/+page.svelte, src/lib/settings-privacy.js, tests/unit/batch-10-part1.test.ts, tests/e2e/settings-batch-10-part1.spec.ts",
+      "note": "Leave a study with Δ070 C20 protective confirmation destroying research-ID link; server custodian unlink pending"
+    },
+    "ST-26": {
+      "status": "partly",
+      "evidence": "src/lib/components/ResearchMicroSurveySheet.svelte, src/routes/settings/research/prompt/+page.svelte, src/lib/settings-privacy.js, tests/unit/batch-10-part1.test.ts, tests/e2e/settings-batch-10-part1.spec.ts",
+      "note": "Ethics-approved micro-survey sheet (Δ140 <=3/day, 7-day bursts, quiet hours, suppressed on Help/care paths, one-tap Skip)"
+    },
+    "ST-14": {
+      "status": "partly",
+      "evidence": "src/routes/settings/research/impact/+page.svelte, tests/unit/batch-10-part1.test.ts, tests/e2e/settings-batch-10-part1.spec.ts",
+      "note": "Your data helped quarterly findings summary visible to him only; live study findings feed pending"
+    },
+    "ST-15": {
+      "status": "partly",
+      "evidence": "src/routes/settings/mood-map/+page.svelte, src/lib/settings-privacy.js, tests/unit/batch-10-part2.test.ts, tests/e2e/settings-batch-10-part2.spec.ts",
+      "note": "Today's mood on the map opt-out switch with Δ076 hidden-state note and Δ011 no-A/B guarantee; server sync pending"
+    },
+    "ST-16": {
+      "status": "partly",
+      "evidence": "src/routes/settings/backup/+page.svelte, src/lib/settings-privacy.js, tests/unit/batch-10-part2.test.ts, tests/e2e/settings-batch-10-part2.spec.ts",
+      "note": "Off-by-default encrypted journal/goals backup trade-off screen with delete-copy sheet on turn-off; backup store OPEN"
+    },
+    "ST-17": {
+      "status": "partly",
+      "evidence": "src/routes/settings/dead-zone/+page.svelte, src/lib/settings-privacy.js, tests/unit/batch-10-part2.test.ts, tests/e2e/settings-batch-10-part2.spec.ts",
+      "note": "On-phone Dead-zone forecast switch using sync times only (zero location) with low-history state"
+    },
+    "ST-18": {
+      "status": "partly",
+      "evidence": "src/routes/settings/shared-details/+page.svelte, src/lib/settings-privacy.js, tests/unit/batch-10-part2.test.ts, tests/e2e/settings-batch-10-part2.spec.ts",
+      "note": "Who can see my details reviewing N28 grants and waiting pro access requests (Allow/Allow less/Say no/Something feels off -> MD-17); server API pending"
+    },
+    "N33": {
+      "status": "partly",
+      "evidence": "src/routes/settings/access-log/+page.server.ts, src/routes/settings/access-log/+page.svelte, src/lib/server/access-log.ts, tests/unit/batch-10-part2.test.ts, tests/e2e/settings-batch-10-part2.spec.ts",
+      "note": "Access log wired to real hash-chained accessLogFor() when signed in with DB configured, with synthetic DEMO fallback"
+    },
+    "N34": {
+      "status": "partly",
+      "evidence": "src/routes/settings/receipts/+page.svelte, src/lib/settings-privacy.js, tests/unit/batch-10-part2.test.ts, tests/e2e/settings-batch-10-part2.spec.ts",
+      "note": "Append-only Consent receipts list with pending offline state and N35 download warning; live consent_records query pending"
+    },
+    "ST-19": {
+      "status": "partly",
+      "evidence": "src/routes/settings/receipts/[id]/+page.ts, src/routes/settings/receipts/[id]/+page.svelte, src/lib/settings-privacy.js, tests/unit/batch-10-part2.test.ts, tests/e2e/settings-batch-10-part2.spec.ts",
+      "note": "ISO/IEC TS 27560-shaped Receipt detail with exact wording, download warning and Change link; live server receipt lookup pending"
+    },
+    "N35": {
+      "status": "partly",
+      "evidence": "src/routes/settings/download-data/+page.svelte, src/routes/api/me/export/+server.ts, src/lib/settings-account.js, tests/unit/batch-11-part1.test.ts, tests/e2e/settings-batch-11-part1.spec.ts",
+      "note": "Download my data with shared-phone warning, Δ199 identity re-confirm, 5/hour cap and live GET /api/me/export call; Δ199 download undo detail OPEN"
+    },
+    "ST-20": {
+      "status": "partly",
+      "evidence": "src/routes/settings/sponsor-code/+page.svelte, src/lib/settings-account.js, tests/unit/batch-11-part1.test.ts, tests/e2e/settings-batch-11-part1.spec.ts",
+      "note": "Sponsor session code entry (Man Power codes gone Δ186) with expired/pool-empty states; live sponsor pool DB pending"
+    },
+    "ST-21": {
+      "status": "partly",
+      "evidence": "src/routes/settings/pin-exit/+page.svelte, src/lib/settings-account.js, tests/unit/batch-11-part1.test.ts, tests/e2e/settings-batch-11-part1.spec.ts",
+      "note": "PIN and quick exit hub holding safety options moved out of joining (Δ066), Try-it preview, leave-no-trace and duress PIN [R]"
+    },
+    "ST-22": {
+      "status": "partly",
+      "evidence": "src/routes/settings/shared-phone/+page.svelte, src/lib/settings-account.js, tests/unit/batch-11-part1.test.ts, tests/e2e/settings-batch-11-part1.spec.ts",
+      "note": "Shared phone check-up live checklist with honest PWA screenshot limitation"
+    },
+    "ST-24": {
+      "status": "partly",
+      "evidence": "src/routes/settings/app-icon/+page.svelte, src/lib/settings-account.js, tests/unit/batch-11-part1.test.ts, tests/e2e/settings-batch-11-part1.spec.ts",
+      "note": "Choose an app icon (MCSA vs neutral, Δ029/Δ066) with honest device-capability disclaimer and unsupported fallback to ST-22"
+    },
+    "N39": {
+      "status": "partly",
+      "evidence": "src/routes/settings/devices/+page.svelte, tests/unit/batch-11-part1.test.ts, tests/e2e/settings-batch-11-part1.spec.ts",
+      "note": "Coarse Devices and sessions list with Sign out everywhere; live multi-session table endpoint pending"
+    },
+    "N40": {
+      "status": "partly",
+      "evidence": "src/routes/settings/passphrase/+page.svelte, src/lib/settings-account.js, tests/unit/batch-11-part1.test.ts, tests/e2e/settings-batch-11-part1.spec.ts",
+      "note": "Change passphrase & regenerate 5 recovery codes with Δ197 H5 staff recovery disclosure; live auth mutation endpoint pending"
+    },
+    "N41": {
+      "status": "partly",
+      "evidence": "src/routes/settings/about/+page.svelte, config/settings-account.v0.json, tests/unit/batch-11-part1.test.ts, tests/e2e/settings-batch-11-part1.spec.ts",
+      "note": "About and legal replacing wrong NPC notice with (Pty) Ltd. (name/reg/IO left blank until confirmed) and linking ST-27 Contact us"
+    },
+    "ST-27": {
+      "status": "partly",
+      "evidence": "src/routes/settings/contact/+page.svelte, src/lib/settings-account.js, tests/unit/batch-11-part2.test.ts, tests/e2e/settings-batch-11-part2.spec.ts",
+      "note": "Contact us page read by a human (never AI) with /help pointer and offline queueing; 2-working-day staff owner OPEN"
+    },
+    "N38": {
+      "status": "partly",
+      "evidence": "src/routes/settings/logout/+page.svelte, src/routes/api/auth/signout/+server.ts, tests/unit/batch-11-part2.test.ts, tests/e2e/settings-batch-11-part2.spec.ts",
+      "note": "Log out page with unsent-items warning, honest wipe summary (help card stays) and real POST /api/auth/signout"
+    },
+    "N36": {
+      "status": "partly",
+      "evidence": "src/routes/settings/delete-account/+page.svelte, src/routes/api/me/delete/+server.ts, src/lib/settings-account.js, tests/unit/batch-11-part2.test.ts, tests/e2e/settings-batch-11-part2.spec.ts",
+      "note": "Delete my account with Δ199 identity re-confirm, one-tap Delete (no typed confirm / no Man Power balance ask Δ186), 30-day undo note and real POST /api/me/delete"
+    },
+    "ST-23": {
+      "status": "partly",
+      "evidence": "src/routes/settings/delete-account/pending/+page.svelte, tests/unit/batch-11-part2.test.ts, tests/e2e/settings-batch-11-part2.spec.ts",
+      "note": "Deletion pending status & phone-wipe confirmation for lost replies; post-wipe undo mechanism OPEN"
+    },
+    "N104": {
+      "status": "partly",
+      "evidence": "src/routes/goodbye/+page.svelte, tests/unit/batch-11-part2.test.ts, tests/e2e/settings-batch-11-part2.spec.ts",
+      "note": "Warm zero-guilt Goodbye screen with opt-in Δ114 what-you-gave summary, anonymous feedback and account-free /help link"
+    },
+    "BM-26": {
+      "status": "partly",
+      "evidence": "src/routes/profile/awards/+page.svelte, tests/unit/batch-11-part2.test.ts, tests/e2e/settings-batch-11-part2.spec.ts",
+      "note": "Awards hub moved to Profile (Δ087) covering courses, grootman most-likely-to (Δ184) and huddle awards (Δ185), omitting staff-only pro awards (Δ170)"
+    },
+    "BM-27": {
+      "status": "partly",
+      "evidence": "src/routes/profile/awards/vote/+page.svelte, src/lib/settings-account.js, tests/unit/batch-11-part2.test.ts, tests/e2e/settings-batch-11-part2.spec.ts",
+      "note": "Secret alphabetical Course-only vote with heavy-words reason pre-sort and zero Man Power; server vote tally & eligibility rules OPEN"
+    },
+    "BM-28": {
+      "status": "partly",
+      "evidence": "src/routes/profile/awards/results/+page.svelte, tests/unit/batch-11-part2.test.ts, tests/e2e/settings-batch-11-part2.spec.ts",
+      "note": "Vote saved & conference course winners with zero counts or runner-up rankings"
+    },
+    "N114": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/+page.svelte, src/lib/better-man.js, tests/unit/batch-12-part1.test.ts, tests/e2e/better-man-batch-12-part1.spec.ts",
+      "note": "Better Man five-part home (Δ180) with next tiny step ticks, no-loss Days showed up and Stuck? row (omits Man Power balance Δ186)"
+    },
+    "BM-01": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/welcome/+page.svelte, tests/unit/batch-12-part1.test.ts, tests/e2e/better-man-batch-12-part1.spec.ts",
+      "note": "First-visit Better Man explainer with on-phone read-aloud and single seen flag"
+    },
+    "BM-02": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/courses/[id]/+page.ts, src/routes/better-man/courses/[id]/+page.svelte, tests/unit/batch-12-part1.test.ts, tests/e2e/better-man-batch-12-part1.spec.ts",
+      "note": "Course page with author/reviewer, offline download size, C21 read-aloud and opt-in Δ135 grootman weekly check-in"
+    },
+    "BM-03": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/courses/[id]/complete/+page.svelte, src/lib/better-man-core.js, tests/unit/batch-12-part1.test.ts, tests/e2e/better-man-batch-12-part1.spec.ts",
+      "note": "Lesson complete with C24 Did-that-help, applicable-lesson Plan handoff (N115), spaced-repetition and Δ123 learning Man Power note"
+    },
+    "BM-04": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/courses/[id]/finished/+page.svelte, src/lib/better-man-core.js, tests/unit/batch-12-part1.test.ts, tests/e2e/better-man-batch-12-part1.spec.ts",
+      "note": "Course finished celebration with conditional +5 Learning Man Power (no double credit) and N101 milestone handoff"
+    },
+    "BM-05": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/courses/extra/+page.svelte, tests/unit/batch-12-part1.test.ts, tests/e2e/better-man-batch-12-part1.spec.ts",
+      "note": "Optional extra Coming soon state (§12 payment stop; basic lessons/help/Firesides always free Δ090)"
+    },
+    "BM-06": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/downloads/+page.svelte, src/lib/better-man-core.js, tests/unit/batch-12-part1.test.ts, tests/e2e/better-man-batch-12-part1.spec.ts",
+      "note": "Offline downloads manager with MB totals, Remove per item, N83 cleared and low-storage states"
+    },
+    "N115": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/plans/from-lesson/+page.svelte, src/lib/better-man-core.js, tests/unit/batch-12-part2.test.ts, tests/e2e/better-man-batch-12-part2.spec.ts",
+      "note": "Start a Plan from a lesson using pro-signed SMART templates, if-then, optional WOOP and only-me default (Δ033, Δ091)"
+    },
+    "N116": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/plans/cosign/choose/+page.svelte, src/lib/better-man-core.js, tests/unit/batch-12-part2.test.ts, tests/e2e/better-man-batch-12-part2.spec.ts",
+      "note": "Choose a co-signer pre-picking grootman/crew guide and ticks-only sharing (Δ092; pros excluded; §12.6 stop)"
+    },
+    "BM-07": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/plans/cosign/sent/+page.svelte, tests/unit/batch-12-part2.test.ts, tests/e2e/better-man-batch-12-part2.spec.ts",
+      "note": "Co-sign request sent waiting view keeping Plan active regardless; server status pending"
+    },
+    "N117": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/plans/cosign/request/+page.svelte, src/lib/better-man-core.js, tests/unit/batch-12-part2.test.ts, tests/e2e/better-man-batch-12-part2.spec.ts",
+      "note": "Shared co-signer request view (Co-sign, one-line tweak, decline, worried) exposing shared ticks only (Δ123)"
+    },
+    "BM-08": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/plans/cosign/answer/+page.svelte, tests/unit/batch-12-part2.test.ts, tests/e2e/better-man-batch-12-part2.spec.ts",
+      "note": "Co-sign answer member view covering all four outcomes while keeping Plan running"
+    },
+    "N91": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/plans/+page.svelte, src/lib/better-man-core.js, tests/unit/batch-12-part2.test.ts, tests/e2e/better-man-batch-12-part2.spec.ts",
+      "note": "My plans hub with active/paused Plans, pro/grootman task badges (Δ032), zero streaks (Δ130) and BM-31 offers link"
+    },
+    "N92": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/plans/new/+page.svelte, src/lib/better-man-core.js, tests/unit/batch-12-part2.test.ts, tests/e2e/better-man-batch-12-part2.spec.ts",
+      "note": "Start a Plan with starter goals, if-then cue, no default reminder (Δ058) and only-me visibility (Δ091)"
+    },
+    "BM-09": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/plans/[id]/+page.ts, src/routes/better-man/plans/[id]/+page.svelte, tests/unit/batch-12-part2.test.ts, tests/e2e/better-man-batch-12-part2.spec.ts",
+      "note": "Plan detail & progress with Done/Not-today ticks, setter badges, Pause (Nothing breaks), Δ135 grootman check-in and Stuck? row"
+    },
+    "BM-30": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/plans/[id]/journal/+page.svelte, src/lib/better-man-core.js, tests/unit/batch-12-part2.test.ts, tests/e2e/better-man-batch-12-part2.spec.ts",
+      "note": "On-phone Guided goal journal combining WOOP + if-then + merged N118 reflection prompts with C21 read-aloud"
+    },
+    "BM-31": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/tasks/offer/+page.svelte, src/lib/better-man-core.js, tests/unit/batch-12-part2.test.ts, tests/e2e/better-man-batch-12-part2.spec.ts",
+      "note": "Task offer from pro or grootman (non-clinical) with equal Accept/Not-for-me, never expires (Δ014) and ReportSheet"
+    },
+    "BM-32": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/tasks/confirm/+page.svelte, src/lib/better-man-tools.js, tests/unit/batch-13-part1.test.ts, tests/e2e/better-man-batch-13-part1.spec.ts",
+      "note": "Confirm a finished task (setter/co-signer, shared with §7/§8) honouring Δ061 opt-in notice; staff fallback wait OPEN"
+    },
+    "BM-35": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/tools/+page.svelte, config/better-man-tools.v0.json, tests/unit/batch-13-part1.test.ts, tests/e2e/better-man-batch-13-part1.spec.ts",
+      "note": "Tools home grouped by plain need with evidence levels, Talk-it-through pro link (Δ180), BM-39 and BM-41; clinician sign-off pending"
+    },
+    "BM-36": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/tools/[id]/+page.ts, src/routes/better-man/tools/[id]/+page.svelte, src/lib/better-man-tools.js, tests/unit/batch-13-part1.test.ts, tests/e2e/better-man-batch-13-part1.spec.ts",
+      "note": "Calm-shell tool player (C45: 2-min default, non-flashing, dizziness notice, Δ177 heavy-path share suppression)"
+    },
+    "BM-37": {
+      "status": "partly",
+      "evidence": "src/lib/components/ToolEvidenceSheet.svelte, src/routes/better-man/tools/[id]/evidence/+page.svelte, tests/unit/batch-13-part1.test.ts, tests/e2e/better-man-batch-13-part1.spec.ts",
+      "note": "Tool evidence & source sheet and page with verifiable citations (Fincham 2023 / Balban 2023) and C21 read-aloud"
+    },
+    "BM-38": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/tools/[id]/after/+page.svelte, src/lib/better-man-tools.js, tests/unit/batch-13-part1.test.ts, tests/e2e/better-man-batch-13-part1.spec.ts",
+      "note": "After-tool three short questions always asking 1-5 feeling scale and showing Help-only (never booking) after heavy card (Δ054)"
+    },
+    "BM-39": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/tools/is-this-normal/+page.svelte, tests/unit/batch-13-part1.test.ts, tests/e2e/better-man-batch-13-part1.spec.ts",
+      "note": "Unscored plain-word Is this normal? cards with C21 read-aloud and pro/brother links (Δ187; clinician sign-off pending)"
+    },
+    "BM-41": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/tools/patterns/+page.svelte, src/lib/better-man-tools.js, tests/unit/batch-13-part1.test.ts, tests/e2e/better-man-batch-13-part1.spec.ts",
+      "note": "Opt-in on-phone rule-based tool patterns (zero AI, Δ042) with Reset and PR-52 pro share consent flagged for MHRA review"
+    },
+    "BM-10": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/plans/done/+page.svelte, src/lib/better-man-tools.js, tests/unit/batch-13-part1.test.ts, tests/e2e/better-man-batch-13-part1.spec.ts",
+      "note": "Plan done celebration excluding self-approved goals from Man Power and linking MJ-17 and N101 only by tap"
+    },
+    "N93": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/lookback/+page.svelte, src/lib/better-man-tools.js, tests/unit/batch-13-part2.test.ts, tests/e2e/better-man-batch-13-part2.spec.ts",
+      "note": "Weekly look-back with first two reflection questions only (Δ095), zero Man Power (Δ123) and on-phone save"
+    },
+    "N94": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/challenges/+page.svelte, config/better-man-tools.v0.json, tests/unit/batch-13-part2.test.ts, tests/e2e/better-man-batch-13-part2.spec.ts",
+      "note": "Unranked solo challenges list with sensitive alcohol-free medical safety notice; clinician sign-off pending"
+    },
+    "N95": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/challenges/[id]/+page.ts, src/routes/better-man/challenges/[id]/+page.svelte, src/lib/better-man-tools.js, tests/unit/batch-13-part2.test.ts, tests/e2e/better-man-batch-13-part2.spec.ts",
+      "note": "Solo challenge detail with Done today / Not today / silent leave and zero ranking or streak penalty"
+    },
+    "N119": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/journal/+page.svelte, tests/unit/batch-13-part2.test.ts, tests/e2e/better-man-batch-13-part2.spec.ts",
+      "note": "On-phone private Journal home with local search and BM-11/BM-13/BM-14/BM-15 links (Δ015); IndexedDB AES-GCM upgrade pending"
+    },
+    "BM-11": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/journal/entry/+page.svelte, src/lib/better-man-tools.js, tests/unit/batch-13-part2.test.ts, tests/e2e/better-man-batch-13-part2.spec.ts",
+      "note": "Private journal composer with optional prompts and deterministic on-phone heavy-words offer to BM-12 (nothing sent off-phone)"
+    },
+    "BM-12": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/journal/help-card/+page.svelte, tests/unit/batch-13-part2.test.ts, tests/e2e/better-man-batch-13-part2.spec.ts",
+      "note": "Plain offline journal quiet help card with verified numbers (C29) and truthful nobody-notified assurance; clinician review pending"
+    },
+    "BM-13": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/journal/privacy/+page.svelte, tests/unit/batch-13-part2.test.ts, tests/e2e/better-man-batch-13-part2.spec.ts",
+      "note": "First-visit Journal privacy notice covering on-phone storage, log-out wipe and per-request pro consent (Δ015)"
+    },
+    "BM-14": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/journal/export/+page.svelte, tests/unit/batch-13-part2.test.ts, tests/e2e/better-man-batch-13-part2.spec.ts",
+      "note": "On-phone Journal export (.txt/.json) leading with N35 shared-phone warning and zero network calls"
+    },
+    "BM-15": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/journal/backup/+page.svelte, tests/unit/batch-13-part2.test.ts, tests/e2e/better-man-batch-13-part2.spec.ts",
+      "note": "Journal backup shortcut synced to ST-16 JOURNAL_BACKUP_KEY with off-by-default trade-off disclosure"
+    },
+    "BM-40": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/pros/+page.svelte, src/lib/better-man-more.js, tests/unit/batch-14-part1.test.ts, tests/e2e/better-man-batch-14-part1.spec.ts",
+      "note": "Growth-framed verified pros directory (Δ180, Δ189 male filter, Δ027 council badges, Free to you); live pro directory query pending"
+    },
+    "BM-42": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/courses/+page.svelte, src/lib/better-man-more.js, tests/unit/batch-14-part1.test.ts, tests/e2e/better-man-batch-14-part1.spec.ts",
+      "note": "Filterable Courses catalogue (L1) keeping core lessons always free (Δ090) with Clear filters"
+    },
+    "BM-43": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/courses/[id]/lesson/[lessonId]/+page.ts, src/routes/better-man/courses/[id]/lesson/[lessonId]/+page.svelte, tests/unit/batch-14-part1.test.ts, tests/e2e/better-man-batch-14-part1.spec.ts",
+      "note": "Audio-first lesson player with full transcript, video data warning (~14 MB), C21 read-aloud and Δ065 Wi-Fi autoplay note; studio recordings pending"
+    },
+    "BM-34": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/plans/starters/+page.svelte, tests/unit/batch-14-part1.test.ts, tests/e2e/better-man-batch-14-part1.spec.ts",
+      "note": "Curated evidence-based starter Plans library by life area feeding N92"
+    },
+    "BM-33": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/journal/share-preview/+page.svelte, src/lib/better-man-more.js, tests/unit/batch-14-part1.test.ts, tests/e2e/better-man-batch-14-part1.spec.ts",
+      "note": "Selective journal sharing with nothing pre-selected (Δ015) and revocable C25 receipt; clinical grant write API pending"
+    },
+    "BM-24": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/man-power/terms/+page.svelte, tests/unit/batch-14-part1.test.ts, tests/e2e/better-man-batch-14-part1.spec.ts",
+      "note": "Plain-language Man Power terms (zero rand value, Δ122/Δ123/Δ186) with C21 read-aloud; CPA s35 lawyer review pending"
+    },
+    "BM-45": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/brothers-fund/+page.svelte, src/lib/better-man-more.js, tests/unit/batch-14-part1.test.ts, tests/e2e/better-man-batch-14-part1.spec.ts",
+      "note": "Dignified Brother's fund request (zero payslips/ID/bank docs, Δ090); sponsor allocation rules OPEN & server endpoint pending"
+    },
+    "BM-44": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/brothers-fund/status/+page.svelte, tests/unit/batch-14-part1.test.ts, tests/e2e/better-man-batch-14-part1.spec.ts",
+      "note": "Brother's fund quiet status screen (waiting/granted/pool_empty/queued) with zero timing promises (H17)"
+    },
+    "BM-16": {
+      "status": "partly",
+      "evidence": "src/routes/events/+page.svelte, src/lib/better-man-more.js, tests/unit/batch-14-part2.test.ts, tests/e2e/better-man-batch-14-part2.spec.ts",
+      "note": "Events & indabas catalogue using ST-25 picked area (zero GPS) with Clear filters; live events DB pending"
+    },
+    "BM-17": {
+      "status": "partly",
+      "evidence": "src/routes/events/[id]/+page.ts, src/routes/events/[id]/+page.svelte, tests/unit/batch-14-part2.test.ts, tests/e2e/better-man-batch-14-part2.spec.ts",
+      "note": "Event detail page with neutral .ics download (Δ147), venue privacy and RSVP/check-in links"
+    },
+    "BM-18": {
+      "status": "partly",
+      "evidence": "src/routes/events/[id]/rsvp/+page.ts, src/routes/events/[id]/rsvp/+page.svelte, tests/unit/batch-14-part2.test.ts, tests/e2e/better-man-batch-14-part2.spec.ts",
+      "note": "Private event RSVP with zero public attendee list, neutral .ics download and silent cancel; server RSVP endpoint pending"
+    },
+    "BM-19": {
+      "status": "partly",
+      "evidence": "src/routes/events/checkin/+page.svelte, src/lib/better-man-more.js, tests/unit/batch-14-part2.test.ts, tests/e2e/better-man-batch-14-part2.spec.ts",
+      "note": "Code-only attendance check-in (zero GPS, Δ123/Δ145 15-min Man Power note); server attendance check-in endpoint pending"
+    },
+    "BM-20": {
+      "status": "partly",
+      "evidence": "src/routes/events/[id]/feedback/+page.ts, src/routes/events/[id]/feedback/+page.svelte, tests/unit/batch-14-part2.test.ts, tests/e2e/better-man-batch-14-part2.spec.ts",
+      "note": "Anonymous event feedback with C24 Did-that-help and heavy-words pre-sort; server aggregate endpoint pending"
+    },
+    "BM-21": {
+      "status": "partly",
+      "evidence": "src/routes/events/linkups/+page.svelte, tests/unit/batch-14-part2.test.ts, tests/e2e/better-man-batch-14-part2.spec.ts",
+      "note": "Public-venue-only Crew link-ups list with zero attendee counts and optional RSVP; live link-ups DB pending"
+    },
+    "BM-22": {
+      "status": "partly",
+      "evidence": "src/routes/events/linkups/new/+page.svelte, src/lib/better-man-more.js, tests/unit/batch-14-part2.test.ts, tests/e2e/better-man-batch-14-part2.spec.ts",
+      "note": "Propose a crew link-up requiring public-venue confirmation and crew-guide approval; server approval queue pending"
+    },
+    "BM-23": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/talks/+page.svelte, tests/unit/batch-14-part2.test.ts, tests/e2e/better-man-batch-14-part2.spec.ts",
+      "note": "Audio-first Recorded talks library with transcripts, video data warning and offline save; studio recordings pending"
+    },
+    "BM-25": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/resources/+page.svelte, src/lib/better-man-more.js, tests/unit/batch-14-part2.test.ts, tests/e2e/better-man-batch-14-part2.spec.ts",
+      "note": "Curated books & guides library with zero affiliate links, allowlisted https:// links and Clear filters"
+    },
+    "GM-01": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/+page.svelte, src/lib/grootman-workspace.js, tests/unit/batch-15-part1.test.ts, tests/e2e/grootman-batch-15-part1.spec.ts",
+      "note": "Grootman home (Your men allowlist + member mode) with NODE A14 worry card; §12.6 design stop & live pair API pending"
+    },
+    "GM-02": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/apply/+page.svelte, src/lib/grootman-workspace.js, tests/unit/batch-15-part1.test.ts, tests/e2e/grootman-batch-15-part1.spec.ts",
+      "note": "Apply to become a grootman requiring peer-boundary agreement and human screening; vetting rules OPEN & §12.6 stop"
+    },
+    "GM-03": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/training/+page.svelte, src/lib/grootman-workspace.js, tests/unit/batch-15-part1.test.ts, tests/e2e/grootman-batch-15-part1.spec.ts",
+      "note": "Five mandatory grootman boundary & safety modules with C21 read-aloud and zero Man Power"
+    },
+    "GM-04": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/request/+page.svelte, src/lib/grootman-workspace.js, tests/unit/batch-15-part1.test.ts, tests/e2e/grootman-batch-15-part1.spec.ts",
+      "note": "Rule-based Ask for a grootman request (theme/language, zero profiling, peer-not-counsellor ack); §12.6 waitlist"
+    },
+    "GM-05": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/mentee/[handle]/+page.ts, src/routes/grootman/mentee/[handle]/+page.svelte, src/lib/grootman-workspace.js, tests/unit/batch-15-part1.test.ts, tests/e2e/grootman-batch-15-part1.spec.ts",
+      "note": "Strict allowlist mentee projection stripping journal, check-ins, bookings and crisis tickets (NODE A14, Δ135)"
+    },
+    "GM-06": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/tasks/new/+page.svelte, src/lib/grootman-workspace.js, tests/unit/batch-15-part1.test.ts, tests/e2e/grootman-batch-15-part1.spec.ts",
+      "note": "Offer a non-clinical task deterministically blocking medical/medication/clinical directives (Δ014, Δ061)"
+    },
+    "GM-07": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/availability/+page.svelte, src/lib/grootman-workspace.js, tests/unit/batch-15-part1.test.ts, tests/e2e/grootman-batch-15-part1.spec.ts",
+      "note": "Grootman capacity (1-3 max), pause/break switches and C20 quiet step-back"
+    },
+    "GM-08": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/support/+page.svelte, tests/unit/batch-15-part1.test.ts, tests/e2e/grootman-batch-15-part1.spec.ts",
+      "note": "Grootman support & supervision hub with heavy-moment handoff protocol and free pro care; supervision cadence OPEN"
+    },
+    "GM-09": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/crew-guide/+page.svelte, tests/unit/batch-15-part2.test.ts, tests/e2e/grootman-batch-15-part2.spec.ts",
+      "note": "Crew Guide hub for rotating guides & grootman backups (Δ085) with NODE A14 worry card; §12.6 design stop"
+    },
+    "GM-10": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/crew-guide/rota/+page.svelte, src/lib/crews-live.js, tests/unit/batch-15-part2.test.ts, tests/e2e/grootman-batch-15-part2.spec.ts",
+      "note": "Advance huddle opener rota (guide -> grootman backup -> next member, Δ086); server rota sync pending"
+    },
+    "GM-11": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/crew-guide/goal/+page.svelte, src/lib/grootman-workspace.js, tests/unit/batch-15-part2.test.ts, tests/e2e/grootman-batch-15-part2.spec.ts",
+      "note": "Non-clinical weekly crew goal setter enforcing done-ticks-only, no winner and zero Man Power (Δ131)"
+    },
+    "GM-12": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/crew-guide/linkups/+page.svelte, src/lib/grootman-workspace.js, tests/unit/batch-15-part2.test.ts, tests/e2e/grootman-batch-15-part2.spec.ts",
+      "note": "Crew link-up approval queue requiring public-venue confirmation and hiding attendee counts"
+    },
+    "GM-13": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/crew-guide/reachout/+page.svelte, src/lib/grootman-workspace.js, tests/unit/batch-15-part2.test.ts, tests/e2e/grootman-batch-15-part2.spec.ts",
+      "note": "Confidential crew-guide conduct check-in (Δ105) diverting distress concerns straight to /worried clinical care"
+    },
+    "GM-14": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/crew-guide/moves/+page.svelte, tests/unit/batch-15-part2.test.ts, tests/e2e/grootman-batch-15-part2.spec.ts",
+      "note": "Quiet move (MJ-21) and consensual under-4 merge offer (MJ-20) helper for crew guides"
+    },
+    "GM-15": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/awards/+page.svelte, tests/unit/batch-15-part2.test.ts, tests/e2e/grootman-batch-15-part2.spec.ts",
+      "note": "Grootman Most-likely-to awards received (one per grootman, no winner/ranking Δ184, optional tap share C40)"
+    },
+    "GM-16": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/crew-guide/handover/+page.svelte, src/lib/grootman-workspace.js, tests/unit/batch-15-part2.test.ts, tests/e2e/grootman-batch-15-part2.spec.ts",
+      "note": "Rotating Crew Guide handover & step-down to next trained brother or grootman backup (Δ085/Δ086)"
+    },
+    "PR-01": {
+      "status": "partly",
+      "evidence": "src/routes/pro/+page.svelte, src/lib/pro-workspace.js, tests/unit/batch-16-part1.test.ts, tests/e2e/pro-batch-16-part1.spec.ts",
+      "note": "Verified professional home & today's schedule with council-named badge (Δ027) and separated care queue link"
+    },
+    "PR-02": {
+      "status": "partly",
+      "evidence": "src/routes/pro/apply/+page.svelte, src/lib/pro-workspace.js, tests/unit/batch-16-part1.test.ts, tests/e2e/pro-batch-16-part1.spec.ts",
+      "note": "Council verification onboarding (HPCSA/SACSSP, Δ027) requiring manual register check and indemnity confirmation"
+    },
+    "PR-03": {
+      "status": "partly",
+      "evidence": "src/routes/pro/profile/+page.svelte, src/lib/pro-workspace.js, tests/unit/batch-16-part1.test.ts, tests/e2e/pro-batch-16-part1.spec.ts",
+      "note": "Public card editor enforcing HPCSA Rule 3(2) non-promotional copy guard (Δ170); lawyer check pending"
+    },
+    "PR-04": {
+      "status": "partly",
+      "evidence": "src/routes/pro/availability/+page.svelte, src/lib/pro-workspace.js, tests/unit/batch-16-part1.test.ts, tests/e2e/pro-batch-16-part1.spec.ts",
+      "note": "Availability slots, buffer minutes, weekly sponsor cap and Pause-new-bookings keeping Δ188 courses intact"
+    },
+    "PR-05": {
+      "status": "partly",
+      "evidence": "src/routes/pro/bookings/+page.svelte, src/lib/pro-workspace.js, tests/unit/batch-16-part1.test.ts, tests/e2e/pro-batch-16-part1.spec.ts",
+      "note": "Incoming booking requests reserving full courses on accept (Δ188) and declining kindly with zero member penalty"
+    },
+    "PR-06": {
+      "status": "partly",
+      "evidence": "src/routes/pro/sessions/[id]/+page.ts, src/routes/pro/sessions/[id]/+page.svelte, src/lib/components/SessionThreadPanel.svelte, tests/unit/batch-16-part1.test.ts, tests/e2e/pro-batch-16-part1.spec.ts",
+      "note": "Pro session room mounting E5 SessionThreadPanel with audio-first call handoff and clinical note/task/access links"
+    },
+    "PR-07": {
+      "status": "partly",
+      "evidence": "src/routes/pro/sessions/[id]/notes/+page.ts, src/routes/pro/sessions/[id]/notes/+page.svelte, src/lib/pro-workspace.js, tests/unit/batch-16-part1.test.ts, tests/e2e/pro-batch-16-part1.spec.ts",
+      "note": "Private clinical process notes strictly isolated to clinical store and audit-logged; HPCSA Booklet 9 retention pending lawyer"
+    },
+    "PR-08": {
+      "status": "partly",
+      "evidence": "src/routes/pro/ask-expert/+page.svelte, src/lib/pro-workspace.js, tests/unit/batch-16-part1.test.ts, tests/e2e/pro-batch-16-part1.spec.ts",
+      "note": "Ask-an-expert answer queue signing council-named badge (Δ027) and supporting HP-22 answer withdrawal"
+    },
+    "PR-09": {
+      "status": "partly",
+      "evidence": "src/routes/pro/care-queue/+page.svelte, tests/unit/batch-16-part2.test.ts, tests/e2e/pro-batch-16-part2.spec.ts",
+      "note": "Plain on-call crisis care queue strictly isolated from room moderation (Δ113) with C29 verified numbers"
+    },
+    "PR-10": {
+      "status": "partly",
+      "evidence": "src/routes/pro/care-queue/[id]/+page.ts, src/routes/pro/care-queue/[id]/+page.svelte, src/lib/pro-workspace.js, tests/unit/batch-16-part2.test.ts, tests/e2e/pro-batch-16-part2.spec.ts",
+      "note": "Plain care ticket detail with Δ206 ask-first outreach and D3 Δ113 escalation paths; clinician sign-off pending"
+    },
+    "PR-11": {
+      "status": "partly",
+      "evidence": "src/routes/pro/access-requests/+page.svelte, src/lib/pro-workspace.js, tests/unit/batch-16-part2.test.ts, tests/e2e/pro-batch-16-part2.spec.ts",
+      "note": "Consent-first member details/journal/trends access request (silence/48h expiry = No, audit-logged)"
+    },
+    "PR-52": {
+      "status": "partly",
+      "evidence": "src/routes/pro/trends/[handle]/+page.ts, src/routes/pro/trends/[handle]/+page.svelte, tests/unit/batch-16-part2.test.ts, tests/e2e/pro-batch-16-part2.spec.ts",
+      "note": "Consent-gated read-only member tool trends showing facts only (zero AI labels); flagged for MHRA/SAHPRA review (Δ042)"
+    },
+    "PR-12": {
+      "status": "partly",
+      "evidence": "src/routes/pro/tasks/new/+page.svelte, src/lib/pro-workspace.js, tests/unit/batch-16-part2.test.ts, tests/e2e/pro-batch-16-part2.spec.ts",
+      "note": "Pro task offer feeding BM-31 (never expires, droppable at zero cost)"
+    },
+    "PR-13": {
+      "status": "partly",
+      "evidence": "src/routes/pro/authoring/+page.svelte, src/lib/pro-workspace.js, tests/unit/batch-16-part2.test.ts, tests/e2e/pro-batch-16-part2.spec.ts",
+      "note": "Course & template second-expert peer review deterministically blocking self-approval and medical claims (Δ134)"
+    },
+    "PR-14": {
+      "status": "partly",
+      "evidence": "src/routes/pro/supervision/+page.svelte, tests/unit/batch-16-part2.test.ts, tests/e2e/pro-batch-16-part2.spec.ts",
+      "note": "De-identified clinical supervision & debrief log rejecting @handles; cadence OPEN-CLINICAL"
+    },
+    "PR-15": {
+      "status": "partly",
+      "evidence": "src/routes/pro/payouts/+page.svelte, tests/unit/batch-16-part2.test.ts, tests/e2e/pro-batch-16-part2.spec.ts",
+      "note": "Sponsor-pool session ledger (Δ004/Δ188) and staff-only appreciation with zero public ratings (Δ170); payout terms OPEN"
+    },
+    "E5": {
+      "status": "partly",
+      "evidence": "config/session-thread.v0.json, src/lib/session-thread.js, src/lib/components/SessionThreadPanel.svelte, src/routes/pro/sessions/[id]/+page.svelte, tests/unit/session-thread.test.ts",
+      "note": "participant authz, text-only clinical validation, mounted in PR-06; live clinical DB route wiring pending"
+    },
+    "D3": {
+      "status": "partly",
+      "evidence": "config/escalation.v0.json, src/lib/escalation.js, src/lib/components/EscalationPanel.svelte, src/routes/pro/care-queue/[id]/+page.svelte, tests/unit/escalation.test.ts",
+      "note": "Δ113 paths, CLINICIAN-UNSIGNED wording, two-queue separation rules, plain panel and PR-10 integration built; live server action wiring pending"
+    },
+    "HP-01": {
+      "status": "partly",
+      "evidence": "src/routes/help/numbers/+page.svelte, src/lib/help-lines.js, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain grouped verified numbers page with read-aloud and 5-language switcher; §12.4 human checks and Δ096 recorded audio pending"
+    },
+    "N20": {
+      "status": "partly",
+      "evidence": "src/routes/help/request/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "merged counsellor ask + Is this you? page posting to /api/crisis/tickets; clinician and lawyer copy sign-off pending"
+    },
+    "N21": {
+      "status": "partly",
+      "evidence": "src/routes/help/status/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain request status page with numbers pinned first; live ticket status polling/read endpoint pending"
+    },
+    "HP-03": {
+      "status": "partly",
+      "evidence": "src/routes/help/no-counsellor/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain no-counsellor-free page with numbers first and routes to Net/safety plan; clinician copy sign-off pending"
+    },
+    "HP-04": {
+      "status": "partly",
+      "evidence": "src/routes/help/saved-offline/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain offline-request page with pre-filled SMS route; live IndexedDB retry status binding pending"
+    },
+    "HP-05": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain care thread UI with numbers pinned first and text-only validation; clinical care_messages API wiring pending"
+    },
+    "HP-06": {
+      "status": "partly",
+      "evidence": "src/routes/help/check-in-notice/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain Δ206 yes/no ask-first notice; server acknowledgement endpoint pending"
+    },
+    "HP-07": {
+      "status": "partly",
+      "evidence": "src/routes/help/callback/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain per-request callback page with Δ099 saved-number button and validation; encrypted clinical storage endpoint pending"
+    },
+    "HP-08": {
+      "status": "partly",
+      "evidence": "src/routes/help/location/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain one-time location share request with typed-place fallback; server audit-logged storage and deletion endpoint pending"
+    },
+    "HP-09": {
+      "status": "partly",
+      "evidence": "src/routes/help/location/result/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain location shared / not-shared result page with numbers first; wired to HP-08 flow"
+    },
+    "HP-10": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte (?state=overnight), tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "next-morning follow-up state inside HP-05 care thread; overnight notification trigger pending"
+    },
+    "HP-11": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte (?state=silent), tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "gentle follow-up and door-open state inside HP-05 care thread; follow-up timings OPEN (clinical lead)"
+    },
+    "HP-12": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/close/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain close-conversation confirmation without feedback prompts; server ticket-close action pending"
+    },
+    "N22": {
+      "status": "partly",
+      "evidence": "src/routes/help/someone-else/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain emergency services page with draft guidance; §12.4 source checks and clinician review pending"
+    },
+    "N23": {
+      "status": "partly",
+      "evidence": "src/routes/help/text/+page.svelte, src/lib/help-lines.js, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain text/WhatsApp and pre-filled SMS page; §12.4 verification of numbers pending"
+    },
+    "HP-13": {
+      "status": "partly",
+      "evidence": "src/routes/help/heavy-checkin/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain heavy check-in card in Δ053 order (numbers -> Net -> Breathe); clinician copy sign-off and A9 redirect wiring pending"
+    },
+    "HP-14": {
+      "status": "partly",
+      "evidence": "src/routes/help/home-safety/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain 3-variant GBV help-first card; clinician, GBV-sector and lawyer review pending"
+    },
+    "HP-15": {
+      "status": "partly",
+      "evidence": "src/routes/help/post-waiting/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain held-post waiting notice (Δ181 draft wording); moderator-queue status API and second-look action pending"
+    },
+    "N15": {
+      "status": "partly",
+      "evidence": "src/routes/net/+page.svelte, src/lib/net.js, config/net.v0.json, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "His Net management page using LookPage + kit with silent remove/leave and preview sheet; server Net tables/API pending"
+    },
+    "HP-16": {
+      "status": "partly",
+      "evidence": "src/routes/net/invite/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "Invite to my Net page with A16 block-everywhere handle filtering and Δ100 notice; server invite endpoint and rate limit (OPEN) pending"
+    },
+    "N16": {
+      "status": "partly",
+      "evidence": "src/routes/net/invite/received/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "Net invite received page with Δ100 one-time DM consent and silent decline; server accept/decline API and alert cap (OPEN) pending"
+    },
+    "N17": {
+      "status": "partly",
+      "evidence": "src/routes/net/call/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "plain Call my net crisis screen with numbers first and exact preview; server Net-call delivery endpoint pending"
+    },
+    "HP-17": {
+      "status": "partly",
+      "evidence": "src/routes/net/call/status/+page.svelte, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "plain Net call status screen with numbers first and next-day-only C24 check; live delivery status API pending"
+    },
+    "N18": {
+      "status": "partly",
+      "evidence": "src/routes/net/incoming/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Incoming Net call member page with How to respond card, numbers, direct message (Δ100) and private step-back; live Net alert push pending"
+    },
+    "HP-18": {
+      "status": "partly",
+      "evidence": "src/routes/net/leave/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Silent remove/leave Net page with C20 protective confirmation; server Net endpoint pending"
+    },
+    "N24": {
+      "status": "partly",
+      "evidence": "src/routes/safety-plan/+page.svelte, src/lib/safety-plan.js, src/lib/safety-plan-store.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Own six-step safety plan encrypted in IndexedDB (AES-256-GCM, wiped on log-out) with read-aloud; clinician sign-off on prompts pending"
+    },
+    "HP-19": {
+      "status": "partly",
+      "evidence": "src/routes/safety-plan/[step]/+page.svelte, src/lib/safety-plan-store.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Encrypted on-phone step editor for My safety plan; clinician sign-off on prompts pending"
+    },
+    "HP-20": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/+page.svelte, src/lib/ask-expert.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Ask an expert page with Δ202 3-open distinct-type cap, Δ189 male-pro filter and Δ059 last-pro pre-pick; server question storage API pending"
+    },
+    "HP-21": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/sent/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Plain numbers-first question sent status page; live server status binding pending"
+    },
+    "HP-22": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/[id]/+page.svelte, src/lib/ask-expert.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Expert answer view with Δ027 council-named badge and withdrawn state; live server question/answer records pending"
+    },
+    "HP-23": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/mine/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "My questions list showing Δ202 cap line and Waiting/Answered states; live server query pending"
+    },
+    "HP-24": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/sessions/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Free sessions and sponsor code page with Paid-by credit (Δ004) and Δ188 reserved-course note; live sponsor pool DB/API pending"
+    },
+    "HP-25": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/waitlist/+page.svelte, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Pool-empty waitlist page with directory, Ask an expert and crisis numbers; server waitlist queue pending"
+    },
+    "N28": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/share-details/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Single-professional detail sharing with revocable C25 consent receipt and Skip; server encrypted clinical grant storage pending"
+    },
+    "HP-26": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/confirmation/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Booking confirmation page with privacy-safe .ics download (Δ147), Undo (Δ059) and first-booking HP-31 link (Δ218); live booking status API pending"
+    },
+    "HP-31": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/first-booking-check/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Skippable G5/G0 questions after first confirmed booking (never on crisis path); server aggregate storage pending"
+    },
+    "HP-27": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/reminders/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Booking push/SMS reminder preferences with neutral SMS preview, quiet hours and one-tap delete; §12.3 SMS/push senders pending"
+    },
+    "N29": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "My bookings page with upcoming/past sessions, reserved course note and quiet Share-how-it-went link; live /api/bookings wiring pending"
+    },
+    "HP-28": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/change/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "No-penalty reschedule/cancel page with H5 ConfirmDialog; server cancel mutation pending"
+    },
+    "N30": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/session/+page.svelte, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Member session room with audio-first weak-signal mode, captions/SASL toggles and text fallback; in-app calling awaits §12.3 call provider"
+    },
+    "HP-29": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/feedback/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Staff-only post-session rating (N111 merged) blocked on crisis contexts (Δ005); server aggregate storage pending"
+    },
+    "HP-30": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/share/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Share how it went with explicit audience disclosure, pro-never-named-publicly rule and Δ177 crisis guard; server post/DM wiring and HPCSA lawyer check pending"
+    },
+    "N110": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/refer/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Tracking-free public pro referral card with zero session details; HPCSA Rule 3(2) lawyer check pending"
+    },
+    "HP-32": {
+      "status": "partly",
+      "evidence": "src/routes/directory/[id]/+page.ts, src/routes/directory/[id]/+page.svelte, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Proposal [P] directory entry detail page reading generated directory.json with dial check note, Directions and AD-08 problem report sheet; server report submission pending"
+    },
+    "N121": {
+      "status": "partly",
+      "evidence": "src/routes/partners/+page.svelte, src/lib/partners.js, config/partners.v0.json, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Community partners directory off the crisis path with 3 filters + Clear filters and mandatory Not-a-health-professional badge; live partner DB records pending"
+    },
+    "N122": {
+      "status": "partly",
+      "evidence": "src/routes/partners/[id]/+page.ts, src/routes/partners/[id]/+page.svelte, src/lib/partners.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Community partner profile with Not-a-health-professional label, report sheet and removed state; live partner DB and report submission pending"
+    }
+  }
+}
+===== END FILE =====
+===== FILE: tests/unit/batch-16-part2.test.ts =====
+// Batch 16, part 2: static & safety guards across PR-09, PR-10, PR-11, PR-52, PR-12, PR-13, PR-14, and PR-15.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+
+const PLAIN_ROUTES = [
+  'src/routes/pro/care-queue/+page.svelte',
+  'src/routes/pro/care-queue/[id]/+page.svelte'
+] as const;
+
+const THEMED_ROUTES = [
+  'src/routes/pro/access-requests/+page.svelte',
+  'src/routes/pro/trends/[handle]/+page.svelte',
+  'src/routes/pro/tasks/new/+page.svelte',
+  'src/routes/pro/authoring/+page.svelte',
+  'src/routes/pro/supervision/+page.svelte',
+  'src/routes/pro/payouts/+page.svelte'
+] as const;
+
+describe('Batch 16 part 2: on-call care queue, consent access, trends, authoring, supervision, and payouts guards', () => {
+  it('keeps PR-09 and PR-10 strictly plain with HelpLink first, PlainNumbersBlock, and zero UI kit', () => {
+    for (const file of PLAIN_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src, file).toContain('data-plain=""');
+      expect(src, file).toContain('PlainNumbersBlock');
+      expect(src, file).not.toMatch(/LookPage|look\/kit|bits-ui|superforms/);
+      expect(src.indexOf('<HelpLink'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink'), file).toBeLessThan(src.indexOf('<main'));
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+    }
+  });
+
+  it('enforces zero AI labels on PR-52, zero public ratings on PR-15, and HelpLink/kit/token/scaled-font guards', () => {
+    const trendsSrc = fs.readFileSync('src/routes/pro/trends/[handle]/+page.svelte', 'utf8');
+    expect(trendsSrc).toContain('data-ai-labels="false"');
+
+    const paySrc = fs.readFileSync('src/routes/pro/payouts/+page.svelte', 'utf8');
+    expect(paySrc).toContain('data-public-ratings="false"');
+
+    for (const file of THEMED_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src.indexOf('<HelpLink'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/pro-batch-16-part2.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { NUMBERS } from './lines';
+
+/**
+ * Batch 16, part 2: Playwright behaviour tests for PR-09, PR-10, PR-11, PR-52, PR-12, PR-13, PR-14, and PR-15.
+ */
+const ROUTES = [
+  ['/pro/care-queue', 'PR-09'],
+  ['/pro/care-queue/ct-1', 'PR-10'],
+  ['/pro/access-requests?client=Member001_demo', 'PR-11'],
+  ['/pro/trends/Member001_demo', 'PR-52'],
+  ['/pro/tasks/new?client=Member001_demo', 'PR-12'],
+  ['/pro/authoring', 'PR-13'],
+  ['/pro/supervision', 'PR-14'],
+  ['/pro/payouts', 'PR-15']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('PR-09/10 Care queue claim & outreach, PR-52 Consent gate & PR-13 Second-expert self-approval block', async ({ page }) => {
+  await page.goto('/pro/care-queue');
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+  await page.locator('[data-action="pr09.claim"]').first().click();
+  await expect(page.locator('[data-ticket-id="ct-1"]')).toHaveAttribute('data-claimed', 'true');
+
+  await page.goto('/pro/care-queue/ct-1');
+  await page.locator('[data-action="pr10.send"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-outreach-sent', 'true');
+  await page.locator('[data-action="pr10.escSupervisor"]').click();
+  await expect(page.locator('[data-esc-note="true"]')).toBeVisible();
+
+  await page.goto('/pro/trends/Member001_demo?consent=0');
+  await expect(page.locator('[data-locked="true"]')).toBeVisible();
+
+  await page.goto('/pro/authoring');
+  await page.locator('[data-pick-draft="dr-2"]').click();
+  await page.locator('[data-check="evidence"]').check();
+  await page.locator('[data-check="nomed"]').check();
+  await page.locator('[data-action="pr13.sign"]').click();
+  await expect(page.locator('[data-self-blocked="true"]')).toBeVisible();
+});
+===== END FILE =====

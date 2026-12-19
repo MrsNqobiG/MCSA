@@ -1,0 +1,1250 @@
+===== NOTES =====
+batch 00, part 2 of 3
+
+Limitations first (read before unpacking):
+- The truncated files requested at the end of part 1 were not uploaded before "next", so this reply still cannot see or safely overwrite existing files that were cut off in `code-1-app-a.txt` / `code-2-tests.txt` (including `src/lib/screens/*`, `src/lib/server/*`, `src/lib/MockupApp.svelte`, `src/lib/mockup-runtime/wire.js`, `src/lib/AccessSettings.svelte`, `src/routes/grootman/+page.svelte`, `src/routes/directory/+page.server.ts`, `docs/design/design-psych-audit-2026-12-08.md`, and `db/migrations/*`).
+- Therefore this reply (part 2):
+  1. Fixes a typo I introduced in part 1 (`<HelpLink/>` missing its space in `tests/unit/better-man.test.ts` and `tests/unit/directory-filter.test.ts` — the real Svelte pages write `<HelpLink/>`).
+  2. Builds the complete, standalone config files, pure domain/boundary-validation modules, and unit behaviour tests for the 12 Dec decisions (A13, A4, A5, A25, E5) and D3 Escalation, without guessing or overwriting any unseen file.
+  3. Does NOT mark A13, A4, A5, A25, E5, A16, or D3 as "works" in `config/screens-612.v0.json` yet, because the screen/API/database wiring still needs the unseen files in part 3.
+
+Built in batch 00, part 2:
+1. **Part-1 test fix (`tests/unit/better-man.test.ts`, `tests/unit/directory-filter.test.ts`):** restored `<HelpLink/>` (with space) to match the actual page files.
+2. **A13 Brotherhood map (`config/brotherhood-map.v0.json`, `src/lib/brotherhood-map.js`, `tests/unit/brotherhood-map.test.ts`):**
+   - Province-only counts across South Africa's 9 provinces; `allowPins: false`, `optInOnly: true`.
+   - Small-count suppression threshold (`minProvinceCount: 10`) and rounding (`roundTo: 5`) live in config marked `⟦CLINICIAN-UNSIGNED⟧`.
+   - Provinces returned strictly alphabetically (never ranked by count); opted-out and invalid entries ignored; zero pin/coordinate/handle/ID fields emitted.
+3. **A4 Home feed mode rule (`src/lib/feed-mode.js`, `tests/unit/feed-mode.test.ts`):**
+   - `selectFeedPosts` returns real posts only outside demo mode (even when empty), and returns demo posts only when `demoMode === true`, always paired with `showDemoBanner: true` and `isDemo: true` markers.
+4. **A5 Composer feeling pick contract (`src/lib/composer-feeling.js`, `tests/unit/composer-feeling.test.ts`):**
+   - `isFeelingPickVisible` returns `false` when health-data consent is off (hidden, never greyed out).
+   - `prepareComposerFeeling` refuses any feeling submission when consent is off, validates against the allowed mood ID list, and routes accepted picks strictly to `store: 'clinical'`.
+5. **A25 My grootman safety layer (`config/grootman.v0.json`, `src/lib/grootman-safety.js`, `tests/unit/grootman-safety.test.ts`):**
+   - Records the 12 Dec §12.6 approval terms in `config/grootman.v0.json`.
+   - `isWorriedMentorMessage` + `decorateMentorMessage` run deterministic substring matching against `config/lexicon.v1.json` (no AI) and attach a plain-voice `"Get help now"` action (NODE A14 → A7, `/help` fallback, wording marked `⟦CLINICIAN-UNSIGNED⟧`) to every worried message.
+   - `projectMenteeForGrootman` uses an explicit allowlist so a mentor never receives clinical fields (check-ins, moods, crisis tickets, journal, clinical notes).
+6. **E5 Session thread rules (`config/session-thread.v0.json`, `src/lib/session-thread.js`, `tests/unit/session-thread.test.ts`):**
+   - Plain, text-only chat rules between a man and the verified expert he booked; rejects stickers (including from experts), attachments, and empty/overlong messages; requires `store: 'clinical'` and `encrypted: true`; plain non-kasi copy verified by unit test.
+7. **D3 Escalation rules (`config/escalation.v0.json`, `src/lib/escalation.js`, `tests/unit/escalation.test.ts`):**
+   - Implements the three operator-decided paths (Δ113): `staff_moderator`, `on_call_professional` ("On-call professional (care or risk to others)"), and `outside_help` (statutory handoff by a named human, `⟦LAWYER-UNSIGNED⟧`), with all wording marked `⟦CLINICIAN-UNSIGNED⟧`.
+   - Enforces role permissions, required bounded reason, and strict two-queue separation: a distress-queue item can never be routed into the abuse/enforcement queue, and an escalation never auto-hides a post or sanctions a member.
+
+What should be tested for part 2:
+- `npx vitest run tests/unit/better-man.test.ts tests/unit/directory-filter.test.ts tests/unit/brotherhood-map.test.ts tests/unit/feed-mode.test.ts tests/unit/composer-feeling.test.ts tests/unit/grootman-safety.test.ts tests/unit/session-thread.test.ts tests/unit/escalation.test.ts`
+- `npm run audit:all` (especially `type-ratchet`, `no-typed-numbers`, `two-queues`, `token-diff`, `no-raw-html`, `log-scan`)
+
+Still blocked for batch 00, part 3 (needs these existing files uploaded in smaller `.txt` chunks so whole files can be edited without guessing):
+- Fixes 3–10: `docs/design/design-psych-audit-2026-12-08.md`, `src/routes/grootman/+page.svelte`, `src/routes/directory/+page.server.ts`, `src/lib/mockup-runtime/wire.js`, `src/lib/AccessSettings.svelte`, `src/lib/screens/RoomsScreen.svelte`, `src/lib/screens/DmListScreen.svelte`, `src/lib/screens/SearchScreen.svelte`, `src/lib/MockupApp.svelte`
+- Decisions 1–6 & D3 wiring + Tier-1 `dm_blocks` test: `src/lib/screens/HomeScreen.svelte`, `ComposerScreen.svelte`, `BigBroScreen.svelte`, `SessionScreen.svelte`, `EscalationScreen.svelte`, `src/lib/server/feed.ts`, `posts.ts`, `checkin.ts`, `dm.ts`, `bookings.ts`, `reports.ts`, `authz.ts`, `audit.ts`, `db.ts`, `showcase.ts`, the relevant `src/routes/api/**` handlers, `db/migrations/*.sql` (tables `accounts`, `posts`, `dm_blocks`, `bookings`, `checkins`, `mentorship`, `reports`), and one `tests/tier1/*.test.ts` example.
+===== END NOTES =====
+===== FILE: tests/unit/better-man.test.ts =====
+// U16 + batch 00: guards for Better Man coping skills (items 1–4, 7–9), Sleep better course (item 6), and /tools/[id] look.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import { BETTER_MAN_SKILLS, COURSES, ALL_BETTER_MAN_ITEMS, betterManById, CRISIS_BOUNDARY } from '../../src/lib/better-man.js';
+
+const cfgRaw = fs.readFileSync('config/better-man.v0.json', 'utf8');
+const cfg = JSON.parse(cfgRaw) as { status: string; skills: { id: string; researchItem: number }[]; courses: { id: string; researchItem: number }[] };
+const pages = [
+  'src/routes/better-man/+page.svelte',
+  'src/routes/better-man/[id]/+page.svelte',
+  'src/routes/tools/[id]/+page.svelte'
+];
+
+describe('U16: Better Man content pack and clinical safety boundaries', () => {
+  it('covers all operator-approved items (1–4, 7–9 in Better Man; 6 Sleep better under Courses)', () => {
+    expect(BETTER_MAN_SKILLS.map((x) => x.researchItem).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 7, 8, 9]);
+    expect(COURSES.map((x) => x.id)).toEqual(['sleep-better']);
+    expect(COURSES[0].researchItem).toBe(6);
+    expect(betterManById('get-moving')?.name).toBe('Get moving');
+    expect(betterManById('sleep-better')?.section).toBe('courses');
+    expect(betterManById('no-such-skill')).toBeNull();
+  });
+
+  it('marks content CLINICIAN-UNSIGNED and COPY-UNREVIEWED, states the crisis boundary, and never types a helpline number', () => {
+    expect(cfg.status).toContain('⟦CLINICIAN-UNSIGNED⟧');
+    expect(cfg.status).toContain('⟦COPY-UNREVIEWED⟧');
+    expect(CRISIS_BOUNDARY).toMatch(/suicidal thinking.*self-injury.*alcohol dependence/i);
+    const lines = JSON.parse(fs.readFileSync('docs/extracted/crisis-lines.json', 'utf8')) as { number: string; href: string }[];
+    for (const l of lines) {
+      expect(cfgRaw, l.href).not.toContain(l.number);
+      expect(cfgRaw, l.href).not.toContain(l.href);
+    }
+    for (const item of ALL_BETTER_MAN_ITEMS) {
+      expect(item.steps.length, item.id).toBeGreaterThanOrEqual(3);
+      expect(item.talkToPerson.length, item.id).toBeGreaterThan(20);
+      expect(item.evidence.limits.length, item.id).toBeGreaterThan(15);
+    }
+  });
+
+  it('omits unsourced clinical thresholds, withdrawal advice, grounding under Moderate evidence, and standalone sleep-hygiene details', () => {
+    const alcohol = JSON.stringify(betterManById('alcohol-doorway'));
+    expect(alcohol).not.toMatch(/shake|sweat|stop suddenly/i);
+
+    const signs = JSON.stringify(betterManById('know-the-signs'));
+    expect(signs).not.toMatch(/two or more|last few weeks/i);
+
+    const panic = JSON.stringify(betterManById('panic-first-aid'));
+    expect(panic).not.toMatch(/three solid things|grounding/i);
+
+    const sleep = JSON.stringify(betterManById('sleep-better'));
+    expect(sleep).not.toMatch(/roughly 20 minutes|20-minute|caffeine|snore|gasping/i);
+  });
+
+  it('keeps HelpLink outside LookPage, scales fonts, uses tokens only, and makes zero network or storage writes', () => {
+    for (const p of pages) {
+      const src = fs.readFileSync(p, 'utf8');
+      expect(src.indexOf('<HelpLink/>'), `${p}: HelpLink before LookPage`).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink/>'), `${p}: HelpLink outside LookPage`).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, `${p}: no raw HTML`).not.toContain('{@html');
+      expect(src, `${p}: no hardcoded hex`).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, `${p}: no blur`).not.toMatch(/backdrop-filter|filter:\s*blur/);
+      expect(src, `${p}: no fetch`).not.toMatch(/\bfetch\(/);
+      if (p.includes('better-man')) {
+        expect(src, `${p}: no browser storage write`).not.toMatch(/localStorage|sessionStorage|indexedDB/);
+      }
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${p}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/unit/directory-filter.test.ts =====
+// U21 + batch 00: guards resource directory filtering by province, language, cost, and walk-in,
+// boundary validation (<=64 chars, published-list allowlist), dead-record exclusion, non-dialled
+// number suppression, and URL allowlisting.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import { filterDirectory, type DirRecord } from '../../src/lib/directory-filter.js';
+import lines from '../../docs/extracted/crisis-lines.json';
+
+const sampleVoice = lines.find((l) => l.href.startsWith('tel:'))!.number;
+const sampleWa = lines.find((l) => l.href.includes('wa.me'))!.number;
+
+const FIXTURES: DirRecord[] = [
+  {
+    id: 'org-a',
+    organisation: 'Synthetic Clinic A',
+    serviceType: 'Counselling',
+    status: 'human-verified',
+    fields: {
+      province: { value: ['Gauteng'], state: 'human-verified' },
+      languages: { value: ['English', 'isiZulu'], state: 'human-verified' },
+      cost: { value: 'free', state: 'human-verified' },
+      walkInOrReferral: { value: 'walk-in', state: 'auto-accepted' }
+    },
+    numbers: [{ value: sampleVoice, kind: 'voice', dialledOn: '2026-11-01T10:00:00Z', dialledBy: 'Mod_demo' }],
+    numberState: 'dialled',
+    sourceUrl: '[https://example.org/a](https://example.org/a)',
+    extractedAt: '2026-11-01T09:00:00Z',
+    verifiedBy: 'Mod_demo',
+    verifiedAt: '2026-11-01T10:00:00Z'
+  },
+  {
+    id: 'org-b',
+    organisation: 'Synthetic Support B',
+    serviceType: 'Legal aid',
+    status: 'auto-accepted',
+    fields: {
+      province: { value: ['Western Cape'], state: 'auto-accepted' },
+      languages: { value: ['English', 'Afrikaans'], state: 'auto-accepted' },
+      cost: { value: 'sliding-scale', state: 'auto-accepted' },
+      walkInOrReferral: { value: 'referral', state: 'auto-accepted' }
+    },
+    // Even if numbers exist in raw data, numberState !== 'dialled' must suppress callable links
+    numbers: [{ value: sampleWa, kind: 'whatsapp', dialledOn: '2026-11-01T10:00:00Z', dialledBy: 'Mod_demo' }],
+    numberState: 'not-dialled',
+    sourceUrl: 'javascript:alert(1)',
+    extractedAt: '2026-11-01T09:00:00Z',
+    verifiedBy: null,
+    verifiedAt: null
+  },
+  {
+    id: 'org-dead',
+    organisation: 'Closed Org',
+    serviceType: null,
+    status: 'dead',
+    fields: { province: { value: ['Gauteng'], state: 'human-verified' } },
+    numbers: [],
+    numberState: 'dead',
+    sourceUrl: '[https://example.org/dead](https://example.org/dead)',
+    extractedAt: '2026-11-01T09:00:00Z',
+    verifiedBy: 'Mod_demo',
+    verifiedAt: '2026-11-01T10:00:00Z'
+  }
+];
+
+describe('U21: directory filtering (province, language, cost, walk-in)', () => {
+  it('excludes dead records, surfaces all four filter option lists, and suppresses non-dialled numbers + unsafe URLs', () => {
+    const out = filterDirectory(FIXTURES);
+    expect(out.total).toBe(2);
+    expect(out.hasFilters).toBe(false);
+    expect(out.provinces).toEqual(['Gauteng', 'Western Cape']);
+    expect(out.languages).toEqual(['Afrikaans', 'English', 'isiZulu']);
+    expect(out.costs).toEqual(['free', 'sliding-scale']);
+    expect(out.walkIns).toEqual(['referral', 'walk-in']);
+    expect(out.records[0].numbers).toHaveLength(1);
+    expect(out.records[0].numbers[0].href).toMatch(/^tel:/);
+    expect(out.records[1].numbers).toEqual([]); // never callable when not dialled
+    expect(out.records[1].sourceUrl).toBeNull(); // javascript: refused
+  });
+
+  it('filters cleanly by cost and walk-in, alone and combined with province and language', () => {
+    expect(filterDirectory(FIXTURES, { cost: 'free' }).records.map((r) => r.id)).toEqual(['org-a']);
+    expect(filterDirectory(FIXTURES, { walkIn: 'referral' }).records.map((r) => r.id)).toEqual(['org-b']);
+    expect(
+      filterDirectory(FIXTURES, { province: 'Gauteng', language: 'isiZulu', cost: 'free', walkIn: 'walk-in' }).records.map(
+        (r) => r.id
+      )
+    ).toEqual(['org-a']);
+    const none = filterDirectory(FIXTURES, { province: 'Gauteng', cost: 'sliding-scale' });
+    expect(none.records).toEqual([]);
+    expect(none.hasFilters).toBe(true);
+  });
+
+  it('resets query values over 64 characters or outside their published lists to empty string', () => {
+    const longName = 'G'.repeat(65);
+    const overCap = filterDirectory(FIXTURES, {
+      province: longName,
+      language: longName,
+      cost: longName,
+      walkIn: longName
+    });
+    expect(overCap.province).toBe('');
+    expect(overCap.language).toBe('');
+    expect(overCap.cost).toBe('');
+    expect(overCap.walkIn).toBe('');
+    expect(overCap.hasFilters).toBe(false);
+    expect(overCap.records).toHaveLength(2);
+
+    const unlisted = filterDirectory(FIXTURES, {
+      province: 'Atlantis',
+      language: '<script>alert(1)</script>',
+      cost: 'R9999',
+      walkIn: 'drop-in'
+    });
+    expect(unlisted.province).toBe('');
+    expect(unlisted.language).toBe('');
+    expect(unlisted.cost).toBe('');
+    expect(unlisted.walkIn).toBe('');
+    expect(unlisted.hasFilters).toBe(false);
+    expect(unlisted.records).toHaveLength(2);
+  });
+
+  it('the directory page renders Clear filters and keeps HelpLink outside LookPage', () => {
+    const page = fs.readFileSync('src/routes/directory/+page.svelte', 'utf8');
+    expect(page).toContain('Clear filters');
+    expect(page).toContain('name="cost"');
+    expect(page).toContain('name="walkIn"');
+    expect(page.indexOf('<HelpLink/>')).toBeLessThan(page.indexOf('<LookPage>'));
+  });
+});
+===== END FILE =====
+===== FILE: config/brotherhood-map.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Operator 12 Dec 2026 (decision 1): A13 Brotherhood map shows counts per province only, no pins, small counts hidden behind a config threshold, and only men who opted in are counted.",
+  "allowPins": false,
+  "optInOnly": true,
+  "minProvinceCount": 10,
+  "minProvinceCountStatus": "⟦CLINICIAN-UNSIGNED⟧ Cells below this count are suppressed so no small group can be identified.",
+  "roundTo": 5,
+  "roundToStatus": "⟦CLINICIAN-UNSIGNED⟧ Visible counts are rounded to this step (aligned with OPERATOR_DECISIONS 19 Oct).",
+  "provinces": [
+    "Eastern Cape",
+    "Free State",
+    "Gauteng",
+    "KwaZulu-Natal",
+    "Limpopo",
+    "Mpumalanga",
+    "Northern Cape",
+    "North West",
+    "Western Cape"
+  ],
+  "copy": {
+    "title": "Brotherhood map",
+    "subtitle": "Province-level counts only. Never closer, never pins.",
+    "optInNote": "Only men who opted in are counted. Small province totals are hidden to protect privacy.",
+    "suppressedLabel": "Too few to show safely",
+    "emptyNational": "Not enough opted-in men to show totals yet.",
+    "helpPrompt": "Heavy day? Help is one tap away."
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/brotherhood-map.js =====
+// Batch 00 (operator 12 Dec 2026, decision 1): A13 Brotherhood map aggregation.
+// Province-level counts only. No pins, small counts hidden behind config threshold (⟦CLINICIAN-UNSIGNED⟧),
+// and only men who opted in are counted. Provinces are ordered alphabetically (never ranked by count).
+import cfg from '../../config/brotherhood-map.v0.json';
+
+/**
+ * @typedef {{ province?: string | null, optedIn?: boolean }} MapOptInEntry
+ * @typedef {{
+ *   province: string,
+ *   shownCount: number | null,
+ *   suppressed: boolean,
+ *   label: string
+ * }} ProvinceCountRow
+ * @typedef {{
+ *   allowPins: false,
+ *   optInOnly: true,
+ *   minProvinceCount: number,
+ *   roundTo: number,
+ *   nationalShownCount: number | null,
+ *   nationalSuppressed: boolean,
+ *   provinces: ProvinceCountRow[]
+ * }} BrotherhoodMapSummary
+ */
+
+export const MAP_CONFIG = cfg;
+export const SA_PROVINCES = /** @type {readonly string[]} */ ([...cfg.provinces].sort());
+
+/**
+ * Round a count >= minCount to the configured step, never dropping below minCount.
+ * Returns null if below minCount so small counts are never revealed.
+ * @param {number} raw
+ * @param {number} minCount
+ * @param {number} roundTo
+ * @returns {number | null}
+ */
+function safeRoundedCount(raw, minCount, roundTo) {
+  if (raw < minCount) return null;
+  const step = Math.max(1, Math.floor(roundTo));
+  const rounded = Math.round(raw / step) * step;
+  return Math.max(minCount, rounded);
+}
+
+/**
+ * Aggregate opted-in men into province-level counts with small-cell suppression.
+ * Never returns pins, coordinates, handles, or account IDs.
+ * @param {readonly MapOptInEntry[]} entries
+ * @param {{ minProvinceCount?: number, roundTo?: number }} [overrides]
+ * @returns {BrotherhoodMapSummary}
+ */
+export function aggregateBrotherhoodMap(entries, overrides = {}) {
+  const minCount = Math.max(1, Math.floor(overrides.minProvinceCount ?? cfg.minProvinceCount));
+  const roundTo = Math.max(1, Math.floor(overrides.roundTo ?? cfg.roundTo));
+  const validProvinces = new Set(SA_PROVINCES);
+
+  /** @type {Map<string, number>} */
+  const rawByProvince = new Map(SA_PROVINCES.map((p) => [p, 0]));
+  let rawNational = 0;
+
+  for (const entry of entries ?? []) {
+    if (!entry || entry.optedIn !== true) continue;
+    rawNational += 1;
+    const prov = typeof entry.province === 'string' ? entry.province.trim() : '';
+    if (validProvinces.has(prov)) {
+      rawByProvince.set(prov, (rawByProvince.get(prov) ?? 0) + 1);
+    }
+  }
+
+  const nationalShownCount = safeRoundedCount(rawNational, minCount, roundTo);
+
+  /** @type {ProvinceCountRow[]} */
+  const provinces = SA_PROVINCES.map((province) => {
+    const raw = rawByProvince.get(province) ?? 0;
+    const shownCount = safeRoundedCount(raw, minCount, roundTo);
+    return {
+      province,
+      shownCount,
+      suppressed: shownCount === null,
+      label: shownCount === null ? cfg.copy.suppressedLabel : `About ${shownCount} men`
+    };
+  });
+
+  return {
+    allowPins: false,
+    optInOnly: true,
+    minProvinceCount: minCount,
+    roundTo,
+    nationalShownCount,
+    nationalSuppressed: nationalShownCount === null,
+    provinces
+  };
+}
+===== END FILE =====
+===== FILE: tests/unit/brotherhood-map.test.ts =====
+// Batch 00 (12 Dec decision 1): guards A13 Brotherhood map privacy rules —
+// province counts only, no pins, small counts hidden via clinician-unsigned config, opt-in men only.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import { aggregateBrotherhoodMap, MAP_CONFIG, SA_PROVINCES } from '../../src/lib/brotherhood-map.js';
+
+const rawCfg = fs.readFileSync('config/brotherhood-map.v0.json', 'utf8');
+
+describe('A13 Brotherhood map: province counts only, small counts hidden, opt-in only', () => {
+  it('marks the suppression threshold CLINICIAN-UNSIGNED and explicitly disables pins', () => {
+    expect(rawCfg).toContain('⟦CLINICIAN-UNSIGNED⟧');
+    expect(MAP_CONFIG.allowPins).toBe(false);
+    expect(MAP_CONFIG.optInOnly).toBe(true);
+    expect(MAP_CONFIG.minProvinceCount).toBeGreaterThanOrEqual(10);
+    expect(SA_PROVINCES).toHaveLength(9);
+  });
+
+  it('counts only opted-in men, suppresses small province totals, and rounds visible totals', () => {
+    const entries = [
+      // 13 opted-in in Gauteng -> rounds to 15
+      ...Array.from({ length: 13 }, () => ({ province: 'Gauteng', optedIn: true })),
+      // 20 opted-OUT in Gauteng -> must be completely excluded
+      ...Array.from({ length: 20 }, () => ({ province: 'Gauteng', optedIn: false })),
+      // 9 opted-in in Western Cape -> below threshold of 10, must be suppressed
+      ...Array.from({ length: 9 }, () => ({ province: 'Western Cape', optedIn: true })),
+      // Invalid province -> never creates a bogus row, still counts toward national opt-in total
+      { province: 'Cape Town CBD', optedIn: true }
+    ];
+
+    const out = aggregateBrotherhoodMap(entries);
+    expect(out.allowPins).toBe(false);
+    expect(out.optInOnly).toBe(true);
+    expect(out.nationalSuppressed).toBe(false);
+    // 13 + 9 + 1 = 23 opted-in -> rounds to 25 (opted-out 20 ignored)
+    expect(out.nationalShownCount).toBe(25);
+
+    const gp = out.provinces.find((p) => p.province === 'Gauteng')!;
+    expect(gp.suppressed).toBe(false);
+    expect(gp.shownCount).toBe(15);
+
+    const wc = out.provinces.find((p) => p.province === 'Western Cape')!;
+    expect(wc.suppressed).toBe(true);
+    expect(wc.shownCount).toBeNull();
+    expect(wc.label).toBe(MAP_CONFIG.copy.suppressedLabel);
+
+    // Strictly alphabetical, never ranked by count
+    expect(out.provinces.map((p) => p.province)).toEqual([...SA_PROVINCES]);
+    // No pin, coordinate, handle, or ID fields leak anywhere
+    expect(JSON.stringify(out)).not.toMatch(/\b(lat|lng|lon|pin|pins|coords|handle|accountId)\b/i);
+  });
+
+  it('suppresses national total too when fewer than minProvinceCount men have opted in', () => {
+    const out = aggregateBrotherhoodMap([
+      { province: 'Limpopo', optedIn: true },
+      { province: 'Limpopo', optedIn: true },
+      { province: 'Gauteng', optedIn: false }
+    ]);
+    expect(out.nationalSuppressed).toBe(true);
+    expect(out.nationalShownCount).toBeNull();
+    expect(out.provinces.every((p) => p.suppressed && p.shownCount === null)).toBe(true);
+  });
+});
+===== END FILE =====
+===== FILE: src/lib/feed-mode.js =====
+// Batch 00 (operator 12 Dec 2026, decision 2): A4 Home feed shows real posts only.
+// Demo posts appear ONLY in demo mode, behind the DEMO DATA banner/chip.
+
+/**
+ * Select posts for A4 Home feed according to demo mode.
+ * Outside demo mode, demo posts are never mixed in — even when realPosts is empty.
+ * @template {{ id: string }} T
+ * @param {{
+ *   realPosts: readonly T[],
+ *   demoPosts?: readonly T[],
+ *   demoMode: boolean
+ * }} input
+ * @returns {{
+ *   posts: Array<T & boolean isDemo: { }>,
+ *   showDemoBanner: boolean,
+ *   realCount: number,
+ *   demoCount: number
+ * }}
+ */
+export function selectFeedPosts({ realPosts, demoPosts = [], demoMode }) {
+  const real = (realPosts ?? []).map((p) => ({ ...p, isDemo: false }));
+  if (demoMode !== true) {
+    return {
+      posts: real,
+      showDemoBanner: false,
+      realCount: real.length,
+      demoCount: 0
+    };
+  }
+
+  const demo = (demoPosts ?? []).map((p) => ({ ...p, isDemo: true }));
+  return {
+    posts: [...real, ...demo],
+    showDemoBanner: demo.length > 0,
+    realCount: real.length,
+    demoCount: demo.length
+  };
+}
+===== END FILE =====
+===== FILE: tests/unit/feed-mode.test.ts =====
+// Batch 00 (12 Dec decision 2): A4 Home feed renders real posts only outside demo mode,
+// and shows demo posts only when demoMode is on, behind the DEMO DATA banner.
+import { describe, it, expect } from 'vitest';
+import { selectFeedPosts } from '../../src/lib/feed-mode.js';
+
+const REAL = [{ id: 'real-1', body: 'Real post' }];
+const DEMO = [{ id: 'demo-1', body: 'Demo post' }];
+
+describe('A4 Home feed: real posts vs demo mode', () => {
+  it('returns only real posts and hides the demo banner when demoMode is false', () => {
+    const withReal = selectFeedPosts({ realPosts: REAL, demoPosts: DEMO, demoMode: false });
+    expect(withReal.posts).toEqual([{ id: 'real-1', body: 'Real post', isDemo: false }]);
+    expect(withReal.showDemoBanner).toBe(false);
+    expect(withReal.realCount).toBe(1);
+    expect(withReal.demoCount).toBe(0);
+
+    // Even when no real posts exist yet, demo posts must NOT sneak in outside demo mode
+    const emptyReal = selectFeedPosts({ realPosts: [], demoPosts: DEMO, demoMode: false });
+    expect(emptyReal.posts).toEqual([]);
+    expect(emptyReal.showDemoBanner).toBe(false);
+    expect(emptyReal.demoCount).toBe(0);
+  });
+
+  it('includes demo posts labelled isDemo with showDemoBanner=true only when demoMode is true', () => {
+    const out = selectFeedPosts({ realPosts: REAL, demoPosts: DEMO, demoMode: true });
+    expect(out.posts).toEqual([
+      { id: 'real-1', body: 'Real post', isDemo: false },
+      { id: 'demo-1', body: 'Demo post', isDemo: true }
+    ]);
+    expect(out.showDemoBanner).toBe(true);
+    expect(out.realCount).toBe(1);
+    expect(out.demoCount).toBe(1);
+  });
+
+  it('keeps showDemoBanner=false in demo mode if there are no demo posts to show', () => {
+    const out = selectFeedPosts({ realPosts: REAL, demoPosts: [], demoMode: true });
+    expect(out.showDemoBanner).toBe(false);
+    expect(out.demoCount).toBe(0);
+  });
+});
+===== END FILE =====
+===== FILE: src/lib/composer-feeling.js =====
+// Batch 00 (operator 12 Dec 2026, decision 3): A5 Composer feeling pick.
+// Sent ONLY when health-data (special personal information) consent is on, and stored in the clinical store.
+// When consent is off, the pick is hidden — never shown greyed out (consent gates data use and never pressures).
+
+/**
+ * Whether the A5 Composer should render the feeling picker at all.
+ * With consent off, it is hidden rather than disabled/greyed out.
+ * @param {boolean | null | undefined} healthConsentGranted
+ * @returns {boolean}
+ */
+export function isFeelingPickVisible(healthConsentGranted) {
+  return healthConsentGranted === true;
+}
+
+/**
+ * Validate and route an optional feeling pick submitted with a post.
+ * @param {{
+ *   moodId?: string | null,
+ *   healthConsentGranted: boolean,
+ *   allowedMoodIds: readonly string[]
+ * }} input
+ * @returns {
+ *   | { ok: true, moodId: string, store: 'clinical', reason: 'ok' }
+ *   | { ok: true, moodId: null, store: null, reason: 'omitted' }
+ *   | { ok: false, moodId: null, store: null, reason: 'health_consent_required' | 'invalid_mood' }
+ * }
+ */
+export function prepareComposerFeeling({ moodId, healthConsentGranted, allowedMoodIds }) {
+  const clean = typeof moodId === 'string' ? moodId.trim() : '';
+  if (!clean) {
+    return { ok: true, moodId: null, store: null, reason: 'omitted' };
+  }
+  if (healthConsentGranted !== true) {
+    return { ok: false, moodId: null, store: null, reason: 'health_consent_required' };
+  }
+  if (!allowedMoodIds.includes(clean)) {
+    return { ok: false, moodId: null, store: null, reason: 'invalid_mood' };
+  }
+  return { ok: true, moodId: clean, store: 'clinical', reason: 'ok' };
+}
+===== END FILE =====
+===== FILE: tests/unit/composer-feeling.test.ts =====
+// Batch 00 (12 Dec decision 3): A5 Composer feeling pick is hidden when health-data consent is off,
+// rejected at the boundary if sent without consent, and routed strictly to the clinical store when consented.
+import { describe, it, expect } from 'vitest';
+import { isFeelingPickVisible, prepareComposerFeeling } from '../../src/lib/composer-feeling.js';
+
+const MOODS = ['heavy', 'low', 'okay', 'steady', 'strong'] as const;
+
+describe('A5 Composer feeling pick: consent gate and clinical routing', () => {
+  it('hides the feeling picker whenever health-data consent is not explicitly true', () => {
+    expect(isFeelingPickVisible(true)).toBe(true);
+    expect(isFeelingPickVisible(false)).toBe(false);
+    expect(isFeelingPickVisible(null)).toBe(false);
+    expect(isFeelingPickVisible(undefined)).toBe(false);
+  });
+
+  it('refuses a submitted mood when health-data consent is off and never routes it to any store', () => {
+    const res = prepareComposerFeeling({
+      moodId: 'heavy',
+      healthConsentGranted: false,
+      allowedMoodIds: MOODS
+    });
+    expect(res).toEqual({
+      ok: false,
+      moodId: null,
+      store: null,
+      reason: 'health_consent_required'
+    });
+  });
+
+  it('allows omitting the mood whether consent is on or off', () => {
+    expect(
+      prepareComposerFeeling({ moodId: '', healthConsentGranted: false, allowedMoodIds: MOODS })
+    ).toEqual({ ok: true, moodId: null, store: null, reason: 'omitted' });
+    expect(
+      prepareComposerFeeling({ moodId: null, healthConsentGranted: true, allowedMoodIds: MOODS })
+    ).toEqual({ ok: true, moodId: null, store: null, reason: 'omitted' });
+  });
+
+  it('routes a valid consented mood strictly to the clinical store and rejects unknown values', () => {
+    expect(
+      prepareComposerFeeling({ moodId: 'okay', healthConsentGranted: true, allowedMoodIds: MOODS })
+    ).toEqual({ ok: true, moodId: 'okay', store: 'clinical', reason: 'ok' });
+
+    expect(
+      prepareComposerFeeling({ moodId: 'not-a-mood', healthConsentGranted: true, allowedMoodIds: MOODS })
+    ).toEqual({ ok: false, moodId: null, store: null, reason: 'invalid_mood' });
+  });
+});
+===== END FILE =====
+===== FILE: config/grootman.v0.json =====
+{
+  "version": "0.2.0",
+  "source": "handoff/docs/claude/MCSA_Better_Me_Journal_SMART_v1.md §3.2 (co-signing); MCSA_Brotherhood_Growth_Spec_v1.md; screens A25 bigbro / N116–N118. Operator 11 Nov 2026: grootman design approved (§12.6), goal sharing opt-in only. Operator 12 Dec 2026 (§12.6 approved): mentor sees nothing clinical, never handles a crisis alone, every worried message carries 'Get help now' (NODE A14 -> A7), plain copy where it touches worry.",
+  "status": "⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ plain wording where mentor copy touches worry; the grootman role, roster and training are an operations task, not built. Where a goal is sensitive (e.g. drinking less): the man decides who sees it; the default is not shared.",
+  "consent": {
+    "wording": "Share this goal and how many days you showed up with your grootman, so he can co-sign it. He never sees your journal, your check-ins, or anything else about you. You can stop sharing any time, and the shared copy is deleted.",
+    "yes": "Share this goal with my grootman"
+  },
+  "worryHelp": {
+    "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Plain mentor copy (no kasi) attached to every worried message (NODE A14 -> A7).",
+    "label": "Get help now",
+    "route": "/?screen=crisis",
+    "fallbackRoute": "/help",
+    "notice": "A grootman is not a counsellor and never carries a crisis alone. Open Get help now to see the numbers and talk to a person right away."
+  },
+  "forbiddenClinicalFields": [
+    "mood",
+    "moodId",
+    "mood_enc",
+    "checkins",
+    "checkedInToday",
+    "crisisTickets",
+    "crisis_tickets",
+    "journal",
+    "journalEntries",
+    "presentingIssue",
+    "reviewItems",
+    "clinicalNotes"
+  ],
+  "notBuilt": [
+    "The grootman roster: who is a trained grootman, and who mentors whom (an operations task; the demo seeds it synthetically).",
+    "Alerting the on-call team about another man (new crisis behaviour, no consent basis): the 'worried he's not safe' button opens the help options instead."
+  ],
+  "onCallCard": {
+    "title": "Worried a man is not safe?",
+    "note": "Do not hold it alone. Open Get help now for the numbers and what each one does. A man in danger still raises his own help from his phone.",
+    "label": "Get help now"
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/grootman-safety.js =====
+// Batch 00 (operator 12 Dec 2026, decision 4; §12.6 approved): A25 My grootman safety boundary.
+// 1. A grootman sees nothing clinical (strict allowlist projection).
+// 2. A grootman never handles a crisis alone: every worried message carries "Get help now" (NODE A14 -> A7)
+//    in plain, non-kasi wording, matched deterministically against config/lexicon.v1.json (no AI).
+import grootmanCfg from '../../config/grootman.v0.json';
+import lexiconCfg from '../../config/lexicon.v1.json';
+
+/** @type {readonly string[]} */
+const WORRY_PHRASES = Object.values(lexiconCfg.categories)
+  .flatMap((cat) => (Array.isArray(cat.en) ? cat.en : []))
+  .map((p) => p.toLowerCase());
+
+/**
+ * @typedef {{ id: string, from: string, body: string, at: string }} MentorMessage
+ * @typedef {{ label: string, href: string, fallbackHref: string, notice: string }} WorryHelpAction
+ * @typedef {MentorMessage & { isWorried: boolean, helpAction: WorryHelpAction | null }} DecoratedMentorMessage
+ * @typedef {{
+ *   handle: string,
+ *   togetherSince?: string | null,
+ *   sharedGoals?: ReadonlyArray<{ id: string, title: string, daysShowedUp?: number }>
+ * }} MenteeSafeView
+ */
+
+export const GROOTMAN_WORRY_HELP = Object.freeze({
+  label: grootmanCfg.worryHelp.label,
+  href: grootmanCfg.worryHelp.route,
+  fallbackHref: grootmanCfg.worryHelp.fallbackRoute,
+  notice: grootmanCfg.worryHelp.notice
+});
+
+/**
+ * Deterministic lexicon check (no AI): returns true if a message touches distress or harm at home.
+ * @param {string | null | undefined} text
+ * @returns {boolean}
+ */
+export function isWorriedMentorMessage(text) {
+  if (typeof text !== 'string' || !text.trim()) return false;
+  const low = text.toLowerCase();
+  return WORRY_PHRASES.some((phrase) => low.includes(phrase));
+}
+
+/**
+ * Attach plain "Get help now" escalation (NODE A14 -> A7) to every worried message in a mentor thread.
+ * @param {MentorMessage} msg
+ * @returns {DecoratedMentorMessage}
+ */
+export function decorateMentorMessage(msg) {
+  const isWorried = isWorriedMentorMessage(msg.body);
+  return {
+    id: msg.id,
+    from: msg.from,
+    body: msg.body,
+    at: msg.at,
+    isWorried,
+    helpAction: isWorried ? { ...GROOTMAN_WORRY_HELP } : null
+  };
+}
+
+/**
+ * Strict allowlist projection for what a grootman may see about a mentee.
+ * Never passes clinical data (moods, check-ins, crisis tickets, journal entries, clinical notes).
+ * @param {Record<string, unknown>} raw
+ * @returns {MenteeSafeView}
+ */
+export function projectMenteeForGrootman(raw) {
+  const handle = typeof raw.handle === 'string' ? raw.handle : '';
+  const togetherSince = typeof raw.togetherSince === 'string' ? raw.togetherSince : null;
+  const goalsRaw = Array.isArray(raw.sharedGoals) ? raw.sharedGoals : [];
+  const sharedGoals = goalsRaw
+    .filter((g) => g && typeof g === 'object')
+    .map((g) => {
+      const item = /** @type {Record<string, unknown>} */ (g);
+      return {
+        id: typeof item.id === 'string' ? item.id : '',
+        title: typeof item.title === 'string' ? item.title : '',
+        daysShowedUp: typeof item.daysShowedUp === 'number' ? item.daysShowedUp : 0
+      };
+    })
+    .filter((g) => g.id && g.title);
+
+  return { handle, togetherSince, sharedGoals };
+}
+===== END FILE =====
+===== FILE: tests/unit/grootman-safety.test.ts =====
+// Batch 00 (12 Dec decision 4): guards A25 My grootman safety boundaries —
+// mentor sees nothing clinical, never handles a crisis alone, every worried message carries "Get help now"
+// (NODE A14 -> A7) in plain non-kasi copy.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  decorateMentorMessage,
+  GROOTMAN_WORRY_HELP,
+  isWorriedMentorMessage,
+  projectMenteeForGrootman
+} from '../../src/lib/grootman-safety.js';
+
+const cfgRaw = fs.readFileSync('config/grootman.v0.json', 'utf8');
+const cfg = JSON.parse(cfgRaw) as { forbiddenClinicalFields: string[]; worryHelp: { status: string; label: string; notice: string } };
+
+describe('A25 My grootman: clinical isolation and NODE A14 -> A7 worry routing', () => {
+  it('marks worry copy CLINICIAN-UNSIGNED, stays plain (no kasi), and routes to A7 + /help fallback', () => {
+    expect(cfg.worryHelp.status).toContain('⟦CLINICIAN-UNSIGNED⟧');
+    expect(GROOTMAN_WORRY_HELP.label).toBe('Get help now');
+    expect(GROOTMAN_WORRY_HELP.href).toBe('/?screen=crisis');
+    expect(GROOTMAN_WORRY_HELP.fallbackHref).toBe('/help');
+    expect(GROOTMAN_WORRY_HELP.notice).not.toMatch(/\b(mfethu|majita|sharp|howzit|bra)\b/i);
+  });
+
+  it('attaches "Get help now" to worried messages and leaves ordinary messages untouched', () => {
+    const worried = decorateMentorMessage({
+      id: 'm1',
+      from: 'Member001_demo',
+      body: 'I feel like I want to give up tonight.',
+      at: '2026-12-12T20:00:00Z'
+    });
+    expect(worried.isWorried).toBe(true);
+    expect(worried.helpAction?.label).toBe('Get help now');
+    expect(worried.helpAction?.href).toBe('/?screen=crisis');
+
+    const calm = decorateMentorMessage({
+      id: 'm2',
+      from: 'Member001_demo',
+      body: 'Walked to the taxi rank before work today.',
+      at: '2026-12-12T08:00:00Z'
+    });
+    expect(calm.isWorried).toBe(false);
+    expect(calm.helpAction).toBeNull();
+    expect(isWorriedMentorMessage('')).toBe(false);
+  });
+
+  it('strips all clinical fields when projecting a mentee for a grootman', () => {
+    const dirty: Record<string, unknown> = {
+      handle: 'Member001_demo',
+      togetherSince: '2026-11-01',
+      sharedGoals: [{ id: 'g1', title: 'Walk every morning', daysShowedUp: 4, clinicalNotes: 'secret' }]
+    };
+    for (const f of cfg.forbiddenClinicalFields) dirty[f] = 'SENSITIVE_CLINICAL_VALUE';
+
+    const safe = projectMenteeForGrootman(dirty);
+    expect(safe).toEqual({
+      handle: 'Member001_demo',
+      togetherSince: '2026-11-01',
+      sharedGoals: [{ id: 'g1', title: 'Walk every morning', daysShowedUp: 4 }]
+    });
+    const text = JSON.stringify(safe);
+    expect(text).not.toContain('SENSITIVE_CLINICAL_VALUE');
+    for (const f of cfg.forbiddenClinicalFields) expect(text).not.toContain(f);
+  });
+});
+===== END FILE =====
+===== FILE: config/session-thread.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ Operator 12 Dec 2026 (decision 5): E5 Session thread is a plain, text-only chat between a man and the verified expert he booked. No stickers from experts. Stored protected. Expert copy stays plain, not kasi.",
+  "store": "clinical",
+  "encrypted": true,
+  "allowStickers": false,
+  "allowMedia": false,
+  "maxBodyLength": 2000,
+  "copy": {
+    "title": "Session thread",
+    "subtitle": "Plain text messages between you and your booked professional.",
+    "protectedNote": "Messages in this session thread are stored protected in the clinical store.",
+    "noStickersNote": "Text only. Stickers and media are not used in session threads.",
+    "empty": "No messages in this session thread yet.",
+    "placeholder": "Write a plain text message",
+    "sendLabel": "Send message",
+    "sendingLabel": "Sending…",
+    "sentLabel": "Sent",
+    "failedLabel": "Could not send message. Your text is still here — please try again.",
+    "notBookedNotice": "A session thread is available only to the member and verified professional on this booking."
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/session-thread.js =====
+// Batch 00 (operator 12 Dec 2026, decision 5): E5 Session thread rules.
+// Plain, text-only chat between a man and the verified expert he booked.
+// No stickers from experts (or at all on session threads). Stored protected (clinical store, encrypted).
+// Expert copy stays plain, never kasi.
+import cfg from '../../config/session-thread.v0.json';
+
+/**
+ * @typedef {'member' | 'expert' | 'moderator' | 'admin'} AccountRole
+ * @typedef {{
+ *   id: string,
+ *   memberId: string,
+ *   expertId: string,
+ *   status: 'requested' | 'confirmed' | 'completed' | 'cancelled' | 'declined'
+ * }} SessionBooking
+ */
+
+export const SESSION_THREAD_CONFIG = cfg;
+
+/**
+ * Server-side authorisation rule for an E5 Session thread.
+ * Only the booked member or the booked VERIFIED expert may read or write.
+ * @param {{
+ *   actorId: string,
+ *   actorRole: AccountRole,
+ *   actorExpertStatus?: string | null,
+ *   booking: SessionBooking | null | undefined,
+ *   mode: 'read' | 'write'
+ * }} input
+ * @returns {{ allowed: boolean, reason: string }}
+ */
+export function canAccessSessionThread({ actorId, actorRole, actorExpertStatus, booking, mode }) {
+  if (!actorId || !booking) return { allowed: false, reason: 'booking_not_found' };
+
+  const isMember = actorId === booking.memberId;
+  const isVerifiedExpert =
+    actorId === booking.expertId && actorRole === 'expert' && actorExpertStatus === 'verified';
+
+  if (!isMember && !isVerifiedExpert) {
+    return { allowed: false, reason: 'not_a_booking_participant' };
+  }
+
+  if (mode === 'write' && (booking.status === 'cancelled' || booking.status === 'declined' || booking.status === 'completed')) {
+    return { allowed: false, reason: 'session_closed' };
+  }
+
+  return { allowed: true, reason: 'ok' };
+}
+
+/**
+ * Boundary validation for an E5 Session thread message.
+ * Plain text only; rejects stickers and attachments; enforces protected clinical storage.
+ * @param {{
+ *   body?: unknown,
+ *   stickerId?: unknown,
+ *   attachment?: unknown,
+ *   senderRole: AccountRole
+ * }} input
+ * @returns {
+ *   | { ok: true, body: string, store: 'clinical', encrypted: true }
+ *   | { ok: false, reason: 'stickers_not_allowed' | 'text_only' | 'empty' | 'too_long' }
+ * }
+ */
+export function validateSessionMessage({ body, stickerId, attachment, senderRole }) {
+  if (stickerId !== undefined && stickerId !== null && stickerId !== '') {
+    return { ok: false, reason: 'stickers_not_allowed' };
+  }
+  if (attachment !== undefined && attachment !== null) {
+    return { ok: false, reason: 'text_only' };
+  }
+  if (typeof body !== 'string') {
+    return { ok: false, reason: 'empty' };
+  }
+  const trimmed = body.trim();
+  if (!trimmed) {
+    return { ok: false, reason: 'empty' };
+  }
+  if (trimmed.length > cfg.maxBodyLength) {
+    return { ok: false, reason: 'too_long' };
+  }
+  // senderRole kept explicit so future expert-specific rules remain traceable
+  void senderRole;
+  return { ok: true, body: trimmed, store: 'clinical', encrypted: true };
+}
+===== END FILE =====
+===== FILE: tests/unit/session-thread.test.ts =====
+// Batch 00 (12 Dec decision 5): guards E5 Session thread rules —
+// booked member + verified expert only, plain text-only (no stickers/media), clinical encrypted storage, plain non-kasi copy.
+import { describe, it, expect } from 'vitest';
+import {
+  canAccessSessionThread,
+  SESSION_THREAD_CONFIG,
+  validateSessionMessage,
+  type SessionBooking
+} from '../../src/lib/session-thread.js';
+
+const BOOKING: SessionBooking = {
+  id: 'b-1',
+  memberId: 'mem-1',
+  expertId: 'exp-1',
+  status: 'confirmed'
+};
+
+describe('E5 Session thread: participant authz, text-only messages, plain expert copy', () => {
+  it('allows only the booked member and the booked verified expert, and blocks pending experts and others', () => {
+    expect(
+      canAccessSessionThread({ actorId: 'mem-1', actorRole: 'member', booking: BOOKING, mode: 'write' })
+    ).toEqual({ allowed: true, reason: 'ok' });
+
+    expect(
+      canAccessSessionThread({
+        actorId: 'exp-1',
+        actorRole: 'expert',
+        actorExpertStatus: 'verified',
+        booking: BOOKING,
+        mode: 'write'
+      })
+    ).toEqual({ allowed: true, reason: 'ok' });
+
+    // Pending (unverified) expert must be refused
+    expect(
+      canAccessSessionThread({
+        actorId: 'exp-1',
+        actorRole: 'expert',
+        actorExpertStatus: 'pending',
+        booking: BOOKING,
+        mode: 'read'
+      }).allowed
+    ).toBe(false);
+
+    // Other member, moderator, or admin must be refused
+    expect(
+      canAccessSessionThread({ actorId: 'mem-2', actorRole: 'member', booking: BOOKING, mode: 'read' }).allowed
+    ).toBe(false);
+    expect(
+      canAccessSessionThread({ actorId: 'mod-1', actorRole: 'moderator', booking: BOOKING, mode: 'read' }).allowed
+    ).toBe(false);
+
+    // Completed booking allows read, refuses new writes
+    const done: SessionBooking = { ...BOOKING, status: 'completed' };
+    expect(canAccessSessionThread({ actorId: 'mem-1', actorRole: 'member', booking: done, mode: 'read' }).allowed).toBe(true);
+    expect(canAccessSessionThread({ actorId: 'mem-1', actorRole: 'member', booking: done, mode: 'write' })).toEqual({
+      allowed: false,
+      reason: 'session_closed'
+    });
+  });
+
+  it('accepts plain text for protected clinical storage and rejects stickers, attachments, empty, and overlong messages', () => {
+    expect(validateSessionMessage({ body: '  Ready for our 10:00 session. ', senderRole: 'expert' })).toEqual({
+      ok: true,
+      body: 'Ready for our 10:00 session.',
+      store: 'clinical',
+      encrypted: true
+    });
+
+    expect(
+      validateSessionMessage({ body: 'Hi', stickerId: 'respect-1', senderRole: 'expert' })
+    ).toEqual({ ok: false, reason: 'stickers_not_allowed' });
+
+    expect(
+      validateSessionMessage({ body: 'Hi', attachment: { name: 'a.png' }, senderRole: 'member' })
+    ).toEqual({ ok: false, reason: 'text_only' });
+
+    expect(validateSessionMessage({ body: '   ', senderRole: 'member' })).toEqual({ ok: false, reason: 'empty' });
+    expect(validateSessionMessage({ body: 'x'.repeat(2001), senderRole: 'member' })).toEqual({
+      ok: false,
+      reason: 'too_long'
+    });
+  });
+
+  it('keeps all E5 expert/session copy plain (never kasi) and protected', () => {
+    expect(SESSION_THREAD_CONFIG.store).toBe('clinical');
+    expect(SESSION_THREAD_CONFIG.encrypted).toBe(true);
+    expect(SESSION_THREAD_CONFIG.allowStickers).toBe(false);
+    const copyText = Object.values(SESSION_THREAD_CONFIG.copy).join(' ');
+    expect(copyText).not.toMatch(/\b(mfethu|majita|grootman|sharp|howzit|bra)\b/i);
+  });
+});
+===== END FILE =====
+===== FILE: config/escalation.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ D3 Escalation paths (operator Δ113 & 12 Dec 2026). Abuse/enforcement and distress/care stay in separate queues.",
+  "maxReasonLength": 500,
+  "paths": [
+    {
+      "id": "staff_moderator",
+      "label": "Staff moderator",
+      "queue": "enforcement",
+      "allowedRoles": ["room_moderator", "moderator", "admin"],
+      "description": "Abuse, harassment, or room-rule breaks that need a staff moderator. Stays in the enforcement queue."
+    },
+    {
+      "id": "on_call_professional",
+      "label": "On-call professional (care or risk to others)",
+      "queue": "distress",
+      "allowedRoles": ["room_moderator", "moderator", "expert", "admin"],
+      "description": "Care concern, distress, or risk to others. Routes to the on-call professional care queue — never to enforcement."
+    },
+    {
+      "id": "outside_help",
+      "label": "Outside help",
+      "queue": "outside_statutory",
+      "allowedRoles": ["moderator", "admin"],
+      "description": "Statutory or emergency handoff carried out by a named person outside the app (N55). Never automated. ⟦LAWYER-UNSIGNED⟧"
+    }
+  ],
+  "copy": {
+    "title": "Escalation",
+    "subtitle": "Route this case to the right human team. Abuse and distress stay in separate queues.",
+    "clinicianBanner": "Escalation wording is awaiting clinician and legal review (⟦CLINICIAN-UNSIGNED⟧).",
+    "reasonLabel": "Why are you routing this case here?",
+    "reasonHint": "Recorded in the audit trail. Keep it factual and brief.",
+    "submitLabel": "Record decision",
+    "submittingLabel": "Recording…",
+    "recordedLabel": "Decision recorded in the audit trail.",
+    "failedLabel": "Could not record this decision. Your note is still here — please try again.",
+    "separationNotice": "A distress disclosure is never sent to the abuse enforcement queue and never triggers a sanction."
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/escalation.js =====
+// Batch 00 (operator Δ113 & 12 Dec 2026): D3 Escalation rules and two-queue separation guard.
+// All wording in config/escalation.v0.json is marked ⟦CLINICIAN-UNSIGNED⟧.
+// Abuse (enforcement) and distress (care) stay strictly separate: a distress disclosure can NEVER
+// be escalated into enforcement, and escalation itself never hides a post or sanctions a member.
+import cfg from '../../config/escalation.v0.json';
+
+/**
+ * @typedef {'staff_moderator' | 'on_call_professional' | 'outside_help'} EscalationPathId
+ * @typedef {'enforcement' | 'distress' | 'outside_statutory'} EscalationTargetQueue
+ * @typedef {'enforcement' | 'distress'} EscalationSourceQueue
+ * @typedef {'room_moderator' | 'moderator' | 'expert' | 'admin'} StaffRole
+ * @typedef {{
+ *   id: EscalationPathId,
+ *   label: string,
+ *   queue: EscalationTargetQueue,
+ *   allowedRoles: readonly StaffRole[],
+ *   description: string
+ * }} EscalationPath
+ */
+
+/** @type {readonly EscalationPath[]} */
+export const ESCALATION_PATHS = /** @type {EscalationPath[]} */ (cfg.paths);
+export const ESCALATION_COPY = cfg.copy;
+export const ESCALATION_MAX_REASON = cfg.maxReasonLength;
+
+/**
+ * @param {string} id
+ * @returns {EscalationPath | null}
+ */
+export function escalationPathById(id) {
+  return ESCALATION_PATHS.find((p) => p.id === id) ?? null;
+}
+
+/**
+ * @param {string} role
+ * @param {string} pathId
+ * @returns {boolean}
+ */
+export function canRoleUseEscalationPath(role, pathId) {
+  const path = escalationPathById(pathId);
+  if (!path) return false;
+  return path.allowedRoles.includes(/** @type {StaffRole} */ (role));
+}
+
+/**
+ * Validate a D3 Escalation decision at the boundary and enforce two-queue separation.
+ * @param {{
+ *   actorRole: string,
+ *   sourceQueue: EscalationSourceQueue,
+ *   pathId: string,
+ *   caseRef: string,
+ *   reason: string
+ * }} input
+ * @returns {
+ *   | {
+ *       ok: true,
+ *       pathId: EscalationPathId,
+ *       targetQueue: EscalationTargetQueue,
+ *       caseRef: string,
+ *       reason: string,
+ *       touchesEnforcement: boolean,
+ *       touchesDistress: boolean,
+ *       requiresHumanOutsideAction: boolean,
+ *       hidesPost: false,
+ *       sanctionsMember: false
+ *     }
+ *   | {
+ *       ok: false,
+ *       reason:
+ *         | 'unknown_path'
+ *         | 'role_not_allowed'
+ *         | 'distress_cannot_enter_enforcement'
+ *         | 'invalid_case_ref'
+ *         | 'reason_required'
+ *         | 'reason_too_long'
+ *     }
+ * }
+ */
+export function validateEscalationDecision({ actorRole, sourceQueue, pathId, caseRef, reason }) {
+  const path = escalationPathById(pathId);
+  if (!path) return { ok: false, reason: 'unknown_path' };
+  if (!canRoleUseEscalationPath(actorRole, path.id)) return { ok: false, reason: 'role_not_allowed' };
+
+  // Two-queue invariant (CLAUDE.md §8 M6): distress disclosures NEVER cross into abuse/enforcement.
+  if (sourceQueue === 'distress' && path.queue === 'enforcement') {
+    return { ok: false, reason: 'distress_cannot_enter_enforcement' };
+  }
+
+  const cleanRef = typeof caseRef === 'string' ? caseRef.trim() : '';
+  if (!cleanRef || cleanRef.length > 128) return { ok: false, reason: 'invalid_case_ref' };
+
+  const cleanReason = typeof reason === 'string' ? reason.trim() : '';
+  if (!cleanReason) return { ok: false, reason: 'reason_required' };
+  if (cleanReason.length > ESCALATION_MAX_REASON) return { ok: false, reason: 'reason_too_long' };
+
+  return {
+    ok: true,
+    pathId: path.id,
+    targetQueue: path.queue,
+    caseRef: cleanRef,
+    reason: cleanReason,
+    touchesEnforcement: path.queue === 'enforcement',
+    touchesDistress: path.queue === 'distress',
+    requiresHumanOutsideAction: path.queue === 'outside_statutory',
+    hidesPost: false,
+    sanctionsMember: false
+  };
+}
+===== END FILE =====
+===== FILE: tests/unit/escalation.test.ts =====
+// Batch 00: guards D3 Escalation paths (Δ113), CLINICIAN-UNSIGNED wording, role checks,
+// boundary validation, and strict abuse vs distress queue separation.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  canRoleUseEscalationPath,
+  ESCALATION_COPY,
+  ESCALATION_PATHS,
+  validateEscalationDecision
+} from '../../src/lib/escalation.js';
+
+const cfgRaw = fs.readFileSync('config/escalation.v0.json', 'utf8');
+
+describe('D3 Escalation: Δ113 paths, queue separation, and boundary checks', () => {
+  it('uses the three operator-decided labels, marks wording CLINICIAN-UNSIGNED, and types no phone numbers', () => {
+    expect(ESCALATION_PATHS.map((p) => p.label)).toEqual([
+      'Staff moderator',
+      'On-call professional (care or risk to others)',
+      'Outside help'
+    ]);
+    expect(cfgRaw).toContain('⟦CLINICIAN-UNSIGNED⟧');
+    expect(cfgRaw).toContain('⟦LAWYER-UNSIGNED⟧');
+    expect(ESCALATION_COPY.clinicianBanner).toContain('⟦CLINICIAN-UNSIGNED⟧');
+    expect(cfgRaw).not.toMatch(/tel:\d|wa\.me\/\d|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+  });
+
+  it('refuses routing any distress-queue item into the abuse/enforcement queue', () => {
+    const res = validateEscalationDecision({
+      actorRole: 'moderator',
+      sourceQueue: 'distress',
+      pathId: 'staff_moderator',
+      caseRef: 'rev-1',
+      reason: 'Trying to move distress into abuse queue'
+    });
+    expect(res).toEqual({ ok: false, reason: 'distress_cannot_enter_enforcement' });
+  });
+
+  it('allows routing care concerns to the on-call professional without hiding posts or sanctioning', () => {
+    const res = validateEscalationDecision({
+      actorRole: 'room_moderator',
+      sourceQueue: 'enforcement',
+      pathId: 'on_call_professional',
+      caseRef: 'rep-42',
+      reason: 'Post expresses risk to others; handing to on-call care team.'
+    });
+    expect(res).toEqual({
+      ok: true,
+      pathId: 'on_call_professional',
+      targetQueue: 'distress',
+      caseRef: 'rep-42',
+      reason: 'Post expresses risk to others; handing to on-call care team.',
+      touchesEnforcement: false,
+      touchesDistress: true,
+      requiresHumanOutsideAction: false,
+      hidesPost: false,
+      sanctionsMember: false
+    });
+  });
+
+  it('restricts outside_help to staff moderators/admins and requires a non-empty bounded reason', () => {
+    expect(canRoleUseEscalationPath('room_moderator', 'outside_help')).toBe(false);
+    expect(canRoleUseEscalationPath('moderator', 'outside_help')).toBe(true);
+    expect(canRoleUseEscalationPath('member', 'staff_moderator')).toBe(false);
+
+    expect(
+      validateEscalationDecision({
+        actorRole: 'room_moderator',
+        sourceQueue: 'enforcement',
+        pathId: 'outside_help',
+        caseRef: 'rep-1',
+        reason: 'Needs statutory handoff'
+      })
+    ).toEqual({ ok: false, reason: 'role_not_allowed' });
+
+    expect(
+      validateEscalationDecision({
+        actorRole: 'moderator',
+        sourceQueue: 'enforcement',
+        pathId: 'outside_help',
+        caseRef: 'rep-1',
+        reason: '   '
+      })
+    ).toEqual({ ok: false, reason: 'reason_required' });
+
+    expect(
+      validateEscalationDecision({
+        actorRole: 'moderator',
+        sourceQueue: 'enforcement',
+        pathId: 'outside_help',
+        caseRef: 'rep-1',
+        reason: 'x'.repeat(501)
+      })
+    ).toEqual({ ok: false, reason: 'reason_too_long' });
+  });
+});
+===== END FILE =====

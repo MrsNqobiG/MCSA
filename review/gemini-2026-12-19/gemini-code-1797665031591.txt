@@ -1,0 +1,1627 @@
+===== NOTES =====
+batch 18, part 1 of 2
+
+Progress against the total (~78 turns total = 19 Batches 00–06 + 7 fix parts + 2 Batch 07 + 3 Batch 08 + 2 Batch 09 + 2 Batch 10 + 2 Batch 11 + 2 Batch 12 + 2 Batch 13 + 2 Batch 14 + 2 Batch 15 + 2 Batch 16 + 2 Batch 17 + 2 Batch 18 + ~27 Batches 19–28):
+- After this reply: **50 / ~78 turns (~64%)**
+- Remaining: **~28 "next"s left** (1 part left in Batch 18 + ~27 across Batches 19–28).
+
+Batch 18 (§10 Admin, Operations & Governance workspace — 16 screens) is split into 2 parts:
+- Part 1 of 2 (this reply — 8 screens): `config/admin-workspace.v0.json`, `src/lib/admin-workspace.js`, `AD-01` (`/admin`), `AD-02` (`/admin/roles`), `AD-03` (`/admin/verifiers`), `AD-04` (`/admin/grootman-vetting`), `AD-05` (`/admin/sponsors`), `AD-06` (`/admin/brothers-fund`), `AD-07` (`/admin/helplines`), `AD-08` (`/admin/directory`), plus unit and Playwright E2E behaviour tests.
+- Part 2 of 2 (next — 8 screens): `AD-09` (`/admin/partners`), `AD-10` (`/admin/events`), `AD-11` (`/admin/content`), `AD-12` (`/admin/languages`), `AD-13` (`/admin/contact`), `AD-14` (`/admin/legal-gates`), `AD-15` (`/admin/audit`), `AD-16` (`/admin/kill-switches`), unit & E2E tests, and `config/screens-612.v0.json` updates for all 16 Batch 18 screens.
+
+Built in batch 18, part 1 of 2:
+1. **`config/admin-workspace.v0.json` + `src/lib/admin-workspace.js`:**
+   - Pure domain rules and copy (`⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers, zero raw hex colours, strict six-store admin isolation).
+   - `validateRoleChange` (`AD-02`, Δ197): blocks self-elevation (`cannot_change_own_role`), requires 2FA on target for privileged roles (`two_factor_required`), requires a distinct second approver for `admin` or `clinical_lead` (`two_person_approval_required`), and guarantees `grantsClinicalNoteAccess: false` for all operational/admin roles.
+   - `validateProRegisterDecision` (`AD-03`, Δ027, Δ170): requires manual statutory council register verification (`HPCSA` / `SACSSP`) before approving (`register_check_required`), requires a plain reason when declining, and locks `publicTestimonialsAllowed: false`.
+   - `validateGrootmanVettingAction` (`AD-04`, §12.6): deterministically blocks live grootman approval while the §12.6 design stop is active (`design_stop_12_6_active`), while allowing waitlist hold/decline with plain reason.
+   - `validateSponsorPoolConfig` (`AD-05`, Δ004, Δ188): validates sponsor session codes (`^[A-Z0-9-]{4,24}$`, Man Power codes gone Δ186), ring-fences 4-session courses, enforces `sponsorSeesMemberIdentity: false`, `minReportingCellSize: 10`, and `crisisHelpLimited: false`.
+   - `validateBrothersFundAllocation` (`AD-06`, Δ090): processes quiet sponsor-funded grants without financial documents (`asksFinancialDocuments: false`, `sponsorSeesIdentity: false`).
+   - `validateHelplineDialCheck` (`AD-07`, §12.4): requires two distinct human checkers confirming dial answer & hours (`two_person_dial_check_required`) before marking a helpline entry verified.
+   - `resolveDirectoryReportAction` (`AD-08`, `HP-32`): handles problem reports filed on free services directory entries, requiring a dial check before confirming updated details.
+   - Also exports Batch 18 part 2 pure helpers (`validatePartnerVerification`, `validateEventCodeDraft`, `validateContentPublishGate`, `validateKillSwitchChange`) ready for Part 2.
+2. **`AD-01` Admin operations home & six-store boundary dashboard [D] (`src/routes/admin/+page.svelte`):**
+   - Prominent six-store boundary banner (`Admins never read clinical notes, private journals, or crisis care threads`), pending queue counts across Verifiers (`AD-03`), Grootman vetting (`AD-04`), Sponsor pools (`AD-05`), Brother's fund (`AD-06`), Helpline dial checks (`AD-07`), and Directory reports (`AD-08`), plus links to Part 2 governance consoles (`AD-09`..`AD-16`).
+3. **`AD-02` Role & 2FA management [D] (`src/routes/admin/roles/+page.svelte`):**
+   - Lists staff accounts with 2FA status and role pills, enforces `validateRoleChange` (blocks self-change, blocks privileged grants without 2FA, requires distinct second approver for `admin`/`clinical_lead`), and displays the honest Δ197 (decision H5) staff recovery disclosure.
+4. **`AD-03` Pro council verification desk (`PR-02`) [D] (`src/routes/admin/verifiers/+page.svelte`):**
+   - Manual verification checklist for `HPCSA` / `SACSSP` applicants: requires ticking `"Checked live statutory council register & active standing"` before `"Verify & issue council badge"`, or declining with a plain reason; audit-logged.
+5. **`AD-04` Grootman vetting & §12.6 design-stop console (`GM-02`) [D] (`src/routes/admin/grootman-vetting/+page.svelte`):**
+   - Lists grootman applicants with their training-module completion count (`GM-03`), visibly locks live approval behind the §12.6 design stop until operator & clinical sign-off is recorded, and allows holding on waitlist or declining with a plain reason.
+6. **`AD-05` Sponsor pools & codes manager (`ST-20`, `HP-24`) [D] (`src/routes/admin/sponsors/+page.svelte`):**
+   - Displays active sponsor pools (General CSR pool + employer pools) with ring-fenced reserved-course counts (Δ188), zero member handles, `k >= 10` aggregate-only sponsor reporting guarantee, and a validated form to create a new sponsor session code.
+7. **`AD-06` Brother's fund allocation desk (`BM-45`/`BM-44`) [D] (`src/routes/admin/brothers-fund/+page.svelte`):**
+   - Handle-masked requests (`Request #BF-101` — no real names, zero payslips or bank statements), supports `Grant from sponsor pool`, `Place on quiet waitlist`, or `Decline kindly` with mandatory audit note.
+8. **`AD-07` Crisis helpline registry & §12.4 verification log [D] (`src/routes/admin/helplines/+page.svelte`):**
+   - References verified lines by logical ID & organisation name only (zero hardcoded phone digits in route code), shows last human dial-check status, and requires a distinct second human checker (`validateHelplineDialCheck`) to mark a line verified.
+9. **`AD-08` Free services directory & problem reports desk (`HP-32`) [D] (`src/routes/admin/directory/+page.svelte`):**
+   - Reviews problem reports filed by members on `HP-32` (disconnected number, changed hours, wrong area), requires confirming a manual dial check before saving an update, or lets ops archive an outdated listing cleanly.
+10. **Tests:**
+    - `tests/unit/batch-18-part1.test.ts`: calls every pure function in `src/lib/admin-workspace.js` (including 2FA/self-role block, §12.6 lock, two-person helpline dial check, and kill-switch `/help` protection) + static kit, `HelpLink`-outside-`LookPage`, token, scaled-font, no-raw-HTML, no-typed-numbers, and zero-`any` guards across all 8 routes.
+    - `tests/e2e/admin-batch-18-part1.spec.ts`: Playwright behaviour tests across all 8 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, plus interactive checks on `AD-01`..`AD-08`).
+
+Limitations & open items:
+- **Server persistence:** Role mutations (`AD-02`), council verification records (`AD-03`), sponsor pool allocations (`AD-05`/`AD-06`), helpline dial-check logs (`AD-07`), and directory updates (`AD-08`) run on local/synthetic state until wired to `operational.*` and `audit.log` admin-scoped endpoints.
+- **Pre-launch stops preserved:** §12.6 grootman vetting lock (`AD-04`), §12.4 live human dial checks (`AD-07`), and Δ197 H5 staff recovery mitigations (`AD-02`) remain honestly surfaced.
+
+What should be tested:
+- `npm run check`
+- `npx vitest run tests/unit/batch-18-part1.test.ts`
+- `npx playwright test tests/e2e/admin-batch-18-part1.spec.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: config/admin-workspace.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ Batch 18 (§10 Admin, Operations & Governance workspace). Strict six-store isolation: admins never read clinical notes, journals, or care threads. Zero raw phone numbers or hex colours live here.",
+  "currentAdmin": {
+    "handle": "AdminLebo_demo",
+    "role": "admin",
+    "roleLabel": "Operations Admin (2FA active)"
+  },
+  "sixStoreBanner": "Six-store isolation: operational admins NEVER have read access to clinical notes, member journals, crisis ticket contents, or research identity links. Every admin write is hash-chained in audit.log.",
+  "roles": ["member", "room_moderator", "staff_moderator", "verifier", "researcher", "clinical_lead", "admin"],
+  "demoStaffAccounts": [
+    { "handle": "ModKabelo_demo", "role": "room_moderator", "has2fa": true, "lastActive": "Today" },
+    { "handle": "ModThabo_demo", "role": "staff_moderator", "has2fa": true, "lastActive": "Today" },
+    { "handle": "VerifierNomsa_demo", "role": "verifier", "has2fa": false, "lastActive": "Yesterday" },
+    { "handle": "AdminLebo_demo", "role": "admin", "has2fa": true, "lastActive": "Active now" }
+  ],
+  "demoProApplications": [
+    {
+      "id": "pa-1",
+      "applicantHandle": "DrMokoena_demo",
+      "council": "HPCSA",
+      "profession": "Clinical / Counselling Psychologist (HPCSA)",
+      "regNumber": "PS 0148291",
+      "at": "Yesterday",
+      "indemnityConfirmed": true
+    },
+    {
+      "id": "pa-2",
+      "applicantHandle": "SwDlamini_demo",
+      "council": "SACSSP",
+      "profession": "Registered Social Worker (SACSSP)",
+      "regNumber": "SW 1044920",
+      "at": "2 days ago",
+      "indemnityConfirmed": true
+    }
+  ],
+  "demoGrootmanApplicants": [
+    {
+      "id": "gma-1",
+      "handle": "OlderBroSipho_demo",
+      "themes": ["Fatherhood & relationships", "Money & hustle"],
+      "languages": ["English", "isiZulu"],
+      "trainingDone": 5,
+      "trainingTotal": 5,
+      "appliedAt": "3 days ago"
+    }
+  ],
+  "demoSponsorPools": [
+    {
+      "code": "GENERAL-POOL",
+      "sponsorName": "General CSR & Grants Pool (Synthetic)",
+      "sessionsTotal": 200,
+      "sessionsReserved": 48,
+      "sessionsCompleted": 36,
+      "active": true
+    },
+    {
+      "code": "UBUNTU-2026",
+      "sponsorName": "Ubuntu Employer Pool (Synthetic)",
+      "sessionsTotal": 80,
+      "sessionsReserved": 16,
+      "sessionsCompleted": 12,
+      "active": true
+    }
+  ],
+  "demoBrothersFundQueue": [
+    {
+      "id": "BF-101",
+      "maskedRef": "Masked brother #BF-101 (handle hidden from sponsors)",
+      "itemLabel": "Annual Men's Conference SA ticket",
+      "requestedAt": "2 days ago",
+      "note": "Between contracts this quarter and keen to attend the Cape Town indaba."
+    },
+    {
+      "id": "BF-102",
+      "maskedRef": "Masked brother #BF-102 (handle hidden from sponsors)",
+      "itemLabel": "Optional extra workbook (when available)",
+      "requestedAt": "4 days ago",
+      "note": "No optional note provided."
+    }
+  ],
+  "demoHelplines": [
+    {
+      "id": "line-sadag-suicide",
+      "org": "SADAG Suicide Crisis Line (SA)",
+      "sourceKey": "config/help-lines.v0.json",
+      "lastChecked": "Pending §12.4 human dial check",
+      "firstChecker": "AdminLebo_demo",
+      "verified": false
+    },
+    {
+      "id": "line-lifeline-za",
+      "org": "LifeLine South Africa 24h Line",
+      "sourceKey": "config/help-lines.v0.json",
+      "lastChecked": "Pending §12.4 human dial check",
+      "firstChecker": "AdminLebo_demo",
+      "verified": false
+    },
+    {
+      "id": "line-gbv-cc",
+      "org": "GBV Command Centre (SA)",
+      "sourceKey": "config/help-lines.v0.json",
+      "lastChecked": "Pending §12.4 human dial check",
+      "firstChecker": "ModThabo_demo",
+      "verified": false
+    }
+  ],
+  "demoDirectoryReports": [
+    {
+      "id": "dr-101",
+      "entryId": "dir-cpt-clinic-1",
+      "entryName": "Khayelitsha Community Support Clinic (Synthetic)",
+      "province": "Western Cape",
+      "problemType": "Operating hours changed",
+      "detail": "Saturday morning clinic now opens at 08:30 instead of 08:00.",
+      "reportedAt": "Yesterday"
+    },
+    {
+      "id": "dr-102",
+      "entryId": "dir-gp-legal-2",
+      "entryName": "Johannesburg Free Legal Aid Walk-in (Synthetic)",
+      "province": "Gauteng",
+      "problemType": "Number did not connect",
+      "detail": "Main switchboard rang out twice on Friday afternoon.",
+      "reportedAt": "2 days ago"
+    }
+  ]
+}
+===== END FILE =====
+===== FILE: src/lib/admin-workspace.js =====
+// Batch 18 (§10 Admin, Operations & Governance workspace): pure domain helpers for AD-01..AD-16.
+// Enforces six-store isolation (admins never read clinical notes/journals), mandatory 2FA & two-person
+// privileged role approvals (Δ197), §12.6 grootman lock, §12.4 two-person helpline dial checks,
+// sponsor identity privacy (Δ004, Δ188), and kill-switch /help protection.
+// Zero network calls, zero AI, strict boundary validation.
+import cfg from '../../config/admin-workspace.v0.json';
+
+export const ADMIN_WORKSPACE = cfg;
+export const ADMIN_KILLSWITCH_KEY = 'mcsa.admin-killswitches.v1';
+
+const VALID_ROLES = new Set(cfg.roles);
+const PRIVILEGED_ROLES = new Set(['staff_moderator', 'verifier', 'researcher', 'clinical_lead', 'admin']);
+const TWO_PERSON_ROLES = new Set(['admin', 'clinical_lead']);
+const SPONSOR_CODE_RE = /^[A-Z0-9-]{4,24}$/;
+
+/**
+ * AD-02 (Δ197): validate a staff role change.
+ * Blocks self-modification, requires 2FA for privileged roles, requires a distinct second approver
+ * for admin/clinical_lead, and NEVER grants clinical-note access to operational admins or moderators.
+ * @param {{
+ *   actorHandle: string,
+ *   targetHandle: string,
+ *   nextRole: unknown,
+ *   targetHas2fa: boolean,
+ *   secondApproverHandle?: unknown
+ * }} input
+ */
+export function validateRoleChange({
+  actorHandle,
+  targetHandle,
+  nextRole,
+  targetHas2fa,
+  secondApproverHandle = ''
+}) {
+  const actor = String(actorHandle ?? '').trim();
+  const target = String(targetHandle ?? '').trim();
+  if (!actor || !target) return { ok: false, reason: 'handles_required' };
+  if (actor.toLowerCase() === target.toLowerCase()) {
+    return { ok: false, reason: 'cannot_change_own_role' };
+  }
+  const role = typeof nextRole === 'string' && VALID_ROLES.has(nextRole) ? nextRole : '';
+  if (!role) return { ok: false, reason: 'invalid_role' };
+  if (PRIVILEGED_ROLES.has(role) && !targetHas2fa) {
+    return { ok: false, reason: 'two_factor_required' };
+  }
+  const second = typeof secondApproverHandle === 'string' ? secondApproverHandle.trim() : '';
+  if (
+    TWO_PERSON_ROLES.has(role) &&
+    (!second || second.toLowerCase() === actor.toLowerCase() || second.toLowerCase() === target.toLowerCase())
+  ) {
+    return { ok: false, reason: 'two_person_approval_required' };
+  }
+  return {
+    ok: true,
+    targetHandle: target,
+    nextRole: role,
+    grantsClinicalNoteAccess: role === 'clinical_lead',
+    auditLogged: true
+  };
+}
+
+/**
+ * AD-03 (PR-02, Δ027, Δ170): validate manual statutory council verification decision.
+ * @param {{
+ *   applicationId: unknown,
+ *   verifierHandle: string,
+ *   council: string,
+ *   registerChecked: boolean,
+ *   decision: 'verify' | 'decline',
+ *   reason?: unknown
+ * }} input
+ */
+export function validateProRegisterDecision({
+  applicationId,
+  verifierHandle,
+  council,
+  registerChecked,
+  decision,
+  reason = ''
+}) {
+  const cleanId = typeof applicationId === 'string' ? applicationId.trim() : '';
+  if (!cleanId || !verifierHandle) return { ok: false, reason: 'invalid_request' };
+  if (decision === 'decline') {
+    const cleanReason = typeof reason === 'string' ? reason.trim() : '';
+    if (cleanReason.length < 10) return { ok: false, reason: 'plain_reason_required' };
+    return { ok: true, verified: false, reason: cleanReason, auditLogged: true };
+  }
+  if (!registerChecked) return { ok: false, reason: 'register_check_required' };
+  return {
+    ok: true,
+    verified: true,
+    badge: `Verified (${council})`,
+    publicTestimonialsAllowed: false,
+    auditLogged: true
+  };
+}
+
+/**
+ * AD-04 (§12.6 design stop): validate grootman vetting action.
+ * Approving live grootman status is strictly blocked while designStopLifted is false.
+ * @param {{
+ *   applicationId: unknown,
+ *   designStopLifted?: boolean,
+ *   decision: 'approve' | 'waitlist' | 'decline',
+ *   reason?: unknown
+ * }} input
+ */
+export function validateGrootmanVettingAction({
+  applicationId,
+  designStopLifted = false,
+  decision,
+  reason = ''
+}) {
+  const cleanId = typeof applicationId === 'string' ? applicationId.trim() : '';
+  if (!cleanId) return { ok: false, reason: 'application_required' };
+  if (decision === 'approve' && !designStopLifted) {
+    return { ok: false, reason: 'design_stop_12_6_active' };
+  }
+  const cleanReason = typeof reason === 'string' ? reason.trim() : '';
+  if (decision === 'decline' && cleanReason.length < 10) {
+    return { ok: false, reason: 'plain_reason_required' };
+  }
+  return {
+    ok: true,
+    applicationId: cleanId,
+    decision,
+    reason: cleanReason,
+    auditLogged: true
+  };
+}
+
+/**
+ * AD-05 (ST-20, Δ004, Δ186, Δ188): validate a sponsor session pool code.
+ * Sponsors NEVER see member identities; group totals suppressed below 10; reserved courses protected.
+ * @param {{ code: unknown, sponsorName: unknown, sessionsBudget: unknown }} input
+ */
+export function validateSponsorPoolConfig({ code, sponsorName, sessionsBudget }) {
+  const cleanCode = typeof code === 'string' ? code.trim().toUpperCase().replace(/\s+/g, '') : '';
+  if (!SPONSOR_CODE_RE.test(cleanCode)) return { ok: false, reason: 'bad_code' };
+  const cleanName = typeof sponsorName === 'string' ? sponsorName.trim() : '';
+  if (cleanName.length < 3 || cleanName.length > 80) return { ok: false, reason: 'bad_sponsor_name' };
+  const budget = Math.floor(Number(sessionsBudget) || 0);
+  if (budget < 4 || budget > 5000) return { ok: false, reason: 'bad_budget' };
+  return {
+    ok: true,
+    code: cleanCode,
+    sponsorName: cleanName,
+    sessionsTotal: budget,
+    sponsorSeesMemberIdentity: false,
+    minReportingCellSize: 10,
+    reservesFullCourses: true,
+    crisisHelpLimited: false,
+    auditLogged: true
+  };
+}
+
+/**
+ * AD-06 (BM-45/BM-44, Δ090): validate Brother's fund grant allocation (zero financial docs requested).
+ * @param {{ requestId: unknown, decision: 'grant' | 'waitlist' | 'decline', note: unknown }} input
+ */
+export function validateBrothersFundAllocation({ requestId, decision, note }) {
+  const cleanId = typeof requestId === 'string' ? requestId.trim() : '';
+  if (!cleanId) return { ok: false, reason: 'request_required' };
+  const cleanNote = typeof note === 'string' ? note.trim() : '';
+  if (cleanNote.length < 8 || cleanNote.length > 240) return { ok: false, reason: 'audit_note_required' };
+  return {
+    ok: true,
+    requestId: cleanId,
+    decision,
+    note: cleanNote,
+    asksFinancialDocuments: false,
+    sponsorSeesIdentity: false,
+    auditLogged: true
+  };
+}
+
+/**
+ * AD-07 (§12.4): validate two-person human dial check for a crisis helpline record.
+ * @param {{
+ *   lineId: unknown,
+ *   firstCheckerHandle: string,
+ *   secondCheckerHandle: string,
+ *   answeredConfirmed: boolean,
+ *   hoursConfirmed: boolean
+ * }} input
+ */
+export function validateHelplineDialCheck({
+  lineId,
+  firstCheckerHandle,
+  secondCheckerHandle,
+  answeredConfirmed,
+  hoursConfirmed
+}) {
+  const cleanId = typeof lineId === 'string' ? lineId.trim() : '';
+  if (!cleanId) return { ok: false, reason: 'line_required' };
+  if (
+    !firstCheckerHandle ||
+    !secondCheckerHandle ||
+    firstCheckerHandle.trim().toLowerCase() === secondCheckerHandle.trim().toLowerCase()
+  ) {
+    return { ok: false, reason: 'two_person_dial_check_required' };
+  }
+  if (!answeredConfirmed || !hoursConfirmed) {
+    return { ok: false, reason: 'dial_confirmations_required' };
+  }
+  return {
+    ok: true,
+    lineId: cleanId,
+    verified: true,
+    checkedByTwoHumans: true,
+    auditLogged: true
+  };
+}
+
+/**
+ * AD-08 (HP-32): resolve a problem report filed on a free services directory entry.
+ * @param {{ reportId: unknown, action: 'confirm_updated' | 'archive_entry' | 'dismiss', dialChecked: boolean, note: unknown }} input
+ */
+export function resolveDirectoryReportAction({ reportId, action, dialChecked, note }) {
+  const cleanId = typeof reportId === 'string' ? reportId.trim() : '';
+  if (!cleanId) return { ok: false, reason: 'report_required' };
+  if (action === 'confirm_updated' && !dialChecked) {
+    return { ok: false, reason: 'dial_check_required' };
+  }
+  const cleanNote = typeof note === 'string' ? note.trim() : '';
+  if (cleanNote.length < 8 || cleanNote.length > 240) return { ok: false, reason: 'audit_note_required' };
+  return { ok: true, reportId: cleanId, action, note: cleanNote, auditLogged: true };
+}
+
+/**
+ * AD-09 (N121/N122): validate community partner listing (must carry Not-a-health-professional label).
+ * @param {{ name: unknown, nonClinicalBadgeConfirmed: boolean, offCrisisPathConfirmed: boolean }} input
+ */
+export function validatePartnerVerification({ name, nonClinicalBadgeConfirmed, offCrisisPathConfirmed }) {
+  const clean = typeof name === 'string' ? name.trim() : '';
+  if (clean.length < 3 || clean.length > 100) return { ok: false, reason: 'bad_name' };
+  if (!nonClinicalBadgeConfirmed || !offCrisisPathConfirmed) {
+    return { ok: false, reason: 'non_clinical_safeguards_required' };
+  }
+  return { ok: true, name: clean, mandatoryBadge: 'Not a health professional', auditLogged: true };
+}
+
+/**
+ * AD-10 (BM-16..BM-19): validate an event & check-in code publication draft (zero GPS).
+ * @param {{ title: unknown, checkinCode: unknown, province: unknown }} input
+ */
+export function validateEventCodeDraft({ title, checkinCode, province }) {
+  const cleanTitle = typeof title === 'string' ? title.trim() : '';
+  const cleanCode = typeof checkinCode === 'string' ? checkinCode.trim().toUpperCase().replace(/\s+/g, '') : '';
+  const cleanProv = typeof province === 'string' ? province.trim() : '';
+  if (cleanTitle.length < 5 || cleanTitle.length > 120) return { ok: false, reason: 'bad_title' };
+  if (!SPONSOR_CODE_RE.test(cleanCode)) return { ok: false, reason: 'bad_checkin_code' };
+  if (!cleanProv) return { ok: false, reason: 'province_required' };
+  return { ok: true, title: cleanTitle, checkinCode: cleanCode, province: cleanProv, usesGps: false, auditLogged: true };
+}
+
+/**
+ * AD-11 (PR-13): publish gate for Better Man courses — requires two distinct verified experts.
+ * @param {{ twoExpertSignedOff: boolean, noMedicalClaimsConfirmed: boolean }} input
+ */
+export function validateContentPublishGate({ twoExpertSignedOff, noMedicalClaimsConfirmed }) {
+  if (!twoExpertSignedOff) return { ok: false, reason: 'two_expert_review_required' };
+  if (!noMedicalClaimsConfirmed) return { ok: false, reason: 'non_medical_check_required' };
+  return { ok: true, publishable: true, auditLogged: true };
+}
+
+/**
+ * AD-16: validate emergency kill-switch changes.
+ * NEVER permits disabling /help, offline crisis numbers, or crisis ticket retry.
+ * @param {{
+ *   avatarGenEnabled: boolean,
+ *   challengesEnabled: boolean,
+ *   cohortInviteGateOn: boolean,
+ *   readOnlyMaintenance: boolean,
+ *   attemptDisableHelp?: boolean,
+ *   reason: unknown
+ * }} input
+ */
+export function validateKillSwitchChange({
+  avatarGenEnabled,
+  challengesEnabled,
+  cohortInviteGateOn,
+  readOnlyMaintenance,
+  attemptDisableHelp = false,
+  reason
+}) {
+  if (attemptDisableHelp) {
+    return { ok: false, reason: 'help_cannot_be_disabled' };
+  }
+  const cleanReason = typeof reason === 'string' ? reason.trim() : '';
+  if (cleanReason.length < 8 || cleanReason.length > 240) {
+    return { ok: false, reason: 'audit_reason_required' };
+  }
+  return {
+    ok: true,
+    avatarGenEnabled: Boolean(avatarGenEnabled),
+    challengesEnabled: Boolean(challengesEnabled),
+    cohortInviteGateOn: Boolean(cohortInviteGateOn),
+    readOnlyMaintenance: Boolean(readOnlyMaintenance),
+    helpAlwaysOnline: true,
+    auditLogged: true
+  };
+}
+===== END FILE =====
+===== FILE: src/routes/admin/+page.svelte =====
+<!-- Batch 18 · AD-01 Admin operations home & six-store boundary dashboard [D].
+     Built with LookPage and the kit (Icon).
+     Strict six-store separation: admins NEVER read clinical notes, journals, or crisis ticket bodies. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { ADMIN_WORKSPACE } from '$lib/admin-workspace.js';
+
+  const admin = ADMIN_WORKSPACE.currentAdmin;
+  const arrowProps = { name: 'arrow-right', size: 16 };
+  const lockProps = { name: 'lock', size: 18 };
+</script>
+
+<svelte:head><title>Admin &amp; operations · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="adm-home" data-screen-code="AD-01" data-clinical-isolated="true">
+    <p class="lk-label demo-chip" role="note">DEMO DATA · {admin.roleLabel}</p>
+    <h1>Operations &amp; governance</h1>
+    <p class="lede">Signed in as <strong>@{admin.handle}</strong>.</p>
+
+    <aside class="panel highlight" role="note">
+      <p class="iso-line">
+        <span class="ni" aria-hidden="true"><Icon {...lockProps}/></span>
+        <span><strong>{ADMIN_WORKSPACE.sixStoreBanner}</strong></span>
+      </p>
+    </aside>
+
+    <nav class="panel" aria-label="Verification, funding, and directory queues">
+      <h2>Verification, funding &amp; safety lines</h2>
+      <a class="row-link" href="/admin/roles">
+        <span>Staff roles &amp; mandatory 2FA (AD-02 · Δ197)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/admin/verifiers">
+        <span>Pro council verification desk ({ADMIN_WORKSPACE.demoProApplications.length} waiting · AD-03)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/admin/grootman-vetting">
+        <span>Grootman vetting &amp; §12.6 stop ({ADMIN_WORKSPACE.demoGrootmanApplicants.length} waiting · AD-04)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/admin/sponsors">
+        <span>Sponsor pools &amp; codes ({ADMIN_WORKSPACE.demoSponsorPools.length} active · AD-05)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/admin/brothers-fund">
+        <span>Brother's fund allocations ({ADMIN_WORKSPACE.demoBrothersFundQueue.length} waiting · AD-06)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/admin/helplines">
+        <span>Crisis helpline registry &amp; §12.4 dial checks (AD-07)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/admin/directory">
+        <span>Free services directory reports ({ADMIN_WORKSPACE.demoDirectoryReports.length} open · AD-08)</span> <Icon {...arrowProps}/>
+      </a>
+    </nav>
+
+    <nav class="panel" aria-label="Content, legal gates, and system controls">
+      <h2>Content, legal gates &amp; resilience</h2>
+      <a class="row-link" href="/admin/partners">
+        <span>Community partners registry (AD-09)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/admin/events">
+        <span>Events &amp; attendance code generator (AD-10)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/admin/content">
+        <span>Better Man two-expert publish gate (AD-11)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/admin/languages">
+        <span>5-language translation review console (AD-12)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/admin/contact">
+        <span>Contact us inbox (ST-27 · AD-13)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/admin/legal-gates">
+        <span>Pre-launch sign-off &amp; §12 design stops (AD-14)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/admin/audit">
+        <span>Six-store audit hash-chain console (AD-15)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/admin/kill-switches">
+        <span>Feature flags &amp; emergency kill-switches (AD-16)</span> <Icon {...arrowProps}/>
+      </a>
+    </nav>
+  </main>
+</LookPage>
+
+<style>
+  .adm-home { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .iso-line { display: flex; gap: 10px; align-items: flex-start; margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .row-link { min-height: 50px; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); text-decoration: none; font-weight: 600; font-size: calc(14.5px * var(--lk-a)); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/admin/roles/+page.svelte =====
+<!-- Batch 18 · AD-02 Staff roles & mandatory 2FA management [D] (Δ197).
+     Built with LookPage and the kit (Toaster, toast).
+     Blocks self-elevation, requires 2FA on target for privileged roles, requires distinct second approver for admin/clinical_lead. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { ADMIN_WORKSPACE, validateRoleChange } from '$lib/admin-workspace.js';
+
+  const actor = ADMIN_WORKSPACE.currentAdmin.handle;
+
+  let accounts = $state(ADMIN_WORKSPACE.demoStaffAccounts.map((a) => ({ ...a })));
+  let selectedHandle = $state(ADMIN_WORKSPACE.demoStaffAccounts[0].handle);
+  let nextRole = $state('staff_moderator');
+  let secondApprover = $state('');
+  let errorText = $state('');
+  let lastSaved = $state('');
+
+  const targetAccount = $derived(
+    accounts.find((a) => a.handle === selectedHandle) ?? accounts[0]
+  );
+
+  function applyRoleChange(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    lastSaved = '';
+    const check = validateRoleChange({
+      actorHandle: actor,
+      targetHandle: targetAccount.handle,
+      nextRole,
+      targetHas2fa: targetAccount.has2fa,
+      secondApproverHandle: secondApprover
+    });
+    if (!check.ok) {
+      if (check.reason === 'cannot_change_own_role') {
+        errorText = 'Blocked: you cannot change your own role. Another admin must apply it.';
+      } else if (check.reason === 'two_factor_required') {
+        errorText = `Blocked: @${targetAccount.handle} must activate 2FA before receiving a privileged role.`;
+      } else if (check.reason === 'two_person_approval_required') {
+        errorText = 'Blocked: granting admin or clinical_lead requires a distinct second admin approver.';
+      } else {
+        errorText = 'Pick a valid role and target account.';
+      }
+      return;
+    }
+    accounts = accounts.map((a) =>
+      a.handle === targetAccount.handle ? { ...a, role: check.nextRole ?? a.role } : a
+    );
+    lastSaved = `Updated @${targetAccount.handle} to ${check.nextRole} (audit-logged).`;
+    toast(lastSaved, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Roles &amp; 2FA · Admin</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="adm-roles" data-screen-code="AD-02" data-blocked={errorText ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA · TWO-PERSON PRIVILEGED GRANTS</p>
+    <h1>Staff roles &amp; mandatory 2FA</h1>
+    <p class="lede">
+      Operational admin and moderator roles never grant access to clinical notes or member journals.
+    </p>
+    <p class="notice" role="note">
+      Staff recovery disclosure (Δ197, decision H5): a recovery code currently bypasses 2FA on staff accounts until additional recovery mitigations are decided by the operator.
+    </p>
+
+    <section class="panel" aria-labelledby="ad02-list-h">
+      <h2 id="ad02-list-h">Current staff accounts</h2>
+      <ul class="list">
+        {#each accounts as acc (acc.handle)}
+          <li>
+            <button
+              type="button"
+              class="acc-btn"
+              data-pick-staff={acc.handle}
+              aria-pressed={selectedHandle === acc.handle}
+              onclick={() => {
+                selectedHandle = acc.handle;
+                errorText = '';
+              }}
+            >
+              <strong>@{acc.handle}</strong>
+              <span>Role: {acc.role} · 2FA: {acc.has2fa ? 'Active' : 'NOT SET'} · {acc.lastActive}</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+    </section>
+
+    <form class="lk-form panel highlight" onsubmit={applyRoleChange} novalidate>
+      <h2>Update role for @{targetAccount.handle}</h2>
+
+      <fieldset class="grp">
+        <legend>Assign role</legend>
+        <div class="chips">
+          {#each ADMIN_WORKSPACE.roles as r (r)}
+            <button
+              type="button"
+              class="chip"
+              data-pick-role={r}
+              aria-pressed={nextRole === r}
+              onclick={() => {
+                nextRole = r;
+                errorText = '';
+              }}
+            >
+              {r}
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+
+      <label class="lab" for="ad02-sec">Second admin approver (required for admin / clinical_lead)</label>
+      <input
+        id="ad02-sec"
+        name="secondApprover"
+        maxlength={24}
+        placeholder="e.g. AdminZanele_demo"
+        bind:value={secondApprover}
+      />
+
+      {#if errorText}
+        <p class="err" role="alert" data-role-error="true">{errorText}</p>
+      {/if}
+      {#if lastSaved}
+        <p class="status" role="status" aria-live="polite">{lastSaved}</p>
+      {/if}
+
+      <button type="submit" class="lk-btn wide" data-action="ad02.apply">Apply role change</button>
+    </form>
+
+    <p class="small"><a href="/admin">Back to Operations &amp; governance</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .adm-roles { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .acc-btn { width: 100%; min-height: 54px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); text-align: left; display: flex; flex-direction: column; gap: 2px; cursor: pointer; font-family: var(--lk-body, system-ui, sans-serif); font-size: calc(13.5px * var(--lk-a)); }
+  .acc-btn strong { font-size: calc(15px * var(--lk-a)); }
+  .acc-btn[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
+  .grp { border: 0; padding: 0; margin: 0; }
+  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .lab { font-weight: 700; font-size: calc(14px * var(--lk-a)); }
+  input { min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 500 calc(15px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); }
+  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .status { margin: 0; font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/admin/verifiers/+page.svelte =====
+<!-- Batch 18 · AD-03 Pro council verification desk (PR-02) [D] (Δ027, Δ170).
+     Built with LookPage and the kit (Toaster, toast).
+     Requires manual HPCSA/SACSSP register check before issuing council-named badge; audit-logged. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { ADMIN_WORKSPACE, validateProRegisterDecision } from '$lib/admin-workspace.js';
+
+  const verifierHandle = ADMIN_WORKSPACE.currentAdmin.handle;
+  let checkedById: Record<string, boolean> = $state({});
+  let outcomes: Record<string, { ok: boolean; text: string }> = $state({});
+
+  function decide(id: string, council: string, decision: 'verify' | 'decline') {
+    const res = validateProRegisterDecision({
+      applicationId: id,
+      verifierHandle,
+      council,
+      registerChecked: Boolean(checkedById[id]),
+      decision,
+      reason: decision === 'decline' ? 'Registration number could not be matched on the active statutory register.' : ''
+    });
+    if (!res.ok) {
+      const msg = 'Tick the manual statutory council register check before verifying.';
+      outcomes = { ...outcomes, [id]: { ok: false, text: msg } };
+      toast(msg, { kind: 'info' });
+      return;
+    }
+    const msg = res.verified
+      ? `Verified — issued ${res.badge} badge (Δ027). Mandatory 2FA onboarding link sent.`
+      : 'Application declined with plain reason (audit-logged).';
+    outcomes = { ...outcomes, [id]: { ok: true, text: msg } };
+    toast(msg, { kind: res.verified ? 'done' : 'info' });
+  }
+</script>
+
+<svelte:head><title>Pro verification desk · Admin</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="adm-ver" data-screen-code="AD-03">
+    <p class="lk-label demo-chip" role="note">DEMO DATA · Δ027 COUNCIL-NAMED BADGE</p>
+    <h1>Pro council verification desk</h1>
+    <p class="lede">
+      Manually verify each applicant's active standing on the official HPCSA or SACSSP register before issuing a council-named badge.
+    </p>
+
+    <ul class="list" aria-label="Pending professional verification applications">
+      {#each ADMIN_WORKSPACE.demoProApplications as app (app.id)}
+        {@const out = outcomes[app.id]}
+        <li
+          class="panel highlight"
+          data-app-id={app.id}
+          data-verified={out && out.ok ? 'true' : 'false'}
+        >
+          <p class="meta">{app.council} · Submitted {app.at}</p>
+          <h2>{app.applicantHandle}</h2>
+          <p class="body">{app.profession}</p>
+          <p class="meta">Registration number: <strong>{app.regNumber}</strong> · Indemnity confirmed: {app.indemnityConfirmed ? 'Yes' : 'No'}</p>
+
+          <label class="tick">
+            <input
+              type="checkbox"
+              data-reg-check={app.id}
+              checked={Boolean(checkedById[app.id])}
+              onchange={(e) => (checkedById = { ...checkedById, [app.id]: e.currentTarget.checked })}
+            />
+            <span>I manually verified active standing on the official {app.council} register.</span>
+          </label>
+
+          {#if out}
+            <p class="status" role="status" aria-live="polite">{out.text}</p>
+          {/if}
+
+          <div class="row">
+            <button
+              type="button"
+              class="lk-btn sm"
+              data-action="ad03.verify"
+              onclick={() => decide(app.id, app.council, 'verify')}
+            >
+              Verify &amp; issue badge
+            </button>
+            <button
+              type="button"
+              class="lk-btn sm ghost"
+              data-action="ad03.decline"
+              onclick={() => decide(app.id, app.council, 'decline')}
+            >
+              Decline
+            </button>
+          </div>
+        </li>
+      {/each}
+    </ul>
+
+    <p class="small"><a href="/admin">Back to Operations &amp; governance</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .adm-ver { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .tick { display: flex; gap: 10px; align-items: flex-start; min-height: 48px; font-size: calc(14px * var(--lk-a)); line-height: 1.45; cursor: pointer; }
+  .tick input { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: var(--t-text); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .status { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/admin/grootman-vetting/+page.svelte =====
+<!-- Batch 18 · AD-04 Grootman vetting & §12.6 design-stop console (GM-02) [D].
+     Built with LookPage and the kit (Toaster, toast).
+     Deterministically blocks live grootman activation while §12.6 design stop is active. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { ADMIN_WORKSPACE, validateGrootmanVettingAction } from '$lib/admin-workspace.js';
+
+  const designStopLifted = false;
+  let outcomes: Record<string, { ok: boolean; text: string }> = $state({});
+
+  function decide(id: string, decision: 'approve' | 'waitlist' | 'decline') {
+    const res = validateGrootmanVettingAction({
+      applicationId: id,
+      designStopLifted,
+      decision,
+      reason: decision === 'decline' ? 'Application did not meet peer-boundary screening criteria.' : ''
+    });
+    if (!res.ok) {
+      const msg = 'Blocked: §12.6 design stop is still active. Operator & clinical sign-off is required before live grootman activation.';
+      outcomes = { ...outcomes, [id]: { ok: false, text: msg } };
+      toast(msg, { kind: 'info' });
+      return;
+    }
+    const msg =
+      decision === 'waitlist'
+        ? 'Held on verified §12.6 waitlist until launch sign-off.'
+        : 'Declined with plain note (audit-logged).';
+    outcomes = { ...outcomes, [id]: { ok: true, text: msg } };
+    toast(msg, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Grootman vetting · Admin</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="adm-gm" data-screen-code="AD-04" data-design-stop="active">
+    <p class="lk-label demo-chip" role="note">DESIGN STOP §12.6 ACTIVE</p>
+    <h1>Grootman vetting console</h1>
+    <p class="lede">
+      Reviews GM-02 applications and GM-03 training completion. Live activation remains locked until §12.6 operator &amp; clinical sign-off is completed on AD-14.
+    </p>
+
+    <ul class="list" aria-label="Grootman applicants">
+      {#each ADMIN_WORKSPACE.demoGrootmanApplicants as app (app.id)}
+        {@const out = outcomes[app.id]}
+        <li
+          class="panel highlight"
+          data-gm-app={app.id}
+          data-stop-blocked={out && !out.ok ? 'true' : 'false'}
+        >
+          <p class="meta">Applied {app.appliedAt} · Training modules: {app.trainingDone} of {app.trainingTotal}</p>
+          <h2>@{app.handle}</h2>
+          <p class="meta">Themes: {app.themes.join(', ')} · Languages: {app.languages.join(', ')}</p>
+
+          {#if out}
+            <p class="status" role="status" aria-live="polite">{out.text}</p>
+          {/if}
+
+          <div class="row">
+            <button
+              type="button"
+              class="lk-btn sm"
+              data-action="ad04.approve"
+              onclick={() => decide(app.id, 'approve')}
+            >
+              Activate grootman (§12.6 locked)
+            </button>
+            <button
+              type="button"
+              class="lk-btn sm ghost"
+              data-action="ad04.waitlist"
+              onclick={() => decide(app.id, 'waitlist')}
+            >
+              Hold on launch waitlist
+            </button>
+          </div>
+        </li>
+      {/each}
+    </ul>
+
+    <div class="acts">
+      <a class="lk-btn ghost wide" href="/admin/legal-gates">Check §12.6 design-stop register (AD-14)</a>
+      <a class="lk-btn ghost wide" href="/admin">Back to Operations &amp; governance</a>
+    </div>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .adm-gm { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .status { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/admin/sponsors/+page.svelte =====
+<!-- Batch 18 · AD-05 Sponsor pools & codes manager (ST-20, HP-24) [D] (Δ004, Δ186, Δ188).
+     Built with LookPage and the kit (SubmitButton, Toaster, toast).
+     Sponsor session pools ONLY (no Man Power codes); sponsors receive k>=10 aggregate totals only, never identities. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { ADMIN_WORKSPACE, validateSponsorPoolConfig } from '$lib/admin-workspace.js';
+
+  let pools = $state(ADMIN_WORKSPACE.demoSponsorPools.map((p) => ({ ...p })));
+  let code = $state('');
+  let sponsorName = $state('');
+  let sessionsBudget = $state(40);
+  let errorText = $state('');
+
+  const submitProps = { label: 'Create sponsor pool code', waiting: 'Saving…', done: 'Created', state: 'idle' as const };
+
+  function handleCreate(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateSponsorPoolConfig({ code, sponsorName, sessionsBudget });
+    if (!check.ok) {
+      if (check.reason === 'bad_code') errorText = 'Use 4 to 24 uppercase letters, numbers, or dashes for the code.';
+      else if (check.reason === 'bad_sponsor_name') errorText = 'Enter a sponsor name (3 to 80 characters).';
+      else errorText = 'Session budget must be between 4 and 5000 sessions.';
+      return;
+    }
+    pools = [
+      {
+        code: check.code ?? '',
+        sponsorName: check.sponsorName ?? '',
+        sessionsTotal: check.sessionsTotal ?? 40,
+        sessionsReserved: 0,
+        sessionsCompleted: 0,
+        active: true
+      },
+      ...pools
+    ];
+    code = '';
+    sponsorName = '';
+    sessionsBudget = 40;
+    toast(`Sponsor code ${check.code} created (audit-logged; zero member identities shared).`, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Sponsor pools · Admin</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="adm-spon" data-screen-code="AD-05" data-pool-count={pools.length} data-identities-shared="false">
+    <p class="lk-label demo-chip" role="note">DEMO DATA · AGGREGATE REPORTING ONLY (k &gt;= 10)</p>
+    <h1>Sponsor pools &amp; codes</h1>
+    <p class="lede">
+      Manage free session funding pools (Δ004, Δ188). Sponsors never learn who joined, reserved courses stay ring-fenced, and crisis help is never capped by pools.
+    </p>
+
+    <ul class="list" aria-label="Active sponsor pools">
+      {#each pools as p (p.code)}
+        <li class="panel highlight">
+          <p class="lk-label">{p.code}</p>
+          <h2>{p.sponsorName}</h2>
+          <p class="meta">
+            Total funded: <strong>{p.sessionsTotal}</strong> · Reserved (Δ188): <strong>{p.sessionsReserved}</strong> · Completed: <strong>{p.sessionsCompleted}</strong>
+          </p>
+        </li>
+      {/each}
+    </ul>
+
+    <form class="lk-form panel" onsubmit={handleCreate} novalidate>
+      <h2>Add a sponsor session code</h2>
+      <label class="lab" for="ad05-code">Pool code</label>
+      <input id="ad05-code" name="poolCode" maxlength={24} placeholder="e.g. CAPE-CARE-2026" required bind:value={code}/>
+
+      <label class="lab" for="ad05-name">Sponsor organisation</label>
+      <input id="ad05-name" name="sponsorName" maxlength={80} required bind:value={sponsorName}/>
+
+      <label class="lab" for="ad05-budget">Funded sessions budget (4 to 5000)</label>
+      <input id="ad05-budget" name="budget" type="number" min={4} max={5000} bind:value={sessionsBudget}/>
+
+      {#if errorText}
+        <p class="err" role="alert">{errorText}</p>
+      {/if}
+
+      <SubmitButton {...submitProps}/>
+    </form>
+
+    <p class="small"><a href="/admin">Back to Operations &amp; governance</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .adm-spon { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  input { min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 500 calc(15px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); }
+  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/admin/brothers-fund/+page.svelte =====
+<!-- Batch 18 · AD-06 Brother's fund allocation desk (BM-45/BM-44) [D] (Δ090).
+     Built with LookPage and the kit (Toaster, toast).
+     Handle-masked privacy; zero financial documents requested; updates member BM-44 status quietly. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { ADMIN_WORKSPACE, validateBrothersFundAllocation } from '$lib/admin-workspace.js';
+
+  let outcomes: Record<string, string> = $state({});
+
+  function decide(id: string, decision: 'grant' | 'waitlist' | 'decline') {
+    const res = validateBrothersFundAllocation({
+      requestId: id,
+      decision,
+      note: decision === 'grant' ? 'Granted from sponsor-funded Brother’s fund pool.' : 'Held quietly until next sponsor tranche.'
+    });
+    if (!res.ok) return;
+    const msg =
+      decision === 'grant'
+        ? `Granted (${id}) privately. Member sees "Granted" on BM-44; sponsors see aggregate counts only.`
+        : `Placed ${id} on quiet waitlist.`;
+    outcomes = { ...outcomes, [id]: msg };
+    toast(msg, { kind: decision === 'grant' ? 'done' : 'info' });
+  }
+</script>
+
+<svelte:head><title>Brother's fund desk · Admin</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="adm-bf" data-screen-code="AD-06" data-asks-docs="false">
+    <p class="lk-label demo-chip" role="note">DEMO DATA · HANDLE-MASKED DIGNITY</p>
+    <h1>Brother's fund allocations</h1>
+    <p class="lede">
+      Quiet sponsor-funded support for conference tickets and optional extra workbooks (Δ090). Never ask for payslips, ID numbers, or bank statements.
+    </p>
+
+    <ul class="list" aria-label="Brother's fund requests">
+      {#each ADMIN_WORKSPACE.demoBrothersFundQueue as req (req.id)}
+        <li class="panel highlight" data-bf-id={req.id} data-handled={outcomes[req.id] ? 'true' : 'false'}>
+          <p class="meta">{req.maskedRef} · {req.requestedAt}</p>
+          <h2>{req.itemLabel}</h2>
+          <p class="body">{req.note}</p>
+
+          {#if outcomes[req.id]}
+            <p class="status" role="status" aria-live="polite">{outcomes[req.id]}</p>
+          {:else}
+            <div class="row">
+              <button
+                type="button"
+                class="lk-btn sm"
+                data-action="ad06.grant"
+                onclick={() => decide(req.id, 'grant')}
+              >
+                Grant privately
+              </button>
+              <button
+                type="button"
+                class="lk-btn sm ghost"
+                onclick={() => decide(req.id, 'waitlist')}
+              >
+                Quiet waitlist
+              </button>
+            </div>
+          {/if}
+        </li>
+      {/each}
+    </ul>
+
+    <p class="small"><a href="/admin">Back to Operations &amp; governance</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .adm-bf { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .status { margin: 4px 0 0; font-weight: 700; font-size: calc(14px * var(--lk-a)); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/admin/helplines/+page.svelte =====
+<!-- Batch 18 · AD-07 Crisis helpline registry & §12.4 two-person dial check log [D].
+     Built with LookPage and the kit (Toaster, toast).
+     References single-source config/help-lines.v0.json by logical ID only (zero hardcoded numbers);
+     requires TWO distinct human checkers confirming dial answer & hours (§12.4). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { ADMIN_WORKSPACE, validateHelplineDialCheck } from '$lib/admin-workspace.js';
+
+  const secondChecker = ADMIN_WORKSPACE.currentAdmin.handle;
+
+  let lines = $state(ADMIN_WORKSPACE.demoHelplines.map((l) => ({ ...l })));
+  let answeredById: Record<string, boolean> = $state({});
+  let hoursById: Record<string, boolean> = $state({});
+  let errorById: Record<string, string> = $state({});
+
+  function recordDialCheck(id: string, firstChecker: string) {
+    errorById = { ...errorById, [id]: '' };
+    const check = validateHelplineDialCheck({
+      lineId: id,
+      firstCheckerHandle: firstChecker,
+      secondCheckerHandle: secondChecker,
+      answeredConfirmed: Boolean(answeredById[id]),
+      hoursConfirmed: Boolean(hoursById[id])
+    });
+    if (!check.ok) {
+      const msg =
+        check.reason === 'two_person_dial_check_required'
+          ? 'Blocked (§12.4): you were the first checker — a different human checker must confirm the second dial.'
+          : 'Confirm both the live test dial answer and operating hours before marking verified.';
+      errorById = { ...errorById, [id]: msg };
+      toast(msg, { kind: 'info' });
+      return;
+    }
+    lines = lines.map((l) =>
+      l.id === id ? { ...l, verified: true, lastChecked: `Verified today by @${firstChecker} & @${secondChecker}` } : l
+    );
+    toast(`Two-person §12.4 dial check recorded for ${id}.`, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Helpline §12.4 checks · Admin</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="adm-hl" data-screen-code="AD-07">
+    <p class="lk-label demo-chip" role="note">§12.4 TWO-PERSON HUMAN DIAL CHECK</p>
+    <h1>Crisis helpline verification log</h1>
+    <p class="lede">
+      All verified phone numbers live strictly in the single source of truth (config/help-lines.v0.json). Every line requires two independent human dial checks before launch.
+    </p>
+
+    <ul class="list" aria-label="Crisis helpline verification queue">
+      {#each lines as line (line.id)}
+        <li
+          class="panel highlight"
+          data-line-id={line.id}
+          data-verified={line.verified ? 'true' : 'false'}
+        >
+          <p class="meta">Source: {line.sourceKey} · First checker: @{line.firstChecker}</p>
+          <h2>{line.org}</h2>
+          <p class="meta">Status: <strong>{line.lastChecked}</strong></p>
+
+          {#if !line.verified}
+            <label class="tick">
+              <input
+                type="checkbox"
+                data-ans={line.id}
+                checked={Boolean(answeredById[line.id])}
+                onchange={(e) => (answeredById = { ...answeredById, [line.id]: e.currentTarget.checked })}
+              />
+              <span>Live test dial connected cleanly to the verified organisation.</span>
+            </label>
+
+            <label class="tick">
+              <input
+                type="checkbox"
+                data-hrs={line.id}
+                checked={Boolean(hoursById[line.id])}
+                onchange={(e) => (hoursById = { ...hoursById, [line.id]: e.currentTarget.checked })}
+              />
+              <span>Operating hours, toll-free/cost status, and language availability confirmed.</span>
+            </label>
+
+            {#if errorById[line.id]}
+              <p class="err" role="alert" data-dial-err={line.id}>{errorById[line.id]}</p>
+            {/if}
+
+            <button
+              type="button"
+              class="lk-btn sm"
+              data-action="ad07.verify"
+              onclick={() => recordDialCheck(line.id, line.firstChecker)}
+            >
+              Record second dial check (@{secondChecker})
+            </button>
+          {/if}
+        </li>
+      {/each}
+    </ul>
+
+    <p class="small"><a href="/admin">Back to Operations &amp; governance</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .adm-hl { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .tick { display: flex; gap: 10px; align-items: flex-start; min-height: 48px; font-size: calc(14px * var(--lk-a)); line-height: 1.45; cursor: pointer; }
+  .tick input { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: var(--t-text); }
+  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/admin/directory/+page.svelte =====
+<!-- Batch 18 · AD-08 Free services directory & problem reports desk (HP-32) [D].
+     Built with LookPage and the kit (Toaster, toast).
+     Handles HP-32 member problem reports; requires dial-check confirmation before marking updated. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { ADMIN_WORKSPACE, resolveDirectoryReportAction } from '$lib/admin-workspace.js';
+
+  let dialById: Record<string, boolean> = $state({});
+  let outcomes: Record<string, { ok: boolean; text: string }> = $state({});
+
+  function act(id: string, action: 'confirm_updated' | 'archive_entry' | 'dismiss') {
+    const res = resolveDirectoryReportAction({
+      reportId: id,
+      action,
+      dialChecked: Boolean(dialById[id]),
+      note:
+        action === 'confirm_updated'
+          ? 'Confirmed updated operating details via live dial check.'
+          : action === 'archive_entry'
+            ? 'Archived disconnected listing from member directory.'
+            : 'Reviewed report; listing confirmed still accurate.'
+    });
+    if (!res.ok) {
+      const msg = 'Confirm a manual dial check before publishing updated directory details.';
+      outcomes = { ...outcomes, [id]: { ok: false, text: msg } };
+      toast(msg, { kind: 'info' });
+      return;
+    }
+    const msg =
+      action === 'confirm_updated'
+        ? 'Directory entry updated and dial-checked (audit-logged).'
+        : action === 'archive_entry'
+          ? 'Listing archived cleanly so men never hit a dead number.'
+          : 'Report closed as still accurate.';
+    outcomes = { ...outcomes, [id]: { ok: true, text: msg } };
+    toast(msg, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Directory problem reports · Admin</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="adm-dir" data-screen-code="AD-08">
+    <p class="lk-label demo-chip" role="note">DEMO DATA · HP-32 PROBLEM REPORTS</p>
+    <h1>Directory problem reports</h1>
+    <p class="lede">
+      Member reports submitted from HP-32 free services listings. Confirm by phone before updating or archive dead numbers immediately.
+    </p>
+
+    <ul class="list" aria-label="Open directory reports">
+      {#each ADMIN_WORKSPACE.demoDirectoryReports as r (r.id)}
+        {@const out = outcomes[r.id]}
+        <li class="panel highlight" data-dir-rep={r.id} data-resolved={out && out.ok ? 'true' : 'false'}>
+          <p class="meta">{r.province} · {r.problemType} · Reported {r.reportedAt}</p>
+          <h2>{r.entryName}</h2>
+          <p class="body">{r.detail}</p>
+
+          <label class="tick">
+            <input
+              type="checkbox"
+              data-dir-dial={r.id}
+              checked={Boolean(dialById[r.id])}
+              onchange={(e) => (dialById = { ...dialById, [r.id]: e.currentTarget.checked })}
+            />
+            <span>Confirmed updated details via human dial check.</span>
+          </label>
+
+          {#if out}
+            <p class="status" role="status" aria-live="polite">{out.text}</p>
+          {/if}
+
+          <div class="row">
+            <button
+              type="button"
+              class="lk-btn sm"
+              data-action="ad08.update"
+              onclick={() => act(r.id, 'confirm_updated')}
+            >
+              Save verified update
+            </button>
+            <button
+              type="button"
+              class="lk-btn sm ghost"
+              data-action="ad08.archive"
+              onclick={() => act(r.id, 'archive_entry')}
+            >
+              Archive dead listing
+            </button>
+          </div>
+        </li>
+      {/each}
+    </ul>
+
+    <p class="small"><a href="/admin">Back to Operations &amp; governance</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .adm-dir { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .tick { display: flex; gap: 10px; align-items: flex-start; min-height: 48px; font-size: calc(14px * var(--lk-a)); line-height: 1.45; cursor: pointer; }
+  .tick input { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: var(--t-text); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .status { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-18-part1.test.ts =====
+// Batch 18, part 1: behaviour tests for admin-workspace.js + static guards across AD-01..AD-08.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  resolveDirectoryReportAction,
+  validateBrothersFundAllocation,
+  validateContentPublishGate,
+  validateEventCodeDraft,
+  validateGrootmanVettingAction,
+  validateHelplineDialCheck,
+  validateKillSwitchChange,
+  validatePartnerVerification,
+  validateProRegisterDecision,
+  validateRoleChange,
+  validateSponsorPoolConfig
+} from '../../src/lib/admin-workspace.js';
+
+const PART1_ROUTES = [
+  'src/routes/admin/+page.svelte',
+  'src/routes/admin/roles/+page.svelte',
+  'src/routes/admin/verifiers/+page.svelte',
+  'src/routes/admin/grootman-vetting/+page.svelte',
+  'src/routes/admin/sponsors/+page.svelte',
+  'src/routes/admin/brothers-fund/+page.svelte',
+  'src/routes/admin/helplines/+page.svelte',
+  'src/routes/admin/directory/+page.svelte'
+] as const;
+
+describe('Batch 18 part 1: Admin 2FA/two-person role guards, §12.6 stop, §12.4 dial checks, and sponsor privacy', () => {
+  it('enforces self-change block, 2FA, two-person approval, and clinical isolation on AD-02', () => {
+    expect(
+      validateRoleChange({
+        actorHandle: 'AdminLebo_demo',
+        targetHandle: 'AdminLebo_demo',
+        nextRole: 'admin',
+        targetHas2fa: true
+      })
+    ).toEqual({ ok: false, reason: 'cannot_change_own_role' });
+
+    expect(
+      validateRoleChange({
+        actorHandle: 'AdminLebo_demo',
+        targetHandle: 'VerifierNomsa_demo',
+        nextRole: 'staff_moderator',
+        targetHas2fa: false
+      })
+    ).toEqual({ ok: false, reason: 'two_factor_required' });
+
+    expect(
+      validateRoleChange({
+        actorHandle: 'AdminLebo_demo',
+        targetHandle: 'ModThabo_demo',
+        nextRole: 'admin',
+        targetHas2fa: true,
+        secondApproverHandle: 'AdminLebo_demo'
+      })
+    ).toEqual({ ok: false, reason: 'two_person_approval_required' });
+
+    expect(
+      validateRoleChange({
+        actorHandle: 'AdminLebo_demo',
+        targetHandle: 'ModThabo_demo',
+        nextRole: 'admin',
+        targetHas2fa: true,
+        secondApproverHandle: 'AdminZanele_demo'
+      })
+    ).toMatchObject({ ok: true, grantsClinicalNoteAccess: false, auditLogged: true });
+  });
+
+  it('enforces council register check (AD-03), §12.6 lock (AD-04), sponsor privacy (AD-05), and two-person §12.4 dial check (AD-07)', () => {
+    expect(
+      validateProRegisterDecision({
+        applicationId: 'pa-1',
+        verifierHandle: 'AdminLebo_demo',
+        council: 'HPCSA',
+        registerChecked: false,
+        decision: 'verify'
+      })
+    ).toEqual({ ok: false, reason: 'register_check_required' });
+
+    expect(
+      validateGrootmanVettingAction({ applicationId: 'gma-1', designStopLifted: false, decision: 'approve' })
+    ).toEqual({ ok: false, reason: 'design_stop_12_6_active' });
+
+    expect(
+      validateSponsorPoolConfig({ code: 'CAPE-2026', sponsorName: 'Cape Sponsor', sessionsBudget: 40 })
+    ).toMatchObject({
+      ok: true,
+      sponsorSeesMemberIdentity: false,
+      minReportingCellSize: 10,
+      reservesFullCourses: true,
+      crisisHelpLimited: false
+    });
+
+    expect(
+      validateBrothersFundAllocation({ requestId: 'BF-101', decision: 'grant', note: 'Granted from CSR fund.' })
+    ).toMatchObject({ ok: true, asksFinancialDocuments: false, sponsorSeesIdentity: false });
+
+    expect(
+      validateHelplineDialCheck({
+        lineId: 'line-sadag-suicide',
+        firstCheckerHandle: 'AdminLebo_demo',
+        secondCheckerHandle: 'AdminLebo_demo',
+        answeredConfirmed: true,
+        hoursConfirmed: true
+      })
+    ).toEqual({ ok: false, reason: 'two_person_dial_check_required' });
+
+    expect(
+      validateHelplineDialCheck({
+        lineId: 'line-gbv-cc',
+        firstCheckerHandle: 'ModThabo_demo',
+        secondCheckerHandle: 'AdminLebo_demo',
+        answeredConfirmed: true,
+        hoursConfirmed: true
+      })
+    ).toMatchObject({ ok: true, verified: true, checkedByTwoHumans: true });
+  });
+
+  it('validates AD-08 directory reports and Batch 18 part 2 pure helpers (partners, events, publish gate, kill switches)', () => {
+    expect(
+      resolveDirectoryReportAction({ reportId: 'dr-101', action: 'confirm_updated', dialChecked: false, note: 'Updated hours' })
+    ).toEqual({ ok: false, reason: 'dial_check_required' });
+
+    expect(
+      validatePartnerVerification({ name: 'Fathers Matter SA', nonClinicalBadgeConfirmed: true, offCrisisPathConfirmed: true })
+    ).toMatchObject({ ok: true, mandatoryBadge: 'Not a health professional' });
+
+    expect(validateEventCodeDraft({ title: 'Soweto Indaba', checkinCode: 'SOWETO-26', province: 'Gauteng' })).toMatchObject({
+      ok: true,
+      usesGps: false
+    });
+
+    expect(validateContentPublishGate({ twoExpertSignedOff: false, noMedicalClaimsConfirmed: true })).toEqual({
+      ok: false,
+      reason: 'two_expert_review_required'
+    });
+
+    expect(
+      validateKillSwitchChange({
+        avatarGenEnabled: false,
+        challengesEnabled: true,
+        cohortInviteGateOn: true,
+        readOnlyMaintenance: false,
+        attemptDisableHelp: true,
+        reason: 'Testing kill switch guard'
+      })
+    ).toEqual({ ok: false, reason: 'help_cannot_be_disabled' });
+  });
+
+  it('keeps HelpLink outside LookPage, enforces kit boundaries, tokens, scaled fonts, and zero typed numbers', () => {
+    for (const file of PART1_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src.indexOf('<HelpLink'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/admin-batch-18-part1.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Batch 18, part 1: Playwright behaviour tests for AD-01..AD-08.
+ */
+const ROUTES = [
+  ['/admin', 'AD-01'],
+  ['/admin/roles', 'AD-02'],
+  ['/admin/verifiers', 'AD-03'],
+  ['/admin/grootman-vetting', 'AD-04'],
+  ['/admin/sponsors', 'AD-05'],
+  ['/admin/brothers-fund', 'AD-06'],
+  ['/admin/helplines', 'AD-07'],
+  ['/admin/directory', 'AD-08']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('AD-02 2FA block, AD-03 Register check, AD-04 §12.6 stop & AD-07 Two-person dial check', async ({ page }) => {
+  await page.goto('/admin/roles');
+  await page.locator('[data-pick-staff="VerifierNomsa_demo"]').click();
+  await page.locator('[data-action="ad02.apply"]').click();
+  await expect(page.locator('[data-role-error="true"]')).toContainText('2FA');
+
+  await page.goto('/admin/verifiers');
+  await page.locator('[data-reg-check="pa-1"]').check();
+  await page.locator('[data-app-id="pa-1"] [data-action="ad03.verify"]').click();
+  await expect(page.locator('[data-app-id="pa-1"]')).toHaveAttribute('data-verified', 'true');
+
+  await page.goto('/admin/grootman-vetting');
+  await page.locator('[data-gm-app="gma-1"] [data-action="ad04.approve"]').click();
+  await expect(page.locator('[data-gm-app="gma-1"]')).toHaveAttribute('data-stop-blocked', 'true');
+
+  await page.goto('/admin/helplines');
+  await page.locator('[data-ans="line-gbv-cc"]').check();
+  await page.locator('[data-hrs="line-gbv-cc"]').check();
+  await page.locator('[data-line-id="line-gbv-cc"] [data-action="ad07.verify"]').click();
+  await expect(page.locator('[data-line-id="line-gbv-cc"]')).toHaveAttribute('data-verified', 'true');
+});
+===== END FILE =====

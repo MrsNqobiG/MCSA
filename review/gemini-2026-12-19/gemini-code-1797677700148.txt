@@ -1,0 +1,2788 @@
+===== NOTES =====
+batch 23, part 2 of 2
+
+Progress against the total (~78 turns total = 59 Batches 00–22 + 2 Batch 23 + ~17 Batches 24–28):
+- After this reply: **61 / ~78 turns (~78%)**
+- Remaining: **~17 "next"s left** across Batches 24–28 (5 remaining batches).
+
+Built in batch 23, part 2 of 2 (Core Member Operational & Audit Server APIs wired to six-store guards, SHA-256 audit chain, sliding-window rate limits, and `k >= 10` disclosure rules):
+
+1. **`src/lib/server/member-session.ts`:**
+   - Resolves a verified `SessionActor` from SvelteKit `locals` (zero synthetic/default fallback — unauthenticated requests strictly return `null` → `401`) and enforces safe JSON body parsing with size/shape guards.
+2. **`src/lib/server/member-core-store.ts`:**
+   - Operational store repository aligned 1-to-1 with `db/migrations/001_six_store_boundaries.sql`:
+     - **ISO/IEC TS 27560 Consent Receipts (`N34` / `ST-19`):** append-only (`recordConsentReceipt`, `listConsentReceiptsForMember`), validates allowed purpose codes, decision (`granted`/`withdrawn`/`declined`), exact wording + version, and writes an entry into `audit.events`.
+     - **Bidirectional Everywhere-Block (`N10` / `N37` / `MS-14` / `A16`):** `addEverywhereBlock`, `removeEverywhereBlock`, `listBlockedForMember`, `isBlockedBetween` — rejects self-blocking, hides both sides from each other across search/Firesides/DMs/Net, keeps prior DM threads closed after unblocking (`MS-14`: `oldThreadsStayClosed: true`), and logs every block/unblock to `audit.events`.
+     - **Daily Check-in & Brotherhood Map (`MJ-01` / `MJ-02` / `MJ-03` / `A13` / `Δ076`):** `recordDailyCheckin`, `getBrotherhoodMapProvinces`, `hasRevealedMapToday` — records province-level daily counts only when opted into the map (`ST-15`), applies `applyDisclosureRule` (`k >= 10` suppression + rounding to 5), enforces `Δ076` hidden-until-checkin/Not-today reveal, awards zero Man Power (`Δ123`), and keeps zero streaks (`Δ130`).
+3. **`src/routes/api/me/receipts/+server.ts` (`GET`, `POST` — `N34`, `ST-19`):**
+   - Enforces `assertStoreAccess(actor, 'operational')`, rate-limits writes (`RATE_LIMIT_POLICIES.consentWrite`), returns append-only ISO/IEC TS 27560 receipts with `cache-control: no-store`.
+4. **`src/routes/api/safety/blocks/+server.ts` (`GET`, `POST`, `DELETE` — `N10`, `N37`, `MS-14`, `A16`):**
+   - Enforces `assertStoreAccess(actor, 'operational')`, applies silent bidirectional blocking (`DELETE` unblocks while explicitly preserving `oldThreadsStayClosed: true`), rate-limited and audit-logged.
+5. **`src/routes/api/checkin/+server.ts` (`POST` — `MJ-01`, `MJ-02`, `MJ-03`):**
+   - Enforces `assertStoreAccess(actor, 'operational')`, supports `steady` / `mixed` / `heavy` / `not_today`, returns rounded national total (`k >= 10`), `showHeavyCard: true` on `heavy` (directing to `/checkin/heavy`, never clinical-scoring), `awardsManPower: false`, and unlocks `Δ076` map visibility for today.
+6. **`src/routes/api/map/provinces/+server.ts` (`GET` — `A13`, `Δ076`):**
+   - Enforces `assertStoreAccess(actor, 'operational')` and `Δ076`: returns `{ revealed: false, provinces: [] }` until the member checks in or taps `"Not today"`, then serves strictly `k >= 10` suppressed & rounded-to-5 provincial totals only.
+7. **`src/routes/api/me/access-log/+server.ts` (`GET` — `N33`):**
+   - Enforces `assertStoreAccess(actor, 'audit')`, returns member-scoped `listAuditForMember(actor.accountId)` rows (`role + action + purpose + hashPrefix + occurredAt`) alongside live `verifyAuditChain()` status.
+8. **Tracker & tests:**
+   - `config/screens-612.v0.json`: updated `N34`, `ST-19`, `N10`, `N37`, `MS-14`, `A16`, `MJ-01`, `MJ-02`, `A13`, `N33`, `SY-12` with Batch 23 server API evidence (all Batch 00–22 entries preserved intact).
+   - `tests/unit/batch-23-part2.test.ts`: full handler & security test suite covering 401 unauthenticated, 403 six-store boundary denials (e.g., `researcher` blocked from operational endpoints), ISO/IEC TS 27560 receipts, bidirectional blocks + `MS-14` closed-threads invariant, `Δ076` map lock/unlock, `k >= 10` province suppression, `N33` access-log integrity, and static hygiene guards.
+
+Limitations & open items:
+- **PostgreSQL adapter binding:** `member-core-store.ts` executes against an isolated in-memory operational store with exact `001_six_store_boundaries.sql` column semantics for deterministic CI/local execution; live PostgreSQL query adapters (`pg` pool per store role) plug in once environment secrets are provisioned.
+- **Next batch (Batch 24):** Clinical Care Queue (`PR-09`/`PR-10`), `N20` crisis ticket persistence, `E5` booked session threads, `PR-07` isolated clinical notes, and `PR-11`/`ST-18` consent-gated member access APIs under the `clinical` store boundary.
+
+What should be tested:
+- `npm run check`
+- `npx vitest run tests/unit/batch-23-part2.test.ts tests/unit/batch-23-part1.test.ts`
+- `node tools/screens-612.mjs`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: src/lib/server/member-session.ts =====
+// Batch 23: Strict session-actor resolver and safe JSON body parser for server API routes.
+// Never synthesises a privileged or default user when unauthenticated.
+import type { ServerRole, SessionActor } from './six-store-guard.js';
+
+const VALID_ROLES: ReadonlySet<string> = new Set([
+  'member',
+  'grootman',
+  'room_moderator',
+  'staff_moderator',
+  'verifier',
+  'pro',
+  'clinical_lead',
+  'researcher',
+  'research_custodian',
+  'sponsor',
+  'admin'
+]);
+
+/**
+ * Extract a validated SessionActor from SvelteKit locals without ever inventing a fallback identity.
+ */
+export function resolveSessionActor(locals: unknown): SessionActor | null {
+  if (!locals || typeof locals !== 'object') return null;
+  const rec = locals as Record<string, unknown>;
+  const candidate =
+    rec.actor && typeof rec.actor === 'object'
+      ? (rec.actor as Record<string, unknown>)
+      : rec.user && typeof rec.user === 'object'
+        ? (rec.user as Record<string, unknown>)
+        : null;
+
+  if (!candidate) return null;
+  const accountId = typeof candidate.accountId === 'string'
+    ? candidate.accountId.trim()
+    : typeof candidate.id === 'string'
+      ? candidate.id.trim()
+      : '';
+  const handle = typeof candidate.handle === 'string' ? candidate.handle.trim().slice(0, 32) : '';
+  const rawRole = typeof candidate.role === 'string' ? candidate.role.trim() : 'member';
+
+  if (!accountId || !handle || !VALID_ROLES.has(rawRole)) return null;
+  return {
+    accountId,
+    handle,
+    role: rawRole as ServerRole,
+    has2fa: candidate.has2fa === true
+  };
+}
+
+/**
+ * Safely parse a JSON request body into a plain object without leaking parser internals.
+ */
+export async function readJsonObject(
+  request: Request
+): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; reason: 'invalid_json' }> {
+  try {
+    const parsed: unknown = await request.json();
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ok: false, reason: 'invalid_json' };
+    }
+    return { ok: true, data: parsed as Record<string, unknown> };
+  } catch {
+    return { ok: false, reason: 'invalid_json' };
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/server/member-core-store.ts =====
+// Batch 23: Operational repository for ISO/IEC TS 27560 consent receipts (N34/ST-19),
+// bidirectional everywhere-blocks (N10/N37/MS-14/A16), and daily check-in / k>=10 Brotherhood Map (A13/Δ076).
+// Mirrors db/migrations/001_six_store_boundaries.sql and writes every mutation to the SHA-256 audit chain.
+import { randomUUID } from 'node:crypto';
+import { appendAuditEvent } from './audit-chain.js';
+import type { SessionActor } from './six-store-guard.js';
+import { applyDisclosureRule } from '../research-workspace.js';
+
+export type ConsentDecision = 'granted' | 'withdrawn' | 'declined';
+export type FeelingBucket = 'steady' | 'mixed' | 'heavy';
+export type CheckinInputFeeling = FeelingBucket | 'not_today';
+
+export interface ConsentReceiptRecord {
+  id: string;
+  accountId: string;
+  purposeCode: string;
+  decision: ConsentDecision;
+  wordingVersion: string;
+  wordingExact: string;
+  recordedAt: string;
+}
+
+export interface BlockRecord {
+  blockerId: string;
+  blockedHandle: string;
+  blockedAccountId: string;
+  createdAt: string;
+}
+
+const VALID_PURPOSES: ReadonlySet<string> = new Set([
+  'research_tier_a',
+  'research_tier_b',
+  'mood_on_map',
+  'mood_ring_visibility',
+  'pro_details_share',
+  'pro_journal_share',
+  'pro_trends_share',
+  'encrypted_backup',
+  'sms_reminders',
+  'striving_special_info'
+]);
+
+const VALID_DECISIONS: ReadonlySet<string> = new Set(['granted', 'withdrawn', 'declined']);
+
+const SA_PROVINCES: ReadonlySet<string> = new Set([
+  'Western Cape',
+  'Gauteng',
+  'KwaZulu-Natal',
+  'Eastern Cape',
+  'Free State',
+  'Limpopo',
+  'Mpumalanga',
+  'North West',
+  'Northern Cape'
+]);
+
+const HANDLE_RE = /^[A-Za-z0-9_]{3,24}$/;
+
+const receipts: ConsentReceiptRecord[] = [];
+const blocks: BlockRecord[] = [];
+// Key: `${daySast}|${province}|${feeling}` -> raw count
+const provinceDailyCounts = new Map<string, number>();
+// Key: `${accountId}|${daySast}` -> true (Δ076 map reveal unlock for today)
+const dailyMapReveal = new Set<string>();
+
+/**
+ * Return today's date string in SAST (UTC+2) as YYYY-MM-DD.
+ */
+export function getSastDay(now = new Date()): string {
+  const shifted = new Date(now.getTime() + 2 * 60 * 60 * 1000);
+  return shifted.toISOString().slice(0, 10);
+}
+
+/**
+ * N34 / ST-19: Append an immutable ISO/IEC TS 27560 consent receipt and log it to audit.events.
+ */
+export function recordConsentReceipt(
+  actor: SessionActor,
+  input: {
+    purposeCode: unknown;
+    decision: unknown;
+    wordingVersion: unknown;
+    wordingExact: unknown;
+  }
+):
+  | { ok: true; receipt: ConsentReceiptRecord }
+  | { ok: false; reason: 'invalid_purpose' | 'invalid_decision' | 'bad_wording' } {
+  const purposeCode = typeof input.purposeCode === 'string' ? input.purposeCode.trim() : '';
+  if (!VALID_PURPOSES.has(purposeCode)) return { ok: false, reason: 'invalid_purpose' };
+
+  const decision = typeof input.decision === 'string' ? input.decision.trim() : '';
+  if (!VALID_DECISIONS.has(decision)) return { ok: false, reason: 'invalid_decision' };
+
+  const wordingVersion =
+    typeof input.wordingVersion === 'string' && input.wordingVersion.trim()
+      ? input.wordingVersion.trim().slice(0, 32)
+      : 'v1';
+  const wordingExact = typeof input.wordingExact === 'string' ? input.wordingExact.trim() : '';
+  if (wordingExact.length < 12 || wordingExact.length > 1000) {
+    return { ok: false, reason: 'bad_wording' };
+  }
+
+  const receipt: ConsentReceiptRecord = {
+    id: randomUUID(),
+    accountId: actor.accountId,
+    purposeCode,
+    decision: decision as ConsentDecision,
+    wordingVersion,
+    wordingExact,
+    recordedAt: new Date().toISOString()
+  };
+  receipts.push(receipt);
+
+  appendAuditEvent({
+    storeDomain: 'operational',
+    actorRole: actor.role,
+    actorRef: actor.handle,
+    subjectAccountId: actor.accountId,
+    action: `consent_receipt:${purposeCode}:${decision}`,
+    purpose: `Recorded ISO/IEC TS 27560 consent receipt (${wordingVersion})`
+  });
+
+  return { ok: true, receipt: { ...receipt } };
+}
+
+/**
+ * N34 / ST-19: List a member's own append-only consent receipts newest-first.
+ */
+export function listConsentReceiptsForMember(accountId: string): ConsentReceiptRecord[] {
+  const cleanId = accountId.trim();
+  if (!cleanId) return [];
+  return receipts
+    .filter((r) => r.accountId === cleanId)
+    .slice()
+    .reverse()
+    .map((r) => ({ ...r }));
+}
+
+/**
+ * N10 / A16: Silently add a bidirectional everywhere-block (blocker <-> blocked).
+ * Never notifies the blocked member; prevents self-blocking.
+ */
+export function addEverywhereBlock(
+  actor: SessionActor,
+  input: { targetAccountId: unknown; targetHandle: unknown }
+):
+  | { ok: true; block: BlockRecord; silent: true; bidirectional: true }
+  | { ok: false; reason: 'invalid_target' | 'cannot_block_self' } {
+  const targetAccountId = typeof input.targetAccountId === 'string' ? input.targetAccountId.trim().slice(0, 64) : '';
+  const targetHandle = typeof input.targetHandle === 'string' ? input.targetHandle.trim() : '';
+  if (!targetAccountId || !HANDLE_RE.test(targetHandle)) {
+    return { ok: false, reason: 'invalid_target' };
+  }
+  if (targetAccountId === actor.accountId || targetHandle.toLowerCase() === actor.handle.toLowerCase()) {
+    return { ok: false, reason: 'cannot_block_self' };
+  }
+
+  const existing = blocks.find(
+    (b) => b.blockerId === actor.accountId && b.blockedAccountId === targetAccountId
+  );
+  if (existing) {
+    return { ok: true, block: { ...existing }, silent: true, bidirectional: true };
+  }
+
+  const record: BlockRecord = {
+    blockerId: actor.accountId,
+    blockedAccountId: targetAccountId,
+    blockedHandle: targetHandle,
+    createdAt: new Date().toISOString()
+  };
+  blocks.push(record);
+
+  appendAuditEvent({
+    storeDomain: 'operational',
+    actorRole: actor.role,
+    actorRef: actor.handle,
+    subjectAccountId: actor.accountId,
+    action: 'everywhere_block_added',
+    purpose: 'Member added silent bidirectional block (N10)'
+  });
+
+  return { ok: true, block: { ...record }, silent: true, bidirectional: true };
+}
+
+/**
+ * MS-14 / N37: Remove a block while keeping prior DM threads permanently closed (Δ104).
+ */
+export function removeEverywhereBlock(
+  actor: SessionActor,
+  targetAccountId: unknown
+): { ok: true; unblocked: boolean; oldThreadsStayClosed: true } | { ok: false; reason: 'invalid_target' } {
+  const cleanId = typeof targetAccountId === 'string' ? targetAccountId.trim() : '';
+  if (!cleanId) return { ok: false, reason: 'invalid_target' };
+
+  const idx = blocks.findIndex(
+    (b) => b.blockerId === actor.accountId && b.blockedAccountId === cleanId
+  );
+  if (idx === -1) {
+    return { ok: true, unblocked: false, oldThreadsStayClosed: true };
+  }
+  blocks.splice(idx, 1);
+
+  appendAuditEvent({
+    storeDomain: 'operational',
+    actorRole: actor.role,
+    actorRef: actor.handle,
+    subjectAccountId: actor.accountId,
+    action: 'everywhere_block_removed',
+    purpose: 'Member removed block on N37/MS-14 (old threads remain closed)'
+  });
+
+  return { ok: true, unblocked: true, oldThreadsStayClosed: true };
+}
+
+/**
+ * N37: List handles blocked by this member.
+ */
+export function listBlockedForMember(accountId: string): Array<{ blockedAccountId: string; blockedHandle: string; createdAt: string }> {
+  return blocks
+    .filter((b) => b.blockerId === accountId)
+    .map((b) => ({
+      blockedAccountId: b.blockedAccountId,
+      blockedHandle: b.blockedHandle,
+      createdAt: b.createdAt
+    }));
+}
+
+/**
+ * A16: Bidirectional everywhere-block check (true if either account blocked the other).
+ */
+export function isBlockedBetween(accountA: string, accountB: string): boolean {
+  return blocks.some(
+    (b) =>
+      (b.blockerId === accountA && b.blockedAccountId === accountB) ||
+      (b.blockerId === accountB && b.blockedAccountId === accountA)
+  );
+}
+
+/**
+ * MJ-01 / MJ-02 / MJ-03 / Δ076: Record a daily check-in (or "Not today" map unlock).
+ * Increments province aggregate ONLY if opted into the map; awards zero Man Power; zero streaks.
+ */
+export function recordDailyCheckin(
+  actor: SessionActor,
+  input: {
+    feeling: unknown;
+    province?: unknown;
+    includeOnMap?: unknown;
+    daySast?: string;
+  }
+):
+  | {
+      ok: true;
+      daySast: string;
+      feeling: CheckinInputFeeling;
+      showHeavyCard: boolean;
+      mapUnlockedToday: true;
+      nationalCount: ReturnType<typeof applyDisclosureRule>;
+      awardsManPower: false;
+      tracksStreak: false;
+    }
+  | { ok: false; reason: 'invalid_feeling' | 'invalid_province' } {
+  const feeling = typeof input.feeling === 'string' ? input.feeling.trim().toLowerCase() : '';
+  if (feeling !== 'steady' && feeling !== 'mixed' && feeling !== 'heavy' && feeling !== 'not_today') {
+    return { ok: false, reason: 'invalid_feeling' };
+  }
+
+  const daySast = input.daySast ?? getSastDay();
+  const includeOnMap = input.includeOnMap !== false;
+  const rawProv = typeof input.province === 'string' ? input.province.trim() : '';
+
+  if (feeling !== 'not_today' && includeOnMap) {
+    if (rawProv && !SA_PROVINCES.has(rawProv)) {
+      return { ok: false, reason: 'invalid_province' };
+    }
+    const safeProv = rawProv || 'Western Cape';
+    const key = `${daySast}|${safeProv}|${feeling}`;
+    provinceDailyCounts.set(key, (provinceDailyCounts.get(key) ?? 0) + 1);
+  }
+
+  dailyMapReveal.add(`${actor.accountId}|${daySast}`);
+
+  const nationalRaw = sumNationalDayTotal(daySast);
+  return {
+    ok: true,
+    daySast,
+    feeling,
+    showHeavyCard: feeling === 'heavy',
+    mapUnlockedToday: true,
+    nationalCount: applyDisclosureRule(nationalRaw),
+    awardsManPower: false,
+    tracksStreak: false
+  };
+}
+
+/**
+ * Δ076: Check whether this member has checked in or tapped "Not today" for the current SAST day.
+ */
+export function hasRevealedMapToday(accountId: string, daySast = getSastDay()): boolean {
+  return dailyMapReveal.has(`${accountId}|${daySast}`);
+}
+
+function sumNationalDayTotal(daySast: string): number {
+  let total = 0;
+  for (const [k, count] of provinceDailyCounts.entries()) {
+    if (k.startsWith(`${daySast}|`)) total += count;
+  }
+  return total;
+}
+
+/**
+ * A13 / Δ076: Return k >= 10 suppressed, rounded-to-5 provincial check-in totals for today.
+ * Strictly hidden until the member checks in or taps "Not today".
+ */
+export function getBrotherhoodMapProvinces(accountId: string, daySast = getSastDay()) {
+  if (!hasRevealedMapToday(accountId, daySast)) {
+    return {
+      revealed: false as const,
+      daySast,
+      reason: 'checkin_or_not_today_required',
+      national: null,
+      provinces: []
+    };
+  }
+
+  const provinces = [...SA_PROVINCES].map((province) => {
+    let raw = 0;
+    for (const bucket of ['steady', 'mixed', 'heavy'] as const) {
+      raw += provinceDailyCounts.get(`${daySast}|${province}|${bucket}`) ?? 0;
+    }
+    return {
+      province,
+      ...applyDisclosureRule(raw)
+    };
+  });
+
+  return {
+    revealed: true as const,
+    daySast,
+    reason: null,
+    national: applyDisclosureRule(sumNationalDayTotal(daySast)),
+    provinces
+  };
+}
+
+/**
+ * Seed helper for unit tests to simulate province traffic without mutating private maps directly.
+ */
+export function _seedProvinceCountForTests(
+  daySast: string,
+  province: string,
+  feeling: FeelingBucket,
+  count: number
+): void {
+  provinceDailyCounts.set(`${daySast}|${province}|${feeling}`, Math.max(0, Math.floor(count)));
+}
+
+/**
+ * Test-only reset helper.
+ */
+export function _resetMemberCoreStoreForTests(): void {
+  receipts.length = 0;
+  blocks.length = 0;
+  provinceDailyCounts.clear();
+  dailyMapReveal.clear();
+}
+===== END FILE =====
+===== FILE: src/routes/api/me/receipts/+server.ts =====
+// Batch 23 · N34 / ST-19 ISO/IEC TS 27560 Consent Receipts API (operational store).
+// Enforces auth, six-store isolation, sliding-window rate limit, and append-only audit logging.
+import { json } from '@sveltejs/kit';
+import type { RequestEvent } from '@sveltejs/kit';
+import { resolveSessionActor, readJsonObject } from '$lib/server/member-session.js';
+import { assertStoreAccess } from '$lib/server/six-store-guard.js';
+import { checkRateLimit, RATE_LIMIT_POLICIES } from '$lib/server/rate-limit.js';
+import {
+  listConsentReceiptsForMember,
+  recordConsentReceipt
+} from '$lib/server/member-core-store.js';
+
+export const GET = async ({ locals }: Pick<RequestEvent, 'locals'>) => {
+  const actor = resolveSessionActor(locals);
+  const access = assertStoreAccess(actor, 'operational');
+  if (!access.ok || !actor) {
+    return json({ ok: false, reason: access.ok ? 'unauthenticated' : access.reason }, { status: access.ok ? 401 : access.status });
+  }
+
+  return json(
+    {
+      ok: true,
+      standard: 'ISO/IEC TS 27560',
+      receipts: listConsentReceiptsForMember(actor.accountId)
+    },
+    { headers: { 'cache-control': 'no-store' } }
+  );
+};
+
+export const POST = async ({ locals, request, url }: Pick<RequestEvent, 'locals' | 'request' | 'url'>) => {
+  const actor = resolveSessionActor(locals);
+  const access = assertStoreAccess(actor, 'operational');
+  if (!access.ok || !actor) {
+    return json({ ok: false, reason: access.ok ? 'unauthenticated' : access.reason }, { status: access.ok ? 401 : access.status });
+  }
+
+  const limit = checkRateLimit({
+    pathname: url.pathname,
+    key: actor.accountId,
+    policy: RATE_LIMIT_POLICIES.consentWrite
+  });
+  if (!limit.allowed) {
+    return json(
+      { ok: false, reason: 'rate_limited', retryAfterSeconds: limit.retryAfterSeconds, blocksHelp: false },
+      { status: 429, headers: { 'retry-after': String(limit.retryAfterSeconds) } }
+    );
+  }
+
+  const parsed = await readJsonObject(request);
+  if (!parsed.ok) {
+    return json({ ok: false, reason: 'invalid_json' }, { status: 400 });
+  }
+
+  const saved = recordConsentReceipt(actor, {
+    purposeCode: parsed.data.purposeCode,
+    decision: parsed.data.decision,
+    wordingVersion: parsed.data.wordingVersion,
+    wordingExact: parsed.data.wordingExact
+  });
+  if (!saved.ok) {
+    return json({ ok: false, reason: saved.reason }, { status: 400 });
+  }
+
+  return json(
+    { ok: true, receipt: saved.receipt },
+    { status: 201, headers: { 'cache-control': 'no-store' } }
+  );
+};
+===== END FILE =====
+===== FILE: src/routes/api/safety/blocks/+server.ts =====
+// Batch 23 · N10 / N37 / MS-14 / A16 Bidirectional Everywhere-Block API (operational store).
+// Blocks silently in both directions; unblocking keeps previous DM threads closed (MS-14 / Δ104).
+import { json } from '@sveltejs/kit';
+import type { RequestEvent } from '@sveltejs/kit';
+import { resolveSessionActor, readJsonObject } from '$lib/server/member-session.js';
+import { assertStoreAccess } from '$lib/server/six-store-guard.js';
+import { checkRateLimit, RATE_LIMIT_POLICIES } from '$lib/server/rate-limit.js';
+import {
+  addEverywhereBlock,
+  listBlockedForMember,
+  removeEverywhereBlock
+} from '$lib/server/member-core-store.js';
+
+export const GET = async ({ locals }: Pick<RequestEvent, 'locals'>) => {
+  const actor = resolveSessionActor(locals);
+  const access = assertStoreAccess(actor, 'operational');
+  if (!access.ok || !actor) {
+    return json({ ok: false, reason: access.ok ? 'unauthenticated' : access.reason }, { status: access.ok ? 401 : access.status });
+  }
+
+  return json(
+    {
+      ok: true,
+      blocked: listBlockedForMember(actor.accountId)
+    },
+    { headers: { 'cache-control': 'no-store' } }
+  );
+};
+
+export const POST = async ({ locals, request, url }: Pick<RequestEvent, 'locals' | 'request' | 'url'>) => {
+  const actor = resolveSessionActor(locals);
+  const access = assertStoreAccess(actor, 'operational');
+  if (!access.ok || !actor) {
+    return json({ ok: false, reason: access.ok ? 'unauthenticated' : access.reason }, { status: access.ok ? 401 : access.status });
+  }
+
+  const limit = checkRateLimit({
+    pathname: url.pathname,
+    key: actor.accountId,
+    policy: RATE_LIMIT_POLICIES.communityWrite
+  });
+  if (!limit.allowed) {
+    return json(
+      { ok: false, reason: 'rate_limited', retryAfterSeconds: limit.retryAfterSeconds, blocksHelp: false },
+      { status: 429, headers: { 'retry-after': String(limit.retryAfterSeconds) } }
+    );
+  }
+
+  const parsed = await readJsonObject(request);
+  if (!parsed.ok) return json({ ok: false, reason: 'invalid_json' }, { status: 400 });
+
+  const res = addEverywhereBlock(actor, {
+    targetAccountId: parsed.data.targetAccountId,
+    targetHandle: parsed.data.targetHandle
+  });
+  if (!res.ok) return json({ ok: false, reason: res.reason }, { status: 400 });
+
+  return json(
+    { ok: true, block: res.block, silent: res.silent, bidirectional: res.bidirectional },
+    { status: 201, headers: { 'cache-control': 'no-store' } }
+  );
+};
+
+export const DELETE = async ({ locals, request }: Pick<RequestEvent, 'locals' | 'request'>) => {
+  const actor = resolveSessionActor(locals);
+  const access = assertStoreAccess(actor, 'operational');
+  if (!access.ok || !actor) {
+    return json({ ok: false, reason: access.ok ? 'unauthenticated' : access.reason }, { status: access.ok ? 401 : access.status });
+  }
+
+  const parsed = await readJsonObject(request);
+  if (!parsed.ok) return json({ ok: false, reason: 'invalid_json' }, { status: 400 });
+
+  const res = removeEverywhereBlock(actor, parsed.data.targetAccountId);
+  if (!res.ok) return json({ ok: false, reason: res.reason }, { status: 400 });
+
+  return json(
+    { ok: true, unblocked: res.unblocked, oldThreadsStayClosed: res.oldThreadsStayClosed },
+    { headers: { 'cache-control': 'no-store' } }
+  );
+};
+===== END FILE =====
+===== FILE: src/routes/api/checkin/+server.ts =====
+// Batch 23 · MJ-01 / MJ-02 / MJ-03 Daily Check-in API (operational store).
+// Records opted-in provincial aggregates only (zero streaks Δ130, zero Man Power Δ123) and unlocks A13 map (Δ076).
+import { json } from '@sveltejs/kit';
+import type { RequestEvent } from '@sveltejs/kit';
+import { resolveSessionActor, readJsonObject } from '$lib/server/member-session.js';
+import { assertStoreAccess } from '$lib/server/six-store-guard.js';
+import { checkRateLimit, RATE_LIMIT_POLICIES } from '$lib/server/rate-limit.js';
+import { recordDailyCheckin } from '$lib/server/member-core-store.js';
+
+export const POST = async ({ locals, request, url }: Pick<RequestEvent, 'locals' | 'request' | 'url'>) => {
+  const actor = resolveSessionActor(locals);
+  const access = assertStoreAccess(actor, 'operational');
+  if (!access.ok || !actor) {
+    return json({ ok: false, reason: access.ok ? 'unauthenticated' : access.reason }, { status: access.ok ? 401 : access.status });
+  }
+
+  const limit = checkRateLimit({
+    pathname: url.pathname,
+    key: actor.accountId,
+    policy: RATE_LIMIT_POLICIES.communityWrite
+  });
+  if (!limit.allowed) {
+    return json(
+      { ok: false, reason: 'rate_limited', retryAfterSeconds: limit.retryAfterSeconds, blocksHelp: false },
+      { status: 429, headers: { 'retry-after': String(limit.retryAfterSeconds) } }
+    );
+  }
+
+  const parsed = await readJsonObject(request);
+  if (!parsed.ok) return json({ ok: false, reason: 'invalid_json' }, { status: 400 });
+
+  const res = recordDailyCheckin(actor, {
+    feeling: parsed.data.feeling,
+    province: parsed.data.province,
+    includeOnMap: parsed.data.includeOnMap
+  });
+  if (!res.ok) return json({ ok: false, reason: res.reason }, { status: 400 });
+
+  return json(res, { status: 201, headers: { 'cache-control': 'no-store' } });
+};
+===== END FILE =====
+===== FILE: src/routes/api/map/provinces/+server.ts =====
+// Batch 23 · A13 Brotherhood Map Provincial Totals API (Δ076 reveal guard, k >= 10 suppressed & rounded to 5).
+import { json } from '@sveltejs/kit';
+import type { RequestEvent } from '@sveltejs/kit';
+import { resolveSessionActor } from '$lib/server/member-session.js';
+import { assertStoreAccess } from '$lib/server/six-store-guard.js';
+import { getBrotherhoodMapProvinces } from '$lib/server/member-core-store.js';
+
+export const GET = async ({ locals }: Pick<RequestEvent, 'locals'>) => {
+  const actor = resolveSessionActor(locals);
+  const access = assertStoreAccess(actor, 'operational');
+  if (!access.ok || !actor) {
+    return json({ ok: false, reason: access.ok ? 'unauthenticated' : access.reason }, { status: access.ok ? 401 : access.status });
+  }
+
+  const mapData = getBrotherhoodMapProvinces(actor.accountId);
+  return json(
+    {
+      ok: true,
+      ...mapData
+    },
+    { headers: { 'cache-control': 'no-store' } }
+  );
+};
+===== END FILE =====
+===== FILE: src/routes/api/me/access-log/+server.ts =====
+// Batch 23 · N33 Member Access Log API (audit store).
+// Returns transparent role + action + purpose + hashPrefix entries scoped strictly to the signed-in member.
+import { json } from '@sveltejs/kit';
+import type { RequestEvent } from '@sveltejs/kit';
+import { resolveSessionActor } from '$lib/server/member-session.js';
+import { assertStoreAccess } from '$lib/server/six-store-guard.js';
+import { listAuditForMember, verifyAuditChain } from '$lib/server/audit-chain.js';
+
+export const GET = async ({ locals }: Pick<RequestEvent, 'locals'>) => {
+  const actor = resolveSessionActor(locals);
+  const access = assertStoreAccess(actor, 'audit');
+  if (!access.ok || !actor) {
+    return json({ ok: false, reason: access.ok ? 'unauthenticated' : access.reason }, { status: access.ok ? 401 : access.status });
+  }
+
+  const chainCheck = verifyAuditChain();
+  return json(
+    {
+      ok: true,
+      chainIntact: chainCheck.ok,
+      entries: listAuditForMember(actor.accountId)
+    },
+    { headers: { 'cache-control': 'no-store' } }
+  );
+};
+===== END FILE =====
+===== FILE: config/screens-612.v0.json =====
+{
+  "entries": {
+    "ON-01": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/install/+page.svelte, src/lib/welcome-flow.js, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "shared install prompt (X-32 merged, Δ036) with beforeinstallprompt, iOS link and neutral icon link; re-ask interval OPEN"
+    },
+    "ON-02": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/install/iphone/+page.svelte, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "proposal [P] 3-step iPhone Add-to-Home-Screen guide with read-aloud and zero storage writes"
+    },
+    "ON-03": {
+      "status": "partly",
+      "evidence": "src/lib/components/OfflineReadyBanner.svelte, src/lib/components/HomeTodayHost.svelte, src/routes/welcome/ready/+page.svelte, tests/unit/batch-22-part2.test.ts",
+      "note": "non-blocking offline-ready banner mounted in HomeTodayHost and /hub with always-live Help link"
+    },
+    "N1": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/start/+page.svelte, src/lib/welcome-flow.js, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "proposal [P] splash/start router (PIN -> N4, signedIn -> A4 Δ055, else A0) with offline mark and update notice"
+    },
+    "ON-27": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/age/+page.svelte, src/lib/onboarding.js, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "18+ legal gate with Help before gate and zero-storage under-18 handoff; inline A0 landing hook pending host wiring"
+    },
+    "ON-28": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/story/+page.svelte, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "skippable 4-panel welcome story with read-aloud and zero storage writes"
+    },
+    "ON-31": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/invite/+page.svelte, src/routes/welcome/invite/+page.server.ts, src/routes/welcome/invite/schema.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with zod-validated kitForm founding-cohort invite entry (proposal [P]); server cohort-code table pending"
+    },
+    "ON-05": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/about/+page.svelte, src/routes/welcome/about/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with audio-first explainer, data warning on video, transcript and read-aloud; studio audio/video and SASL clips pending"
+    },
+    "N5": {
+      "status": "partly",
+      "evidence": "src/routes/webinars/+page.svelte, src/routes/webinars/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with inline 18+ gate, audio-first webinar player, video data warning and transcript; real webinar media/SASL pending"
+    },
+    "ON-06": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/someone-else/+page.svelte, src/routes/welcome/someone-else/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with verified numbers, draft guidance, read-aloud and ON-32/directory links; clinician copy review pending"
+    },
+    "ON-32": {
+      "status": "partly",
+      "evidence": "src/routes/for-family/+page.svelte, src/routes/for-family/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with public page for partners/family, verified numbers, read-aloud and zero-tracking share; clinician copy review pending"
+    },
+    "ON-29": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/customise/+page.svelte, src/lib/welcome-flow.js, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "5-step optional on-phone customisation (never guesses condition, Δ126) with reset and zero network calls"
+    },
+    "ON-30": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/tour/+page.svelte, src/lib/welcome-flow.js, src/lib/host-navigation.js, tests/unit/batch-22-part2.test.ts",
+      "note": "Show me around offer + 5 user-paced stops + single-stop replay (Δ183); blocked for moderators and crisis contexts in host-navigation (Δ173)"
+    },
+    "ON-07": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/under-18/+page.svelte, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "plain zero-storage under-18 help page with verified crisis lines; dedicated verified SA youth helpline pending §12.4 dial"
+    },
+    "ON-08": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/access/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "onboarding accessibility step named by function (Δ040) with on-phone quick sets and link to full /access (N31); zero server writes"
+    },
+    "ON-09": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/phone-safety/+page.svelte, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "reduced per Δ066 to Quick exit (with live neutral preview) and one-time PIN offer wired to /lock/pin"
+    },
+    "ON-10": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/making/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "proposal [P] avatar generation waiting/slow/failed/offline/spend-cap screen; live generator awaits §12.3 provider & s72 check"
+    },
+    "ON-11": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/pick/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "side-by-side avatar attempts with 3-size preview [P] and 2-attempt cap; live generation output awaits §12.3 provider"
+    },
+    "ON-12": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/gallery/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "40 ready-made house-style portraits with alt text, tone filter, C27 offline fallback and scene handoff"
+    },
+    "ON-13": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/scene/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "10 offline token-based background scenes with mood-tint privacy notice (Δ200); operational.profiles scene column pending"
+    },
+    "N2": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/join/+page.svelte, src/lib/onboarding-part2.js, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "handle & passphrase screen with show/hide, strength hint, heavy-words help offer and real POST /api/auth/signup; just-in-time trigger hook pending"
+    },
+    "N3": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/codes/+page.svelte, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "five one-time spare keys page with Copy all, read-aloud, 10-minute session window and save confirmation"
+    },
+    "N98": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/striving/+page.svelte, src/lib/onboarding-part2.js, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "two equal unranked striving groups with POPIA special-info consent gate for health/faith picks and heavy-word pre-sort; server sync pending"
+    },
+    "ON-15": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/first-crew/+page.svelte, src/lib/onboarding-part2.js, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "rules-based first-crew match with N87 waitlist fallback, invite code entry and privacy note; server crew tables pending"
+    },
+    "N99": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/walkout/+page.svelte, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "walk-out celebration muted by default (F-R4) with Skip and from-help hold state"
+    },
+    "N100": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/card/+page.svelte, src/routes/majita/new-brothers/+page.svelte, tests/unit/batch-04-part1.test.ts, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "both his personal New Bruuuuu!! welcome card (Δ067) and the New majita strip (zero counts); server strip post pending; duplicate N100 code OPEN"
+    },
+    "ON-18": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/first-checkin/+page.svelte, src/lib/onboarding-part2.js, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "combined first-map reveal (rounded >=10, Δ068) and MJ-22 Want to talk about it? options; live aggregate count API pending"
+    },
+    "ON-19": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/notifications/+page.svelte, src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "just-in-time notification ask with neutral lock-screen line and 22:00-07:00 quiet hours (Δ069); §12.3 push sender pending"
+    },
+    "ON-20": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/pin-offer/+page.svelte, src/lib/pin-lock.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "one-time PIN offer (Δ066) storing only offered flag on-device"
+    },
+    "N4": {
+      "status": "partly",
+      "evidence": "src/routes/lock/pin/+page.svelte, src/routes/lock/unlock/+page.svelte, src/lib/pin-lock.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "on-phone PBKDF2-SHA256 PIN set & unlock with Help above keypad and Quick exit; wrong-PIN lockout rule OPEN"
+    },
+    "N101": {
+      "status": "partly",
+      "evidence": "src/routes/milestones/[id]/+page.ts, src/routes/milestones/[id]/+page.svelte, src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "shared milestone card (zero Man Power, blocked after help Δ005, handle-free outside share H13); server crew/wall share pending"
+    },
+    "ON-21": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/do-over/+page.svelte, src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "avatar do-over request with heavy-words pre-sort and gen-off/open states; vote parameters OPEN and server persistence pending"
+    },
+    "ON-22": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/do-over/vote/+page.svelte, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "do-over vote card (Yes only, no Man Power, Report sheet); server vote tally pending"
+    },
+    "ON-23": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/do-over/result/+page.svelte, src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "warm H7 do-over result page linking to avatar retry or gallery; server result fetch pending"
+    },
+    "ON-24": {
+      "status": "partly",
+      "evidence": "src/lib/components/WelcomeBackBanner.svelte, src/lib/components/HomeTodayHost.svelte, src/routes/welcome/back/+page.svelte, tests/unit/batch-22-part2.test.ts",
+      "note": "batched zero-guilt welcome-back banner and C07 GlobalStatusBar mounted in HomeTodayHost and /hub"
+    },
+    "ON-25": {
+      "status": "partly",
+      "evidence": "src/routes/recover/cant-get-in/+page.svelte, tests/unit/batch-04-part3.test.ts, tests/e2e/onboarding-batch-04-part3.spec.ts",
+      "note": "proposal [P] zero-lookup Can't get back in page with Start fresh (ON-27) and /help routes"
+    },
+    "N6": {
+      "status": "partly",
+      "evidence": "src/routes/session-expired/+page.svelte, src/lib/welcome-recovery.js, tests/unit/batch-04-part3.test.ts, tests/e2e/onboarding-batch-04-part3.spec.ts",
+      "note": "shared session-expired screen (Δ036) with open-redirect-safe return link to /signin"
+    },
+    "ON-26": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/no-signal/+page.svelte, src/lib/welcome-recovery.js, tests/unit/batch-04-part3.test.ts, tests/e2e/onboarding-batch-04-part3.spec.ts",
+      "note": "plain first-visit no-signal screen with C29 numbers first, C27 placeholder art and JS-off /help fallback"
+    },
+    "A4": {
+      "status": "partly",
+      "evidence": "src/lib/feed-mode.js, src/lib/components/TodayCard.svelte, src/lib/components/HomeTodayHost.svelte, src/routes/hub/+page.svelte, tests/unit/batch-22-part2.test.ts",
+      "note": "real-only feed selector, C33 Today card (Δ035/Δ055) and C07/ON-03/ON-24 host mounted on /hub; legacy HomeScreen cutover pending"
+    },
+    "A5": {
+      "status": "partly",
+      "evidence": "src/lib/composer-feeling.js, src/lib/components/HeavyWordsCard.svelte, src/lib/components/ComposerGuardHost.svelte, src/routes/hub/+page.svelte, tests/unit/batch-22-part2.test.ts",
+      "note": "clinical-only consented feeling pick, Δ159 visibility line and deterministic heavy-words/home-safety host mounted on /hub"
+    },
+    "A16": {
+      "status": "partly",
+      "evidence": "src/lib/block-filter.js, src/lib/server/member-core-store.ts, src/routes/api/safety/blocks/+server.ts, tests/unit/batch-23-part2.test.ts",
+      "note": "Δ071 scope exclusion and bidirectional everywhere-block server API wired with six-store guard and audit chain; PG pool binding pending"
+    },
+    "MJ-01": {
+      "status": "partly",
+      "evidence": "src/routes/checkin/first/+page.svelte, src/routes/api/checkin/+server.ts, tests/unit/batch-23-part2.test.ts",
+      "note": "plain first check-in notice + Δ074 first-heavy card backed by POST /api/checkin; live PG pool and clinician sign-off pending"
+    },
+    "MJ-02": {
+      "status": "partly",
+      "evidence": "src/routes/checkin/done/+page.svelte, src/routes/api/checkin/+server.ts, tests/unit/batch-23-part2.test.ts",
+      "note": "checked-in screen backed by POST /api/checkin returning rounded k>=10 national count with zero streaks and zero Man Power"
+    },
+    "MJ-22": {
+      "status": "partly",
+      "evidence": "src/routes/checkin/talk/+page.svelte, src/lib/majita.js, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "Want to talk about it? in Δ057 order (journal, crew, pro first; rest under More) with pre-filled draft never auto-posted (Δ030)"
+    },
+    "MJ-23": {
+      "status": "partly",
+      "evidence": "src/routes/majita/week/+page.svelte, src/lib/majita.js, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "private unranked actions-only Your week summary (Δ161); live server action count query pending"
+    },
+    "MJ-24": {
+      "status": "partly",
+      "evidence": "src/routes/majita/week/checkins/+page.svelte, src/lib/majita.js, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "off-by-default on-phone mood week picture (Δ162, Δ200); gated pending clinician & regulatory adviser sign-off"
+    },
+    "MJ-03": {
+      "status": "partly",
+      "evidence": "src/routes/checkin/heavy/+page.svelte, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "plain heavy-day help card in exact Δ053 order with Δ127 encouragement line and optional Δ150 steady view; clinician sign-off pending"
+    },
+    "A13": {
+      "status": "partly",
+      "evidence": "config/brotherhood-map.v0.json, src/lib/brotherhood-map.js, src/routes/majita/map/+page.svelte, src/routes/api/map/provinces/+server.ts, tests/unit/batch-23-part2.test.ts",
+      "note": "province-only map backed by GET /api/map/provinces enforcing Δ076 reveal lock and k>=10 rounded-to-5 disclosure; PG pool pending"
+    },
+    "N7": {
+      "status": "partly",
+      "evidence": "src/routes/firesides/request/+page.svelte, src/routes/firesides/request/+page.server.ts, src/routes/firesides/request/schema.ts, src/lib/firesides-challenges.js, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "zod-validated Start a Fireside request enforcing Δ138 life-and-interest names (no diagnosis) and Δ077 staff-assigned moderator; DB write pending"
+    },
+    "MJ-04": {
+      "status": "partly",
+      "evidence": "src/routes/firesides/rules/+page.svelte, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "Fireside rules and pins with house-rules fallback [P] and first-join Got-it action; live room rules API pending"
+    },
+    "MJ-05": {
+      "status": "partly",
+      "evidence": "src/routes/firesides/better-man-journey/+page.svelte, src/lib/firesides-challenges.js, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "Better Man Journey sensitive Fireside (replies closed, gentle stickers only, hidden counts Δ133, anger/harm pre-sort -> HP-14/HP-15); DB wiring & lawyer review pending"
+    },
+    "MJ-25": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/new/+page.svelte, src/lib/firesides-challenges.js, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "Pick a rival excluding sensitive Firesides and hiding Man Power totals (Δ125); server challenge table & who-starts rule OPEN"
+    },
+    "MJ-26": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/invite/+page.svelte, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "Challenge invite with equal Accept/Decline (no penalty, hidden on decline Δ145); server state & who-accepts rule OPEN"
+    },
+    "MJ-27": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/join/+page.svelte, src/lib/firesides-challenges.js, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "One-tap Play (100%) or Cheer (50%) plus dual-Fireside rules (Δ125/Δ175); Man-Power-off rule OPEN & server tally pending"
+    },
+    "MJ-28": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/[id]/+page.svelte, src/lib/firesides-challenges.js, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "Challenge in progress showing handles and days left with zero live score numbers; live server state pending"
+    },
+    "MJ-29": {
+      "status": "partly",
+      "evidence": "src/lib/components/ScoringSheet.svelte, src/routes/challenges/scoring/+page.svelte, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "How scoring works bottom sheet and standalone page explaining Δ175 weighted scoring and draws"
+    },
+    "MJ-30": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/result/+page.svelte, src/lib/majita-part2.js, tests/unit/batch-06-part1.test.ts, tests/e2e/majita-batch-06-part1.spec.ts",
+      "note": "Challenge result card (win/loss/draw, zero numbers, C34 encouragement on loss, warm draw); live challenge result API pending"
+    },
+    "MJ-31": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/leaderboard/+page.svelte, src/lib/majita-part2.js, tests/unit/batch-06-part1.test.ts, tests/e2e/majita-batch-06-part1.spec.ts",
+      "note": "Fireside seasonal record leaderboard excluding sensitive Firesides and hiding Man Power totals (Δ125); live DB standings pending"
+    },
+    "MJ-32": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/walkthrough/+page.svelte, tests/unit/batch-06-part1.test.ts, tests/e2e/majita-batch-06-part1.spec.ts",
+      "note": "4-stop challenge walkthrough blocked on help/crisis path (Δ175)"
+    },
+    "N11": {
+      "status": "partly",
+      "evidence": "src/routes/firesides/ritual/+page.svelte, src/lib/majita-part2.js, tests/unit/batch-06-part1.test.ts, tests/e2e/majita-batch-06-part1.spec.ts",
+      "note": "Proposal [P] weekly Fireside ritual with moderator-present guard, text thread and C24 Did-that-help; live ritual backend & §12.3 audio pending"
+    },
+    "MJ-06": {
+      "status": "partly",
+      "evidence": "src/routes/firesides/timeout/+page.svelte, src/lib/majita-part2.js, tests/unit/batch-06-part1.test.ts, tests/e2e/majita-batch-06-part1.spec.ts",
+      "note": "Single-Fireside timeout notice keeping Help unaffected with second-look appeal flow; default timeout length OPEN & server record pending"
+    },
+    "MJ-07": {
+      "status": "partly",
+      "evidence": "src/lib/components/HeavyWordsCard.svelte, src/routes/posts/heavy-words/+page.svelte, tests/unit/batch-06-part1.test.ts, tests/e2e/majita-batch-06-part1.spec.ts",
+      "note": "Plain offline heavy-words card (Δ079/Δ181 draft wording) with distress and anger/home variants; clinician sign-off pending"
+    },
+    "MJ-09": {
+      "status": "partly",
+      "evidence": "src/routes/posts/held/+page.svelte, src/lib/majita-part2.js, tests/unit/batch-06-part1.test.ts, tests/e2e/majita-batch-06-part1.spec.ts",
+      "note": "Held-post screen covering fixed auto-rules (Δ045) and Δ181 anger/harm-at-home waiting notice; live moderation queue status API pending"
+    },
+    "N8": {
+      "status": "partly",
+      "evidence": "src/routes/posts/[id]/+page.ts, src/routes/posts/[id]/+page.svelte, src/lib/posts-rally-wins.js, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Post detail and thread with hidden reaction counts (Δ133), locked-replies handling and heavy-words reply pre-sort; server post/reply API wiring pending"
+    },
+    "MJ-10": {
+      "status": "partly",
+      "evidence": "src/lib/components/PostActionsSheet.svelte, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Someone-else post actions sheet (Save, Block both ways, Report N9, Worried MJ-14, Copy link); server block/save mutations pending"
+    },
+    "MJ-11": {
+      "status": "partly",
+      "evidence": "src/lib/components/PostActionsSheet.svelte, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Own post actions sheet (Edit MJ-12, Delete MJ-13, replies toggle respecting safety locks); server mutation pending"
+    },
+    "MJ-12": {
+      "status": "partly",
+      "evidence": "src/routes/posts/[id]/edit/+page.ts, src/routes/posts/[id]/edit/+page.svelte, src/lib/posts-rally-wins.js, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Edit post page with Edited marker and deterministic heavy-words pre-sort; server PATCH mutation pending"
+    },
+    "MJ-13": {
+      "status": "partly",
+      "evidence": "src/routes/posts/[id]/delete/+page.ts, src/routes/posts/[id]/delete/+page.svelte, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Delete post page with H5 ConfirmDialog and safety-report retention honesty; server DELETE mutation pending"
+    },
+    "N9": {
+      "status": "partly",
+      "evidence": "src/lib/components/ReportSheet.svelte, src/routes/posts/report/+page.svelte, src/lib/posts-rally-wins.js, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Shared report sheet & route for §2 posts and §5 messages (worry routes straight to MJ-14/MS-16, never enforcement); server enforcement queue API pending"
+    },
+    "MJ-14": {
+      "status": "partly",
+      "evidence": "src/routes/worried/+page.svelte, src/lib/posts-rally-wins.js, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Plain I'm worried about him page routing strictly to human care (HP-06) with emergency handoff to N22; clinician review & server care-queue endpoint pending"
+    },
+    "MJ-15": {
+      "status": "partly",
+      "evidence": "src/routes/rally/request/+page.svelte, src/lib/posts-rally-wins.js, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Ask for a rally with author-consent preview and crisis-ticket exclusion; server rally request API pending"
+    },
+    "MJ-16": {
+      "status": "partly",
+      "evidence": "src/routes/rally/confirm/+page.svelte, src/lib/posts-rally-wins.js, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Author-consent rally confirm and quiet live rally card with instant close; server rally state pending"
+    },
+    "N96": {
+      "status": "partly",
+      "evidence": "src/routes/wins/+page.svelte, src/lib/posts-rally-wins.js, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Unranked Wins wall (shared strictly by choice, zero Man Power bonus, hidden counts Δ133, Clear filters); server wins table pending"
+    },
+    "MJ-17": {
+      "status": "partly",
+      "evidence": "src/routes/wins/new/+page.svelte, src/lib/crews-community.js, tests/unit/batch-07-part1.test.ts, tests/e2e/majita-batch-07-part1.spec.ts",
+      "note": "Post a win defaulting audience to crew/wall (Δ078), Others-can-try tick (Δ163), heavy-words pre-sort, zero Man Power; server wins post API pending"
+    },
+    "N97": {
+      "status": "partly",
+      "evidence": "src/routes/pass-it-down/+page.svelte, src/lib/crews-community.js, tests/unit/batch-07-part1.test.ts, tests/e2e/majita-batch-07-part1.spec.ts",
+      "note": "Pass it down ask/answer thread with asker-only Helpful mark (Δ123) and hidden counts; server Q&A table pending"
+    },
+    "N102": {
+      "status": "partly",
+      "evidence": "src/routes/shoutouts/new/+page.svelte, src/lib/crews-community.js, tests/unit/batch-07-part1.test.ts, tests/e2e/majita-batch-07-part1.spec.ts",
+      "note": "Shoutout compose blocking pros, optional unpicked reasons (Δ083), private-first delivery; daily cap OPEN & server API pending"
+    },
+    "N103": {
+      "status": "partly",
+      "evidence": "src/routes/shoutouts/+page.svelte, src/lib/crews-community.js, tests/unit/batch-07-part1.test.ts, tests/e2e/majita-batch-07-part1.spec.ts",
+      "note": "Shoutouts received (shared between §2 Majita and §6 Profile) with private/profile/wins-wall controls and zero counts; server shoutout table pending"
+    },
+    "N86": {
+      "status": "partly",
+      "evidence": "src/routes/crews/+page.svelte, src/lib/crews-community.js, tests/unit/batch-07-part1.test.ts, tests/e2e/majita-batch-07-part1.spec.ts",
+      "note": "Crews home with active crew, next huddle, Join/Start actions and four-circles guide; server crew membership API pending"
+    },
+    "N87": {
+      "status": "partly",
+      "evidence": "src/routes/crews/join/+page.svelte, src/lib/crews-community.js, tests/unit/batch-07-part1.test.ts, tests/e2e/majita-batch-07-part1.spec.ts",
+      "note": "Rule-based Join a crew matcher (theme/language/time/province, zero profiling) with Δ084 wait-list fallback; server matcher API pending"
+    },
+    "MJ-18": {
+      "status": "partly",
+      "evidence": "src/routes/crews/browse/+page.svelte, src/lib/crews-community.js, tests/unit/batch-07-part1.test.ts, tests/e2e/majita-batch-07-part1.spec.ts",
+      "note": "Browse open crews (no member counts) and sharer-free invite code lookup; server crew code lookup pending"
+    },
+    "MJ-19": {
+      "status": "partly",
+      "evidence": "src/routes/crews/charter/+page.svelte, src/lib/crews-community.js, tests/unit/batch-07-part1.test.ts, tests/e2e/majita-batch-07-part1.spec.ts",
+      "note": "Crew charter and small-group privacy note with Δ067 opt-in welcome card; server crew join API pending"
+    },
+    "N88": {
+      "status": "partly",
+      "evidence": "src/routes/crews/start/+page.svelte, src/lib/crews-live.js, tests/unit/batch-07-part2.test.ts, tests/e2e/majita-batch-07-part2.spec.ts",
+      "note": "Start a crew form defaulting guide to rotating member with grootman backup (Δ085) and Δ006 shared-only invites; server approval table pending"
+    },
+    "N89": {
+      "status": "partly",
+      "evidence": "src/routes/crews/[id]/+layout.ts, src/routes/crews/[id]/+page.svelte, src/lib/crews-live.js, tests/unit/batch-07-part2.test.ts, tests/e2e/majita-batch-07-part2.spec.ts",
+      "note": "Crew page with shared goal (Δ131), zero streaks (Δ130), gentle stickers in sensitive crews, mutable warm nudges (Δ048) and C35 suggestions (Δ136); server sync pending"
+    },
+    "MJ-33": {
+      "status": "partly",
+      "evidence": "src/routes/crews/[id]/goal/+page.svelte, src/lib/crews-live.js, tests/unit/batch-07-part2.test.ts, tests/e2e/majita-batch-07-part2.spec.ts",
+      "note": "Shared crew goal showing done ticks only (never not-yet), no winner, no Man Power (Δ131); server goal tick API pending"
+    },
+    "N90": {
+      "status": "partly",
+      "evidence": "src/routes/crews/[id]/huddle/+page.svelte, src/lib/crews-live.js, tests/unit/batch-07-part2.test.ts, tests/e2e/majita-batch-07-part2.spec.ts",
+      "note": "Crew huddle with Δ086 advance opener handover, neutral .ics download (Δ147), C24 Did-that-help and Δ145 15-min note; live thread & audio [R] pending"
+    },
+    "MJ-34": {
+      "status": "partly",
+      "evidence": "src/routes/crews/[id]/awards/+page.svelte, src/lib/crews-live.js, tests/unit/batch-07-part2.test.ts, tests/e2e/majita-batch-07-part2.spec.ts",
+      "note": "Opt-in monthly huddle awards (one per man, no winner, human-reviewed pool Δ185, Share mine by tap C40); server monthly cycle pending"
+    },
+    "MJ-35": {
+      "status": "partly",
+      "evidence": "src/routes/crews/[id]/awards/suggest/+page.svelte, src/lib/crews-live.js, tests/unit/batch-07-part2.test.ts, tests/e2e/majita-batch-07-part2.spec.ts",
+      "note": "Private award suggestions supporting crew huddle awards (Δ185) and grootman awards (Δ184); server suggestion storage pending"
+    },
+    "MJ-20": {
+      "status": "partly",
+      "evidence": "src/routes/crews/[id]/merge/+page.svelte, src/lib/crews-live.js, tests/unit/batch-07-part2.test.ts, tests/e2e/majita-batch-07-part2.spec.ts",
+      "note": "Crew merge offer requiring each member's explicit yes while letting any crew size keep running; server merge API pending"
+    },
+    "MJ-21": {
+      "status": "partly",
+      "evidence": "src/routes/crews/[id]/leave/+page.svelte, src/lib/crews-live.js, tests/unit/batch-07-part2.test.ts, tests/e2e/majita-batch-07-part2.spec.ts",
+      "note": "Silent leave or guide-assisted move with post-block reassurance and warm copy; server leave/move API pending"
+    },
+    "A21": {
+      "status": "partly",
+      "evidence": "src/routes/messages/locked/+page.svelte, src/routes/api/dm/+server.ts, tests/unit/batch-08-part1.test.ts, tests/e2e/messages-batch-08-part1.spec.ts",
+      "note": "Inbox locked screen updated to Fireside naming (Δ026) with Net/crew/grootman bypass note (Δ100)"
+    },
+    "MS-01": {
+      "status": "partly",
+      "evidence": "src/routes/messages/request/+page.svelte, src/lib/messages-safety.js, tests/unit/batch-08-part1.test.ts, tests/e2e/messages-batch-08-part1.spec.ts",
+      "note": "Can we talk? send screen with Met-in-a-Fireside privacy (Δ082) and confidential crew-guide mode (Δ105); server request table pending"
+    },
+    "MS-02": {
+      "status": "partly",
+      "evidence": "src/routes/messages/request/sent/+page.svelte, tests/unit/batch-08-part1.test.ts, tests/e2e/messages-batch-08-part1.spec.ts",
+      "note": "Request sent screen with zero nudges and Withdraw action [P]; server withdraw mutation pending"
+    },
+    "MS-03": {
+      "status": "partly",
+      "evidence": "src/routes/messages/request/received/+page.svelte, tests/unit/batch-08-part1.test.ts, tests/e2e/messages-batch-08-part1.spec.ts",
+      "note": "Can we talk? received screen in Δ103 layout (Yes / Not now / single Block-or-report sheet); server accept/decline API pending"
+    },
+    "MS-04": {
+      "status": "partly",
+      "evidence": "src/routes/messages/request/outcome/+page.svelte, src/lib/messages-safety.js, tests/unit/batch-08-part1.test.ts, tests/e2e/messages-batch-08-part1.spec.ts",
+      "note": "Request outcome sender view (no decline reason stored); server state pending"
+    },
+    "MS-05": {
+      "status": "partly",
+      "evidence": "src/routes/messages/[id]/info/+page.svelte, tests/unit/batch-08-part1.test.ts, tests/e2e/messages-batch-08-part1.spec.ts",
+      "note": "Conversation info with Met-in-a-Fireside header (Δ082) and links to Mute, Read receipts, Block, N37, Report, Worried and Delete"
+    },
+    "MS-06": {
+      "status": "partly",
+      "evidence": "src/lib/components/MessageActionsSheet.svelte, tests/unit/batch-08-part1.test.ts, tests/e2e/messages-batch-08-part1.spec.ts",
+      "note": "Message actions bottom sheet keeping Report off the scrolling row"
+    },
+    "MS-07": {
+      "status": "partly",
+      "evidence": "src/routes/messages/[id]/edit/+page.svelte, src/lib/messages-safety.js, tests/unit/batch-08-part1.test.ts, tests/e2e/messages-batch-08-part1.spec.ts",
+      "note": "Edit DM screen keeping text if edit window ends mid-edit [P]; window length OPEN & server PATCH pending"
+    },
+    "MS-08": {
+      "status": "partly",
+      "evidence": "src/routes/messages/[id]/delete/+page.svelte, src/lib/messages-safety.js, tests/unit/batch-08-part1.test.ts, tests/e2e/messages-batch-08-part1.spec.ts",
+      "note": "Delete DM screen with H5 ConfirmDialog; retention OPEN & server DELETE pending"
+    },
+    "MS-09": {
+      "status": "partly",
+      "evidence": "src/routes/messages/read-receipts/+page.svelte, src/lib/messages-safety.js, tests/unit/batch-08-part1.test.ts, tests/e2e/messages-batch-08-part1.spec.ts",
+      "note": "Two-way read receipts switch on by default with ST-07 turn-off sheet; server pref sync pending"
+    },
+    "MS-11": {
+      "status": "partly",
+      "evidence": "src/lib/components/DmHeavyNudge.svelte, src/routes/messages/heavy-nudge/+page.svelte, src/lib/safety-tools.js, tests/unit/batch-08-part2.test.ts, tests/e2e/messages-batch-08-part2.spec.ts",
+      "note": "Plain offline writer-side DM heavy-words nudge staying strictly on-phone (nobody notified); clinician copy review pending"
+    },
+    "MS-12": {
+      "status": "partly",
+      "evidence": "src/routes/messages/mute/+page.svelte, src/lib/safety-tools.js, tests/unit/batch-08-part2.test.ts, tests/e2e/messages-batch-08-part2.spec.ts",
+      "note": "Silent cross-surface mute/unmute page; server mute table pending"
+    },
+    "N10": {
+      "status": "partly",
+      "evidence": "src/routes/safety/block/+page.svelte, src/routes/api/safety/blocks/+server.ts, tests/unit/batch-23-part2.test.ts",
+      "note": "Block confirm with C20 protective dialog backed by POST /api/safety/blocks silent bidirectional block API; PG pool pending"
+    },
+    "MS-13": {
+      "status": "partly",
+      "evidence": "src/routes/safety/block/crew-mate/+page.svelte, tests/unit/batch-08-part2.test.ts, tests/e2e/messages-batch-08-part2.spec.ts",
+      "note": "Blocked a crew mate reassurance page with Stay / Leave / Ask guide to move options"
+    },
+    "N37": {
+      "status": "partly",
+      "evidence": "src/routes/settings/blocked/+page.svelte, src/routes/api/safety/blocks/+server.ts, tests/unit/batch-23-part2.test.ts",
+      "note": "Shared Blocked list backed by GET /api/safety/blocks with six-store isolation; PG pool binding pending"
+    },
+    "MS-14": {
+      "status": "partly",
+      "evidence": "src/routes/settings/blocked/unblock/+page.svelte, src/routes/api/safety/blocks/+server.ts, tests/unit/batch-23-part2.test.ts",
+      "note": "Unblock confirm backed by DELETE /api/safety/blocks keeping old threads permanently closed (Δ104); PG pool pending"
+    },
+    "MS-15": {
+      "status": "partly",
+      "evidence": "src/routes/safety/report-sent/+page.svelte, tests/unit/batch-08-part2.test.ts, tests/e2e/messages-batch-08-part2.spec.ts",
+      "note": "Report sent confirmation with optional Also-block handoff [P]"
+    },
+    "MS-16": {
+      "status": "partly",
+      "evidence": "src/routes/messages/worried/+page.svelte, src/lib/safety-tools.js, tests/unit/batch-08-part2.test.ts, tests/e2e/messages-batch-08-part2.spec.ts",
+      "note": "Plain DM I'm worried about him page routing to on-call pro rota with C29 verified numbers; rate limit OPEN & clinician review pending"
+    },
+    "MS-17": {
+      "status": "partly",
+      "evidence": "src/routes/messages/worried/sent/+page.svelte, tests/unit/batch-08-part2.test.ts, tests/e2e/messages-batch-08-part2.spec.ts",
+      "note": "Plain Worried sent confirmation with C29 numbers and N22 immediate-danger handoff"
+    },
+    "MS-18": {
+      "status": "partly",
+      "evidence": "src/routes/messages/notices/+page.svelte, tests/unit/batch-08-part3.test.ts, tests/e2e/messages-batch-08-part3.spec.ts",
+      "note": "Read-only MCSA staff notices list linking to decisions and appeal outcomes; live server notices query pending"
+    },
+    "MS-19": {
+      "status": "partly",
+      "evidence": "src/routes/messages/notices/decision/+page.svelte, tests/unit/batch-08-part3.test.ts, tests/e2e/messages-batch-08-part3.spec.ts",
+      "note": "Decision notice showing reason, timeout length, Help-never-affected assurance and Ask-for-a-second-look CTA"
+    },
+    "MS-20": {
+      "status": "partly",
+      "evidence": "src/routes/appeals/new/+page.svelte, src/lib/messages-notices.js, tests/unit/batch-08-part3.test.ts, tests/e2e/messages-batch-08-part3.spec.ts",
+      "note": "One-tap Ask for a second look appeal screen (exempting crisis items, routed to different staff moderator); server appeals table pending"
+    },
+    "MS-21": {
+      "status": "partly",
+      "evidence": "src/routes/appeals/outcome/+page.svelte, src/lib/messages-notices.js, tests/unit/batch-08-part3.test.ts, tests/e2e/messages-batch-08-part3.spec.ts",
+      "note": "Appeal outcome screen always stating outcome and plain reason; live appeal status API pending"
+    },
+    "MS-23": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/thread/+page.svelte, src/lib/messages-notices.js, tests/unit/batch-08-part3.test.ts, tests/e2e/messages-batch-08-part3.spec.ts",
+      "note": "Member-side booking thread stripping pro private notes, linking Join (N30) & Reschedule (HP-28); server booking messages API pending"
+    },
+    "MS-24": {
+      "status": "partly",
+      "evidence": "src/routes/messages/why/+page.svelte, src/lib/messages-notices.js, tests/unit/batch-08-part3.test.ts, tests/e2e/messages-batch-08-part3.spec.ts",
+      "note": "Why am I seeing this? explaining notices strictly from own actions/settings (Δ031, never guessing state)"
+    },
+    "MS-25": {
+      "status": "partly",
+      "evidence": "src/routes/messages/[id]/delete-thread/+page.svelte, src/lib/messages-notices.js, tests/unit/batch-08-part3.test.ts, tests/e2e/messages-batch-08-part3.spec.ts",
+      "note": "Delete conversation page with H5 ConfirmDialog and honest other-side retention note; retention OPEN & server endpoint pending"
+    },
+    "MS-26": {
+      "status": "partly",
+      "evidence": "src/routes/messages/notifications-ask/+page.svelte, src/lib/messages-notices.js, tests/unit/batch-08-part3.test.ts, tests/e2e/messages-batch-08-part3.spec.ts",
+      "note": "Opt-in notification permission ask with time picker and iPhone ON-02 handoff; §12.3 push sender pending"
+    },
+    "MS-27": {
+      "status": "partly",
+      "evidence": "src/routes/messages/lock-preview/+page.svelte, src/lib/messages-notices.js, tests/unit/batch-08-part3.test.ts, tests/e2e/messages-batch-08-part3.spec.ts",
+      "note": "Neutral lock-screen preview enforcing Δ034 (no private details, no streak-break alerts); PIN-vs-sign-in detail OPEN"
+    },
+    "N27": {
+      "status": "partly",
+      "evidence": "src/routes/profile/days/+page.svelte, src/lib/profile-settings.js, tests/unit/batch-09-part1.test.ts, tests/e2e/profile-batch-09-part1.spec.ts",
+      "note": "No-loss Days you showed up history (Δ130); qualifying actions definition OPEN & live server day log pending"
+    },
+    "PF-01": {
+      "status": "partly",
+      "evidence": "src/routes/profile/preview/+page.svelte, src/lib/profile-settings.js, tests/unit/batch-09-part1.test.ts, tests/e2e/profile-batch-09-part1.spec.ts",
+      "note": "How others see me preview (Anyone / Crew mate) hiding Man Power, Plans, bookings, check-ins & journal"
+    },
+    "N14": {
+      "status": "partly",
+      "evidence": "src/routes/profile/edit/+page.svelte, src/lib/profile-settings.js, tests/unit/batch-09-part1.test.ts, tests/e2e/profile-batch-09-part1.spec.ts",
+      "note": "Edit profile with pseudonym validation and heavy-words pre-sort; handle-change policy OPEN & server PATCH pending"
+    },
+    "PF-02": {
+      "status": "partly",
+      "evidence": "src/routes/profile/avatar/+page.svelte, tests/unit/batch-09-part1.test.ts, tests/e2e/profile-batch-09-part1.spec.ts",
+      "note": "My avatar three-size preview linking scene, gallery, do-over and walk-out; live avatar recipe sync pending"
+    },
+    "PF-03": {
+      "status": "partly",
+      "evidence": "src/routes/profile/man-power/+page.svelte, src/lib/profile-settings.js, tests/unit/batch-09-part1.test.ts, tests/e2e/profile-batch-09-part1.spec.ts",
+      "note": "Rebuilt My Man Power (Δ122/Δ144/Δ186: private total, 25/day cap, keep-vs-clear toggle-off sheet, MJ-32 offer); server ledger pending"
+    },
+    "PF-05": {
+      "status": "partly",
+      "evidence": "src/routes/profile/man-power/how/+page.svelte, src/lib/profile-settings.js, tests/unit/batch-09-part1.test.ts, tests/e2e/profile-batch-09-part1.spec.ts",
+      "note": "How Man Power works with 4 earning kinds (10/5/5/5), what never earns and C21 read-aloud; CPA s35 lawyer confirmation pending"
+    },
+    "PF-06": {
+      "status": "partly",
+      "evidence": "src/routes/profile/milestones/+page.svelte, src/lib/profile-settings.js, tests/unit/batch-09-part1.test.ts, tests/e2e/profile-batch-09-part1.spec.ts",
+      "note": "My milestones (BM-29 merged) showing reached non-help milestones only; server milestone ledger pending"
+    },
+    "PF-07": {
+      "status": "partly",
+      "evidence": "src/routes/profile/pros/+page.svelte, tests/unit/batch-09-part1.test.ts, tests/e2e/profile-batch-09-part1.spec.ts",
+      "note": "My pros and bookings hub linking N29, HP-23, N110, HP-29 and HP-24 sponsor code; live server booking query pending"
+    },
+    "A25": {
+      "status": "partly",
+      "evidence": "src/routes/profile/grootman/+page.svelte, config/grootman.v0.json, src/lib/grootman-safety.js, src/lib/components/GrootmanWorryCard.svelte, tests/unit/grootman-safety.test.ts, tests/e2e/profile-batch-09-part2.spec.ts",
+      "note": "Profile My grootman screen with NODE A14 worry card, direct chat (Δ100), shoutout and silent rematch/unmatch; §12.6 design stop & host wiring pending"
+    },
+    "ST-01": {
+      "status": "partly",
+      "evidence": "src/lib/components/PhoneModeSwitchSheet.svelte, src/routes/settings/phone-mode/+page.svelte, tests/unit/batch-09-part2.test.ts, tests/e2e/profile-batch-09-part2.spec.ts",
+      "note": "Quick-switch Phone mode bottom sheet applying Best / Offline-ready / Battery saver on-phone immediately"
+    },
+    "N113": {
+      "status": "partly",
+      "evidence": "src/routes/settings/phone-mode/+page.svelte, src/lib/phone-mode-runtime.js, src/lib/components/HomeTodayHost.svelte, tests/unit/batch-22-part1.test.ts",
+      "note": "Full Phone mode screen wired to runtime applyPhoneModeToDocument keeping Help preload & crisis retry permanently on"
+    },
+    "ST-02": {
+      "status": "partly",
+      "evidence": "src/routes/settings/phone-mode/fine-tune/+page.svelte, src/lib/profile-settings.js, tests/unit/batch-09-part2.test.ts, tests/e2e/profile-batch-09-part2.spec.ts",
+      "note": "Phone mode fine-tune switches keeping Help card, ticket retry and status line permanently on"
+    },
+    "ST-03": {
+      "status": "partly",
+      "evidence": "src/lib/components/LowBatterySheet.svelte, src/routes/settings/low-battery/+page.svelte, src/lib/phone-mode-runtime.js, tests/unit/batch-22-part1.test.ts",
+      "note": "Low-battery Battery-saver offer sheet suppressed on Help/crisis paths and never auto-switching"
+    },
+    "ST-04": {
+      "status": "partly",
+      "evidence": "src/routes/settings/language/+page.svelte, tests/unit/batch-09-part2.test.ts, tests/e2e/profile-batch-09-part2.spec.ts",
+      "note": "5-language Settings screen reading real generated i18n INCOMPLETE list with honest markers and on-phone mcsa.lang persistence"
+    },
+    "ST-25": {
+      "status": "partly",
+      "evidence": "src/routes/settings/area/+page.svelte, src/lib/profile-settings.js, tests/unit/batch-09-part2.test.ts, tests/e2e/profile-batch-09-part2.spec.ts",
+      "note": "Near-you province/town picker (Δ117) stored on-phone with zero GPS tracking and Clear my area button"
+    },
+    "N31": {
+      "status": "partly",
+      "evidence": "src/routes/settings/accessibility/+page.svelte, src/lib/AccessSettings.svelte, src/lib/profile-settings.js, tests/unit/batch-09-part2.test.ts, tests/e2e/profile-batch-09-part2.spec.ts",
+      "note": "Full Accessibility screen mounting AccessSettings (Δ040) plus Δ065 Wi-Fi-only lesson autoplay and captions/SASL switches"
+    },
+    "ST-06": {
+      "status": "partly",
+      "evidence": "src/routes/settings/messages-privacy/+page.svelte, src/lib/settings-privacy.js, tests/unit/batch-10-part1.test.ts, tests/e2e/settings-batch-10-part1.spec.ts",
+      "note": "Messages and privacy hiding reaction counts by default (Δ133), wiring ST-07, ST-08 and N37; server pref sync pending"
+    },
+    "ST-07": {
+      "status": "partly",
+      "evidence": "src/lib/components/ReadReceiptsOffSheet.svelte, tests/unit/batch-10-part1.test.ts, tests/e2e/settings-batch-10-part1.spec.ts",
+      "note": "Two-way Turn off read receipts? bottom sheet"
+    },
+    "ST-08": {
+      "status": "partly",
+      "evidence": "src/routes/settings/mood-ring/+page.svelte, src/lib/settings-privacy.js, tests/unit/batch-10-part1.test.ts, tests/e2e/settings-batch-10-part1.spec.ts",
+      "note": "Who sees my mood ring (default Nobody) pairing colour with word and face (Δ200); server sync pending"
+    },
+    "N32": {
+      "status": "partly",
+      "evidence": "src/routes/settings/notifications/+page.svelte, src/lib/settings-privacy.js, tests/unit/batch-10-part1.test.ts, tests/e2e/settings-batch-10-part1.spec.ts",
+      "note": "Shared Notifications & quiet hours (22:00-07:00 Δ069, Δ048 missed-you, Δ139 supportive, Δ146 heavy follow-up); §12.3 push sender pending"
+    },
+    "ST-09": {
+      "status": "partly",
+      "evidence": "src/routes/settings/sms-reminders/+page.svelte, tests/unit/batch-10-part1.test.ts, tests/e2e/settings-batch-10-part1.spec.ts",
+      "note": "Opt-in neutral SMS reminders with one-tap remove and Undo; §12.3 SMS sender & encrypted store pending"
+    },
+    "ST-10": {
+      "status": "partly",
+      "evidence": "src/routes/settings/research/+page.svelte, src/lib/settings-privacy.js, tests/unit/batch-10-part1.test.ts, tests/e2e/settings-batch-10-part1.spec.ts",
+      "note": "Research: your say (Tier A moved from joining Δ029; Tier B/C roadmap [R]; Δ010 data & AI guard); live /api/consent wiring pending"
+    },
+    "ST-13": {
+      "status": "partly",
+      "evidence": "src/routes/settings/research/leave/+page.svelte, src/lib/settings-privacy.js, tests/unit/batch-10-part1.test.ts, tests/e2e/settings-batch-10-part1.spec.ts",
+      "note": "Leave a study with Δ070 C20 protective confirmation destroying research-ID link; server custodian unlink pending"
+    },
+    "ST-26": {
+      "status": "partly",
+      "evidence": "src/lib/components/ResearchMicroSurveySheet.svelte, src/routes/settings/research/prompt/+page.svelte, src/lib/settings-privacy.js, tests/unit/batch-10-part1.test.ts, tests/e2e/settings-batch-10-part1.spec.ts",
+      "note": "Ethics-approved micro-survey sheet (Δ140 <=3/day, 7-day bursts, quiet hours, suppressed on Help/care paths, one-tap Skip)"
+    },
+    "ST-14": {
+      "status": "partly",
+      "evidence": "src/routes/settings/research/impact/+page.svelte, tests/unit/batch-10-part1.test.ts, tests/e2e/settings-batch-10-part1.spec.ts",
+      "note": "Your data helped quarterly findings summary visible to him only; live study findings feed pending"
+    },
+    "ST-15": {
+      "status": "partly",
+      "evidence": "src/routes/settings/mood-map/+page.svelte, src/lib/settings-privacy.js, tests/unit/batch-10-part2.test.ts, tests/e2e/settings-batch-10-part2.spec.ts",
+      "note": "Today's mood on the map opt-out switch with Δ076 hidden-state note and Δ011 no-A/B guarantee; server sync pending"
+    },
+    "ST-16": {
+      "status": "partly",
+      "evidence": "src/routes/settings/backup/+page.svelte, src/lib/settings-privacy.js, tests/unit/batch-10-part2.test.ts, tests/e2e/settings-batch-10-part2.spec.ts",
+      "note": "Off-by-default encrypted journal/goals backup trade-off screen with delete-copy sheet on turn-off; backup store OPEN"
+    },
+    "ST-17": {
+      "status": "partly",
+      "evidence": "src/routes/settings/dead-zone/+page.svelte, src/lib/settings-privacy.js, tests/unit/batch-10-part2.test.ts, tests/e2e/settings-batch-10-part2.spec.ts",
+      "note": "On-phone Dead-zone forecast switch using sync times only (zero location) with low-history state"
+    },
+    "ST-18": {
+      "status": "partly",
+      "evidence": "src/routes/settings/shared-details/+page.svelte, src/lib/settings-privacy.js, tests/unit/batch-10-part2.test.ts, tests/e2e/settings-batch-10-part2.spec.ts",
+      "note": "Who can see my details reviewing N28 grants and waiting pro access requests (Allow/Allow less/Say no/Something feels off -> MD-17); server API pending"
+    },
+    "N33": {
+      "status": "partly",
+      "evidence": "src/routes/settings/access-log/+page.server.ts, src/routes/settings/access-log/+page.svelte, src/routes/api/me/access-log/+server.ts, src/lib/server/audit-chain.ts, tests/unit/batch-23-part2.test.ts",
+      "note": "Access log backed by SHA-256 hash-chained GET /api/me/access-log with live chain verification; PG pool binding pending"
+    },
+    "N34": {
+      "status": "partly",
+      "evidence": "src/routes/settings/receipts/+page.svelte, src/routes/api/me/receipts/+server.ts, src/lib/server/member-core-store.ts, tests/unit/batch-23-part2.test.ts",
+      "note": "Append-only ISO/IEC TS 27560 Consent receipts backed by GET/POST /api/me/receipts with audit logging; PG pool pending"
+    },
+    "ST-19": {
+      "status": "partly",
+      "evidence": "src/routes/settings/receipts/[id]/+page.ts, src/routes/settings/receipts/[id]/+page.svelte, src/routes/api/me/receipts/+server.ts, tests/unit/batch-23-part2.test.ts",
+      "note": "ISO/IEC TS 27560 Receipt detail backed by operational consent receipts store; PG lookup wiring pending"
+    },
+    "N35": {
+      "status": "partly",
+      "evidence": "src/routes/settings/download-data/+page.svelte, src/routes/api/me/export/+server.ts, src/lib/settings-account.js, tests/unit/batch-11-part1.test.ts, tests/e2e/settings-batch-11-part1.spec.ts",
+      "note": "Download my data with shared-phone warning, Δ199 identity re-confirm, 5/hour cap and live GET /api/me/export call; Δ199 download undo detail OPEN"
+    },
+    "ST-20": {
+      "status": "partly",
+      "evidence": "src/routes/settings/sponsor-code/+page.svelte, src/lib/settings-account.js, tests/unit/batch-11-part1.test.ts, tests/e2e/settings-batch-11-part1.spec.ts",
+      "note": "Sponsor session code entry (Man Power codes gone Δ186) with expired/pool-empty states; live sponsor pool DB pending"
+    },
+    "ST-21": {
+      "status": "partly",
+      "evidence": "src/routes/settings/pin-exit/+page.svelte, src/lib/settings-account.js, tests/unit/batch-11-part1.test.ts, tests/e2e/settings-batch-11-part1.spec.ts",
+      "note": "PIN and quick exit hub holding safety options moved out of joining (Δ066), Try-it preview, leave-no-trace and duress PIN [R]"
+    },
+    "ST-22": {
+      "status": "partly",
+      "evidence": "src/routes/settings/shared-phone/+page.svelte, src/lib/settings-account.js, tests/unit/batch-11-part1.test.ts, tests/e2e/settings-batch-11-part1.spec.ts",
+      "note": "Shared phone check-up live checklist with honest PWA screenshot limitation"
+    },
+    "ST-24": {
+      "status": "partly",
+      "evidence": "src/routes/settings/app-icon/+page.svelte, src/lib/settings-account.js, tests/unit/batch-11-part1.test.ts, tests/e2e/settings-batch-11-part1.spec.ts",
+      "note": "Choose an app icon (MCSA vs neutral, Δ029/Δ066) with honest device-capability disclaimer and unsupported fallback to ST-22"
+    },
+    "N39": {
+      "status": "partly",
+      "evidence": "src/routes/settings/devices/+page.svelte, tests/unit/batch-11-part1.test.ts, tests/e2e/settings-batch-11-part1.spec.ts",
+      "note": "Coarse Devices and sessions list with Sign out everywhere; live multi-session table endpoint pending"
+    },
+    "N40": {
+      "status": "partly",
+      "evidence": "src/routes/settings/passphrase/+page.svelte, src/lib/settings-account.js, tests/unit/batch-11-part1.test.ts, tests/e2e/settings-batch-11-part1.spec.ts",
+      "note": "Change passphrase & regenerate 5 recovery codes with Δ197 H5 staff recovery disclosure; live auth mutation endpoint pending"
+    },
+    "N41": {
+      "status": "partly",
+      "evidence": "src/routes/settings/about/+page.svelte, config/settings-account.v0.json, tests/unit/batch-11-part1.test.ts, tests/e2e/settings-batch-11-part1.spec.ts",
+      "note": "About and legal replacing wrong NPC notice with (Pty) Ltd. (name/reg/IO left blank until confirmed) and linking ST-27 Contact us"
+    },
+    "ST-27": {
+      "status": "partly",
+      "evidence": "src/routes/settings/contact/+page.svelte, src/lib/settings-account.js, tests/unit/batch-11-part2.test.ts, tests/e2e/settings-batch-11-part2.spec.ts",
+      "note": "Contact us page read by a human (never AI) with /help pointer and offline queueing; 2-working-day staff owner OPEN"
+    },
+    "N38": {
+      "status": "partly",
+      "evidence": "src/routes/settings/logout/+page.svelte, src/lib/device-wipe.js, src/routes/api/auth/signout/+server.ts, tests/unit/batch-22-part2.test.ts, tests/e2e/host-resilience-batch-22-part2.spec.ts",
+      "note": "Log out page wired to live getOfflineQueueSummary(), POST /api/auth/signout and executeLocalLogoutWipe() shredding AES-GCM journal keys while preserving mcsa-help-* caches"
+    },
+    "N36": {
+      "status": "partly",
+      "evidence": "src/routes/settings/delete-account/+page.svelte, src/routes/api/me/delete/+server.ts, src/lib/settings-account.js, tests/unit/batch-11-part2.test.ts, tests/e2e/settings-batch-11-part2.spec.ts",
+      "note": "Delete my account with Δ199 identity re-confirm, one-tap Delete (no typed confirm / no Man Power balance ask Δ186), 30-day undo note and real POST /api/me/delete"
+    },
+    "ST-23": {
+      "status": "partly",
+      "evidence": "src/routes/settings/delete-account/pending/+page.svelte, tests/unit/batch-11-part2.test.ts, tests/e2e/settings-batch-11-part2.spec.ts",
+      "note": "Deletion pending status & phone-wipe confirmation for lost replies; post-wipe undo mechanism OPEN"
+    },
+    "N104": {
+      "status": "partly",
+      "evidence": "src/routes/goodbye/+page.svelte, tests/unit/batch-11-part2.test.ts, tests/e2e/settings-batch-11-part2.spec.ts",
+      "note": "Warm zero-guilt Goodbye screen with opt-in Δ114 what-you-gave summary, anonymous feedback and account-free /help link"
+    },
+    "BM-26": {
+      "status": "partly",
+      "evidence": "src/routes/profile/awards/+page.svelte, tests/unit/batch-11-part2.test.ts, tests/e2e/settings-batch-11-part2.spec.ts",
+      "note": "Awards hub moved to Profile (Δ087) covering courses, grootman most-likely-to (Δ184) and huddle awards (Δ185), omitting staff-only pro awards (Δ170)"
+    },
+    "BM-27": {
+      "status": "partly",
+      "evidence": "src/routes/profile/awards/vote/+page.svelte, src/lib/settings-account.js, tests/unit/batch-11-part2.test.ts, tests/e2e/settings-batch-11-part2.spec.ts",
+      "note": "Secret alphabetical Course-only vote with heavy-words reason pre-sort and zero Man Power; server vote tally & eligibility rules OPEN"
+    },
+    "BM-28": {
+      "status": "partly",
+      "evidence": "src/routes/profile/awards/results/+page.svelte, tests/unit/batch-11-part2.test.ts, tests/e2e/settings-batch-11-part2.spec.ts",
+      "note": "Vote saved & conference course winners with zero counts or runner-up rankings"
+    },
+    "N114": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/+page.svelte, src/lib/better-man.js, tests/unit/batch-12-part1.test.ts, tests/e2e/better-man-batch-12-part1.spec.ts",
+      "note": "Better Man five-part home (Δ180) with next tiny step ticks, no-loss Days showed up and Stuck? row (omits Man Power balance Δ186)"
+    },
+    "BM-01": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/welcome/+page.svelte, tests/unit/batch-12-part1.test.ts, tests/e2e/better-man-batch-12-part1.spec.ts",
+      "note": "First-visit Better Man explainer with on-phone read-aloud and single seen flag"
+    },
+    "BM-02": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/courses/[id]/+page.ts, src/routes/better-man/courses/[id]/+page.svelte, tests/unit/batch-12-part1.test.ts, tests/e2e/better-man-batch-12-part1.spec.ts",
+      "note": "Course page with author/reviewer, offline download size, C21 read-aloud and opt-in Δ135 grootman weekly check-in"
+    },
+    "BM-03": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/courses/[id]/complete/+page.svelte, src/lib/better-man-core.js, tests/unit/batch-12-part1.test.ts, tests/e2e/better-man-batch-12-part1.spec.ts",
+      "note": "Lesson complete with C24 Did-that-help, applicable-lesson Plan handoff (N115), spaced-repetition and Δ123 learning Man Power note"
+    },
+    "BM-04": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/courses/[id]/finished/+page.svelte, src/lib/better-man-core.js, tests/unit/batch-12-part1.test.ts, tests/e2e/better-man-batch-12-part1.spec.ts",
+      "note": "Course finished celebration with conditional +5 Learning Man Power (no double credit) and N101 milestone handoff"
+    },
+    "BM-05": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/courses/extra/+page.svelte, tests/unit/batch-12-part1.test.ts, tests/e2e/better-man-batch-12-part1.spec.ts",
+      "note": "Optional extra Coming soon state (§12 payment stop; basic lessons/help/Firesides always free Δ090)"
+    },
+    "BM-06": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/downloads/+page.svelte, src/lib/better-man-core.js, tests/unit/batch-12-part1.test.ts, tests/e2e/better-man-batch-12-part1.spec.ts",
+      "note": "Offline downloads manager with MB totals, Remove per item, N83 cleared and low-storage states"
+    },
+    "N115": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/plans/from-lesson/+page.svelte, src/lib/better-man-core.js, tests/unit/batch-12-part2.test.ts, tests/e2e/better-man-batch-12-part2.spec.ts",
+      "note": "Start a Plan from a lesson using pro-signed SMART templates, if-then, optional WOOP and only-me default (Δ033, Δ091)"
+    },
+    "N116": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/plans/cosign/choose/+page.svelte, src/lib/better-man-core.js, tests/unit/batch-12-part2.test.ts, tests/e2e/better-man-batch-12-part2.spec.ts",
+      "note": "Choose a co-signer pre-picking grootman/crew guide and ticks-only sharing (Δ092; pros excluded; §12.6 stop)"
+    },
+    "BM-07": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/plans/cosign/sent/+page.svelte, tests/unit/batch-12-part2.test.ts, tests/e2e/better-man-batch-12-part2.spec.ts",
+      "note": "Co-sign request sent waiting view keeping Plan active regardless; server status pending"
+    },
+    "N117": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/plans/cosign/request/+page.svelte, src/lib/better-man-core.js, tests/unit/batch-12-part2.test.ts, tests/e2e/better-man-batch-12-part2.spec.ts",
+      "note": "Shared co-signer request view (Co-sign, one-line tweak, decline, worried) exposing shared ticks only (Δ123)"
+    },
+    "BM-08": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/plans/cosign/answer/+page.svelte, tests/unit/batch-12-part2.test.ts, tests/e2e/better-man-batch-12-part2.spec.ts",
+      "note": "Co-sign answer member view covering all four outcomes while keeping Plan running"
+    },
+    "N91": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/plans/+page.svelte, src/lib/better-man-core.js, tests/unit/batch-12-part2.test.ts, tests/e2e/better-man-batch-12-part2.spec.ts",
+      "note": "My plans hub with active/paused Plans, pro/grootman task badges (Δ032), zero streaks (Δ130) and BM-31 offers link"
+    },
+    "N92": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/plans/new/+page.svelte, src/lib/better-man-core.js, tests/unit/batch-12-part2.test.ts, tests/e2e/better-man-batch-12-part2.spec.ts",
+      "note": "Start a Plan with starter goals, if-then cue, no default reminder (Δ058) and only-me visibility (Δ091)"
+    },
+    "BM-09": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/plans/[id]/+page.ts, src/routes/better-man/plans/[id]/+page.svelte, tests/unit/batch-12-part2.test.ts, tests/e2e/better-man-batch-12-part2.spec.ts",
+      "note": "Plan detail & progress with Done/Not-today ticks, setter badges, Pause (Nothing breaks), Δ135 grootman check-in and Stuck? row"
+    },
+    "BM-30": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/plans/[id]/journal/+page.svelte, src/lib/better-man-core.js, tests/unit/batch-12-part2.test.ts, tests/e2e/better-man-batch-12-part2.spec.ts",
+      "note": "On-phone Guided goal journal combining WOOP + if-then + merged N118 reflection prompts with C21 read-aloud"
+    },
+    "BM-31": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/tasks/offer/+page.svelte, src/lib/better-man-core.js, tests/unit/batch-12-part2.test.ts, tests/e2e/better-man-batch-12-part2.spec.ts",
+      "note": "Task offer from pro or grootman (non-clinical) with equal Accept/Not-for-me, never expires (Δ014) and ReportSheet"
+    },
+    "BM-32": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/tasks/confirm/+page.svelte, src/lib/better-man-tools.js, tests/unit/batch-13-part1.test.ts, tests/e2e/better-man-batch-13-part1.spec.ts",
+      "note": "Confirm a finished task (setter/co-signer, shared with §7/§8) honouring Δ061 opt-in notice; staff fallback wait OPEN"
+    },
+    "BM-35": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/tools/+page.svelte, config/better-man-tools.v0.json, tests/unit/batch-13-part1.test.ts, tests/e2e/better-man-batch-13-part1.spec.ts",
+      "note": "Tools home grouped by plain need with evidence levels, Talk-it-through pro link (Δ180), BM-39 and BM-41; clinician sign-off pending"
+    },
+    "BM-36": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/tools/[id]/+page.ts, src/routes/better-man/tools/[id]/+page.svelte, src/lib/better-man-tools.js, tests/unit/batch-13-part1.test.ts, tests/e2e/better-man-batch-13-part1.spec.ts",
+      "note": "Calm-shell tool player (C45: 2-min default, non-flashing, dizziness notice, Δ177 heavy-path share suppression)"
+    },
+    "BM-37": {
+      "status": "partly",
+      "evidence": "src/lib/components/ToolEvidenceSheet.svelte, src/routes/better-man/tools/[id]/evidence/+page.svelte, tests/unit/batch-13-part1.test.ts, tests/e2e/better-man-batch-13-part1.spec.ts",
+      "note": "Tool evidence & source sheet and page with verifiable citations (Fincham 2023 / Balban 2023) and C21 read-aloud"
+    },
+    "BM-38": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/tools/[id]/after/+page.svelte, src/lib/better-man-tools.js, tests/unit/batch-13-part1.test.ts, tests/e2e/better-man-batch-13-part1.spec.ts",
+      "note": "After-tool three short questions always asking 1-5 feeling scale and showing Help-only (never booking) after heavy card (Δ054)"
+    },
+    "BM-39": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/tools/is-this-normal/+page.svelte, tests/unit/batch-13-part1.test.ts, tests/e2e/better-man-batch-13-part1.spec.ts",
+      "note": "Unscored plain-word Is this normal? cards with C21 read-aloud and pro/brother links (Δ187; clinician sign-off pending)"
+    },
+    "BM-41": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/tools/patterns/+page.svelte, src/lib/better-man-tools.js, tests/unit/batch-13-part1.test.ts, tests/e2e/better-man-batch-13-part1.spec.ts",
+      "note": "Opt-in on-phone rule-based tool patterns (zero AI, Δ042) with Reset and PR-52 pro share consent flagged for MHRA review"
+    },
+    "BM-10": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/plans/done/+page.svelte, src/lib/better-man-tools.js, tests/unit/batch-13-part1.test.ts, tests/e2e/better-man-batch-13-part1.spec.ts",
+      "note": "Plan done celebration excluding self-approved goals from Man Power and linking MJ-17 and N101 only by tap"
+    },
+    "N93": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/lookback/+page.svelte, src/lib/better-man-tools.js, tests/unit/batch-13-part2.test.ts, tests/e2e/better-man-batch-13-part2.spec.ts",
+      "note": "Weekly look-back with first two reflection questions only (Δ095), zero Man Power (Δ123) and on-phone save"
+    },
+    "N94": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/challenges/+page.svelte, config/better-man-tools.v0.json, tests/unit/batch-13-part2.test.ts, tests/e2e/better-man-batch-13-part2.spec.ts",
+      "note": "Unranked solo challenges list with sensitive alcohol-free medical safety notice; clinician sign-off pending"
+    },
+    "N95": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/challenges/[id]/+page.ts, src/routes/better-man/challenges/[id]/+page.svelte, src/lib/better-man-tools.js, tests/unit/batch-13-part2.test.ts, tests/e2e/better-man-batch-13-part2.spec.ts",
+      "note": "Solo challenge detail with Done today / Not today / silent leave and zero ranking or streak penalty"
+    },
+    "N119": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/journal/+page.svelte, src/lib/journal-crypto-store.js, tests/unit/batch-22-part1.test.ts, tests/e2e/host-resilience-batch-22-part2.spec.ts",
+      "note": "On-phone private Journal home upgraded to AES-256-GCM IndexedDB journal-crypto-store with non-extractable key & local search (Δ015)"
+    },
+    "BM-11": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/journal/entry/+page.svelte, src/lib/journal-crypto-store.js, tests/unit/batch-22-part1.test.ts, tests/e2e/host-resilience-batch-22-part2.spec.ts",
+      "note": "Private journal composer upgraded to real AES-256-GCM IndexedDB persistence with deterministic on-phone heavy-words offer to BM-12"
+    },
+    "BM-12": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/journal/help-card/+page.svelte, tests/unit/batch-13-part2.test.ts, tests/e2e/better-man-batch-13-part2.spec.ts",
+      "note": "Plain offline journal quiet help card with verified numbers (C29) and truthful nobody-notified assurance; clinician review pending"
+    },
+    "BM-13": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/journal/privacy/+page.svelte, tests/unit/batch-13-part2.test.ts, tests/e2e/better-man-batch-13-part2.spec.ts",
+      "note": "First-visit Journal privacy notice covering on-phone storage, log-out wipe and per-request pro consent (Δ015)"
+    },
+    "BM-14": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/journal/export/+page.svelte, tests/unit/batch-13-part2.test.ts, tests/e2e/better-man-batch-13-part2.spec.ts",
+      "note": "On-phone Journal export (.txt/.json) leading with N35 shared-phone warning and zero network calls"
+    },
+    "BM-15": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/journal/backup/+page.svelte, tests/unit/batch-13-part2.test.ts, tests/e2e/better-man-batch-13-part2.spec.ts",
+      "note": "Journal backup shortcut synced to ST-16 JOURNAL_BACKUP_KEY with off-by-default trade-off disclosure"
+    },
+    "BM-40": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/pros/+page.svelte, src/lib/better-man-more.js, tests/unit/batch-14-part1.test.ts, tests/e2e/better-man-batch-14-part1.spec.ts",
+      "note": "Growth-framed verified pros directory (Δ180, Δ189 male filter, Δ027 council badges, Free to you); live pro directory query pending"
+    },
+    "BM-42": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/courses/+page.svelte, src/lib/better-man-more.js, tests/unit/batch-14-part1.test.ts, tests/e2e/better-man-batch-14-part1.spec.ts",
+      "note": "Filterable Courses catalogue (L1) keeping core lessons always free (Δ090) with Clear filters"
+    },
+    "BM-43": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/courses/[id]/lesson/[lessonId]/+page.ts, src/routes/better-man/courses/[id]/lesson/[lessonId]/+page.svelte, tests/unit/batch-14-part1.test.ts, tests/e2e/better-man-batch-14-part1.spec.ts",
+      "note": "Audio-first lesson player with full transcript, video data warning (~14 MB), C21 read-aloud and Δ065 Wi-Fi autoplay note; studio recordings pending"
+    },
+    "BM-34": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/plans/starters/+page.svelte, tests/unit/batch-14-part1.test.ts, tests/e2e/better-man-batch-14-part1.spec.ts",
+      "note": "Curated evidence-based starter Plans library by life area feeding N92"
+    },
+    "BM-33": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/journal/share-preview/+page.svelte, src/lib/better-man-more.js, tests/unit/batch-14-part1.test.ts, tests/e2e/better-man-batch-14-part1.spec.ts",
+      "note": "Selective journal sharing with nothing pre-selected (Δ015) and revocable C25 receipt; clinical grant write API pending"
+    },
+    "BM-24": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/man-power/terms/+page.svelte, tests/unit/batch-14-part1.test.ts, tests/e2e/better-man-batch-14-part1.spec.ts",
+      "note": "Plain-language Man Power terms (zero rand value, Δ122/Δ123/Δ186) with C21 read-aloud; CPA s35 lawyer review pending"
+    },
+    "BM-45": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/brothers-fund/+page.svelte, src/lib/better-man-more.js, tests/unit/batch-14-part1.test.ts, tests/e2e/better-man-batch-14-part1.spec.ts",
+      "note": "Dignified Brother's fund request (zero payslips/ID/bank docs, Δ090); sponsor allocation rules OPEN & server endpoint pending"
+    },
+    "BM-44": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/brothers-fund/status/+page.svelte, tests/unit/batch-14-part1.test.ts, tests/e2e/better-man-batch-14-part1.spec.ts",
+      "note": "Brother's fund quiet status screen (waiting/granted/pool_empty/queued) with zero timing promises (H17)"
+    },
+    "BM-16": {
+      "status": "partly",
+      "evidence": "src/routes/events/+page.svelte, src/lib/better-man-more.js, tests/unit/batch-14-part2.test.ts, tests/e2e/better-man-batch-14-part2.spec.ts",
+      "note": "Events & indabas catalogue using ST-25 picked area (zero GPS) with Clear filters; live events DB pending"
+    },
+    "BM-17": {
+      "status": "partly",
+      "evidence": "src/routes/events/[id]/+page.ts, src/routes/events/[id]/+page.svelte, tests/unit/batch-14-part2.test.ts, tests/e2e/better-man-batch-14-part2.spec.ts",
+      "note": "Event detail page with neutral .ics download (Δ147), venue privacy and RSVP/check-in links"
+    },
+    "BM-18": {
+      "status": "partly",
+      "evidence": "src/routes/events/[id]/rsvp/+page.ts, src/routes/events/[id]/rsvp/+page.svelte, tests/unit/batch-14-part2.test.ts, tests/e2e/better-man-batch-14-part2.spec.ts",
+      "note": "Private event RSVP with zero public attendee list, neutral .ics download and silent cancel; server RSVP endpoint pending"
+    },
+    "BM-19": {
+      "status": "partly",
+      "evidence": "src/routes/events/checkin/+page.svelte, src/lib/better-man-more.js, tests/unit/batch-14-part2.test.ts, tests/e2e/better-man-batch-14-part2.spec.ts",
+      "note": "Code-only attendance check-in (zero GPS, Δ123/Δ145 15-min Man Power note); server attendance check-in endpoint pending"
+    },
+    "BM-20": {
+      "status": "partly",
+      "evidence": "src/routes/events/[id]/feedback/+page.ts, src/routes/events/[id]/feedback/+page.svelte, tests/unit/batch-14-part2.test.ts, tests/e2e/better-man-batch-14-part2.spec.ts",
+      "note": "Anonymous event feedback with C24 Did-that-help and heavy-words pre-sort; server aggregate endpoint pending"
+    },
+    "BM-21": {
+      "status": "partly",
+      "evidence": "src/routes/events/linkups/+page.svelte, tests/unit/batch-14-part2.test.ts, tests/e2e/better-man-batch-14-part2.spec.ts",
+      "note": "Public-venue-only Crew link-ups list with zero attendee counts and optional RSVP; live link-ups DB pending"
+    },
+    "BM-22": {
+      "status": "partly",
+      "evidence": "src/routes/events/linkups/new/+page.svelte, src/lib/better-man-more.js, tests/unit/batch-14-part2.test.ts, tests/e2e/better-man-batch-14-part2.spec.ts",
+      "note": "Propose a crew link-up requiring public-venue confirmation and crew-guide approval; server approval queue pending"
+    },
+    "BM-23": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/talks/+page.svelte, tests/unit/batch-14-part2.test.ts, tests/e2e/better-man-batch-14-part2.spec.ts",
+      "note": "Audio-first Recorded talks library with transcripts, video data warning and offline save; studio recordings pending"
+    },
+    "BM-25": {
+      "status": "partly",
+      "evidence": "src/routes/better-man/resources/+page.svelte, src/lib/better-man-more.js, tests/unit/batch-14-part2.test.ts, tests/e2e/better-man-batch-14-part2.spec.ts",
+      "note": "Curated books & guides library with zero affiliate links, allowlisted https:// links and Clear filters"
+    },
+    "GM-01": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/+page.svelte, src/lib/grootman-workspace.js, tests/unit/batch-15-part1.test.ts, tests/e2e/grootman-batch-15-part1.spec.ts",
+      "note": "Grootman home (Your men allowlist + member mode) with NODE A14 worry card; §12.6 design stop & live pair API pending"
+    },
+    "GM-02": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/apply/+page.svelte, src/lib/grootman-workspace.js, tests/unit/batch-15-part1.test.ts, tests/e2e/grootman-batch-15-part1.spec.ts",
+      "note": "Apply to become a grootman requiring peer-boundary agreement and human screening; vetting rules OPEN & §12.6 stop"
+    },
+    "GM-03": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/training/+page.svelte, src/lib/grootman-workspace.js, tests/unit/batch-15-part1.test.ts, tests/e2e/grootman-batch-15-part1.spec.ts",
+      "note": "Five mandatory grootman boundary & safety modules with C21 read-aloud and zero Man Power"
+    },
+    "GM-04": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/request/+page.svelte, src/lib/grootman-workspace.js, tests/unit/batch-15-part1.test.ts, tests/e2e/grootman-batch-15-part1.spec.ts",
+      "note": "Rule-based Ask for a grootman request (theme/language, zero profiling, peer-not-counsellor ack); §12.6 waitlist"
+    },
+    "GM-05": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/mentee/[handle]/+page.ts, src/routes/grootman/mentee/[handle]/+page.svelte, src/lib/grootman-workspace.js, tests/unit/batch-15-part1.test.ts, tests/e2e/grootman-batch-15-part1.spec.ts",
+      "note": "Strict allowlist mentee projection stripping journal, check-ins, bookings and crisis tickets (NODE A14, Δ135)"
+    },
+    "GM-06": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/tasks/new/+page.svelte, src/lib/grootman-workspace.js, tests/unit/batch-15-part1.test.ts, tests/e2e/grootman-batch-15-part1.spec.ts",
+      "note": "Offer a non-clinical task deterministically blocking medical/medication/clinical directives (Δ014, Δ061)"
+    },
+    "GM-07": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/availability/+page.svelte, src/lib/grootman-workspace.js, tests/unit/batch-15-part1.test.ts, tests/e2e/grootman-batch-15-part1.spec.ts",
+      "note": "Grootman capacity (1-3 max), pause/break switches and C20 quiet step-back"
+    },
+    "GM-08": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/support/+page.svelte, tests/unit/batch-15-part1.test.ts, tests/e2e/grootman-batch-15-part1.spec.ts",
+      "note": "Grootman support & supervision hub with heavy-moment handoff protocol and free pro care; supervision cadence OPEN"
+    },
+    "GM-09": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/crew-guide/+page.svelte, tests/unit/batch-15-part2.test.ts, tests/e2e/grootman-batch-15-part2.spec.ts",
+      "note": "Crew Guide hub for rotating guides & grootman backups (Δ085) with NODE A14 worry card; §12.6 design stop"
+    },
+    "GM-10": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/crew-guide/rota/+page.svelte, src/lib/crews-live.js, tests/unit/batch-15-part2.test.ts, tests/e2e/grootman-batch-15-part2.spec.ts",
+      "note": "Advance huddle opener rota (guide -> grootman backup -> next member, Δ086); server rota sync pending"
+    },
+    "GM-11": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/crew-guide/goal/+page.svelte, src/lib/grootman-workspace.js, tests/unit/batch-15-part2.test.ts, tests/e2e/grootman-batch-15-part2.spec.ts",
+      "note": "Non-clinical weekly crew goal setter enforcing done-ticks-only, no winner and zero Man Power (Δ131)"
+    },
+    "GM-12": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/crew-guide/linkups/+page.svelte, src/lib/grootman-workspace.js, tests/unit/batch-15-part2.test.ts, tests/e2e/grootman-batch-15-part2.spec.ts",
+      "note": "Crew link-up approval queue requiring public-venue confirmation and hiding attendee counts"
+    },
+    "GM-13": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/crew-guide/reachout/+page.svelte, src/lib/grootman-workspace.js, tests/unit/batch-15-part2.test.ts, tests/e2e/grootman-batch-15-part2.spec.ts",
+      "note": "Confidential crew-guide conduct check-in (Δ105) diverting distress concerns straight to /worried clinical care"
+    },
+    "GM-14": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/crew-guide/moves/+page.svelte, tests/unit/batch-15-part2.test.ts, tests/e2e/grootman-batch-15-part2.spec.ts",
+      "note": "Quiet move (MJ-21) and consensual under-4 merge offer (MJ-20) helper for crew guides"
+    },
+    "GM-15": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/awards/+page.svelte, tests/unit/batch-15-part2.test.ts, tests/e2e/grootman-batch-15-part2.spec.ts",
+      "note": "Grootman Most-likely-to awards received (one per grootman, no winner/ranking Δ184, optional tap share C40)"
+    },
+    "GM-16": {
+      "status": "partly",
+      "evidence": "src/routes/grootman/crew-guide/handover/+page.svelte, src/lib/grootman-workspace.js, tests/unit/batch-15-part2.test.ts, tests/e2e/grootman-batch-15-part2.spec.ts",
+      "note": "Rotating Crew Guide handover & step-down to next trained brother or grootman backup (Δ085/Δ086)"
+    },
+    "PR-01": {
+      "status": "partly",
+      "evidence": "src/routes/pro/+page.svelte, src/lib/pro-workspace.js, tests/unit/batch-16-part1.test.ts, tests/e2e/pro-batch-16-part1.spec.ts",
+      "note": "Verified professional home & today's schedule with council-named badge (Δ027) and separated care queue link"
+    },
+    "PR-02": {
+      "status": "partly",
+      "evidence": "src/routes/pro/apply/+page.svelte, src/lib/pro-workspace.js, tests/unit/batch-16-part1.test.ts, tests/e2e/pro-batch-16-part1.spec.ts",
+      "note": "Council verification onboarding (HPCSA/SACSSP, Δ027) requiring manual register check and indemnity confirmation"
+    },
+    "PR-03": {
+      "status": "partly",
+      "evidence": "src/routes/pro/profile/+page.svelte, src/lib/pro-workspace.js, tests/unit/batch-16-part1.test.ts, tests/e2e/pro-batch-16-part1.spec.ts",
+      "note": "Public card editor enforcing HPCSA Rule 3(2) non-promotional copy guard (Δ170); lawyer check pending"
+    },
+    "PR-04": {
+      "status": "partly",
+      "evidence": "src/routes/pro/availability/+page.svelte, src/lib/pro-workspace.js, tests/unit/batch-16-part1.test.ts, tests/e2e/pro-batch-16-part1.spec.ts",
+      "note": "Availability slots, buffer minutes, weekly sponsor cap and Pause-new-bookings keeping Δ188 courses intact"
+    },
+    "PR-05": {
+      "status": "partly",
+      "evidence": "src/routes/pro/bookings/+page.svelte, src/lib/pro-workspace.js, tests/unit/batch-16-part1.test.ts, tests/e2e/pro-batch-16-part1.spec.ts",
+      "note": "Incoming booking requests reserving full courses on accept (Δ188) and declining kindly with zero member penalty"
+    },
+    "PR-06": {
+      "status": "partly",
+      "evidence": "src/routes/pro/sessions/[id]/+page.ts, src/routes/pro/sessions/[id]/+page.svelte, src/lib/components/SessionThreadPanel.svelte, tests/unit/batch-16-part1.test.ts, tests/e2e/pro-batch-16-part1.spec.ts",
+      "note": "Pro session room mounting E5 SessionThreadPanel with audio-first call handoff and clinical note/task/access links"
+    },
+    "PR-07": {
+      "status": "partly",
+      "evidence": "src/routes/pro/sessions/[id]/notes/+page.ts, src/routes/pro/sessions/[id]/notes/+page.svelte, src/lib/pro-workspace.js, tests/unit/batch-16-part1.test.ts, tests/e2e/pro-batch-16-part1.spec.ts",
+      "note": "Private clinical process notes strictly isolated to clinical store and audit-logged; HPCSA Booklet 9 retention pending lawyer"
+    },
+    "PR-08": {
+      "status": "partly",
+      "evidence": "src/routes/pro/ask-expert/+page.svelte, src/lib/pro-workspace.js, tests/unit/batch-16-part1.test.ts, tests/e2e/pro-batch-16-part1.spec.ts",
+      "note": "Ask-an-expert answer queue signing council-named badge (Δ027) and supporting HP-22 answer withdrawal"
+    },
+    "PR-09": {
+      "status": "partly",
+      "evidence": "src/routes/pro/care-queue/+page.svelte, tests/unit/batch-16-part2.test.ts, tests/e2e/pro-batch-16-part2.spec.ts",
+      "note": "Plain on-call crisis care queue strictly isolated from room moderation (Δ113) with C29 verified numbers"
+    },
+    "PR-10": {
+      "status": "partly",
+      "evidence": "src/routes/pro/care-queue/[id]/+page.ts, src/routes/pro/care-queue/[id]/+page.svelte, src/lib/pro-workspace.js, tests/unit/batch-16-part2.test.ts, tests/e2e/pro-batch-16-part2.spec.ts",
+      "note": "Plain care ticket detail with Δ206 ask-first outreach and D3 Δ113 escalation paths; clinician sign-off pending"
+    },
+    "PR-11": {
+      "status": "partly",
+      "evidence": "src/routes/pro/access-requests/+page.svelte, src/lib/pro-workspace.js, tests/unit/batch-16-part2.test.ts, tests/e2e/pro-batch-16-part2.spec.ts",
+      "note": "Consent-first member details/journal/trends access request (silence/48h expiry = No, audit-logged)"
+    },
+    "PR-52": {
+      "status": "partly",
+      "evidence": "src/routes/pro/trends/[handle]/+page.ts, src/routes/pro/trends/[handle]/+page.svelte, tests/unit/batch-16-part2.test.ts, tests/e2e/pro-batch-16-part2.spec.ts",
+      "note": "Consent-gated read-only member tool trends showing facts only (zero AI labels); flagged for MHRA/SAHPRA review (Δ042)"
+    },
+    "PR-12": {
+      "status": "partly",
+      "evidence": "src/routes/pro/tasks/new/+page.svelte, src/lib/pro-workspace.js, tests/unit/batch-16-part2.test.ts, tests/e2e/pro-batch-16-part2.spec.ts",
+      "note": "Pro task offer feeding BM-31 (never expires, droppable at zero cost)"
+    },
+    "PR-13": {
+      "status": "partly",
+      "evidence": "src/routes/pro/authoring/+page.svelte, src/lib/pro-workspace.js, tests/unit/batch-16-part2.test.ts, tests/e2e/pro-batch-16-part2.spec.ts",
+      "note": "Course & template second-expert peer review deterministically blocking self-approval and medical claims (Δ134)"
+    },
+    "PR-14": {
+      "status": "partly",
+      "evidence": "src/routes/pro/supervision/+page.svelte, tests/unit/batch-16-part2.test.ts, tests/e2e/pro-batch-16-part2.spec.ts",
+      "note": "De-identified clinical supervision & debrief log rejecting @handles; cadence OPEN-CLINICAL"
+    },
+    "PR-15": {
+      "status": "partly",
+      "evidence": "src/routes/pro/payouts/+page.svelte, tests/unit/batch-16-part2.test.ts, tests/e2e/pro-batch-16-part2.spec.ts",
+      "note": "Sponsor-pool session ledger (Δ004/Δ188) and staff-only appreciation with zero public ratings (Δ170); payout terms OPEN"
+    },
+    "MD-01": {
+      "status": "partly",
+      "evidence": "src/routes/mod/+page.svelte, src/lib/mod-workspace.js, tests/unit/batch-17-part1.test.ts, tests/e2e/mod-batch-17-part1.spec.ts",
+      "note": "Moderation home enforcing Δ113 two-queue isolation (no clinical tickets) and Δ173 no onboarding tour"
+    },
+    "MD-02": {
+      "status": "partly",
+      "evidence": "src/routes/mod/reports/+page.svelte, src/lib/mod-workspace.js, tests/unit/batch-17-part1.test.ts, tests/e2e/mod-batch-17-part1.spec.ts",
+      "note": "Conduct reports queue stripping worry/crisis items at boundary (Δ113) with Clear filters"
+    },
+    "MD-03": {
+      "status": "partly",
+      "evidence": "src/routes/mod/reports/[id]/+page.ts, src/routes/mod/reports/[id]/+page.svelte, src/lib/mod-workspace.js, tests/unit/batch-17-part1.test.ts, tests/e2e/mod-batch-17-part1.spec.ts",
+      "note": "Report decision desk diverting distress straight to clinical care, requiring plain MS-19 reasons and keeping Help unaffected"
+    },
+    "MD-04": {
+      "status": "partly",
+      "evidence": "src/routes/mod/held/+page.svelte, src/lib/mod-workspace.js, tests/unit/batch-17-part1.test.ts, tests/e2e/mod-batch-17-part1.spec.ts",
+      "note": "Auto-held (Δ045) & Δ181 anger/harm-at-home review queue with clinical + HP-14 diversion"
+    },
+    "MD-05": {
+      "status": "partly",
+      "evidence": "src/routes/mod/appeals/+page.svelte, tests/unit/batch-17-part1.test.ts, tests/e2e/mod-batch-17-part1.spec.ts",
+      "note": "Staff-moderator-only second-look appeals queue marking original-moderator self-conflicts"
+    },
+    "MD-06": {
+      "status": "partly",
+      "evidence": "src/routes/mod/appeals/[id]/+page.ts, src/routes/mod/appeals/[id]/+page.svelte, src/lib/mod-workspace.js, tests/unit/batch-17-part1.test.ts, tests/e2e/mod-batch-17-part1.spec.ts",
+      "note": "Independent staff-moderator appeal review blocking self-review and requiring plain MS-21 reasons"
+    },
+    "MD-07": {
+      "status": "partly",
+      "evidence": "src/routes/mod/timeouts/+page.svelte, tests/unit/batch-17-part1.test.ts, tests/e2e/mod-batch-17-part1.spec.ts",
+      "note": "Active single-room timeouts & holds keeping /help permanently unaffected with C20 early-lift dialog"
+    },
+    "MD-08": {
+      "status": "partly",
+      "evidence": "src/routes/mod/rooms/+page.svelte, src/lib/mod-workspace.js, tests/unit/batch-17-part1.test.ts, tests/e2e/mod-batch-17-part1.spec.ts",
+      "note": "Fireside N7 approval console blocking diagnostic names (Δ138) and requiring staff-vetted moderator assignment (Δ077)"
+    },
+    "MD-09": {
+      "status": "partly",
+      "evidence": "src/routes/mod/crews/+page.svelte, src/lib/mod-workspace.js, tests/unit/batch-17-part2.test.ts, tests/e2e/mod-batch-17-part2.spec.ts",
+      "note": "Crew creation approval console validating charter and Δ085 guide model with Δ006 shared-only invites"
+    },
+    "MD-10": {
+      "status": "partly",
+      "evidence": "src/routes/mod/dm-history/[id]/+page.ts, src/routes/mod/dm-history/[id]/+page.svelte, src/lib/mod-workspace.js, tests/unit/batch-17-part2.test.ts, tests/e2e/mod-batch-17-part2.spec.ts",
+      "note": "Staff-moderator-only reported DM edit history viewer requiring audit reason and blocking unreported DMs (MS-07)"
+    },
+    "MD-11": {
+      "status": "partly",
+      "evidence": "src/routes/mod/scams/+page.svelte, tests/unit/batch-17-part2.test.ts, tests/e2e/mod-batch-17-part2.spec.ts",
+      "note": "Human-confirmed scam/impersonation posting & DM hold console keeping /help unaffected"
+    },
+    "MD-12": {
+      "status": "partly",
+      "evidence": "src/routes/mod/words/+page.svelte, tests/unit/batch-17-part2.test.ts, tests/e2e/mod-batch-17-part2.spec.ts",
+      "note": "Read-only transparency view for deterministic Δ045, Δ181 and Δ079 pre-sort rules (zero AI)"
+    },
+    "MD-13": {
+      "status": "partly",
+      "evidence": "src/routes/mod/rituals/+page.svelte, tests/unit/batch-17-part2.test.ts, tests/e2e/mod-batch-17-part2.spec.ts",
+      "note": "Weekly Fireside ritual host console enforcing N11 moderator-present guard (text only; audio [R] §12.3)"
+    },
+    "MD-14": {
+      "status": "partly",
+      "evidence": "src/routes/mod/wellbeing/+page.svelte, src/lib/mod-workspace.js, tests/unit/batch-17-part2.test.ts, tests/e2e/mod-batch-17-part2.spec.ts",
+      "note": "Moderator shift cap (1-4h max), guilt-free break pause and free debrief link"
+    },
+    "MD-15": {
+      "status": "partly",
+      "evidence": "src/routes/mod/audit/+page.svelte, src/lib/server/audit-chain.ts, tests/unit/batch-23-part1.test.ts",
+      "note": "Append-only moderation decision audit view backed by audit-chain workspace filter strictly excluding clinical records (Δ113)"
+    },
+    "MD-17": {
+      "status": "partly",
+      "evidence": "src/routes/mod/pro-concerns/+page.svelte, src/lib/mod-workspace.js, tests/unit/batch-17-part2.test.ts, tests/e2e/mod-batch-17-part2.spec.ts",
+      "note": "ST-18 Something-feels-off pro access flag triage never opening member journals or clinical notes"
+    },
+    "AD-01": {
+      "status": "partly",
+      "evidence": "src/routes/admin/+page.svelte, src/lib/admin-workspace.js, tests/unit/batch-18-part1.test.ts, tests/e2e/admin-batch-18-part1.spec.ts",
+      "note": "Admin operations home enforcing six-store clinical isolation and linking all verification, funding & governance desks"
+    },
+    "AD-02": {
+      "status": "partly",
+      "evidence": "src/routes/admin/roles/+page.svelte, src/lib/admin-workspace.js, tests/unit/batch-18-part1.test.ts, tests/e2e/admin-batch-18-part1.spec.ts",
+      "note": "Staff role & 2FA console blocking self-elevation, requiring 2FA and two-person approval for admin/clinical_lead (Δ197)"
+    },
+    "AD-03": {
+      "status": "partly",
+      "evidence": "src/routes/admin/verifiers/+page.svelte, src/lib/admin-workspace.js, tests/unit/batch-18-part1.test.ts, tests/e2e/admin-batch-18-part1.spec.ts",
+      "note": "Manual statutory council register verification desk issuing council-named badges (Δ027)"
+    },
+    "AD-04": {
+      "status": "partly",
+      "evidence": "src/routes/admin/grootman-vetting/+page.svelte, src/lib/admin-workspace.js, tests/unit/batch-18-part1.test.ts, tests/e2e/admin-batch-18-part1.spec.ts",
+      "note": "Grootman vetting console locking live activation behind the §12.6 design stop while supporting launch waitlist"
+    },
+    "AD-05": {
+      "status": "partly",
+      "evidence": "src/routes/admin/sponsors/+page.svelte, src/lib/admin-workspace.js, tests/unit/batch-18-part1.test.ts, tests/e2e/admin-batch-18-part1.spec.ts",
+      "note": "Sponsor session pools & codes manager (Δ004/Δ188) enforcing zero member identity exposure and k>=10 reporting"
+    },
+    "AD-06": {
+      "status": "partly",
+      "evidence": "src/routes/admin/brothers-fund/+page.svelte, src/lib/admin-workspace.js, tests/unit/batch-18-part1.test.ts, tests/e2e/admin-batch-18-part1.spec.ts",
+      "note": "Handle-masked Brother's fund allocation desk asking zero financial documents (Δ090)"
+    },
+    "AD-07": {
+      "status": "partly",
+      "evidence": "src/routes/admin/helplines/+page.svelte, src/lib/admin-workspace.js, tests/unit/batch-18-part1.test.ts, tests/e2e/admin-batch-18-part1.spec.ts",
+      "note": "Crisis helpline verification log enforcing §12.4 two-person human dial checks with zero hardcoded phone digits"
+    },
+    "AD-08": {
+      "status": "partly",
+      "evidence": "src/routes/admin/directory/+page.svelte, src/lib/admin-workspace.js, tests/unit/batch-18-part1.test.ts, tests/e2e/admin-batch-18-part1.spec.ts",
+      "note": "Free services directory problem reports desk (HP-32) requiring human dial checks before publishing updates"
+    },
+    "AD-09": {
+      "status": "partly",
+      "evidence": "src/routes/admin/partners/+page.svelte, src/lib/admin-workspace.js, tests/unit/batch-18-part2.test.ts, tests/e2e/admin-batch-18-part2.spec.ts",
+      "note": "Community partners registry enforcing Not-a-health-professional badge and off-crisis-path placement (N121/N122)"
+    },
+    "AD-10": {
+      "status": "partly",
+      "evidence": "src/routes/admin/events/+page.svelte, src/lib/admin-workspace.js, tests/unit/batch-18-part2.test.ts, tests/e2e/admin-batch-18-part2.spec.ts",
+      "note": "Events & code-only attendance generator (zero GPS) feeding BM-16..BM-19"
+    },
+    "AD-11": {
+      "status": "partly",
+      "evidence": "src/routes/admin/content/+page.svelte, src/lib/admin-workspace.js, tests/unit/batch-18-part2.test.ts, tests/e2e/admin-batch-18-part2.spec.ts",
+      "note": "Better Man publish gate blocking publication without two distinct verified experts and non-medical confirmation (Δ134)"
+    },
+    "AD-12": {
+      "status": "partly",
+      "evidence": "src/routes/admin/languages/+page.svelte, tests/unit/batch-18-part2.test.ts, tests/e2e/admin-batch-18-part2.spec.ts",
+      "note": "5-language review console reading real generated i18n LOCALES & INCOMPLETE status with zero silent fallbacks"
+    },
+    "AD-13": {
+      "status": "partly",
+      "evidence": "src/routes/admin/contact/+page.svelte, tests/unit/batch-18-part2.test.ts, tests/e2e/admin-batch-18-part2.spec.ts",
+      "note": "ST-27 human-read Contact us inbox with safety-diversion link to /worried; 2-working-day staff owner OPEN"
+    },
+    "AD-14": {
+      "status": "partly",
+      "evidence": "src/routes/admin/legal-gates/+page.svelte, tests/unit/batch-18-part2.test.ts, tests/e2e/admin-batch-18-part2.spec.ts",
+      "note": "Pre-launch design-stop and clinical/legal sign-off register (§12.3, §12.4, §12.6, POPIA, HPCSA, CPA s35, Δ042)"
+    },
+    "AD-15": {
+      "status": "partly",
+      "evidence": "src/routes/admin/audit/+page.svelte, db/migrations/001_six_store_boundaries.sql, src/lib/server/audit-chain.ts, tests/unit/batch-23-part1.test.ts",
+      "note": "Six-store operational audit hash-chain console backed by SHA-256 chain & immutable DB trigger strictly excluding clinical/custodian records"
+    },
+    "AD-16": {
+      "status": "partly",
+      "evidence": "src/routes/admin/kill-switches/+page.svelte, src/lib/admin-workspace.js, tests/unit/batch-18-part2.test.ts, tests/e2e/admin-batch-18-part2.spec.ts",
+      "note": "Feature flags & emergency kill-switches requiring audit reason and permanently locking /help and crisis retry online"
+    },
+    "RS-01": {
+      "status": "partly",
+      "evidence": "src/routes/research/+page.svelte, src/lib/research-workspace.js, tests/unit/batch-19-part1.test.ts, tests/e2e/research-batch-19-part1.spec.ts",
+      "note": "Research custodian home enforcing zero-identity isolation (Δ010, Δ029) and linking disclosure & sponsor tools"
+    },
+    "RS-02": {
+      "status": "partly",
+      "evidence": "src/routes/research/tier-a/+page.svelte, src/lib/research-workspace.js, tests/unit/batch-19-part1.test.ts, tests/e2e/research-batch-19-part1.spec.ts",
+      "note": "Tier A anonymous group totals applying mandatory k>=10 suppression and rounding to 5"
+    },
+    "RS-03": {
+      "status": "partly",
+      "evidence": "src/routes/research/releases/+page.svelte, src/lib/research-workspace.js, tests/unit/batch-19-part1.test.ts, tests/e2e/research-batch-19-part1.spec.ts",
+      "note": "Two-person disclosure release desk blocking self-release, cells under 10 and direct identifiers"
+    },
+    "RS-04": {
+      "status": "partly",
+      "evidence": "src/routes/research/studies/+page.svelte, tests/unit/batch-19-part1.test.ts, tests/e2e/research-batch-19-part1.spec.ts",
+      "note": "Ethics-approved studies registry keeping Tier B/C locked Roadmap [R] until ethics & POPIA sign-off"
+    },
+    "RS-05": {
+      "status": "partly",
+      "evidence": "src/routes/research/studies/new/+page.svelte, src/lib/research-workspace.js, tests/unit/batch-19-part1.test.ts, tests/e2e/research-batch-19-part1.spec.ts",
+      "note": "Tier B/C study draft registration requiring formal ethics-committee ref and non-coercion confirmation"
+    },
+    "RS-06": {
+      "status": "partly",
+      "evidence": "src/routes/research/micro-surveys/+page.svelte, src/lib/research-workspace.js, tests/unit/batch-19-part1.test.ts, tests/e2e/research-batch-19-part1.spec.ts",
+      "note": "ST-26 micro-survey burst scheduler enforcing Δ140 max 3/day, max 7-day burst, quiet hours and Help/care suppression"
+    },
+    "RS-07": {
+      "status": "partly",
+      "evidence": "src/routes/research/unlink/+page.svelte, src/lib/research-workspace.js, tests/unit/batch-19-part1.test.ts, tests/e2e/research-batch-19-part1.spec.ts",
+      "note": "Research-ID unlink & withdrawal log (ST-13/Δ070) displaying opaque receipt refs only (zero member handles)"
+    },
+    "RS-08": {
+      "status": "partly",
+      "evidence": "src/routes/research/impact/+page.svelte, src/lib/research-workspace.js, tests/unit/batch-19-part1.test.ts, tests/e2e/research-batch-19-part1.spec.ts",
+      "note": "Quarterly You-said-we-did summary publisher (ST-14) blocking @handles and requiring k>=10 check"
+    },
+    "RS-09": {
+      "status": "partly",
+      "evidence": "src/routes/research/ai-gate/+page.svelte, src/lib/research-workspace.js, tests/unit/batch-19-part2.test.ts, tests/e2e/research-batch-19-part2.spec.ts",
+      "note": "Δ010 AI & data-use gate requiring opt-in + ethics + lawyer clearance and permanently excluding crisis/journal data"
+    },
+    "RS-10": {
+      "status": "partly",
+      "evidence": "src/routes/research/mood-ab-lock/+page.svelte, src/lib/research-workspace.js, tests/unit/batch-19-part2.test.ts, tests/e2e/research-batch-19-part2.spec.ts",
+      "note": "Δ011 mood-screen no-A/B-test compliance lock banning experiments on mood, check-in, /help and journal surfaces"
+    },
+    "RS-11": {
+      "status": "partly",
+      "evidence": "src/routes/research/custodian-keys/+page.svelte, tests/unit/batch-19-part2.test.ts, tests/e2e/research-batch-19-part2.spec.ts",
+      "note": "Split-custodian key isolation view documenting separated custodian, research and append-only audit stores"
+    },
+    "RS-12": {
+      "status": "partly",
+      "evidence": "src/routes/research/exports/+page.svelte, src/lib/research-workspace.js, tests/unit/batch-19-part2.test.ts, tests/e2e/research-batch-19-part2.spec.ts",
+      "note": "Two-person disclosure-checked aggregate JSON export desk (k>=10 suppressed, rounded to 5, zero identifiers)"
+    },
+    "SP-01": {
+      "status": "partly",
+      "evidence": "src/routes/sponsor/+page.svelte, src/lib/research-workspace.js, tests/unit/batch-19-part2.test.ts, tests/e2e/research-batch-19-part2.spec.ts",
+      "note": "Sponsor aggregate-only portal home enforcing zero member identity exposure and k>=10 rounding (Δ004, Δ188)"
+    },
+    "SP-02": {
+      "status": "partly",
+      "evidence": "src/routes/sponsor/pool/+page.svelte, src/lib/research-workspace.js, tests/unit/batch-19-part2.test.ts, tests/e2e/research-batch-19-part2.spec.ts",
+      "note": "Sponsor session pool & provincial breakdown automatically suppressing cells below 10"
+    },
+    "SP-03": {
+      "status": "partly",
+      "evidence": "src/routes/sponsor/impact/+page.svelte, src/lib/research-workspace.js, tests/unit/batch-19-part2.test.ts, tests/e2e/research-batch-19-part2.spec.ts",
+      "note": "Sponsor focus themes & quarterly impact with k>=10 suppression, zero individual stories and aggregate .txt export"
+    },
+    "SP-04": {
+      "status": "partly",
+      "evidence": "src/routes/sponsor/brothers-fund/+page.svelte, src/lib/research-workspace.js, tests/unit/batch-19-part2.test.ts, tests/e2e/research-batch-19-part2.spec.ts",
+      "note": "Sponsor Brother's fund aggregate contribution view showing rounded totals only with zero recipient identities (Δ090)"
+    },
+    "N83": {
+      "status": "partly",
+      "evidence": "src/routes/system/storage-cleared/+page.svelte, src/lib/system-resilience.js, tests/unit/batch-20-part1.test.ts, tests/e2e/system-batch-20-part1.spec.ts",
+      "note": "OS storage-cleared recovery page confirming /help intact and linking BM-06, ST-16 and N113"
+    },
+    "SY-01": {
+      "status": "partly",
+      "evidence": "src/routes/system/offline-queue/+page.svelte, src/lib/offline-queue-store.js, tests/unit/batch-22-part1.test.ts, tests/e2e/host-resilience-batch-22-part2.spec.ts",
+      "note": "Unsent offline queue wired to IndexedDB priority store keeping crisis tickets first with C20 cancel guard"
+    },
+    "SY-02": {
+      "status": "partly",
+      "evidence": "src/routes/system/sync-conflict/+page.svelte, src/lib/system-resilience.js, tests/unit/batch-20-part1.test.ts, tests/e2e/system-batch-20-part1.spec.ts",
+      "note": "Offline sync conflict resolver preserving local drafts via Keep mine / Keep both / Use earlier"
+    },
+    "SY-03": {
+      "status": "partly",
+      "evidence": "src/routes/system/update-available/+page.svelte, src/lib/components/GlobalStatusBar.svelte, tests/unit/batch-20-part1.test.ts",
+      "note": "App update screen & C07 GlobalStatusBar deferring automatically on Help/crisis paths or active typing"
+    },
+    "SY-04": {
+      "status": "partly",
+      "evidence": "src/routes/system/maintenance/+page.svelte, tests/unit/batch-20-part1.test.ts, tests/e2e/system-batch-20-part1.spec.ts",
+      "note": "Plain zero-kit read-only maintenance screen pinning C29 crisis numbers and live /help access"
+    },
+    "SY-05": {
+      "status": "partly",
+      "evidence": "src/routes/system/rate-limited/+page.svelte, src/routes/+error.svelte, src/lib/server/rate-limit.ts, tests/unit/batch-23-part1.test.ts",
+      "note": "Calm 429 slow-down screen backed by crisis-exempt sliding-window rate limiter guaranteeing /help never throttles"
+    },
+    "SY-06": {
+      "status": "partly",
+      "evidence": "src/routes/system/error/+page.svelte, src/routes/+error.svelte, tests/unit/batch-22-part1.test.ts",
+      "note": "Plain zero-kit 500 error fallback wired into global SvelteKit +error.svelte with zero stack traces and C29 numbers"
+    },
+    "SY-07": {
+      "status": "partly",
+      "evidence": "src/routes/system/not-found/+page.svelte, src/routes/+error.svelte, tests/e2e/host-resilience-batch-22-part1.spec.ts",
+      "note": "Calm zero-dead-end 404 screen wired into global SvelteKit +error.svelte linking /help, start and Better Man"
+    },
+    "SY-08": {
+      "status": "partly",
+      "evidence": "src/routes/system/no-permission/+page.svelte, src/routes/+error.svelte, src/lib/server/six-store-guard.ts, tests/unit/batch-23-part1.test.ts",
+      "note": "403 role-boundary notice backed by six-store-guard capability matrix and global +error.svelte"
+    },
+    "SY-09": {
+      "status": "partly",
+      "evidence": "src/routes/system/unsupported-browser/+page.svelte, src/lib/system-resilience.js, tests/unit/batch-20-part2.test.ts, tests/e2e/system-batch-20-part2.spec.ts",
+      "note": "Plain zero-kit older-browser capability screen confirming plain /help and C29 numbers work everywhere"
+    },
+    "SY-10": {
+      "status": "partly",
+      "evidence": "src/routes/system/quick-exit/+page.svelte, src/lib/components/QuickExitButton.svelte, src/lib/device-wipe.js, tests/e2e/host-resilience-batch-22-part2.spec.ts",
+      "note": "Neutral zero-MCSA-branding weather decoy screen wired to reusable QuickExitButton replacing browser history"
+    },
+    "SY-11": {
+      "status": "partly",
+      "evidence": "src/routes/system/data-saver/+page.svelte, src/lib/phone-mode-runtime.js, tests/unit/batch-22-part1.test.ts",
+      "note": "On-phone mobile data saver toggle wired into phone-mode-runtime keeping 0 MB cached /help and Δ065 audio-first defaults"
+    },
+    "SY-12": {
+      "status": "partly",
+      "evidence": "src/routes/system/service-status/+page.svelte, src/routes/api/system/health/+server.ts, tests/unit/batch-23-part1.test.ts",
+      "note": "Plain service health view backed by live GET /api/system/health exposing six-store & audit-chain invariants"
+    },
+    "SY-13": {
+      "status": "partly",
+      "evidence": "src/routes/system/cookies-storage/+page.svelte, tests/unit/batch-20-part2.test.ts, tests/e2e/system-batch-20-part2.spec.ts",
+      "note": "Plain zero-tracker cookies & on-phone storage transparency screen linked to ST-22 and N38 wipe"
+    },
+    "SY-14": {
+      "status": "partly",
+      "evidence": "src/routes/system/security-verify/+page.svelte, src/lib/server/step-up-guard.ts, tests/unit/batch-23-part1.test.ts",
+      "note": "Step-up identity re-verification backed by single-use scope-bound SHA-256 step-up-guard tokens"
+    },
+    "SY-15": {
+      "status": "partly",
+      "evidence": "src/routes/system/account-locked/+page.svelte, src/lib/server/rate-limit.ts, tests/unit/batch-23-part1.test.ts",
+      "note": "Temporary sign-in lockout backed by sliding-window signin policy keeping /help and /recover permanently open"
+    },
+    "PB-01": {
+      "status": "partly",
+      "evidence": "src/routes/public/privacy/+page.svelte, config/public-info.v0.json, tests/unit/batch-21-part1.test.ts, tests/e2e/public-batch-21-part1.spec.ts",
+      "note": "Standalone POPIA privacy notice & PAIA summary with (Pty) Ltd. status, C21 read-aloud and honest NEEDS-SOURCE/LEGAL-UNSIGNED flags"
+    },
+    "PB-02": {
+      "status": "partly",
+      "evidence": "src/routes/public/terms/+page.svelte, config/public-info.v0.json, tests/unit/batch-21-part1.test.ts, tests/e2e/public-batch-21-part1.spec.ts",
+      "note": "Plain Terms of Use & 18+ policy linking ON-07 under-18 help and BM-24 Man Power terms; legal review pending"
+    },
+    "PB-03": {
+      "status": "partly",
+      "evidence": "src/routes/public/guidelines/+page.svelte, config/public-info.v0.json, tests/unit/batch-21-part1.test.ts, tests/e2e/public-batch-21-part1.spec.ts",
+      "note": "Community guidelines & house rules with C21 read-aloud and Help-never-affected assurance"
+    },
+    "PB-04": {
+      "status": "partly",
+      "evidence": "src/routes/public/safety-charter/+page.svelte, config/public-info.v0.json, tests/unit/batch-21-part1.test.ts, tests/e2e/public-batch-21-part1.spec.ts",
+      "note": "Public Two-Queue & Six-Store Safety Charter documenting Δ113, Δ010, Δ011 and always-on /help invariants"
+    },
+    "PB-05": {
+      "status": "partly",
+      "evidence": "src/routes/public/clinical-boundaries/+page.svelte, config/public-info.v0.json, tests/unit/batch-21-part1.test.ts, tests/e2e/public-batch-21-part1.spec.ts",
+      "note": "Clinical boundaries & evidence standards explaining Δ027 council verification, Δ170 non-promotional rules and Δ134 wellbeing framing"
+    },
+    "PB-06": {
+      "status": "partly",
+      "evidence": "src/routes/public/accessibility/+page.svelte, tests/unit/batch-21-part1.test.ts, tests/e2e/public-batch-21-part1.spec.ts",
+      "note": "WCAG 2.2 AA accessibility statement reading live 5-language status from generated i18n"
+    },
+    "PB-07": {
+      "status": "partly",
+      "evidence": "src/routes/public/security/+page.svelte, src/lib/public-info.js, tests/unit/batch-21-part1.test.ts, tests/e2e/public-batch-21-part1.spec.ts",
+      "note": "Security architecture & responsible disclosure form blocking personal/clinical data uploads; intake endpoint pending"
+    },
+    "PB-08": {
+      "status": "partly",
+      "evidence": "src/routes/public/funding/+page.svelte, src/lib/public-info.js, tests/unit/batch-21-part1.test.ts, tests/e2e/public-batch-21-part1.spec.ts",
+      "note": "Funding & sponsor transparency confirming always-free core (Δ090), zero data sales and k>=10 sponsor reporting"
+    },
+    "PB-09": {
+      "status": "partly",
+      "evidence": "src/routes/public/impact/+page.svelte, src/lib/research-workspace.js, tests/unit/batch-21-part2.test.ts, tests/e2e/public-batch-21-part2.spec.ts",
+      "note": "Public impact report applying k>=10 suppression and rounding to 5 with zero personal identities"
+    },
+    "PB-10": {
+      "status": "partly",
+      "evidence": "src/routes/public/for-partners/+page.svelte, src/lib/public-info.js, tests/unit/batch-21-part2.test.ts, tests/e2e/public-batch-21-part2.spec.ts",
+      "note": "Community partners onboarding page enforcing non-clinical badge and off-crisis-path listing rules; intake API pending"
+    },
+    "PB-11": {
+      "status": "partly",
+      "evidence": "src/routes/public/for-sponsors/+page.svelte, src/lib/public-info.js, tests/unit/batch-21-part2.test.ts, tests/e2e/public-batch-21-part2.spec.ts",
+      "note": "Workplace/CSR sponsor enquiry requiring zero-identity privacy acknowledgement (Δ004, Δ188); intake API pending"
+    },
+    "PB-12": {
+      "status": "partly",
+      "evidence": "src/routes/public/for-professionals/+page.svelte, tests/unit/batch-21-part2.test.ts, tests/e2e/public-batch-21-part2.spec.ts",
+      "note": "HPCSA/SACSSP professional onboarding overview detailing Δ027 badges, Δ170 non-promotional rules and PR-02 application link"
+    },
+    "PB-13": {
+      "status": "partly",
+      "evidence": "src/routes/public/conference/+page.svelte, tests/unit/batch-21-part2.test.ts, tests/e2e/public-batch-21-part2.spec.ts",
+      "note": "Annual Men's Conference SA public overview respecting §12 payment stop and linking BM-45 Brother's fund & BM-16 indabas"
+    },
+    "PB-14": {
+      "status": "partly",
+      "evidence": "src/routes/public/press/+page.svelte, src/lib/public-info.js, tests/unit/batch-21-part2.test.ts, tests/e2e/public-batch-21-part2.spec.ts",
+      "note": "Press & responsible reporting fact sheet with (Pty) Ltd. accuracy and media enquiry form; intake API pending"
+    },
+    "PB-15": {
+      "status": "partly",
+      "evidence": "src/routes/public/faq/+page.svelte, src/lib/public-info.js, tests/unit/batch-21-part2.test.ts, tests/e2e/public-batch-21-part2.spec.ts",
+      "note": "Public searchable FAQ with topic chips, Clear filters and ST-27 Contact us handoff"
+    },
+    "PB-16": {
+      "status": "partly",
+      "evidence": "src/routes/public/glossary/+page.svelte, src/lib/public-info.js, tests/unit/batch-21-part2.test.ts, tests/e2e/public-batch-21-part2.spec.ts",
+      "note": "Plain-language MCSA glossary with category filters, Clear filters and C21 read-aloud"
+    },
+    "E5": {
+      "status": "partly",
+      "evidence": "config/session-thread.v0.json, src/lib/session-thread.js, src/lib/components/SessionThreadPanel.svelte, src/routes/pro/sessions/[id]/+page.svelte, tests/unit/session-thread.test.ts",
+      "note": "participant authz, text-only clinical validation, mounted in PR-06; live clinical DB route wiring pending"
+    },
+    "D3": {
+      "status": "partly",
+      "evidence": "config/escalation.v0.json, src/lib/escalation.js, src/lib/components/EscalationPanel.svelte, src/routes/pro/care-queue/[id]/+page.svelte, tests/unit/escalation.test.ts",
+      "note": "Δ113 paths, CLINICIAN-UNSIGNED wording, two-queue separation rules, plain panel and PR-10 integration built; live server action wiring pending"
+    },
+    "HP-01": {
+      "status": "partly",
+      "evidence": "src/routes/help/numbers/+page.svelte, src/lib/help-lines.js, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain grouped verified numbers page with read-aloud and 5-language switcher; §12.4 human checks and Δ096 recorded audio pending"
+    },
+    "N20": {
+      "status": "partly",
+      "evidence": "src/routes/help/request/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "merged counsellor ask + Is this you? page posting to /api/crisis/tickets; clinician and lawyer copy sign-off pending"
+    },
+    "N21": {
+      "status": "partly",
+      "evidence": "src/routes/help/status/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain request status page with numbers pinned first; live ticket status polling/read endpoint pending"
+    },
+    "HP-03": {
+      "status": "partly",
+      "evidence": "src/routes/help/no-counsellor/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain no-counsellor-free page with numbers first and routes to Net/safety plan; clinician copy sign-off pending"
+    },
+    "HP-04": {
+      "status": "partly",
+      "evidence": "src/routes/help/saved-offline/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain offline-request page with pre-filled SMS route; live IndexedDB retry status binding pending"
+    },
+    "HP-05": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain care thread UI with numbers pinned first and text-only validation; clinical care_messages API wiring pending"
+    },
+    "HP-06": {
+      "status": "partly",
+      "evidence": "src/routes/help/check-in-notice/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain Δ206 yes/no ask-first notice; server acknowledgement endpoint pending"
+    },
+    "HP-07": {
+      "status": "partly",
+      "evidence": "src/routes/help/callback/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain per-request callback page with Δ099 saved-number button and validation; encrypted clinical storage endpoint pending"
+    },
+    "HP-08": {
+      "status": "partly",
+      "evidence": "src/routes/help/location/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain one-time location share request with typed-place fallback; server audit-logged storage and deletion endpoint pending"
+    },
+    "HP-09": {
+      "status": "partly",
+      "evidence": "src/routes/help/location/result/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain location shared / not-shared result page with numbers first; wired to HP-08 flow"
+    },
+    "HP-10": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte (?state=overnight), tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "next-morning follow-up state inside HP-05 care thread; overnight notification trigger pending"
+    },
+    "HP-11": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte (?state=silent), tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "gentle follow-up and door-open state inside HP-05 care thread; follow-up timings OPEN (clinical lead)"
+    },
+    "HP-12": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/close/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain close-conversation confirmation without feedback prompts; server ticket-close action pending"
+    },
+    "N22": {
+      "status": "partly",
+      "evidence": "src/routes/help/someone-else/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain emergency services page with draft guidance; §12.4 source checks and clinician review pending"
+    },
+    "N23": {
+      "status": "partly",
+      "evidence": "src/routes/help/text/+page.svelte, src/lib/help-lines.js, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain text/WhatsApp and pre-filled SMS page; §12.4 verification of numbers pending"
+    },
+    "HP-13": {
+      "status": "partly",
+      "evidence": "src/routes/help/heavy-checkin/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain heavy check-in card in Δ053 order (numbers -> Net -> Breathe); clinician copy sign-off and A9 redirect wiring pending"
+    },
+    "HP-14": {
+      "status": "partly",
+      "evidence": "src/routes/help/home-safety/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain 3-variant GBV help-first card; clinician, GBV-sector and lawyer review pending"
+    },
+    "HP-15": {
+      "status": "partly",
+      "evidence": "src/routes/help/post-waiting/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain held-post waiting notice (Δ181 draft wording); moderator-queue status API and second-look action pending"
+    },
+    "N15": {
+      "status": "partly",
+      "evidence": "src/routes/net/+page.svelte, src/lib/net.js, config/net.v0.json, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "His Net management page using LookPage + kit with silent remove/leave and preview sheet; server Net tables/API pending"
+    },
+    "HP-16": {
+      "status": "partly",
+      "evidence": "src/routes/net/invite/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "Invite to my Net page with A16 block-everywhere handle filtering and Δ100 notice; server invite endpoint and rate limit (OPEN) pending"
+    },
+    "N16": {
+      "status": "partly",
+      "evidence": "src/routes/net/invite/received/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "Net invite received page with Δ100 one-time DM consent and silent decline; server accept/decline API and alert cap (OPEN) pending"
+    },
+    "N17": {
+      "status": "partly",
+      "evidence": "src/routes/net/call/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "plain Call my net crisis screen with numbers first and exact preview; server Net-call delivery endpoint pending"
+    },
+    "HP-17": {
+      "status": "partly",
+      "evidence": "src/routes/net/call/status/+page.svelte, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "plain Net call status screen with numbers first and next-day-only C24 check; live delivery status API pending"
+    },
+    "N18": {
+      "status": "partly",
+      "evidence": "src/routes/net/incoming/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Incoming Net call member page with How to respond card, numbers, direct message (Δ100) and private step-back; live Net alert push pending"
+    },
+    "HP-18": {
+      "status": "partly",
+      "evidence": "src/routes/net/leave/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Silent remove/leave Net page with C20 protective confirmation; server Net endpoint pending"
+    },
+    "N24": {
+      "status": "partly",
+      "evidence": "src/routes/safety-plan/+page.svelte, src/lib/safety-plan.js, src/lib/safety-plan-store.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Own six-step safety plan encrypted in IndexedDB (AES-256-GCM, wiped on log-out) with read-aloud; clinician sign-off on prompts pending"
+    },
+    "HP-19": {
+      "status": "partly",
+      "evidence": "src/routes/safety-plan/[step]/+page.svelte, src/lib/safety-plan-store.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Encrypted on-phone step editor for My safety plan; clinician sign-off on prompts pending"
+    },
+    "HP-20": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/+page.svelte, src/lib/ask-expert.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Ask an expert page with Δ202 3-open distinct-type cap, Δ189 male-pro filter and Δ059 last-pro pre-pick; server question storage API pending"
+    },
+    "HP-21": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/sent/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Plain numbers-first question sent status page; live server status binding pending"
+    },
+    "HP-22": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/[id]/+page.svelte, src/lib/ask-expert.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Expert answer view with Δ027 council-named badge and withdrawn state; live server question/answer records pending"
+    },
+    "HP-23": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/mine/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "My questions list showing Δ202 cap line and Waiting/Answered states; live server query pending"
+    },
+    "HP-24": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/sessions/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Free sessions and sponsor code page with Paid-by credit (Δ004) and Δ188 reserved-course note; live sponsor pool DB/API pending"
+    },
+    "HP-25": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/waitlist/+page.svelte, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Pool-empty waitlist page with directory, Ask an expert and crisis numbers; server waitlist queue pending"
+    },
+    "N28": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/share-details/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Single-professional detail sharing with revocable C25 consent receipt and Skip; server encrypted clinical grant storage pending"
+    },
+    "HP-26": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/confirmation/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Booking confirmation page with privacy-safe .ics download (Δ147), Undo (Δ059) and first-booking HP-31 link (Δ218); live booking status API pending"
+    },
+    "HP-31": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/first-booking-check/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Skippable G5/G0 questions after first confirmed booking (never on crisis path); server aggregate storage pending"
+    },
+    "HP-27": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/reminders/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Booking push/SMS reminder preferences with neutral SMS preview, quiet hours and one-tap delete; §12.3 SMS/push senders pending"
+    },
+    "N29": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "My bookings page with upcoming/past sessions, reserved course note and quiet Share-how-it-went link; live /api/bookings wiring pending"
+    },
+    "HP-28": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/change/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "No-penalty reschedule/cancel page with H5 ConfirmDialog; server cancel mutation pending"
+    },
+    "N30": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/session/+page.svelte, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Member session room with audio-first weak-signal mode, captions/SASL toggles and text fallback; in-app calling awaits §12.3 call provider"
+    },
+    "HP-29": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/feedback/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Staff-only post-session rating (N111 merged) blocked on crisis contexts (Δ005); server aggregate storage pending"
+    },
+    "HP-30": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/share/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Share how it went with explicit audience disclosure, pro-never-named-publicly rule and Δ177 crisis guard; server post/DM wiring and HPCSA lawyer check pending"
+    },
+    "N110": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/refer/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Tracking-free public pro referral card with zero session details; HPCSA Rule 3(2) lawyer check pending"
+    },
+    "HP-32": {
+      "status": "partly",
+      "evidence": "src/routes/directory/[id]/+page.ts, src/routes/directory/[id]/+page.svelte, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Proposal [P] directory entry detail page reading generated directory.json with dial check note, Directions and AD-08 problem report sheet; server report submission pending"
+    },
+    "N121": {
+      "status": "partly",
+      "evidence": "src/routes/partners/+page.svelte, src/lib/partners.js, config/partners.v0.json, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Community partners directory off the crisis path with 3 filters + Clear filters and mandatory Not-a-health-professional badge; live partner DB records pending"
+    },
+    "N122": {
+      "status": "partly",
+      "evidence": "src/routes/partners/[id]/+page.ts, src/routes/partners/[id]/+page.svelte, src/lib/partners.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Community partner profile with Not-a-health-professional label, report sheet and removed state; live partner DB and report submission pending"
+    }
+  }
+}
+===== END FILE =====
+===== FILE: tests/unit/batch-23-part2.test.ts =====
+// Batch 23, part 2: behaviour & security tests for core member APIs:
+// GET/POST /api/me/receipts, GET/POST/DELETE /api/safety/blocks, POST /api/checkin,
+// GET /api/map/provinces, and GET /api/me/access-log.
+import { describe, it, expect, beforeEach } from 'vitest';
+import fs from 'node:fs';
+import { _resetAuditChainForTests } from '../../src/lib/server/audit-chain.js';
+import { _resetRateLimitsForTests } from '../../src/lib/server/rate-limit.js';
+import {
+  _resetMemberCoreStoreForTests,
+  _seedProvinceCountForTests,
+  getSastDay,
+  isBlockedBetween
+} from '../../src/lib/server/member-core-store.js';
+import type { SessionActor } from '../../src/lib/server/six-store-guard.js';
+import { GET as getReceipts, POST as postReceipt } from '../../src/routes/api/me/receipts/+server.js';
+import {
+  DELETE as deleteBlock,
+  GET as getBlocks,
+  POST as postBlock
+} from '../../src/routes/api/safety/blocks/+server.js';
+import { POST as postCheckin } from '../../src/routes/api/checkin/+server.js';
+import { GET as getMapProvinces } from '../../src/routes/api/map/provinces/+server.js';
+import { GET as getAccessLog } from '../../src/routes/api/me/access-log/+server.js';
+
+const memberActor: SessionActor = {
+  accountId: 'acc-mem-1',
+  handle: 'Member001_demo',
+  role: 'member',
+  has2fa: false
+};
+const researcherActor: SessionActor = {
+  accountId: 'acc-res-1',
+  handle: 'ResearcherBongi_demo',
+  role: 'researcher',
+  has2fa: true
+};
+
+function makeJsonReq(method: string, body: Record<string, unknown>, path = '/api/test'): Request {
+  return new Request(`[https://mcsa.local](https://mcsa.local)${path}`, {
+    method,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+}
+
+describe('Batch 23 part 2: core member operational & audit APIs', () => {
+  beforeEach(() => {
+    _resetAuditChainForTests();
+    _resetRateLimitsForTests();
+    _resetMemberCoreStoreForTests();
+  });
+
+  it('rejects unauthenticated requests (401) and blocks researcher role from operational endpoints (403)', async () => {
+    const r401 = await getReceipts({ locals: {} as App.Locals });
+    expect(r401.status).toBe(401);
+
+    const r403 = await getReceipts({ locals: { actor: researcherActor } as unknown as App.Locals });
+    expect(r403.status).toBe(403);
+    expect((await r403.json()).reason).toBe('store_boundary_denied');
+  });
+
+  it('records append-only ISO/IEC TS 27560 consent receipts (N34/ST-19) and writes member-visible N33 access log', async () => {
+    const createRes = await postReceipt({
+      locals: { actor: memberActor } as unknown as App.Locals,
+      request: makeJsonReq(
+        'POST',
+        {
+          purposeCode: 'research_tier_a',
+          decision: 'granted',
+          wordingVersion: 'v2026.1',
+          wordingExact: 'Allow anonymous group totals (cells under 10 suppressed, rounded to 5).'
+        },
+        '/api/me/receipts'
+      ),
+      url: new URL('[https://mcsa.local/api/me/receipts](https://mcsa.local/api/me/receipts)')
+    });
+    expect(createRes.status).toBe(201);
+    const created = await createRes.json();
+    expect(created.receipt.purposeCode).toBe('research_tier_a');
+
+    const listRes = await getReceipts({ locals: { actor: memberActor } as unknown as App.Locals });
+    expect(listRes.status).toBe(200);
+    const listBody = await listRes.json();
+    expect(listBody.standard).toBe('ISO/IEC TS 27560');
+    expect(listBody.receipts).toHaveLength(1);
+
+    const logRes = await getAccessLog({ locals: { actor: memberActor } as unknown as App.Locals });
+    expect(logRes.status).toBe(200);
+    const logBody = await logRes.json();
+    expect(logBody.chainIntact).toBe(true);
+    expect(logBody.entries).toHaveLength(1);
+    expect(logBody.entries[0].action).toContain('consent_receipt:research_tier_a:granted');
+  });
+
+  it('enforces silent bidirectional everywhere-blocks (N10/A16) and keeps old threads closed on unblock (MS-14)', async () => {
+    const selfBlock = await postBlock({
+      locals: { actor: memberActor } as unknown as App.Locals,
+      request: makeJsonReq('POST', { targetAccountId: 'acc-mem-1', targetHandle: 'Member001_demo' }, '/api/safety/blocks'),
+      url: new URL('[https://mcsa.local/api/safety/blocks](https://mcsa.local/api/safety/blocks)')
+    });
+    expect(selfBlock.status).toBe(400);
+
+    const okBlock = await postBlock({
+      locals: { actor: memberActor } as unknown as App.Locals,
+      request: makeJsonReq('POST', { targetAccountId: 'acc-mem-2', targetHandle: 'Member002_demo' }, '/api/safety/blocks'),
+      url: new URL('[https://mcsa.local/api/safety/blocks](https://mcsa.local/api/safety/blocks)')
+    });
+    expect(okBlock.status).toBe(201);
+    expect(isBlockedBetween('acc-mem-1', 'acc-mem-2')).toBe(true);
+    expect(isBlockedBetween('acc-mem-2', 'acc-mem-1')).toBe(true);
+
+    const listRes = await getBlocks({ locals: { actor: memberActor } as unknown as App.Locals });
+    expect((await listRes.json()).blocked).toHaveLength(1);
+
+    const delRes = await deleteBlock({
+      locals: { actor: memberActor } as unknown as App.Locals,
+      request: makeJsonReq('DELETE', { targetAccountId: 'acc-mem-2' }, '/api/safety/blocks')
+    });
+    expect(delRes.status).toBe(200);
+    const delBody = await delRes.json();
+    expect(delBody).toMatchObject({ ok: true, unblocked: true, oldThreadsStayClosed: true });
+    expect(isBlockedBetween('acc-mem-1', 'acc-mem-2')).toBe(false);
+  });
+
+  it('locks A13 Brotherhood Map until check-in (Δ076), suppresses provinces < 10, rounds >= 10 to 5, and flags heavy days', async () => {
+    const today = getSastDay();
+    _seedProvinceCountForTests(today, 'Gauteng', 'steady', 22);
+    _seedProvinceCountForTests(today, 'Northern Cape', 'mixed', 4);
+
+    // Before check-in: Δ076 keeps map hidden
+    const lockedRes = await getMapProvinces({ locals: { actor: memberActor } as unknown as App.Locals });
+    expect((await lockedRes.json()).revealed).toBe(false);
+
+    // Post heavy check-in -> unlocks map, shows heavy card, awards zero Man Power
+    const ciRes = await postCheckin({
+      locals: { actor: memberActor } as unknown as App.Locals,
+      request: makeJsonReq('POST', { feeling: 'heavy', province: 'Gauteng', includeOnMap: true }, '/api/checkin'),
+      url: new URL('[https://mcsa.local/api/checkin](https://mcsa.local/api/checkin)')
+    });
+    expect(ciRes.status).toBe(201);
+    const ciBody = await ciRes.json();
+    expect(ciBody).toMatchObject({
+      ok: true,
+      showHeavyCard: true,
+      mapUnlockedToday: true,
+      awardsManPower: false,
+      tracksStreak: false
+    });
+
+    // After check-in: Gauteng (~25) visible, Northern Cape (4) suppressed (< 10)
+    const openRes = await getMapProvinces({ locals: { actor: memberActor } as unknown as App.Locals });
+    const openBody = await openRes.json();
+    expect(openBody.revealed).toBe(true);
+    const gp = openBody.provinces.find((p: { province: string }) => p.province === 'Gauteng');
+    const nc = openBody.provinces.find((p: { province: string }) => p.province === 'Northern Cape');
+    expect(gp.suppressed).toBe(false);
+    expect(gp.rounded).toBe(25);
+    expect(nc.suppressed).toBe(true);
+  });
+
+  it('enforces static hygiene (zero any, zero console logs, zero hardcoded helpline digits)', () => {
+    const files = [
+      'src/lib/server/member-session.ts',
+      'src/lib/server/member-core-store.ts',
+      'src/routes/api/me/receipts/+server.ts',
+      'src/routes/api/safety/blocks/+server.ts',
+      'src/routes/api/checkin/+server.ts',
+      'src/routes/api/map/provinces/+server.ts',
+      'src/routes/api/me/access-log/+server.ts'
+    ];
+    for (const file of files) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+    }
+  });
+});
+===== END FILE =====

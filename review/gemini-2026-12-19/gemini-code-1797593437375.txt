@@ -1,0 +1,1543 @@
+===== NOTES =====
+batch 13, part 1 of 2
+
+Progress against the total (~78 turns total = 19 Batches 00–06 + 7 fix parts + 2 Batch 07 + 3 Batch 08 + 2 Batch 09 + 2 Batch 10 + 2 Batch 11 + 2 Batch 12 + 2 Batch 13 + ~37 Batches 14–28):
+- After this reply: **40 / ~78 turns (~51%)**
+- Remaining: **~38 "next"s left** (1 part left in Batch 13 + ~37 across Batches 14–28).
+
+Batch 13 (§3 Better Man: growth, learning and Man Power, part 2 of 3 — 17 screens) is split into 2 parts:
+- Part 1 of 2 (this reply — 8 screens): `config/better-man-tools.v0.json`, `src/lib/better-man-tools.js`, `BM-32` (`/better-man/tasks/confirm`), `BM-35` (`/better-man/tools`), `BM-36` (`/better-man/tools/[id]`), `BM-37` (`ToolEvidenceSheet.svelte` + `/better-man/tools/[id]/evidence`), `BM-38` (`/better-man/tools/[id]/after`), `BM-39` (`/better-man/tools/is-this-normal`), `BM-41` (`/better-man/tools/patterns`), `BM-10` (`/better-man/plans/done`), plus unit and Playwright E2E behaviour tests.
+- Part 2 of 2 (next — 9 screens): `N93` (`/better-man/lookback`), `N94` (`/better-man/challenges`), `N95` (`/better-man/challenges/[id]`), `N119` (`/better-man/journal`), `BM-11` (`/better-man/journal/entry`), `BM-12` (`/better-man/journal/help-card` — plain crisis card), `BM-13` (`/better-man/journal/privacy`), `BM-14` (`/better-man/journal/export`), `BM-15` (`/better-man/journal/backup`), unit & E2E tests, and `config/screens-612.v0.json` updates for all 17 Batch 13 screens.
+
+Built in batch 13, part 1 of 2:
+1. **`config/better-man-tools.v0.json` + `src/lib/better-man-tools.js`:**
+   - Pure domain rules and copy (`⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers, zero raw hex colours, zero invented citations — reuses the exact Fincham 2023 and Balban 2023 citations from `config/tools.v0.json` and marks all other tools honestly as pending source verification).
+   - `resolveTaskConfirmation` (`BM-32`, Δ014, Δ061, Δ123): handles setter/co-signer confirm (`Confirm` vs `Not yet`), enforces separate `"let him know"` opt-in before notifying a grootman, notes staff-after-wait confirmation (`OPEN`), credits real-life action Man Power only if enabled.
+   - `resolveToolPlayerConfig` (`BM-36`, Δ052, Δ058, Δ177): defaults duration to `2` minutes (options `1`, `2`, `5`), never flashes (WCAG 2.3.1), hides quiet `"Share how it went"` when launched from heavy-day card, Help path, or care thread (Δ177), requires dizziness notice on breathing tools, excludes fast/forced breathing or breath-hold discomfort techniques.
+   - `evaluateAfterToolOffer` (`BM-38`, Δ054, Δ058): ALWAYS asks `How do you feel now?` (1–5), replaces any booking offer strictly with Help options when launched from the heavy-day card (`fromHeavy: true`), and caps non-heavy booking offers to at most once a day with `"Not now"` equal to `"Book"`.
+   - `buildOnPhoneToolPatterns` (`BM-41`, Δ042): pure deterministic rule-based summaries strictly phrased `"because you…"` from on-phone tool logs only — zero AI, never guesses his state.
+   - `resolvePlanDoneReward` (`BM-10`, Δ003, Δ005, Δ123): enforces that self-approved goals never earn Man Power, share asks only after growth wins by his tap.
+   - Also exports Part 2 pure helpers (`validateWeeklyLookback`, `resolveSoloChallengeAction`, `validateJournalEntry`) ready for Batch 13 part 2.
+2. **`BM-32` Confirm a finished task (setter or co-signer) [D] — NEW (`src/routes/better-man/tasks/confirm/+page.svelte`):**
+   - Shared with §7 and §8: displays the brother's task and `"done"` tick, `"Confirm"` (credits real-life action Man Power if he has it on), `"Not yet"` (asks him privately `[Claude proposal]`), notes staff confirmation after wait (`OPEN`), and respects Δ061 separate `"let him know"` opt-in.
+3. **`BM-35` Tools home [D] — NEW (`src/routes/better-man/tools/+page.svelte`):**
+   - Tools grouped by need in plain words (zero diagnoses; wellbeing framing only, SAHPRA condition programmes later Δ041), each showing its evidence level (`Moderate`, `Early`, `Common practice`, `Evidence not checked`) and link to `BM-36` player + `BM-37` evidence info.
+   - Includes anger tools (GBV-aware, clinician sign-off pending), body-image self-help, drinking & drugs card, `"Talk it through with a pro"` beside the tools (Δ180), `"Is this normal?"` cards (`BM-39`), and opt-in `"My patterns"` (`BM-41`). Explicitly notes tools earn no direct Man Power (Plan steps using them do, Δ053).
+4. **`BM-36` Tool player (calm shell) [D] — NEW (`src/routes/better-man/tools/[id]/+page.ts` + `+page.svelte`):**
+   - Help route and `"Stop"` always visible; calm non-flashing step guide (WCAG 2.3.1, reduced-motion & Battery saver static fallback); length `2` minutes default (`1`, `2`, `5`, Δ058); optional sound/haptics off in calm screen; on-phone read-aloud (`C21`); dizziness safety line on breathing tools; `"Evidence & source"` (`BM-37` sheet); quiet `"Share how it went"` (`HP-30`) shown ONLY when NOT opened from heavy-day/help/care paths (Δ177); ends cleanly to `BM-38`.
+5. **`BM-37` Tool evidence and source [D] — NEW (`src/lib/components/ToolEvidenceSheet.svelte` + `src/routes/better-man/tools/[id]/evidence/+page.svelte`):**
+   - Reusable kit `Sheet` and standalone route: what it is, how to do it, evidence level + verifiable source links (allowlisted `https://`, `rel="noopener noreferrer"`), read-aloud (`C21`), and `"Not a replacement for help"`.
+6. **`BM-38` After a tool (three short questions) [D] — NEW (`src/routes/better-man/tools/[id]/after/+page.svelte`):**
+   - One question at a time: (1) `"Did that help?"` (`Yes` / `A bit` / `Not really`), (2) `"How do you feel now?"` (`1–5`, always asked Δ058), (3) optional short note; one-tap `"Skip"` on every step.
+   - On `?from=heavy`: shows Help options ONLY (never a booking, Δ054). Otherwise, when `"Not really"` or rating `<= 2`, shows pre-filled booking offer with `"Not now"` equal to `"Book"` and `"Free to you"`.
+7. **`BM-39` "Is this normal?" cards [D] — NEW (`src/routes/better-man/tools/is-this-normal/+page.svelte`):**
+   - Plain-word cards in local everyday framing (`⟦CLINICIAN-UNSIGNED⟧`, zero scores Δ187), on-phone read-aloud (`C21`), each ending with `"Talk it through with a pro"` and `"Talk to a brother"`.
+8. **`BM-41` My patterns (on his phone) [D] — NEW (`src/routes/better-man/tools/patterns/+page.svelte`):**
+   - Opt-in on-phone rule-based log summaries phrased strictly as `"because you…"` (zero AI, never guesses his state, Δ042), one-tap `"Reset"`, and `"Share with my pro"` consent switch (`PR-52`, noting MHRA clinical-monitoring regulatory review flag).
+9. **`BM-10` Plan done [P] — changed (`src/routes/better-man/plans/done/+page.svelte`):**
+   - `"You did it."` with Plan title, calm C41 celebration, conditional Man Power line (explicitly excludes self-approved goals `?self=1`), optional `"Share a win"` (`MJ-17`, only by tap Δ005), first-Plan milestone offer (`N101`), and `"Next step?"` (`N92`).
+10. **Tests:**
+    - `tests/unit/batch-13-part1.test.ts`: calls every pure function in `src/lib/better-man-tools.js` + static kit, `HelpLink`-outside-`LookPage`, token, scaled-font, no-raw-HTML, no-typed-numbers, no-treatment/proven claims, and zero-`any` guards across all 9 Svelte files.
+    - `tests/e2e/better-man-batch-13-part1.spec.ts`: Playwright behaviour tests across all 9 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, plus interactive checks on `BM-32`, `BM-35`..`BM-39`, `BM-41`, `BM-10`).
+
+Limitations & open items:
+- **Clinical & regulatory sign-off:** Tool timings, `"Is this normal?"` cards (`BM-39`), and anger/body-image self-help wording remain `⟦CLINICIAN-UNSIGNED⟧`; `"Share with my pro"` trends (`BM-41` → `PR-52`) carries the MHRA regulatory-adviser review flag (Δ042).
+- **Open items:** `BM-32` staff-confirmation wait duration (`OPEN`); `BM-38` exact thresholds for triggering the once-a-day booking offer (`OPEN`).
+
+What should be tested:
+- `npm run check`
+- `npx vitest run tests/unit/batch-13-part1.test.ts`
+- `npx playwright test tests/e2e/better-man-batch-13-part1.spec.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: config/better-man-tools.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Batch 13 (§3 Better Man, part 2 of 3). Wellbeing skills only — never medical claims, never treatment or proven.",
+  "dizzinessLine": "If you feel dizzy, stop and breathe normally.",
+  "notHelpLine": "This is a skill to steady yourself. It is not a replacement for help.",
+  "tools": [
+    {
+      "id": "box-breathing",
+      "name": "Box breathing",
+      "needGroup": "Steady right now",
+      "breathing": true,
+      "evidenceLevel": "Moderate",
+      "how": "Breathe in for 4, hold for 4, breathe out for 4, hold for 4. Slowly, at your own pace.",
+      "steps": ["Breathe in (4)", "Hold gently (4)", "Breathe out (4)", "Hold gently (4)"],
+      "evidenceText": "Breathwork meta-analysis, 12 RCTs, 785 people: stress g = −0.35, anxiety g = −0.32, mood g = −0.40; most studies at moderate risk of bias (Fincham 2023). Box breathing was one arm of a 108-person, 28-day RCT where all arms lowered anxiety (Balban 2023).",
+      "sources": [
+        { "label": "Fincham 2023 (PMC9828383)", "url": "[https://pmc.ncbi.nlm.nih.gov/articles/PMC9828383/](https://pmc.ncbi.nlm.nih.gov/articles/PMC9828383/)" },
+        { "label": "Balban 2023 (PMC9873947)", "url": "[https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947](https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947)" }
+      ]
+    },
+    {
+      "id": "cyclic-sighing",
+      "name": "Cyclic sighing",
+      "needGroup": "Steady right now",
+      "breathing": true,
+      "evidenceLevel": "Early",
+      "how": "Two breaths in through the nose (the second short to top up), then one long, slow breath out.",
+      "steps": ["Breathe in through nose", "Short top-up breath in", "Long, slow breath out"],
+      "evidenceText": "Best mood result in Balban 2023 (exploratory, small arms). Step timings remain ⟦CLINICIAN-UNSIGNED⟧.",
+      "sources": [
+        { "label": "Balban 2023 (PMC9873947)", "url": "[https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947](https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947)" }
+      ]
+    },
+    {
+      "id": "grounding",
+      "name": "5-4-3-2-1 grounding",
+      "needGroup": "Steady right now",
+      "breathing": false,
+      "evidenceLevel": "Common practice",
+      "how": "Notice 5 things you see, 4 you can touch, 3 you hear, 2 you smell, and 1 steady breath.",
+      "steps": ["5 things you see", "4 things you can touch", "3 sounds you hear", "2 smells around you", "1 slow breath"],
+      "evidenceText": "Common practice across peer and clinical steadying work; formal source list awaiting clinician review (⟦CLINICIAN-UNSIGNED⟧).",
+      "sources": []
+    },
+    {
+      "id": "muscle-relaxation",
+      "name": "Muscle release",
+      "needGroup": "When tension or anger rises",
+      "breathing": false,
+      "evidenceLevel": "Moderate",
+      "how": "Gently tighten one muscle group (shoulders, hands, jaw) for 5 seconds, then let go completely for 10 seconds.",
+      "steps": ["Unclench jaw and drop shoulders", "Tighten fists gently (5s), release (10s)", "Press feet into the floor and release"],
+      "evidenceText": "Progressive muscle relaxation is an evidence-based calming skill; exact citations awaiting clinician sign-off (⟦CLINICIAN-UNSIGNED⟧).",
+      "sources": []
+    },
+    {
+      "id": "anger-cool-down",
+      "name": "Cool down before speaking (GBV-aware)",
+      "needGroup": "When tension or anger rises",
+      "breathing": false,
+      "evidenceLevel": "Common practice",
+      "how": "Say 'I need 15 minutes to cool off so I don't say something I regret', step into another room, and breathe slowly before returning.",
+      "steps": ["Name the pause calmly", "Step away from the room", "Drink cold water & drop your shoulders", "Return only once your heart rate settles"],
+      "evidenceText": "Help-first anger interruption tool (never perpetrator-framed); pending clinician and GBV-sector sign-off (⟦CLINICIAN-UNSIGNED⟧).",
+      "sources": []
+    },
+    {
+      "id": "plan-one-thing",
+      "name": "Plan one thing that matters",
+      "needGroup": "When your head is full",
+      "breathing": false,
+      "evidenceLevel": "Moderate",
+      "how": "Pick one concrete 10-minute action that fits your values today and schedule when you will do it.",
+      "steps": ["Name one small thing that matters today", "Set the exact time and place", "Take the first 2-minute step"],
+      "evidenceText": "Inspired by behavioural activation research; exact citations pending clinician check (⟦CLINICIAN-UNSIGNED⟧).",
+      "sources": []
+    },
+    {
+      "id": "worry-time",
+      "name": "Scheduled worry time",
+      "needGroup": "When your head is full",
+      "breathing": false,
+      "evidenceLevel": "Moderate",
+      "how": "Write down the worry on paper and give it a fixed 15-minute slot tomorrow so it does not own tonight.",
+      "steps": ["Write the worry in one line", "Pick a 15-minute slot tomorrow", "Return to what is in front of you now"],
+      "evidenceText": "Evidence-based worry-postponement skill; exact citations pending clinician check (⟦CLINICIAN-UNSIGNED⟧).",
+      "sources": []
+    },
+    {
+      "id": "problem-solving",
+      "name": "Problem-solving steps",
+      "needGroup": "When your head is full",
+      "breathing": false,
+      "evidenceLevel": "Moderate",
+      "how": "Define one problem, list three small options, pick the easiest to test this week, and review after.",
+      "steps": ["State one specific problem", "List 3 realistic small options", "Pick 1 to test this week"],
+      "evidenceText": "Structured problem-solving wellbeing skill; exact citations pending clinician check (⟦CLINICIAN-UNSIGNED⟧).",
+      "sources": []
+    },
+    {
+      "id": "move-body",
+      "name": "Move for 5 minutes",
+      "needGroup": "Body, sleep & habits",
+      "breathing": false,
+      "evidenceLevel": "Strong",
+      "how": "Walk outside, stretch your back, or do slow bodyweight squats at an easy pace.",
+      "steps": ["Stand up and loosen shoulders", "Walk or stretch for 2–5 minutes", "Notice how your breathing feels after"],
+      "evidenceText": "Physical movement supports mood and stress regulation; exact citations pending clinician check (⟦CLINICIAN-UNSIGNED⟧).",
+      "sources": []
+    },
+    {
+      "id": "body-image-reset",
+      "name": "Body-image self-help reset",
+      "needGroup": "Body, sleep & habits",
+      "breathing": false,
+      "evidenceLevel": "Early",
+      "how": "Shift from appearance pressure to function: name two things your body let you do for yourself or your family today.",
+      "steps": ["Pause comparison feeds", "Name 2 practical things your body handled today", "Choose one respectful habit (water, rest, or walk)"],
+      "evidenceText": "Self-help wellbeing reflection; pending clinician review (⟦CLINICIAN-UNSIGNED⟧).",
+      "sources": []
+    },
+    {
+      "id": "sleep-wind-down",
+      "name": "Sleep wind-down",
+      "needGroup": "Body, sleep & habits",
+      "breathing": false,
+      "evidenceLevel": "Evidence not checked",
+      "how": "Dim screens 20 minutes before bed, park tomorrow's top task on paper, and slow your breathing.",
+      "steps": ["Write tomorrow's first task on paper", "Put phone face down", "Take 5 slow breaths"],
+      "evidenceText": "Evidence not yet checked against published sources (⟦CLINICIAN-UNSIGNED⟧).",
+      "sources": []
+    },
+    {
+      "id": "gratitude-prompt",
+      "name": "One grounded thanks",
+      "needGroup": "Body, sleep & habits",
+      "breathing": false,
+      "evidenceLevel": "Evidence not checked",
+      "how": "Name one concrete person, moment, or effort you appreciated today — no forced positivity.",
+      "steps": ["Name one real thing that held steady today", "Notice who helped or showed up"],
+      "evidenceText": "Evidence not yet checked against published sources (⟦CLINICIAN-UNSIGNED⟧).",
+      "sources": []
+    }
+  ],
+  "isThisNormalCards": [
+    {
+      "id": "itn-numb",
+      "title": "Is it normal to feel flat or numb even when nothing 'big' went wrong?",
+      "body": "Many men carry quiet pressure for months until their system goes flat just to cope. Feeling numb is a signal that your tank is low — not a sign that you are broken. (⟦CLINICIAN-UNSIGNED⟧)"
+    },
+    {
+      "id": "itn-anger",
+      "title": "Is it normal for stress or sadness to come out as anger?",
+      "body": "For a lot of South African men, anger feels safer to show than fear, grief, or money pressure. Noticing the heat early gives you a choice before anyone gets hurt. (⟦CLINICIAN-UNSIGNED⟧)"
+    },
+    {
+      "id": "itn-sleep",
+      "title": "Is it normal for my brain to race at 02:00 about money and family?",
+      "body": "When everything goes quiet at night, unpaid bills and unspoken worries get loud. Writing them down or talking them through with a brother or a pro takes some of that weight off. (⟦CLINICIAN-UNSIGNED⟧)"
+    },
+    {
+      "id": "itn-drinking",
+      "title": "Is it normal to wonder if drinking is turning into how I switch off?",
+      "body": "Asking the question honestly is already strength. You do not need to hit rock bottom before talking it through with a professional or joining a steady crew. (⟦CLINICIAN-UNSIGNED⟧)"
+    }
+  ],
+  "soloChallenges": [
+    {
+      "id": "ch-budget",
+      "title": "30-day budget",
+      "theme": "Money & hustle",
+      "weeks": 4,
+      "sensitive": false,
+      "dailyAction": "Write down today's spending in 2 minutes (practical habit only — not financial advice)."
+    },
+    {
+      "id": "ch-dads",
+      "title": "Dad dates",
+      "theme": "Fatherhood",
+      "weeks": 2,
+      "sensitive": false,
+      "dailyAction": "Spend 15 phone-free minutes talking, walking, or playing with your child."
+    },
+    {
+      "id": "ch-walk",
+      "title": "Walk & talk",
+      "theme": "Body & fitness",
+      "weeks": 3,
+      "sensitive": false,
+      "dailyAction": "Walk 15 minutes outdoors — solo or alongside a brother (wellbeing habit only)."
+    },
+    {
+      "id": "ch-teach",
+      "title": "Teach one thing",
+      "theme": "Skills & purpose",
+      "weeks": 2,
+      "sensitive": false,
+      "dailyAction": "Pass on one practical skill or lesson to a younger man or brother."
+    },
+    {
+      "id": "ch-alcohol",
+      "title": "14 alcohol-free evenings",
+      "theme": "Steadier habits",
+      "weeks": 2,
+      "sensitive": true,
+      "dailyAction": "Keep tonight alcohol-free and swap in one steady wind-down habit (⟦CLINICIAN-UNSIGNED⟧ — if stopping suddenly makes you shake or sweat, get medical help right away)."
+    }
+  ]
+}
+===== END FILE =====
+===== FILE: src/lib/better-man-tools.js =====
+// Batch 13 (§3 Better Man, part 2 of 3): pure domain helpers for BM-32, BM-35..BM-39, BM-41, BM-10,
+// N93, N94, N95, N119, BM-11..BM-15. Zero network calls, zero AI, strict boundary validation.
+import cfg from '../../config/better-man-tools.v0.json';
+import { hasHeavyWordsInText } from './onboarding-part2.js';
+
+/**
+ * @typedef {'Yes' | 'A bit' | 'Not really'} HelpRating
+ * @typedef {{ toolId: string, toolName: string, count: number, helpedYes: number }} ToolLogSummary
+ */
+
+export const BETTER_MAN_TOOLS = cfg;
+export const TOOL_LOG_KEY = 'mcsa.tool-logs.v1';
+export const PATTERNS_OPTIN_KEY = 'mcsa.patterns-optin.v1';
+export const LOOKBACK_KEY = 'mcsa.weekly-lookback.v1';
+export const SOLO_CHALLENGE_KEY = 'mcsa.solo-challenge.v1';
+export const JOURNAL_ENTRIES_KEY = 'mcsa.journal-entries.v1';
+export const JOURNAL_PRIVACY_SEEN_KEY = 'mcsa.journal-privacy-seen.v1';
+
+const VALID_MINUTES = new Set([1, 2, 5]);
+
+/**
+ * BM-32 (Δ014, Δ061, Δ123): resolve confirmation of a finished task by setter or co-signer.
+ * Grootman sees completion only if the man opted in ("let him know").
+ * @param {{
+ *   decision: 'confirm' | 'not_yet',
+ *   manPowerOn?: boolean,
+ *   manOptedNotifySetter?: boolean
+ * }} input
+ */
+export function resolveTaskConfirmation({
+  decision,
+  manPowerOn = true,
+  manOptedNotifySetter = true
+}) {
+  if (decision === 'confirm') {
+    return {
+      confirmed: true,
+      earnsManPower: Boolean(manPowerOn),
+      points: manPowerOn ? 10 : 0,
+      notifiesSetter: Boolean(manOptedNotifySetter),
+      staffFallbackAfterWaitOpen: true
+    };
+  }
+  return {
+    confirmed: false,
+    earnsManPower: false,
+    points: 0,
+    asksPrivately: true,
+    notifiesSetter: false
+  };
+}
+
+/**
+ * BM-36 (Δ052, Δ058, Δ177): resolve calm-shell player settings.
+ * Default length is 2 minutes (1, 2, or 5); zero flashing (WCAG 2.3.1);
+ * quiet "Share how it went" NEVER shown when launched from heavy-day card, Help path, or care thread.
+ * @param {{
+ *   toolId: string,
+ *   minutes?: number,
+ *   fromContext?: string | null,
+ *   calmScreen?: boolean
+ * }} input
+ */
+export function resolveToolPlayerConfig({
+  toolId,
+  minutes = 2,
+  fromContext = '',
+  calmScreen = false
+}) {
+  const tool = cfg.tools.find((t) => t.id === toolId) ?? cfg.tools[0];
+  const safeMinutes = VALID_MINUTES.has(Number(minutes)) ? Number(minutes) : 2;
+  const ctx = String(fromContext ?? '').trim().toLowerCase();
+  const fromCrisisOrHeavy = ctx === 'heavy' || ctx === 'help' || ctx === 'care' || ctx === 'crisis';
+
+  return {
+    tool,
+    minutes: safeMinutes,
+    showDizzinessLine: tool.breathing === true,
+    showQuietShareLink: !fromCrisisOrHeavy,
+    soundAndHapticsAllowed: !calmScreen,
+    flashingAllowed: false,
+    earnsManPowerDirectly: false
+  };
+}
+
+/**
+ * BM-38 (Δ054, Δ058): evaluate what follows the three short after-tool questions.
+ * - "How do you feel now?" (1-5) is ALWAYS asked.
+ * - After heavy-card "Breathe with me" (fromHeavy: true): Help options ONLY, NEVER a booking.
+ * - Otherwise: offer a pre-filled booking ("Not now" equal to "Book", "Free to you") at most once a day
+ *   when answered "Not really", rating <= 2, or frequent use this week.
+ * @param {{
+ *   helped: HelpRating | '',
+ *   feelingNow: number | null,
+ *   fromHeavy?: boolean,
+ *   offeredTodayAlready?: boolean,
+ *   usesThisWeek?: number
+ * }} input
+ */
+export function evaluateAfterToolOffer({
+  helped,
+  feelingNow,
+  fromHeavy = false,
+  offeredTodayAlready = false,
+  usesThisWeek = 1
+}) {
+  if (fromHeavy) {
+    return {
+      mode: /** @type {'help_options'} */ ('help_options'),
+      showBookingOffer: false,
+      showHelpOptions: true,
+      alwaysAsksFeelingScale: true
+    };
+  }
+  const lowFeeling = typeof feelingNow === 'number' && feelingNow >= 1 && feelingNow <= 2;
+  const needsSupport = helped === 'Not really' || lowFeeling || Number(usesThisWeek) >= 5;
+  if (needsSupport && !offeredTodayAlready) {
+    return {
+      mode: /** @type {'booking_offer'} */ ('booking_offer'),
+      showBookingOffer: true,
+      showHelpOptions: false,
+      alwaysAsksFeelingScale: true
+    };
+  }
+  return {
+    mode: /** @type {'done'} */ ('done'),
+    showBookingOffer: false,
+    showHelpOptions: false,
+    alwaysAsksFeelingScale: true
+  };
+}
+
+/**
+ * BM-41 (Δ042): build rule-based on-phone patterns strictly phrased as "because you…".
+ * Zero AI; never guesses emotional or clinical state.
+ * @param {readonly ToolLogSummary[]} logs
+ */
+export function buildOnPhoneToolPatterns(logs) {
+  const safeLogs = (logs ?? []).filter((l) => l && Number(l.count) > 0);
+  const lines = safeLogs.map((l) => ({
+    toolId: l.toolId,
+    text: `You reached for ${l.toolName} ${l.count} time${l.count === 1 ? '' : 's'} — shown because you logged it on this phone (${l.helpedYes} marked "Yes" it helped).`
+  }));
+  return {
+    lines,
+    usesAi: false,
+    guessesState: false,
+    staysOnPhoneByDefault: true
+  };
+}
+
+/**
+ * BM-10 (Δ003, Δ005, Δ123): resolve Plan-done Man Power & share rules.
+ * Self-approved goals never earn Man Power; share asks only by his tap.
+ * @param {{ manPowerOn: boolean, selfApproved: boolean }} input
+ */
+export function resolvePlanDoneReward({ manPowerOn, selfApproved }) {
+  const earns = Boolean(manPowerOn) && !selfApproved;
+  return {
+    earnsManPower: earns,
+    points: earns ? 10 : 0,
+    note: selfApproved
+      ? 'Self-approved Plans stay completely yours and do not earn Man Power.'
+      : earns
+        ? '+10 Man Power for a confirmed real-life action (counts once a day toward your Fireside challenge score).'
+        : 'Man Power is off (optional in Profile).'
+  };
+}
+
+/**
+ * N93 (Δ095, Δ123): validate Weekly look-back (first two reflection questions only; no Man Power).
+ * @param {{ didWhat?: unknown, happened?: unknown }} input
+ */
+export function validateWeeklyLookback({ didWhat = '', happened = '' } = {}) {
+  const d = typeof didWhat === 'string' ? didWhat.trim().slice(0, 400) : '';
+  const h = typeof happened === 'string' ? happened.trim().slice(0, 400) : '';
+  if (!d && !h) return { ok: false, reason: 'empty' };
+  return {
+    ok: true,
+    didWhat: d,
+    happened: h,
+    awardsManPower: false,
+    heavyWords: hasHeavyWordsInText(`${d} ${h}`)
+  };
+}
+
+/**
+ * N95 (Δ008, Δ093, Δ123, Δ131): solo challenge tick helper (zero ranking, zero winner, silent leave).
+ * @param {{ action: 'done' | 'not_today' | 'leave', completedDays: number }} input
+ */
+export function resolveSoloChallengeAction({ action, completedDays }) {
+  const safeDays = Math.max(0, Math.floor(Number(completedDays) || 0));
+  if (action === 'done') {
+    return { status: 'active', completedDays: safeDays + 1, hasWinner: false, ranked: false };
+  }
+  if (action === 'leave') {
+    return { status: 'left', completedDays: safeDays, silent: true, hasWinner: false, ranked: false };
+  }
+  return { status: 'active', completedDays: safeDays, hasWinner: false, ranked: false };
+}
+
+/**
+ * BM-11 / BM-12 (Δ015, Δ121): validate a private on-phone journal entry and run deterministic heavy-words check.
+ * Heavy-words match shows BM-12 quiet help card strictly on-phone (nothing sent or logged off-phone).
+ * @param {{ body: unknown, prompt?: unknown }} input
+ */
+export function validateJournalEntry({ body, prompt = '' }) {
+  const clean = typeof body === 'string' ? body.trim() : '';
+  if (!clean) return { ok: false, reason: 'empty' };
+  if (clean.length > 5000) return { ok: false, reason: 'too_long' };
+  const heavyMatch = hasHeavyWordsInText(clean);
+  return {
+    ok: true,
+    body: clean,
+    prompt: typeof prompt === 'string' ? prompt.trim().slice(0, 120) : '',
+    showQuietHelpCard: heavyMatch,
+    sentOffPhone: false,
+    awardsManPower: false
+  };
+}
+===== END FILE =====
+===== FILE: src/routes/better-man/tasks/confirm/+page.svelte =====
+<!-- Batch 13 · BM-32 Confirm a finished task (setter or co-signer) [D] — NEW (Δ014, Δ061, Δ123).
+     Shared with §7 and §8. Built with LookPage and the kit (Toaster, toast).
+     Confirm credits confirmed real-life action Man Power (if on); Not yet asks him privately;
+     grootman only receives completion if man opted in ("let him know", Δ061). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { resolveTaskConfirmation } from '$lib/better-man-tools.js';
+
+  const brotherHandle = $derived(
+    (page.url.searchParams.get('handle') ?? 'Member001_demo').trim().slice(0, 24) || 'Member001_demo'
+  );
+  const optedNotify = $derived(page.url.searchParams.get('notify') !== '0');
+
+  let state: 'waiting' | 'confirmed' | 'not_yet' = $state('waiting');
+  let noteLine = $state('');
+
+  function decide(choice: 'confirm' | 'not_yet') {
+    const res = resolveTaskConfirmation({
+      decision: choice,
+      manPowerOn: true,
+      manOptedNotifySetter: optedNotify
+    });
+    state = res.confirmed ? 'confirmed' : 'not_yet';
+    noteLine = res.confirmed
+      ? `Confirmed! @${brotherHandle}'s real-life step is counted.`
+      : `Asked @${brotherHandle} privately — nothing is penalised.`;
+    toast(noteLine, { kind: res.confirmed ? 'done' : 'info' });
+  }
+</script>
+
+<svelte:head><title>Confirm a finished task · Better Man</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="task-conf" data-screen-code="BM-32" data-state={state}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>Confirm a finished task</h1>
+    <p class="lede">
+      @{brotherHandle} ticked this real-life task done. Setters are told of completion only when the brother opts in (Δ061).
+    </p>
+
+    <section class="panel highlight" role="status" aria-live="polite">
+      <p class="lk-label">Task ticked done by @{brotherHandle}</p>
+      <p class="task-title">Take a 15-minute walk without checking work messages</p>
+
+      {#if state === 'waiting'}
+        <div class="row">
+          <button type="button" class="lk-btn" data-action="bm32.confirm" onclick={() => decide('confirm')}>
+            Confirm
+          </button>
+          <button type="button" class="lk-btn ghost" data-action="bm32.notYet" onclick={() => decide('not_yet')}>
+            Not yet
+          </button>
+        </div>
+        <p class="meta">
+          If nobody confirms, staff can confirm after a wait (wait duration: ⟦OPEN-OPERATOR⟧).
+        </p>
+      {:else}
+        <p class="body"><strong>{noteLine}</strong></p>
+        <a class="lk-btn wide" href="/grootman">Back</a>
+      {/if}
+    </section>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .task-conf { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .task-title { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.25 var(--lk-display); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/better-man/tools/+page.svelte =====
+<!-- Batch 13 · BM-35 Tools home [D] — NEW (Δ041, Δ051, Δ053, Δ180).
+     Built with LookPage and the kit (Icon).
+     Grouped by need in plain words (zero diagnoses; wellbeing framing only); each shows evidence level;
+     includes anger (GBV-aware), body-image, drinking/drugs card, "Talk it through with a pro" (Δ180),
+     "Is this normal?" cards (BM-39), and opt-in "My patterns" (BM-41). Zero direct Man Power for tools. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { BETTER_MAN_TOOLS } from '$lib/better-man-tools.js';
+
+  const groups = [...new Set(BETTER_MAN_TOOLS.tools.map((t) => t.needGroup))];
+  const infoIconProps = { name: 'info', size: 16 };
+</script>
+
+<svelte:head><title>Tools · Better Man</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="tools-home" data-screen-code="BM-35">
+    <h1>Tools</h1>
+    <p class="lede">
+      Short, calm wellbeing skills grouped by what you need right now — no diagnoses and works offline. Tools earn no direct Man Power; Plan steps using them can (Δ053).
+    </p>
+
+    <aside class="panel highlight" aria-label="Talk it through with a pro (Δ180)">
+      <p class="body"><strong>Want a person alongside the tools?</strong> Seeing a pro is part of growing, not only for emergencies.</p>
+      <div class="row">
+        <a class="lk-btn sm" href="/?screen=experts">Talk it through with a pro</a>
+        <a class="lk-btn sm ghost" href="/better-man/tools/is-this-normal">"Is this normal?" cards (BM-39)</a>
+      </div>
+    </aside>
+
+    {#each groups as grp (grp)}
+      <section class="group" aria-label={grp}>
+        <h2>{grp}</h2>
+        <ul class="list">
+          {#each BETTER_MAN_TOOLS.tools.filter((t) => t.needGroup === grp) as tool (tool.id)}
+            <li class="panel">
+              <div class="t-head">
+                <p class="t-name">{tool.name}</p>
+                <span class="ev-tag">{tool.evidenceLevel}</span>
+              </div>
+              <p class="meta">{tool.how}</p>
+              <div class="row">
+                <a class="lk-btn sm" href="/better-man/tools/{encodeURIComponent(tool.id)}">Start tool</a>
+                <a class="lk-btn sm ghost" href="/better-man/tools/{encodeURIComponent(tool.id)}/evidence">
+                  <Icon {...infoIconProps}/> <span>Evidence &amp; source</span>
+                </a>
+              </div>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/each}
+
+    <section class="panel" aria-labelledby="bm35-sub-h">
+      <h2 id="bm35-sub-h">Drinking &amp; drugs (straight talk)</h2>
+      <p class="meta">
+        If you are cutting back on alcohol or substances and get shaking, sweating, or confusion when stopping, get medical help right away — do not go cold turkey alone. (⟦CLINICIAN-UNSIGNED⟧)
+      </p>
+      <div class="row">
+        <a class="lk-btn sm ghost" href="/help" data-sveltekit-reload>Open Help &amp; numbers</a>
+        <a class="lk-btn sm ghost" href="/better-man/tools/patterns">My patterns (BM-41 · opt-in)</a>
+      </div>
+    </section>
+
+    <p class="meta">
+      Loneliness and focus tools live inside Crews, Grootmen, and Plans; autism supports sit in Accessibility settings (Δ053).
+    </p>
+    <p class="small"><a href="/better-man">Back to Better Man</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .tools-home { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .group { display: flex; flex-direction: column; gap: 10px; }
+  .group h2, .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .t-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .t-name { margin: 0; font-weight: 700; font-size: calc(16px * var(--lk-a)); }
+  .ev-tag { padding: 3px 8px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(12px * var(--lk-a)); font-weight: 700; color: var(--t-muted); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .row a { display: inline-flex; align-items: center; gap: 6px; }
+</style>
+===== END FILE =====
+===== FILE: src/lib/components/ToolEvidenceSheet.svelte =====
+<!-- Batch 13 · BM-37 Tool evidence and source [D] — reusable kit Sheet (C18).
+     What it is, how to do it, evidence level + allowlisted sources, read-aloud (C21), and "Not a replacement for help". -->
+<script lang="ts">
+  import { onDestroy } from 'svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Sheet } from '$lib/look/kit/index.js';
+  import { load as loadAccess, speakLines, stopSpeaking } from '$lib/access-prefs.js';
+  import { BETTER_MAN_TOOLS } from '$lib/better-man-tools.js';
+
+  type ToolSource = { label: string; url: string };
+  type ToolInfo = {
+    id: string;
+    name: string;
+    how: string;
+    evidenceLevel: string;
+    evidenceText: string;
+    sources: readonly ToolSource[];
+  };
+
+  let {
+    open = $bindable(false),
+    tool
+  }: {
+    open?: boolean;
+    tool: ToolInfo;
+  } = $props();
+
+  const volProps = { name: 'volume-2', size: 16 };
+  const sheetProps = $derived({
+    title: `${tool.name} · Evidence & source`,
+    description: `Evidence level: ${tool.evidenceLevel}`
+  });
+
+  function readInfo() {
+    speakLines(
+      [tool.name, tool.how, `Evidence level: ${tool.evidenceLevel}. ${tool.evidenceText}`, BETTER_MAN_TOOLS.notHelpLine],
+      loadAccess(),
+      { lang: 'en', userContent: false }
+    );
+  }
+
+  onDestroy(() => stopSpeaking());
+</script>
+
+<Sheet bind:open {...sheetProps}>
+  <div class="ev-sheet" data-screen-code="BM-37">
+    <p class="body"><strong>How to do it:</strong> {tool.how}</p>
+    <p class="body"><strong>Evidence ({tool.evidenceLevel}):</strong> {tool.evidenceText}</p>
+
+    {#if tool.sources.length > 0}
+      <ul class="srcs">
+        {#each tool.sources as src (src.url)}
+          <li>
+            <a href={src.url} target="_blank" rel="noopener noreferrer">{src.label}</a>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <p class="meta">{BETTER_MAN_TOOLS.notHelpLine}</p>
+
+    <button type="button" class="lk-btn ghost wide" onclick={readInfo}>
+      <Icon {...volProps}/> <span>Read aloud</span>
+    </button>
+    <button type="button" class="lk-btn wide" onclick={() => (open = false)}>Close</button>
+  </div>
+</Sheet>
+
+<style>
+  .ev-sheet { display: flex; flex-direction: column; gap: 10px; }
+  .ev-sheet button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .body { margin: 0; font-size: calc(14.5px * var(--lk-a)); line-height: 1.5; }
+  .srcs { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: calc(14px * var(--lk-a)); }
+  .srcs a { color: var(--t-text); font-weight: 700; text-decoration: underline; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/better-man/tools/[id]/+page.ts =====
+import { error } from '@sveltejs/kit';
+import { BETTER_MAN_TOOLS } from '$lib/better-man-tools.js';
+
+export const load = ({ params }: { params: { id: string } }) => {
+  const tool = BETTER_MAN_TOOLS.tools.find((t) => t.id === params.id);
+  if (!tool) error(404, 'Tool not found');
+  return { tool };
+};
+===== END FILE =====
+===== FILE: src/routes/better-man/tools/[id]/+page.svelte =====
+<!-- Batch 13 · BM-36 Tool player (calm shell, C45) [D] — NEW (Δ051, Δ052, Δ058, Δ177).
+     Built with LookPage and the kit (Icon) + ToolEvidenceSheet (BM-37).
+     Help route + Stop ALWAYS visible; default 2 min (1, 2, or 5); ZERO flashing (WCAG 2.3.1);
+     dizziness line on breathing tools; quiet "Share how it went" NEVER shown when ?from=heavy|help|care (Δ177). -->
+<script lang="ts">
+  import { onDestroy } from 'svelte';
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import ToolEvidenceSheet from '$lib/components/ToolEvidenceSheet.svelte';
+  import { load as loadAccess, speakLines, stopSpeaking } from '$lib/access-prefs.js';
+  import { BETTER_MAN_TOOLS, resolveToolPlayerConfig } from '$lib/better-man-tools.js';
+
+  let { data } = $props();
+  const fromContext = $derived(page.url.searchParams.get('from') ?? '');
+  const volProps = { name: 'volume-2', size: 18 };
+  const infoProps = { name: 'info', size: 16 };
+
+  let minutes = $state(2);
+  let running = $state(false);
+  let stepIndex = $state(0);
+  let secondsLeft = $state(120);
+  let open = $state(false);
+  let timer: ReturnType<typeof setInterval> | null = null;
+
+  const cfg = $derived(resolveToolPlayerConfig({ toolId: data.tool.id, minutes, fromContext }));
+  const currentStep = $derived(cfg.tool.steps[stepIndex % cfg.tool.steps.length]);
+  const evidenceProps = $derived({ tool: cfg.tool });
+
+  function pickMinutes(m: number) {
+    stopTimer();
+    minutes = m;
+    secondsLeft = m * 60;
+    stepIndex = 0;
+  }
+
+  function startTool() {
+    if (running) return;
+    running = true;
+    secondsLeft = minutes * 60;
+    stepIndex = 0;
+    timer = setInterval(() => {
+      if (secondsLeft <= 1) {
+        stopTimer();
+        void finishTool();
+        return;
+      }
+      secondsLeft -= 1;
+      if (secondsLeft % 4 === 0) stepIndex = (stepIndex + 1) % cfg.tool.steps.length;
+    }, 1000);
+  }
+
+  function stopTimer() {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+    running = false;
+  }
+
+  async function finishTool() {
+    stopTimer();
+    stopSpeaking();
+    const qs = fromContext ? `?from=${encodeURIComponent(fromContext)}` : '';
+    await goto(`/better-man/tools/${encodeURIComponent(cfg.tool.id)}/after${qs}`);
+  }
+
+  function readSteps() {
+    speakLines([cfg.tool.name, cfg.tool.how, ...cfg.tool.steps], loadAccess(), {
+      lang: 'en',
+      userContent: false
+    });
+  }
+
+  function fmtTime(sec: number): string {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
+  }
+
+  onDestroy(() => {
+    stopTimer();
+    stopSpeaking();
+  });
+</script>
+
+<svelte:head><title>{cfg.tool.name} · Tools</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main
+    class="tool-player"
+    data-screen-code="BM-36"
+    data-component="C45"
+    data-minutes={minutes}
+    data-show-share={cfg.showQuietShareLink ? 'true' : 'false'}
+  >
+    <div class="top-row">
+      <h1>{cfg.tool.name}</h1>
+      <button type="button" class="lk-btn sm ghost" data-action="bm36.stop" onclick={finishTool}>
+        Stop
+      </button>
+    </div>
+
+    <p class="lede">{cfg.tool.how}</p>
+
+    {#if cfg.showDizzinessLine}
+      <p class="safety" role="note" data-dizziness="true">{BETTER_MAN_TOOLS.dizzinessLine}</p>
+    {/if}
+
+    <section class="calm-stage highlight" aria-live="polite">
+      <p class="lk-label">{running ? 'Steady pace (nothing flashes)' : 'Ready when you are'}</p>
+      <p class="step-say">{currentStep}</p>
+      <p class="clock">{fmtTime(secondsLeft)}</p>
+
+      <div class="dur-row" role="group" aria-label="Choose length in minutes">
+        {#each [1, 2, 5] as m (m)}
+          <button
+            type="button"
+            class="chip"
+            data-pick-min={m}
+            aria-pressed={minutes === m}
+            onclick={() => pickMinutes(m)}
+          >
+            {m} min{m === 2 ? ' (default)' : ''}
+          </button>
+        {/each}
+      </div>
+
+      <div class="acts">
+        {#if !running}
+          <button type="button" class="lk-btn wide" data-action="bm36.start" onclick={startTool}>
+            Start ({minutes} min)
+          </button>
+        {:else}
+          <button type="button" class="lk-btn wide" onclick={finishTool}>
+            Finish &amp; check in
+          </button>
+        {/if}
+
+        <button type="button" class="lk-btn ghost wide" onclick={readSteps}>
+          <Icon {...volProps}/> <span>Read steps aloud</span>
+        </button>
+
+        <button type="button" class="lk-btn ghost wide" data-action="bm36.evidence" onclick={() => (open = true)}>
+          <Icon {...infoProps}/> <span>Evidence &amp; source ({cfg.tool.evidenceLevel})</span>
+        </button>
+      </div>
+    </section>
+
+    {#if cfg.showQuietShareLink}
+      <p class="small" data-quiet-share="true">
+        <a href="/bookings/share">Share how it went (optional, only if you open it)</a>
+      </p>
+    {/if}
+
+    <p class="meta">{BETTER_MAN_TOOLS.notHelpLine}</p>
+  </main>
+</LookPage>
+
+<ToolEvidenceSheet bind:open {...evidenceProps}/>
+
+<style>
+  .tool-player { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .top-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .safety { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-weight: 700; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .calm-stage { padding: 20px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: inset 0 4px 0 var(--w-ember), var(--lk-lift); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+  .step-say { margin: 0; font: 500 calc(26px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .clock { margin: 0; font-size: calc(20px * var(--lk-a)); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--t-accent); }
+  .dur-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .acts { width: 100%; display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .acts button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/better-man/tools/[id]/evidence/+page.svelte =====
+<!-- Batch 13 · BM-37 Tool evidence and source standalone page [D] — NEW (Δ051).
+     Built with LookPage and the kit (Icon). -->
+<script lang="ts">
+  import { onDestroy } from 'svelte';
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { load as loadAccess, speakLines, stopSpeaking } from '$lib/access-prefs.js';
+  import { BETTER_MAN_TOOLS } from '$lib/better-man-tools.js';
+
+  const toolId = $derived(page.params.id ?? BETTER_MAN_TOOLS.tools[0].id);
+  const tool = $derived(
+    BETTER_MAN_TOOLS.tools.find((t) => t.id === toolId) ?? BETTER_MAN_TOOLS.tools[0]
+  );
+  const volProps = { name: 'volume-2', size: 18 };
+
+  function readAloud() {
+    speakLines([tool.name, tool.how, tool.evidenceText, BETTER_MAN_TOOLS.notHelpLine], loadAccess(), {
+      lang: 'en',
+      userContent: false
+    });
+  }
+
+  onDestroy(() => stopSpeaking());
+</script>
+
+<svelte:head><title>{tool.name} · Evidence &amp; source</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="tool-ev" data-screen-code="BM-37">
+    <h1>{tool.name}</h1>
+    <p class="lede">Evidence level: <strong>{tool.evidenceLevel}</strong></p>
+
+    <section class="panel highlight">
+      <h2>How to do it</h2>
+      <p class="body">{tool.how}</p>
+
+      <h2>Evidence &amp; sources</h2>
+      <p class="body">{tool.evidenceText}</p>
+
+      {#if tool.sources.length > 0}
+        <ul class="srcs">
+          {#each tool.sources as src (src.url)}
+            <li>
+              <a href={src.url} target="_blank" rel="noopener noreferrer">{src.label}</a>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+
+      <p class="meta">{BETTER_MAN_TOOLS.notHelpLine}</p>
+
+      <button type="button" class="lk-btn ghost wide" onclick={readAloud}>
+        <Icon {...volProps}/> <span>Read aloud</span>
+      </button>
+      <a class="lk-btn wide" href="/better-man/tools/{encodeURIComponent(tool.id)}">Open tool</a>
+    </section>
+
+    <p class="small"><a href="/better-man/tools">Back to Tools</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .tool-ev { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 4px 0 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .panel button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .srcs { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: calc(14px * var(--lk-a)); }
+  .srcs a { color: var(--t-text); font-weight: 700; text-decoration: underline; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/better-man/tools/[id]/after/+page.svelte =====
+<!-- Batch 13 · BM-38 After a tool (three short questions) [D] — NEW (Δ054, Δ058, Δ177).
+     Built with LookPage and the kit (Field, Toaster, toast).
+     One question at a time: Did that help? -> How do you feel now? (1-5 ALWAYS asked) -> optional note.
+     Skip always one tap. When ?from=heavy: Help options ONLY, NEVER a booking (Δ054). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, Toaster, toast } from '$lib/look/kit/index.js';
+  import {
+    BETTER_MAN_TOOLS,
+    evaluateAfterToolOffer,
+    TOOL_LOG_KEY,
+    type HelpRating
+  } from '$lib/better-man-tools.js';
+
+  const toolId = $derived(page.params.id ?? BETTER_MAN_TOOLS.tools[0].id);
+  const tool = $derived(
+    BETTER_MAN_TOOLS.tools.find((t) => t.id === toolId) ?? BETTER_MAN_TOOLS.tools[0]
+  );
+  const fromHeavy = $derived(page.url.searchParams.get('from') === 'heavy');
+
+  let step: 1 | 2 | 3 | 4 = $state(1);
+  let helped: HelpRating | '' = $state('');
+  let feelingNow: number | null = $state(null);
+  let value = $state('');
+
+  const offer = $derived(
+    evaluateAfterToolOffer({ helped, feelingNow, fromHeavy, offeredTodayAlready: false })
+  );
+  const noteProps = {
+    name: 'afterNote',
+    label: 'Optional short note (stays on your phone)',
+    multiline: true,
+    maxlength: 240
+  };
+
+  function answerHelp(val: HelpRating) {
+    helped = val;
+    step = 2;
+  }
+
+  function answerFeeling(n: number) {
+    feelingNow = n;
+    step = 3;
+  }
+
+  function finishQuestions() {
+    try {
+      const raw = localStorage.getItem(TOOL_LOG_KEY);
+      const logs = raw ? JSON.parse(raw) : [];
+      logs.push({ toolId: tool.id, toolName: tool.name, helped, feelingNow, at: new Date().toISOString() });
+      localStorage.setItem(TOOL_LOG_KEY, JSON.stringify(logs.slice(-50)));
+    } catch {
+      // Ignore blocked storage
+    }
+    step = 4;
+    toast('Saved on this phone.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>After {tool.name} · Tools</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="after-tool" data-screen-code="BM-38" data-step={step} data-from-heavy={fromHeavy ? 'true' : 'false'}>
+    <h1>Well done for pausing.</h1>
+    <p class="meta">Step {Math.min(step, 3)} of 3 · Everything saves on this phone only.</p>
+
+    {#if step === 1}
+      <section class="panel highlight" aria-labelledby="bm38-q1">
+        <h2 id="bm38-q1">Did that help?</h2>
+        <div class="row">
+          {#each (['Yes', 'A bit', 'Not really'] as const) as opt (opt)}
+            <button type="button" class="lk-btn sm ghost" data-help-ans={opt} onclick={() => answerHelp(opt)}>
+              {opt}
+            </button>
+          {/each}
+        </div>
+        <button type="button" class="skip-btn" onclick={() => (step = 2)}>Skip</button>
+      </section>
+    {:else if step === 2}
+      <section class="panel highlight" aria-labelledby="bm38-q2" data-feeling-scale="true">
+        <h2 id="bm38-q2">How do you feel now? (1 = heavy, 5 = steady)</h2>
+        <div class="row">
+          {#each [1, 2, 3, 4, 5] as n (n)}
+            <button type="button" class="lk-btn sm ghost" data-feel={n} onclick={() => answerFeeling(n)}>
+              {n}
+            </button>
+          {/each}
+        </div>
+        <button type="button" class="skip-btn" onclick={() => (step = 3)}>Skip</button>
+      </section>
+    {:else if step === 3}
+      <section class="panel highlight" aria-labelledby="bm38-q3">
+        <h2 id="bm38-q3">Anything you want to note? (optional)</h2>
+        <Field bind:value {...noteProps}/>
+        <div class="acts">
+          <button type="button" class="lk-btn wide" data-action="bm38.save" onclick={finishQuestions}>
+            Save on this phone
+          </button>
+          <button type="button" class="lk-btn ghost wide" onclick={finishQuestions}>
+            Skip
+          </button>
+        </div>
+      </section>
+    {:else}
+      <section class="panel highlight" role="status" aria-live="polite" data-offer-mode={offer.mode}>
+        {#if offer.showHelpOptions}
+          <h2>Help options right now (Δ054)</h2>
+          <p class="body">No booking prompt here — real human support and verified crisis numbers are one tap away.</p>
+          <div class="acts">
+            <a class="lk-btn wide" href="/help" data-sveltekit-reload>Open Help &amp; verified numbers</a>
+            <a class="lk-btn ghost wide" href="/net/call">Call my Net</a>
+          </div>
+        {:else if offer.showBookingOffer}
+          <h2>Want to talk it through with a verified pro?</h2>
+          <p class="body">Free to you (sponsor-funded). Zero pressure — skipping changes nothing.</p>
+          <div class="grid2">
+            <a class="lk-btn" href="/?screen=experts">Book (Free to you)</a>
+            <a class="lk-btn ghost" href="/better-man/tools">Not now</a>
+          </div>
+        {:else}
+          <p class="body"><strong>Saved on this phone.</strong> Carry on whenever you are ready.</p>
+          <a class="lk-btn wide" href="/better-man/tools">Back to Tools</a>
+        {/if}
+      </section>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .after-tool { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .skip-btn { align-self: flex-start; min-height: 48px; padding: 0; border: 0; background: transparent; color: var(--t-muted); font: 700 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: underline; cursor: pointer; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/better-man/tools/is-this-normal/+page.svelte =====
+<!-- Batch 13 · BM-39 "Is this normal?" cards [D] — NEW (Δ187).
+     Built with LookPage and the kit (Icon).
+     Plain words, zero scores, ⟦CLINICIAN-UNSIGNED⟧; every card ends with "Talk it through with a pro" & "Talk to a brother". -->
+<script lang="ts">
+  import { onDestroy } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { load as loadAccess, speakLines, stopSpeaking } from '$lib/access-prefs.js';
+  import { BETTER_MAN_TOOLS } from '$lib/better-man-tools.js';
+
+  const cards = BETTER_MAN_TOOLS.isThisNormalCards;
+  const volProps = { name: 'volume-2', size: 16 };
+
+  function readCard(title: string, body: string) {
+    speakLines([title, body], loadAccess(), { lang: 'en', userContent: false });
+  }
+
+  onDestroy(() => stopSpeaking());
+</script>
+
+<svelte:head><title>Is this normal? · Better Man</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="itn-page" data-screen-code="BM-39" data-has-scores="false">
+    <h1>Is this normal?</h1>
+    <p class="lede">
+      Plain words on things many South African men carry quietly — zero tests, zero scores (Δ187). Wording pending clinician &amp; native review (⟦CLINICIAN-UNSIGNED⟧).
+    </p>
+
+    <ul class="list" aria-label="Is this normal cards">
+      {#each cards as c (c.id)}
+        <li class="panel highlight">
+          <h2>{c.title}</h2>
+          <p class="body">{c.body}</p>
+          <button type="button" class="lk-btn sm ghost self-start" onclick={() => readCard(c.title, c.body)}>
+            <Icon {...volProps}/> <span>Read aloud</span>
+          </button>
+          <div class="row">
+            <a class="lk-btn sm" href="/?screen=experts">Talk it through with a pro</a>
+            <a class="lk-btn sm ghost" href="/crews">Talk to a brother</a>
+          </div>
+        </li>
+      {/each}
+    </ul>
+
+    <p class="small"><a href="/better-man/tools">Back to Tools</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .itn-page { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.25 var(--lk-display); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .self-start { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/better-man/tools/patterns/+page.svelte =====
+<!-- Batch 13 · BM-41 My patterns (on his phone) [D] — NEW (Δ042).
+     Built with LookPage and the kit (Toggle, Toaster, toast).
+     Opt-in, on-phone, explainable "because you…" rule summaries, ZERO AI, Reset button,
+     and "Share with my pro" consent switch (PR-52; notes MHRA regulatory-adviser review flag). -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toggle, Toaster, toast } from '$lib/look/kit/index.js';
+  import {
+    buildOnPhoneToolPatterns,
+    PATTERNS_OPTIN_KEY,
+    TOOL_LOG_KEY
+  } from '$lib/better-man-tools.js';
+
+  let optedIn = $state(true);
+  let checked = $state(false);
+  let summaries = $state([
+    { toolId: 'box-breathing', toolName: 'Box breathing', count: 4, helpedYes: 3 },
+    { toolId: 'grounding', toolName: '5-4-3-2-1 grounding', count: 2, helpedYes: 2 }
+  ]);
+
+  const patterns = $derived(buildOnPhoneToolPatterns(summaries));
+  const shareProProps = {
+    label: 'Share my tool use & trends with my verified pro (consent · PR-52)',
+    detail: 'Facts and charts only — no automatic labels and no AI. Flagged for regulatory-adviser review before live clinical use (Δ042).'
+  };
+
+  onMount(() => {
+    try {
+      const saved = localStorage.getItem(PATTERNS_OPTIN_KEY);
+      if (saved === '0') optedIn = false;
+    } catch {
+      // Ignore
+    }
+  });
+
+  function toggleOptIn(val: boolean) {
+    optedIn = val;
+    try {
+      localStorage.setItem(PATTERNS_OPTIN_KEY, val ? '1' : '0');
+    } catch {
+      // Ignore
+    }
+    toast(val ? 'On-phone patterns turned on.' : 'On-phone patterns turned off.', { kind: 'info' });
+  }
+
+  function resetPatterns() {
+    summaries = [];
+    checked = false;
+    try {
+      localStorage.removeItem(TOOL_LOG_KEY);
+    } catch {
+      // Ignore
+    }
+    toast('On-phone tool pattern logs cleared.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>My patterns · Tools</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="patterns-page" data-screen-code="BM-41" data-uses-ai="false" data-opted-in={optedIn ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>My patterns (on this phone)</h1>
+    <p class="lede">
+      Simple rule-based counts from your own tool logs on this phone — zero AI, never guesses your state (Δ042).
+    </p>
+
+    <section class="panel">
+      <label class="sw-row">
+        <span><strong>Keep my on-phone tool patterns</strong><small>Opt-in; stays on this phone unless you share below.</small></span>
+        <input type="checkbox" role="switch" checked={optedIn} onchange={(e) => toggleOptIn(e.currentTarget.checked)}/>
+      </label>
+    </section>
+
+    {#if optedIn}
+      <section class="panel highlight" aria-labelledby="bm41-list-h">
+        <h2 id="bm41-list-h">From your own logs</h2>
+        {#if patterns.lines.length === 0}
+          <p class="meta">No tool logs on this phone right now.</p>
+        {:else}
+          <ul class="list" data-patterns-list="true">
+            {#each patterns.lines as item (item.toolId)}
+              <li>{item.text}</li>
+            {/each}
+          </ul>
+        {/if}
+
+        <button type="button" class="lk-btn ghost wide" data-action="bm41.reset" onclick={resetPatterns}>
+          Reset my pattern logs
+        </button>
+      </section>
+
+      <section class="panel">
+        <Toggle bind:checked {...shareProProps}/>
+      </section>
+    {/if}
+
+    <p class="small"><a href="/better-man/tools">Back to Tools</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .patterns-page { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .sw-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; cursor: pointer; }
+  .sw-row span { display: flex; flex-direction: column; gap: 2px; font-size: calc(15px * var(--lk-a)); }
+  .sw-row small { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  .sw-row input { width: 24px; height: 24px; flex: none; accent-color: var(--t-text); }
+  .list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/better-man/plans/done/+page.svelte =====
+<!-- Batch 13 · BM-10 Plan done [P] — changed (Δ005, Δ032, Δ123).
+     Built with LookPage and the kit (Icon).
+     "You did it.", C41 calm celebration, conditional Man Power line (self-approved goals do not earn),
+     optional Share a win (MJ-17, only by tap), first-Plan milestone (N101), and Next step? (N92). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { resolvePlanDoneReward } from '$lib/better-man-tools.js';
+
+  const planTitle = $derived(
+    (page.url.searchParams.get('plan') ?? '15 phone-free minutes with my boy').trim().slice(0, 140)
+  );
+  const manPowerOn = $derived(page.url.searchParams.get('mp') !== '0');
+  const selfApproved = $derived(page.url.searchParams.get('self') === '1');
+  const reward = $derived(resolvePlanDoneReward({ manPowerOn, selfApproved }));
+  const starProps = { name: 'star', size: 28 };
+</script>
+
+<svelte:head><title>You did it · Better Man</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="plan-done" data-screen-code="BM-10" data-earns-mp={reward.earnsManPower ? 'true' : 'false'}>
+    <section class="panel highlight celeb" aria-live="polite">
+      <span class="emblem" aria-hidden="true"><Icon {...starProps}/></span>
+      <h1>You did it.</h1>
+      <p class="ptitle">{planTitle}</p>
+      <p class="meta" data-mp-note="true">{reward.note}</p>
+    </section>
+
+    <section class="panel">
+      <div class="acts">
+        <a class="lk-btn wide" href="/wins/new">Share a win (optional · MJ-17)</a>
+        <a class="lk-btn ghost wide" href="/milestones/first-plan">Open my first-Plan milestone (N101)</a>
+        <a class="lk-btn ghost wide" href="/better-man/plans/new">Next step? Start another small Plan (N92)</a>
+        <a class="lk-btn ghost wide" href="/better-man/plans">Back to My plans</a>
+      </div>
+    </section>
+  </main>
+</LookPage>
+
+<style>
+  .plan-done { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 0 4px 0 var(--w-ember), var(--lk-lift); }
+  .celeb { align-items: center; text-align: center; }
+  .emblem { width: 56px; height: 56px; border-radius: 50%; background: var(--t-wash); color: var(--w-ember); display: grid; place-items: center; }
+  .ptitle { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.25 var(--lk-display); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-13-part1.test.ts =====
+// Batch 13, part 1: behaviour tests for better-man-tools.js + static guards across
+// BM-32, BM-35, BM-36, BM-37, BM-38, BM-39, BM-41, and BM-10.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  buildOnPhoneToolPatterns,
+  evaluateAfterToolOffer,
+  resolvePlanDoneReward,
+  resolveSoloChallengeAction,
+  resolveTaskConfirmation,
+  resolveToolPlayerConfig,
+  validateJournalEntry,
+  validateWeeklyLookback
+} from '../../src/lib/better-man-tools.js';
+
+const PART1_FILES = [
+  'src/routes/better-man/tasks/confirm/+page.svelte',
+  'src/routes/better-man/tools/+page.svelte',
+  'src/lib/components/ToolEvidenceSheet.svelte',
+  'src/routes/better-man/tools/[id]/+page.svelte',
+  'src/routes/better-man/tools/[id]/evidence/+page.svelte',
+  'src/routes/better-man/tools/[id]/after/+page.svelte',
+  'src/routes/better-man/tools/is-this-normal/+page.svelte',
+  'src/routes/better-man/tools/patterns/+page.svelte',
+  'src/routes/better-man/plans/done/+page.svelte'
+] as const;
+
+describe('Batch 13 part 1: tools calm shell, after-tool offers, patterns, task confirm, and Plan done', () => {
+  it('enforces BM-32 task confirmation, BM-36 calm-shell defaults & Δ177 share suppression, and BM-38 heavy-card rule (Δ054)', () => {
+    expect(resolveTaskConfirmation({ decision: 'confirm', manPowerOn: true, manOptedNotifySetter: false })).toMatchObject({
+      confirmed: true,
+      points: 10,
+      notifiesSetter: false
+    });
+
+    expect(resolveToolPlayerConfig({ toolId: 'box-breathing', fromContext: 'heavy' })).toMatchObject({
+      minutes: 2,
+      showDizzinessLine: true,
+      showQuietShareLink: false,
+      flashingAllowed: false,
+      earnsManPowerDirectly: false
+    });
+
+    expect(evaluateAfterToolOffer({ helped: 'Not really', feelingNow: 1, fromHeavy: true })).toEqual({
+      mode: 'help_options',
+      showBookingOffer: false,
+      showHelpOptions: true,
+      alwaysAsksFeelingScale: true
+    });
+    expect(evaluateAfterToolOffer({ helped: 'Not really', feelingNow: 2, fromHeavy: false })).toMatchObject({
+      mode: 'booking_offer',
+      showBookingOffer: true
+    });
+  });
+
+  it('keeps BM-41 patterns rule-based with zero AI (Δ042), BM-10 self-approved zero Man Power, and validates Part 2 helpers', () => {
+    const pat = buildOnPhoneToolPatterns([{ toolId: 'box-breathing', toolName: 'Box breathing', count: 3, helpedYes: 2 }]);
+    expect(pat.usesAi).toBe(false);
+    expect(pat.guessesState).toBe(false);
+    expect(pat.lines[0].text).toContain('because you logged it on this phone');
+
+    expect(resolvePlanDoneReward({ manPowerOn: true, selfApproved: true }).earnsManPower).toBe(false);
+    expect(resolvePlanDoneReward({ manPowerOn: true, selfApproved: false }).points).toBe(10);
+
+    expect(validateWeeklyLookback({ didWhat: 'Walked twice' })).toMatchObject({ ok: true, awardsManPower: false });
+    expect(resolveSoloChallengeAction({ action: 'leave', completedDays: 4 })).toMatchObject({
+      status: 'left',
+      silent: true,
+      hasWinner: false
+    });
+    expect(validateJournalEntry({ body: 'Feeling hopeless tonight' })).toMatchObject({
+      ok: true,
+      showQuietHelpCard: true,
+      sentOffPhone: false,
+      awardsManPower: false
+    });
+  });
+
+  it('keeps HelpLink outside LookPage, enforces kit boundaries, tokens, scaled fonts, and zero treatment/proven claims', () => {
+    const cfgSrc = fs.readFileSync('config/better-man-tools.v0.json', 'utf8');
+    expect(cfgSrc).not.toMatch(/\b(treatment|proven)\b/i);
+
+    for (const file of PART1_FILES) {
+      const src = fs.readFileSync(file, 'utf8');
+      if (file.endsWith('+page.svelte')) {
+        expect(src.indexOf('<HelpLink'), file).toBeGreaterThan(-1);
+        expect(src.indexOf('<HelpLink'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      }
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/better-man-batch-13-part1.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Batch 13, part 1: Playwright behaviour tests for BM-32, BM-35, BM-36, BM-37, BM-38, BM-39, BM-41, and BM-10.
+ */
+const ROUTES = [
+  ['/better-man/tasks/confirm', 'BM-32'],
+  ['/better-man/tools', 'BM-35'],
+  ['/better-man/tools/box-breathing', 'BM-36'],
+  ['/better-man/tools/box-breathing/evidence', 'BM-37'],
+  ['/better-man/tools/box-breathing/after', 'BM-38'],
+  ['/better-man/tools/is-this-normal', 'BM-39'],
+  ['/better-man/tools/patterns', 'BM-41'],
+  ['/better-man/plans/done', 'BM-10']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('BM-36 Default 2 min & heavy-path share suppression, BM-38 Heavy Help-only & BM-41 Patterns reset', async ({ page }) => {
+  await page.goto('/better-man/tools/box-breathing?from=heavy');
+  await expect(page.locator('main')).toHaveAttribute('data-minutes', '2');
+  await expect(page.locator('main')).toHaveAttribute('data-show-share', 'false');
+  await expect(page.locator('[data-dizziness="true"]')).toBeVisible();
+
+  await page.goto('/better-man/tools/box-breathing/after?from=heavy');
+  await page.locator('[data-help-ans="Not really"]').click();
+  await page.locator('[data-feel="1"]').click();
+  await page.locator('[data-action="bm38.save"]').click();
+  await expect(page.locator('[data-offer-mode="help_options"]')).toBeVisible();
+
+  await page.goto('/better-man/tools/patterns');
+  await page.locator('[data-action="bm41.reset"]').click();
+  await expect(page.locator('[data-patterns-list="true"]')).toHaveCount(0);
+});
+===== END FILE =====

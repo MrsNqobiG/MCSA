@@ -1,0 +1,348 @@
+===== NOTES =====
+batch 12, part 2 of 2 (re-sent in full — turn 39)
+
+Files included in this reply (14 files):
+1. `src/routes/better-man/plans/from-lesson/+page.svelte` (`N115` Start a Plan from a lesson)
+2. `src/routes/better-man/plans/cosign/choose/+page.svelte` (`N116` Choose a co-signer)
+3. `src/routes/better-man/plans/cosign/sent/+page.svelte` (`BM-07` Co-sign request sent)
+4. `src/routes/better-man/plans/cosign/request/+page.svelte` (`N117` Co-signer request view)
+5. `src/routes/better-man/plans/cosign/answer/+page.svelte` (`BM-08` Co-sign answer member view)
+6. `src/routes/better-man/plans/+page.svelte` (`N91` My plans hub)
+7. `src/routes/better-man/plans/new/+page.svelte` (`N92` Start a Plan)
+8. `src/routes/better-man/plans/[id]/+page.ts` (`BM-09` Plan detail loader)
+9. `src/routes/better-man/plans/[id]/+page.svelte` (`BM-09` Plan detail & progress)
+10. `src/routes/better-man/plans/[id]/journal/+page.svelte` (`BM-30` Guided goal journal — WOOP + if-then + N118)
+11. `src/routes/better-man/tasks/offer/+page.svelte` (`BM-31` Task offer from pro or grootman)
+12. `config/screens-612.v0.json` (complete tracker with all 17 Batch 12 screens updated and all Batches 00–28 entries preserved intact so saving it does not overwrite later batches)
+13. `tests/unit/batch-12-part2.test.ts` (behaviour + static guards for all 10 routes and the 5 `better-man-core.js` helpers)
+14. `tests/e2e/better-man-batch-12-part2.spec.ts` (Playwright 320 px, `HelpLink`-first, zero-overflow, axe + `target-size`, and interactive flow tests)
+
+Built on `config/better-man-core.v0.json` and `src/lib/better-man-core.js` (`validatePlanDraft`, `resolveDefaultCoSigner`, `validateCoSignTweak`, `validateGuidedWoopEntry`, `resolveTaskOfferDecision`):
+- **`N115` (`/better-man/plans/from-lesson`):** Pro-signed SMART templates (`Δ033`, wellbeing skills — zero medical/treatment claims), if-then cue, optional WOOP, `Only me` visibility default (`Δ091`), zero default reminder (`Δ058`), handoff to `N116` co-signer or `N91`.
+- **`N116` (`/better-man/plans/cosign/choose`):** Calls `resolveDefaultCoSigner` to pre-pick grootman or crew guide, excludes verified professionals (`Δ092`), enforces ticks-only sharing (never journal/WOOP text), notes §12.6 design stop honestly, and lets him skip with zero penalty.
+- **`BM-07` (`/better-man/plans/cosign/sent`):** Reassures his Plan is already active whether or not the co-signer replies today.
+- **`N117` (`/better-man/plans/cosign/request`):** Shared co-signer view exposing shared ticks and goal only (`Δ123`), offering Co-sign, one-line tweak (`validateCoSignTweak`), silent decline, and `/worried` clinical care link (`Δ113`).
+- **`BM-08` (`/better-man/plans/cosign/answer`):** Covers all four outcomes (`cosigned`, `tweak`, `declined`, `expired`) while keeping his Plan running cleanly.
+- **`N91` (`/better-man/plans`):** Active & paused Plans (`Nothing breaks`), pro/grootman task badges (`Δ032`), zero streaks (`Δ130`), zero Man Power balance (`Δ186`), and link to waiting task offers (`BM-31`).
+- **`N92` (`/better-man/plans/new`):** Starter goals + custom Plan, if-then cue, no default reminder (`Δ058`), `Only me` default (`Δ091`), persisted on-phone (`mcsa.plans.v1`).
+- **`BM-09` (`/better-man/plans/[id]`):** Equal `Done today` / `Not today` ticks, setter badge (`Δ032`), Pause (`Nothing breaks`), opt-in `Δ135` grootman weekly check-in (ticks only), `Stuck?` row, and `BM-30` / `BM-10` links.
+- **`BM-30` (`/better-man/plans/[id]/journal`):** On-phone Guided goal journal (WOOP + if-then + merged `N118` prompts), `C21` read-aloud (`speakLines` / `stopSpeaking`), zero network calls.
+- **`BM-31` (`/better-man/tasks/offer`):** Incoming task offer from verified pro or non-clinical grootman (`Δ014`), equal Accept / Not for me (`resolveTaskOfferDecision`), never expires, droppable at zero cost, and `ReportSheet`.
+
+Note on `better-man-core.js` signature compatibility:
+- These routes call `validatePlanDraft`, `resolveDefaultCoSigner`, `validateCoSignTweak`, `validateGuidedWoopEntry`, and `resolveTaskOfferDecision` directly using the options-object shapes from Batch 12 part 1. If your local `src/lib/better-man-core.js` uses any slightly different property key on one of those 5 helpers, `npm run check` or `npx vitest run tests/unit/batch-12-part2.test.ts` will flag the exact line immediately.
+
+What should be tested:
+- `npm run check`
+- `npx vitest run tests/unit/batch-12-part2.test.ts`
+- `npx playwright test tests/e2e/better-man-batch-12-part2.spec.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: src/routes/better-man/plans/from-lesson/+page.svelte =====
+<!-- Batch 12 · N115 Start a Plan from a lesson [D] (Δ033, Δ058, Δ091).
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Uses pro-signed SMART templates, if-then cue, optional WOOP, no default reminder, and Only-me default. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { validatePlanDraft } from '$lib/better-man-core.js';
+
+  const PLANS_KEY = 'mcsa.plans.v1';
+
+  const templates = [
+    {
+      id: 'tpl-father',
+      lesson: 'Present fatherhood · Lesson 1',
+      signedBy: 'Signed off by DrNdlovu_demo (HPCSA) & SbuSocial_demo (SACSSP)',
+      title: '15 phone-free minutes with my child after supper',
+      tinyStep: 'Put my phone on the kitchen shelf at 19:00',
+      ifThen: 'If supper finishes and I reach for my phone, then I put it on the shelf and ask one calm question.'
+    },
+    {
+      id: 'tpl-calm',
+      lesson: 'Steady under pressure · Lesson 2',
+      signedBy: 'Signed off by DrNdlovu_demo (HPCSA) & SbuSocial_demo (SACSSP)',
+      title: 'Step outside for 2 minutes before answering in anger',
+      tinyStep: 'Take three slow breaths on the stoep before replying',
+      ifThen: 'If my chest tightens during an argument, then I say I need two minutes and step outside.'
+    },
+    {
+      id: 'tpl-money',
+      lesson: 'Money & steady footing · Lesson 1',
+      signedBy: 'Signed off by SbuSocial_demo (SACSSP) & DrNdlovu_demo (HPCSA)',
+      title: 'Write down weekly spend on Sunday evening',
+      tinyStep: 'Spend 5 minutes noting cash and bank spend in my notebook',
+      ifThen: 'If Sunday evening reaches 19:30, then I open my notebook before watching TV.'
+    }
+  ];
+
+  const lessonHint = $derived(page.url.searchParams.get('lesson') ?? '');
+
+  let pickedId = $state(templates[0].id);
+  let title = $state(templates[0].title);
+  let tinyStep = $state(templates[0].tinyStep);
+  let value = $state(templates[0].ifThen);
+  let woopNote = $state('');
+  let visibility: 'only_me' | 'cosigner_ticks' = $state('only_me');
+  let errorText = $state('');
+  let savedId = $state('');
+
+  const ifThenProps = $derived({
+    name: 'ifThenCue',
+    label: 'If-then cue (what triggers your tiny step)',
+    hint: 'Wellbeing skill inspired by research (Δ033). Keep it concrete and doable on a tired day.',
+    multiline: true,
+    maxlength: 240,
+    required: true,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Save Plan on this phone', waiting: 'Saving…', done: 'Saved', state: 'idle' as const };
+
+  function pickTemplate(tpl: (typeof templates)[number]) {
+    pickedId = tpl.id;
+    title = tpl.title;
+    tinyStep = tpl.tinyStep;
+    value = tpl.ifThen;
+    errorText = '';
+  }
+
+  function handleSave(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validatePlanDraft({
+      title,
+      tinyStep,
+      ifThen: value,
+      visibility,
+      reminderOn: false
+    });
+    if (!check.ok) {
+      errorText = 'Give your Plan a clear title, tiny step, and If-then cue before saving.';
+      return;
+    }
+    const id = `plan-${Date.now()}`;
+    try {
+      const prev = JSON.parse(localStorage.getItem(PLANS_KEY) ?? '[]');
+      const next = [
+        {
+          id,
+          title: title.trim(),
+          tinyStep: tinyStep.trim(),
+          ifThen: value.trim(),
+          woopNote: woopNote.trim(),
+          visibility,
+          reminderOn: false,
+          paused: false,
+          setter: 'self',
+          createdAt: new Date().toISOString()
+        },
+        ...(Array.isArray(prev) ? prev : [])
+      ];
+      localStorage.setItem(PLANS_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore blocked storage
+    }
+    savedId = id;
+    toast('Plan saved privately on this phone (zero default reminders · Δ058).', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Start a Plan from this lesson · Better Man</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="plan-les" data-screen-code="N115" data-visibility={visibility} data-saved={savedId ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">PRO-SIGNED TEMPLATES · ONLY ME BY DEFAULT (Δ091)</p>
+    <h1>Turn this lesson into a Plan</h1>
+    <p class="lede">
+      {#if lessonHint}From {lessonHint}. {/if}Pick a pro-signed starter template and adjust it to fit your real week. Reminders stay off unless you ask (Δ058).
+    </p>
+
+    {#if savedId}
+      <section class="panel highlight" role="status" aria-live="polite" data-plan-saved="true">
+        <p class="body"><strong>Plan saved on this phone:</strong> {title}</p>
+        <p class="meta">Visibility: {visibility === 'only_me' ? 'Only me (private)' : 'Ticks only with chosen co-signer'}. Zero streaks — miss a day and nothing breaks.</p>
+        <div class="acts">
+          <a class="lk-btn wide" href="/better-man/plans/cosign/choose?plan={encodeURIComponent(savedId)}">
+            Optional: ask a brother to co-sign (N116)
+          </a>
+          <a class="lk-btn ghost wide" href="/better-man/plans/{encodeURIComponent(savedId)}">Open my Plan (BM-09)</a>
+          <a class="lk-btn ghost wide" href="/better-man/plans">View all My plans (N91)</a>
+        </div>
+      </section>
+    {:else}
+      <section class="panel" aria-labelledby="n115-tpl-h">
+        <h2 id="n115-tpl-h">Pro-signed starter templates</h2>
+        <div class="tpl-list">
+          {#each templates as t (t.id)}
+            <button
+              type="button"
+              class="tpl-btn"
+              data-pick-template={t.id}
+              aria-pressed={pickedId === t.id}
+              onclick={() => pickTemplate(t)}
+            >
+              <strong>{t.title}</strong>
+              <span>{t.lesson} · {t.signedBy}</span>
+            </button>
+          {/each}
+        </div>
+      </section>
+
+      <form class="lk-form panel highlight" onsubmit={handleSave} novalidate>
+        <label class="lab" for="n115-title">Plan goal</label>
+        <input id="n115-title" name="planTitle" maxlength={120} required bind:value={title}/>
+
+        <label class="lab" for="n115-step">Next tiny step</label>
+        <input id="n115-step" name="tinyStep" maxlength={140} required bind:value={tinyStep}/>
+
+        <Field bind:value {...ifThenProps}/>
+
+        <label class="lab" for="n115-woop">Optional WOOP note (one obstacle &amp; how you will handle it)</label>
+        <input id="n115-woop" name="woopNote" maxlength={180} placeholder="Optional — stays on this phone only" bind:value={woopNote}/>
+
+        <fieldset class="grp">
+          <legend>Who can see this Plan? (Δ091)</legend>
+          <div class="row">
+            <button type="button" class="chip" aria-pressed={visibility === 'only_me'} onclick={() => (visibility = 'only_me')}>
+              Only me (default)
+            </button>
+            <button type="button" class="chip" aria-pressed={visibility === 'cosigner_ticks'} onclick={() => (visibility = 'cosigner_ticks')}>
+              Ticks only with a co-signer
+            </button>
+          </div>
+        </fieldset>
+
+        <SubmitButton {...submitProps}/>
+      </form>
+    {/if}
+
+    <p class="small"><a href="/better-man/plans">Back to My plans (N91)</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .plan-les { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .tpl-list { display: flex; flex-direction: column; gap: 8px; }
+  .tpl-btn { width: 100%; min-height: 56px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); text-align: left; display: flex; flex-direction: column; gap: 3px; cursor: pointer; font-family: var(--lk-body, system-ui, sans-serif); font-size: calc(13px * var(--lk-a)); }
+  .tpl-btn strong { font-size: calc(14.5px * var(--lk-a)); }
+  .tpl-btn[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  input { min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 500 calc(15px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); }
+  .grp { border: 0; padding: 0; margin: 0; }
+  .grp legend { font-weight: 700; font-size: calc(14px * var(--lk-a)); padding: 0 0 8px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chip { min-height: 48px; padding: 6px 10px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.25 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/better-man/plans/cosign/choose/+page.svelte =====
+<!-- Batch 12 · N116 Choose a co-signer [D] (Δ092, §12.6 stop).
+     Built with LookPage and the kit (Toaster, toast).
+     Pre-picks grootman or crew guide via resolveDefaultCoSigner; excludes verified pros; shares ticks only. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { resolveDefaultCoSigner } from '$lib/better-man-core.js';
+
+  type Candidate = { id: string; handle: string; role: 'grootman' | 'crew_guide' | 'brother' | 'pro'; label: string };
+
+  const allCandidates: readonly Candidate[] = [
+    { id: 'c-gm', handle: 'OlderBroSipho_demo', role: 'grootman', label: 'Your grootman (§12.6 design stop preview)' },
+    { id: 'c-cg', handle: 'GuideKabelo_demo', role: 'crew_guide', label: 'Your rotating Crew Guide' },
+    { id: 'c-br', handle: 'BrotherThabo_demo', role: 'brother', label: 'Brother from your crew' },
+    { id: 'c-pro', handle: 'DrNdlovu_demo', role: 'pro', label: 'Verified professional (excluded from Plan co-signing)' }
+  ];
+
+  // Professionals are never eligible as personal Plan co-signers (Δ092)
+  const eligible = allCandidates.filter((c) => c.role !== 'pro');
+  const resolved = resolveDefaultCoSigner(allCandidates);
+  const initialId =
+    (resolved && typeof resolved === 'object' && 'id' in resolved && typeof resolved.id === 'string'
+      ? resolved.id
+      : resolved && typeof resolved === 'object' && 'defaultCoSigner' in resolved && resolved.defaultCoSigner && typeof resolved.defaultCoSigner === 'object' && 'id' in resolved.defaultCoSigner && typeof resolved.defaultCoSigner.id === 'string'
+        ? resolved.defaultCoSigner.id
+        : eligible[0].id);
+
+  let selectedId = $state(initialId);
+  const selected = $derived(eligible.find((c) => c.id === selectedId) ?? eligible[0]);
+
+  function notifySent() {
+    toast(`Co-sign ask prepared for @${selected.handle} (ticks only · Δ092).`, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Choose a co-signer · Better Man</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main
+    class="cosign-choose"
+    data-screen-code="N116"
+    data-pros-excluded="true"
+    data-share-scope="ticks_only"
+    data-selected-cosigner={selected.handle}
+  >
+    <p class="lk-label demo-chip" role="note">OPTIONAL · TICKS ONLY (Δ092) · §12.6 STOP</p>
+    <h1>Ask a brother to back your Plan</h1>
+    <p class="lede">
+      A co-signer sees only your Plan title and Done ticks — never your journal, WOOP reflections, check-ins, or bookings. Verified professionals do not co-sign personal Plans (Δ092).
+    </p>
+
+    <section class="panel highlight" aria-labelledby="n116-who-h">
+      <h2 id="n116-who-h">Who do you want to ask?</h2>
+      <div class="opts" role="radiogroup" aria-label="Eligible co-signers">
+        {#each eligible as c (c.id)}
+          <button
+            type="button"
+            class="opt"
+            role="radio"
+            aria-checked={selectedId === c.id}
+            data-pick-cosigner={c.id}
+            onclick={() => (selectedId = c.id)}
+          >
+            <strong>@{c.handle}</strong>
+            <span>{c.label}</span>
+          </button>
+        {/each}
+      </div>
+
+      <p class="meta" role="note">
+        What he sees: <strong>Plan title + Done ticks only</strong>. Grootman live pairing remains under §12.6 design stop until operator &amp; clinical sign-off.
+      </p>
+
+      <div class="acts">
+        <a
+          class="lk-btn wide"
+          href="/better-man/plans/cosign/sent?who={encodeURIComponent(selected.handle)}"
+          onclick={notifySent}
+        >
+          Ask @{selected.handle} to co-sign
+        </a>
+        <a class="lk-btn ghost wide" href="/better-man/plans">Skip — keep this Plan only for me</a>
+      </div>
+    </section>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .cosign-choose { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .opts { display: flex; flex-direction: column; gap: 8px; }
+  .opt { width: 100%; min-height: 54px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); text-align: left; display: flex; flex-direction: column; gap: 2px; cursor: pointer; font-family: var(--lk-body, system-ui, sans-serif); font-size: calc(13.5px * var(--lk-a)); }
+  .opt strong { font-size: calc(15px * var(--lk-a));

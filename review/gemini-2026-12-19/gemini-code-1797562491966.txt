@@ -1,0 +1,1007 @@
+===== NOTES =====
+batch 08, part 2 of 3
+
+Progress against the total (~78 turns total = 19 Batches 00–06 + 7 fix parts + 2 Batch 07 + 3 Batch 08 + ~47 Batches 09–28):
+- After this reply: **30 / ~78 turns (~38%)**
+- Remaining: **~48 "next"s left** (1 part left in Batch 08 + ~47 across Batches 09–28).
+
+Built in batch 08, part 2 of 3 (9 screens: `MS-11`, `MS-12`, `N10`, `MS-13`, `N37`, `MS-14`, `MS-15`, `MS-16`, `MS-17` + pure domain logic `src/lib/safety-tools.js`, unit tests, and Playwright E2E behaviour tests):
+
+1. **`src/lib/safety-tools.js`:**
+   - Pure domain helpers for DM safety tools (zero network calls, zero AI, strict boundary checks):
+     - `evaluateDmHeavyNudge` (`MS-11`): deterministic lexicon match via `hasHeavyWordsInText`; guarantees `staysOnPhone: true`, `nobodyNotified: true`, `blocksSend: false` (DMs never reach the human queue).
+     - `toggleMuteState` (`MS-12`): applies mute/unmute across feed, Firesides, DMs, rallies, Net invites, and search (`notifiesTarget: false`).
+     - `validateBlockAction` (`N10`, Δ060): requires protective confirmation (C20), sets `showAfterActionConfirm: true` (Block is the only action that gets an after-action confirmation), bidirectional everywhere, `notifiesTarget: false`.
+     - `validateUnblockAction` (`MS-14`, Δ104): requires protective confirmation (C20), keeps old threads closed (`reopensOldConversations: false`), requires fresh `"Can we talk?"` `[P]`, `notifiesTarget: false`.
+     - `removeBlockedHandle` (`N37`): case-insensitive removal helper for the Blocked list.
+     - `validateDmWorryFlag` (`MS-16`): enforces distress/on-call-pro routing (`queue: 'on_call_pro_rota'`, never enforcement, never room moderators), supports rate-limit reached state (`OPEN`), never tells target who pressed it, never promises timing or shares outcomes (`MS-17`).
+2. **`MS-11` Heavy-words nudge (writer's side) [B] (`src/lib/components/DmHeavyNudge.svelte` + `src/routes/messages/heavy-nudge/+page.svelte`):**
+   - **Plain crisis card** (`data-plain=""`, zero UI kit, `<HelpLink/>` first outside `<main>`, phone system fonts, high contrast, works 100% offline).
+   - `"If tonight is heavy… Talk to someone"` (`⟦CLINICIAN-UNSIGNED⟧`), `"This stays on your phone. Nobody was notified."` (truthful because DMs never go to the human queue), `"Talk to someone"` (`/help`), and `"Not now"` (message still sends).
+3. **`MS-12` Mute [D] (`src/routes/messages/mute/+page.svelte`):**
+   - Explains plainly what mute stops (alerts & visibility across feed, Firesides, DMs, rallies, Net invites, search), `"Nobody is told"`, `"Mute"` / `"Unmute"` toggle, and offline-queued state.
+4. **`N10` Block confirm [B in A15] — changed (`src/routes/safety/block/+page.svelte`):**
+   - Lists everything blocking stops both ways, `"Nobody is told."`, protective `ConfirmDialog` (C20), **after-action confirmation panel** (Δ060 — the only action that gets one), `"Undo in your Blocked list"` (`/settings/blocked`), offline immediate-local + queued-sync note, and crew-mate handoff (`?crew=1` → `/safety/block/crew-mate`).
+5. **`MS-13` Blocked a crew mate [D] (`src/routes/safety/block/crew-mate/+page.svelte`):**
+   - Warm copy explaining his messages are hidden from you inside the crew while the crew carries on, `"Stay"` (primary → `/crews`), `"Leave the crew"` & `"Ask the guide to move me"` (→ `/crews/crew-dads-gp/leave?blocked=1`), nobody told why, works offline.
+6. **`N37` Blocked list [B] — changed (`src/routes/settings/blocked/+page.svelte`):**
+   - Shared screen living in Settings (linked from Messages `MS-05` & Settings `ST-06`, Δ036). Lists blocked handles with `"Unblock"` → `/settings/blocked/unblock?handle=...`, plus empty state (`?empty=1`) and local persistence of unblocks.
+7. **`MS-14` Unblock confirm [P] — changed (`src/routes/settings/blocked/unblock/+page.svelte`):**
+   - `"Unblock @handle? He'll see your posts again. Old conversations don't reopen."` `[P]`, protective `ConfirmDialog` (C20, Δ104), other man is never told, fresh `"Can we talk?"` required for any new DM, returns cleanly to `/settings/blocked`.
+8. **`MS-15` Report sent [D] (`src/routes/safety/report-sent/+page.svelte`):**
+   - `"Thanks. A moderator will look."`, explains what happens next (outcome may arrive in Staff notices `MS-18` `[P]`; nobody told who reported), optional `"Also block @handle?"` `[P]` → `/safety/block`, and queued-offline state (`?queued=1`).
+9. **`MS-16` "I'm worried about him" (DM version) [D] (`src/routes/messages/worried/+page.svelte`):**
+   - **Plain crisis-adjacent screen** (`data-plain=""`, zero UI kit, `<HelpLink/>` first outside `<main>`, phone system fonts).
+   - `"This isn't a report. A trained person on our care team will look."` (`⟦CLINICIAN-UNSIGNED⟧`), optional note `[P]`, verified numbers he can share (`PlainNumbersBlock`, C29), rate-limit state (`?state=limited`, limit OPEN), and `"Send"` → `/messages/worried/sent` (`MS-17`).
+10. **`MS-17` Worried: sent [D] (`src/routes/messages/worried/sent/+page.svelte`):**
+    - **Plain crisis-adjacent screen** (`data-plain=""`, zero UI kit, `<HelpLink/>` first outside `<main>`).
+    - `"Sent. Someone will look."` (or queued offline notice `?queued=1`), verified numbers to share (`PlainNumbersBlock`, C29), `"If he's in danger now"` → `/help/someone-else` (`N22`), zero outcome details or timing promises.
+11. **Tests:**
+    - `tests/unit/batch-08-part2.test.ts`: calls every function in `src/lib/safety-tools.js` + static plain-screen guards on `MS-11`/`MS-16`/`MS-17` and kit/`HelpLink`/token/scaled-font/no-raw-HTML/no-typed-numbers/zero-`any` guards on all themed routes.
+    - `tests/e2e/messages-batch-08-part2.spec.ts`: Playwright behaviour tests across all 9 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, plus interactive checks on `MS-11`, `MS-12`, `N10`, `MS-13`, `N37`, `MS-14`, `MS-15`, `MS-16`, `MS-17`).
+
+Limitations & open items:
+- **Server persistence:** Mute (`MS-12`), DM worried flags (`MS-16`/`MS-17`), and `/settings/blocked` live sync operate on local/synthetic state until wired to `operational.dm_blocks` (already migrated in `0020_dm.sql`) and the new mute/worried endpoints.
+- **Open items:** `MS-16` worried-flag rate limit (`⟦OPEN-OPERATOR⟧`), clinician sign-off on `MS-11`, `MS-16`, and `MS-17` copy (`⟦CLINICIAN-UNSIGNED⟧`).
+
+What should be tested:
+- `npm run check`
+- `npx vitest run tests/unit/batch-08-part2.test.ts`
+- `npx playwright test tests/e2e/messages-batch-08-part2.spec.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: src/lib/safety-tools.js =====
+// Batch 08, part 2 (MS-11, MS-12, N10, MS-13, N37, MS-14, MS-15, MS-16, MS-17):
+// Pure domain helpers for DM heavy-words nudge, mute, block/unblock (Δ060, Δ104), and DM safety worries.
+// Zero network calls, zero AI, strict boundary validation.
+import { hasHeavyWordsInText } from './onboarding-part2.js';
+
+export const BLOCKED_DEMO_KEY = 'mcsa.blocked-demo.v1';
+
+export const DEMO_BLOCKED_HANDLES = Object.freeze([
+  'Member019_demo',
+  'Member024_demo'
+]);
+
+/**
+ * MS-11: evaluate a DM draft on the phone only (never leaves device, nobody notified, never blocks send).
+ * @param {unknown} draft
+ */
+export function evaluateDmHeavyNudge(draft) {
+  const matched = hasHeavyWordsInText(draft);
+  return {
+    showNudge: matched,
+    staysOnPhone: true,
+    nobodyNotified: true,
+    blocksSend: false
+  };
+}
+
+/**
+ * MS-12: toggle mute state across all surfaces without notifying the muted member.
+ * @param {{ handle: unknown, currentlyMuted: boolean }} input
+ */
+export function toggleMuteState({ handle, currentlyMuted }) {
+  const clean = typeof handle === 'string' ? handle.trim().slice(0, 24) : '';
+  if (!clean) return { ok: false, reason: 'handle_required' };
+  const nextMuted = !currentlyMuted;
+  return {
+    ok: true,
+    handle: clean,
+    muted: nextMuted,
+    notifiesTarget: false,
+    scopes: ['feed', 'firesides', 'dms', 'rallies', 'net_invites', 'search']
+  };
+}
+
+/**
+ * N10 (Δ060): block action requires C20 protective confirmation and is the ONLY action
+ * that gets an after-action confirmation. Applies bidirectionally everywhere; nobody is told.
+ * @param {{ handle: unknown, confirmed: boolean, isCrewMate?: boolean }} input
+ */
+export function validateBlockAction({ handle, confirmed, isCrewMate = false }) {
+  const clean = typeof handle === 'string' ? handle.trim().slice(0, 24) : '';
+  if (!clean) return { ok: false, reason: 'handle_required' };
+  if (confirmed !== true) return { ok: false, reason: 'confirmation_required' };
+  return {
+    ok: true,
+    handle: clean,
+    bidirectional: true,
+    notifiesTarget: false,
+    showAfterActionConfirm: true,
+    followUpRoute: isCrewMate ? `/safety/block/crew-mate?handle=${encodeURIComponent(clean)}` : null
+  };
+}
+
+/**
+ * MS-14 (Δ104): unblock remains on the C20 protective-confirmation list.
+ * Old conversations do not reopen; other man is never told; fresh "Can we talk?" needed.
+ * @param {{ handle: unknown, confirmed: boolean }} input
+ */
+export function validateUnblockAction({ handle, confirmed }) {
+  const clean = typeof handle === 'string' ? handle.trim().slice(0, 24) : '';
+  if (!clean) return { ok: false, reason: 'handle_required' };
+  if (confirmed !== true) return { ok: false, reason: 'confirmation_required' };
+  return {
+    ok: true,
+    handle: clean,
+    notifiesTarget: false,
+    reopensOldConversations: false,
+    requiresFreshCanWeTalk: true
+  };
+}
+
+/**
+ * N37: remove a handle from a blocked list (case-insensitive).
+ * @param {readonly string[]} list
+ * @param {string} target
+ * @returns {string[]}
+ */
+export function removeBlockedHandle(list, target) {
+  const needle = String(target ?? '').trim().toLowerCase();
+  return (list ?? []).filter((h) => String(h).trim().toLowerCase() !== needle);
+}
+
+/**
+ * MS-16: validate a DM "I'm worried about him" flag.
+ * Goes strictly to the on-call professional rota (never enforcement, never room moderators),
+ * never tells the man who pressed it, and respects rate limits.
+ * @param {{ handle: unknown, note?: unknown, rateLimitReached?: boolean }} input
+ */
+export function validateDmWorryFlag({ handle, note = '', rateLimitReached = false }) {
+  if (rateLimitReached) {
+    return { ok: false, reason: 'rate_limit_reached' };
+  }
+  const cleanHandle = typeof handle === 'string' ? handle.trim().slice(0, 24) : '';
+  if (!cleanHandle) return { ok: false, reason: 'handle_required' };
+  const cleanNote = typeof note === 'string' ? note.trim().slice(0, 400) : '';
+  return {
+    ok: true,
+    handle: cleanHandle,
+    note: cleanNote,
+    queue: 'on_call_pro_rota',
+    visibleToRoomModerators: false,
+    tellsTargetWhoPressed: false,
+    sharesOutcomeWithSender: false,
+    promisesTiming: false
+  };
+}
+===== END FILE =====
+===== FILE: src/lib/components/DmHeavyNudge.svelte =====
+<!-- Batch 08 · MS-11 Heavy-words nudge (writer's side in a DM, C32) [B].
+     Plain crisis card (data-plain="", phone system fonts, high contrast, zero UI kit, works offline).
+     DMs never reach the human queue, so "This stays on your phone. Nobody was notified." is truthful here. -->
+<script lang="ts">
+  let {
+    onTalk,
+    onNotNow
+  }: {
+    onTalk?: () => void;
+    onNotNow?: () => void;
+  } = $props();
+</script>
+
+<aside class="dm-nudge" data-plain="" data-component="C32" data-screen-code="MS-11" aria-label="Support available">
+  <h2 class="h">If tonight is heavy… Talk to someone.</h2>
+  <p class="p">This stays on your phone. Nobody was notified. (⟦CLINICIAN-UNSIGNED⟧)</p>
+  <p class="sub">Your message will still send if you tap Not now — nothing here blocks you.</p>
+
+  <div class="acts">
+    {#if onTalk}
+      <button type="button" class="btn primary" data-action="ms11.talk" onclick={onTalk}>
+        Talk to someone
+      </button>
+    {:else}
+      <a class="btn primary" href="/help" data-sveltekit-reload data-action="ms11.talk">
+        Talk to someone
+      </a>
+    {/if}
+
+    {#if onNotNow}
+      <button type="button" class="btn" data-action="ms11.notNow" onclick={onNotNow}>
+        Not now
+      </button>
+    {:else}
+      <a class="btn" href="/?screen=dms" data-action="ms11.notNow">Not now</a>
+    {/if}
+  </div>
+</aside>
+
+<style>
+  .dm-nudge { font-family: system-ui, -apple-system, sans-serif; padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); display: flex; flex-direction: column; gap: 10px; }
+  .h { margin: 0; font-size: calc(20px * var(--access-text, 1)); line-height: 1.25; font-weight: 700; }
+  .p { margin: 0; font-size: calc(15px * var(--access-text, 1)); line-height: 1.5; font-weight: 600; }
+  .sub { margin: 0; font-size: calc(14px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .acts { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/messages/heavy-nudge/+page.svelte =====
+<!-- Batch 08 · MS-11 Heavy-words nudge standalone route [B].
+     Plain crisis screen (data-plain="", zero UI kit, HelpLink first outside main, works offline). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import DmHeavyNudge from '$lib/components/DmHeavyNudge.svelte';
+</script>
+
+<svelte:head><title>If tonight is heavy · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="MS-11">
+  <h1 class="sr-only">If tonight is heavy</h1>
+  <DmHeavyNudge/>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 20px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/messages/mute/+page.svelte =====
+<!-- Batch 08 · MS-12 Mute [D].
+     Built with LookPage and the kit (Toaster, toast, Icon).
+     Stops alerts and hides across feed, Firesides, DMs, rallies, Net invites, and search; never tells him. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { toggleMuteState } from '$lib/safety-tools.js';
+
+  const handle = $derived(
+    (page.url.searchParams.get('handle') ?? 'Member003_demo').trim().slice(0, 24) || 'Member003_demo'
+  );
+  const bellOffProps = { name: 'bell-off', size: 18 };
+  const bellProps = { name: 'bell', size: 18 };
+
+  let muted = $state(false);
+  let queuedOffline = $state(false);
+
+  function toggleMute() {
+    const res = toggleMuteState({ handle, currentlyMuted: muted });
+    if (!res.ok) return;
+    muted = Boolean(res.muted);
+    queuedOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    toast(
+      queuedOffline
+        ? 'Applied on this phone — will sync when signal returns.'
+        : muted
+          ? `Muted @${handle}. He is not told.`
+          : `Unmuted @${handle}.`,
+      { kind: 'done' }
+    );
+  }
+</script>
+
+<svelte:head><title>Mute @{handle} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="mute-page" data-screen-code="MS-12" data-muted={muted ? 'true' : 'false'}>
+    <h1>{muted ? `Unmute @${handle}` : `Mute @${handle}`}</h1>
+    <p class="lede">Nobody is ever told when you mute or unmute them.</p>
+
+    <section class="panel highlight">
+      <p class="body">
+        Muting stops alerts from <strong>@{handle}</strong> and hides their posts and messages across your feed, Firesides, DMs, rallies, Net invites, and search.
+      </p>
+
+      {#if muted}
+        <p class="status" role="status" aria-live="polite">
+          @{handle} is muted.{queuedOffline ? ' Saved on this phone — syncing when online.' : ''}
+        </p>
+      {/if}
+
+      <div class="acts">
+        <button type="button" class="lk-btn wide" data-action="ms12.toggle" onclick={toggleMute}>
+          {#if muted}
+            <Icon {...bellProps}/> <span>Unmute @{handle}</span>
+          {:else}
+            <Icon {...bellOffProps}/> <span>Mute @{handle}</span>
+          {/if}
+        </button>
+        <a class="lk-btn ghost wide" href="/?screen=dms">Back to Inbox</a>
+      </div>
+    </section>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .mute-page { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .status { margin: 0; font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .acts button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/safety/block/+page.svelte =====
+<!-- Batch 08 · N10 Block confirm [B in A15] — changed (Δ060).
+     Built with LookPage and the kit (ConfirmDialog, Toaster, toast, Icon).
+     Protective confirm (C20) + after-action confirmation (Δ060: Block is the ONLY action that gets one).
+     Links to MS-13 if blocking a crew mate (?crew=1), and to N37 (/settings/blocked) for Undo. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { ConfirmDialog, Toaster, toast } from '$lib/look/kit/index.js';
+  import { BLOCKED_DEMO_KEY, DEMO_BLOCKED_HANDLES, validateBlockAction } from '$lib/safety-tools.js';
+
+  const handle = $derived(
+    (page.url.searchParams.get('handle') ?? 'Member003_demo').trim().slice(0, 24) || 'Member003_demo'
+  );
+  const isCrewMate = $derived(page.url.searchParams.get('crew') === '1');
+  const eyeOffProps = { name: 'eye-off', size: 18 };
+
+  let open = $state(false);
+  let blocked = $state(false);
+  let queuedOffline = $state(false);
+
+  const confirmProps = $derived({
+    title: `Block @${handle}?`,
+    description: 'Applies both ways across every room, DM, rally, Net invite, and search. Nobody is told.',
+    confirm: 'Block',
+    cancel: 'Cancel',
+    onconfirm: executeBlock
+  });
+
+  function executeBlock() {
+    const check = validateBlockAction({ handle, confirmed: true, isCrewMate });
+    if (!check.ok) return;
+    queuedOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    try {
+      const raw = localStorage.getItem(BLOCKED_DEMO_KEY);
+      const current: string[] = raw ? JSON.parse(raw) : [...DEMO_BLOCKED_HANDLES];
+      if (!current.includes(handle)) {
+        localStorage.setItem(BLOCKED_DEMO_KEY, JSON.stringify([handle, ...current]));
+      }
+    } catch {
+      // Ignore blocked storage
+    }
+    blocked = true;
+    toast(`Blocked @${handle}. Nobody was told.`, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Block @{handle} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="block-page" data-screen-code="N10" data-blocked={blocked ? 'true' : 'false'}>
+    {#if blocked}
+      <h1>@{handle} is blocked</h1>
+      <section class="panel highlight" role="status" aria-live="polite" data-after-action-confirm="true">
+        <p class="body">
+          <strong>Done — @{handle} is blocked both ways.</strong> Neither of you sees each other's posts, replies, reactions, messages, or search results. Nobody was told.
+        </p>
+        {#if queuedOffline}
+          <p class="meta">Applied on this phone right now — will sync to the server when signal returns.</p>
+        {/if}
+        <div class="acts">
+          {#if isCrewMate}
+            <a class="lk-btn wide" href="/safety/block/crew-mate?handle={encodeURIComponent(handle)}">
+              What happens in your crew (MS-13)
+            </a>
+          {/if}
+          <a class="lk-btn ghost wide" href="/settings/blocked">Undo in your Blocked list</a>
+          <a class="lk-btn ghost wide" href="/?screen=dms">Back to Inbox</a>
+        </div>
+      </section>
+    {:else}
+      <h1>Block @{handle}?</h1>
+      <p class="lede">Nobody is told. You can undo this any time in your Blocked list.</p>
+
+      <section class="panel highlight">
+        <ul class="facts">
+          <li>He never sees your posts, replies, or reactions.</li>
+          <li>He cannot react, reply, open a rally on your post, invite you to a Net, or message you.</li>
+          <li>Search hides each of you from the other everywhere.</li>
+          <li>Nobody is told you blocked him.</li>
+        </ul>
+
+        <div class="acts">
+          <button type="button" class="lk-btn wide" data-action="n10.block" onclick={() => (open = true)}>
+            <Icon {...eyeOffProps}/> <span>Block @{handle}</span>
+          </button>
+          <a class="lk-btn ghost wide" href="/?screen=dms">Cancel</a>
+        </div>
+      </section>
+
+      <p class="small"><a href="/settings/blocked">Undo in your Blocked list (N37)</a></p>
+    {/if}
+  </main>
+</LookPage>
+
+<ConfirmDialog bind:open {...confirmProps}/>
+<Toaster/>
+
+<style>
+  .block-page { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .facts { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .acts button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/safety/block/crew-mate/+page.svelte =====
+<!-- Batch 08 · MS-13 Blocked a crew mate [D].
+     Built with LookPage. Warm copy: his messages are hidden in the crew, crew carries on, nobody told why. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+
+  const handle = $derived(
+    (page.url.searchParams.get('handle') ?? 'Member003_demo').trim().slice(0, 24) || 'Member003_demo'
+  );
+  const crewId = $derived((page.url.searchParams.get('crew') ?? 'crew-dads-gp').trim() || 'crew-dads-gp');
+</script>
+
+<svelte:head><title>Your crew after a block · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="crew-block" data-screen-code="MS-13">
+    <h1>You're still in control here.</h1>
+    <p class="lede">
+      @{handle}'s messages are hidden from you inside your crew, and the crew carries on as normal. Nobody is told why.
+    </p>
+
+    <section class="panel highlight">
+      <p class="body">Pick whatever feels safest and easiest for you right now:</p>
+      <div class="acts">
+        <a class="lk-btn wide" href="/crews/{encodeURIComponent(crewId)}" data-action="ms13.stay">
+          Stay in my crew
+        </a>
+        <a class="lk-btn ghost wide" href="/crews/{encodeURIComponent(crewId)}/leave?blocked=1">
+          Leave the crew
+        </a>
+        <a class="lk-btn ghost wide" href="/crews/{encodeURIComponent(crewId)}/leave?blocked=1">
+          Ask the guide to move me
+        </a>
+      </div>
+    </section>
+  </main>
+</LookPage>
+
+<style>
+  .crew-block { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/settings/blocked/+page.svelte =====
+<!-- Batch 08 · N37 Blocked list [B] — changed (shared between §5 Messages and §6 Settings, Δ036).
+     Built with LookPage and the kit (EmptyState). Links each blocked handle to MS-14 unblock confirm. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import { BLOCKED_DEMO_KEY, DEMO_BLOCKED_HANDLES } from '$lib/safety-tools.js';
+
+  const emptyPreview = $derived(page.url.searchParams.get('empty') === '1');
+  const emptyProps = { icon: 'eye-off', text: 'No one is blocked right now.' };
+
+  let handles: string[] = $state([...DEMO_BLOCKED_HANDLES]);
+
+  onMount(() => {
+    try {
+      const raw = localStorage.getItem(BLOCKED_DEMO_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) handles = parsed.map((x) => String(x));
+      }
+    } catch {
+      // Ignore corrupt storage
+    }
+  });
+
+  const shown = $derived(emptyPreview ? [] : handles);
+</script>
+
+<svelte:head><title>Blocked list · Settings</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="blocked-list" data-screen-code="N37">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>Blocked list</h1>
+    <p class="lede">
+      Blocked brothers cannot see your posts, message you, or find you in search — and you will not see them either.
+    </p>
+
+    {#if shown.length === 0}
+      <section class="panel">
+        <EmptyState {...emptyProps}/>
+      </section>
+    {:else}
+      <ul class="list" aria-label="Blocked accounts">
+        {#each shown as h (h)}
+          <li class="panel row" data-blocked-handle={h}>
+            <span class="who">@{h}</span>
+            <a class="lk-btn sm ghost" href="/settings/blocked/unblock?handle={encodeURIComponent(h)}">
+              Unblock
+            </a>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <p class="small"><a href="/?screen=settings">Back to Settings</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .blocked-list { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .who { font-weight: 700; font-size: calc(15.5px * var(--lk-a)); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/settings/blocked/unblock/+page.svelte =====
+<!-- Batch 08 · MS-14 Unblock confirm [P] — changed (Δ104 protective confirmation list).
+     Built with LookPage and the kit (ConfirmDialog, Toaster, toast).
+     Old conversations do not reopen; other man is never told; fresh "Can we talk?" needed for any new DM. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { ConfirmDialog, Toaster, toast } from '$lib/look/kit/index.js';
+  import {
+    BLOCKED_DEMO_KEY,
+    DEMO_BLOCKED_HANDLES,
+    removeBlockedHandle,
+    validateUnblockAction
+  } from '$lib/safety-tools.js';
+
+  const handle = $derived(
+    (page.url.searchParams.get('handle') ?? 'Member019_demo').trim().slice(0, 24) || 'Member019_demo'
+  );
+
+  let open = $state(false);
+  let unblocked = $state(false);
+
+  const confirmProps = $derived({
+    title: `Unblock @${handle}?`,
+    description: "He'll see your posts again. Old conversations don't reopen, and he is not told.",
+    confirm: 'Unblock',
+    cancel: 'Cancel',
+    onconfirm: doUnblock
+  });
+
+  function doUnblock() {
+    const check = validateUnblockAction({ handle, confirmed: true });
+    if (!check.ok) return;
+    try {
+      const raw = localStorage.getItem(BLOCKED_DEMO_KEY);
+      const current: string[] = raw ? JSON.parse(raw) : [...DEMO_BLOCKED_HANDLES];
+      localStorage.setItem(BLOCKED_DEMO_KEY, JSON.stringify(removeBlockedHandle(current, handle)));
+    } catch {
+      // Ignore blocked storage
+    }
+    unblocked = true;
+    toast(`Unblocked @${handle}. Old conversations stay closed.`, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Unblock @{handle} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="unblock" data-screen-code="MS-14" data-unblocked={unblocked ? 'true' : 'false'}>
+    {#if unblocked}
+      <h1>@{handle} unblocked</h1>
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="body"><strong>The block is lifted.</strong> Old conversations do not reopen, and he was not told.</p>
+        <a class="lk-btn wide" href="/settings/blocked">Back to Blocked list</a>
+      </section>
+    {:else}
+      <h1>Unblock @{handle}?</h1>
+      <section class="panel highlight">
+        <p class="body">He'll see your posts again. Old conversations don't reopen, and any new DM still needs a fresh "Can we talk?" yes.</p>
+        <p class="meta">He is never notified when you block or unblock him.</p>
+        <div class="acts">
+          <button type="button" class="lk-btn wide" data-action="ms14.unblock" onclick={() => (open = true)}>
+            Unblock @{handle}
+          </button>
+          <a class="lk-btn ghost wide" href="/settings/blocked">Cancel</a>
+        </div>
+      </section>
+    {/if}
+  </main>
+</LookPage>
+
+<ConfirmDialog bind:open {...confirmProps}/>
+<Toaster/>
+
+<style>
+  .unblock { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/safety/report-sent/+page.svelte =====
+<!-- Batch 08 · MS-15 Report sent [D].
+     Built with LookPage. Thanks reporter, explains next step (MS-18 staff notice [P]), offers optional "Also block?". -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+
+  const handle = $derived((page.url.searchParams.get('handle') ?? '').trim().slice(0, 24));
+  const queued = $derived(page.url.searchParams.get('queued') === '1');
+</script>
+
+<svelte:head><title>Report sent · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="rep-sent" data-screen-code="MS-15">
+    <h1>{queued ? 'Report saved on this phone' : 'Thanks. A moderator will look.'}</h1>
+
+    <section class="panel highlight" role="status">
+      <p class="body">
+        {queued
+          ? 'Your report is saved encrypted on this phone and will send to moderators once signal returns.'
+          : 'A human moderator reviews every report. Nobody is ever told who reported.'}
+      </p>
+      <p class="meta">
+        When a decision is made, you may see an update under Staff notices (MS-18).
+      </p>
+
+      <div class="acts">
+        {#if handle}
+          <a class="lk-btn ghost wide" href="/safety/block?handle={encodeURIComponent(handle)}" data-action="ms15.block">
+            Also block @{handle}?
+          </a>
+        {/if}
+        <a class="lk-btn wide" href="/?screen=home">Back to Majita</a>
+      </div>
+    </section>
+  </main>
+</LookPage>
+
+<style>
+  .rep-sent { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/messages/worried/+page.svelte =====
+<!-- Batch 08 · MS-16 "I'm worried about him" (DM version) [D].
+     Plain crisis-adjacent screen (data-plain="", phone system fonts, zero UI kit, HelpLink first outside main).
+     Goes to on-call pro rota (never enforcement, never room moderators); clinician checks in via HP-06 ask-first.
+     Verified numbers pinned for sharing (C29). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { validateDmWorryFlag } from '$lib/safety-tools.js';
+
+  const handle = $derived(
+    (page.url.searchParams.get('handle') ?? 'Member003_demo').trim().slice(0, 24) || 'Member003_demo'
+  );
+  const rateLimited = $derived(page.url.searchParams.get('state') === 'limited');
+  const numbersProps = { heading: 'Verified numbers you can share with him right now', showCopy: true };
+
+  let note = $state('');
+  let errorText = $state('');
+
+  async function handleSend(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateDmWorryFlag({ handle, note, rateLimitReached: rateLimited });
+    if (!check.ok) {
+      errorText = 'Too many safety flags sent recently (limit OPEN). If he is in danger now, use the numbers above.';
+      return;
+    }
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    await goto(`/messages/worried/sent${offline ? '?queued=1' : ''}`);
+  }
+</script>
+
+<svelte:head><title>I'm worried about him · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="MS-16" data-rate-limited={rateLimited ? 'true' : 'false'}>
+  <h1>I'm worried about @{handle}</h1>
+  <p class="lead">
+    This isn't a report. A trained person on our care team will look. (⟦CLINICIAN-UNSIGNED⟧)
+  </p>
+
+  <PlainNumbersBlock {...numbersProps}/>
+
+  {#if rateLimited}
+    <section class="panel" role="alert">
+      <p class="strong">You have reached the safety-flag limit for now (limit: ⟦OPEN-OPERATOR: worried-flag rate limit⟧).</p>
+      <p class="note">If he is in immediate danger, use the verified numbers above or open emergency help below.</p>
+      <a class="btn primary" href="/help/someone-else">Someone else is in danger right now</a>
+    </section>
+  {:else}
+    <form class="panel" onsubmit={handleSend} novalidate>
+      <p class="note">
+        An on-call professional claims this flag and may send him a gentle ask-first check-in. He is never told who pressed this button, and room moderators never see it.
+      </p>
+
+      <label class="lab" for="ms16-note">Optional short note for the care team</label>
+      <textarea id="ms16-note" name="worryNote" rows={3} maxlength={400} bind:value={note}></textarea>
+
+      {#if errorText}
+        <p class="err" role="alert">{errorText}</p>
+      {/if}
+
+      <button type="submit" class="btn primary" data-action="ms16.send">Send to care team</button>
+      <a class="btn" href="/help/someone-else">He is in immediate danger right now</a>
+    </form>
+  {/if}
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 16px; }
+  h1 { margin: 8px 0 0; font-size: calc(25px * var(--access-text, 1)); line-height: 1.2; }
+  .lead { margin: 0; font-size: calc(15.5px * var(--access-text, 1)); line-height: 1.5; }
+  .panel { padding: 16px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 12px; }
+  .strong { margin: 0; font-size: calc(16px * var(--access-text, 1)); font-weight: 700; }
+  .note { margin: 0; font-size: calc(14px * var(--access-text, 1)); color: var(--t-muted, var(--muted)); line-height: 1.45; }
+  .lab { font-weight: 700; font-size: calc(15px * var(--access-text, 1)); }
+  textarea { min-height: 92px; padding: 10px 12px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font: 400 calc(15px * var(--access-text, 1)) / 1.45 system-ui, -apple-system, sans-serif; resize: vertical; }
+  .err { margin: 0; padding: 10px 12px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; font-weight: 700; font-size: calc(14px * var(--access-text, 1)); }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; text-align: center; cursor: pointer; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/messages/worried/sent/+page.svelte =====
+<!-- Batch 08 · MS-17 Worried: sent [D].
+     Plain crisis-adjacent screen (data-plain="", zero UI kit, HelpLink first outside main).
+     No outcome details shared back; no promise of timing (H17); verified numbers & N22 link pinned. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+
+  const queued = $derived(page.url.searchParams.get('queued') === '1');
+  const numbersProps = { heading: 'Verified numbers you can share with him', showCopy: true };
+</script>
+
+<svelte:head><title>Sent to care team · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="MS-17" data-queued={queued ? 'true' : 'false'}>
+  <h1>{queued ? 'Saved on this phone' : 'Sent. Someone will look.'}</h1>
+
+  <section class="panel" role="status" aria-live="polite">
+    <p class="body">
+      {queued
+        ? 'No signal right now — saved on this phone to send when signal returns. If he is in danger now, call the numbers below.'
+        : 'Thank you for looking out for a brother. To protect his privacy, we cannot share any details about what happens next.'}
+    </p>
+  </section>
+
+  <PlainNumbersBlock {...numbersProps}/>
+
+  <nav class="acts" aria-label="Next steps">
+    <a class="btn primary" href="/help/someone-else" data-action="ms17.danger">
+      If he's in danger now (Police &amp; Ambulance)
+    </a>
+    <a class="btn" href="/?screen=dms">Back to Inbox</a>
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 16px; }
+  h1 { margin: 8px 0 0; font-size: calc(25px * var(--access-text, 1)); line-height: 1.2; }
+  .panel { padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); }
+  .body { margin: 0; font-size: calc(15.5px * var(--access-text, 1)); line-height: 1.5; }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-08-part2.test.ts =====
+// Batch 08, part 2: behaviour tests for safety-tools.js + static guards across
+// MS-11, MS-12, N10, MS-13, N37, MS-14, MS-15, MS-16, and MS-17.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  evaluateDmHeavyNudge,
+  removeBlockedHandle,
+  toggleMuteState,
+  validateBlockAction,
+  validateDmWorryFlag,
+  validateUnblockAction
+} from '../../src/lib/safety-tools.js';
+
+const PLAIN_FILES = [
+  'src/lib/components/DmHeavyNudge.svelte',
+  'src/routes/messages/heavy-nudge/+page.svelte',
+  'src/routes/messages/worried/+page.svelte',
+  'src/routes/messages/worried/sent/+page.svelte'
+] as const;
+
+const THEMED_ROUTES = [
+  'src/routes/messages/mute/+page.svelte',
+  'src/routes/safety/block/+page.svelte',
+  'src/routes/safety/block/crew-mate/+page.svelte',
+  'src/routes/settings/blocked/+page.svelte',
+  'src/routes/settings/blocked/unblock/+page.svelte',
+  'src/routes/safety/report-sent/+page.svelte'
+] as const;
+
+describe('Batch 08 part 2: DM heavy nudge, mute, block/unblock, and DM worry flag rules', () => {
+  it('keeps MS-11 DM nudge strictly on-device with nobody notified and never blocks sending', () => {
+    expect(evaluateDmHeavyNudge('Feeling tired of everything tonight')).toEqual({
+      showNudge: true,
+      staysOnPhone: true,
+      nobodyNotified: true,
+      blocksSend: false
+    });
+    expect(evaluateDmHeavyNudge('See you at braai on Saturday')).toMatchObject({ showNudge: false });
+  });
+
+  it('enforces silent mute (MS-12), Δ060 block after-action confirm (N10), and Δ104 unblock protective confirm (MS-14)', () => {
+    expect(toggleMuteState({ handle: 'Member003_demo', currentlyMuted: false })).toMatchObject({
+      ok: true,
+      muted: true,
+      notifiesTarget: false
+    });
+
+    expect(validateBlockAction({ handle: 'Member003_demo', confirmed: false })).toEqual({
+      ok: false,
+      reason: 'confirmation_required'
+    });
+    expect(validateBlockAction({ handle: 'Member003_demo', confirmed: true, isCrewMate: true })).toMatchObject({
+      ok: true,
+      bidirectional: true,
+      notifiesTarget: false,
+      showAfterActionConfirm: true
+    });
+
+    expect(validateUnblockAction({ handle: 'Member019_demo', confirmed: false })).toEqual({
+      ok: false,
+      reason: 'confirmation_required'
+    });
+    expect(validateUnblockAction({ handle: 'Member019_demo', confirmed: true })).toMatchObject({
+      ok: true,
+      notifiesTarget: false,
+      reopensOldConversations: false,
+      requiresFreshCanWeTalk: true
+    });
+
+    expect(removeBlockedHandle(['Member019_demo', 'Member024_demo'], 'member019_demo')).toEqual(['Member024_demo']);
+  });
+
+  it('routes MS-16 DM worried flags strictly to on-call pro rota, never room moderators, and respects rate limit', () => {
+    expect(validateDmWorryFlag({ handle: 'Member003_demo', rateLimitReached: true })).toEqual({
+      ok: false,
+      reason: 'rate_limit_reached'
+    });
+    expect(validateDmWorryFlag({ handle: 'Member003_demo', note: 'Stopped answering after rough week' })).toEqual({
+      ok: true,
+      handle: 'Member003_demo',
+      note: 'Stopped answering after rough week',
+      queue: 'on_call_pro_rota',
+      visibleToRoomModerators: false,
+      tellsTargetWhoPressed: false,
+      sharesOutcomeWithSender: false,
+      promisesTiming: false
+    });
+  });
+
+  it('enforces plain crisis rules on MS-11/MS-16/MS-17 and kit/token/scaled-font/HelpLink rules on themed routes', () => {
+    for (const file of PLAIN_FILES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src, file).toContain('data-plain=""');
+      expect(src, file).not.toMatch(/look\/kit|bits-ui|superforms|LookPage/);
+      if (file.endsWith('+page.svelte')) {
+        expect(src.indexOf('<HelpLink'), file).toBeGreaterThan(-1);
+        expect(src.indexOf('<HelpLink'), file).toBeLessThan(src.indexOf('<main'));
+      }
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+    }
+
+    for (const file of THEMED_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src.indexOf('<HelpLink'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/messages-batch-08-part2.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { NUMBERS } from './lines';
+
+/**
+ * Batch 08, part 2: Playwright behaviour tests for MS-11, MS-12, N10, MS-13, N37, MS-14, MS-15, MS-16, and MS-17.
+ */
+const ROUTES = [
+  ['/messages/heavy-nudge', 'MS-11'],
+  ['/messages/mute?handle=Member003_demo', 'MS-12'],
+  ['/safety/block?handle=Member003_demo&crew=1', 'N10'],
+  ['/safety/block/crew-mate?handle=Member003_demo', 'MS-13'],
+  ['/settings/blocked', 'N37'],
+  ['/settings/blocked/unblock?handle=Member019_demo', 'MS-14'],
+  ['/safety/report-sent?handle=Member003_demo', 'MS-15'],
+  ['/messages/worried?handle=Member003_demo', 'MS-16'],
+  ['/messages/worried/sent', 'MS-17']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('MS-12 Mute, N10 Block & MS-14 Unblock: protective confirmations and Δ060 after-action confirm', async ({ page }) => {
+  await page.goto('/messages/mute?handle=Member003_demo');
+  await page.locator('[data-action="ms12.toggle"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-muted', 'true');
+
+  await page.goto('/safety/block?handle=Member003_demo&crew=1');
+  await page.locator('[data-action="n10.block"]').click();
+  await page.getByRole('button', { name: 'Block' }).last().click();
+  await expect(page.locator('[data-after-action-confirm="true"]')).toBeVisible();
+
+  await page.goto('/settings/blocked/unblock?handle=Member019_demo');
+  await page.locator('[data-action="ms14.unblock"]').click();
+  await page.getByRole('button', { name: 'Unblock' }).last().click();
+  await expect(page.locator('main')).toHaveAttribute('data-unblocked', 'true');
+});
+
+test('MS-16 & MS-17 DM worried flow: shows verified numbers and sends cleanly to care team', async ({ page }) => {
+  await page.goto('/messages/worried?handle=Member003_demo');
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+  await page.locator('#ms16-note').fill('He sounded overwhelmed in our chat.');
+  await page.locator('[data-action="ms16.send"]').click();
+  await expect(page).toHaveURL(/\/messages\/worried\/sent/);
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+  await expect(page.locator('[data-action="ms17.danger"]')).toHaveAttribute('href', '/help/someone-else');
+});
+===== END FILE =====

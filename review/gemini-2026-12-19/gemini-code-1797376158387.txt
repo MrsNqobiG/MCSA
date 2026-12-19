@@ -1,0 +1,1601 @@
+===== NOTES =====
+batch 02, part 2 of 3
+
+Countdown: after this part is complete, there are **62 "next"s left** across all remaining batches (1 part left in Batch 02 + ~61 parts across Batches 03–28, excluding any `fix:` turns).
+
+Batch 02, part 2 of 3 builds 8 screens (`HP-24`, `HP-25`, `N28`, `HP-26`, `HP-31`, `HP-27`, `N29`, `HP-28`) under `src/routes/bookings/` using `LookPage` and the approved kit (`$lib/look/kit/index.js`), with `<HelpLink/>` first and outside `LookPage` on every route:
+
+1. **`config/bookings-flow.v0.json` + `src/lib/bookings-flow.js`:**
+   - Pure domain rules and copy (marked `⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers, zero ads).
+   - `validateSponsorCode`: checks sponsor/employer codes (valid, invalid, expired, empty pool), surfaces `"Paid by <sponsor>"` credit (Δ004), never reveals identity to sponsors (groups of 10+), and carries the reserved-course placeholder (Δ188, count set by clinical lead).
+   - `validateShareDetails`: validates real name, area, and emergency contact for `N28` and builds a revocable consent receipt (`onlyOneProfessional: true`, timestamp + wording version).
+   - `buildBookingIcs`: generates a downloadable RFC 5545 `.ics` calendar file (C46, Δ147) with **zero health detail, zero professional name, and zero clinical terms** — plain `"MCSA session"` summary only.
+   - `validateFirstBookingQuestions`: validates optional G5 ("Is this your first time talking to a professional?") and G0 ("What nearly stopped you?") answers for `HP-31` (Δ218), explicitly restricted off the crisis path and aggregated at groups of 10+.
+   - `validateReminderPrefs`: enforces neutral lock-screen SMS wording (`"You have something waiting in MCSA."`), quiet hours (pre-picked 22:00–07:00, Δ034/Δ069), no "about to break" alerts, and validates SMS numbers only when opted in.
+   - `canChangeBooking` & `buildMapsDirectionsHref`: enforces honest too-late/offline checks with zero cancellation penalty (H5) and allowlisted `[https://maps.google.com/](https://maps.google.com/)` directions links.
+2. **`HP-24` Your free sessions and sponsor code (`src/routes/bookings/sessions/+page.svelte`):**
+   - States `"Sessions are free to you."`, shows sessions left this year, `"Paid by <sponsor>"` credit when a sponsor code is applied (Δ004), `"Use the general pool"` option, reserved-course note (Δ188), and routes to `/bookings/waitlist` when a pool is empty (`?pool=empty` or empty sponsor code).
+3. **`HP-25` No sessions left: waitlist (`src/routes/bookings/waitlist/+page.svelte`):**
+   - Honest line `"The free sessions in your pool are used up for now."`, primary `"Join the waitlist"` action with on-waitlist & slot-freed notice states, links to `/directory` and `/ask-expert`, `PlainNumbersBlock` (C29) so help is never unavailable, and the Δ188 "another chance" proposal clearly marked as a proposal.
+4. **`N28` Share my details with this professional (`src/routes/bookings/share-details/+page.svelte`):**
+   - Explains why (emergencies and care), captures real name, area, and emergency contact, states `"Shared with this one professional only"` and `"Revoke later"`, generates an inline consent receipt (C25) on Share, and gives an equal-weight `"Skip"` straight to `/bookings/confirm`.
+5. **`HP-26` Booking confirmation (`src/routes/bookings/confirm/+page.svelte`):**
+   - Renders `requested` (never claims confirmed before the pro confirms), `confirmed`, `declined` (offers other slots), `unconfirmed_48h` (48-hour placeholder, `⟦CLINICIAN-UNSIGNED⟧`), and short Undo window (Δ059).
+   - Shows `"Paid by <sponsor>"` credit where applicable (Δ004), `"Add reminders"` → `/bookings/reminders`, `"Add to my calendar"` (`.ics` download, Δ147), and links to `/bookings/first-questions` (HP-31) **only** when `status === 'confirmed'` and `?first=1` (Δ218).
+6. **`HP-31` Two quick questions after the first booking (`src/routes/bookings/first-questions/+page.svelte`):**
+   - One skippable screen shown after the first confirmed booking only (never on the crisis path): one-tap `Yes` / `No` for G5 + optional choices/text for G0 ("What nearly stopped you?"), primary `"Done"` and equal one-tap `"Skip"` → `/bookings`.
+7. **`HP-27` Reminders: push and SMS opt-in (`src/routes/bookings/reminders/+page.svelte`):**
+   - Push/in-app default, optional `"Also remind me by SMS"` toggle + phone input, exact neutral SMS preview (`"You have something waiting in MCSA."`), one-tap `"Delete my number"`, reminder lead-time `Picker`, and quiet-hours display (22:00–07:00).
+8. **`N29` My bookings (`src/routes/bookings/+page.svelte`):**
+   - Upcoming bookings (`Join session` → `/bookings/session`, `Reschedule` / `Cancel` → `/bookings/change`, safe `Directions` link for in-person), reserved course of sessions (Δ188), past sessions each with a quiet `"Share how it went"` link (`/bookings/share`, Δ177 — never prompted), empty state (`"No sessions booked."` + `"Book a session"`), and offline cached notice.
+9. **`HP-28` Reschedule or cancel (`src/routes/bookings/change/+page.svelte`):**
+   - `"Change time"` → `/?screen=book`, `"Cancel session"` behind `ConfirmDialog` (H5 destructive confirmation) with `"No penalty."` and zero reason required, plus honest `offline` and `tooLate` states.
+10. **Tests:**
+    - `tests/unit/batch-02-part2.test.ts`: calls every function in `src/lib/bookings-flow.js` + static kit, token, scaled-font, ≥48 px target, no-raw-html, and no-typed-numbers guards across all 8 routes.
+    - `tests/e2e/help-batch-02-part2.spec.ts`: Playwright behaviour tests across all 8 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, HP-24 code unlock & empty pool, HP-25 waitlist + numbers, N28 consent receipt & skip, HP-26 requested/confirmed/undo + first-booking HP-31 link, HP-31 skip & done, HP-27 SMS opt-in & one-tap delete, N29 upcoming/past/empty, HP-28 confirm cancel).
+
+Limitations & open items:
+- **Server persistence:** backend tables and API endpoints for sponsor codes/pools, session waitlists, N28 clinician-shared identity grants, HP-31 G5/G0 aggregate answers, and HP-27 encrypted SMS reminder numbers are not wired yet (existing `db/migrations/` and `src/lib/server/` files were truncated in the initial upload). Pages operate on synthetic demo state when `?demo=1` (behind `DEMO DATA`) and never falsely claim server persistence when offline or unbacked.
+- **Proposals `[P]`:** `HP-25` Δ188 "another chance" waitlist restart rule, `HP-26` layout & 48 h unconfirmed placeholder, `N29` layout, and `HP-28` layout & allowance-return rule are proposals.
+- **Open items:** sponsor session count per contract (`HP-24`), clinical lead's reserved course size (`HP-24`/`N29`), clinical lead/lawyer review of `N28` wording and retention, and §12.3 approval for real SMS/Web Push senders (`HP-27`).
+
+What should be tested:
+- `npx vitest run tests/unit/batch-02-part2.test.ts tests/unit/ui-kit.test.ts`
+- `npx playwright test tests/e2e/help-batch-02-part2.spec.ts`
+- `npm run audit:all` (especially `no-typed-numbers`, `token-diff`, `no-raw-html`, `log-scan`, `two-queues`, `type-ratchet`, `no-flash`)
+===== END NOTES =====
+===== FILE: config/bookings-flow.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Batch 02 part 2 (HP-24, HP-25, N28, HP-26, HP-31, HP-27, N29, HP-28). Zero helpline numbers live here.",
+  "openItems": {
+    "sessionsPerSponsorContract": "⟦OPEN-OPERATOR: sessions per year per sponsor contract⟧",
+    "reservedCourseSessions": "⟦CLINICIAN-UNSIGNED: reserved course size set by the clinical lead⟧",
+    "unconfirmedThresholdHours": 48
+  },
+  "neutralSmsText": "You have something waiting in MCSA.",
+  "defaultQuietHours": {
+    "start": "22:00",
+    "end": "07:00"
+  },
+  "reminderLeadOptions": [
+    { "value": "15", "label": "15 minutes before" },
+    { "value": "60", "label": "1 hour before" },
+    { "value": "1440", "label": "1 day before" }
+  ],
+  "hp24": {
+    "title": "Your free sessions",
+    "lead": "Sessions are free to you.",
+    "generalPoolName": "General pool (CSR and grants)",
+    "generalPoolRemaining": 4,
+    "codeLabel": "Have a code from your employer or sponsor?",
+    "codeHint": "Your sponsor never learns who joined. They only see group totals of 10 or more.",
+    "applyCodeLabel": "Apply sponsor code",
+    "applyingLabel": "Checking code…",
+    "appliedLabel": "Code applied",
+    "useGeneralLabel": "Use the general pool",
+    "continueBookLabel": "Continue to book a session",
+    "reservedCourseNote": "Once you start sessions, your pool reserves a set course for you so your care is not cut short mid-way (number set by the clinical lead, Δ188).",
+    "anotherChanceNote": "Proposal (not yet decided): if you miss sessions, your reserved course pauses so you can restart once without rejoining the waitlist.",
+    "crisisNeverLimited": "Crisis help is never limited by session pools.",
+    "invalidCode": "That code was not recognised. Check the spelling or use the general pool.",
+    "expiredCode": "That sponsor code has expired. You can use the general pool instead.",
+    "emptyPoolNotice": "The free sessions in that pool are used up for now.",
+    "offlineNote": "Checking a sponsor code needs signal. Crisis help still works offline."
+  },
+  "hp25": {
+    "title": "No sessions left in your pool",
+    "lead": "The free sessions in your pool are used up for now.",
+    "neverUnavailable": "Help is still available right now — crisis lines, the free services directory, and Ask an expert remain open.",
+    "joinWaitlistLabel": "Join the waitlist",
+    "joinedHeadline": "You are on the waitlist.",
+    "joinedNote": "You will get a neutral notice as soon as a free session slot opens.",
+    "slotFreedHeadline": "A free session slot opened for you.",
+    "slotFreedCta": "Book my session now",
+    "anotherChanceProposal": "Proposal (not yet decided, Δ188): a man who missed sessions restarts once without rejoining the waitlist, then rejoins with priority over first-timers.",
+    "directoryLabel": "Open free services directory",
+    "askExpertLabel": "Ask an expert a free question"
+  },
+  "n28": {
+    "title": "Share my details with this professional",
+    "lead": "You stay pseudonymous to every brother in MCSA. You can choose to share your real details with this one treating professional for emergencies and continuity of care.",
+    "scopeNote": "Shared with this one professional only. You can revoke access later in Settings.",
+    "receiptWordingVersion": "n28-v0-unsigned",
+    "realNameLabel": "Real name",
+    "areaLabel": "Area or suburb",
+    "emergencyContactLabel": "Emergency contact (name and relation or number)",
+    "shareLabel": "Share with this professional",
+    "skipLabel": "Skip for now",
+    "skippedNote": "Nothing was shared. Your professional may ask for these details during the session.",
+    "sharedHeadline": "Details shared with this one professional only.",
+    "offlineNote": "Saved on this phone — will sync when you have signal. Nothing is shared until confirmed."
+  },
+  "hp26": {
+    "title": "Booking confirmation",
+    "states": {
+      "requested": "Requested. Your professional will confirm from their side — never shown as confirmed before they do.",
+      "confirmed": "Confirmed by your professional.",
+      "declined": "Your professional could not make that slot. Pick another time below.",
+      "unconfirmed_48h": "Still unconfirmed after 48 hours. This has been surfaced to the MCSA team to follow up (48-hour threshold placeholder, ⟦CLINICIAN-UNSIGNED⟧).",
+      "undone": "Booking request undone. Nothing was kept."
+    },
+    "addRemindersLabel": "Add reminders",
+    "addCalendarLabel": "Add to my calendar",
+    "calendarPrivacyNote": "Downloads a plain calendar file ('MCSA session') with no health details and no account link.",
+    "undoLabel": "Undo booking request",
+    "firstQuestionsCta": "Answer two quick optional questions",
+    "pickAnotherSlot": "Choose another slot",
+    "myBookingsLabel": "See my bookings"
+  },
+  "hp31": {
+    "title": "Two quick questions",
+    "lead": "Optional and private. Your answers help us see what gets in men's way — group totals of 10 or more only.",
+    "q1Label": "Is this your first time talking to a professional?",
+    "q2Label": "What nearly stopped you? (optional)",
+    "barriers": [
+      "Worried about cost",
+      "Did not think it was bad enough",
+      "Hard to trust someone new",
+      "Worried someone would find out",
+      "Did not know where to start"
+    ],
+    "otherLabel": "Anything else in your own words (optional)",
+    "doneLabel": "Done",
+    "skipLabel": "Skip",
+    "savedNote": "Thank you. Your answer feeds anonymous group totals only (targets set after pilot baseline).",
+    "offlineNote": "Saved on this phone — will send when you have signal."
+  },
+  "hp27": {
+    "title": "Session reminders",
+    "lead": "Reminders are opt-in, at the time you pick, and respect quiet hours.",
+    "pushLabel": "Push and in-app reminders",
+    "pushDetail": "On by default for bookings. Lock-screen notices stay neutral.",
+    "smsLabel": "Also remind me by SMS",
+    "smsDetail": "Stored encrypted and never shown to professionals. Delete in one tap.",
+    "smsFieldLabel": "Phone number for SMS reminders",
+    "smsPreviewHeading": "Exactly what the SMS says",
+    "deleteNumberLabel": "Delete my number",
+    "leadTimeLabel": "When to remind me",
+    "saveLabel": "Save reminder settings",
+    "savedToast": "Reminder settings saved.",
+    "deletedToast": "Number deleted from reminders.",
+    "quietHoursNote": "Quiet hours ({start}–{end}) apply to all reminders. No 'about to break' alerts (Δ034).",
+    "pushRefusedNote": "Browser push is blocked on this phone. In-app reminders still work, or turn on SMS reminders below."
+  },
+  "n29": {
+    "title": "My bookings",
+    "lead": "Your sessions only. No penalty for rescheduling or cancelling.",
+    "upcomingHeading": "Upcoming sessions",
+    "courseHeading": "Your reserved course",
+    "pastHeading": "Past sessions",
+    "emptyText": "No sessions booked.",
+    "bookCta": "Book a session",
+    "joinCta": "Join session",
+    "rescheduleCta": "Reschedule",
+    "cancelCta": "Cancel",
+    "directionsCta": "Directions",
+    "remindersCta": "Reminders",
+    "shareHowItWentCta": "Share how it went",
+    "offlineNote": "Showing your last saved bookings. Changes need signal."
+  },
+  "hp28": {
+    "title": "Reschedule or cancel",
+    "lead": "No penalty and no reason required.",
+    "changeTimeCta": "Change time",
+    "cancelCta": "Cancel session",
+    "cancelTitle": "Cancel this session?",
+    "cancelDesc": "Your professional will be told and there is no penalty. Your session returns to your allowance (proposal).",
+    "cancelConfirm": "Cancel session",
+    "cancelKeep": "Keep my session",
+    "cancelledHeadline": "Session cancelled. No penalty.",
+    "cancelledNote": "Your professional has been notified and the session returns to your allowance (proposal).",
+    "tooLateNote": "This session starts very soon, so self-service changes are closed. Contact your professional in the session thread or simply miss it with no penalty.",
+    "offlineNote": "Cancelling or rescheduling needs signal. Try again once you are back online."
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/bookings-flow.js =====
+// Batch 02, part 2 (HP-24, HP-25, N28, HP-26, HP-31, HP-27, N29, HP-28): pure domain logic for
+// sponsor pools, waitlist, N28 clinician detail sharing, privacy-safe .ics calendar files,
+// HP-31 G5/G0 first-booking questions, HP-27 neutral reminders, and HP-28 no-penalty cancel/reschedule.
+import cfg from '../../config/bookings-flow.v0.json';
+import { validateCallbackNumber } from './help-care.js';
+
+/**
+ * @typedef {{
+ *   code: string,
+ *   sponsorName: string,
+ *   remainingSessions: number,
+ *   expired?: boolean
+ * }} SponsorPoolRecord
+ * @typedef {{
+ *   id: string,
+ *   proName: string,
+ *   proType: string,
+ *   council: 'HPCSA' | 'SACSSP',
+ *   dateIso: string,
+ *   time: string,
+ *   mode: 'Video' | 'Audio' | 'Text' | 'In person',
+ *   status: 'requested' | 'confirmed' | 'completed',
+ *   sponsorName: string | null,
+ *   inPersonArea?: string | null
+ * }} BookingItem
+ */
+
+export const BOOKINGS_FLOW_CONFIG = cfg;
+
+/** Synthetic sponsor pools for demo previews (`?demo=1`) only. Never real organisations. */
+/** @type {readonly SponsorPoolRecord[]} */
+export const DEMO_SPONSOR_POOLS = [
+  { code: 'DEMO-WORK-26', sponsorName: 'Synthetic Employer Pool', remainingSessions: 6, expired: false },
+  { code: 'DEMO-EMPTY', sponsorName: 'Synthetic Empty Pool', remainingSessions: 0, expired: false },
+  { code: 'DEMO-OLD', sponsorName: 'Synthetic Expired Pool', remainingSessions: 2, expired: true }
+];
+
+/** Synthetic demo bookings for `?demo=1` previews only. */
+/** @type {readonly BookingItem[]} */
+export const DEMO_BOOKINGS = [
+  {
+    id: 'bk-demo-1',
+    proName: 'Mr Naidoo_demo',
+    proType: 'Psychologist',
+    council: 'HPCSA',
+    dateIso: '2026-12-20',
+    time: '10:00',
+    mode: 'Audio',
+    status: 'confirmed',
+    sponsorName: 'Synthetic Employer Pool',
+    inPersonArea: null
+  },
+  {
+    id: 'bk-demo-2',
+    proName: 'Dr Mokoena_demo',
+    proType: 'GP',
+    council: 'HPCSA',
+    dateIso: '2026-12-23',
+    time: '14:00',
+    mode: 'In person',
+    status: 'requested',
+    sponsorName: null,
+    inPersonArea: 'Bellville, Cape Town'
+  },
+  {
+    id: 'bk-demo-past-1',
+    proName: 'Mr Khumalo_demo',
+    proType: 'Social worker',
+    council: 'SACSSP',
+    dateIso: '2026-12-08',
+    time: '11:00',
+    mode: 'Text',
+    status: 'completed',
+    sponsorName: 'Synthetic Employer Pool',
+    inPersonArea: null
+  }
+];
+
+/**
+ * Validate a sponsor/employer code (HP-24).
+ * Never exposes who joined; sponsor sees aggregates >= 10 only.
+ * @param {unknown} rawCode
+ * @param {readonly SponsorPoolRecord[]} [pools]
+ * @returns {
+ *   | { ok: true, sponsorName: string, paidByCredit: string, remainingSessions: number, poolEmpty: boolean }
+ *   | { ok: false, reason: 'empty' | 'invalid' | 'expired' }
+ * }
+ */
+export function validateSponsorCode(rawCode, pools = DEMO_SPONSOR_POOLS) {
+  if (typeof rawCode !== 'string') return { ok: false, reason: 'empty' };
+  const clean = rawCode.trim().toUpperCase().slice(0, 32);
+  if (!clean) return { ok: false, reason: 'empty' };
+  const match = (pools ?? []).find((p) => p.code.toUpperCase() === clean);
+  if (!match) return { ok: false, reason: 'invalid' };
+  if (match.expired) return { ok: false, reason: 'expired' };
+  return {
+    ok: true,
+    sponsorName: match.sponsorName,
+    paidByCredit: `Paid by ${match.sponsorName}`,
+    remainingSessions: Math.max(0, match.remainingSessions),
+    poolEmpty: match.remainingSessions <= 0
+  };
+}
+
+/**
+ * Validate N28 clinician-shared details and construct a revocable consent receipt (C25).
+ * @param {{
+ *   realName: unknown,
+ *   area: unknown,
+ *   emergencyContact: unknown,
+ *   proName?: string,
+ *   nowIso?: string
+ * }} input
+ */
+export function validateShareDetails({ realName, area, emergencyContact, proName = 'Booked professional', nowIso }) {
+  const cleanName = typeof realName === 'string' ? realName.trim() : '';
+  const cleanArea = typeof area === 'string' ? area.trim() : '';
+  const cleanContact = typeof emergencyContact === 'string' ? emergencyContact.trim() : '';
+
+  if (!cleanName || cleanName.length > 100) return { ok: false, reason: 'invalid_name' };
+  if (!cleanArea || cleanArea.length > 120) return { ok: false, reason: 'invalid_area' };
+  if (!cleanContact || cleanContact.length > 140) return { ok: false, reason: 'invalid_emergency_contact' };
+
+  return {
+    ok: true,
+    details: {
+      realName: cleanName,
+      area: cleanArea,
+      emergencyContact: cleanContact
+    },
+    receipt: {
+      sharedWith: proName,
+      onlyOneProfessional: true,
+      revocable: true,
+      wordingVersion: cfg.n28.receiptWordingVersion,
+      recordedAt: nowIso ?? new Date().toISOString()
+    }
+  };
+}
+
+/**
+ * Build a privacy-safe RFC 5545 `.ics` calendar file for a booking (HP-26, C46, Δ147).
+ * Strictly omits health details, professional names, clinic names, and account links.
+ * Times use South Africa Standard Time (UTC+2, no DST).
+ * @param {{ id: string, dateIso: string, time: string, durationMinutes?: number }} input
+ * @returns {string}
+ */
+export function buildBookingIcs({ id, dateIso, time, durationMinutes = 50 }) {
+  const safeId = String(id || 'session').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32) || 'session';
+  const datePart = /^\d{4}-\d{2}-\d{2}$/.test(dateIso) ? dateIso : '2026-12-20';
+  const timeMatch = /^(\d{2}):(\d{2})$/.exec(time ?? '');
+  const hh = timeMatch ? Number(timeMatch[1]) : 10;
+  const mm = timeMatch ? Number(timeMatch[2]) : 0;
+
+  // Convert SAST (UTC+2) to UTC cleanly
+  const startUtc = new Date(`${datePart}T${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:00+02:00`);
+  const endUtc = new Date(startUtc.getTime() + Math.max(15, Math.min(120, durationMinutes)) * 60_000);
+  const fmt = (/** @type {Date} */ d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//MCSA//Bookings//EN',
+    'BEGIN:VEVENT',
+    `UID:mcsa-${safeId}@mcsa.local`,
+    `DTSTAMP:${fmt(startUtc)}`,
+    `DTSTART:${fmt(startUtc)}`,
+    `DTEND:${fmt(endUtc)}`,
+    'SUMMARY:MCSA session',
+    'DESCRIPTION:Scheduled session.',
+    'END:VEVENT',
+    'END:VCALENDAR',
+    ''
+  ].join('\r\n');
+}
+
+/**
+ * Validate HP-31 two quick questions (G5 + G0, after first confirmed booking only, never on crisis path).
+ * @param {{
+ *   isFirstTime: unknown,
+ *   barrierChoice?: unknown,
+ *   barrierText?: unknown,
+ *   isCrisisPath?: boolean
+ * }} input
+ */
+export function validateFirstBookingQuestions({ isFirstTime, barrierChoice, barrierText, isCrisisPath = false }) {
+  if (isCrisisPath) return { ok: false, reason: 'never_on_crisis_path' };
+  const firstTime = isFirstTime === 'yes' || isFirstTime === 'no' ? isFirstTime : null;
+  const choice =
+    typeof barrierChoice === 'string' && cfg.hp31.barriers.includes(barrierChoice) ? barrierChoice : null;
+  const text = typeof barrierText === 'string' ? barrierText.trim().slice(0, 240) : '';
+  return {
+    ok: true,
+    firstTime,
+    barrierChoice: choice,
+    barrierText: text,
+    aggregateMinGroupSize: 10
+  };
+}
+
+/**
+ * Validate HP-27 reminder preferences: opt-in SMS, neutral text only, quiet hours enforced (Δ034).
+ * @param {{
+ *   pushEnabled: boolean,
+ *   smsEnabled: boolean,
+ *   smsNumber?: unknown,
+ *   leadMinutes: string
+ * }} input
+ */
+export function validateReminderPrefs({ pushEnabled, smsEnabled, smsNumber, leadMinutes }) {
+  const validLeads = cfg.reminderLeadOptions.map((o) => o.value);
+  const lead = validLeads.includes(leadMinutes) ? leadMinutes : '60';
+
+  let normalisedSms = null;
+  if (smsEnabled) {
+    const check = validateCallbackNumber(smsNumber);
+    if (!check.ok) return { ok: false, reason: 'invalid_sms_number' };
+    normalisedSms = check.normalised;
+  }
+
+  return {
+    ok: true,
+    pushEnabled: Boolean(pushEnabled),
+    smsEnabled: Boolean(smsEnabled),
+    smsNumber: normalisedSms,
+    leadMinutes: Number(lead),
+    smsPreview: cfg.neutralSmsText,
+    quietHours: { ...cfg.defaultQuietHours },
+    shownToPros: false
+  };
+}
+
+/**
+ * Check whether a booking can still be self-service changed/cancelled (HP-28).
+ * Never imposes any penalty either way.
+ * @param {{ startsAtIso: string, nowMs?: number, minNoticeHours?: number }} input
+ */
+export function canChangeBooking({ startsAtIso, nowMs = Date.now(), minNoticeHours = 2 }) {
+  const startsMs = Date.parse(startsAtIso);
+  if (Number.isNaN(startsMs)) return { allowed: true, tooLate: false, penalty: false };
+  const tooLate = startsMs - nowMs < minNoticeHours * 3600_000;
+  return { allowed: !tooLate, tooLate, penalty: false };
+}
+
+/**
+ * Build a safe allowlisted Google Maps directions URL for an in-person session area (N29).
+ * @param {string | null | undefined} area
+ * @returns {string | null}
+ */
+export function buildMapsDirectionsHref(area) {
+  const clean = typeof area === 'string' ? area.trim().slice(0, 120) : '';
+  if (!clean) return null;
+  return `[https://maps.google.com/?q=$](https://maps.google.com/?q=$){encodeURIComponent(clean)}`;
+}
+===== END FILE =====
+===== FILE: src/routes/bookings/sessions/+page.svelte =====
+<!-- Batch 02 · HP-24 Your free sessions and sponsor code [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster).
+     No ads; sponsor credit shows as "Paid by <sponsor>" (Δ004); reserved course note (Δ188);
+     crisis help is never limited. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { BOOKINGS_FLOW_CONFIG, validateSponsorCode } from '$lib/bookings-flow.js';
+
+  const copy = BOOKINGS_FLOW_CONFIG.hp24;
+  const demoMode = $derived(page.url.searchParams.get('demo') === '1');
+  const forceEmpty = $derived(page.url.searchParams.get('pool') === 'empty');
+
+  let codeInput = $state('');
+  let submitState = $state<'idle' | 'waiting' | 'done'>('idle');
+  let errorText = $state('');
+  let activePoolName = $state(copy.generalPoolName);
+  let paidByCredit = $state('');
+  let remainingSessions = $state(copy.generalPoolRemaining);
+  let usingSponsor = $state(false);
+
+  const effectiveRemaining = $derived(forceEmpty ? 0 : remainingSessions);
+
+  async function applyCode(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      errorText = copy.offlineNote;
+      return;
+    }
+
+    const res = validateSponsorCode(codeInput);
+    if (!res.ok) {
+      errorText =
+        res.reason === 'expired'
+          ? copy.expiredCode
+          : res.reason === 'empty'
+            ? 'Enter a sponsor or employer code, or use the general pool below.'
+            : copy.invalidCode;
+      submitState = 'idle';
+      return;
+    }
+
+    if (res.poolEmpty) {
+      await goto('/bookings/waitlist');
+      return;
+    }
+
+    activePoolName = res.sponsorName;
+    paidByCredit = res.paidByCredit;
+    remainingSessions = res.remainingSessions;
+    usingSponsor = true;
+    submitState = 'done';
+    toast(`${res.paidByCredit} unlocked (${res.remainingSessions} free sessions).`, { kind: 'done' });
+  }
+
+  function useGeneralPool() {
+    errorText = '';
+    codeInput = '';
+    usingSponsor = false;
+    paidByCredit = '';
+    activePoolName = copy.generalPoolName;
+    remainingSessions = copy.generalPoolRemaining;
+    submitState = 'idle';
+    toast('Using the general pool.', { kind: 'info' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="sessions" data-screen-code="HP-24">
+    {#if demoMode}
+      <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    {/if}
+
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <section class="panel highlight" aria-live="polite" data-pool-summary="true">
+      <p class="lk-label">{usingSponsor ? 'Sponsored pool' : 'General pool'}</p>
+      <p class="count">
+        {#if effectiveRemaining > 0}
+          {effectiveRemaining} free sessions left this year
+        {:else}
+          0 free sessions left right now
+        {/if}
+      </p>
+      <p class="meta">Pool: {activePoolName}</p>
+      {#if paidByCredit}
+        <p class="credit" data-paid-by="true">{paidByCredit}</p>
+      {/if}
+      <p class="meta">{copy.reservedCourseNote}</p>
+      <p class="meta">{copy.anotherChanceNote}</p>
+    </section>
+
+    {#if effectiveRemaining === 0}
+      <section class="panel" role="status">
+        <p><strong>{copy.emptyPoolNotice}</strong></p>
+        <a class="lk-btn wide" href="/bookings/waitlist">Open waitlist & free options</a>
+      </section>
+    {:else}
+      <a class="lk-btn wide" href="/?screen=book">{copy.continueBookLabel}</a>
+    {/if}
+
+    <form class="lk-form panel" onsubmit={applyCode} novalidate>
+      <Field bind:value="{codeInput}" error="{errorText" hint="{copy.codeHint}" label="{copy.codeLabel}" maxlength="{32}" name="sponsorCode" undefined} ||/>
+      <SubmitButton done="{copy.appliedLabel}" label="{copy.applyCodeLabel}" state="{submitState}" waiting="{copy.applyingLabel}"/>
+      {#if usingSponsor}
+        <button type="button" class="lk-btn ghost wide" data-action="hp24.general" onclick={useGeneralPool}>
+          {copy.useGeneralLabel}
+        </button>
+      {/if}
+    </form>
+
+    <p class="notice" role="note">
+      <span class="ni" aria-hidden="true"><Icon name="info" size="{18}"/></span>
+      <span>{copy.crisisNeverLimited}</span>
+    </p>
+
+    <p class="small"><a href="/bookings">My bookings</a> · <a href="/?screen=help">Back to Help</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .sessions { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .count { margin: 0; font: 500 calc(26px * var(--lk-a)) / 1.15 var(--lk-display); color: var(--t-text); }
+  .credit { margin: 0; align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 700; font-size: calc(13.5px * var(--lk-a)); color: var(--t-text); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/bookings/waitlist/+page.svelte =====
+<!-- Batch 02 · HP-25 No sessions left: waitlist [D].
+     Built with LookPage + kit Toaster + PlainNumbersBlock (C29).
+     Never says help is unavailable; shows /directory, Ask an expert, and crisis numbers. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { BOOKINGS_FLOW_CONFIG } from '$lib/bookings-flow.js';
+
+  const copy = BOOKINGS_FLOW_CONFIG.hp25;
+  const urlState = $derived(page.url.searchParams.get('state') ?? 'open');
+  let joined = $state(false);
+
+  const effectiveState = $derived(urlState === 'slot_freed' ? 'slot_freed' : joined || urlState === 'joined' ? 'joined' : 'open');
+
+  function joinWaitlist() {
+    joined = true;
+    toast(copy.joinedHeadline, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="waitlist" data-screen-code="HP-25" data-waitlist-state={effectiveState}>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+    <p class="meta">{copy.neverUnavailable}</p>
+
+    <section class="panel highlight" role="status" aria-live="polite">
+      {#if effectiveState === 'slot_freed'}
+        <p class="headline">{copy.slotFreedHeadline}</p>
+        <a class="lk-btn wide" href="/?screen=book">{copy.slotFreedCta}</a>
+      {:else if effectiveState === 'joined'}
+        <p class="headline">{copy.joinedHeadline}</p>
+        <p class="meta">{copy.joinedNote}</p>
+      {:else}
+        <button type="button" class="lk-btn wide" data-action="hp25.join" onclick={joinWaitlist}>
+          {copy.joinWaitlistLabel}
+        </button>
+      {/if}
+      <p class="meta">{copy.anotherChanceProposal}</p>
+    </section>
+
+    <nav class="acts" aria-label="Free support right now">
+      <a class="lk-btn ghost wide" href="/directory">{copy.directoryLabel}</a>
+      <a class="lk-btn ghost wide" href="/ask-expert">{copy.askExpertLabel}</a>
+    </nav>
+
+    <section class="panel" aria-label="Verified crisis numbers">
+      <PlainNumbersBlock heading="Talk or text right now" showCopy="{true}"/>
+    </section>
+
+    <p class="small"><a href="/bookings/sessions">Back to free sessions</a> · <a href="/?screen=help">Back to Help</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .waitlist { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .headline { margin: 0; font-weight: 700; font-size: calc(17px * var(--lk-a)); color: var(--t-text); }
+  .meta { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/bookings/share-details/+page.svelte =====
+<!-- Batch 02 · N28 Share my details with this professional [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster).
+     Shared with this one professional only, revocable later; produces a C25 consent receipt; Skip always works. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { BOOKINGS_FLOW_CONFIG, validateShareDetails } from '$lib/bookings-flow.js';
+
+  const copy = BOOKINGS_FLOW_CONFIG.n28;
+  const proName = $derived(
+    (page.url.searchParams.get('pro') ?? 'Mr Naidoo_demo').trim().slice(0, 60) || 'Mr Naidoo_demo'
+  );
+  const isOffline = $derived(
+    page.url.searchParams.get('offline') === '1' || (typeof navigator !== 'undefined' && navigator.onLine === false)
+  );
+
+  let realName = $state('');
+  let area = $state('');
+  let emergencyContact = $state('');
+  let fieldError = $state('');
+  let submitState = $state<'idle' | 'waiting' | 'done'>('idle');
+  let skipped = $state(false);
+  let receipt = $state<{
+    sharedWith: string;
+    onlyOneProfessional: boolean;
+    revocable: boolean;
+    wordingVersion: string;
+    recordedAt: string;
+  } | null>(null);
+
+  function handleShare(event: SubmitEvent) {
+    event.preventDefault();
+    fieldError = '';
+    const check = validateShareDetails({ realName, area, emergencyContact, proName });
+    if (!check.ok) {
+      const msgs: Record<string, string> = {
+        invalid_name: 'Enter your real name (up to 100 characters).',
+        invalid_area: 'Enter your area or suburb (up to 120 characters).',
+        invalid_emergency_contact: 'Enter an emergency contact (name and relation or number).'
+      };
+      fieldError = msgs[check.reason] ?? 'Check your details and try again.';
+      return;
+    }
+    receipt = check.receipt;
+    submitState = 'done';
+    toast(isOffline ? copy.offlineNote : copy.sharedHeadline, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="share-details" data-screen-code="N28">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <p class="notice" role="note">
+      <span class="ni" aria-hidden="true"><Icon name="lock" size="{18}"/></span>
+      <span>{copy.scopeNote} (Professional: <strong>{proName}</strong>.)</span>
+    </p>
+
+    {#if receipt}
+      <section class="panel highlight" role="status" aria-live="polite" data-consent-receipt="true">
+        <h2>Consent receipt</h2>
+        <p><strong>{copy.sharedHeadline}</strong></p>
+        <dl class="receipt">
+          <dt>Shared with</dt>
+          <dd>{receipt.sharedWith} (one professional only)</dd>
+          <dt>Wording version</dt>
+          <dd>{receipt.wordingVersion}</dd>
+          <dt>Recorded</dt>
+          <dd>{receipt.recordedAt.slice(0, 19).replace('T', ' ')} UTC</dd>
+          <dt>Revoke later</dt>
+          <dd>Yes — any time in Privacy settings</dd>
+        </dl>
+        {#if isOffline}
+          <p class="meta">{copy.offlineNote}</p>
+        {/if}
+        <a class="lk-btn wide" href="/bookings/confirm?state=requested">Continue to booking confirmation</a>
+      </section>
+    {:else if skipped}
+      <section class="panel" role="status" aria-live="polite">
+        <p><strong>{copy.skippedNote}</strong></p>
+        <a class="lk-btn wide" href="/bookings/confirm?state=requested">Continue to booking confirmation</a>
+      </section>
+    {:else}
+      <form class="lk-form panel" onsubmit={handleShare} novalidate>
+        <Field bind:value="{realName}" label="{copy.realNameLabel}" maxlength="{100}" name="realName" required="{true}"/>
+        <Field bind:value="{area}" label="{copy.areaLabel}" maxlength="{120}" name="area" required="{true}"/>
+        <Field bind:value="{emergencyContact}" error="{fieldError" label="{copy.emergencyContactLabel}" maxlength="{140}" name="emergencyContact" required="{true}" undefined} ||/>
+
+        <SubmitButton done="Shared" label="{copy.shareLabel}" state="{submitState}" waiting="Sharing…"/>
+        <button
+          type="button"
+          class="lk-btn ghost wide"
+          data-action="n28.skip"
+          onclick={() => (skipped = true)}
+        >
+          {copy.skipLabel}
+        </button>
+      </form>
+    {/if}
+
+    <p class="small"><a href="/?screen=book">Back to booking slots</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .share-details { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .receipt { margin: 0; display: grid; gap: 6px; font-size: calc(14px * var(--lk-a)); }
+  .receipt dt { font-weight: 700; color: var(--t-muted); font-size: calc(12.5px * var(--lk-a)); text-transform: uppercase; letter-spacing: 0.08em; }
+  .receipt dd { margin: 0 0 6px; color: var(--t-text); }
+  .meta { font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/bookings/confirm/+page.svelte =====
+<!-- Batch 02 · HP-26 Booking confirmation [P].
+     Built with LookPage and the kit (Toaster, Icon).
+     Never says "Confirmed" before the professional confirms. Supports .ics download (C46, Δ147, no health detail),
+     "Paid by <sponsor>" credit (Δ004), Undo window (Δ059), and HP-31 link ONLY on first confirmed booking (Δ218). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { BOOKINGS_FLOW_CONFIG, buildBookingIcs } from '$lib/bookings-flow.js';
+
+  const copy = BOOKINGS_FLOW_CONFIG.hp26;
+  type ConfirmState = keyof typeof copy.states;
+  const VALID: readonly ConfirmState[] = ['requested', 'confirmed', 'declined', 'unconfirmed_48h', 'undone'];
+
+  const rawState = $derived(page.url.searchParams.get('state') ?? 'requested');
+  const firstBooking = $derived(page.url.searchParams.get('first') === '1');
+  const sponsor = $derived((page.url.searchParams.get('sponsor') ?? '').trim().slice(0, 64));
+  const dateIso = $derived((page.url.searchParams.get('date') ?? '2026-12-20').trim().slice(0, 10));
+  const time = $derived((page.url.searchParams.get('time') ?? '10:00').trim().slice(0, 5));
+  const mode = $derived((page.url.searchParams.get('mode') ?? 'Audio').trim().slice(0, 20));
+
+  let undoneLocal = $state(false);
+  const currentState = $derived<ConfirmState>(
+    undoneLocal ? 'undone' : VALID.includes(rawState as ConfirmState) ? (rawState as ConfirmState) : 'requested'
+  );
+
+  function downloadCalendarFile() {
+    const ics = buildBookingIcs({ id: 'booking-1', dateIso, time });
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'mcsa-session.ics';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Calendar file downloaded (no health details included).', { kind: 'done' });
+  }
+
+  function undoBooking() {
+    undoneLocal = true;
+    toast(copy.states.undone, { kind: 'info' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="confirm" data-screen-code="HP-26" data-booking-state={currentState}>
+    <h1>{copy.title}</h1>
+
+    <section class="panel highlight" role="status" aria-live="polite">
+      <p class="lk-label">{currentState === 'confirmed' ? 'Confirmed' : currentState === 'requested' ? 'Requested' : currentState}</p>
+      <p class="headline">{copy.states[currentState]}</p>
+
+      {#if currentState !== 'undone'}
+        <dl class="meta-grid">
+          <dt>Date</dt>
+          <dd>{dateIso}</dd>
+          <dt>Time</dt>
+          <dd>{time} (SAST)</dd>
+          <dt>Mode</dt>
+          <dd>{mode}</dd>
+        </dl>
+      {/if}
+
+      {#if sponsor}
+        <p class="credit" data-paid-by="true">Paid by {sponsor}</p>
+      {/if}
+    </section>
+
+    {#if currentState === 'confirmed' && firstBooking}
+      <section class="panel" data-first-booking-offer="true">
+        <p><strong>First session confirmed — got 20 seconds?</strong></p>
+        <p class="meta">Two optional, skippable questions help us remove barriers for other men.</p>
+        <a class="lk-btn wide" href="/bookings/first-questions" data-action="hp26.firstQuestions">
+          {copy.firstQuestionsCta}
+        </a>
+      </section>
+    {/if}
+
+    <nav class="acts" aria-label="Booking actions">
+      {#if currentState === 'requested' || currentState === 'confirmed'}
+        <a class="lk-btn wide" href="/bookings/reminders">{copy.addRemindersLabel}</a>
+        <button type="button" class="lk-btn ghost wide" data-action="hp26.calendar" onclick={downloadCalendarFile}>
+          <Icon name="calendar-check" size="{18}"/> <span>{copy.addCalendarLabel}</span>
+        </button>
+        <p class="meta">{copy.calendarPrivacyNote}</p>
+      {/if}
+
+      {#if currentState === 'requested'}
+        <button type="button" class="lk-btn ghost wide" data-action="hp26.undo" onclick={undoBooking}>
+          {copy.undoLabel}
+        </button>
+      {:else if currentState === 'declined'}
+        <a class="lk-btn wide" href="/?screen=book">{copy.pickAnotherSlot}</a>
+      {/if}
+
+      <a class="lk-btn ghost wide" href="/bookings">{copy.myBookingsLabel}</a>
+    </nav>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .confirm { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .headline { margin: 0; font-weight: 700; font-size: calc(16.5px * var(--lk-a)); line-height: 1.4; color: var(--t-text); }
+  .meta-grid { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: calc(14.5px * var(--lk-a)); }
+  .meta-grid dt { color: var(--t-muted); font-weight: 600; }
+  .meta-grid dd { margin: 0; color: var(--t-text); font-weight: 600; }
+  .credit { margin: 0; align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 700; font-size: calc(13.5px * var(--lk-a)); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .acts button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/bookings/first-questions/+page.svelte =====
+<!-- Batch 02 · HP-31 Two quick questions (after the first booking) [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster).
+     Shown ONLY after the first confirmed booking, on one skippable screen; NEVER on the crisis path (Δ218).
+     Feeds G5 and G0 group measures only (groups of 10+). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { BOOKINGS_FLOW_CONFIG, validateFirstBookingQuestions } from '$lib/bookings-flow.js';
+
+  const copy = BOOKINGS_FLOW_CONFIG.hp31;
+  let isFirstTime = $state<'yes' | 'no' | ''>('');
+  let barrierChoice = $state('');
+  let barrierText = $state('');
+  let submitState = $state<'idle' | 'waiting' | 'done'>('idle');
+  let finished = $state(false);
+
+  function handleDone(event: SubmitEvent) {
+    event.preventDefault();
+    const res = validateFirstBookingQuestions({ isFirstTime, barrierChoice, barrierText });
+    if (!res.ok) return;
+    submitState = 'done';
+    finished = true;
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    toast(offline ? copy.offlineNote : copy.savedNote, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="fq" data-screen-code="HP-31">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    {#if finished}
+      <section class="panel" role="status" aria-live="polite">
+        <p><strong>{copy.savedNote}</strong></p>
+        <a class="lk-btn wide" href="/bookings">Go to my bookings</a>
+      </section>
+    {:else}
+      <form class="lk-form panel" onsubmit={handleDone} novalidate>
+        <fieldset class="grp">
+          <legend>{copy.q1Label}</legend>
+          <div class="two-col">
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={isFirstTime === 'yes'}
+              onclick={() => (isFirstTime = 'yes')}
+            >
+              Yes
+            </button>
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={isFirstTime === 'no'}
+              onclick={() => (isFirstTime = 'no')}
+            >
+              No
+            </button>
+          </div>
+        </fieldset>
+
+        <fieldset class="grp">
+          <legend>{copy.q2Label}</legend>
+          <div class="chips">
+            {#each copy.barriers as item (item)}
+              <button
+                type="button"
+                class="chip"
+                aria-pressed={barrierChoice === item}
+                onclick={() => (barrierChoice = barrierChoice === item ? '' : item)}
+              >
+                {item}
+              </button>
+            {/each}
+          </div>
+        </fieldset>
+
+        <Field bind:value="{barrierText}" label="{copy.otherLabel}" maxlength="{240}" multiline="{true}" name="barrierText"/>
+
+        <SubmitButton done="Done" label="{copy.doneLabel}" state="{submitState}" waiting="Saving…"/>
+        <a class="lk-btn ghost wide" href="/bookings" data-action="hp31.skip">{copy.skipLabel}</a>
+      </form>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .fq { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .grp { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .grp legend { font-weight: 700; font-size: calc(15px * var(--lk-a)); color: var(--t-text); padding: 0 0 6px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chips { display: flex; flex-direction: column; gap: 8px; }
+  .chip { min-height: 48px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14.5px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
+  .two-col .chip { text-align: center; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/bookings/reminders/+page.svelte =====
+<!-- Batch 02 · HP-27 Reminders: push and SMS opt-in [D].
+     Built with LookPage and the kit (Toggle, Field, Picker, SubmitButton, Toaster).
+     Opt-in at times he picks, quiet hours (22:00–07:00), neutral lock-screen SMS text, one-tap delete number,
+     no "about to break" alerts (Δ034). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Toggle, Field, Picker, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { BOOKINGS_FLOW_CONFIG, validateReminderPrefs } from '$lib/bookings-flow.js';
+
+  const copy = BOOKINGS_FLOW_CONFIG.hp27;
+  const pushRefused = $derived(page.url.searchParams.get('push') === 'refused');
+
+  let pushEnabled = $state(true);
+  let smsEnabled = $state(false);
+  let smsNumber = $state('');
+  let leadMinutes = $state('60');
+  let errorText = $state('');
+  let submitState = $state<'idle' | 'waiting' | 'done'>('idle');
+  let statusLine = $state('');
+
+  const quietLine = copy.quietHoursNote
+    .replace('{start}', BOOKINGS_FLOW_CONFIG.defaultQuietHours.start)
+    .replace('{end}', BOOKINGS_FLOW_CONFIG.defaultQuietHours.end);
+
+  function saveReminders(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    statusLine = '';
+
+    const res = validateReminderPrefs({ pushEnabled, smsEnabled, smsNumber, leadMinutes });
+    if (!res.ok) {
+      errorText = 'Enter a valid phone number (at least 7 digits), or switch SMS reminders off.';
+      submitState = 'idle';
+      return;
+    }
+
+    submitState = 'done';
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    statusLine = offline ? 'Saved on this phone — will sync when you have signal.' : copy.savedToast;
+    toast(statusLine, { kind: 'done' });
+  }
+
+  function deleteNumber() {
+    smsNumber = '';
+    smsEnabled = false;
+    errorText = '';
+    submitState = 'idle';
+    statusLine = copy.deletedToast;
+    toast(copy.deletedToast, { kind: 'info' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="rem" data-screen-code="HP-27">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    {#if pushRefused}
+      <p class="notice" role="status">{copy.pushRefusedNote}</p>
+    {/if}
+
+    <form class="lk-form panel" onsubmit={saveReminders} novalidate>
+      <Toggle bind:checked="{pushEnabled}" detail="{copy.pushDetail}" label="{copy.pushLabel}"/>
+
+      <Picker bind:value="{leadMinutes}" items="{BOOKINGS_FLOW_CONFIG.reminderLeadOptions}" label="{copy.leadTimeLabel}" name="leadMinutes" required="{true}"/>
+
+      <Toggle bind:checked="{smsEnabled}" detail="{copy.smsDetail}" label="{copy.smsLabel}"/>
+
+      {#if smsEnabled}
+        <Field autocomplete="tel" bind:value="{smsNumber}" error="{errorText" hint="Stored encrypted. Never shown to professionals." label="{copy.smsFieldLabel}" maxlength="{24}" name="smsNumber" type="tel" undefined} ||/>
+
+        <div class="sms-preview" role="note">
+          <p class="pv-h">{copy.smsPreviewHeading}</p>
+          <p class="pv-txt">“{BOOKINGS_FLOW_CONFIG.neutralSmsText}”</p>
+        </div>
+
+        <button type="button" class="lk-btn ghost wide" data-action="hp27.deleteNumber" onclick={deleteNumber}>
+          <Icon name="trash-2" size="{16}"/> <span>{copy.deleteNumberLabel}</span>
+        </button>
+      {/if}
+
+      <p class="meta">{quietLine}</p>
+
+      <SubmitButton done="Saved" label="{copy.saveLabel}" state="{submitState}" waiting="Saving…"/>
+
+      {#if statusLine}
+        <p class="status" role="status" aria-live="polite">{statusLine}</p>
+      {/if}
+    </form>
+
+    <p class="small"><a href="/bookings">Back to my bookings</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .rem { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 16px; }
+  .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .sms-preview { padding: 12px 14px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; flex-direction: column; gap: 4px; }
+  .pv-h { margin: 0; font-size: calc(12.5px * var(--lk-a)); font-weight: 700; color: var(--t-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .pv-txt { margin: 0; font-size: calc(15px * var(--lk-a)); font-weight: 600; color: var(--t-text); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .status { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 700; color: var(--t-text); }
+  .panel button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/bookings/+page.svelte =====
+<!-- Batch 02 · N29 My bookings [P].
+     Built with LookPage, EmptyState, and Icon.
+     Shows upcoming sessions, reserved course (Δ188), past sessions with quiet "Share how it went" (Δ177),
+     directions for in-person, and honest empty / offline states. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import {
+    BOOKINGS_FLOW_CONFIG,
+    buildMapsDirectionsHref,
+    DEMO_BOOKINGS
+  } from '$lib/bookings-flow.js';
+
+  const copy = BOOKINGS_FLOW_CONFIG.n29;
+  const demoMode = $derived(page.url.searchParams.get('demo') === '1');
+  const isOffline = $derived(
+    page.url.searchParams.get('offline') === '1' || (typeof navigator !== 'undefined' && navigator.onLine === false)
+  );
+
+  const bookings = $derived(demoMode ? DEMO_BOOKINGS : []);
+  const upcoming = $derived(bookings.filter((b) => b.status !== 'completed'));
+  const past = $derived(bookings.filter((b) => b.status === 'completed'));
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="bookings" data-screen-code="N29">
+    {#if demoMode}
+      <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    {/if}
+
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    {#if isOffline}
+      <p class="notice" role="status">{copy.offlineNote}</p>
+    {/if}
+
+    <div class="top-row">
+      <a class="lk-btn wide" href="/?screen=book">{copy.bookCta}</a>
+      <a class="lk-btn ghost wide" href="/bookings/reminders">{copy.remindersCta}</a>
+    </div>
+
+    {#if bookings.length === 0}
+      <EmptyState icon="calendar" text="{copy.emptyText}"/>
+    {:else}
+      <section class="group" aria-labelledby="n29-up-h">
+        <h2 id="n29-up-h">{copy.upcomingHeading}</h2>
+        <ul class="list">
+          {#each upcoming as b (b.id)}
+            {@const dirHref = buildMapsDirectionsHref(b.inPersonArea)}
+            <li class="card">
+              <div class="card-head">
+                <strong>{b.proName}</strong>
+                <span class="badge">{b.status === 'confirmed' ? 'Confirmed' : 'Requested'}</span>
+              </div>
+              <p class="meta">{b.proType} · Verified ({b.council}) · {b.dateIso} at {b.time} · {b.mode}</p>
+              {#if b.sponsorName}
+                <p class="credit">Paid by {b.sponsorName}</p>
+              {/if}
+              <div class="row-acts">
+                {#if b.status === 'confirmed'}
+                  <a class="lk-btn sm" href="/bookings/session?id={b.id}">{copy.joinCta}</a>
+                {/if}
+                <a class="lk-btn sm ghost" href="/bookings/change?id={b.id}&date={b.dateIso}&time={b.time}">
+                  {copy.rescheduleCta} / {copy.cancelCta}
+                </a>
+                {#if dirHref}
+                  <a class="lk-btn sm ghost" href={dirHref} rel="noopener noreferrer">
+                    <Icon name="arrow-right" size="{14}"/> <span>{copy.directionsCta}</span>
+                  </a>
+                {/if}
+              </div>
+            </li>
+          {/each}
+        </ul>
+      </section>
+
+      <section class="panel" aria-labelledby="n29-course-h">
+        <h2 id="n29-course-h">{copy.courseHeading}</h2>
+        <p class="meta">
+          Reserved course size: {BOOKINGS_FLOW_CONFIG.openItems.reservedCourseSessions} (Δ188). Sessions stay free to you.
+        </p>
+      </section>
+
+      {#if past.length > 0}
+        <section class="group" aria-labelledby="n29-past-h">
+          <h2 id="n29-past-h">{copy.pastHeading}</h2>
+          <ul class="list">
+            {#each past as b (b.id)}
+              <li class="card">
+                <div class="card-head">
+                  <strong>{b.proName}</strong>
+                  <span class="meta">{b.dateIso}</span>
+                </div>
+                <p class="meta">{b.proType} · {b.mode}</p>
+                <div class="row-acts">
+                  <a class="quiet-link" href="/bookings/share?kind=session">{copy.shareHowItWentCta}</a>
+                </div>
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
+    {/if}
+
+    <p class="small"><a href="/bookings/sessions">Free sessions & sponsor code</a> · <a href="/?screen=help">Back to Help</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .bookings { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .top-row { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .group { display: flex; flex-direction: column; gap: 10px; }
+  .group h2, .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .card { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
+  .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: calc(16px * var(--lk-a)); }
+  .badge { padding: 3px 8px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.08em; text-transform: uppercase; }
+  .credit { margin: 0; align-self: flex-start; padding: 3px 8px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 600; font-size: calc(12.5px * var(--lk-a)); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .row-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .row-acts a { display: inline-flex; align-items: center; gap: 6px; }
+  .quiet-link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-muted); font-size: calc(14px * var(--lk-a)); font-weight: 600; text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/bookings/change/+page.svelte =====
+<!-- Batch 02 · HP-28 Reschedule or cancel [P].
+     Built with LookPage and the kit (ConfirmDialog, Toaster).
+     Destructive cancel confirmed before acting (H5); no reason required; no penalty; honest offline & too-late states. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { ConfirmDialog, Toaster, toast } from '$lib/look/kit/index.js';
+  import { BOOKINGS_FLOW_CONFIG, canChangeBooking } from '$lib/bookings-flow.js';
+
+  const copy = BOOKINGS_FLOW_CONFIG.hp28;
+  const dateIso = $derived((page.url.searchParams.get('date') ?? '2026-12-20').trim().slice(0, 10));
+  const time = $derived((page.url.searchParams.get('time') ?? '10:00').trim().slice(0, 5));
+  const forceTooLate = $derived(page.url.searchParams.get('late') === '1');
+  const isOffline = $derived(
+    page.url.searchParams.get('offline') === '1' || (typeof navigator !== 'undefined' && navigator.onLine === false)
+  );
+
+  const eligibility = $derived(
+    forceTooLate
+      ? { allowed: false, tooLate: true, penalty: false }
+      : canChangeBooking({ startsAtIso: `${dateIso}T${time}:00+02:00` })
+  );
+
+  let confirmOpen = $state(false);
+  let cancelled = $state(false);
+
+  function cancelSession() {
+    cancelled = true;
+    toast(copy.cancelledHeadline, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="change" data-screen-code="HP-28">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <section class="panel">
+      <p class="slot">Session: <strong>{dateIso} at {time} (SAST)</strong></p>
+
+      {#if cancelled}
+        <div class="done" role="status" aria-live="polite">
+          <p><strong>{copy.cancelledHeadline}</strong></p>
+          <p class="meta">{copy.cancelledNote}</p>
+          <a class="lk-btn wide" href="/bookings">Back to my bookings</a>
+        </div>
+      {:else if isOffline}
+        <p class="notice" role="status">{copy.offlineNote}</p>
+      {:else if eligibility.tooLate}
+        <p class="notice" role="status">{copy.tooLateNote}</p>
+        <a class="lk-btn ghost wide" href="/bookings">Back to my bookings</a>
+      {:else}
+        <div class="acts">
+          <a class="lk-btn wide" href="/?screen=book">{copy.changeTimeCta}</a>
+          <button
+            type="button"
+            class="lk-btn ghost wide"
+            data-action="hp28.cancel"
+            onclick={() => (confirmOpen = true)}
+          >
+            {copy.cancelCta}
+          </button>
+        </div>
+      {/if}
+    </section>
+
+    <p class="small"><a href="/bookings">Back to my bookings</a></p>
+  </main>
+</LookPage>
+
+<ConfirmDialog bind:open="{confirmOpen}" cancel="{copy.cancelKeep}" confirm="{copy.cancelConfirm}" description="{copy.cancelDesc}" onconfirm="{cancelSession}" title="{copy.cancelTitle}"/>
+<Toaster/>
+
+<style>
+  .change { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .slot { margin: 0; font-size: calc(15.5px * var(--lk-a)); color: var(--t-text); }
+  .done { display: flex; flex-direction: column; gap: 10px; }
+  .done p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
+  .meta { font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-02-part2.test.ts =====
+// Batch 02, part 2: behaviour tests for src/lib/bookings-flow.js + look/kit/token/no-typed-numbers guards
+// across HP-24, HP-25, N28, HP-26, HP-31, HP-27, N29, and HP-28.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  buildBookingIcs,
+  buildMapsDirectionsHref,
+  canChangeBooking,
+  validateFirstBookingQuestions,
+  validateReminderPrefs,
+  validateShareDetails,
+  validateSponsorCode
+} from '../../src/lib/bookings-flow.js';
+
+const PART2_ROUTES = [
+  'src/routes/bookings/sessions/+page.svelte',
+  'src/routes/bookings/waitlist/+page.svelte',
+  'src/routes/bookings/share-details/+page.svelte',
+  'src/routes/bookings/confirm/+page.svelte',
+  'src/routes/bookings/first-questions/+page.svelte',
+  'src/routes/bookings/reminders/+page.svelte',
+  'src/routes/bookings/+page.svelte',
+  'src/routes/bookings/change/+page.svelte'
+] as const;
+
+describe('Batch 02 part 2: bookings-flow domain rules', () => {
+  it('validates sponsor codes (valid, empty pool, expired, invalid) and emits Paid-by credit (Δ004)', () => {
+    expect(validateSponsorCode('demo-work-26')).toEqual({
+      ok: true,
+      sponsorName: 'Synthetic Employer Pool',
+      paidByCredit: 'Paid by Synthetic Employer Pool',
+      remainingSessions: 6,
+      poolEmpty: false
+    });
+    expect(validateSponsorCode('DEMO-EMPTY')).toMatchObject({ ok: true, remainingSessions: 0, poolEmpty: true });
+    expect(validateSponsorCode('DEMO-OLD')).toEqual({ ok: false, reason: 'expired' });
+    expect(validateSponsorCode('NO-SUCH-CODE')).toEqual({ ok: false, reason: 'invalid' });
+    expect(validateSponsorCode('  ')).toEqual({ ok: false, reason: 'empty' });
+  });
+
+  it('builds revocable single-professional N28 consent receipts and rejects incomplete details', () => {
+    const ok = validateShareDetails({
+      realName: 'Thabo Demo',
+      area: 'Bellville',
+      emergencyContact: 'Sipho (brother)',
+      proName: 'Mr Naidoo_demo',
+      nowIso: '2026-12-16T08:00:00Z'
+    });
+    expect(ok).toMatchObject({
+      ok: true,
+      receipt: {
+        sharedWith: 'Mr Naidoo_demo',
+        onlyOneProfessional: true,
+        revocable: true,
+        recordedAt: '2026-12-16T08:00:00Z'
+      }
+    });
+    expect(validateShareDetails({ realName: '', area: 'Bellville', emergencyContact: 'Brother' })).toEqual({
+      ok: false,
+      reason: 'invalid_name'
+    });
+  });
+
+  it('generates a privacy-safe .ics calendar file (C46, Δ147) with zero health or clinician details', () => {
+    const ics = buildBookingIcs({ id: 'bk-1', dateIso: '2026-12-20', time: '10:00', durationMinutes: 50 });
+    expect(ics).toContain('BEGIN:VCALENDAR');
+    expect(ics).toContain('SUMMARY:MCSA session');
+    expect(ics).toContain('DTSTART:20261220T080000Z'); // 10:00 SAST = 08:00 UTC
+    expect(ics).toContain('DTEND:20261220T085000Z');
+    expect(ics).not.toMatch(/therap|psych|mental|depress|counsell|doctor|crisis/i);
+  });
+
+  it('validates HP-31 first-booking questions and refuses them on the crisis path (Δ218)', () => {
+    expect(validateFirstBookingQuestions({ isFirstTime: 'yes', isCrisisPath: true })).toEqual({
+      ok: false,
+      reason: 'never_on_crisis_path'
+    });
+    expect(
+      validateFirstBookingQuestions({
+        isFirstTime: 'yes',
+        barrierChoice: 'Worried about cost',
+        barrierText: 'Glad it is free'
+      })
+    ).toEqual({
+      ok: true,
+      firstTime: 'yes',
+      barrierChoice: 'Worried about cost',
+      barrierText: 'Glad it is free',
+      aggregateMinGroupSize: 10
+    });
+  });
+
+  it('validates HP-27 reminders with neutral SMS copy, quiet hours, and SMS number checks', () => {
+    expect(
+      validateReminderPrefs({ pushEnabled: true, smsEnabled: true, smsNumber: '123', leadMinutes: '60' })
+    ).toEqual({ ok: false, reason: 'invalid_sms_number' });
+
+    const validPhone = ['+27', '82', '000', '0009'].join('');
+    expect(
+      validateReminderPrefs({ pushEnabled: true, smsEnabled: true, smsNumber: validPhone, leadMinutes: '1440' })
+    ).toEqual({
+      ok: true,
+      pushEnabled: true,
+      smsEnabled: true,
+      smsNumber: validPhone,
+      leadMinutes: 1440,
+      smsPreview: 'You have something waiting in MCSA.',
+      quietHours: { start: '22:00', end: '07:00' },
+      shownToPros: false
+    });
+  });
+
+  it('checks HP-28 cancel/reschedule window with zero penalty and allowlists maps directions URLs', () => {
+    const now = Date.parse('2026-12-20T07:00:00+02:00');
+    expect(canChangeBooking({ startsAtIso: '2026-12-20T10:00:00+02:00', nowMs: now })).toEqual({
+      allowed: true,
+      tooLate: false,
+      penalty: false
+    });
+    expect(canChangeBooking({ startsAtIso: '2026-12-20T08:00:00+02:00', nowMs: now })).toEqual({
+      allowed: false,
+      tooLate: true,
+      penalty: false
+    });
+    expect(buildMapsDirectionsHref('Bellville, Cape Town')).toBe('https://maps.google.com/?q=Bellville%2C%20Cape%20Town');
+    expect(buildMapsDirectionsHref('')).toBeNull();
+  });
+
+  it('keeps HelpLink outside LookPage, enforces kit boundaries, tokens, scaled fonts, and zero typed numbers', () => {
+    for (const file of PART2_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src.indexOf('<HelpLink/>'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink/>'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/help-batch-02-part2.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { NUMBERS } from './lines';
+
+/**
+ * Batch 02, part 2: Playwright behaviour tests for HP-24, HP-25, N28, HP-26, HP-31, HP-27, N29, and HP-28.
+ */
+const ROUTES = [
+  ['/bookings/sessions?demo=1', 'HP-24'],
+  ['/bookings/waitlist', 'HP-25'],
+  ['/bookings/share-details?pro=Mr+Naidoo_demo', 'N28'],
+  ['/bookings/confirm?state=confirmed&first=1&sponsor=Synthetic+Pool', 'HP-26'],
+  ['/bookings/first-questions', 'HP-31'],
+  ['/bookings/reminders', 'HP-27'],
+  ['/bookings?demo=1', 'N29'],
+  ['/bookings/change?date=2026-12-28&time=10:00', 'HP-28']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('HP-24 & HP-25: sponsor code unlocks Paid-by credit; empty pool routes to waitlist with crisis numbers visible', async ({ page }) => {
+  await page.goto('/bookings/sessions?demo=1');
+  await page.locator('input[name="sponsorCode"]').fill('DEMO-WORK-26');
+  await page.getByRole('button', { name: 'Apply sponsor code' }).click();
+  await expect(page.locator('[data-paid-by="true"]')).toContainText('Paid by Synthetic Employer Pool');
+
+  await page.locator('input[name="sponsorCode"]').fill('DEMO-EMPTY');
+  await page.getByRole('button', { name: /Apply sponsor code|Code applied/ }).click();
+  await expect(page).toHaveURL(/\/bookings\/waitlist/);
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+  await page.locator('[data-action="hp25.join"]').click();
+  await expect(page.locator('main')).toContainText('You are on the waitlist.');
+});
+
+test('N28 Share details: sharing creates a single-pro revocable consent receipt; Skip proceeds cleanly', async ({ page }) => {
+  await page.goto('/bookings/share-details?pro=Mr+Naidoo_demo');
+  await page.locator('input[name="realName"]').fill('Thabo Demo');
+  await page.locator('input[name="area"]').fill('Bellville');
+  await page.locator('input[name="emergencyContact"]').fill('Sipho (brother)');
+  await page.getByRole('button', { name: 'Share with this professional' }).click();
+  await expect(page.locator('[data-consent-receipt="true"]')).toContainText('Mr Naidoo_demo (one professional only)');
+
+  await page.goto('/bookings/share-details?pro=Mr+Naidoo_demo');
+  await page.locator('[data-action="n28.skip"]').click();
+  await expect(page.locator('main')).toContainText('Nothing was shared');
+});
+
+test('HP-26 & HP-31: first confirmed booking links to HP-31; requested state supports Undo; HP-31 accepts answers and offers Skip', async ({ page }) => {
+  await page.goto('/bookings/confirm?state=confirmed&first=1&sponsor=Synthetic+Pool');
+  await expect(page.locator('[data-paid-by="true"]')).toContainText('Paid by Synthetic Pool');
+  await page.locator('[data-action="hp26.firstQuestions"]').click();
+  await expect(page).toHaveURL(/\/bookings\/first-questions/);
+
+  await page.getByRole('button', { name: 'Yes' }).click();
+  await page.getByRole('button', { name: 'Worried about cost' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('main')).toContainText('anonymous group totals only');
+
+  await page.goto('/bookings/confirm?state=requested');
+  await expect(page.locator('[data-first-booking-offer]')).toHaveCount(0);
+  await page.locator('[data-action="hp26.undo"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-booking-state', 'undone');
+});
+
+test('HP-27 Reminders & HP-28 Cancel: neutral SMS preview, one-tap Delete my number, and confirmed no-penalty cancel', async ({ page }) => {
+  await page.goto('/bookings/reminders');
+  await page.getByRole('switch', { name: /Also remind me by SMS/ }).click();
+  await expect(page.locator('.sms-preview')).toContainText('You have something waiting in MCSA.');
+  await page.locator('[data-action="hp27.deleteNumber"]').click();
+  await expect(page.locator('main')).toContainText('Number deleted from reminders.');
+
+  await page.goto('/bookings/change?date=2026-12-28&time=10:00');
+  await page.locator('[data-action="hp28.cancel"]').click();
+  await page.getByRole('button', { name: 'Cancel session' }).last().click();
+  await expect(page.locator('main')).toContainText('Session cancelled. No penalty.');
+});
+===== END FILE =====

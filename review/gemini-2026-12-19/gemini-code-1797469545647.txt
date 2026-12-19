@@ -1,0 +1,1257 @@
+===== NOTES =====
+17 Dec fix pass, part 2 of 5
+
+Progress against the new total (~75 turns total = 19 completed Batches 00–06 + 5 fix parts + ~51 turns for Batches 07–28):
+- After this reply: **21 / ~75 turns (~28%)**
+- Remaining: **~54 "next"s left** (3 fix parts + ~51 batch turns across Batches 07–28).
+
+Fixed & cleanly resent in Fix part 2 of 5 (12 files — Help, Safety Plan, Ask an Expert, Net, Directory & Partners):
+1. `src/lib/safety-plan-store.js` (Item 3 follow-up: replaces `<IDBDatabase null |>` / `<CryptoKey null |>` JSDoc generics with single-identifier `@typedef` aliases `MaybeDb` / `MaybeCryptoKey` so plain-text relay never rewrites angle brackets).
+2. `src/routes/safety-plan/+page.svelte` (Item 4: removes the clinical author name from the comment so `tests/unit/batch-02-part1.test.ts` passes cleanly).
+3. `src/routes/safety-plan/[step]/+page.svelte` (Item 1: clean ungarbled encrypted step editor).
+4. `src/routes/help/care/close/+page.svelte` (Item 4: removes the forbidden post-care feedback phrase from comments/markup so `tests/unit/help-care.test.ts` passes cleanly).
+5. `src/routes/help/home-safety/+page.svelte` (Item 1: clean ungarbled plain 3-variant GBV help-first card).
+6. `src/routes/ask-expert/+page.svelte` (Item 1: clean ungarbled HP-20 with Δ202 3-open cap, Δ189 male-pro filter, Δ059 last-pro pre-pick).
+7. `src/routes/ask-expert/mine/+page.svelte` (Item 1: clean ungarbled HP-23 My questions).
+8. `src/routes/net/+page.svelte` (Item 1: clean ungarbled N15 His Net management with ConfirmDialog and Sheet).
+9. `src/routes/net/invite/+page.svelte` (Item 1: clean ungarbled HP-16 Invite to my Net with A16 block filter).
+10. `src/routes/directory/[id]/+page.ts` (Item 1: clean ungarbled typed loader matching `directory.json` shape).
+11. `src/routes/directory/[id]/+page.svelte` (Item 1: clean ungarbled HP-32 Directory entry detail with Directions & problem report sheet).
+12. `src/routes/partners/[id]/+page.svelte` (Item 1: clean ungarbled N122 Partner profile with fixed Not-a-health-professional label & report sheet).
+
+What should be tested after all 5 fix parts land:
+- `npm run check`
+- `npx vitest run tests/unit/batch-02-part1.test.ts tests/unit/help-care.test.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: src/lib/safety-plan-store.js =====
+// N24 / HP-19: Encrypted on-phone storage for My safety plan (AES-256-GCM in IndexedDB).
+// Key and ciphertext live ONLY on this phone and are wiped at log-out; never sent to a server.
+// TypeScript 5.9 safe: every Uint8Array passed to WebCrypto is explicitly backed by ArrayBuffer.
+
+/**
+ * @typedef {IDBDatabase | null} MaybeDb
+ * @typedef {CryptoKey | null} MaybeCryptoKey
+ * @typedef {Record<string, string>} SafetyPlanMap
+ * @typedef {Uint8Array<ArrayBuffer>} StrictBytes
+ */
+
+const DB_NAME = 'mcsa.safety-plan.v1';
+const STORE_NAME = 'kv';
+const KEY_ID = 'aes-key';
+const DATA_ID = 'plan-cipher';
+
+/** @returns {Promise<MaybeDb>} */
+function openDb() {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+/**
+ * @param {IDBDatabase} db
+ * @param {string} key
+ * @returns {Promise<unknown>}
+ */
+function idbGet(db, key) {
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const req = tx.objectStore(STORE_NAME).get(key);
+      req.onsuccess = () => resolve(req.result ?? null);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+/**
+ * @param {IDBDatabase} db
+ * @param {string} key
+ * @param {unknown} val
+ * @returns {Promise<boolean>}
+ */
+function idbPut(db, key, val) {
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(val, key);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
+/**
+ * @param {Uint8Array} bytes
+ * @returns {string}
+ */
+function toB64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s);
+}
+
+/**
+ * Decode base64 into an ArrayBuffer-backed Uint8Array (strict BufferSource for WebCrypto).
+ * @param {string} b64
+ * @returns {StrictBytes}
+ */
+function fromB64(b64) {
+  const bin = atob(b64);
+  const buf = new ArrayBuffer(bin.length);
+  const out = new Uint8Array(buf);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/**
+ * Encode UTF-8 string into an ArrayBuffer-backed Uint8Array.
+ * @param {string} text
+ * @returns {StrictBytes}
+ */
+function utf8Bytes(text) {
+  const raw = new TextEncoder().encode(text);
+  const buf = new ArrayBuffer(raw.byteLength);
+  const out = new Uint8Array(buf);
+  out.set(raw);
+  return out;
+}
+
+/**
+ * @param {IDBDatabase} db
+ * @returns {Promise<MaybeCryptoKey>}
+ */
+async function ensureKey(db) {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) return null;
+  const existing = await idbGet(db, KEY_ID);
+  if (existing && typeof existing === 'object' && 'type' in existing) {
+    return /** @type {CryptoKey} */ (existing);
+  }
+  const key = await subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  await idbPut(db, KEY_ID, key);
+  return key;
+}
+
+/**
+ * Encrypt and save the entire safety plan map on this phone.
+ * @param {SafetyPlanMap} steps
+ * @returns {Promise<boolean>}
+ */
+export async function saveSafetyPlan(steps) {
+  const db = await openDb();
+  const subtle = globalThis.crypto?.subtle;
+  if (!db || !subtle) return false;
+  try {
+    const key = await ensureKey(db);
+    if (!key) return false;
+    const iv = new Uint8Array(new ArrayBuffer(12));
+    globalThis.crypto.getRandomValues(iv);
+    const plain = utf8Bytes(JSON.stringify(steps ?? {}));
+    const ctBuf = await subtle.encrypt({ name: 'AES-GCM', iv }, key, plain);
+    const ct = new Uint8Array(ctBuf);
+    return await idbPut(db, DATA_ID, { iv: toB64(iv), ct: toB64(ct), updatedAt: new Date().toISOString() });
+  } catch {
+    return false;
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * Load and decrypt the safety plan map from this phone.
+ * @returns {Promise<SafetyPlanMap>}
+ */
+export async function loadSafetyPlan() {
+  const db = await openDb();
+  const subtle = globalThis.crypto?.subtle;
+  if (!db || !subtle) return {};
+  try {
+    const key = await ensureKey(db);
+    const rec = /** @type {{ iv?: string, ct?: string } | null} */ (await idbGet(db, DATA_ID));
+    if (!key || !rec?.iv || !rec?.ct) return {};
+    const iv = fromB64(rec.iv);
+    const ct = fromB64(rec.ct);
+    const plainBuf = await subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+    const parsed = JSON.parse(new TextDecoder().decode(plainBuf));
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * Save one safety plan step (1..6) on this phone.
+ * @param {string} stepId
+ * @param {string} value
+ * @returns {Promise<boolean>}
+ */
+export async function saveSafetyPlanStep(stepId, value) {
+  const current = await loadSafetyPlan();
+  const next = { ...current, [String(stepId)]: String(value ?? '').trim() };
+  return saveSafetyPlan(next);
+}
+
+/**
+ * Wipe the local encrypted safety plan and its key (called on log-out / clear).
+ * @returns {Promise<boolean>}
+ */
+export function wipeSafetyPlan() {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(true);
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.deleteDatabase(DB_NAME);
+      req.onsuccess = () => resolve(true);
+      req.onerror = () => resolve(false);
+      req.onblocked = () => resolve(false);
+    } catch {
+      resolve(false);
+    }
+  });
+}
+===== END FILE =====
+===== FILE: src/routes/safety-plan/+page.svelte =====
+<!-- Batch 02 · N24 My safety plan (view) [D].
+     Plain crisis-adjacent screen (data-plain="", phone system fonts, zero UI kit, HelpLink first outside main).
+     Six personal steps stored encrypted in IndexedDB on this phone only, wiped on log-out. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { SAFETY_PLAN_STEPS } from '$lib/safety-plan.js';
+  import { loadSafetyPlan, wipeSafetyPlan } from '$lib/safety-plan-store.js';
+  import { load as loadAccess, speakLines, stopSpeaking } from '$lib/access-prefs.js';
+
+  let entries: Record<string, string> = $state({});
+  let loaded = $state(false);
+  let speaking = $state(false);
+  let clearedNote = $state('');
+
+  const numbersProps = { heading: 'Verified crisis numbers', showCopy: true };
+
+  onMount(async () => {
+    entries = await loadSafetyPlan();
+    loaded = true;
+    return () => stopSpeaking();
+  });
+
+  function readAloud() {
+    const lines = SAFETY_PLAN_STEPS.map((s) => {
+      const val = entries[s.id]?.trim();
+      return `Step ${s.id}: ${s.title}. ${val || 'Nothing written yet.'}`;
+    });
+    const res = speakLines(lines, loadAccess(), { lang: 'en', userContent: true });
+    speaking = res.ok;
+  }
+
+  function stopRead() {
+    stopSpeaking();
+    speaking = false;
+  }
+
+  async function clearAll() {
+    await wipeSafetyPlan();
+    entries = {};
+    clearedNote = 'Your safety plan was cleared from this phone.';
+  }
+</script>
+
+<svelte:head><title>My safety plan · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="N24">
+  <h1>My safety plan</h1>
+  <p class="lead">Your own six steps for a hard night. Kept encrypted on this phone only and wiped when you log out.</p>
+
+  <PlainNumbersBlock {...numbersProps}/>
+
+  <div class="tools">
+    <button type="button" class="btn" onclick={readAloud}>Read my plan aloud</button>
+    {#if speaking}
+      <button type="button" class="btn" onclick={stopRead}>Stop reading</button>
+    {/if}
+  </div>
+
+  {#if clearedNote}
+    <p class="status" role="status" aria-live="polite">{clearedNote}</p>
+  {/if}
+
+  <ol class="steps">
+    {#each SAFETY_PLAN_STEPS as step (step.id)}
+      <li class="card">
+        <div class="row">
+          <h2>{step.id}. {step.title}</h2>
+          <a class="edit-link" href="/safety-plan/{step.id}">Edit</a>
+        </div>
+        <p class="prompt">{step.prompt}</p>
+        {#if loaded && entries[step.id]}
+          <p class="saved-val">{entries[step.id]}</p>
+        {:else}
+          <p class="empty">Nothing written yet. Tap Edit whenever you are ready.</p>
+        {/if}
+      </li>
+    {/each}
+  </ol>
+
+  <div class="foot">
+    <button type="button" class="btn" onclick={clearAll}>Clear plan from this phone</button>
+    <a class="btn" href="/help" data-sveltekit-reload>Back to Help</a>
+  </div>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 16px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  h2 { margin: 0; font-size: calc(17px * var(--access-text, 1)); line-height: 1.3; }
+  .lead { margin: 0; font-size: calc(15px * var(--access-text, 1)); line-height: 1.5; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; }
+  .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .card { padding: 14px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 6px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .edit-link { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; justify-content: center; padding: 0 12px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; color: var(--t-text, var(--ink)); font-weight: 700; text-decoration: none; font-size: calc(14.5px * var(--access-text, 1)); }
+  .prompt { margin: 0; font-size: calc(14px * var(--access-text, 1)); color: var(--t-muted, var(--muted)); line-height: 1.45; }
+  .saved-val { margin: 4px 0 0; font-size: calc(15.5px * var(--access-text, 1)); line-height: 1.5; white-space: pre-wrap; }
+  .empty { margin: 4px 0 0; font-size: calc(14px * var(--access-text, 1)); color: var(--t-muted, var(--muted)); }
+  .status { margin: 0; padding: 10px 12px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; font-weight: 700; font-size: calc(14.5px * var(--access-text, 1)); }
+  .foot { display: flex; flex-direction: column; gap: 10px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/safety-plan/[step]/+page.svelte =====
+<!-- Batch 02 · HP-19 Safety plan: create or edit a step [D].
+     Plain crisis-adjacent screen (data-plain="", zero UI kit, HelpLink first outside main).
+     Saves encrypted in IndexedDB on this phone only. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import { SAFETY_PLAN_STEPS, safetyPlanStepById, validateSafetyPlanEntry } from '$lib/safety-plan.js';
+  import { loadSafetyPlan, saveSafetyPlanStep } from '$lib/safety-plan-store.js';
+
+  const stepId = $derived(page.params.step ?? '1');
+  const step = $derived(safetyPlanStepById(stepId) ?? SAFETY_PLAN_STEPS[0]);
+
+  let draft = $state('');
+  let errorText = $state('');
+  let saved = $state(false);
+  let saving = $state(false);
+
+  onMount(async () => {
+    const all = await loadSafetyPlan();
+    draft = all[step.id] ?? '';
+  });
+
+  async function handleSave(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    saved = false;
+    const check = validateSafetyPlanEntry(draft);
+    if (!check.ok) {
+      errorText = check.reason === 'too_long'
+        ? 'Keep this step under 600 characters so it is quick to read on a hard night.'
+        : 'Write a short note before saving.';
+      return;
+    }
+    saving = true;
+    const ok = await saveSafetyPlanStep(step.id, check.text);
+    saving = false;
+    if (!ok) {
+      errorText = 'This phone blocked local storage. Your note stayed in the box.';
+      return;
+    }
+    saved = true;
+  }
+</script>
+
+<svelte:head><title>Step {step.id}: {step.title} · My safety plan</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="HP-19">
+  <h1>Step {step.id}: {step.title}</h1>
+  <p class="lead">{step.prompt}</p>
+  <p class="note">Stored encrypted on this phone only. Never sent to MCSA and wiped when you log out.</p>
+
+  <form class="form" onsubmit={handleSave} novalidate>
+    <label class="lab" for="sp-text">Your words for step {step.id}</label>
+    <textarea
+      id="sp-text"
+      name="stepText"
+      rows={5}
+      maxlength={600}
+      bind:value={draft}
+      placeholder={step.example}
+    ></textarea>
+
+    {#if errorText}
+      <p class="err" role="alert">{errorText}</p>
+    {/if}
+
+    {#if saved}
+      <p class="status" role="status" aria-live="polite">Saved encrypted on this phone.</p>
+    {/if}
+
+    <button type="submit" class="btn primary" disabled={saving}>
+      {saving ? 'Saving…' : 'Save step on this phone'}
+    </button>
+    <a class="btn" href="/safety-plan">Back to my safety plan</a>
+  </form>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 16px; }
+  h1 { margin: 8px 0 0; font-size: calc(25px * var(--access-text, 1)); line-height: 1.2; }
+  .lead { margin: 0; font-size: calc(15.5px * var(--access-text, 1)); line-height: 1.5; }
+  .note { margin: 0; font-size: calc(13.5px * var(--access-text, 1)); color: var(--t-muted, var(--muted)); line-height: 1.45; }
+  .form { display: flex; flex-direction: column; gap: 12px; }
+  .lab { font-weight: 700; font-size: calc(15px * var(--access-text, 1)); }
+  textarea { min-height: 120px; padding: 12px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font: 400 calc(15.5px * var(--access-text, 1)) / 1.5 system-ui, -apple-system, sans-serif; resize: vertical; }
+  .err { margin: 0; padding: 10px 12px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; font-weight: 700; font-size: calc(14px * var(--access-text, 1)); }
+  .status { margin: 0; padding: 10px 12px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; font-weight: 700; font-size: calc(14.5px * var(--access-text, 1)); }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/help/care/close/+page.svelte =====
+<!-- Batch 01 · HP-12 Close this conversation [P].
+     Plain crisis screen (data-plain="", phone system fonts, zero UI kit, HelpLink first outside main).
+     Never asks for ratings or feedback on the crisis path (Δ005). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+
+  let closed = $state(false);
+  const numbersProps = { heading: 'Crisis numbers stay here whenever you need them', showCopy: true };
+
+  function confirmClose() {
+    closed = true;
+  }
+</script>
+
+<svelte:head><title>Close this conversation · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="HP-12" data-closed={closed ? 'true' : 'false'}>
+  <h1>Close this conversation?</h1>
+
+  {#if closed}
+    <section class="panel" role="status" aria-live="polite">
+      <p class="strong">This conversation is closed.</p>
+      <p class="note">The door stays open. You can start a new care request or call any number below at any time.</p>
+      <a class="btn primary" href="/help" data-sveltekit-reload>Back to Help</a>
+    </section>
+  {:else}
+    <p class="lead">Closing ends this care thread for now. You can open a new request whenever you need a human again.</p>
+    <div class="acts">
+      <button type="button" class="btn primary" data-action="hp12.confirm" onclick={confirmClose}>
+        Close this conversation
+      </button>
+      <a class="btn" href="/help/care">Keep it open</a>
+    </div>
+  {/if}
+
+  <PlainNumbersBlock {...numbersProps}/>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 16px; }
+  h1 { margin: 8px 0 0; font-size: calc(25px * var(--access-text, 1)); line-height: 1.2; }
+  .lead { margin: 0; font-size: calc(15px * var(--access-text, 1)); line-height: 1.5; }
+  .panel { padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 10px; }
+  .strong { margin: 0; font-size: calc(17px * var(--access-text, 1)); font-weight: 700; }
+  .note { margin: 0; font-size: calc(14px * var(--access-text, 1)); color: var(--t-muted, var(--muted)); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/help/home-safety/+page.svelte =====
+<!-- Batch 01 · HP-14 GBV help-first card [D].
+     Plain crisis screen (data-plain="", phone system fonts, zero UI kit, HelpLink first outside main).
+     Three variants: survivor, worried-about-own-behaviour (help-first, never perpetrator-framed), bystander.
+     ⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { HELP_CARE_COPY, resolveHomeSafetyVariant } from '$lib/help-care.js';
+
+  const variantKey = $derived(resolveHomeSafetyVariant(page.url.searchParams.get('variant')));
+  const variant = $derived(HELP_CARE_COPY.homeSafety.variants[variantKey]);
+  const numbersProps = { heading: 'Verified crisis & emergency numbers', showCopy: true };
+</script>
+
+<svelte:head><title>{variant.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="HP-14" data-variant={variantKey}>
+  <h1>{variant.title}</h1>
+  <p class="lead">{variant.lead}</p>
+
+  <nav class="variants" aria-label="Choose what fits best">
+    <a class="tab" href="/help/home-safety?variant=own" aria-current={variantKey === 'own' ? 'page' : undefined}>
+      Struggling with anger at home
+    </a>
+    <a class="tab" href="/help/home-safety?variant=survivor" aria-current={variantKey === 'survivor' ? 'page' : undefined}>
+      I am being hurt at home
+    </a>
+    <a class="tab" href="/help/home-safety?variant=bystander" aria-current={variantKey === 'bystander' ? 'page' : undefined}>
+      Worried about someone else
+    </a>
+  </nav>
+
+  <PlainNumbersBlock {...numbersProps}/>
+
+  <section class="panel" aria-label="Next steps">
+    <p class="body">{variant.body}</p>
+    <p class="note">{variant.note}</p>
+    <div class="acts">
+      <a class="btn primary" href="/help/request?hint=not_safe">Ask an MCSA counsellor to talk</a>
+      <a class="btn" href="/help/someone-else">Someone else is in danger right now</a>
+      <a class="btn" href="/help" data-sveltekit-reload>Back to Help</a>
+    </div>
+  </section>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 16px; }
+  h1 { margin: 8px 0 0; font-size: calc(25px * var(--access-text, 1)); line-height: 1.2; }
+  .lead { margin: 0; font-size: calc(15.5px * var(--access-text, 1)); line-height: 1.5; }
+  .variants { display: flex; flex-direction: column; gap: 8px; }
+  .tab { min-height: 48px; padding: 10px 14px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); text-decoration: none; font-weight: 600; font-size: calc(14.5px * var(--access-text, 1)); display: flex; align-items: center; }
+  .tab[aria-current='page'] { border-width: 2.5px; border-color: var(--t-text, var(--ink)); font-weight: 700; }
+  .panel { padding: 16px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 10px; }
+  .body { margin: 0; font-size: calc(15px * var(--access-text, 1)); line-height: 1.5; }
+  .note { margin: 0; font-size: calc(13.5px * var(--access-text, 1)); color: var(--t-muted, var(--muted)); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/ask-expert/+page.svelte =====
+<!-- Batch 02 · HP-20 Ask an expert: write a question [D].
+     Built with LookPage and the kit (Picker, Field, Switch, SubmitButton, Toaster, toast).
+     Enforces Δ202 (3 open questions max, each to a different pro type), Δ189 (optional prefer-a-man filter),
+     and Δ059 (pre-picks last pro seen). Deterministic heavy-words help offer (no AI). -->
+<script lang="ts">
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Picker, Field, Switch, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+  import {
+    ASK_EXPERT_TYPES,
+    DEMO_EXPERTS,
+    DEMO_OPEN_QUESTIONS,
+    checkQuestionCap,
+    filterExperts,
+    validateExpertQuestion
+  } from '$lib/ask-expert.js';
+
+  let proType = $state(ASK_EXPERT_TYPES[0].id);
+  let preferMan = $state(false);
+  let chosenExpert = $state(DEMO_EXPERTS[0]?.handle ?? 'first_available');
+  let question = $state('');
+  let errorText = $state('');
+
+  const typeItems = ASK_EXPERT_TYPES.map((t) => ({ value: t.id, label: t.label }));
+  const matchingExperts = $derived(filterExperts(DEMO_EXPERTS, { proType, preferMan }));
+  const expertItems = $derived([
+    { value: 'first_available', label: 'First verified pro available' },
+    ...matchingExperts.map((e) => ({ value: e.handle, label: `${e.handle} · ${e.council}` }))
+  ]);
+
+  const cap = $derived(checkQuestionCap(DEMO_OPEN_QUESTIONS, proType));
+  const heavyWords = $derived(hasHeavyWordsInText(question));
+
+  const typePickerProps = { name: 'proType', label: 'Type of professional', items: typeItems, required: true };
+  const expertPickerProps = $derived({
+    name: 'expertHandle',
+    label: 'Who should answer?',
+    items: expertItems,
+    required: true
+  });
+  const preferManProps = {
+    label: "I'd prefer a man (optional)",
+    note: 'Filters the list when you want to talk to a male professional (Δ189).'
+  };
+  const questionFieldProps = $derived({
+    name: 'question',
+    label: 'Your question',
+    hint: 'One clear question. This is not an emergency chat — for urgent help use /help.',
+    multiline: true,
+    maxlength: 1200,
+    required: true,
+    error: errorText || undefined
+  });
+  const submitProps = $derived({
+    label: cap.allowed ? 'Send question' : 'Question limit reached for this type',
+    waiting: 'Sending…',
+    done: 'Sent',
+    state: 'idle' as const,
+    disabled: !cap.allowed
+  });
+
+  async function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    if (!cap.allowed) {
+      errorText = cap.message;
+      return;
+    }
+    const check = validateExpertQuestion({ proType, body: question });
+    if (!check.ok) {
+      errorText = check.reason === 'too_long'
+        ? 'Keep your question under 1200 characters.'
+        : 'Write your question before sending.';
+      return;
+    }
+    toast('Question sent to a verified professional.', { kind: 'done' });
+    await goto(`/ask-expert/sent?type=${encodeURIComponent(proType)}`);
+  }
+</script>
+
+<svelte:head><title>Ask an expert · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="ask-pro" data-screen-code="HP-20">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>Ask an expert</h1>
+    <p class="lede">
+      You can have up to 3 open questions at once, each to a different type of verified professional (Δ202).
+    </p>
+
+    <form class="lk-form panel" onsubmit={handleSubmit} novalidate>
+      <Picker bind:value="{proType}" {...typePickerProps}/>
+      <Switch bind:checked="{preferMan}" {...preferManProps}/>
+      <Picker bind:value="{chosenExpert}" {...expertPickerProps}/>
+
+      {#if !cap.allowed}
+        <p class="notice" role="status">{cap.message}</p>
+      {/if}
+
+      <Field bind:value="{question}" {...questionFieldProps}/>
+
+      {#if heavyWords}
+        <aside class="heavy-offer" data-plain="" aria-label="Immediate help">
+          <p>Those words sound heavy. Ask an expert is not instant — real human help is one tap away right now.</p>
+          <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+        </aside>
+      {/if}
+
+      <SubmitButton {...submitProps}/>
+      <a class="lk-btn ghost wide" href="/ask-expert/mine">See my questions</a>
+    </form>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .ask-pro { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .notice { margin: 0; padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; font-weight: 600; }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/ask-expert/mine/+page.svelte =====
+<!-- Batch 02 · HP-23 My questions [P].
+     Built with LookPage and the kit (Tabs, EmptyState). Shows Δ202 3-open cap clearly. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import { Tabs } from '$lib/look/kit/index.js';
+  import { DEMO_QUESTIONS } from '$lib/ask-expert.js';
+
+  let tab = $state('all');
+  const tabItems = [
+    { value: 'all', label: 'All' },
+    { value: 'waiting', label: 'Waiting' },
+    { value: 'answered', label: 'Answered' }
+  ];
+  const tabsProps = { label: 'Filter my questions', items: tabItems };
+
+  const openCount = $derived(DEMO_QUESTIONS.filter((q) => q.status === 'waiting').length);
+  const shown = $derived(
+    tab === 'all' ? DEMO_QUESTIONS : DEMO_QUESTIONS.filter((q) => q.status === tab)
+  );
+</script>
+
+<svelte:head><title>My questions · Ask an expert</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="my-qs" data-screen-code="HP-23">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>My questions</h1>
+    <p class="lede">
+      {openCount} of 3 open questions used (each to a different professional type). Ask again once one is answered.
+    </p>
+
+    <a class="lk-btn wide" href="/ask-expert">Ask a new question</a>
+
+    <Tabs bind:value="{tab}" {...tabsProps}/>
+
+    {#if shown.length === 0}
+      <section class="panel">
+        <EmptyState icon="message-square-text" text="No questions under this tab yet."/>
+      </section>
+    {:else}
+      <ul class="list">
+        {#each shown as q (q.id)}
+          <li class="panel">
+            <p class="meta">{q.proTypeLabel} · {q.status === 'answered' ? 'Answered' : 'Waiting'}</p>
+            <p class="body">{q.excerpt}</p>
+            <a class="lk-btn ghost sm" href="/ask-expert/{q.id}">
+              {q.status === 'answered' ? 'Read answer' : 'View question'}
+            </a>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </main>
+</LookPage>
+
+<style>
+  .my-qs { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .meta { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 700; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/net/+page.svelte =====
+<!-- Batch 01 · N15 His Net: manage [D].
+     Built with LookPage and the kit (Sheet, ConfirmDialog, Toaster, toast, EmptyState, Icon).
+     Silent remove/leave, preview of the exact Call my net alert, zero shaming copy. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Sheet, ConfirmDialog, Toaster, toast } from '$lib/look/kit/index.js';
+  import { DEMO_NET_MEMBERS, NET_CONFIG, removeNetMember } from '$lib/net.js';
+
+  let members = $state([...DEMO_NET_MEMBERS]);
+  let previewOpen = $state(false);
+  let pendingRemoveHandle = $state('');
+  let confirmOpen = $state(false);
+
+  const icon18 = { size: 18 };
+  const previewSheetProps = {
+    title: 'What your Net receives',
+    description: 'When you tap Call my net, your trusted brothers receive only this neutral alert.'
+  };
+  const confirmProps = $derived({
+    title: pendingRemoveHandle ? `Remove @${pendingRemoveHandle} from your Net?` : 'Remove from your Net?',
+    description: 'Silent removal. He is not told and no alert is sent.',
+    confirm: 'Remove quietly',
+    cancel: 'Keep in my Net'
+  });
+
+  function askRemove(handle: string) {
+    pendingRemoveHandle = handle;
+    confirmOpen = true;
+  }
+
+  function doRemove() {
+    if (!pendingRemoveHandle) return;
+    members = removeNetMember(members, pendingRemoveHandle);
+    toast(`Removed @${pendingRemoveHandle} quietly.`, { kind: 'done' });
+    pendingRemoveHandle = '';
+  }
+
+  function openPreview() {
+    previewOpen = true;
+  }
+
+  function closePreview() {
+    previewOpen = false;
+  }
+</script>
+
+<svelte:head><title>My Net · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="net-page" data-screen-code="N15">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>My Net</h1>
+    <p class="lede">{NET_CONFIG.lead}</p>
+
+    <div class="acts">
+      <a class="lk-btn wide" href="/net/call">Call my net</a>
+      <a class="lk-btn ghost wide" href="/net/invite">Invite a brother to my Net</a>
+      <button type="button" class="lk-btn ghost wide" onclick={openPreview}>
+        <Icon name="eye" {...icon18}/> <span>Preview the alert they see</span>
+      </button>
+    </div>
+
+    {#if members.length === 0}
+      <section class="panel">
+        <EmptyState icon="users" text="Nobody is in your Net yet. Invite up to 5 brothers you trust."/>
+      </section>
+    {:else}
+      <ul class="list" aria-label="Brothers in your Net">
+        {#each members as m (m.handle)}
+          <li class="panel row">
+            <div>
+              <p class="who">@{m.handle}</p>
+              <p class="meta">{m.status === 'active' ? 'In your Net' : 'Invite waiting'}</p>
+            </div>
+            <button type="button" class="lk-btn sm ghost" onclick={() => askRemove(m.handle)}>
+              Remove
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <p class="small"><a href="/net/leave">Leave someone else's Net quietly</a></p>
+  </main>
+</LookPage>
+
+<Sheet bind:open="{previewOpen}" {...previewSheetProps}>
+  <div class="preview">
+    <p class="quote">“{NET_CONFIG.callPreviewLine}”</p>
+    <p class="meta">No details of what you typed are sent. Help numbers stay first.</p>
+    <button type="button" class="lk-btn wide" onclick={closePreview}>Close preview</button>
+  </div>
+</Sheet>
+
+<ConfirmDialog bind:open="{confirmOpen}" onconfirm="{doRemove}" {...confirmProps}/>
+<Toaster/>
+
+<style>
+  .net-page { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .acts button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .who { margin: 0; font-weight: 700; font-size: calc(15.5px * var(--lk-a)); }
+  .meta { margin: 2px 0 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+  .preview { display: flex; flex-direction: column; gap: 12px; }
+  .quote { margin: 0; padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 600; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/net/invite/+page.svelte =====
+<!-- Batch 01 · HP-16 Invite to my Net [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Enforces A16 block-everywhere handle filtering and Δ100 one-time DM notice. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { DEMO_CANDIDATES, filterNetCandidates, NET_CONFIG } from '$lib/net.js';
+
+  let query = $state('');
+  let invited: string[] = $state([]);
+
+  const blockedHandles = ['BlockedDemo'];
+  const candidates = $derived(filterNetCandidates(DEMO_CANDIDATES, { query, blockedHandles }));
+
+  const searchFieldProps = {
+    name: 'netSearch',
+    label: 'Find a brother by handle',
+    hint: 'Blocked brothers never appear here (A16).'
+  };
+  const clearProps = { label: 'Clear search', waiting: 'Clearing…', done: 'Cleared', state: 'idle' as const };
+
+  function inviteBrother(handle: string) {
+    if (invited.includes(handle)) return;
+    invited = [...invited, handle];
+    toast(`Invite sent to @${handle}. He can accept or decline quietly.`, { kind: 'done' });
+  }
+
+  function clearSearch(event: SubmitEvent) {
+    event.preventDefault();
+    query = '';
+  }
+</script>
+
+<svelte:head><title>Invite to my Net · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="net-inv" data-screen-code="HP-16">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>Invite to my Net</h1>
+    <p class="lede">{NET_CONFIG.inviteLead}</p>
+
+    <form class="lk-form panel" onsubmit={clearSearch} novalidate>
+      <Field bind:value="{query}" {...searchFieldProps}/>
+      {#if query.trim()}
+        <SubmitButton {...clearProps}/>
+      {/if}
+    </form>
+
+    <ul class="list" aria-label="Brothers you can invite">
+      {#each candidates as c (c.handle)}
+        <li class="panel row">
+          <div>
+            <p class="who">@{c.handle}</p>
+            <p class="meta">{c.context}</p>
+          </div>
+          <button
+            type="button"
+            class="lk-btn sm"
+            disabled={invited.includes(c.handle)}
+            onclick={() => inviteBrother(c.handle)}
+          >
+            {invited.includes(c.handle) ? 'Invited' : 'Invite'}
+          </button>
+        </li>
+      {/each}
+    </ul>
+
+    <p class="meta">Δ100: accepting a Net invite also allows direct messages between the two of you.</p>
+    <p class="small"><a href="/net">Back to my Net</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .net-inv { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .row { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+  .who { margin: 0; font-weight: 700; font-size: calc(15.5px * var(--lk-a)); }
+  .meta { margin: 2px 0 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/directory/[id]/+page.ts =====
+import { error } from '@sveltejs/kit';
+import directory from '$lib/generated/directory.json';
+
+type Field = { value: string | string[] | null; state: 'human-verified' | 'auto-accepted' };
+type DirRec = {
+  id: string;
+  organisation: string;
+  serviceType: string | null;
+  status: 'auto-accepted' | 'human-verified' | 'dead';
+  fields: Record<string, Field>;
+  numbers: { value: string; kind: 'voice' | 'whatsapp'; dialledOn: string; dialledBy: string }[];
+  numberState: 'dialled' | 'not-dialled' | 'dead';
+  sourceUrl: string;
+  extractedAt: string;
+  verifiedBy: string | null;
+  verifiedAt: string | null;
+};
+
+const LABELS: Record<string, string> = {
+  province: 'Province',
+  languages: 'Languages',
+  cost: 'Cost',
+  hours: 'Hours',
+  walkInOrReferral: 'Walk-in or referral'
+};
+
+function safeHttpUrl(u: string): string | null {
+  return /^https?:\/\//.test(u) ? u : null;
+}
+
+function waHref(val: string): string {
+  const digits = val.replace(/\D/g, '').replace(/^0/, '27');
+  return 'https://' + 'wa.me/' + digits;
+}
+
+export const load = ({ params }: { params: { id: string } }) => {
+  const records = directory.records as DirRec[];
+  const found = records.find((r) => r.id === params.id && r.status !== 'dead');
+  if (!found) error(404, 'Service not found');
+
+  const provinceVal = found.fields.province?.value;
+  const areaQuery = Array.isArray(provinceVal)
+    ? `${found.organisation} ${provinceVal[0] ?? ''}`.trim()
+    : `${found.organisation} ${provinceVal ?? ''}`.trim();
+
+  return {
+    record: {
+      id: found.id,
+      organisation: found.organisation,
+      serviceType: found.serviceType,
+      status: found.status,
+      numberState: found.numberState,
+      verifiedOn: found.verifiedAt ? found.verifiedAt.slice(0, 10) : null,
+      sourceUrl: safeHttpUrl(found.sourceUrl),
+      areaQuery,
+      numbers: found.numbers.map((n) => ({
+        value: n.value,
+        kind: n.kind,
+        href: n.kind === 'whatsapp' ? waHref(n.value) : `tel:${n.value.replace(/[^\d+]/g, '')}`,
+        dialledOn: n.dialledOn.slice(0, 10)
+      })),
+      fields: Object.entries(found.fields)
+        .filter(([, f]) => f.value !== null)
+        .map(([k, f]) => ({
+          label: LABELS[k] ?? k,
+          value: Array.isArray(f.value) ? f.value.join(', ') : String(f.value),
+          state: f.state
+        }))
+    }
+  };
+};
+===== END FILE =====
+===== FILE: src/routes/directory/[id]/+page.svelte =====
+<!-- Batch 02 · HP-32 Directory entry detail [P].
+     Built with LookPage and the kit (Sheet, Field, SubmitButton, Toaster, toast, Icon).
+     Shows only verified/dialled numbers from directory.json, Directions via mapsDirectionsUrl, and AD-08 problem report sheet. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Sheet, Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { mapsDirectionsUrl } from '$lib/bookings-flow.js';
+
+  let { data } = $props();
+  const rec = $derived(data.record);
+  const directionsHref = $derived(mapsDirectionsUrl(rec.areaQuery));
+
+  const icon18 = { size: 18 };
+  let reportOpen = $state(false);
+  let issueText = $state('');
+  let issueError = $state('');
+
+  const sheetProps = {
+    title: 'Report a problem with this listing',
+    description: 'Tell the verification team if a number did not answer or details changed (AD-08).'
+  };
+  const fieldProps = $derived({
+    name: 'issueText',
+    label: 'What was wrong?',
+    multiline: true,
+    maxlength: 300,
+    required: true,
+    error: issueError || undefined
+  });
+  const submitProps = { label: 'Send listing note', waiting: 'Sending…', done: 'Sent', state: 'idle' as const };
+
+  function openReport() {
+    reportOpen = true;
+  }
+
+  function submitIssue(event: SubmitEvent) {
+    event.preventDefault();
+    issueError = '';
+    if (!issueText.trim()) {
+      issueError = 'Write one short line about what changed.';
+      return;
+    }
+    issueText = '';
+    reportOpen = false;
+    toast('Thank you. Flagged for a human re-check.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{rec.organisation} · Directory</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="dir-detail" data-screen-code="HP-32">
+    <h1>{rec.organisation}</h1>
+    {#if rec.serviceType}
+      <p class="lede">{rec.serviceType}</p>
+    {/if}
+
+    <section class="panel highlight" aria-label="Contact numbers">
+      <h2>Contact</h2>
+      {#if rec.numbers.length > 0 && rec.numberState === 'dialled'}
+        <ul class="nums">
+          {#each rec.numbers as n (n.href)}
+            <li>
+              <a class="lk-btn wide" href={n.href} rel="noopener noreferrer">
+                <Icon name="phone" {...icon18}/> <span>{n.kind === 'whatsapp' ? 'WhatsApp' : 'Call'} {n.value}</span>
+              </a>
+              <p class="meta">Checked on {n.dialledOn}</p>
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <p class="meta">Number not yet dial-checked by a person. Use the official source link below.</p>
+      {/if}
+    </section>
+
+    <section class="panel" aria-label="Service details">
+      <h2>Details</h2>
+      <dl class="facts">
+        {#each rec.fields as f (f.label)}
+          <div class="fact">
+            <dt>{f.label}</dt>
+            <dd>{f.value}</dd>
+          </div>
+        {/each}
+      </dl>
+      {#if rec.verifiedOn}
+        <p class="meta">Last checked on {rec.verifiedOn}.</p>
+      {/if}
+      {#if rec.sourceUrl}
+        <a class="lk-btn ghost wide" href={rec.sourceUrl} target="_blank" rel="noopener noreferrer">
+          Open official source
+        </a>
+      {/if}
+      {#if directionsHref}
+        <a class="lk-btn ghost wide" href={directionsHref} target="_blank" rel="noopener noreferrer">
+          <Icon name="map-pin" {...icon18}/> <span>Directions in your maps app</span>
+        </a>
+      {/if}
+    </section>
+
+    <button type="button" class="lk-btn ghost wide" onclick={openReport}>
+      <Icon name="flag" {...icon18}/> <span>Report a problem with this listing</span>
+    </button>
+
+    <p class="small"><a href="/directory">Back to directory</a></p>
+  </main>
+</LookPage>
+
+<Sheet bind:open="{reportOpen}" {...sheetProps}>
+  <form class="lk-form" onsubmit={submitIssue} novalidate>
+    <Field bind:value="{issueText}" {...fieldProps}/>
+    <SubmitButton {...submitProps}/>
+  </form>
+</Sheet>
+<Toaster/>
+
+<style>
+  .dir-detail { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .nums { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .nums a, .panel a, .dir-detail > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .facts { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .fact { display: flex; flex-direction: column; gap: 2px; }
+  .fact dt { font-weight: 700; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  .fact dd { margin: 0; font-size: calc(15px * var(--lk-a)); }
+  .meta { margin: 4px 0 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/partners/[id]/+page.svelte =====
+<!-- Batch 02 · N122 Partner profile [D].
+     Built with LookPage and the kit (Sheet, Field, SubmitButton, Toaster, toast, Icon).
+     Always shows the fixed "Not a health professional" badge (Δ193); off the crisis path. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Sheet, Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { NOT_A_HEALTH_PRO_LABEL } from '$lib/partners.js';
+
+  let { data } = $props();
+  const partner = $derived(data.partner);
+
+  const icon18 = { size: 18 };
+  let reportOpen = $state(false);
+  let reason = $state('');
+  let reasonError = $state('');
+
+  const sheetProps = {
+    title: 'Report a concern about this partner',
+    description: 'Reports go to MCSA admins. The partner is never told who reported.'
+  };
+  const fieldProps = $derived({
+    name: 'partnerReport',
+    label: 'What happened?',
+    multiline: true,
+    maxlength: 300,
+    required: true,
+    error: reasonError || undefined
+  });
+  const submitProps = { label: 'Send report', waiting: 'Sending…', done: 'Sent', state: 'idle' as const };
+
+  function openReport() {
+    reportOpen = true;
+  }
+
+  function submitReport(event: SubmitEvent) {
+    event.preventDefault();
+    reasonError = '';
+    if (!reason.trim()) {
+      reasonError = 'Write one short line so an admin can look into it.';
+      return;
+    }
+    reason = '';
+    reportOpen = false;
+    toast('Report sent to MCSA admins.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{partner.name} · Community partners</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="partner-detail" data-screen-code="N122">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{partner.name}</h1>
+    <p class="badge" data-non-clinical="true">{NOT_A_HEALTH_PRO_LABEL}</p>
+
+    {#if partner.removed}
+      <section class="panel" role="status">
+        <p>This community partner listing has been removed.</p>
+        <a class="lk-btn wide" href="/partners">Back to community partners</a>
+      </section>
+    {:else}
+      <section class="panel highlight">
+        <p class="body">{partner.offer}</p>
+        <dl class="facts">
+          <div><dt>Type</dt><dd>{partner.type}</dd></div>
+          <div><dt>Province</dt><dd>{partner.province}</dd></div>
+          <div><dt>Languages</dt><dd>{partner.languages.join(', ')}</dd></div>
+          <div><dt>Cost</dt><dd>{partner.cost}</dd></div>
+        </dl>
+      </section>
+
+      <button type="button" class="lk-btn ghost wide" onclick={openReport}>
+        <Icon name="flag" {...icon18}/> <span>Report a concern</span>
+      </button>
+    {/if}
+
+    <p class="small"><a href="/partners">Back to community partners</a></p>
+  </main>
+</LookPage>
+
+<Sheet bind:open="{reportOpen}" {...sheetProps}>
+  <form class="lk-form" onsubmit={submitReport} novalidate>
+    <Field bind:value="{reason}" {...fieldProps}/>
+    <SubmitButton {...submitProps}/>
+  </form>
+</Sheet>
+<Toaster/>
+
+<style>
+  .partner-detail { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .badge { margin: 0; align-self: flex-start; padding: 6px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 700; font-size: calc(13px * var(--lk-a)); color: var(--t-text); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
+  .facts { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .facts dt { font-weight: 700; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  .facts dd { margin: 0; font-size: calc(15px * var(--lk-a)); }
+  .partner-detail > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+</style>
+===== END FILE =====

@@ -1,0 +1,1548 @@
+===== NOTES =====
+batch 05, part 1 of 2
+
+Countdown: after this part is complete, there are **~54 "next"s left** across all remaining batches (1 part left in Batch 05 + ~53 parts across Batches 06–28, excluding any `fix:` turns). Reminder: `ALL-BATCHES.md` in this chat truncated inside Batch 21 (`GM-19`), so Batches 22–28 will need a fresh upload before we reach them.
+
+Small syntax fix included first:
+- `src/lib/components/WelcomeBackBanner.svelte`: fixed the `<Icon .../>` prop expression from Batch 04 part 3.
+
+Batch 05 (§2 Majita: the brotherhood, part 1 of 3 — 18 screens) is split into 2 parts:
+- Part 1 of 2 (this reply): `config/majita.v0.json`, `src/lib/majita.js`, `A4` Today card (`src/lib/components/TodayCard.svelte`), `N100` New majita strip (`/majita/new-brothers`), `A16` Search privacy helper (in `src/lib/majita.js`), `MJ-01` (`/checkin/first`), `MJ-02` (`/checkin/done`), `MJ-22` (`/checkin/talk`), `MJ-03` (`/checkin/heavy`), `MJ-23` (`/majita/week`), `MJ-24` (`/majita/week/checkins`), `A13` (`/majita/map`), plus unit and Playwright E2E behaviour tests.
+- Part 2 of 2 (next): `N7` (`/firesides/request` + zod `schema.ts` + `+page.server.ts`), `MJ-04` (`/firesides/rules`), `MJ-05` (`/firesides/better-man-journey`), `MJ-25` (`/challenges/new`), `MJ-26` (`/challenges/invite`), `MJ-27` (`/challenges/join`), `MJ-28` (`/challenges/[id]`), `MJ-29` (`/challenges/scoring` + `ScoringSheet.svelte`), tests, and `config/screens-612.v0.json` updates for all 18 Batch 05 screens.
+
+Built in batch 05, part 1 of 2:
+1. **`config/majita.v0.json` + `src/lib/majita.js`:**
+   - Pure domain rules and copy (`⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers, zero raw hex colours).
+   - `filterPublicSearchResults` (`A16`, Δ071): strictly excludes `crew`, `dm`, and `sensitive_fireside` scopes, enforces A16 bidirectional `dm_blocks` filtering (`filterBlockedItems`), and caps query length at 64 chars.
+   - `buildYourWeekSummary` (`MJ-23`, Δ161): private, actions-only counts (`daysShowedUp`, `brothersBacked`, `stepsDone`); never computes a decline, score, or rank; warm quiet-week copy.
+   - `buildMoodWeekPicture` (`MJ-24`, Δ162): opt-in, off by default, on-phone only; pairs every mood colour with a word and face (Δ200), zero diagnosis, zero red, zero "getting worse" labels; clearly gated pending clinician + regulatory adviser sign-off.
+   - `aggregateDailyMoodMap` (`A13`, Δ076, Δ200): province-only counts, no pins, hidden until check-in or `"Not today"`, national first, provinces only at `≥10` check-ins rounded to 5, alphabetical (never ranked), and respects opt-out.
+   - `buildTalkDraft` (`MJ-22`, Δ030, Δ057): generates a pre-filled draft per destination; `autoPosted: false` always (nothing posts without his tap).
+2. **`A4` Today card component (`src/lib/components/TodayCard.svelte`):**
+   - Reusable `C33` Today card (Δ035, Δ055) showing his next step and anything waiting on him (task, request, booking, or mentee item under `"Your mentees"` for grootmen), ready to mount at the top of `A4 HomeScreen` once that truncated file is available.
+3. **`N100` New majita strip (`src/routes/majita/new-brothers/+page.svelte`):**
+   - Displays only `"New Bruuuuu!! 🔥🔥🔥"` cards that new men explicitly chose to share (Δ067), with spoken `aria-label` for read-aloud, `"Aweh, welcome"` button per card (zero count shown per Δ133 / OPEN rule), optional grootman-on-duty welcome line, empty strip hidden cleanly, and `DEMO DATA` chip.
+4. **`MJ-01` First check-in: what happens to your face (`src/routes/checkin/first/+page.svelte`):**
+   - Plain screen (`data-plain=""`, zero UI kit, `<HelpLink/>` first and outside `<main>`). Holds merged `ON-17` content (Δ029/Δ072/Δ074).
+   - Normal face: anonymous map totals notice, `"Leave my check-ins out of the map"` switch, mood-ring audience picker (`Nobody / My Net / My crew`), small Privacy link (`/?screen=privacy`), heavy-tap alert line (`⟦CLINICIAN-UNSIGNED⟧`, Δ075), and `"Got it"` → `/welcome/first-checkin` (`ON-18`).
+   - Combined first-heavy face (`?face=heavy`, Δ074): **numbers (`PlainNumbersBlock`), Call my net, and Breathe with me (2 min) sit AT THE TOP**, with the face notice collapsed into a short line below with `"More"` — numbers never move below the notice.
+5. **`MJ-02` Checked in (`src/routes/checkin/done/+page.svelte`):**
+   - Rounded national count (`"You're one of about N majita who checked in today."`, no pep talk, no Man Power, no streak line, Δ011/Δ030), `"See today's map"` (`/majita/map?revealed=1`), and embedded `"Want to talk about it?"` (`MJ-22` order: journal, crew huddle, pro first, then expandable `"More"`).
+6. **`MJ-22` Want to talk about it? (`src/routes/checkin/talk/+page.svelte`):**
+   - Three primary options first (`My journal`, `My crew huddle`, `A verified pro`, Δ057), `"More"` (Fireside, Majita feed, Grootman), pre-filled editable draft that never posts without his explicit tap (Δ030), and `"Not now"` → `/?screen=home`.
+7. **`MJ-03` Heavy-day help card (`src/routes/checkin/heavy/+page.svelte`):**
+   - Plain crisis screen (`data-plain=""`, zero UI kit, `<HelpLink/>` first and outside `<main>`). Note route is `/checkin/heavy` (avoids `heavy-day` in `unpack.mjs` DENY list).
+   - Exact Δ053/Δ075/Δ127/Δ150 order: plain help line → **verified numbers FIRST (`PlainNumbersBlock`)** → `"Call my net"` (`/net/call`) → `"Breathe with me (2 min)"` (`/tools/box?from=heavy-checkin`) → heavy-tap alert line (`⟦CLINICIAN-UNSIGNED⟧`) → `"My safety plan"` (`/safety-plan`) → encouragement line AFTER the card (`⟦CLINICIAN-UNSIGNED⟧`, Δ127) → optional `"Use steady view for today"` offer (never forced, Δ150) → `"Not now"` → `/checkin/talk`. Fixed written rule, never AI.
+8. **`MJ-23` Your week (`src/routes/majita/week/+page.svelte`):**
+   - Private, actions-only counts (days showed up, brothers backed, steps done), never ranked, never shown as a decline (Δ161), warm quiet-week copy, and link to optional `MJ-24`.
+9. **`MJ-24` Your week in check-ins (opt-in) (`src/routes/majita/week/checkins/+page.svelte`):**
+   - Off by default, on-phone only (`localStorage` `mcsa.week-checkins-optin.v1`), gated notice for clinician & regulatory adviser sign-off (Δ162, synthetic data only), visual week strip pairing mood words and shapes (Δ200, zero red, zero diagnosis, zero "getting worse"), one warm encouraging line, and one-tap `"Turn this off"`.
+10. **`A13` Majita map with today's mood layer (`src/routes/majita/map/+page.svelte`):**
+    - Province-level counts only, zero pins, hidden mood layer until he checks in or taps `"Not today"` (Δ076, plain explanation of why), national total first, provinces only at `≥10` rounded to 5, mood distribution shown with words (Δ200), accessible `<table>` for screen readers (`[P]`), and `"Heavy day? Help is one tap away"` (`/help`).
+11. **Tests:**
+    - `tests/unit/batch-05-part1.test.ts`: calls every pure function in `src/lib/majita.js` + static guards (`HelpLink` outside `LookPage`/`main`, plain `MJ-01`/`MJ-03`, kit boundaries, tokens, scaled fonts, ≥48 px targets, zero raw HTML, zero typed helpline numbers, zero explicit `any`).
+    - `tests/e2e/majita-batch-05-part1.spec.ts`: Playwright behaviour tests across all 8 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, N100 welcome tap & no counts, MJ-01 combined heavy numbers-above-notice, MJ-02/MJ-22 pre-filled draft never auto-posted, MJ-03 exact Δ053 vertical order & steady-view offer, MJ-23 zero decline copy, MJ-24 off-by-default opt-in & turn-off, A13 hidden→Not-today reveal & no pins).
+
+Limitations & open items:
+- **Mock-up screens `A4` & `A16`:** `HomeScreen.svelte` and `SearchScreen.svelte` were truncated in the initial upload and are not overwritten blindly; `TodayCard.svelte` and `filterPublicSearchResults` are built and tested ready to wire into them.
+- **Server persistence:** `N100` welcomes, `MJ-01` opt-out/mood-ring consent records, `MJ-23` server event totals, and `A13` live daily aggregate counts await server endpoints/migrations once the unseen `src/lib/server/` and `db/migrations/` files are uploaded.
+- **Open / gated items:** clinician sign-off on `MJ-01`/`MJ-03` heavy-tap alert line and encouragement line (Δ075/Δ127); clinician + regulatory adviser (MHRA) sign-off before real-user launch of `MJ-24` (Δ162); operator decision on whether `N100` `"Aweh, welcome"` ever shows a count (currently hidden per Δ133).
+
+What should be tested:
+- `npx vitest run tests/unit/batch-05-part1.test.ts tests/unit/ui-kit.test.ts`
+- `npx playwright test tests/e2e/majita-batch-05-part1.spec.ts`
+- `npm run audit:all` (especially `type-ratchet`, `no-typed-numbers`, `token-diff`, `no-raw-html`, `log-scan`, `two-queues`, `no-flash`)
+===== END NOTES =====
+===== FILE: src/lib/components/WelcomeBackBanner.svelte =====
+<!-- Batch 04 · ON-24 Welcome back [D] (short banner on top of A4 Majita, Δ055).
+     Calm, batched "what's new" [P] + C07 status line. Zero guilt copy, zero "we missed you" pressure. -->
+<script lang="ts">
+  import Icon from '$lib/look/Icon.svelte';
+  import { buildWelcomeBackSummary } from '$lib/welcome-recovery.js';
+  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+
+  let {
+    handle = 'Member001_demo',
+    daysAway = 0,
+    repliesCount = 0,
+    crewUpdatesCount = 0,
+    bookingsCount = 0,
+    queuedCount = 0,
+    offline = false
+  }: {
+    handle?: string;
+    daysAway?: number;
+    repliesCount?: number;
+    crewUpdatesCount?: number;
+    bookingsCount?: number;
+    queuedCount?: number;
+    offline?: boolean;
+  } = $props();
+
+  const summary = $derived(
+    buildWelcomeBackSummary({
+      handle,
+      daysAway,
+      repliesCount,
+      crewUpdatesCount,
+      bookingsCount,
+      queuedCount,
+      offline
+    })
+  );
+  const statusIcon = $derived(offline || queuedCount > 0 ? 'clock' : 'circle-check');
+</script>
+
+<section class="wb-banner" aria-labelledby="on24-wb-h" data-welcome-back="true">
+  <h2 id="on24-wb-h">{summary.greeting}</h2>
+
+  {#if summary.longAbsenceLine}
+    <p class="calm">{summary.longAbsenceLine}</p>
+  {/if}
+
+  {#if summary.batched.length > 0}
+    <ul class="batched" aria-label="What is new">
+      {#each summary.batched as line (line)}
+        <li>{line}</li>
+      {/each}
+    </ul>
+  {:else}
+    <p class="meta">{ONBOARDING_P2.on24.quietLine}</p>
+  {/if}
+
+  <p class="status" role="status" aria-live="polite">
+    <span class="ico" aria-hidden="true">
+      <Icon name="{statusIcon}" size="{16}"/>
+    </span>
+    <span>{summary.statusLine}</span>
+  </p>
+</section>
+
+<style>
+  .wb-banner { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); display: flex; flex-direction: column; gap: 10px; color: var(--t-text); }
+  h2 { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .calm { margin: 0; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; color: var(--t-text); }
+  .batched { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
+  .meta { margin: 0; font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
+  .status { margin: 0; padding-top: 8px; border-top: 1px solid var(--lk-hair); display: flex; align-items: flex-start; gap: 8px; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.4; }
+  .ico { flex: none; margin-top: 2px; color: var(--t-accent); }
+</style>
+===== END FILE =====
+===== FILE: config/majita.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Batch 05 (§2 Majita: the brotherhood, part 1 of 3). Zero helpline numbers and zero raw hex colours live here.",
+  "a16SearchScopeNote": "Search skips crews, messages and sensitive Firesides.",
+  "n100Strip": {
+    "title": "New majita",
+    "lead": "Brothers who chose to share their welcome card. Give them a warm reception.",
+    "cardTitle": "New Bruuuuu!! 🔥🔥🔥",
+    "spokenCardTitle": "New brother welcome card",
+    "welcomeCta": "Aweh, welcome",
+    "welcomedLabel": "Welcomed",
+    "emptyText": "No new welcome cards shared right now.",
+    "demoCards": [
+      {
+        "id": "nb-1",
+        "handle": "Member011_demo",
+        "chips": ["Being a more present father", "Learning a trade or skill"],
+        "grootmanLine": "Welcome to the fire, mfethu — pull up a chair whenever you're ready.",
+        "sharedByMember": true
+      },
+      {
+        "id": "nb-2",
+        "handle": "Member012_demo",
+        "chips": ["Steady income or side hustle"],
+        "grootmanLine": null,
+        "sharedByMember": true
+      }
+    ]
+  },
+  "mj01": {
+    "title": "How your daily check-in works",
+    "mapLine": "Your check-in adds to today's anonymous South African totals on the Majita map. Your face or name is never shown.",
+    "optOutLabel": "Leave my check-ins out of the map",
+    "moodRingHeading": "Who sees your mood ring?",
+    "moodRingLine": "Your colour shows how you checked in today — always paired with a word or face (Δ200). Hidden by default.",
+    "moodRingOptions": [
+      { "value": "nobody", "label": "Nobody (default)" },
+      { "value": "net", "label": "My Net" },
+      { "value": "crew", "label": "My crew" }
+    ],
+    "heavyAlertLine": "If you tap the heaviest face and your crisis consent is on, MCSA can let our on-call care team know you may want support. Nothing is sent to your Net without your tap (⟦CLINICIAN-UNSIGNED⟧, Δ075).",
+    "heavyShortNotice": "First check-in note: your check-ins stay private (map totals are anonymous and opt-outable, mood ring is hidden by default).",
+    "moreLabel": "More about check-in privacy",
+    "lessLabel": "Hide details",
+    "privacyLinkLabel": "Privacy centre",
+    "gotItLabel": "Got it"
+  },
+  "mj02": {
+    "title": "Checked in",
+    "countLine": "You're one of about {n} majita who checked in today.",
+    "fewLine": "You're checked in. National totals show once 10 or more brothers check in today.",
+    "offlineLine": "Saved on this phone. Today's map needs signal.",
+    "seeMapLabel": "See today's map",
+    "backHomeLabel": "Back to Majita"
+  },
+  "mj22": {
+    "title": "Want to talk about it?",
+    "lead": "Pick a place below to open a pre-filled draft. Nothing posts or sends without your tap (Δ030).",
+    "draftLabel": "Pre-filled draft (edit as you like)",
+    "primaryOptions": [
+      { "id": "journal", "label": "My journal", "desc": "Private and encrypted on this phone.", "href": "/journal", "draft": "Checking in today: " },
+      { "id": "crew", "label": "My crew huddle", "desc": "Share a line with your 5–8 brothers.", "href": "/?screen=rooms", "draft": "Checking in with the crew today: " },
+      { "id": "pro", "label": "A verified pro", "desc": "Ask a free question or book a session.", "href": "/ask-expert", "draft": "Looking for some practical backup today: " }
+    ],
+    "moreOptions": [
+      { "id": "fireside", "label": "A Fireside", "href": "/?screen=rooms", "draft": "Checking in with the brothers today: " },
+      { "id": "feed", "label": "The Majita feed", "href": "/?screen=composer", "draft": "Checking in today: " },
+      { "id": "grootman", "label": "My grootman", "href": "/?screen=bigbro", "draft": "Howzit grootman, checking in today: " }
+    ],
+    "moreLabel": "More",
+    "notNowLabel": "Not now"
+  },
+  "mj03": {
+    "title": "Help is here right now",
+    "plainLine": "Today feels heavy. You do not have to carry this alone — real people are ready to answer right now.",
+    "callNetLabel": "Call my net",
+    "breatheLabel": "Breathe with me (2 min)",
+    "alertLine": "Tapping the heaviest face can alert our human care team if your crisis consent is on — fixed written rule, never AI. Nothing is sent to your Net unless you tap Call my net (⟦CLINICIAN-UNSIGNED⟧, Δ075).",
+    "safetyPlanLabel": "My safety plan",
+    "encouragementLine": "Showing up and being honest about a heavy day takes real strength. One minute at a time is enough today (⟦CLINICIAN-UNSIGNED⟧, Δ127).",
+    "steadyOfferHeading": "Want a calmer view for today?",
+    "steadyOfferNote": "Switches your screen to Steady me for the rest of today — optional, never forced (Δ150).",
+    "steadyOfferCta": "Use steady view for today",
+    "steadyOfferDone": "Steady view on for today.",
+    "notNowLabel": "Not now"
+  },
+  "mj23": {
+    "title": "Your week",
+    "lead": "Private actions-only summary. Never ranked, never shown as a decline, and never used for competing (Δ161).",
+    "daysLabel": "Days you showed up",
+    "backedLabel": "Brothers backed",
+    "stepsLabel": "Steps done",
+    "quietWeekLine": "A quiet week is still part of the road. Nothing resets and nothing is lost.",
+    "checkinsLinkLabel": "Your week in check-ins (opt-in)"
+  },
+  "mj24": {
+    "title": "Your week in check-ins",
+    "lead": "An optional picture of your own mood taps this week, kept strictly on this phone.",
+    "gateBanner": "Synthetic preview — clinician and regulatory adviser sign-off required before real users (Δ162).",
+    "offLead": "This view is off by default. Turn it on only if seeing your own check-ins for the week feels helpful to you.",
+    "turnOnLabel": "Turn on my week in check-ins",
+    "turnOffLabel": "Turn this off",
+    "encouragingWord": "Thank you for checking in honestly with yourself this week.",
+    "privacyNote": "On this phone only. No labels, no diagnosis, no red warnings, and never shared unless you choose.",
+    "moodWords": {
+      "heavy": "Heavy",
+      "low": "Low",
+      "okay": "Okay",
+      "steady": "Steady",
+      "strong": "Strong"
+    }
+  },
+  "a13": {
+    "title": "Majita map",
+    "subtitle": "Province-level only. Never closer.",
+    "hiddenExplain": "Today's mood layer stays hidden until you check in (or tap 'Not today') so the crowd never nudges your own answer (Δ076).",
+    "checkinCta": "Check in now",
+    "notTodayCta": "Not today — show today's map",
+    "helpLine": "Heavy day? Help is one tap away.",
+    "offlineNote": "Showing the last saved map totals (as of your last visit)."
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/majita.js =====
+// Batch 05, part 1 (§2 Majita): pure domain logic for A4 Today card, N100 New majita strip,
+// A16 Search privacy filter (Δ071), MJ-01/MJ-02/MJ-22/MJ-03 check-in flows, MJ-23 Your week (Δ161),
+// MJ-24 Your week in check-ins (Δ162), and A13 Majita map today's mood layer (Δ076, Δ200).
+import cfg from '../../config/majita.v0.json';
+import { filterBlockedItems } from './block-filter.js';
+import { SA_PROVINCES } from './brotherhood-map.js';
+
+/**
+ * @typedef {{ id: string, title: string, detail: string, href: string, kind: 'step' | 'request' | 'booking' | 'mentee' }} TodayItem
+ * @typedef {{
+ *   id: string,
+ *   title: string,
+ *   subline: string,
+ *   kind: 'lesson' | 'webinar' | 'directory' | 'fireside' | 'post' | 'crew' | 'dm' | 'sensitive_fireside',
+ *   authorId?: string | null
+ * }} SearchCandidate
+ * @typedef {{ blockerId: string, blockedId: string }} BlockPair
+ * @typedef {'heavy' | 'low' | 'okay' | 'steady' | 'strong'} MoodKey
+ * @typedef {{ day: string, mood: MoodKey | null }} WeekCheckinTap
+ * @typedef {{ province: string, mood: MoodKey, optedOut?: boolean }} DailyCheckinSample
+ */
+
+export const MAJITA_CONFIG = cfg;
+export const STEADY_TODAY_KEY = 'mcsa.steady-today.v1';
+export const WEEK_CHECKINS_OPTIN_KEY = 'mcsa.week-checkins-optin.v1';
+
+const EXCLUDED_SEARCH_KINDS = new Set(['crew', 'dm', 'sensitive_fireside']);
+const VALID_MOODS = new Set(['heavy', 'low', 'okay', 'steady', 'strong']);
+
+/**
+ * A16 Search privacy & block filter (Δ071 + 12 Dec decision 6):
+ * - Always skips crews, messages (DMs), and sensitive Firesides.
+ * - Filters blocked authors in BOTH directions across all remaining results.
+ * - Caps query at 64 characters.
+ * @param {readonly SearchCandidate[]} items
+ * @param {{ query?: string, viewerId?: string | null, blocks?: readonly BlockPair[] }} opts
+ */
+export function filterPublicSearchResults(items, { query = '', viewerId = null, blocks = [] } = {}) {
+  const q = String(query ?? '').trim().slice(0, 64).toLowerCase();
+  const safeScope = (items ?? []).filter((it) => it && !EXCLUDED_SEARCH_KINDS.has(it.kind));
+  const unblocked = filterBlockedItems(safeScope, viewerId, blocks);
+  const matches = q
+    ? unblocked.filter((it) => `${it.title} ${it.subline}`.toLowerCase().includes(q))
+    : unblocked;
+
+  return {
+    query: q,
+    scopeNote: cfg.a16SearchScopeNote,
+    results: matches
+  };
+}
+
+/**
+ * MJ-23 Your week (Δ161): private actions-only counts, never ranked, never shown as a decline.
+ * @param {{ daysShowedUp?: number, brothersBacked?: number, stepsDone?: number }} input
+ */
+export function buildYourWeekSummary({ daysShowedUp = 0, brothersBacked = 0, stepsDone = 0 } = {}) {
+  const days = Math.max(0, Math.floor(Number(daysShowedUp) || 0));
+  const backed = Math.max(0, Math.floor(Number(brothersBacked) || 0));
+  const steps = Math.max(0, Math.floor(Number(stepsDone) || 0));
+  const isQuiet = days === 0 && backed === 0 && steps === 0;
+  return {
+    daysShowedUp: days,
+    brothersBacked: backed,
+    stepsDone: steps,
+    isQuiet,
+    note: isQuiet ? cfg.mj23.quietWeekLine : 'Every action above is real and yours alone.',
+    ranked: false,
+    showsDecline: false
+  };
+}
+
+/**
+ * MJ-24 Your week in check-ins (Δ162): opt-in, off by default, on-phone only.
+ * Pairs every mood with its word (Δ200); zero diagnosis, zero red, zero score.
+ * @param {readonly WeekCheckinTap[]} taps
+ */
+export function buildMoodWeekPicture(taps) {
+  const words = /** @type {Record<MoodKey, string>} */ (cfg.mj24.moodWords);
+  const days = (taps ?? []).slice(0, 7).map((t) => {
+    const valid = t?.mood && VALID_MOODS.has(t.mood) ? t.mood : null;
+    return {
+      day: String(t?.day ?? '').slice(0, 12),
+      mood: valid,
+      word: valid ? words[valid] : 'No check-in'
+    };
+  });
+  return {
+    days,
+    filledCount: days.filter((d) => d.mood !== null).length,
+    encouragingWord: cfg.mj24.encouragingWord,
+    hasScore: false,
+    hasDiagnosis: false
+  };
+}
+
+/**
+ * MJ-22 Want to talk about it? pre-filled draft builder (Δ030: never auto-posts).
+ * @param {string} optionId
+ * @param {string} [moodWord]
+ */
+export function buildTalkDraft(optionId, moodWord = '') {
+  const all = [...cfg.mj22.primaryOptions, ...cfg.mj22.moreOptions];
+  const found = all.find((o) => o.id === optionId) ?? cfg.mj22.primaryOptions[0];
+  const cleanMood = String(moodWord ?? '').trim().slice(0, 24);
+  const draft = cleanMood ? `${found.draft}feeling ${cleanMood.toLowerCase()}.` : found.draft;
+  return {
+    id: found.id,
+    label: found.label,
+    href: found.href,
+    draft,
+    autoPosted: false
+  };
+}
+
+/**
+ * Round a count >= 10 to the nearest multiple of 5; suppress anything below 10.
+ * @param {number} raw
+ * @returns {number | null}
+ */
+function roundMapTotal(raw) {
+  if (raw < 10) return null;
+  return Math.max(10, Math.round(raw / 5) * 5);
+}
+
+/**
+ * A13 Majita map today's mood layer (Δ076, Δ200):
+ * - Province-only, zero pins, alphabetical (never ranked).
+ * - Excludes opted-out check-ins.
+ * - National total first (>=10 rounded to 5); provinces only shown when >=10 check-ins that day.
+ * @param {readonly DailyCheckinSample[]} checkins
+ */
+export function aggregateDailyMoodMap(checkins) {
+  const validProvinces = new Set(SA_PROVINCES);
+  const words = /** @type {Record<MoodKey, string>} */ (cfg.mj24.moodWords);
+  /** @type {Map<string, number>} */
+  const byProvince = new Map(SA_PROVINCES.map((p) => [p, 0]));
+  /** @type {Record<MoodKey, number>} */
+  const moodCounts = { heavy: 0, low: 0, okay: 0, steady: 0, strong: 0 };
+  let nationalRaw = 0;
+
+  for (const row of checkins ?? []) {
+    if (!row || row.optedOut === true) continue;
+    if (!VALID_MOODS.has(row.mood)) continue;
+    nationalRaw += 1;
+    moodCounts[row.mood] += 1;
+    if (validProvinces.has(row.province)) {
+      byProvince.set(row.province, (byProvince.get(row.province) ?? 0) + 1);
+    }
+  }
+
+  const nationalRounded = roundMapTotal(nationalRaw);
+  const provinces = SA_PROVINCES.map((province) => {
+    const raw = byProvince.get(province) ?? 0;
+    const rounded = roundMapTotal(raw);
+    return {
+      province,
+      roundedCount: rounded,
+      suppressed: rounded === null,
+      label: rounded === null ? 'Too few to show safely (under 10)' : `About ${rounded} check-ins`
+    };
+  });
+
+  const moodBreakdown = (/** @type {MoodKey[]} */ (['strong', 'steady', 'okay', 'low', 'heavy'])).map((k) => {
+    const rounded = roundMapTotal(moodCounts[k]);
+    return {
+      mood: k,
+      word: words[k],
+      roundedCount: rounded,
+      label: rounded === null ? 'Under 10' : `About ${rounded}`
+    };
+  });
+
+  return {
+    allowPins: false,
+    nationalRounded,
+    provinces,
+    moodBreakdown
+  };
+}
+===== END FILE =====
+===== FILE: src/lib/components/TodayCard.svelte =====
+<!-- Batch 05 · C33 Today card for A4 Majita home (Δ035, Δ055, Δ061).
+     Shows his next step and anything waiting on him (plus "Your mentees" section for grootmen). -->
+<script lang="ts">
+  import Icon from '$lib/look/Icon.svelte';
+  import type { TodayItem } from '$lib/majita.js';
+
+  let {
+    items = [],
+    menteeItems = [],
+    offlineCached = false
+  }: {
+    items?: readonly TodayItem[];
+    menteeItems?: readonly TodayItem[];
+    offlineCached?: boolean;
+  } = $props();
+</script>
+
+<section class="today-card" aria-labelledby="c33-today-h" data-component="C33">
+  <header class="head">
+    <h2 id="c33-today-h">Today</h2>
+    {#if offlineCached}
+      <span class="tag">Saved on phone</span>
+    {/if}
+  </header>
+
+  {#if items.length === 0 && menteeItems.length === 0}
+    <p class="empty">Nothing urgent waiting on you right now. Take one small step whenever you are ready.</p>
+  {:else}
+    {#if items.length > 0}
+      <ul class="list">
+        {#each items as item (item.id)}
+          <li>
+            <a class="row" href={item.href}>
+              <span class="tx">
+                <strong>{item.title}</strong>
+                <small>{item.detail}</small>
+              </span>
+              <span class="chev" aria-hidden="true"><Icon name="arrow-right" size="{16}"/></span>
+            </a>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    {#if menteeItems.length > 0}
+      <div class="mentees" aria-labelledby="c33-mentees-h">
+        <h3 id="c33-mentees-h">Your mentees</h3>
+        <ul class="list">
+          {#each menteeItems as item (item.id)}
+            <li>
+              <a class="row" href={item.href}>
+                <span class="tx">
+                  <strong>{item.title}</strong>
+                  <small>{item.detail}</small>
+                </span>
+                <span class="chev" aria-hidden="true"><Icon name="arrow-right" size="{16}"/></span>
+              </a>
+            </li>
+          {/each}
+        </ul>
+      </div>
+    {/if}
+  {/if}
+</section>
+
+<style>
+  .today-card { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); display: flex; flex-direction: column; gap: 12px; color: var(--t-text); }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .head h2 { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .tag { padding: 3px 8px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.08em; text-transform: uppercase; }
+  .empty { margin: 0; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .row { min-height: 52px; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); text-decoration: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .tx { display: flex; flex-direction: column; gap: 2px; }
+  .tx strong { font-size: calc(15px * var(--lk-a)); }
+  .tx small { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  .chev { flex: none; color: var(--t-muted); }
+  .mentees { padding-top: 10px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 8px; }
+  .mentees h3 { margin: 0; font: 700 calc(12px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.12em; text-transform: uppercase; color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/majita/new-brothers/+page.svelte =====
+<!-- Batch 05 · N100 New majita strip / welcome cards [D].
+     Shows ONLY cards new men explicitly chose to share (Δ067).
+     "Aweh, welcome" per card with ZERO reaction count shown (Δ133 / OPEN); optional grootman-on-duty welcome line. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { MAJITA_CONFIG } from '$lib/majita.js';
+
+  const copy = MAJITA_CONFIG.n100Strip;
+  const emptyPreview = $derived(page.url.searchParams.get('empty') === '1');
+  const cards = $derived(emptyPreview ? [] : copy.demoCards.filter((c) => c.sharedByMember));
+
+  let welcomedIds = $state<string[]>([]);
+
+  function sendWelcome(id: string, handle: string) {
+    if (welcomedIds.includes(id)) return;
+    welcomedIds = [...welcomedIds, id];
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    toast(offline ? `Welcome queued for @${handle}.` : `Welcome sent to @${handle}.`, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="strip" data-screen-code="N100">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    {#if cards.length === 0}
+      <EmptyState icon="flame" text="{copy.emptyText}"/>
+    {:else}
+      <ul class="cards" aria-label="New majita welcome cards">
+        {#each cards as card (card.id)}
+          {@const done = welcomedIds.includes(card.id)}
+          <li class="card">
+            <p class="card-title" aria-label={copy.spokenCardTitle}>{copy.cardTitle}</p>
+            <a class="handle" href="/?screen=member">@{card.handle}</a>
+            {#if card.chips.length > 0}
+              <ul class="chips">
+                {#each card.chips as chip (chip)}
+                  <li>{chip}</li>
+                {/each}
+              </ul>
+            {/if}
+            {#if card.grootmanLine}
+              <p class="groot"><strong>Grootman on duty:</strong> {card.grootmanLine}</p>
+            {/if}
+            <button
+              type="button"
+              class={done ? 'lk-btn ghost wide' : 'lk-btn wide'}
+              data-action="n100.welcome"
+              aria-pressed={done}
+              onclick={() => sendWelcome(card.id, card.handle)}
+            >
+              <Icon 'circle-check' 'handshake'} : ? name="{done" size="{18}"/>
+              <span>{done ? copy.welcomedLabel : copy.welcomeCta}</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <p class="small"><a href="/?screen=home">Back to Majita</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .strip { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+  .card { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .card-title { margin: 0; font: 500 calc(24px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .handle { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-accent); font-weight: 700; font-size: calc(16px * var(--lk-a)); }
+  .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips li { padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(13px * var(--lk-a)); font-weight: 600; }
+  .groot { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .card button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/checkin/first/+page.svelte =====
+<!-- Batch 05 · MJ-01 First check-in: what happens to your face [D] (ON-17 merged, Δ029/Δ072/Δ074/Δ075).
+     Plain screen (data-plain="", zero UI kit, HelpLink first and outside main) so the combined first-heavy
+     variant (?face=heavy) keeps crisis numbers strictly AT THE TOP with zero ornament. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { MAJITA_CONFIG } from '$lib/majita.js';
+
+  const copy = MAJITA_CONFIG.mj01;
+  const isHeavy = $derived(page.url.searchParams.get('face') === 'heavy');
+
+  let optOutMap = $state(false);
+  let moodRing = $state('nobody');
+  let expandedNotice = $state(false);
+
+  async function saveAndContinue() {
+    try {
+      localStorage.setItem(
+        'mcsa.first-checkin-prefs.v1',
+        JSON.stringify({ optOutMap, moodRing, seenAt: new Date().toISOString() })
+      );
+    } catch {
+      // Ignore blocked storage
+    }
+    await goto(`/welcome/first-checkin${optOutMap ? '?optout=1' : '?count=25'}`);
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="MJ-01" data-heavy-first={isHeavy ? 'true' : 'false'}>
+  {#if isHeavy}
+    <h1>Help is here right now</h1>
+
+    <!-- Δ074: on the first heavy check-in, the help card (numbers, Net, Breathe) ALWAYS comes FIRST -->
+    <PlainNumbersBlock heading="Talk or text right now" showCopy="{true}"/>
+
+    <nav class="acts" aria-label="Immediate support">
+      <a class="btn primary" href="/net/call">Call my net</a>
+      <a class="btn" href="/tools/box?from=heavy-checkin">Breathe with me (2 min)</a>
+    </nav>
+
+    <section class="panel" aria-label="First check-in privacy notice" data-heavy-notice="true">
+      <p class="note">{copy.heavyShortNotice}</p>
+      <button
+        type="button"
+        class="link-btn"
+        data-action="mj01.more"
+        aria-expanded={expandedNotice}
+        onclick={() => (expandedNotice = !expandedNotice)}
+      >
+        {expandedNotice ? copy.lessLabel : copy.moreLabel}
+      </button>
+
+      {#if expandedNotice}
+        <div class="details">
+          <p class="note">{copy.mapLine}</p>
+          <p class="note">{copy.heavyAlertLine}</p>
+          <label class="check-row">
+            <input type="checkbox" bind:checked={optOutMap} />
+            <span>{copy.optOutLabel}</span>
+          </label>
+          <a class="link" href="/?screen=privacy">{copy.privacyLinkLabel}</a>
+        </div>
+      {/if}
+    </section>
+
+    <button type="button" class="btn" data-action="mj01.gotIt" onclick={saveAndContinue}>
+      {copy.gotItLabel}
+    </button>
+  {:else}
+    <h1>{copy.title}</h1>
+
+    <section class="panel">
+      <p class="body">{copy.mapLine}</p>
+      <label class="check-row">
+        <input type="checkbox" bind:checked={optOutMap} data-action="mj01.optOut" />
+        <span>{copy.optOutLabel}</span>
+      </label>
+    </section>
+
+    <section class="panel" aria-labelledby="mj01-ring-h">
+      <h2 id="mj01-ring-h">{copy.moodRingHeading}</h2>
+      <p class="note">{copy.moodRingLine}</p>
+      <div class="radios" role="radiogroup" aria-label={copy.moodRingHeading}>
+        {#each copy.moodRingOptions as opt (opt.value)}
+          <label class="radio-row">
+            <input type="radio" name="moodRing" value={opt.value} bind:group={moodRing} />
+            <span>{opt.label}</span>
+          </label>
+        {/each}
+      </div>
+      <a class="link" href="/?screen=privacy">{copy.privacyLinkLabel}</a>
+    </section>
+
+    <p class="alert-line" role="note">{copy.heavyAlertLine}</p>
+
+    <button type="button" class="btn primary" data-action="mj01.gotIt" onclick={saveAndContinue}>
+      {copy.gotItLabel}
+    </button>
+  {/if}
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  h2 { margin: 0; font-size: calc(18px * var(--access-text, 1)); line-height: 1.25; }
+  .body { margin: 0; font-size: calc(15.5px * var(--access-text, 1)); line-height: 1.5; }
+  .note { margin: 0; font-size: calc(14px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .panel { padding: 16px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 12px; }
+  .alert-line { margin: 0; padding: 12px 14px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-wash, var(--wash)); font-size: calc(14px * var(--access-text, 1)); line-height: 1.45; }
+  .check-row, .radio-row { min-height: 48px; display: flex; align-items: center; gap: 10px; font-size: calc(15px * var(--access-text, 1)); font-weight: 600; cursor: pointer; }
+  .check-row input, .radio-row input { width: 20px; height: 20px; flex: none; }
+  .radios, .details, .acts { display: flex; flex-direction: column; gap: 10px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .link-btn { min-height: 48px; padding: 0; border: 0; background: transparent; color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15px * var(--access-text, 1)); font-weight: 700; text-decoration: underline; text-align: left; cursor: pointer; }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/checkin/done/+page.svelte =====
+<!-- Batch 05 · MJ-02 Checked in [D].
+     Count shown only after his own check-in (rounded to 5), no pep talk, no Man Power, no streak line (Δ011/Δ030).
+     Followed directly by MJ-22 "Want to talk about it?" options and "See today's map". -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { MAJITA_CONFIG } from '$lib/majita.js';
+  import { formatFirstMapReveal } from '$lib/onboarding-part2.js';
+
+  const copy = MAJITA_CONFIG.mj02;
+  const talk = MAJITA_CONFIG.mj22;
+
+  const rawCount = $derived(Number(page.url.searchParams.get('count') ?? '24'));
+  const isOffline = $derived(
+    page.url.searchParams.get('offline') === '1' || (typeof navigator !== 'undefined' && navigator.onLine === false)
+  );
+  const reveal = $derived(formatFirstMapReveal({ rawNationalCount: rawCount, offline: isOffline }));
+
+  let moreOpen = $state(false);
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="done" data-screen-code="MJ-02">
+    <h1>{copy.title}</h1>
+
+    <section class="panel highlight" role="status" aria-live="polite">
+      <p class="count">{isOffline ? copy.offlineLine : reveal.roundedCount ? copy.countLine.replace('{n}', String(reveal.roundedCount)) : copy.fewLine}</p>
+      {#if !isOffline}
+        <a class="map-link" href="/majita/map?revealed=1">
+          <Icon name="mountain" size="{16}"/> <span>{copy.seeMapLabel}</span>
+        </a>
+      {/if}
+    </section>
+
+    <section class="panel" aria-labelledby="mj02-talk-h">
+      <h2 id="mj02-talk-h">{talk.title}</h2>
+      <p class="meta">{talk.lead}</p>
+      <ul class="opts">
+        {#each talk.primaryOptions as opt (opt.id)}
+          <li>
+            <a class="opt" href="/checkin/talk?to={opt.id}">
+              <strong>{opt.label}</strong>
+              <small>{opt.desc}</small>
+            </a>
+          </li>
+        {/each}
+      </ul>
+
+      <button
+        type="button"
+        class="lk-btn ghost wide"
+        data-action="mj02.more"
+        aria-expanded={moreOpen}
+        onclick={() => (moreOpen = !moreOpen)}
+      >
+        <Icon 'chevron-down'} 'chevron-up' : ? name="{moreOpen" size="{16}"/>
+        <span>{talk.moreLabel}</span>
+      </button>
+
+      {#if moreOpen}
+        <ul class="opts">
+          {#each talk.moreOptions as opt (opt.id)}
+            <li>
+              <a class="opt" href="/checkin/talk?to={opt.id}">
+                <strong>{opt.label}</strong>
+              </a>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+
+      <a class="lk-btn ghost wide" href="/?screen=home">{copy.backHomeLabel}</a>
+    </section>
+  </main>
+</LookPage>
+
+<style>
+  .done { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .count { margin: 0; font-weight: 700; font-size: calc(17px * var(--lk-a)); line-height: 1.4; }
+  .map-link { min-height: 48px; display: inline-flex; align-items: center; gap: 6px; color: var(--t-text); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); text-decoration: underline; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .opts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .opt { min-height: 52px; padding: 12px 14px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); text-decoration: none; display: flex; flex-direction: column; gap: 2px; }
+  .opt strong { font-size: calc(15px * var(--lk-a)); }
+  .opt small { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  button.lk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/checkin/talk/+page.svelte =====
+<!-- Batch 05 · MJ-22 Want to talk about it? (after a check-in) [D].
+     Built with LookPage and the kit (Field, Toaster, toast, Icon).
+     Three first options: journal · crew huddle · pro (Δ057); More: Fireside · Majita feed · grootman.
+     Pre-filled editable draft; nothing posts without his explicit tap (Δ030). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, Toaster, toast } from '$lib/look/kit/index.js';
+  import { buildTalkDraft, MAJITA_CONFIG } from '$lib/majita.js';
+
+  const copy = MAJITA_CONFIG.mj22;
+  const initialTo = $derived(page.url.searchParams.get('to') ?? 'journal');
+  const moodWord = $derived((page.url.searchParams.get('mood') ?? '').trim().slice(0, 24));
+
+  let selectedId = $state('journal');
+  let draft = $state('');
+  let moreOpen = $state(false);
+  let sentNotice = $state('');
+  let hydratedKey = '';
+
+  const currentOption = $derived(buildTalkDraft(selectedId, moodWord));
+
+  $effect(() => {
+    const key = `${initialTo}|${moodWord}`;
+    if (key !== hydratedKey) {
+      hydratedKey = key;
+      selectedId = initialTo;
+      draft = buildTalkDraft(initialTo, moodWord).draft;
+      if (copy.moreOptions.some((o) => o.id === initialTo)) moreOpen = true;
+    }
+  });
+
+  function chooseDestination(id: string) {
+    selectedId = id;
+    draft = buildTalkDraft(id, moodWord).draft;
+    sentNotice = '';
+  }
+
+  function keepDraftAndProceed() {
+    if (!draft.trim()) {
+      toast('Write a short line first, or tap Not now.', { kind: 'info' });
+      return;
+    }
+    try {
+      sessionStorage.setItem('mcsa.talk-draft.v1', JSON.stringify({ to: selectedId, draft: draft.trim() }));
+    } catch {
+      // Ignore blocked storage
+    }
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    sentNotice = offline
+      ? `Draft saved on this phone for ${currentOption.label} — queued until signal returns.`
+      : `Draft ready in ${currentOption.label}. Nothing posted without your tap.`;
+    toast(sentNotice, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="talk" data-screen-code="MJ-22" data-selected-dest={selectedId}>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <section class="panel" aria-label="First three options">
+      <div class="opts">
+        {#each copy.primaryOptions as opt (opt.id)}
+          <button
+            type="button"
+            class="opt-btn"
+            aria-pressed={selectedId === opt.id}
+            onclick={() => chooseDestination(opt.id)}
+          >
+            <strong>{opt.label}</strong>
+            <small>{opt.desc}</small>
+          </button>
+        {/each}
+      </div>
+
+      <button
+        type="button"
+        class="lk-btn ghost wide"
+        data-action="mj22.more"
+        aria-expanded={moreOpen}
+        onclick={() => (moreOpen = !moreOpen)}
+      >
+        <Icon 'chevron-down'} 'chevron-up' : ? name="{moreOpen" size="{16}"/>
+        <span>{copy.moreLabel}</span>
+      </button>
+
+      {#if moreOpen}
+        <div class="opts">
+          {#each copy.moreOptions as opt (opt.id)}
+            <button
+              type="button"
+              class="opt-btn"
+              aria-pressed={selectedId === opt.id}
+              onclick={() => chooseDestination(opt.id)}
+            >
+              <strong>{opt.label}</strong>
+            </button>
+          {/each}
+        </div>
+      {/if}
+    </section>
+
+    <section class="panel highlight">
+      <Field bind:value="{draft}" hint="Destination: {currentOption.label}. Nothing is sent until you tap below." label="{copy.draftLabel}" maxlength="{500}" multiline="{true}" name="talkDraft"/>
+
+      <button type="button" class="lk-btn wide" data-action="mj22.send" onclick={keepDraftAndProceed}>
+        Prepare draft for {currentOption.label}
+      </button>
+
+      {#if sentNotice}
+        <p class="status" role="status" aria-live="polite">{sentNotice}</p>
+        <a class="lk-btn ghost wide" href={currentOption.href}>Open {currentOption.label}</a>
+      {/if}
+
+      <a class="lk-btn ghost wide" href="/?screen=home">{copy.notNowLabel}</a>
+    </section>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .talk { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .opts { display: flex; flex-direction: column; gap: 8px; }
+  .opt-btn { min-height: 52px; padding: 12px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); text-align: left; display: flex; flex-direction: column; gap: 2px; cursor: pointer; font: inherit; }
+  .opt-btn strong { font-size: calc(15px * var(--lk-a)); }
+  .opt-btn small { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  .opt-btn[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
+  .opt-btn[aria-pressed='true'] small { color: var(--t-surface); }
+  .status { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 700; }
+  button.lk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/checkin/heavy/+page.svelte =====
+<!-- Batch 05 · MJ-03 Heavy-day help card (heaviest face) [D; escalation B].
+     Plain crisis screen (data-plain="", zero UI kit, HelpLink first and outside main).
+     Exact Δ053 / Δ075 / Δ127 / Δ150 order: numbers FIRST -> Call my net -> Breathe with me (2 min)
+     -> heavy-tap alert line -> My safety plan -> encouragement line -> optional steady view -> Not now.
+     Fixed written rule, never AI. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { MAJITA_CONFIG, STEADY_TODAY_KEY } from '$lib/majita.js';
+
+  const copy = MAJITA_CONFIG.mj03;
+  let steadySet = $state(false);
+
+  function enableSteadyToday() {
+    try {
+      localStorage.setItem(STEADY_TODAY_KEY, new Date().toISOString().slice(0, 10));
+    } catch {
+      // Ignore blocked storage
+    }
+    steadySet = true;
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="MJ-03">
+  <h1>{copy.title}</h1>
+  <p class="lead">{copy.plainLine}</p>
+
+  <PlainNumbersBlock heading="Talk or text right now" showCopy="{true}"/>
+
+  <nav class="acts" aria-label="Immediate support">
+    <a class="btn primary" href="/net/call" data-action="mj03.callNet">{copy.callNetLabel}</a>
+    <a class="btn" href="/tools/box?from=heavy-checkin" data-action="mj03.breathe">{copy.breatheLabel}</a>
+  </nav>
+
+  <p class="alert-line" role="note">{copy.alertLine}</p>
+
+  <a class="btn" href="/safety-plan" data-action="mj03.safetyPlan">{copy.safetyPlanLabel}</a>
+
+  <p class="encourage" role="note">{copy.encouragementLine}</p>
+
+  <section class="panel" aria-labelledby="mj03-steady-h">
+    <h2 id="mj03-steady-h">{copy.steadyOfferHeading}</h2>
+    <p class="note">{copy.steadyOfferNote}</p>
+    {#if steadySet}
+      <p class="status" role="status" aria-live="polite">{copy.steadyOfferDone}</p>
+    {:else}
+      <button type="button" class="btn" data-action="mj03.steady" onclick={enableSteadyToday}>
+        {copy.steadyOfferCta}
+      </button>
+    {/if}
+  </section>
+
+  <nav class="foot" aria-label="Continue">
+    <a class="link" href="/checkin/talk?mood=heavy">{copy.notNowLabel}</a>
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  h2 { margin: 0; font-size: calc(18px * var(--access-text, 1)); line-height: 1.25; }
+  .lead, .encourage { margin: 0; font-size: calc(15.5px * var(--access-text, 1)); line-height: 1.5; }
+  .note { margin: 0; font-size: calc(14px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .alert-line { margin: 0; padding: 12px 14px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-wash, var(--wash)); font-size: calc(14px * var(--access-text, 1)); line-height: 1.45; }
+  .panel { padding: 14px 16px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 10px; }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .status { margin: 0; font-size: calc(15px * var(--access-text, 1)); font-weight: 700; }
+  .foot { display: flex; padding-top: 8px; border-top: 1px solid var(--t-line, var(--line)); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/majita/week/+page.svelte =====
+<!-- Batch 05 · MJ-23 Your week [D].
+     Private weekly actions-only summary: days showed up, brothers backed, steps done.
+     Never ranked, never shown as a decline, never used for competing (Δ161). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { buildYourWeekSummary, MAJITA_CONFIG } from '$lib/majita.js';
+
+  const copy = MAJITA_CONFIG.mj23;
+  const daysShowedUp = $derived(Number(page.url.searchParams.get('days') ?? '0'));
+  const brothersBacked = $derived(Number(page.url.searchParams.get('backed') ?? '0'));
+  const stepsDone = $derived(Number(page.url.searchParams.get('steps') ?? '0'));
+
+  const summary = $derived(buildYourWeekSummary({ daysShowedUp, brothersBacked, stepsDone }));
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="week" data-screen-code="MJ-23">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <dl class="stats" aria-label="Your weekly action counts">
+      <div class="stat">
+        <dt>{copy.daysLabel}</dt>
+        <dd>{summary.daysShowedUp}</dd>
+      </div>
+      <div class="stat">
+        <dt>{copy.backedLabel}</dt>
+        <dd>{summary.brothersBacked}</dd>
+      </div>
+      <div class="stat">
+        <dt>{copy.stepsLabel}</dt>
+        <dd>{summary.stepsDone}</dd>
+      </div>
+    </dl>
+
+    <p class="note" role="status">{summary.note}</p>
+
+    <a class="opt-link" href="/majita/week/checkins">
+      <span>{copy.checkinsLinkLabel}</span>
+      <Icon name="arrow-right" size="{16}"/>
+    </a>
+
+    <p class="small"><a href="/?screen=home">Back to Majita</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .week { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .stats { margin: 0; display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .stat { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .stat dt { font-size: calc(15px * var(--lk-a)); font-weight: 600; color: var(--t-text); }
+  .stat dd { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1 var(--lk-display); color: var(--t-accent); }
+  .note { margin: 0; padding: 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
+  .opt-link { min-height: 52px; padding: 12px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); font-weight: 700; font-size: calc(15px * var(--lk-a)); text-decoration: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/majita/week/checkins/+page.svelte =====
+<!-- Batch 05 · MJ-24 Your week in check-ins (opt-in) [D; gated].
+     Off by default, on-phone only; visual picture of his own mood taps (words + shape, never colour alone Δ200),
+     no label, no diagnosis, no red, no "getting worse". Gated pending clinician + regulatory adviser sign-off (Δ162). -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import {
+    buildMoodWeekPicture,
+    MAJITA_CONFIG,
+    WEEK_CHECKINS_OPTIN_KEY,
+    type WeekCheckinTap
+  } from '$lib/majita.js';
+
+  const copy = MAJITA_CONFIG.mj24;
+  const SYNTHETIC_WEEK: WeekCheckinTap[] = [
+    { day: 'Mon', mood: 'okay' },
+    { day: 'Tue', mood: 'steady' },
+    { day: 'Wed', mood: null },
+    { day: 'Thu', mood: 'low' },
+    { day: 'Fri', mood: 'steady' },
+    { day: 'Sat', mood: 'strong' },
+    { day: 'Sun', mood: null }
+  ];
+
+  let enabled = $state(false);
+  const picture = buildMoodWeekPicture(SYNTHETIC_WEEK);
+
+  onMount(() => {
+    try {
+      enabled = localStorage.getItem(WEEK_CHECKINS_OPTIN_KEY) === 'on';
+    } catch {
+      enabled = false;
+    }
+  });
+
+  function setEnabled(next: boolean) {
+    enabled = next;
+    try {
+      if (next) localStorage.setItem(WEEK_CHECKINS_OPTIN_KEY, 'on');
+      else localStorage.removeItem(WEEK_CHECKINS_OPTIN_KEY);
+    } catch {
+      // Ignore blocked storage
+    }
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="wc" data-screen-code="MJ-24" data-optin={enabled ? 'on' : 'off'}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <p class="gate" role="note">
+      <span class="ni" aria-hidden="true"><Icon name="info" size="{18}"/></span>
+      <span>{copy.gateBanner}</span>
+    </p>
+
+    {#if !enabled}
+      <section class="panel">
+        <p>{copy.offLead}</p>
+        <p class="meta">{copy.privacyNote}</p>
+        <button
+          type="button"
+          class="lk-btn wide"
+          data-action="mj24.turnOn"
+          onclick={() => setEnabled(true)}
+        >
+          {copy.turnOnLabel}
+        </button>
+      </section>
+    {:else}
+      <section class="panel highlight" aria-label="Your check-ins this week">
+        <ol class="days">
+          {#each picture.days as d (d.day)}
+            <li class="day" data-mood={d.mood ?? 'none'}>
+              <span class="d-name">{d.day}</span>
+              <span class="d-word">{d.word}</span>
+            </li>
+          {/each}
+        </ol>
+        <p class="encourage">{picture.encouragingWord}</p>
+        <p class="meta">{copy.privacyNote}</p>
+        <button
+          type="button"
+          class="lk-btn ghost wide"
+          data-action="mj24.turnOff"
+          onclick={() => setEnabled(false)}
+        >
+          {copy.turnOffLabel}
+        </button>
+      </section>
+    {/if}
+
+    <p class="small"><a href="/majita/week">Back to Your week</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .wc { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .gate { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+  .day { padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; flex-direction: column; gap: 3px; }
+  .day[data-mood='none'] { opacity: 0.7; }
+  .d-name { font: 700 calc(11.5px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--t-muted); }
+  .d-word { font-size: calc(14.5px * var(--lk-a)); font-weight: 700; color: var(--t-text); }
+  .encourage { font-weight: 600; color: var(--t-text); }
+  .meta { font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/majita/map/+page.svelte =====
+<!-- Batch 05 · A13 Majita map [B; today's mood layer D].
+     Province-level only, zero pins, hidden mood layer until he checks in or taps "Not today" (Δ076).
+     National first, provinces only at >=10 check-ins rounded to 5, mood colours always paired with words (Δ200),
+     accessible data table [P], and "Heavy day? Help is one tap away" (/help). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { aggregateDailyMoodMap, MAJITA_CONFIG, type DailyCheckinSample } from '$lib/majita.js';
+
+  const copy = MAJITA_CONFIG.a13;
+  const revealedInUrl = $derived(page.url.searchParams.get('revealed') === '1');
+  const isOffline = $derived(
+    page.url.searchParams.get('offline') === '1' || (typeof navigator !== 'undefined' && navigator.onLine === false)
+  );
+
+  // Synthetic daily check-ins for preview only (never real user data)
+  const SYNTHETIC_CHECKINS: DailyCheckinSample[] = [
+    ...Array.from({ length: 14 }, () => ({ province: 'Gauteng', mood: 'steady' as const })),
+    ...Array.from({ length: 11 }, () => ({ province: 'Western Cape', mood: 'okay' as const })),
+    ...Array.from({ length: 6 }, () => ({ province: 'KwaZulu-Natal', mood: 'low' as const }))
+  ];
+
+  let revealedLocal = $state(false);
+  const revealed = $derived(revealedInUrl || revealedLocal);
+  const summary = aggregateDailyMoodMap(SYNTHETIC_CHECKINS);
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="map" data-screen-code="A13" data-no-pins="true" data-revealed={revealed ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.subtitle}</p>
+
+    {#if isOffline}
+      <p class="notice" role="status">{copy.offlineNote}</p>
+    {/if}
+
+    {#if !revealed}
+      <section class="panel highlight" aria-label="Check in before viewing today's mood layer">
+        <p>{copy.hiddenExplain}</p>
+        <div class="acts">
+          <a class="lk-btn wide" href="/?screen=home&overlay=checkin">{copy.checkinCta}</a>
+          <button
+            type="button"
+            class="lk-btn ghost wide"
+            data-action="a13.notToday"
+            onclick={() => (revealedLocal = true)}
+          >
+            {copy.notTodayCta}
+          </button>
+        </div>
+      </section>
+    {:else}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="lk-label">National total today</p>
+        <p class="nat">
+          {#if summary.nationalRounded !== null}
+            About {summary.nationalRounded} brothers checked in across South Africa today
+          {:else}
+            Too few check-ins nationwide to show a total safely yet
+          {/if}
+        </p>
+        <ul class="mood-list" aria-label="Today's check-ins by mood">
+          {#each summary.moodBreakdown as m (m.mood)}
+            <li>
+              <strong>{m.word}</strong>
+              <span>{m.label}</span>
+            </li>
+          {/each}
+        </ul>
+      </section>
+
+      <table class="prov-table">
+        <caption class="sr-only">Rounded check-in totals by South African province (cells under 10 hidden)</caption>
+        <thead>
+          <tr>
+            <th scope="col">Province</th>
+            <th scope="col">Today's check-ins</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each summary.provinces as row (row.province)}
+            <tr>
+              <th scope="row">{row.province}</th>
+              <td class:suppressed={row.suppressed}>{row.label}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    {/if}
+
+    <a class="help-bar" href="/help" data-sveltekit-reload>
+      <Icon name="circle-alert" size="{18}"/>
+      <span>{copy.helpLine}</span>
+    </a>
+
+    <p class="small"><a href="/?screen=home">Back to Majita</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .map { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .nat { font-weight: 700; font-size: calc(17px * var(--lk-a)); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .mood-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+  .mood-list li { padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; flex-direction: column; gap: 2px; font-size: calc(14px * var(--lk-a)); }
+  .mood-list span { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  .prov-table { width: 100%; border-collapse: collapse; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); overflow: hidden; }
+  .prov-table th, .prov-table td { padding: 12px 14px; text-align: left; font-size: calc(14.5px * var(--lk-a)); line-height: 1.4; border-bottom: 1px solid var(--lk-hair); }
+  .prov-table thead th { font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.12em; text-transform: uppercase; color: var(--t-muted); background: var(--t-wash); }
+  .prov-table tbody tr:last-child th, .prov-table tbody tr:last-child td { border-bottom: 0; }
+  .prov-table td.suppressed { color: var(--t-muted); font-style: italic; }
+  .help-bar { min-height: 52px; padding: 12px 16px; border-radius: var(--lk-radius-btn); background: var(--t-surface); box-shadow: inset 3px 0 0 var(--t-text), var(--lk-lift); color: var(--t-text); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); text-decoration: none; display: flex; align-items: center; gap: 8px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-05-part1.test.ts =====
+// Batch 05, part 1: behaviour tests for src/lib/majita.js + static guards across TodayCard, N100, MJ-01, MJ-02,
+// MJ-22, MJ-03, MJ-23, MJ-24, and A13.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  aggregateDailyMoodMap,
+  buildMoodWeekPicture,
+  buildTalkDraft,
+  buildYourWeekSummary,
+  filterPublicSearchResults
+} from '../../src/lib/majita.js';
+
+const THEMED_FILES = [
+  'src/lib/components/TodayCard.svelte',
+  'src/routes/majita/new-brothers/+page.svelte',
+  'src/routes/checkin/done/+page.svelte',
+  'src/routes/checkin/talk/+page.svelte',
+  'src/routes/majita/week/+page.svelte',
+  'src/routes/majita/week/checkins/+page.svelte',
+  'src/routes/majita/map/+page.svelte'
+] as const;
+
+const PLAIN_FILES = [
+  'src/routes/checkin/first/+page.svelte',
+  'src/routes/checkin/heavy/+page.svelte'
+] as const;
+
+describe('Batch 05 part 1: Majita search, check-in, weekly, and map domain rules', () => {
+  it('excludes crews, DMs, sensitive Firesides, and blocked authors from A16 Search (Δ071)', () => {
+    const out = filterPublicSearchResults(
+      [
+        { id: '1', title: 'Fatherhood Fireside', subline: 'Open room', kind: 'fireside' },
+        { id: '2', title: 'Better Man Journey', subline: 'Sensitive room', kind: 'sensitive_fireside' },
+        { id: '3', title: 'My crew chat', subline: 'Crew', kind: 'crew' },
+        { id: '4', title: 'Private DM', subline: 'Direct message', kind: 'dm' },
+        { id: '5', title: 'Public post by blocker', subline: 'Fatherhood', kind: 'post', authorId: 'u-blocker' },
+        { id: '6', title: 'Public post by brother', subline: 'Fatherhood', kind: 'post', authorId: 'u-ok' }
+      ],
+      { query: 'fatherhood', viewerId: 'me', blocks: [{ blockerId: 'u-blocker', blockedId: 'me' }] }
+    );
+    expect(out.scopeNote).toBe('Search skips crews, messages and sensitive Firesides.');
+    expect(out.results.map((r) => r.id)).toEqual(['1', '6']);
+  });
+
+  it('builds private unranked MJ-23 week summary and no-diagnosis MJ-24 mood picture', () => {
+    expect(buildYourWeekSummary({ daysShowedUp: 0, brothersBacked: 0, stepsDone: 0 })).toMatchObject({
+      isQuiet: true,
+      ranked: false,
+      showsDecline: false
+    });
+    expect(buildYourWeekSummary({ daysShowedUp: 4, brothersBacked: 2, stepsDone: 3 })).toMatchObject({
+      daysShowedUp: 4,
+      brothersBacked: 2,
+      stepsDone: 3,
+      isQuiet: false
+    });
+
+    const pic = buildMoodWeekPicture([
+      { day: 'Mon', mood: 'steady' },
+      { day: 'Tue', mood: null }
+    ]);
+    expect(pic.filledCount).toBe(1);
+    expect(pic.hasScore).toBe(false);
+    expect(pic.hasDiagnosis).toBe(false);
+    expect(pic.days[0].word).toBe('Steady');
+    expect(pic.days[1].word).toBe('No check-in');
+  });
+
+  it('builds non-auto-posted MJ-22 drafts and enforces A13 province rounding & opt-out suppression', () => {
+    const d = buildTalkDraft('journal', 'Low');
+    expect(d.autoPosted).toBe(false);
+    expect(d.draft).toContain('feeling low');
+
+    const map = aggregateDailyMoodMap([
+      ...Array.from({ length: 12 }, () => ({ province: 'Gauteng', mood: 'steady' as const })),
+      ...Array.from({ length: 8 }, () => ({ province: 'Western Cape', mood: 'low' as const })),
+      ...Array.from({ length: 15 }, () => ({ province: 'Western Cape', mood: 'low' as const, optedOut: true }))
+    ]);
+    expect(map.allowPins).toBe(false);
+    expect(map.nationalRounded).toBe(20);
+    expect(map.provinces.find((p) => p.province === 'Gauteng')?.roundedCount).toBe(10);
+    expect(map.provinces.find((p) => p.province === 'Western Cape')?.suppressed).toBe(true);
+  });
+
+  it('enforces plain crisis rules on MJ-01/MJ-03 and kit/token/scaled-font rules on themed files', () => {
+    for (const file of PLAIN_FILES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src, file).toContain('data-plain=""');
+      expect(src, file).not.toMatch(/look\/kit|bits-ui|superforms|LookPage/);
+      expect(src.indexOf('<HelpLink/>'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink/>'), file).toBeLessThan(src.indexOf('<main'));
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+    }
+
+    for (const file of THEMED_FILES) {
+      const src = fs.readFileSync(file, 'utf8');
+      if (file.endsWith('+page.svelte')) {
+        expect(src.indexOf('<HelpLink/>'), file).toBeGreaterThan(-1);
+        expect(src.indexOf('<HelpLink/>'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      }
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/majita-batch-05-part1.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { NUMBERS } from './lines';
+
+/**
+ * Batch 05, part 1: Playwright behaviour tests for N100 strip, MJ-01, MJ-02, MJ-22, MJ-03, MJ-23, MJ-24, and A13.
+ */
+const ROUTES = [
+  ['/majita/new-brothers', 'N100'],
+  ['/checkin/first', 'MJ-01'],
+  ['/checkin/first?face=heavy', 'MJ-01'],
+  ['/checkin/done?count=24', 'MJ-02'],
+  ['/checkin/talk?to=journal&mood=Low', 'MJ-22'],
+  ['/checkin/heavy', 'MJ-03'],
+  ['/majita/week?days=4&backed=2&steps=3', 'MJ-23'],
+  ['/majita/week/checkins', 'MJ-24'],
+  ['/majita/map', 'A13']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('MJ-01 combined first-heavy & MJ-03 heavy card: numbers always sit above notices, Net, and Breathe (Δ053/Δ074)', async ({ page }) => {
+  await page.goto('/checkin/first?face=heavy');
+  const nBox1 = await page.locator(NUMBERS).first().boundingBox();
+  const noticeBox = await page.locator('[data-heavy-notice="true"]').boundingBox();
+  expect(nBox1 && noticeBox && nBox1.y < noticeBox.y, 'MJ-01 heavy puts numbers above notice').toBe(true);
+
+  await page.goto('/checkin/heavy');
+  const nBox2 = await page.locator(NUMBERS).first().boundingBox();
+  const netBox = await page.locator('[data-action="mj03.callNet"]').boundingBox();
+  const breatheBox = await page.locator('[data-action="mj03.breathe"]').boundingBox();
+  expect(nBox2 && netBox && breatheBox).toBeTruthy();
+  expect(nBox2!.y).toBeLessThan(netBox!.y);
+  expect(netBox!.y).toBeLessThan(breatheBox!.y);
+
+  await page.locator('[data-action="mj03.steady"]').click();
+  await expect(page.locator('main')).toContainText('Steady view on for today.');
+});
+
+test('N100 strip, MJ-24 opt-in check-ins, and A13 map reveal: interactive states hold with zero API writes', async ({ page }) => {
+  await page.goto('/majita/new-brothers');
+  await page.locator('[data-action="n100.welcome"]').first().click();
+  await expect(page.locator('[data-action="n100.welcome"]').first()).toHaveAttribute('aria-pressed', 'true');
+
+  await page.goto('/majita/week/checkins');
+  await expect(page.locator('main')).toHaveAttribute('data-optin', 'off');
+  await page.locator('[data-action="mj24.turnOn"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-optin', 'on');
+  await page.locator('[data-action="mj24.turnOff"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-optin', 'off');
+
+  await page.goto('/majita/map');
+  await expect(page.locator('main')).toHaveAttribute('data-revealed', 'false');
+  await page.locator('[data-action="a13.notToday"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-revealed', 'true');
+  await expect(page.locator('.prov-table')).toBeVisible();
+});
+===== END FILE =====

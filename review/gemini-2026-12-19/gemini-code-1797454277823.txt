@@ -1,0 +1,1648 @@
+===== NOTES =====
+batch 04, part 2 of 3
+
+Countdown: after this part is complete, there are **~56 "next"s left** across all remaining batches (1 part left in Batch 04 + ~55 parts across Batches 05–28, excluding any `fix:` turns). Reminder: `ALL-BATCHES.md` in this chat truncated inside Batch 21 (`GM-19`), so Batches 22–28 will need a fresh upload before we reach them.
+
+Batch 04, part 2 of 3 builds 7 screens (`ON-19`, `ON-20`, `N4` set & unlock, `N101`, `ON-21`, `ON-22`, `ON-23`) plus `config/onboarding-part2.v0.json`, `src/lib/pin-lock.js`, `src/lib/do-over-milestones.js`, unit behaviour tests, and Playwright E2E tests:
+
+1. **`src/lib/pin-lock.js`:**
+   - Pure PIN format & pair validation (`4–6` digits only) + on-phone Web Crypto PBKDF2-HMAC-SHA256 (`100_000` iterations, 16-byte random salt, constant-time digest comparison) so a PIN is never stored in plaintext, never leaves the phone, and wipes cleanly when `localStorage` is cleared on log-out/deletion.
+   - `shouldShowPinOffer` enforces Δ066 (PIN offered once only: hidden if already set or already offered in joining).
+2. **`src/lib/do-over-milestones.js`:**
+   - `validateNotificationChoice` (`ON-19`): validates HH:MM quiet hours (default `22:00–07:00`, Δ069) and guarantees neutral lock-screen text (`"You have something waiting in MCSA."`).
+   - `MILESTONES`, `milestoneById`, `buildMilestoneShareText` (`N101`): real growth milestones only (never after help per Δ005, zero Man Power of their own per Δ123, no streak-loss wording, outside share card omits handle by default and adds zero tracking per H13).
+   - `validateDoOverRequest` (`ON-21`) & `resolveDoOverResult` (`ON-23`): deterministic pre-sort via `hasHeavyWordsInText` (no AI, offers `/help` if heavy words appear), bounds check, and warm H7 copy on decline.
+3. **`ON-19` Can we let you know? [P] (`src/routes/welcome/notifications/+page.svelte`):**
+   - Built with `LookPage` and the kit (`Picker`, `Toaster`, `toast`, `<Icon>`), `<HelpLink/>` first and outside.
+   - Explains what MCSA would send and why, shows the exact neutral lock-screen line (`"You have something waiting in MCSA."`), editable quiet hours pre-picked `22:00–07:00` (Δ069), `"Yes, let me know"` (requests browser permission if available, saves preference on-phone), equal `"Not now"` (in-app only), plus honest states for browser denied, iPhone not installed (`→ /welcome/install/iphone`), and push sender not yet built (`§12.3` labelled).
+4. **`ON-20` Lock MCSA with a PIN? [P] (`src/routes/welcome/pin-offer/+page.svelte`):**
+   - Shown only to a man never offered the PIN in joining (Δ066); hidden automatically if PIN is set or `mcsa.pin-offered.v1` exists.
+   - `"Share this phone? Add a PIN so only you open MCSA. Help never needs it."` → `"Set a PIN"` (`/lock/pin`) and `"No thanks"` (marks offered for good, stores nothing else).
+5. **`N4` PIN set & PIN unlock [D] (`src/routes/lock/pin/+page.svelte` + `src/routes/lock/unlock/+page.svelte`):**
+   - **Set (`/lock/pin`):** 4–6 digit PIN + confirm, states `"The help card never needs your PIN"`, hashes with PBKDF2-SHA256 on the phone only, notes Duress PIN lives in Settings (off until clinician & lawyer approve, Δ066), works offline.
+   - **Unlock (`/lock/unlock`):** prominent `"I need help now"` (`/help`) directly ABOVE the numeric keypad (C03), 4–6 digit keypad + keyboard entry, live Quick exit neutral screen (C06), `"Forgot PIN?"` (`/recover`), calm wrong-PIN retry (lock-out rule marked `⟦OPEN-OPERATOR⟧`), verifies against PBKDF2 hash offline, and redirects cleanly on success.
+6. **`N101` First milestone [D] (`src/routes/milestones/[id]/+page.ts` + `+page.svelte`):**
+   - Shared with §3 `N101` (Milestone card + share). Small calm celebration (`C41`, reduced-motion safe), real milestone badge & title, `"Share"` destination picker (crew, wins wall, or privacy-safe outside share card with no handle & no tracking), `"Close"` → `/?screen=home`, zero Man Power claimed, blocked if `?from=help` (Δ005).
+7. **`ON-21` Ask the brothers for a new avatar [D] (`src/routes/avatar/do-over/+page.svelte`):**
+   - Shows current portrait, new description (with deterministic heavy-words pre-sort offering `/help`), optional reason, `"Post my do-over request"` → `/avatar/do-over/result?state=pending`, `"Pick a ready-made one instead"` (`/avatar/gallery`), honest states for open request (`?state=open`), offline (queued), and live generation off (`?gen=off` → gallery only), with open operator placeholders for vote threshold, window, frequency, and reviewer.
+8. **`ON-22` Do-over vote card [D] (`src/routes/avatar/do-over/vote/+page.svelte`):**
+   - Shows requester's avatar & handle, `"@handle wants a new look. Give him a do-over?"`, `"Yes, do-over"` (no "no" button `[P]`, voter identity not shown to requester `[P]`, zero Man Power), `"Report"` (`Sheet` → staff review), plus `closed`, `met`, and `offline` states.
+9. **`ON-23` Do-over result [P] (`src/routes/avatar/do-over/result/+page.svelte`):**
+   - Warm H7 wording: `"The brothers said yes. One more go."` → `"Make my new avatar"` (`/?screen=avatar`) or `"Not this time. The ready-made gallery is always open."` → `"Open the gallery"` (`/avatar/gallery`), plus `pending` and `offline` states.
+10. **Tests:**
+    - `tests/unit/batch-04-part2.test.ts`: tests PBKDF2 hashing/verification (matching & wrong PINs, different salts), PIN format/pair checks, `shouldShowPinOffer`, `validateNotificationChoice`, `milestoneById`, `buildMilestoneShareText`, `validateDoOverRequest`, `resolveDoOverResult`, plus static kit, `HelpLink`, token, scaled-font, ≥48 px target, no-raw-html, no-typed-numbers, and zero-explicit-`any` guards across all 8 Svelte routes.
+    - `tests/e2e/onboarding-batch-04-part2.spec.ts`: Playwright behaviour tests across all 8 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, ON-19 quiet hours & Not now, ON-20 one-time dismiss, N4 real PBKDF2 set → wrong PIN calm retry → right PIN unlock + Help above keypad + Quick exit, N101 share & help-origin suppression, ON-21 heavy-words pre-sort & gen-off state, ON-22 Yes vote & no "No" button & Report sheet, ON-23 granted & declined warm copy).
+
+Limitations & open items:
+- **Server persistence:** `ON-21`/`ON-22`/`ON-23` do-over requests and votes and `N101` shared milestone posts run locally/synthetically until their DB tables and endpoints are added. `N4` PIN lock is intentionally on-phone only (`[P]`).
+- **Open items:** `N4` wrong-PIN lockout rule (`⟦OPEN-OPERATOR⟧`); `ON-21` vote threshold, window, frequency, and reviewer (`⟦OPEN-OPERATOR⟧`); `ON-19` real Web Push sender (`§12.3` stop).
+
+What should be tested:
+- `npx vitest run tests/unit/batch-04-part2.test.ts tests/unit/batch-04-part1.test.ts tests/unit/ui-kit.test.ts`
+- `npx playwright test tests/e2e/onboarding-batch-04-part2.spec.ts`
+- `npm run audit:all` (especially `type-ratchet`, `no-typed-numbers`, `token-diff`, `no-raw-html`, `log-scan`, `two-queues`, `no-flash`)
+===== END NOTES =====
+===== FILE: config/onboarding-part2.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Batch 04 (§1 First visit, part 2 of 2). Zero helpline numbers live here.",
+  "n2": {
+    "title": "Pick your handle and passphrase",
+    "whyNoRealName": "No real name, no phone number, and no email address. Pick a handle the brothers will know you by so you can speak straight safely.",
+    "handleLabel": "Handle",
+    "handleHint": "3 to 24 characters: letters, numbers, and underscores only.",
+    "passphraseLabel": "Passphrase",
+    "passphraseHint": "At least 12 characters. Three or four ordinary words work well.",
+    "showLabel": "Show passphrase",
+    "hideLabel": "Hide passphrase",
+    "createLabel": "Create my account",
+    "creatingLabel": "Creating account…",
+    "createdLabel": "Account created",
+    "heavyHandleNotice": "Those words sound heavy. You can still pick any handle you like — and if tonight is rough, you can talk to a person right now on the help card.",
+    "offlineNotice": "Creating your account needs signal. Everything you chose is kept on this phone.",
+    "passkeyRoadmapNote": "Passkeys for members are on the roadmap."
+  },
+  "n3": {
+    "title": "Your spare keys",
+    "lead": "Screenshot or write these five one-time recovery codes down somewhere safe.",
+    "honestLine": "Without these or your passphrase, we can't get you back in. Never send these codes to anyone — not even a grootman.",
+    "copyAllLabel": "Copy all five codes",
+    "copiedToast": "All five recovery codes copied. Store them safely.",
+    "readAloudLabel": "Read codes aloud",
+    "stopReadingLabel": "Stop reading",
+    "savedCheckLabel": "I have written down or saved these five codes",
+    "continueLabel": "I've saved them",
+    "emptyWindowNote": "No freshly generated codes are waiting on this screen. If you lost your reply within the last 10 minutes, return to account creation or use Settings once signed in."
+  },
+  "n98": {
+    "title": "What are you working towards?",
+    "lead": "Pick up to 3 things that matter to you right now. Both groups are equal and never ranked.",
+    "buildHeading": "Things I want to build or own",
+    "beHeading": "The man I want to be",
+    "buildOrOwn": [
+      "Steady income or side hustle",
+      "Sorting out debt and money",
+      "Learning a trade or skill",
+      "A stable home for my family"
+    ],
+    "manIWantToBe": [
+      "Being a more present father",
+      "Handling anger calmly",
+      "Healthier body",
+      "Closer to my faith or values"
+    ],
+    "specialInfoPicks": ["Healthier body", "Closer to my faith or values"],
+    "specialInfoConsent": "Health and faith goals count as special personal information under POPIA. Tick here to explicitly allow MCSA to keep those picks for your personal suggestions (⟦LAWYER-UNSIGNED⟧).",
+    "otherLabel": "Something else (optional)",
+    "otherHint": "Never public unless you choose below.",
+    "visibilityLabel": "Who can see my picks?",
+    "visibilityOptions": [
+      { "value": "nobody", "label": "Nobody (only me)" },
+      { "value": "crews", "label": "My crews only" },
+      { "value": "everyone", "label": "Everyone on my profile" }
+    ],
+    "doneLabel": "Done",
+    "skipLabel": "Skip",
+    "heavyOtherNotice": "It sounds like things are heavy right now. Your words stay private — and the help card is one tap away."
+  },
+  "on15": {
+    "title": "Your first crew",
+    "lead": "A crew is 5 to 8 brothers sharing one theme and a weekly huddle. No therapy, no rankings — just men showing up.",
+    "privacyNote": "Small-group privacy: no crew-level figures leave your crew (groups under 10 are never reported), and sensitive-theme crews never show on your profile unless you choose.",
+    "matchCta": "Match me",
+    "browseCta": "Browse open crews",
+    "codeCta": "I have an invite code",
+    "laterCta": "Later",
+    "noMatchLine": "We'll start a crew when enough men pick this. You have been noted for the waitlist — or browse open crews or start one below.",
+    "startOneLabel": "Start a crew",
+    "offlineNote": "Saved on this phone — not sent yet. We will match you as soon as you have signal.",
+    "demoCrews": [
+      {
+        "id": "crew-dad-gp",
+        "name": "Morning Dads (Synthetic)",
+        "theme": "Fatherhood & relationships",
+        "language": "English",
+        "time": "Wednesdays 19:30",
+        "province": "Gauteng",
+        "sensitive": false
+      },
+      {
+        "id": "crew-money-wc",
+        "name": "Hustle & Budget (Synthetic)",
+        "theme": "Money & hustle",
+        "language": "English",
+        "time": "Thursdays 19:00",
+        "province": "Western Cape",
+        "sensitive": false
+      },
+      {
+        "id": "crew-body-kzn",
+        "name": "Walk & Steady (Synthetic)",
+        "theme": "Body & fitness",
+        "language": "isiZulu",
+        "time": "Saturdays 07:30",
+        "province": "KwaZulu-Natal",
+        "sensitive": false
+      }
+    ]
+  },
+  "n99": {
+    "title": "Welcome to the brotherhood",
+    "cheerLine": "Make some noise for @{handle}!",
+    "subLine": "You showed up. That is already the hardest part.",
+    "muteLabel": "Sound muted (shared-phone safe)",
+    "unmuteLabel": "Mute sound",
+    "skipLabel": "Skip",
+    "firstStepLabel": "Your first tiny step",
+    "fromHelpNotice": "You came here from Help — no fanfare right now. Your entrance waits until you are ready, and the help card stays one tap away.",
+    "replayNote": "You can replay your walk-out any time from Profile."
+  },
+  "n100": {
+    "title": "Your welcome card",
+    "lead": "See your card first. Nothing posts in your name unless you tap 'Share it' (Δ067).",
+    "cardTitle": "New Bruuuuu!! 🔥🔥🔥",
+    "spokenCardTitle": "New brother welcome card",
+    "shareLabel": "Share it",
+    "notNowLabel": "Not now",
+    "shareOutsideLabel": "Share privacy-safe card outside MCSA",
+    "sharedNotice": "Shared to the New majita strip and your crew.",
+    "notSharedNotice": "Kept private. Nothing was posted.",
+    "offlineNotice": "Saved on this phone — will post when you have signal."
+  },
+  "on18": {
+    "title": "Checked in",
+    "countLine": "You're one of about {n} majita who checked in today.",
+    "fewMenLine": "A handful of brothers have checked in across South Africa today (small province totals stay hidden to protect privacy).",
+    "optedOutLine": "Your check-in is saved. Because you opted out of the map, it is not counted in today's totals.",
+    "offlineLine": "Saved on this phone. Today's map needs signal.",
+    "seeMapLabel": "See the map",
+    "talkHeading": "Want to talk about it?",
+    "talkNote": "Picking any option opens a draft only — nothing posts without your tap (Δ030).",
+    "primaryOptions": [
+      { "id": "journal", "label": "Write in my journal", "href": "/journal", "desc": "Private and encrypted on this phone." },
+      { "id": "crew", "label": "Share in my crew huddle", "href": "/?screen=rooms", "desc": "5–8 brothers on your theme." },
+      { "id": "pro", "label": "Talk to a verified pro", "href": "/ask-expert", "desc": "Ask a free question or book a session." }
+    ],
+    "moreOptions": [
+      { "id": "fireside", "label": "Post in a Fireside", "href": "/?screen=rooms" },
+      { "id": "feed", "label": "Share on the Majita feed", "href": "/?screen=composer" },
+      { "id": "grootman", "label": "Message my grootman", "href": "/?screen=bigbro" }
+    ],
+    "moreLabel": "More options",
+    "notNowLabel": "Not now"
+  },
+  "on19": {
+    "title": "Can we let you know?",
+    "lead": "Only for things you asked for: crew huddles, bookings, and alerts from your Net.",
+    "lockScreenHeading": "What shows on your lock screen",
+    "lockScreenLine": "You have something waiting in MCSA.",
+    "lockScreenNote": "Never names a room, a brother, a booking, or a topic.",
+    "quietHeading": "Quiet hours (pre-picked 22:00–07:00, Δ069)",
+    "quietStartLabel": "Quiet hours start",
+    "quietEndLabel": "Quiet hours end",
+    "yesLabel": "Yes, let me know",
+    "notNowLabel": "Not now",
+    "pushNotBuiltNote": "In-app notifications work today; background push delivery is not live yet (§12.3 sender approval pending). SMS reminders stay a separate opt-in in Settings.",
+    "deniedNote": "Your browser blocked notifications for this site. In-app notifications still work whenever you open MCSA.",
+    "iosNote": "On iPhone, web notifications need MCSA added to your home screen first.",
+    "iosLinkLabel": "See the 3 iPhone steps",
+    "savedYesToast": "Notification preferences saved (in-app active now).",
+    "savedNoToast": "In-app notifications only. You can change this any time in Settings."
+  },
+  "on20": {
+    "title": "Lock MCSA with a PIN?",
+    "lead": "Share this phone? Add a PIN so only you open MCSA. Help never needs it.",
+    "setPinLabel": "Set a PIN",
+    "noThanksLabel": "No thanks",
+    "alreadyHandledNote": "The PIN offer is shown once only (Δ066). You can set or change a PIN any time in Settings.",
+    "dismissedNote": "No problem — we will not ask again. You can add a PIN later in Settings."
+  },
+  "n4": {
+    "setTitle": "Set an app PIN",
+    "setLead": "Choose 4 to 6 digits. Checked on this phone only — the help card never needs your PIN.",
+    "pinLabel": "New PIN (4 to 6 digits)",
+    "confirmLabel": "Enter PIN again",
+    "savePinLabel": "Save PIN on this phone",
+    "savingLabel": "Saving PIN…",
+    "savedNotice": "App PIN saved on this phone only. Help never needs your PIN.",
+    "duressNote": "Duress PIN lives in Settings and stays off until a clinician and lawyer approve it (Δ066).",
+    "unlockTitle": "Enter your PIN",
+    "unlockLead": "MCSA is locked on this phone. Help never needs your PIN.",
+    "helpAboveLabel": "I need help now",
+    "unlockButtonLabel": "Unlock MCSA",
+    "quickExitLabel": "Quick exit",
+    "forgotPinLabel": "Forgot PIN?",
+    "wrongPinError": "That PIN did not match. Take your time and try again (lock-out rule: ⟦OPEN-OPERATOR: wrong-PIN lockout rule⟧).",
+    "noPinSetNote": "No PIN is set on this phone yet."
+  },
+  "n101": {
+    "title": "Milestone reached",
+    "noManPowerNote": "Milestones mark real moments only and award no extra Man Power of their own (Δ123).",
+    "shareHeading": "Share this milestone (optional)",
+    "shareLead": "Only shared if you tap Share. Outside cards omit your handle by default and carry zero tracking (H13).",
+    "shareDestinations": [
+      { "value": "crew", "label": "My crew" },
+      { "value": "wins", "label": "Wins wall" },
+      { "value": "outside", "label": "Share card outside MCSA (no handle)" }
+    ],
+    "shareLabel": "Share milestone",
+    "closeLabel": "Close",
+    "sharedToast": "Milestone shared by your tap.",
+    "offlineNote": "Saved on this phone — will share when you have signal.",
+    "blockedFromHelpNote": "Milestones are never shown right after crisis help (Δ005).",
+    "milestones": [
+      { "id": "first-crew", "title": "Joined your first crew", "line": "You stepped into a crew of brothers who show up every week." },
+      { "id": "first-plan-step", "title": "First Plan step done", "line": "One concrete step taken in real life — at your own pace." },
+      { "id": "first-fireside", "title": "Joined your first Fireside", "line": "You pulled up a chair where South African men talk straight." },
+      { "id": "ten-days", "title": "10 days showing up", "line": "Ten days on your no-loss total. Nothing ever resets what you did." },
+      { "id": "helped-brother", "title": "Backed a brother", "line": "You showed up for another man when it mattered." }
+    ]
+  },
+  "on21": {
+    "title": "Ask the brothers for a new avatar",
+    "lead": "Used your avatar attempts? Ask the brothers to vote you one fresh try.",
+    "descLabel": "Describe your new look",
+    "descHint": "Same rules as before — plain words, no real names or personal details.",
+    "reasonLabel": "Optional short reason",
+    "postLabel": "Post my do-over request",
+    "galleryLabel": "Pick a ready-made one instead",
+    "heavyNotice": "Those words sound heavy. Your request is not blocked — and real human help is one tap away right now.",
+    "alreadyOpenNote": "You already have a do-over request waiting for the brothers.",
+    "genOffNote": "Live avatar generation is currently off. Pick any of the 40 ready-made portraits in the gallery right now.",
+    "openRulesNote": "Vote threshold, window, frequency, and reviewer: ⟦OPEN-OPERATOR: do-over vote parameters⟧.",
+    "offlineNote": "Saved on this phone — your do-over request will post when you have signal."
+  },
+  "on22": {
+    "title": "Avatar do-over vote",
+    "prompt": "@{handle} wants a new look. Give him a do-over?",
+    "yesLabel": "Yes, do-over",
+    "reportLabel": "Report",
+    "votedNotice": "Vote counted. Who voted is never shown to him, and voting earns no Man Power.",
+    "closedNotice": "Voting on this do-over request has closed.",
+    "thresholdMetNotice": "Enough brothers said yes — he gets one fresh go.",
+    "offlineNotice": "Your vote is saved on this phone and will send when you have signal."
+  },
+  "on23": {
+    "title": "Do-over result",
+    "yesLine": "The brothers said yes. One more go.",
+    "yesCta": "Make my new avatar",
+    "noLine": "Not this time. The ready-made gallery is always open.",
+    "noCta": "Open the gallery",
+    "pendingLine": "Waiting for the brothers to finish voting. Check back once you have signal.",
+    "offlineNote": "Latest result shows as soon as this phone syncs."
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/pin-lock.js =====
+// Batch 04, part 2 (N4 & ON-20): on-phone PIN hashing & verification using Web Crypto PBKDF2-HMAC-SHA256.
+// Never stores plaintext PINs, never leaves the phone, wiped automatically on log-out/deletion.
+// The help card (/help) NEVER asks for or checks this PIN.
+import { PIN_OFFERED_KEY } from './welcome-flow.js';
+
+export const PIN_STORAGE_KEY = 'mcsa.pin.v1';
+const PBKDF2_ITERATIONS = 100_000;
+
+/**
+ * Validate a 4–6 digit numeric PIN string at the boundary.
+ * @param {unknown} raw
+ * @returns {{ ok: true, pin: string } | { ok: false, reason: 'invalid_pin' }}
+ */
+export function validatePinFormat(raw) {
+  if (typeof raw !== 'string') return { ok: false, reason: 'invalid_pin' };
+  const clean = raw.trim();
+  if (!/^\d{4,6}$/.test(clean)) return { ok: false, reason: 'invalid_pin' };
+  return { ok: true, pin: clean };
+}
+
+/**
+ * Validate a new PIN and its confirmation field (N4 set).
+ * @param {unknown} pin
+ * @param {unknown} confirm
+ * @returns {{ ok: true, pin: string } | { ok: false, reason: 'invalid_pin' | 'mismatch' }}
+ */
+export function validatePinPair(pin, confirm) {
+  const first = validatePinFormat(pin);
+  if (!first.ok) return first;
+  if (typeof confirm !== 'string' || confirm.trim() !== first.pin) {
+    return { ok: false, reason: 'mismatch' };
+  }
+  return first;
+}
+
+/**
+ * Whether ON-20 ("Lock MCSA with a PIN?") should be shown (Δ066: offered once only).
+ * @param {{ pinAlreadySet: boolean, alreadyOffered: boolean }} state
+ * @returns {boolean}
+ */
+export function shouldShowPinOffer({ pinAlreadySet, alreadyOffered }) {
+  return !pinAlreadySet && !alreadyOffered;
+}
+
+/** @param {Uint8Array} bytes @returns {string} */
+function toBase64(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+/** @param {string} b64 @returns {Uint8Array} */
+function fromBase64(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/**
+ * Constant-time equality over two byte arrays of equal length.
+ * @param {Uint8Array} a
+ * @param {Uint8Array} b
+ * @returns {boolean}
+ */
+function constantTimeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
+/**
+ * Derive a 256-bit PBKDF2-SHA256 digest from a validated PIN and 16-byte salt.
+ * @param {string} pin
+ * @param {Uint8Array} salt
+ * @param {number} iterations
+ * @returns {Promise<Uint8Array>}
+ */
+async function deriveDigest(pin, salt, iterations) {
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(pin),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: /** @type {BufferSource} */ (salt), iterations, hash: 'SHA-256' },
+    keyMaterial,
+    256
+  );
+  return new Uint8Array(bits);
+}
+
+/**
+ * Hash a 4–6 digit PIN on-device with a fresh 16-byte random salt.
+ * @param {string} pin
+ * @returns {Promise<{ v: 1, salt: string, hash: string, iterations: number }>}
+ */
+export async function hashPinOnDevice(pin) {
+  const check = validatePinFormat(pin);
+  if (!check.ok) throw new Error('PIN must be 4 to 6 digits');
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const digest = await deriveDigest(check.pin, salt, PBKDF2_ITERATIONS);
+  return {
+    v: 1,
+    salt: toBase64(salt),
+    hash: toBase64(digest),
+    iterations: PBKDF2_ITERATIONS
+  };
+}
+
+/**
+ * Verify a candidate PIN against a stored PBKDF2 record in constant time.
+ * @param {string} candidate
+ * @param {{ v?: number, salt?: string, hash?: string, iterations?: number } | null | undefined} record
+ * @returns {Promise<boolean>}
+ */
+export async function verifyPinOnDevice(candidate, record) {
+  const check = validatePinFormat(candidate);
+  if (!check.ok || !record || record.v !== 1 || !record.salt || !record.hash) return false;
+  const iterations = Number(record.iterations);
+  if (!Number.isInteger(iterations) || iterations < 10_000 || iterations > 500_000) return false;
+  try {
+    const salt = fromBase64(record.salt);
+    const expected = fromBase64(record.hash);
+    const actual = await deriveDigest(check.pin, salt, iterations);
+    return constantTimeEqual(actual, expected);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Read the stored PIN record from localStorage (returns null if absent or malformed).
+ * @returns {{ v: 1, salt: string, hash: string, iterations: number } | null}
+ */
+export function readStoredPin() {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(PIN_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed?.v === 1 && typeof parsed.salt === 'string' && typeof parsed.hash === 'string') {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Save a newly hashed PIN record on-device and mark the one-time offer handled (Δ066).
+ * @param {string} pin
+ */
+export async function savePinOnDevice(pin) {
+  const record = await hashPinOnDevice(pin);
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify(record));
+    localStorage.setItem(PIN_OFFERED_KEY, '1');
+  }
+  return record;
+}
+===== END FILE =====
+===== FILE: src/lib/do-over-milestones.js =====
+// Batch 04, part 2 (ON-19, N101, ON-21, ON-22, ON-23): pure rules for notifications opt-in,
+// milestones (no Man Power, no handle on outside share card), and avatar do-over requests/results.
+import cfg from '../../config/onboarding-part2.v0.json';
+import { hasHeavyWordsInText } from './onboarding-part2.js';
+
+/**
+ * @typedef {{ id: string, title: string, line: string }} MilestoneDef
+ * @typedef {'yes' | 'no' | 'pending'} DoOverOutcome
+ */
+
+export const NOTIFS_PREF_KEY = 'mcsa.notif-prefs.v1';
+export const DO_OVER_REQUEST_KEY = 'mcsa.do-over-request.v1';
+
+/** @type {readonly MilestoneDef[]} */
+export const MILESTONES = /** @type {MilestoneDef[]} */ (cfg.n101.milestones);
+
+const ALLOWED_TIMES = new Set([
+  '05:00', '06:00', '07:00', '08:00', '09:00',
+  '20:00', '21:00', '22:00', '23:00', '00:00'
+]);
+
+/**
+ * Validate ON-19 notification opt-in and quiet hours (pre-picked 22:00–07:00, Δ069).
+ * Lock-screen text is always neutral and content-free.
+ * @param {{ allowed: boolean, quietStart?: string, quietEnd?: string }} input
+ */
+export function validateNotificationChoice({ allowed, quietStart = '22:00', quietEnd = '07:00' }) {
+  const start = ALLOWED_TIMES.has(quietStart) ? quietStart : '22:00';
+  const end = ALLOWED_TIMES.has(quietEnd) ? quietEnd : '07:00';
+  return {
+    allowed: Boolean(allowed),
+    channel: allowed ? 'in-app-ready-push-pending' : 'in-app-only',
+    quietHours: { start, end },
+    lockScreenText: cfg.on19.lockScreenLine
+  };
+}
+
+/**
+ * @param {string} id
+ * @returns {MilestoneDef | null}
+ */
+export function milestoneById(id) {
+  return MILESTONES.find((m) => m.id === id) ?? null;
+}
+
+/**
+ * Build N101 share text. Outside cards omit handle by default and carry zero tracking (H13).
+ * Never allowed right after crisis help (Δ005).
+ * @param {{ milestoneId: string, destination: 'crew' | 'wins' | 'outside', from?: string }} input
+ */
+export function buildMilestoneShareText({ milestoneId, destination, from = '' }) {
+  if (from === 'help' || from === 'crisis' || from === 'heavy-checkin') {
+    return { ok: false, reason: 'blocked_after_help' };
+  }
+  const m = milestoneById(milestoneId);
+  if (!m) return { ok: false, reason: 'unknown_milestone' };
+  if (destination === 'outside') {
+    return {
+      ok: true,
+      destination,
+      includesHandle: false,
+      trackingEnabled: false,
+      awardsManPower: false,
+      text: `${m.title} — Men's Conference SA.`
+    };
+  }
+  return {
+    ok: true,
+    destination,
+    includesHandle: true,
+    trackingEnabled: false,
+    awardsManPower: false,
+    text: `${m.title}: ${m.line}`
+  };
+}
+
+/**
+ * Validate ON-21 avatar do-over request with deterministic heavy-words pre-sort (no AI).
+ * @param {{ description: unknown, reason?: unknown }} input
+ */
+export function validateDoOverRequest({ description, reason = '' }) {
+  const desc = typeof description === 'string' ? description.trim() : '';
+  const cleanReason = typeof reason === 'string' ? reason.trim().slice(0, 200) : '';
+  if (desc.length < 4) return { ok: false, reason: 'description_too_short' };
+  if (desc.length > 240) return { ok: false, reason: 'description_too_long' };
+  return {
+    ok: true,
+    description: desc,
+    reason: cleanReason,
+    heavyWords: hasHeavyWordsInText(`${desc} ${cleanReason}`),
+    awardsManPower: false
+  };
+}
+
+/**
+ * Resolve ON-23 do-over result safely with warm H7 wording.
+ * @param {string | null | undefined} raw
+ * @returns {{ outcome: DoOverOutcome, line: string, ctaLabel: string, ctaHref: string }}
+ */
+export function resolveDoOverResult(raw) {
+  if (raw === 'yes') {
+    return {
+      outcome: 'yes',
+      line: cfg.on23.yesLine,
+      ctaLabel: cfg.on23.yesCta,
+      ctaHref: '/?screen=avatar'
+    };
+  }
+  if (raw === 'no') {
+    return {
+      outcome: 'no',
+      line: cfg.on23.noLine,
+      ctaLabel: cfg.on23.noCta,
+      ctaHref: '/avatar/gallery'
+    };
+  }
+  return {
+    outcome: 'pending',
+    line: cfg.on23.pendingLine,
+    ctaLabel: cfg.on23.noCta,
+    ctaHref: '/avatar/gallery'
+  };
+}
+===== END FILE =====
+===== FILE: src/routes/welcome/notifications/+page.svelte =====
+<!-- Batch 04 · ON-19 Can we let you know? [P] (asked just in time, Δ001).
+     Built with LookPage and the kit (Picker, Toaster, toast, Icon).
+     Neutral lock-screen line ("You have something waiting in MCSA."), quiet hours pre-picked 22:00–07:00 (Δ069),
+     honest push-not-built notice (§12.3), browser-denied and iPhone-not-installed states. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Picker, Toaster, toast } from '$lib/look/kit/index.js';
+  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+  import { NOTIFS_PREF_KEY, validateNotificationChoice } from '$lib/do-over-milestones.js';
+
+  const copy = ONBOARDING_P2.on19;
+  const isIosNotInstalled = $derived(page.url.searchParams.get('platform') === 'ios');
+  const queryDenied = $derived(page.url.searchParams.get('state') === 'denied');
+
+  const startItems = [
+    { value: '20:00', label: '20:00' },
+    { value: '21:00', label: '21:00' },
+    { value: '22:00', label: '22:00 (default)' },
+    { value: '23:00', label: '23:00' },
+    { value: '00:00', label: '00:00' }
+  ];
+  const endItems = [
+    { value: '05:00', label: '05:00' },
+    { value: '06:00', label: '06:00' },
+    { value: '07:00', label: '07:00 (default)' },
+    { value: '08:00', label: '08:00' },
+    { value: '09:00', label: '09:00' }
+  ];
+
+  let quietStart = $state('22:00');
+  let quietEnd = $state('07:00');
+  let denied = $state(false);
+  let saved = $state<'none' | 'yes' | 'no'>('none');
+
+  const isDenied = $derived(queryDenied || denied);
+
+  async function allowNotifications() {
+    if (typeof window !== 'undefined' && 'Notification' in window && typeof Notification.requestPermission === 'function') {
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm === 'denied') {
+          denied = true;
+          return;
+        }
+      } catch {
+        // Proceed with in-app preference cleanly
+      }
+    }
+    const pref = validateNotificationChoice({ allowed: true, quietStart, quietEnd });
+    try {
+      localStorage.setItem(NOTIFS_PREF_KEY, JSON.stringify(pref));
+    } catch {
+      // Ignore blocked storage
+    }
+    saved = 'yes';
+    toast(copy.savedYesToast, { kind: 'done' });
+  }
+
+  function declineNotifications() {
+    const pref = validateNotificationChoice({ allowed: false, quietStart, quietEnd });
+    try {
+      localStorage.setItem(NOTIFS_PREF_KEY, JSON.stringify(pref));
+    } catch {
+      // Ignore blocked storage
+    }
+    saved = 'no';
+    toast(copy.savedNoToast, { kind: 'info' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="notifs-ask" data-screen-code="ON-19" data-choice={saved}>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <section class="panel" aria-labelledby="on19-lock-h">
+      <h2 id="on19-lock-h">{copy.lockScreenHeading}</h2>
+      <p class="preview">“{copy.lockScreenLine}”</p>
+      <p class="meta">{copy.lockScreenNote}</p>
+    </section>
+
+    {#if isIosNotInstalled}
+      <section class="panel" role="status">
+        <p>{copy.iosNote}</p>
+        <a class="lk-btn wide" href="/welcome/install/iphone">{copy.iosLinkLabel}</a>
+      </section>
+    {/if}
+
+    {#if isDenied}
+      <p class="notice" role="status">
+        <span class="ni" aria-hidden="true"><Icon name="bell-off" size="{18}"/></span>
+        <span>{copy.deniedNote}</span>
+      </p>
+    {/if}
+
+    <section class="panel" aria-labelledby="on19-quiet-h">
+      <h2 id="on19-quiet-h">{copy.quietHeading}</h2>
+      <div class="two-col">
+        <Picker bind:value="{quietStart}" items="{startItems}" label="{copy.quietStartLabel}" name="quietStart" required="{true}"/>
+        <Picker bind:value="{quietEnd}" items="{endItems}" label="{copy.quietEndLabel}" name="quietEnd" required="{true}"/>
+      </div>
+      <p class="meta">{copy.pushNotBuiltNote}</p>
+    </section>
+
+    {#if saved !== 'none'}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p><strong>{saved === 'yes' ? copy.savedYesToast : copy.savedNoToast}</strong></p>
+        <p class="meta">Quiet hours: {quietStart}–{quietEnd}. Editable any time in Settings.</p>
+        <a class="lk-btn wide" href="/?screen=home">Back to MCSA</a>
+      </section>
+    {:else}
+      <div class="acts">
+        <button type="button" class="lk-btn wide" data-action="on19.yes" onclick={allowNotifications}>
+          {copy.yesLabel}
+        </button>
+        <button type="button" class="lk-btn ghost wide" data-action="on19.notNow" onclick={declineNotifications}>
+          {copy.notNowLabel}
+        </button>
+      </div>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .notifs-ask { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .preview { padding: 12px 14px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 700; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/pin-offer/+page.svelte =====
+<!-- Batch 04 · ON-20 Lock MCSA with a PIN? [P].
+     Offered ONCE ONLY to a man who was never offered the PIN in joining (Δ066).
+     Built with LookPage + Icon; stores only mcsa.pin-offered.v1 on the phone. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+  import { PIN_OFFERED_KEY } from '$lib/welcome-flow.js';
+  import { readStoredPin, shouldShowPinOffer } from '$lib/pin-lock.js';
+
+  const copy = ONBOARDING_P2.on20;
+
+  let canShow = $state(true);
+  let dismissed = $state(false);
+
+  onMount(() => {
+    const pinAlreadySet = Boolean(readStoredPin());
+    let alreadyOffered = false;
+    try {
+      alreadyOffered = localStorage.getItem(PIN_OFFERED_KEY) === '1';
+    } catch {
+      alreadyOffered = false;
+    }
+    canShow = shouldShowPinOffer({ pinAlreadySet, alreadyOffered });
+  });
+
+  function dismissForever() {
+    try {
+      localStorage.setItem(PIN_OFFERED_KEY, '1');
+    } catch {
+      // Ignore blocked storage
+    }
+    dismissed = true;
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pin-offer" data-screen-code="ON-20" data-offer-visible={canShow && !dismissed ? 'true' : 'false'}>
+    <h1>{copy.title}</h1>
+
+    {#if !canShow}
+      <section class="panel" role="status">
+        <p>{copy.alreadyHandledNote}</p>
+        <a class="lk-btn wide" href="/?screen=home">Continue to MCSA</a>
+      </section>
+    {:else if dismissed}
+      <section class="panel" role="status">
+        <p><strong>{copy.dismissedNote}</strong></p>
+        <a class="lk-btn wide" href="/?screen=home">Continue to MCSA</a>
+      </section>
+    {:else}
+      <section class="panel highlight">
+        <div class="ico" aria-hidden="true"><Icon name="lock" size="{24}"/></div>
+        <p class="lead">{copy.lead}</p>
+        <div class="acts">
+          <a class="lk-btn wide" href="/lock/pin" data-action="on20.setPin">{copy.setPinLabel}</a>
+          <button type="button" class="lk-btn ghost wide" data-action="on20.noThanks" onclick={dismissForever}>
+            {copy.noThanksLabel}
+          </button>
+        </div>
+      </section>
+    {/if}
+  </main>
+</LookPage>
+
+<style>
+  .pin-offer { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .ico { color: var(--t-accent); }
+  .lead, .panel p { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); margin-top: 4px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/lock/pin/+page.svelte =====
+<!-- Batch 04 · N4 PIN set [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast, Icon).
+     4–6 digits, hashed with Web Crypto PBKDF2-SHA256 on this phone only, works offline.
+     The help card NEVER needs this PIN. Duress PIN lives in Settings (off until clinician & lawyer approve). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+  import { savePinOnDevice, validatePinPair } from '$lib/pin-lock.js';
+
+  const copy = ONBOARDING_P2.n4;
+
+  let pin = $state('');
+  let confirmPin = $state('');
+  let errorText = $state('');
+  let submitState = $state<'idle' | 'waiting' | 'done'>('idle');
+  let saved = $state(false);
+
+  async function handleSetPin(event: SubmitEvent) {
+    event.preventDefault();
+    if (submitState === 'waiting') return;
+    errorText = '';
+
+    const check = validatePinPair(pin, confirmPin);
+    if (!check.ok) {
+      errorText =
+        check.reason === 'mismatch'
+          ? 'The two PINs do not match. Enter the same 4 to 6 digits in both boxes.'
+          : 'Enter 4 to 6 digits (numbers 0–9 only).';
+      return;
+    }
+
+    submitState = 'waiting';
+    try {
+      await savePinOnDevice(check.pin);
+      pin = '';
+      confirmPin = '';
+      submitState = 'done';
+      saved = true;
+      toast(copy.savedNotice, { kind: 'done' });
+    } catch {
+      submitState = 'idle';
+      errorText = 'Could not save the PIN on this phone right now. Please try again.';
+    }
+  }
+</script>
+
+<svelte:head><title>{copy.setTitle} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pin-set" data-screen-code="N4">
+    <h1>{copy.setTitle}</h1>
+    <p class="lede">{copy.setLead}</p>
+
+    {#if saved}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p><strong>{copy.savedNotice}</strong></p>
+        <div class="acts">
+          <a class="lk-btn wide" href="/lock/unlock">Test unlocking with my PIN</a>
+          <a class="lk-btn ghost wide" href="/?screen=home">Go to MCSA</a>
+        </div>
+      </section>
+    {:else}
+      <form class="lk-form panel" onsubmit={handleSetPin} novalidate>
+        <Field autocomplete="off" bind:value="{pin}" label="{copy.pinLabel}" maxlength="{6}" name="pin" required="{true}" type="password"/>
+        <Field autocomplete="off" bind:value="{confirmPin}" error="{errorText" label="{copy.confirmLabel}" maxlength="{6}" name="confirmPin" required="{true}" type="password" undefined} ||/>
+        <SubmitButton done="PIN saved" label="{copy.savePinLabel}" state="{submitState}" waiting="{copy.savingLabel}"/>
+      </form>
+    {/if}
+
+    <p class="notice" role="note">
+      <span class="ni" aria-hidden="true"><Icon name="lock" size="{18}"/></span>
+      <span>{copy.duressNote}</span>
+    </p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .pin-set { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/lock/unlock/+page.svelte =====
+<!-- Batch 04 · N4 PIN unlock [D].
+     Built with LookPage + Icon; "I need help now" (/help) sits prominently ABOVE the keypad (C03).
+     Verifies against PBKDF2-SHA256 hash on-device (offline capable), Quick exit neutral screen (C06), "Forgot PIN?" -> /recover. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+  import { readStoredPin, verifyPinOnDevice } from '$lib/pin-lock.js';
+
+  const copy = ONBOARDING_P2.n4;
+  const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+
+  let storedRecord = $state<ReturnType<typeof readStoredPin>>(null);
+  let entered = $state('');
+  let checking = $state(false);
+  let errorText = $state('');
+  let quickExitOn = $state(false);
+
+  onMount(() => {
+    storedRecord = readStoredPin();
+  });
+
+  function appendDigit(d: string) {
+    if (entered.length >= 6) return;
+    errorText = '';
+    entered += d;
+  }
+
+  function backspace() {
+    errorText = '';
+    entered = entered.slice(0, -1);
+  }
+
+  async function tryUnlock(event?: SubmitEvent) {
+    event?.preventDefault();
+    if (checking) return;
+    errorText = '';
+    const record = storedRecord ?? readStoredPin();
+    if (!record) {
+      await goto('/?screen=home');
+      return;
+    }
+    checking = true;
+    const ok = await verifyPinOnDevice(entered, record);
+    checking = false;
+    if (ok) {
+      entered = '';
+      await goto('/?screen=home');
+      return;
+    }
+    entered = '';
+    errorText = copy.wrongPinError;
+  }
+</script>
+
+<svelte:head><title>{quickExitOn ? 'Weather & Notes' : copy.unlockTitle} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  {#if quickExitOn}
+    <main class="neutral" data-screen-code="N4" data-quick-exit="true">
+      <h1>Weather & Notes</h1>
+      <p class="body">Cape Town: 21°C, light breeze. Clear evening expected.</p>
+      <button type="button" class="lk-btn ghost wide" data-action="n4.exitNeutral" onclick={() => (quickExitOn = false)}>
+        Return to unlock
+      </button>
+    </main>
+  {:else}
+    <main class="unlock" data-screen-code="N4" data-quick-exit="false">
+      <a class="help-top" href="/help" data-sveltekit-reload data-action="n4.helpTop">
+        <Icon name="circle-alert" size="{18}"/>
+        <span>{copy.helpAboveLabel}</span>
+      </a>
+
+      <h1>{copy.unlockTitle}</h1>
+      <p class="lede">{copy.unlockLead}</p>
+
+      {#if !storedRecord}
+        <section class="panel" role="status">
+          <p>{copy.noPinSetNote}</p>
+          <a class="lk-btn wide" href="/lock/pin">Set a PIN</a>
+        </section>
+      {:else}
+        <form class="panel" onsubmit={tryUnlock} novalidate>
+          <label class="lab" for="n4-pin-input">PIN (4 to 6 digits)</label>
+          <input
+            id="n4-pin-input"
+            name="pin"
+            type="password"
+            inputmode="numeric"
+            autocomplete="off"
+            maxlength={6}
+            bind:value={entered}
+            aria-invalid={errorText ? 'true' : undefined}
+          />
+
+          <div class="keypad" role="group" aria-label="PIN keypad">
+            {#each DIGITS as d (d)}
+              <button type="button" class="key" data-digit={d} onclick={() => appendDigit(d)}>
+                {d}
+              </button>
+            {/each}
+            <button type="button" class="key wide-key" data-action="n4.backspace" onclick={backspace}>
+              Delete
+            </button>
+          </div>
+
+          {#if errorText}
+            <p class="err" role="alert">{errorText}</p>
+          {/if}
+
+          <button type="submit" class="lk-btn wide" data-action="n4.unlock" disabled={checking || entered.length < 4}>
+            <Icon name="lock-open" size="{18}"/>
+            <span>{checking ? 'Checking…' : copy.unlockButtonLabel}</span>
+          </button>
+        </form>
+      {/if}
+
+      <div class="bottom-row">
+        <button type="button" class="lk-btn ghost" data-action="n4.quickExit" onclick={() => (quickExitOn = true)}>
+          <Icon name="eye-off" size="{16}"/> <span>{copy.quickExitLabel}</span>
+        </button>
+        <a class="lk-btn ghost" href="/recover">{copy.forgotPinLabel}</a>
+      </div>
+    </main>
+  {/if}
+</LookPage>
+
+<style>
+  .unlock, .neutral { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .help-top { min-height: 52px; padding: 10px 16px; border-radius: var(--lk-radius-btn); background: var(--t-text); color: var(--t-surface); font-family: system-ui, -apple-system, sans-serif; font-weight: 700; font-size: calc(15.5px * var(--lk-a)); text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .lab { font-weight: 700; font-size: calc(14px * var(--lk-a)); color: var(--t-text); }
+  input { min-height: 52px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); box-shadow: inset 0 0 0 1.5px var(--lk-hair); color: var(--t-text); font-size: calc(20px * var(--lk-a)); letter-spacing: 0.25em; text-align: center; }
+  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .key { min-height: 52px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 700 calc(18px * var(--lk-a)) / 1 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .wide-key { grid-column: span 2; font-size: calc(15px * var(--lk-a)); }
+  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .bottom-row button, .bottom-row a, .panel button.lk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/milestones/[id]/+page.ts =====
+import { error } from '@sveltejs/kit';
+import { milestoneById } from '$lib/do-over-milestones.js';
+
+export const load = ({ params }: { params: { id: string } }) => {
+  const milestone = milestoneById(params.id);
+  if (!milestone) error(404, 'Milestone not found');
+  return { milestone };
+};
+===== END FILE =====
+===== FILE: src/routes/milestones/[id]/+page.svelte =====
+<!-- Batch 04 · N101 First milestone / Milestone card + share [D] (shared with §3).
+     Built with LookPage and the kit (Picker, Toaster, toast, Icon).
+     Small calm celebration (C41, reduced-motion safe), real wins only (Δ003), never after help (Δ005),
+     zero extra Man Power (Δ123), outside share card omits handle and adds zero tracking (H13). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Picker, Toaster, toast } from '$lib/look/kit/index.js';
+  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+  import { buildMilestoneShareText } from '$lib/do-over-milestones.js';
+
+  let { data } = $props();
+  const milestone = $derived(data.milestone);
+  const copy = ONBOARDING_P2.n101;
+  const from = $derived(page.url.searchParams.get('from') ?? '');
+  const blocked = $derived(from === 'help' || from === 'crisis' || from === 'heavy-checkin');
+
+  let destination = $state<'crew' | 'wins' | 'outside'>('crew');
+  let shared = $state(false);
+
+  async function shareMilestone() {
+    const res = buildMilestoneShareText({ milestoneId: milestone.id, destination, from });
+    if (!res.ok) return;
+
+    if (destination === 'outside') {
+      try {
+        if (typeof navigator !== 'undefined' && navigator.share) {
+          await navigator.share({ title: milestone.title, text: res.text });
+        } else if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(res.text);
+        }
+      } catch {
+        // User cancelled share sheet
+      }
+    }
+    shared = true;
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    toast(offline ? copy.offlineNote : copy.sharedToast, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{milestone.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="milestone" data-screen-code="N101" data-blocked={blocked ? 'true' : 'false'}>
+    {#if blocked}
+      <h1>{copy.title}</h1>
+      <section class="panel" role="status">
+        <p>{copy.blockedFromHelpNote}</p>
+        <a class="lk-btn wide" href="/help" data-sveltekit-reload>Open the help card</a>
+      </section>
+    {:else}
+      <section class="card highlight" aria-live="polite">
+        <span class="badge" aria-hidden="true"><Icon name="star" size="{28}"/></span>
+        <p class="lk-label">{copy.title}</p>
+        <h1>{milestone.title}</h1>
+        <p class="body">{milestone.line}</p>
+        <p class="meta">{copy.noManPowerNote}</p>
+      </section>
+
+      <section class="panel" aria-labelledby="n101-share-h">
+        <h2 id="n101-share-h">{copy.shareHeading}</h2>
+        <p class="meta">{copy.shareLead}</p>
+
+        <Picker bind:value="{destination}" items="{copy.shareDestinations}" label="Where to share" name="destination" required="{true}"/>
+
+        <div class="acts">
+          <button type="button" class="lk-btn wide" data-action="n101.share" onclick={shareMilestone}>
+            <Icon name="share-2" size="{18}"/> <span>{copy.shareLabel}</span>
+          </button>
+          <a class="lk-btn ghost wide" href="/?screen=home">{copy.closeLabel}</a>
+        </div>
+
+        {#if shared}
+          <p class="status" role="status" aria-live="polite">{copy.sharedToast}</p>
+        {/if}
+      </section>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .milestone { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .card { padding: 24px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: inset 0 4px 0 var(--w-ember), var(--lk-lift); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+  .badge { width: 56px; height: 56px; border-radius: 50%; background: var(--t-wash); color: var(--w-ember); display: grid; place-items: center; }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .acts button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .status { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 700; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/avatar/do-over/+page.svelte =====
+<!-- Batch 04 · ON-21 Ask the brothers for a new avatar [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Deterministic heavy-words pre-sort (no AI, offers /help), open/offline/gen-off states,
+     open operator placeholders for threshold/window/frequency/reviewer. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { AVATAR_PRESETS } from '$lib/avatar-flow.js';
+  import { hasHeavyWordsInText, ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+  import { DO_OVER_REQUEST_KEY, validateDoOverRequest } from '$lib/do-over-milestones.js';
+
+  const copy = ONBOARDING_P2.on21;
+  const alreadyOpen = $derived(page.url.searchParams.get('state') === 'open');
+  const genOff = $derived(page.url.searchParams.get('gen') === 'off');
+  const currentAvatar = AVATAR_PRESETS[0];
+
+  let description = $state('');
+  let reason = $state('');
+  let errorText = $state('');
+  let submitState = $state<'idle' | 'waiting' | 'done'>('idle');
+
+  const heavyDetected = $derived(hasHeavyWordsInText(`${description} ${reason}`));
+
+  async function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateDoOverRequest({ description, reason });
+    if (!check.ok) {
+      errorText =
+        check.reason === 'description_too_long'
+          ? 'Keep your description under 240 characters.'
+          : 'Describe how you want your new avatar to look (at least 4 characters).';
+      return;
+    }
+
+    submitState = 'done';
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    try {
+      localStorage.setItem(DO_OVER_REQUEST_KEY, JSON.stringify({ ...check, queued: offline }));
+    } catch {
+      // Ignore blocked storage
+    }
+    toast(offline ? copy.offlineNote : 'Do-over request sent for the brothers to vote.', { kind: 'done' });
+    await goto('/avatar/do-over/result?state=pending');
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="do-over" data-screen-code="ON-21">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <section class="panel current">
+      <img src={currentAvatar.src} alt={currentAvatar.alt} width="64" height="64" />
+      <div>
+        <p class="lk-label">Current avatar</p>
+        <p class="meta">{currentAvatar.alt}</p>
+      </div>
+    </section>
+
+    {#if genOff}
+      <section class="panel" role="status" data-gen-off="true">
+        <p>{copy.genOffNote}</p>
+        <a class="lk-btn wide" href="/avatar/gallery">{copy.galleryLabel}</a>
+      </section>
+    {:else if alreadyOpen}
+      <section class="panel highlight" role="status" data-request-open="true">
+        <p><strong>{copy.alreadyOpenNote}</strong></p>
+        <a class="lk-btn ghost wide" href="/avatar/do-over/result?state=pending">Check request status</a>
+      </section>
+    {:else}
+      <form class="lk-form panel" onsubmit={handleSubmit} novalidate>
+        <Field bind:value="{description}" error="{errorText" hint="{copy.descHint}" label="{copy.descLabel}" maxlength="{240}" multiline="{true}" name="description" required="{true}" undefined} ||/>
+
+        {#if heavyDetected}
+          <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+            <p>{copy.heavyNotice}</p>
+            <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+          </aside>
+        {/if}
+
+        <Field bind:value="{reason}" label="{copy.reasonLabel}" maxlength="{200}" name="reason"/>
+
+        <SubmitButton done="Posted" label="{copy.postLabel}" state="{submitState}" waiting="Posting…"/>
+        <a class="lk-btn ghost wide" href="/avatar/gallery">{copy.galleryLabel}</a>
+      </form>
+    {/if}
+
+    <p class="meta">{copy.openRulesNote}</p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .do-over { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .current { flex-direction: row; align-items: center; gap: 14px; }
+  .current img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: var(--t-wash); flex: none; }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/avatar/do-over/vote/+page.svelte =====
+<!-- Batch 04 · ON-22 Do-over vote card [D].
+     Built with LookPage and the kit (Sheet, Field, SubmitButton, Toaster, toast, Icon).
+     "Yes, do-over" ONLY (no "no" button [P]), voter identity hidden from requester [P], zero Man Power, Report sheet. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Sheet, Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { AVATAR_PRESETS } from '$lib/avatar-flow.js';
+  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+
+  const copy = ONBOARDING_P2.on22;
+  const handle = $derived((page.url.searchParams.get('handle') ?? 'Member002_demo').trim().slice(0, 24) || 'Member002_demo');
+  const urlState = $derived(page.url.searchParams.get('state') ?? 'open');
+  const avatar = AVATAR_PRESETS[2];
+
+  let voted = $state(false);
+  let reportOpen = $state(false);
+  let reportNote = $state('');
+  let reportError = $state('');
+  let reported = $state(false);
+
+  function castVote() {
+    voted = true;
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    toast(offline ? copy.offlineNotice : copy.votedNotice, { kind: 'done' });
+  }
+
+  function sendReport(event: SubmitEvent) {
+    event.preventDefault();
+    reportError = '';
+    if (!reportNote.trim()) {
+      reportError = 'Tell the moderators briefly why you are reporting this request.';
+      return;
+    }
+    reportOpen = false;
+    reportNote = '';
+    reported = true;
+    toast('Report sent to moderators.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="vote" data-screen-code="ON-22" data-vote-state={urlState}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+
+    <article class="panel highlight">
+      <div class="who">
+        <img src={avatar.src} alt={avatar.alt} width="64" height="64" />
+        <div>
+          <p class="handle">@{handle}</p>
+          <p class="prompt">{copy.prompt.replace('{handle}', handle)}</p>
+        </div>
+      </div>
+
+      {#if urlState === 'closed'}
+        <p class="meta" role="status">{copy.closedNotice}</p>
+      {:else if urlState === 'met'}
+        <p class="status" role="status">{copy.thresholdMetNotice}</p>
+      {:else if voted}
+        <p class="status" role="status" aria-live="polite">{copy.votedNotice}</p>
+      {:else}
+        <button type="button" class="lk-btn wide" data-action="on22.vote" onclick={castVote}>
+          <Icon name="circle-check" size="{18}"/> <span>{copy.yesLabel}</span>
+        </button>
+      {/if}
+
+      <button type="button" class="lk-btn ghost wide" data-action="on22.report" onclick={() => (reportOpen = true)}>
+        <Icon name="flag" size="{16}"/> <span>{copy.reportLabel}</span>
+      </button>
+
+      {#if reported}
+        <p class="meta" role="status">Reported to moderators.</p>
+      {/if}
+    </article>
+
+    <p class="small"><a href="/?screen=home">Back to Majita</a></p>
+  </main>
+</LookPage>
+
+<Sheet bind:open="{reportOpen}" description="A moderator reads this. Nobody is told who reported." title="Report this do-over request">
+  <form class="lk-form" onsubmit={sendReport} novalidate>
+    <Field bind:value="{reportNote}" error="{reportError" label="Why are you reporting this?" maxlength="{300}" multiline="{true}" name="reportNote" undefined} ||/>
+    <SubmitButton done="Sent" label="Send report" state="idle" waiting="Sending…"/>
+  </form>
+</Sheet>
+<Toaster/>
+
+<style>
+  .vote { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .who { display: flex; align-items: center; gap: 14px; }
+  .who img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: var(--t-wash); flex: none; }
+  .handle { margin: 0 0 4px; font-weight: 700; font-size: calc(15px * var(--lk-a)); color: var(--t-accent); }
+  .prompt { margin: 0; font-size: calc(16px * var(--lk-a)); line-height: 1.4; font-weight: 600; }
+  .status { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 700; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+  .panel button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/avatar/do-over/result/+page.svelte =====
+<!-- Batch 04 · ON-23 Do-over result [P].
+     Built with LookPage + Icon; warm H7 copy with zero shame. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+  import { resolveDoOverResult } from '$lib/do-over-milestones.js';
+
+  const copy = ONBOARDING_P2.on23;
+  const result = $derived(resolveDoOverResult(page.url.searchParams.get('state')));
+  const isOffline = $derived(
+    page.url.searchParams.get('offline') === '1' || (typeof navigator !== 'undefined' && navigator.onLine === false)
+  );
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="res" data-screen-code="ON-23" data-outcome={result.outcome}>
+    <h1>{copy.title}</h1>
+
+    <section class="panel highlight" role="status" aria-live="polite">
+      <div class="ico" aria-hidden="true">
+        <Icon 'clock'} 'no' 'smile' 'sparkles' 'yes' : ? name="{result.outcome" result.outcome="==" size="{24}"/>
+      </div>
+      <p class="headline">{result.line}</p>
+      {#if isOffline}
+        <p class="meta">{copy.offlineNote}</p>
+      {/if}
+      <a class="lk-btn wide" href={result.ctaHref} data-action="on23.cta">{result.ctaLabel}</a>
+      <a class="lk-btn ghost wide" href="/?screen=profile">Back to my profile</a>
+    </section>
+  </main>
+</LookPage>
+
+<style>
+  .res { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 20px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .ico { color: var(--t-accent); }
+  .headline { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.2 var(--lk-display); color: var(--t-text); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-04-part2.test.ts =====
+// Batch 04, part 2: behaviour tests for pin-lock.js (PBKDF2-SHA256) and do-over-milestones.js,
+// plus static kit/token/safety guards across ON-19, ON-20, N4, N101, ON-21, ON-22, and ON-23.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  hashPinOnDevice,
+  shouldShowPinOffer,
+  validatePinFormat,
+  validatePinPair,
+  verifyPinOnDevice
+} from '../../src/lib/pin-lock.js';
+import {
+  buildMilestoneShareText,
+  milestoneById,
+  resolveDoOverResult,
+  validateDoOverRequest,
+  validateNotificationChoice
+} from '../../src/lib/do-over-milestones.js';
+
+const PART2_ROUTES = [
+  'src/routes/welcome/notifications/+page.svelte',
+  'src/routes/welcome/pin-offer/+page.svelte',
+  'src/routes/lock/pin/+page.svelte',
+  'src/routes/lock/unlock/+page.svelte',
+  'src/routes/milestones/[id]/+page.svelte',
+  'src/routes/avatar/do-over/+page.svelte',
+  'src/routes/avatar/do-over/vote/+page.svelte',
+  'src/routes/avatar/do-over/result/+page.svelte'
+] as const;
+
+describe('Batch 04 part 2: N4 on-device PBKDF2 PIN hashing & ON-20 offer rules', () => {
+  it('validates 4–6 digit PINs and pairs, and enforces one-time ON-20 offer (Δ066)', () => {
+    expect(validatePinFormat('1234')).toEqual({ ok: true, pin: '1234' });
+    expect(validatePinFormat('123456')).toEqual({ ok: true, pin: '123456' });
+    expect(validatePinFormat('123')).toEqual({ ok: false, reason: 'invalid_pin' });
+    expect(validatePinFormat('12ab')).toEqual({ ok: false, reason: 'invalid_pin' });
+
+    expect(validatePinPair('4821', '4821')).toEqual({ ok: true, pin: '4821' });
+    expect(validatePinPair('4821', '4822')).toEqual({ ok: false, reason: 'mismatch' });
+
+    expect(shouldShowPinOffer({ pinAlreadySet: false, alreadyOffered: false })).toBe(true);
+    expect(shouldShowPinOffer({ pinAlreadySet: true, alreadyOffered: false })).toBe(false);
+    expect(shouldShowPinOffer({ pinAlreadySet: false, alreadyOffered: true })).toBe(false);
+  });
+
+  it('hashes with salted PBKDF2-SHA256, never stores plaintext, verifies right PIN, and rejects wrong PIN', async () => {
+    const rec1 = await hashPinOnDevice('2468');
+    const rec2 = await hashPinOnDevice('2468');
+    expect(rec1.salt).not.toBe(rec2.salt);
+    expect(rec1.hash).not.toBe(rec2.hash);
+    expect(JSON.stringify(rec1)).not.toContain('2468');
+
+    expect(await verifyPinOnDevice('2468', rec1)).toBe(true);
+    expect(await verifyPinOnDevice('2469', rec1)).toBe(false);
+    expect(await verifyPinOnDevice('0000', rec1)).toBe(false);
+  });
+});
+
+describe('Batch 04 part 2: ON-19, N101, and ON-21..23 domain rules', () => {
+  it('enforces neutral lock-screen text and valid quiet hours on ON-19', () => {
+    expect(validateNotificationChoice({ allowed: true, quietStart: '22:00', quietEnd: '07:00' })).toEqual({
+      allowed: true,
+      channel: 'in-app-ready-push-pending',
+      quietHours: { start: '22:00', end: '07:00' },
+      lockScreenText: 'You have something waiting in MCSA.'
+    });
+    expect(validateNotificationChoice({ allowed: false, quietStart: 'bad', quietEnd: 'bad' }).quietHours).toEqual({
+      start: '22:00',
+      end: '07:00'
+    });
+  });
+
+  it('blocks N101 milestone sharing after help (Δ005), omits handle on outside card (H13), and awards zero Man Power', () => {
+    expect(milestoneById('first-crew')?.title).toBe('Joined your first crew');
+    expect(buildMilestoneShareText({ milestoneId: 'first-crew', destination: 'outside', from: 'help' })).toEqual({
+      ok: false,
+      reason: 'blocked_after_help'
+    });
+    expect(buildMilestoneShareText({ milestoneId: 'first-crew', destination: 'outside' })).toEqual({
+      ok: true,
+      destination: 'outside',
+      includesHandle: false,
+      trackingEnabled: false,
+      awardsManPower: false,
+      text: "Joined your first crew — Men's Conference SA."
+    });
+  });
+
+  it('validates ON-21 do-over requests with heavy-words pre-sort and resolves warm ON-23 results', () => {
+    expect(validateDoOverRequest({ description: 'hi' })).toEqual({ ok: false, reason: 'description_too_short' });
+    expect(validateDoOverRequest({ description: 'Short fade, glasses, feeling alone tonight' })).toMatchObject({
+      ok: true,
+      heavyWords: true,
+      awardsManPower: false
+    });
+    expect(resolveDoOverResult('yes').ctaHref).toBe('/?screen=avatar');
+    expect(resolveDoOverResult('no').ctaHref).toBe('/avatar/gallery');
+    expect(resolveDoOverResult('pending').outcome).toBe('pending');
+  });
+
+  it('keeps HelpLink outside LookPage, enforces kit boundaries, tokens, scaled fonts, and zero typed numbers', () => {
+    for (const file of PART2_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src.indexOf('<HelpLink/>'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink/>'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/onboarding-batch-04-part2.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Batch 04, part 2: Playwright behaviour tests for ON-19, ON-20, N4 (set & unlock), N101, ON-21, ON-22, and ON-23.
+ */
+const ROUTES = [
+  ['/welcome/notifications', 'ON-19'],
+  ['/welcome/pin-offer', 'ON-20'],
+  ['/lock/pin', 'N4'],
+  ['/lock/unlock', 'N4'],
+  ['/milestones/first-crew', 'N101'],
+  ['/avatar/do-over', 'ON-21'],
+  ['/avatar/do-over/vote', 'ON-22'],
+  ['/avatar/do-over/result?state=yes', 'ON-23']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('ON-19 Notifications & ON-20 PIN offer: neutral lock-screen line, default quiet hours, and one-time PIN dismiss', async ({ page }) => {
+  await page.goto('/welcome/notifications');
+  await expect(page.locator('.preview')).toContainText('You have something waiting in MCSA.');
+  await page.locator('[data-action="on19.notNow"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-choice', 'no');
+
+  await page.goto('/welcome/pin-offer');
+  await page.locator('[data-action="on20.noThanks"]').click();
+  await expect(page.locator('main')).toContainText('will not ask again');
+  await page.reload();
+  await expect(page.locator('main')).toHaveAttribute('data-offer-visible', 'false');
+});
+
+test('N4 PIN set & unlock: hashes PIN on-phone (no plaintext stored), shows Help above keypad, calm retry on wrong PIN, unlocks on right PIN', async ({ page }) => {
+  await page.goto('/lock/pin');
+  await page.locator('input[name="pin"]').fill('4821');
+  await page.locator('input[name="confirmPin"]').fill('4821');
+  await page.getByRole('button', { name: 'Save PIN on this phone' }).click();
+  await expect(page.getByRole('status').first()).toContainText('App PIN saved on this phone only');
+
+  const rawStored = await page.evaluate(() => localStorage.getItem('mcsa.pin.v1') ?? '');
+  expect(rawStored.length).toBeGreaterThan(20);
+  expect(rawStored).not.toContain('4821');
+
+  await page.goto('/lock/unlock');
+  const helpBox = await page.locator('[data-action="n4.helpTop"]').boundingBox();
+  const padBox = await page.locator('.keypad').boundingBox();
+  expect(helpBox && padBox && helpBox.y < padBox.y, 'Help button sits above keypad').toBe(true);
+
+  await page.locator('input[name="pin"]').fill('9999');
+  await page.locator('[data-action="n4.unlock"]').click();
+  await expect(page.getByRole('alert')).toContainText('That PIN did not match');
+
+  await page.locator('[data-action="n4.quickExit"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-quick-exit', 'true');
+  await page.locator('[data-action="n4.exitNeutral"]').click();
+
+  await page.locator('input[name="pin"]').fill('4821');
+  await page.locator('[data-action="n4.unlock"]').click();
+  await expect(page).toHaveURL(/\/\?screen=home/);
+});
+
+test('N101 Milestone & ON-21..23 Do-over: blocks milestone after help, pre-sorts heavy words, vote has no No button, warm result copy', async ({ page }) => {
+  await page.goto('/milestones/first-crew?from=help');
+  await expect(page.locator('main')).toHaveAttribute('data-blocked', 'true');
+
+  await page.goto('/milestones/first-crew');
+  await page.locator('[data-action="n101.share"]').click();
+  await expect(page.getByRole('status').first()).toContainText('Milestone shared');
+
+  await page.goto('/avatar/do-over');
+  await page.locator('textarea[name="description"]').fill('Tired of everything, short fade');
+  await expect(page.locator('.heavy-offer')).toBeVisible();
+
+  await page.goto('/avatar/do-over/vote');
+  await expect(page.getByRole('button', { name: /^No$/i })).toHaveCount(0);
+  await page.locator('[data-action="on22.vote"]').click();
+  await expect(page.locator('main')).toContainText('Vote counted');
+
+  await page.goto('/avatar/do-over/result?state=no');
+  await expect(page.locator('main')).toContainText('The ready-made gallery is always open.');
+});
+===== END FILE =====

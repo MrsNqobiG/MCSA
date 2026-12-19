@@ -1,0 +1,946 @@
+===== NOTES =====
+batch 00, part 3 of 3
+
+Limitations first (read before unpacking):
+- The truncated existing files listed in part 1 and part 2 (`docs/design/design-psych-audit-2026-12-08.md`, `src/routes/grootman/+page.svelte`, `src/routes/directory/+page.server.ts`, `src/lib/AccessSettings.svelte`, `src/lib/MockupApp.svelte`, `src/lib/mockup-runtime/wire.js`, `src/lib/screens/*.svelte`, `src/lib/server/*.ts`, `db/migrations/*.sql`, and `tests/tier1/*.test.ts`) were not uploaded in this chat, so they are NOT overwritten blindly here.
+- Everything below is either a fix to part 2, a complete standalone module/component/test ready to be wired into the host/server files, or an honest status update in `config/screens-612.v0.json` (`partly`, never `works`, where host/DB wiring is still pending).
+
+Completed in batch 00, part 3:
+1. **Part-2 defect fixes:**
+   - `tests/unit/better-man.test.ts` and `tests/unit/directory-filter.test.ts`: fixed `<HelpLink/>` back to `<HelpLink/>` (with the space matching the real Svelte pages).
+   - `src/lib/feed-mode.js`: fixed broken JSDoc return type (`Array<T & boolean isDemo: { }>`).
+2. **A16 "men who blocked you never appear" (`src/lib/block-filter.js` + `tests/unit/block-filter.test.ts`):**
+   - Pure bidirectional `dm_blocks` filter (`isBlockedBetween`, `filterBlockedItems`) that removes blocked authors in **both** directions (viewer blocked author AND author blocked viewer) across **every** post visibility (`public`, `room`, `trusted`, `rally`, etc.) and across feed, room, and search surfaces.
+   - Exports `BLOCKED_AUTHOR_SQL_PREDICATE` so `src/lib/server/feed.ts` can apply the exact same bidirectional `NOT EXISTS (... operational.dm_blocks ...)` predicate outside the `visibility = 'trusted'` branch for all visibilities in feed and room queries.
+3. **Reusable UI panels ready to mount in the existing screens (all following CLAUDE.md, tokens only, scaled fonts, ≥48 px targets, zero raw HTML, zero typed numbers):**
+   - `src/lib/components/BrotherhoodMapPanel.svelte` (A13): province counts only, no pins, small-count suppression, alphabetical table for screen readers, opt-in note, and `/help` link.
+   - `src/lib/components/GrootmanWorryCard.svelte` (A25): plain non-kasi `"Get help now"` card (`data-plain=""`, phone system fonts) attached to worried mentor messages (NODE A14 → A7 `/?screen=crisis` + `/help` fallback).
+   - `src/lib/components/SessionThreadPanel.svelte` (E5): plain text-only session chat between a man and his booked verified expert, built with the kit (`Field`, `SubmitButton`), no stickers/media, plain non-kasi expert copy, honest waiting/sent/failed/empty states.
+   - `src/lib/components/EscalationPanel.svelte` (D3): kept plain (no kit import, matching `tests/unit/ui-kit.test.ts`'s rule for `EscalationScreen`), Δ113 paths (`Staff moderator`, `On-call professional (care or risk to others)`, `Outside help`), `⟦CLINICIAN-UNSIGNED⟧` banner, required bounded reason, honest waiting/recorded/failed states, and two-queue separation enforced both visually and via `validateEscalationDecision`.
+4. **Unit guard (`tests/unit/batch-00-panels.test.ts`):** checks all four new components for zero raw HTML, zero hardcoded hex, zero blur, zero typed helpline numbers, scaled font sizes, ≥48 px touch targets, plain non-kasi expert/worry/escalation copy, no kit imports in plain escalation/worry panels, no stickers in E5, and no pins in A13.
+5. **Tracker update (`config/screens-612.v0.json`):** preserved all five existing `stub` entries and recorded `A13`, `A25`, `E5`, and `D3` as `partly` with exact file evidence and honest notes on remaining host/DB wiring.
+
+Remaining Batch 00 items for Claude (or for Gemini once the truncated files are uploaded in smaller `.txt` chunks):
+- Fix 3 (doc half): correct `docs/design/design-psych-audit-2026-12-08.md` §2 item 4.
+- Fix 4 & 6: remove `"25 Nov quality gate"` and the quoted removed phrases from the comment on line 3 of `src/routes/grootman/+page.svelte` so `tests/unit/native-look-complete.test.ts` passes.
+- Fix 5 (app half): delete `// @ts-expect-error` above the `directory-filter.js` import in `src/routes/directory/+page.server.ts`, and add `/** @type {keyof typeof COPY} */` on the copy key lookup in `src/lib/mockup-runtime/wire.js`.
+- Fix 7, 8, 9: update `RoomsScreen.svelte` (replace `document.querySelector(...).click()` with `v.startFireside?.()`, show empty "Nothing matches" only when a search query is non-empty, key `{#each tiles as r, i (r.id ?? r.name)}`), wire `startFireside` in `MockupApp.svelte`/`wire.js`, and key filtered lists in `DmListScreen.svelte` (`(d.id)`) and `SearchScreen.svelte` (`(r.id ?? r.title)`).
+- Fix 10: restore `overflow-y: auto` on `.access` and replace `"DM Sans", system-ui` with the font token in `src/lib/AccessSettings.svelte`.
+- Decisions 1–6 & D3 host/DB wiring: mount the four new panels + `selectFeedPosts` + `isFeelingPickVisible`/`prepareComposerFeeling` into A13, A4, A5, A25, E5, D3 and their API routes, move the `dm_blocks` predicate in `src/lib/server/feed.ts` out of the `visibility = 'trusted'` branch so it filters every visibility in feeds and rooms, and add the real-DB Tier-1 test in `tests/tier1/`.
+
+What should be tested for part 3:
+- `npx vitest run tests/unit/better-man.test.ts tests/unit/directory-filter.test.ts tests/unit/block-filter.test.ts tests/unit/batch-00-panels.test.ts tests/unit/brotherhood-map.test.ts tests/unit/feed-mode.test.ts tests/unit/composer-feeling.test.ts tests/unit/grootman-safety.test.ts tests/unit/session-thread.test.ts tests/unit/escalation.test.ts tests/unit/ui-kit.test.ts`
+- `node tools/screens-612.mjs` (to refresh `docs/plan/screens-612-tracker.md` and `.json`)
+- `npm run audit:all` (especially `type-ratchet`, `token-diff`, `no-raw-html`, `no-typed-numbers`, `two-queues`, `log-scan`, `no-flash`)
+===== END NOTES =====
+===== FILE: tests/unit/better-man.test.ts =====
+// U16 + batch 00: guards for Better Man coping skills (items 1–4, 7–9), Sleep better course (item 6), and /tools/[id] look.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import { BETTER_MAN_SKILLS, COURSES, ALL_BETTER_MAN_ITEMS, betterManById, CRISIS_BOUNDARY } from '../../src/lib/better-man.js';
+
+const cfgRaw = fs.readFileSync('config/better-man.v0.json', 'utf8');
+const cfg = JSON.parse(cfgRaw) as { status: string; skills: { id: string; researchItem: number }[]; courses: { id: string; researchItem: number }[] };
+const pages = [
+  'src/routes/better-man/+page.svelte',
+  'src/routes/better-man/[id]/+page.svelte',
+  'src/routes/tools/[id]/+page.svelte'
+];
+
+describe('U16: Better Man content pack and clinical safety boundaries', () => {
+  it('covers all operator-approved items (1–4, 7–9 in Better Man; 6 Sleep better under Courses)', () => {
+    expect(BETTER_MAN_SKILLS.map((x) => x.researchItem).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 7, 8, 9]);
+    expect(COURSES.map((x) => x.id)).toEqual(['sleep-better']);
+    expect(COURSES[0].researchItem).toBe(6);
+    expect(betterManById('get-moving')?.name).toBe('Get moving');
+    expect(betterManById('sleep-better')?.section).toBe('courses');
+    expect(betterManById('no-such-skill')).toBeNull();
+  });
+
+  it('marks content CLINICIAN-UNSIGNED and COPY-UNREVIEWED, states the crisis boundary, and never types a helpline number', () => {
+    expect(cfg.status).toContain('⟦CLINICIAN-UNSIGNED⟧');
+    expect(cfg.status).toContain('⟦COPY-UNREVIEWED⟧');
+    expect(CRISIS_BOUNDARY).toMatch(/suicidal thinking.*self-injury.*alcohol dependence/i);
+    const lines = JSON.parse(fs.readFileSync('docs/extracted/crisis-lines.json', 'utf8')) as { number: string; href: string }[];
+    for (const l of lines) {
+      expect(cfgRaw, l.href).not.toContain(l.number);
+      expect(cfgRaw, l.href).not.toContain(l.href);
+    }
+    for (const item of ALL_BETTER_MAN_ITEMS) {
+      expect(item.steps.length, item.id).toBeGreaterThanOrEqual(3);
+      expect(item.talkToPerson.length, item.id).toBeGreaterThan(20);
+      expect(item.evidence.limits.length, item.id).toBeGreaterThan(15);
+    }
+  });
+
+  it('omits unsourced clinical thresholds, withdrawal advice, grounding under Moderate evidence, and standalone sleep-hygiene details', () => {
+    const alcohol = JSON.stringify(betterManById('alcohol-doorway'));
+    expect(alcohol).not.toMatch(/shake|sweat|stop suddenly/i);
+
+    const signs = JSON.stringify(betterManById('know-the-signs'));
+    expect(signs).not.toMatch(/two or more|last few weeks/i);
+
+    const panic = JSON.stringify(betterManById('panic-first-aid'));
+    expect(panic).not.toMatch(/three solid things|grounding/i);
+
+    const sleep = JSON.stringify(betterManById('sleep-better'));
+    expect(sleep).not.toMatch(/roughly 20 minutes|20-minute|caffeine|snore|gasping/i);
+  });
+
+  it('keeps HelpLink outside LookPage, scales fonts, uses tokens only, and makes zero network or storage writes', () => {
+    for (const p of pages) {
+      const src = fs.readFileSync(p, 'utf8');
+      expect(src.indexOf('<HelpLink/>'), `${p}: HelpLink before LookPage`).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink/>'), `${p}: HelpLink outside LookPage`).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, `${p}: no raw HTML`).not.toContain('{@html');
+      expect(src, `${p}: no hardcoded hex`).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, `${p}: no blur`).not.toMatch(/backdrop-filter|filter:\s*blur/);
+      expect(src, `${p}: no fetch`).not.toMatch(/\bfetch\(/);
+      if (p.includes('better-man')) {
+        expect(src, `${p}: no browser storage write`).not.toMatch(/localStorage|sessionStorage|indexedDB/);
+      }
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${p}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/unit/directory-filter.test.ts =====
+// U21 + batch 00: guards resource directory filtering by province, language, cost, and walk-in,
+// boundary validation (<=64 chars, published-list allowlist), dead-record exclusion, non-dialled
+// number suppression, and URL allowlisting.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import { filterDirectory, type DirRecord } from '../../src/lib/directory-filter.js';
+import lines from '../../docs/extracted/crisis-lines.json';
+
+const sampleVoice = lines.find((l) => l.href.startsWith('tel:'))!.number;
+const sampleWa = lines.find((l) => l.href.includes('wa.me'))!.number;
+
+const FIXTURES: DirRecord[] = [
+  {
+    id: 'org-a',
+    organisation: 'Synthetic Clinic A',
+    serviceType: 'Counselling',
+    status: 'human-verified',
+    fields: {
+      province: { value: ['Gauteng'], state: 'human-verified' },
+      languages: { value: ['English', 'isiZulu'], state: 'human-verified' },
+      cost: { value: 'free', state: 'human-verified' },
+      walkInOrReferral: { value: 'walk-in', state: 'auto-accepted' }
+    },
+    numbers: [{ value: sampleVoice, kind: 'voice', dialledOn: '2026-11-01T10:00:00Z', dialledBy: 'Mod_demo' }],
+    numberState: 'dialled',
+    sourceUrl: '[https://example.org/a](https://example.org/a)',
+    extractedAt: '2026-11-01T09:00:00Z',
+    verifiedBy: 'Mod_demo',
+    verifiedAt: '2026-11-01T10:00:00Z'
+  },
+  {
+    id: 'org-b',
+    organisation: 'Synthetic Support B',
+    serviceType: 'Legal aid',
+    status: 'auto-accepted',
+    fields: {
+      province: { value: ['Western Cape'], state: 'auto-accepted' },
+      languages: { value: ['English', 'Afrikaans'], state: 'auto-accepted' },
+      cost: { value: 'sliding-scale', state: 'auto-accepted' },
+      walkInOrReferral: { value: 'referral', state: 'auto-accepted' }
+    },
+    // Even if numbers exist in raw data, numberState !== 'dialled' must suppress callable links
+    numbers: [{ value: sampleWa, kind: 'whatsapp', dialledOn: '2026-11-01T10:00:00Z', dialledBy: 'Mod_demo' }],
+    numberState: 'not-dialled',
+    sourceUrl: 'javascript:alert(1)',
+    extractedAt: '2026-11-01T09:00:00Z',
+    verifiedBy: null,
+    verifiedAt: null
+  },
+  {
+    id: 'org-dead',
+    organisation: 'Closed Org',
+    serviceType: null,
+    status: 'dead',
+    fields: { province: { value: ['Gauteng'], state: 'human-verified' } },
+    numbers: [],
+    numberState: 'dead',
+    sourceUrl: '[https://example.org/dead](https://example.org/dead)',
+    extractedAt: '2026-11-01T09:00:00Z',
+    verifiedBy: 'Mod_demo',
+    verifiedAt: '2026-11-01T10:00:00Z'
+  }
+];
+
+describe('U21: directory filtering (province, language, cost, walk-in)', () => {
+  it('excludes dead records, surfaces all four filter option lists, and suppresses non-dialled numbers + unsafe URLs', () => {
+    const out = filterDirectory(FIXTURES);
+    expect(out.total).toBe(2);
+    expect(out.hasFilters).toBe(false);
+    expect(out.provinces).toEqual(['Gauteng', 'Western Cape']);
+    expect(out.languages).toEqual(['Afrikaans', 'English', 'isiZulu']);
+    expect(out.costs).toEqual(['free', 'sliding-scale']);
+    expect(out.walkIns).toEqual(['referral', 'walk-in']);
+    expect(out.records[0].numbers).toHaveLength(1);
+    expect(out.records[0].numbers[0].href).toMatch(/^tel:/);
+    expect(out.records[1].numbers).toEqual([]); // never callable when not dialled
+    expect(out.records[1].sourceUrl).toBeNull(); // javascript: refused
+  });
+
+  it('filters cleanly by cost and walk-in, alone and combined with province and language', () => {
+    expect(filterDirectory(FIXTURES, { cost: 'free' }).records.map((r) => r.id)).toEqual(['org-a']);
+    expect(filterDirectory(FIXTURES, { walkIn: 'referral' }).records.map((r) => r.id)).toEqual(['org-b']);
+    expect(
+      filterDirectory(FIXTURES, { province: 'Gauteng', language: 'isiZulu', cost: 'free', walkIn: 'walk-in' }).records.map(
+        (r) => r.id
+      )
+    ).toEqual(['org-a']);
+    const none = filterDirectory(FIXTURES, { province: 'Gauteng', cost: 'sliding-scale' });
+    expect(none.records).toEqual([]);
+    expect(none.hasFilters).toBe(true);
+  });
+
+  it('resets query values over 64 characters or outside their published lists to empty string', () => {
+    const longName = 'G'.repeat(65);
+    const overCap = filterDirectory(FIXTURES, {
+      province: longName,
+      language: longName,
+      cost: longName,
+      walkIn: longName
+    });
+    expect(overCap.province).toBe('');
+    expect(overCap.language).toBe('');
+    expect(overCap.cost).toBe('');
+    expect(overCap.walkIn).toBe('');
+    expect(overCap.hasFilters).toBe(false);
+    expect(overCap.records).toHaveLength(2);
+
+    const unlisted = filterDirectory(FIXTURES, {
+      province: 'Atlantis',
+      language: '<script>alert(1)</script>',
+      cost: 'R9999',
+      walkIn: 'drop-in'
+    });
+    expect(unlisted.province).toBe('');
+    expect(unlisted.language).toBe('');
+    expect(unlisted.cost).toBe('');
+    expect(unlisted.walkIn).toBe('');
+    expect(unlisted.hasFilters).toBe(false);
+    expect(unlisted.records).toHaveLength(2);
+  });
+
+  it('the directory page renders Clear filters and keeps HelpLink outside LookPage', () => {
+    const page = fs.readFileSync('src/routes/directory/+page.svelte', 'utf8');
+    expect(page).toContain('Clear filters');
+    expect(page).toContain('name="cost"');
+    expect(page).toContain('name="walkIn"');
+    expect(page.indexOf('<HelpLink/>')).toBeLessThan(page.indexOf('<LookPage>'));
+  });
+});
+===== END FILE =====
+===== FILE: src/lib/feed-mode.js =====
+// Batch 00 (operator 12 Dec 2026, decision 2): A4 Home feed shows real posts only.
+// Demo posts appear ONLY in demo mode, behind the DEMO DATA banner/chip.
+
+/**
+ * Select posts for A4 Home feed according to demo mode.
+ * Outside demo mode, demo posts are never mixed in — even when realPosts is empty.
+ * @template {{ id: string }} T
+ * @param {{
+ *   realPosts: readonly T[],
+ *   demoPosts?: readonly T[],
+ *   demoMode: boolean
+ * }} input
+ * @returns {{
+ *   posts: Array<T & boolean isDemo: { }>,
+ *   showDemoBanner: boolean,
+ *   realCount: number,
+ *   demoCount: number
+ * }}
+ */
+export function selectFeedPosts({ realPosts, demoPosts = [], demoMode }) {
+  const real = (realPosts ?? []).map((p) => ({ ...p, isDemo: false }));
+  if (demoMode !== true) {
+    return {
+      posts: real,
+      showDemoBanner: false,
+      realCount: real.length,
+      demoCount: 0
+    };
+  }
+
+  const demo = (demoPosts ?? []).map((p) => ({ ...p, isDemo: true }));
+  return {
+    posts: [...real, ...demo],
+    showDemoBanner: demo.length > 0,
+    realCount: real.length,
+    demoCount: demo.length
+  };
+}
+===== END FILE =====
+===== FILE: src/lib/block-filter.js =====
+// Batch 00 (operator 12 Dec 2026, decision 6): A16 promise — "men who blocked you never appear" must be true
+// everywhere: every post visibility (public, room, trusted, rally, etc.), in the feed, in rooms, and in search.
+// Bidirectional: if A blocked B OR B blocked A, neither sees the other's posts or profile entries.
+
+/**
+ * @typedef {{ blockerId: string, blockedId: string }} BlockPair
+ * @typedef {{
+ *   id: string,
+ *   authorId?: string | null,
+ *   accountId?: string | null,
+ *   visibility?: string | null,
+ *   surface?: 'feed' | 'room' | 'search' | string
+ * }} AuthoredItem
+ */
+
+/**
+ * Canonical parameterised SQL predicate for operational.posts (`p`) and viewer UUID (`$1`).
+ * Must be applied unconditionally (NOT nested inside `visibility = 'trusted'`) in both feed and room queries.
+ */
+export const BLOCKED_AUTHOR_SQL_PREDICATE =
+  'NOT EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = p.account_id) OR (b.blocker_id = p.account_id AND b.blocked_id = $1))';
+
+/**
+ * True when either account has blocked the other.
+ * @param {string | null | undefined} viewerId
+ * @param {string | null | undefined} authorId
+ * @param {readonly BlockPair[]} blocks
+ * @returns {boolean}
+ */
+export function isBlockedBetween(viewerId, authorId, blocks) {
+  if (!viewerId || !authorId || viewerId === authorId) return false;
+  for (const b of blocks ?? []) {
+    if (!b) continue;
+    if ((b.blockerId === viewerId && b.blockedId === authorId) || (b.blockerId === authorId && b.blockedId === viewerId)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Filter items so blocked authors never appear for any visibility in feeds, rooms, or search.
+ * @template {AuthoredItem} T
+ * @param {readonly T[]} items
+ * @param {string | null | undefined} viewerId
+ * @param {readonly BlockPair[]} blocks
+ * @returns {T[]}
+ */
+export function filterBlockedItems(items, viewerId, blocks) {
+  if (!viewerId || !blocks?.length) return [...(items ?? [])];
+  return (items ?? []).filter((item) => {
+    const author = item.authorId ?? item.accountId ?? null;
+    return !isBlockedBetween(viewerId, author, blocks);
+  });
+}
+===== END FILE =====
+===== FILE: tests/unit/block-filter.test.ts =====
+// Batch 00 (12 Dec decision 6): A16 promise — "men who blocked you never appear" holds for EVERY visibility
+// (public, room, trusted, rally) in feeds, rooms, and search, in both directions of dm_blocks.
+import { describe, it, expect } from 'vitest';
+import {
+  BLOCKED_AUTHOR_SQL_PREDICATE,
+  filterBlockedItems,
+  isBlockedBetween,
+  type AuthoredItem,
+  type BlockPair
+} from '../../src/lib/block-filter.js';
+
+const BLOCKS: BlockPair[] = [
+  // Author 'blocker-a' blocked viewer 'me' ("men who blocked you")
+  { blockerId: 'blocker-a', blockedId: 'me' },
+  // Viewer 'me' blocked author 'blocked-b'
+  { blockerId: 'me', blockedId: 'blocked-b' }
+];
+
+const ITEMS: AuthoredItem[] = [
+  { id: 'p-pub-a', authorId: 'blocker-a', visibility: 'public', surface: 'feed' },
+  { id: 'p-room-a', authorId: 'blocker-a', visibility: 'room', surface: 'room' },
+  { id: 'p-trust-a', authorId: 'blocker-a', visibility: 'trusted', surface: 'feed' },
+  { id: 'p-search-a', accountId: 'blocker-a', visibility: 'public', surface: 'search' },
+  { id: 'p-pub-b', authorId: 'blocked-b', visibility: 'public', surface: 'feed' },
+  { id: 'p-room-b', authorId: 'blocked-b', visibility: 'room', surface: 'room' },
+  { id: 'p-ok-pub', authorId: 'brother-c', visibility: 'public', surface: 'feed' },
+  { id: 'p-ok-room', authorId: 'brother-c', visibility: 'room', surface: 'room' },
+  { id: 'p-ok-trust', authorId: 'brother-c', visibility: 'trusted', surface: 'feed' },
+  { id: 'p-own', authorId: 'me', visibility: 'public', surface: 'feed' }
+];
+
+describe('A16 block-everywhere rule (dm_blocks across every visibility, feed, rooms, and search)', () => {
+  it('detects blocks in both directions and never blocks a viewer from their own posts', () => {
+    expect(isBlockedBetween('me', 'blocker-a', BLOCKS)).toBe(true);
+    expect(isBlockedBetween('me', 'blocked-b', BLOCKS)).toBe(true);
+    expect(isBlockedBetween('me', 'brother-c', BLOCKS)).toBe(false);
+    expect(isBlockedBetween('me', 'me', BLOCKS)).toBe(false);
+  });
+
+  it('hides posts by blocked authors across public, room, trusted, feed, room, and search items', () => {
+    const visible = filterBlockedItems(ITEMS, 'me', BLOCKS);
+    expect(visible.map((i) => i.id)).toEqual(['p-ok-pub', 'p-ok-room', 'p-ok-trust', 'p-own']);
+  });
+
+  it('hides viewer posts from the man who blocked them as well (symmetric isolation)', () => {
+    const seenByBlocker = filterBlockedItems(ITEMS, 'blocker-a', BLOCKS);
+    expect(seenByBlocker.some((i) => (i.authorId ?? i.accountId) === 'me')).toBe(false);
+    expect(seenByBlocker.some((i) => i.id === 'p-pub-a')).toBe(true);
+  });
+
+  it('exports a bidirectional SQL predicate on operational.dm_blocks without any visibility restriction', () => {
+    expect(BLOCKED_AUTHOR_SQL_PREDICATE).toContain('operational.dm_blocks');
+    expect(BLOCKED_AUTHOR_SQL_PREDICATE).toContain('b.blocker_id = $1 AND b.blocked_id = p.account_id');
+    expect(BLOCKED_AUTHOR_SQL_PREDICATE).toContain('b.blocker_id = p.account_id AND b.blocked_id = $1');
+    expect(BLOCKED_AUTHOR_SQL_PREDICATE).not.toMatch(/visibility|trusted/i);
+  });
+});
+===== END FILE =====
+===== FILE: src/lib/components/BrotherhoodMapPanel.svelte =====
+<!-- Batch 00 (12 Dec decision 1): A13 Brotherhood map panel.
+     Province-level counts only. No pins, small counts hidden (config threshold marked CLINICIAN-UNSIGNED),
+     opt-in men only, alphabetical order (never ranked). -->
+<script lang="ts">
+  import Icon from '$lib/look/Icon.svelte';
+  import { MAP_CONFIG, type BrotherhoodMapSummary } from '$lib/brotherhood-map.js';
+
+  let { summary, demoMode = false }: { summary: BrotherhoodMapSummary; demoMode?: boolean } = $props();
+</script>
+
+<section class="map-panel" aria-labelledby="a13-map-heading" data-no-pins="true">
+  {#if demoMode}
+    <p class="demo-tag" role="note">DEMO DATA</p>
+  {/if}
+  <header class="head">
+    <h2 id="a13-map-heading">{MAP_CONFIG.copy.title}</h2>
+    <p class="sub">{MAP_CONFIG.copy.subtitle}</p>
+  </header>
+
+  <div class="national" role="status" aria-live="polite">
+    {#if summary.nationalSuppressed || summary.nationalShownCount === null}
+      <p class="nat-val">{MAP_CONFIG.copy.emptyNational}</p>
+    {:else}
+      <p class="nat-val">About {summary.nationalShownCount} men across South Africa</p>
+    {/if}
+    <p class="note">
+      <span class="ni" aria-hidden="true"><Icon name="info" size="{16}"/></span>
+      <span>{MAP_CONFIG.copy.optInNote}</span>
+    </p>
+  </div>
+
+  <table class="prov-table">
+    <caption class="sr-only">Opted-in brotherhood counts by South African province</caption>
+    <thead>
+      <tr>
+        <th scope="col">Province</th>
+        <th scope="col">Opted-in count</th>
+      </tr>
+    </thead>
+    <tbody>
+      {#each summary.provinces as row (row.province)}
+        <tr>
+          <th scope="row">{row.province}</th>
+          <td class:suppressed={row.suppressed}>{row.label}</td>
+        </tr>
+      {/each}
+    </tbody>
+  </table>
+
+  <a class="help-bar" href="/help" data-sveltekit-reload>
+    <span>{MAP_CONFIG.copy.helpPrompt}</span>
+  </a>
+</section>
+
+<style>
+  .map-panel { display: flex; flex-direction: column; gap: var(--rel-md); color: var(--t-text); }
+  .demo-tag { align-self: flex-start; margin: 0; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-text); }
+  .head h2 { margin: 0; font: 500 calc(26px * var(--lk-a)) / 1.1 var(--lk-display); }
+  .sub { margin: 6px 0 0; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .national { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
+  .nat-val { margin: 0; font-weight: 700; font-size: calc(17px * var(--lk-a)); line-height: 1.35; }
+  .note { margin: 0; display: flex; align-items: flex-start; gap: 8px; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .prov-table { width: 100%; border-collapse: collapse; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); overflow: hidden; }
+  .prov-table th, .prov-table td { padding: 14px 16px; text-align: left; font-size: calc(14.5px * var(--lk-a)); line-height: 1.4; border-bottom: 1px solid var(--lk-hair); }
+  .prov-table thead th { font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-muted); background: var(--t-wash); }
+  .prov-table tbody tr:last-child th, .prov-table tbody tr:last-child td { border-bottom: 0; }
+  .prov-table td.suppressed { color: var(--t-muted); font-style: italic; }
+  .help-bar { min-height: 48px; padding: 12px 16px; border-radius: var(--lk-radius-btn); background: var(--t-surface); box-shadow: inset 3px 0 0 var(--t-text), var(--lk-lift); display: flex; align-items: center; color: var(--t-text); font-weight: 600; font-size: calc(14.5px * var(--lk-a)); text-decoration: none; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+===== END FILE =====
+===== FILE: src/lib/components/GrootmanWorryCard.svelte =====
+<!-- Batch 00 (12 Dec decision 4; §12.6 approved): plain non-kasi "Get help now" card attached to every worried
+     mentor message (NODE A14 -> A7). Kept plain (data-plain="", phone system fonts, no kit import). -->
+<script lang="ts">
+  import { GROOTMAN_WORRY_HELP, type WorryHelpAction } from '$lib/grootman-safety.js';
+
+  let {
+    action = GROOTMAN_WORRY_HELP,
+    onOpenHelp
+  }: {
+    action?: WorryHelpAction;
+    onOpenHelp?: () => void;
+  } = $props();
+</script>
+
+<aside class="worry-card" data-plain="" aria-label="Crisis support from mentor chat">
+  <p class="notice">{action.notice}</p>
+  <div class="acts">
+    {#if onOpenHelp}
+      <button type="button" class="cta" data-action="grootmanGetHelp" onclick={onOpenHelp}>
+        {action.label}
+      </button>
+    {:else}
+      <a class="cta" data-action="grootmanGetHelp" href={action.href}>
+        {action.label}
+      </a>
+    {/if}
+    <a class="fallback" href={action.fallbackHref} data-sveltekit-reload>
+      Open the offline help numbers
+    </a>
+  </div>
+</aside>
+
+<style>
+  .worry-card { font-family: system-ui, -apple-system, sans-serif; padding: 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-surface); color: var(--t-text); display: flex; flex-direction: column; gap: 10px; }
+  .notice { margin: 0; font-size: calc(14px * var(--access-text, 1)); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: 8px; }
+  .cta { min-height: 48px; padding: 12px 16px; border: 0; border-radius: 3px; background: var(--t-text); color: var(--t-surface); font-family: system-ui, -apple-system, sans-serif; font-weight: 700; font-size: calc(15px * var(--access-text, 1)); text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .fallback { min-height: 48px; padding: 10px 4px; display: inline-flex; align-items: center; color: var(--t-text); font-size: calc(14px * var(--access-text, 1)); font-weight: 600; text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/lib/components/SessionThreadPanel.svelte =====
+<!-- Batch 00 (12 Dec decision 5): E5 Session thread panel.
+     Plain, text-only chat between a man and the verified expert he booked.
+     No stickers from experts (or at all here). Stored protected. Plain non-kasi copy. -->
+<script lang="ts">
+  import { Field, SubmitButton } from '$lib/look/kit/index.js';
+  import Icon from '$lib/look/Icon.svelte';
+  import {
+    SESSION_THREAD_CONFIG,
+    validateSessionMessage,
+    type AccountRole
+  } from '$lib/session-thread.js';
+
+  export interface SessionThreadMsg {
+    id: string;
+    senderLabel: string;
+    isOwn: boolean;
+    body: string;
+    at: string;
+  }
+
+  let {
+    expertHandle,
+    bookingLabel,
+    actorRole,
+    canWrite = true,
+    messages = [],
+    onSend
+  }: {
+    expertHandle: string;
+    bookingLabel: string;
+    actorRole: AccountRole;
+    canWrite?: boolean;
+    messages?: readonly SessionThreadMsg[];
+    onSend: (body: string) => Promise<{ ok: boolean; error?: string }>;
+  } = $props();
+
+  let draft = $state('');
+  let sendState = $state<'idle' | 'waiting' | 'done'>('idle');
+  let errorText = $state('');
+  let statusText = $state('');
+
+  async function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    if (!canWrite || sendState === 'waiting') return;
+    errorText = '';
+    statusText = '';
+
+    const check = validateSessionMessage({ body: draft, senderRole: actorRole });
+    if (!check.ok) {
+      errorText =
+        check.reason === 'too_long'
+          ? `Message must be at most ${SESSION_THREAD_CONFIG.maxBodyLength} characters.`
+          : 'Write a plain text message before sending.';
+      return;
+    }
+
+    sendState = 'waiting';
+    try {
+      const res = await onSend(check.body);
+      if (res.ok) {
+        draft = '';
+        sendState = 'done';
+        statusText = SESSION_THREAD_CONFIG.copy.sentLabel;
+      } else {
+        sendState = 'idle';
+        errorText = res.error || SESSION_THREAD_CONFIG.copy.failedLabel;
+      }
+    } catch {
+      sendState = 'idle';
+      errorText = SESSION_THREAD_CONFIG.copy.failedLabel;
+    }
+  }
+</script>
+
+<section class="session-thread" aria-labelledby="e5-session-heading">
+  <header class="head">
+    <h2 id="e5-session-heading">{SESSION_THREAD_CONFIG.copy.title}</h2>
+    <p class="meta">{expertHandle} · {bookingLabel}</p>
+    <p class="note" role="note">
+      <span class="ni" aria-hidden="true"><Icon name="lock" size="{16}"/></span>
+      <span>{SESSION_THREAD_CONFIG.copy.protectedNote} {SESSION_THREAD_CONFIG.copy.noStickersNote}</span>
+    </p>
+  </header>
+
+  {#if messages.length === 0}
+    <p class="empty">{SESSION_THREAD_CONFIG.copy.empty}</p>
+  {:else}
+    <ol class="msgs">
+      {#each messages as msg (msg.id)}
+        <li class="msg" class:own={msg.isOwn}>
+          <p class="who"><span>{msg.senderLabel}</span> <time datetime={msg.at}>{msg.at}</time></p>
+          <p class="body">{msg.body}</p>
+        </li>
+      {/each}
+    </ol>
+  {/if}
+
+  {#if canWrite}
+    <form class="lk-form" onsubmit={handleSubmit} novalidate>
+      <Field bind:value="{draft}" error="{errorText" hint="{SESSION_THREAD_CONFIG.copy.noStickersNote}" label="{SESSION_THREAD_CONFIG.copy.placeholder}" maxlength="{SESSION_THREAD_CONFIG.maxBodyLength}" multiline="{true}" name="sessionBody" undefined} ||/>
+      <SubmitButton done="{SESSION_THREAD_CONFIG.copy.sentLabel}" label="{SESSION_THREAD_CONFIG.copy.sendLabel}" state="{sendState}" waiting="{SESSION_THREAD_CONFIG.copy.sendingLabel}"/>
+      {#if statusText}
+        <p class="status" role="status" aria-live="polite">{statusText}</p>
+      {/if}
+    </form>
+  {:else}
+    <p class="closed" role="note">This session thread is read-only.</p>
+  {/if}
+</section>
+
+<style>
+  .session-thread { display: flex; flex-direction: column; gap: var(--rel-md); color: var(--t-text); }
+  .head h2 { margin: 0; font: 500 calc(26px * var(--lk-a)) / 1.1 var(--lk-display); }
+  .meta { margin: 4px 0 0; font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
+  .note { margin: 10px 0 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); display: flex; align-items: flex-start; gap: 8px; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .empty, .closed { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); font-size: calc(14.5px * var(--lk-a)); color: var(--t-muted); }
+  .msgs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .msg { padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
+  .msg.own { background: var(--t-wash); }
+  .who { margin: 0 0 6px; display: flex; justify-content: space-between; gap: 8px; font-size: calc(12.5px * var(--lk-a)); color: var(--t-muted); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .status { margin: 0; font-size: calc(14px * var(--lk-a)); font-weight: 600; color: var(--t-text); }
+</style>
+===== END FILE =====
+===== FILE: src/lib/components/EscalationPanel.svelte =====
+<!-- Batch 00 (Δ113 & 12 Dec 2026): D3 Escalation panel.
+     Kept plain (no UI-kit import, matching the plain crisis/escalation rule).
+     All wording marked CLINICIAN-UNSIGNED in config/escalation.v0.json.
+     Abuse/enforcement and distress/care stay strictly in separate queues. -->
+<script lang="ts">
+  import {
+    canRoleUseEscalationPath,
+    ESCALATION_COPY,
+    ESCALATION_MAX_REASON,
+    ESCALATION_PATHS,
+    validateEscalationDecision,
+    type EscalationPathId,
+    type EscalationSourceQueue,
+    type StaffRole
+  } from '$lib/escalation.js';
+
+  export interface EscalationDecisionPayload {
+    pathId: EscalationPathId;
+    targetQueue: 'enforcement' | 'distress' | 'outside_statutory';
+    caseRef: string;
+    reason: string;
+  }
+
+  let {
+    actorRole,
+    sourceQueue,
+    caseRef,
+    caseSummary,
+    onRecord
+  }: {
+    actorRole: StaffRole;
+    sourceQueue: EscalationSourceQueue;
+    caseRef: string;
+    caseSummary: string;
+    onRecord: (decision: EscalationDecisionPayload) => Promise<{ ok: boolean; error?: string }>;
+  } = $props();
+
+  const availablePaths = $derived(
+    ESCALATION_PATHS.filter((p) => {
+      if (!canRoleUseEscalationPath(actorRole, p.id)) return false;
+      if (sourceQueue === 'distress' && p.queue === 'enforcement') return false;
+      return true;
+    })
+  );
+
+  let selectedPath = $state<string>('');
+  let reason = $state('');
+  let state = $state<'idle' | 'waiting' | 'done'>('idle');
+  let errorText = $state('');
+  let statusText = $state('');
+
+  async function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    if (state === 'waiting') return;
+    errorText = '';
+    statusText = '';
+
+    const check = validateEscalationDecision({
+      actorRole,
+      sourceQueue,
+      pathId: selectedPath,
+      caseRef,
+      reason
+    });
+    if (!check.ok) {
+      const messages: Record<string, string> = {
+        unknown_path: 'Choose where to route this case first.',
+        role_not_allowed: 'Your role cannot use that escalation route.',
+        distress_cannot_enter_enforcement: ESCALATION_COPY.separationNotice,
+        invalid_case_ref: 'Missing case reference.',
+        reason_required: 'Write a short factual reason before recording.',
+        reason_too_long: `Reason must be at most ${ESCALATION_MAX_REASON} characters.`
+      };
+      errorText = messages[check.reason] ?? ESCALATION_COPY.failedLabel;
+      return;
+    }
+
+    state = 'waiting';
+    try {
+      const res = await onRecord({
+        pathId: check.pathId,
+        targetQueue: check.targetQueue,
+        caseRef: check.caseRef,
+        reason: check.reason
+      });
+      if (res.ok) {
+        state = 'done';
+        statusText = ESCALATION_COPY.recordedLabel;
+      } else {
+        state = 'idle';
+        errorText = res.error || ESCALATION_COPY.failedLabel;
+      }
+    } catch {
+      state = 'idle';
+      errorText = ESCALATION_COPY.failedLabel;
+    }
+  }
+</script>
+
+<section class="esc" data-plain="" aria-labelledby="d3-esc-heading">
+  <header class="head">
+    <h2 id="d3-esc-heading">{ESCALATION_COPY.title}</h2>
+    <p class="sub">{ESCALATION_COPY.subtitle}</p>
+    <p class="banner" role="note">{ESCALATION_COPY.clinicianBanner}</p>
+  </header>
+
+  <div class="case-box">
+    <p class="case-ref">Case {caseRef} · Queue: {sourceQueue === 'distress' ? 'Distress (care)' : 'Enforcement (reports)'}</p>
+    <p class="case-summary">{caseSummary}</p>
+  </div>
+
+  <p class="sep-note" role="note">{ESCALATION_COPY.separationNotice}</p>
+
+  <form class="esc-form" onsubmit={handleSubmit} novalidate>
+    <fieldset class="paths">
+      <legend>Where does this case go?</legend>
+      {#each availablePaths as p (p.id)}
+        <label class="path-opt" class:picked={selectedPath === p.id}>
+          <input
+            type="radio"
+            name="escalationPath"
+            value={p.id}
+            checked={selectedPath === p.id}
+            onchange={() => {
+              selectedPath = p.id;
+              if (state === 'done') state = 'idle';
+            }}
+          />
+          <span class="ptxt">
+            <strong>{p.label}</strong>
+            <small>{p.description}</small>
+          </span>
+        </label>
+      {/each}
+    </fieldset>
+
+    <div class="reason-box">
+      <label class="lab" for="d3-reason">{ESCALATION_COPY.reasonLabel}</label>
+      <textarea
+        id="d3-reason"
+        name="reason"
+        bind:value={reason}
+        maxlength={ESCALATION_MAX_REASON}
+        rows={4}
+        aria-invalid={errorText ? 'true' : undefined}
+        aria-describedby="d3-reason-hint"
+      ></textarea>
+      <p id="d3-reason-hint" class="hint">
+        {ESCALATION_COPY.reasonHint} ({reason.trim().length}/{ESCALATION_MAX_REASON})
+      </p>
+    </div>
+
+    {#if errorText}
+      <p class="err" role="alert">{errorText}</p>
+    {/if}
+
+    <button type="submit" class="submit-btn" disabled={state === 'waiting'} aria-busy={state === 'waiting'}>
+      {state === 'waiting'
+        ? ESCALATION_COPY.submittingLabel
+        : state === 'done'
+          ? ESCALATION_COPY.recordedLabel
+          : ESCALATION_COPY.submitLabel}
+    </button>
+
+    {#if statusText}
+      <p class="status" role="status" aria-live="polite">{statusText}</p>
+    {/if}
+  </form>
+</section>
+
+<style>
+  .esc { font-family: system-ui, -apple-system, sans-serif; color: var(--t-text); display: flex; flex-direction: column; gap: 16px; }
+  .head h2 { margin: 0; font-size: calc(24px * var(--lk-a)); line-height: 1.2; }
+  .sub { margin: 6px 0 0; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .banner, .sep-note { margin: 0; padding: 12px 14px; border: 1px solid var(--t-line); border-radius: 3px; background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .case-box { padding: 14px; border: 1px solid var(--t-line); border-radius: 3px; background: var(--t-surface); }
+  .case-ref { margin: 0 0 6px; font-weight: 700; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  .case-summary { margin: 0; font-size: calc(14.5px * var(--lk-a)); line-height: 1.5; }
+  .esc-form { display: flex; flex-direction: column; gap: 16px; }
+  .paths { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+  .paths legend { font-weight: 700; font-size: calc(15px * var(--lk-a)); padding: 0 0 8px; }
+  .path-opt { min-height: 56px; padding: 12px 14px; border: 1.5px solid var(--t-line); border-radius: 3px; background: var(--t-surface); display: flex; align-items: flex-start; gap: 12px; cursor: pointer; }
+  .path-opt.picked { border-width: 2px; border-color: var(--t-text); background: var(--t-wash); }
+  .path-opt input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+  .ptxt { display: flex; flex-direction: column; gap: 4px; }
+  .ptxt strong { font-size: calc(15px * var(--lk-a)); }
+  .ptxt small { font-size: calc(13.5px * var(--lk-a)); line-height: 1.4; color: var(--t-muted); }
+  .reason-box { display: flex; flex-direction: column; gap: 6px; }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  textarea { min-height: 112px; padding: 12px; border: 1.5px solid var(--t-line); border-radius: 3px; background: var(--t-surface); color: var(--t-text); font: 400 calc(15px * var(--lk-a)) / 1.45 system-ui, -apple-system, sans-serif; resize: vertical; }
+  .hint { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--t-text); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .submit-btn { min-height: 52px; padding: 12px 18px; border: 0; border-radius: 3px; background: var(--t-text); color: var(--t-surface); font: 700 calc(15px * var(--lk-a)) / 1.2 system-ui, -apple-system, sans-serif; cursor: pointer; }
+  .submit-btn:disabled { opacity: 0.75; cursor: progress; }
+  .status { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 700; }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-00-panels.test.ts =====
+// Batch 00: guards the four reusable panels (A13 map, A25 worry card, E5 session thread, D3 escalation)
+// against token, no-raw-html, no-typed-numbers, plain crisis/staff voice, and kit-boundary rules.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+
+const PANELS = [
+  'src/lib/components/BrotherhoodMapPanel.svelte',
+  'src/lib/components/GrootmanWorryCard.svelte',
+  'src/lib/components/SessionThreadPanel.svelte',
+  'src/lib/components/EscalationPanel.svelte'
+] as const;
+
+describe('Batch 00 panels: look, safety, and voice guards', () => {
+  it('use zero raw HTML, zero hardcoded hex colours, zero blur, zero typed phone numbers, and scaled font sizes', () => {
+    for (const file of PANELS) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src, `${file}: no raw HTML`).not.toContain('{@html');
+      expect(src, `${file}: no hardcoded hex`).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, `${file}: no blur`).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, `${file}: no typed numbers`).not.toMatch(/tel:\d|wa\.me\/\d|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, `${file}: no explicit any`).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) {
+          expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--(lk-a|access-text)/);
+        }
+      }
+      for (const m of style.matchAll(/min-height:\s*(\d+)px/g)) {
+        expect(Number(m[1]), `${file}: ${m[0]}`).toBeGreaterThanOrEqual(48);
+      }
+    }
+  });
+
+  it('keeps GrootmanWorryCard and EscalationPanel plain (no UI-kit import, data-plain present)', () => {
+    for (const file of [
+      'src/lib/components/GrootmanWorryCard.svelte',
+      'src/lib/components/EscalationPanel.svelte'
+    ]) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src, file).toContain('data-plain=""');
+      expect(src, file).not.toMatch(/look\/kit|bits-ui|superforms/);
+    }
+  });
+
+  it('uses the kit for SessionThreadPanel without direct library imports, stickers, or kasi copy', () => {
+    const src = fs.readFileSync('src/lib/components/SessionThreadPanel.svelte', 'utf8');
+    expect(src).toContain("from '$lib/look/kit/index.js'");
+    expect(src).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+    expect(src).not.toMatch(/\b(mfethu|majita|howzit|sharp)\b/i);
+  });
+
+  it('keeps A13 BrotherhoodMapPanel free of pins and keyed cleanly', () => {
+    const src = fs.readFileSync('src/lib/components/BrotherhoodMapPanel.svelte', 'utf8');
+    expect(src).toContain('data-no-pins="true"');
+    expect(src).toContain('{#each summary.provinces as row (row.province)}');
+    expect(src).toContain('href="/help"');
+  });
+});
+===== END FILE =====
+===== FILE: config/screens-612.v0.json =====
+{
+  "entries": {
+    "ON-05": {
+      "status": "stub",
+      "evidence": "src/routes/welcome/about/ (skeleton, hidden outside demo builds)",
+      "note": "scaffolded; no test yet"
+    },
+    "ON-06": {
+      "status": "stub",
+      "evidence": "src/routes/welcome/someone-else/ (skeleton, hidden outside demo builds)",
+      "note": "scaffolded; no test yet"
+    },
+    "ON-31": {
+      "status": "stub",
+      "evidence": "src/routes/welcome/invite/ (skeleton, hidden outside demo builds)",
+      "note": "scaffolded; no test yet"
+    },
+    "ON-32": {
+      "status": "stub",
+      "evidence": "src/routes/for-family/ (skeleton, hidden outside demo builds)",
+      "note": "scaffolded; no test yet"
+    },
+    "N5": {
+      "status": "stub",
+      "evidence": "src/routes/webinars/ (skeleton, hidden outside demo builds)",
+      "note": "scaffolded; no test yet"
+    },
+    "A13": {
+      "status": "partly",
+      "evidence": "config/brotherhood-map.v0.json, src/lib/brotherhood-map.js, src/lib/components/BrotherhoodMapPanel.svelte, tests/unit/brotherhood-map.test.ts",
+      "note": "province-only aggregation, suppression config (CLINICIAN-UNSIGNED), panel and unit tests built; host/DB route wiring pending truncated files"
+    },
+    "A25": {
+      "status": "partly",
+      "evidence": "config/grootman.v0.json, src/lib/grootman-safety.js, src/lib/components/GrootmanWorryCard.svelte, tests/unit/grootman-safety.test.ts",
+      "note": "clinical allowlist projection, NODE A14 -> A7 Get help now card and unit tests built; BigBroScreen host wiring pending truncated files"
+    },
+    "E5": {
+      "status": "partly",
+      "evidence": "config/session-thread.v0.json, src/lib/session-thread.js, src/lib/components/SessionThreadPanel.svelte, tests/unit/session-thread.test.ts",
+      "note": "participant authz, text-only clinical validation, panel and unit tests built; SessionScreen and DB route wiring pending truncated files"
+    },
+    "D3": {
+      "status": "partly",
+      "evidence": "config/escalation.v0.json, src/lib/escalation.js, src/lib/components/EscalationPanel.svelte, tests/unit/escalation.test.ts",
+      "note": "Δ113 paths, CLINICIAN-UNSIGNED wording, two-queue separation rules, plain panel and unit tests built; EscalationScreen and server action wiring pending truncated files"
+    }
+  }
+}
+===== END FILE =====

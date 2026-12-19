@@ -1,0 +1,1450 @@
+===== NOTES =====
+batch 09, part 1 of 2
+
+Progress against the total (~78 turns total = 19 Batches 00–06 + 7 fix parts + 2 Batch 07 + 3 Batch 08 + 2 Batch 09 + ~45 Batches 10–28):
+- After this reply: **32 / ~78 turns (~41%)**
+- Remaining: **~46 "next"s left** (1 part left in Batch 09 + ~45 across Batches 10–28).
+
+Batch 09 (§6 Profile and Settings, part 1 of 3 — 17 screens) is split into 2 parts:
+- Part 1 of 2 (this reply): `config/profile-settings.v0.json`, `src/lib/profile-settings.js`, `N27` (`/profile/days`), `PF-01` (`/profile/preview`), `N14` (`/profile/edit`), `PF-02` (`/profile/avatar`), `PF-03` (`/profile/man-power`), `PF-05` (`/profile/man-power/how`), `PF-06` (`/profile/milestones`), `PF-07` (`/profile/pros`), note on `N103` (already built in Batch 07 at `/shoutouts`), plus unit and Playwright E2E behaviour tests.
+- Part 2 of 2 (next): `A25` (`/profile/grootman`), `ST-01` (`PhoneModeSwitchSheet.svelte`), `N113` (`/settings/phone-mode`), `ST-02` (`/settings/phone-mode/fine-tune`), `ST-03` (`LowBatterySheet.svelte` + `/settings/low-battery`), `ST-04` (`/settings/language`), `ST-25` (`/settings/area`), `N31` (`/settings/accessibility`), tests, and `config/screens-612.v0.json` updates for all 17 Batch 09 screens.
+
+Built in batch 09, part 1 of 2:
+1. **`config/profile-settings.v0.json` + `src/lib/profile-settings.js`:**
+   - Pure domain rules and copy (`⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers, zero raw hex colours) for all Batch 09 screens.
+   - `buildDaysShowedUpSummary` (`N27`, Δ130): total that only ever grows, zero missed-day failures, zero streak-loss wording, honest empty copy (`"Your first day counts the moment you show up."`).
+   - `buildPublicProfilePreview` (`PF-01`): switches cleanly between `'anyone'` and `'crew_mate'`, strips Man Power, Plans, bookings, check-ins, journal, and sensitive crews unless explicitly shared, and attaches the exact setting link controlling each visible item.
+   - `validateProfileEdit` (`N14`): trims and validates display name (pseudonym rules, `3..24`), bio (`<= 240`), province, languages, and striving-pick visibility; runs deterministic `hasHeavyWordsInText` pre-sort (no AI); notes handle-change policy is `OPEN`.
+   - `computeDailyManPowerCap` & `resolveManPowerToggleOff` (`PF-03`, `PF-05`, Δ122, Δ123, Δ124, Δ144, Δ186): enforces opt-in, four earning kinds once per day (`10 + 5 + 5 + 5 = 25` daily max), never expires, never spent/bought/redeemed/donated, private total used only for his Fireside's challenge score, and switching off asks once (`keep` paused vs `clear`).
+   - `filterReachedMilestones` (`PF-06`, Δ016/Δ023/Δ130): returns ONLY reached real milestones (nothing for unreached `[P]`, zero Help-derived milestones, zero streaks other than no-loss `"days you showed up"`).
+   - Also exports Batch 09 part 2 pure helpers (`resolvePhoneModeTradeoff`, `sanitiseFineTuneMode`, `canOfferLowBatteryPrompt`, `validateAreaSelection`, `resolveNextLessonAutoplay`) ready for Part 2.
+2. **`N27` Days you showed up (history) [D] (`src/routes/profile/days/+page.svelte`):**
+   - Displays his growing total (zero gaps shown as failures, zero `"you missed"` copy), calm calendar grid of days showed up, honest note on what counts (flagged for operator detail), and empty state (`?empty=1`).
+3. **`PF-01` How others see me [P] (`src/routes/profile/preview/+page.svelte`):**
+   - Live switch between `"Anyone"` and `"A crew mate"`, renders only public-safe items (never Man Power, Plans, bookings, check-ins, or journal), and displays a plain line + setting link under every visible item explaining why it shows and where to change it.
+4. **`N14` Edit profile [P] (`src/routes/profile/edit/+page.svelte`):**
+   - Display name (pseudonym rules; notes handle changes are `OPEN`), short bio (deterministic heavy-words pre-sort offering `/help`), province, languages, links to avatar (`PF-02`) and striving picks (`N98`), `"Show my Firesides"` toggle (sensitive crews stay hidden unless chosen), offline draft/queued honesty.
+5. **`PF-02` My avatar [D] (`src/routes/profile/avatar/+page.svelte`):**
+   - Three-size live preview `[P]` (feed 36 px, room 56 px, profile 96 px), links to `"Change my scene"` (`ON-13`), `"Pick a ready-made one"` (`ON-12`), `"Ask the brothers for a do-over"` (`ON-21`), `"Watch my walk-out"` (`N99`), open do-over status (`?doover=pending|granted`), and live-gen-off state (`?gen=off`). Mood tint hidden unless shared; zero Man Power attached.
+6. **`PF-03` My Man Power [D] (`src/routes/profile/man-power/+page.svelte`):**
+   - Rebuilt strictly on the 25 & 29 Oct model (Δ122, Δ124, Δ144, Δ175, Δ186 — wallet, codes, rand value, and donating are gone).
+   - When off: shows ONLY the opt-in switch and what Man Power is. Switching on offers the Challenge walkthrough (`MJ-32`, Δ175). Switching off opens a one-time `Sheet` asking `"Keep my points (paused)"` or `"Clear my points"` (Δ144). When on: private total (`"Only you can see this"`), Fireside challenge use, daily cap banner (`25` max/day), recent earnings, and `"How it works"` (`PF-05`).
+7. **`PF-05` How Man Power works [D] (`src/routes/profile/man-power/how/+page.svelte`):**
+   - Plain breakdown of the 4 earning kinds once a day (`10 / 5 / 5 / 5`, max `25/day`, Δ123), what NEVER earns (check-ins, help, sessions, crisis steps, time in app, posts, research, tools), single use (Fireside challenge score), never expires / never bought or spent, on-phone read-aloud (`C21`), and link to `BM-24` terms (CPA s35 lawyer check noted).
+8. **`PF-06` My milestones [D] (`src/routes/profile/milestones/+page.svelte`):**
+   - Holds merged `BM-29`. Lists ONLY reached milestones with date and `"Share"` → `/milestones/[id]` (`N101`), nothing for unreached milestones `[P]`, empty state (`"Your first one is coming."`, `?empty=1`), zero Help milestones (Δ023).
+9. **`PF-07` My pros and bookings [D] (`src/routes/profile/pros/+page.svelte`):**
+   - Upcoming & past sessions (`N29`), Ask-an-expert questions (`HP-23`, Δ202 3-open cap), pros seen with `"Book again"` (`/?screen=book`), `"Refer a brother"` (`N110`), `"How was it?"` (`HP-29`), free sessions left + `"Enter a sponsor code"` (`HP-24` / `ST-20`), `"Ratings are seen by MCSA staff only for now."`, empty state (`?empty=1`), and pool-empty waitlist note (`?pool=empty`).
+10. **Note on `N103` (Shoutouts received [D]):**
+    - Already built and tested in Batch 07 part 1 at `src/routes/shoutouts/+page.svelte` (linked directly from Profile and `PF-01`).
+11. **Tests:**
+    - `tests/unit/batch-09-part1.test.ts`: calls every pure function in `src/lib/profile-settings.js` + static kit, `HelpLink`-outside-`LookPage`, token, scaled-font, no-raw-HTML, no-typed-numbers, and zero-`any` guards across all 8 routes.
+    - `tests/e2e/profile-batch-09-part1.spec.ts`: Playwright behaviour tests across all 8 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, plus interactive checks on `N27`, `PF-01`, `N14`, `PF-02`, `PF-03`, `PF-05`, `PF-06`, `PF-07`).
+
+Limitations & open items:
+- **Server persistence:** profile edits (`N14`), Man Power on/off/clear state (`PF-03`), milestone records (`PF-06`), and live pro-booking summaries (`PF-07`) operate on local/synthetic state until their operational endpoints are wired.
+- **Open items:** exact definition of what counts as `"showing up"` for `N27` (flagged per Batch 09 spec); whether a handle can change (`N14`); CPA s35 confirmation with no redemption (`PF-05`).
+
+What should be tested:
+- `npm run check`
+- `npx vitest run tests/unit/batch-09-part1.test.ts`
+- `npx playwright test tests/e2e/profile-batch-09-part1.spec.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: config/profile-settings.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ Batch 09 (§6 Profile and Settings, part 1 of 3). Zero helpline numbers and zero raw hex colours live here.",
+  "n27": {
+    "title": "Days you showed up",
+    "lead": "Your total only ever grows. Quiet days are never marked as failures and nothing ever resets (Δ130).",
+    "whatCountsNote": "Counts days you showed up in MCSA (exact qualifying actions list to be confirmed with the operator).",
+    "emptyText": "Your first day counts the moment you show up.",
+    "demoDays": ["2026-12-02", "2026-12-04", "2026-12-06", "2026-12-09", "2026-12-11", "2026-12-14", "2026-12-17"]
+  },
+  "pf01": {
+    "title": "How others see me",
+    "lead": "Preview your profile as another brother sees it. Man Power, Plans, bookings, check-ins, and your journal never appear here.",
+    "neverShownNote": "Never visible to anyone else: your Man Power total, Plans, bookings, daily check-ins, private journal, and sensitive crews."
+  },
+  "n14": {
+    "title": "Edit profile",
+    "lead": "Update what brothers see on your pseudonymous profile. Never use your real name.",
+    "handleOpenNote": "Handle changes are currently OPEN with the operator — you can edit your display name and bio here.",
+    "provinces": ["Gauteng", "Western Cape", "KwaZulu-Natal", "Eastern Cape", "Free State", "Limpopo", "Mpumalanga", "North West", "Northern Cape"],
+    "languages": ["English", "isiZulu", "isiXhosa", "Setswana", "Afrikaans"]
+  },
+  "pf02": {
+    "title": "My avatar",
+    "lead": "Preview how your portrait looks across MCSA. Mood tints stay hidden unless you choose to share them.",
+    "noManPowerNote": "Avatars and do-overs never cost or earn Man Power."
+  },
+  "manPower": {
+    "title": "My Man Power",
+    "onlyYouLine": "Only you can see this. Never shown on your profile and never compared with other men.",
+    "purposeLine": "Its only use is your share of your Fireside's 7-day challenge score (Δ186). It never expires and can never be bought, spent, or transferred.",
+    "dailyCap": 25,
+    "earningKinds": [
+      { "id": "action", "label": "Confirmed real-life action", "points": 10, "detail": "A Plan step or task confirmed by its setter, a co-signer, or an event code (once a day)." },
+      { "id": "showup", "label": "Showing up", "points": 5, "detail": "Crew huddle, link-up, event, or webinar after 15 minutes present (once a day)." },
+      { "id": "backup", "label": "Backing a brother", "points": 5, "detail": "A shoutout received, a 'Can we talk?' answered, or a reply marked helpful by the brother helped (once a day)." },
+      { "id": "learn", "label": "Learning", "points": 5, "detail": "A course or lesson finished in Better Man (once a day)." }
+    ],
+    "neverEarns": [
+      "Daily check-ins",
+      "Help card, crisis steps, or counsellor sessions",
+      "Time spent in the app",
+      "Posts or reactions",
+      "Research answers",
+      "Calm tools (using a tool as a confirmed Plan step counts as an action)"
+    ],
+    "offLead": "Man Power is completely optional and off until you choose to turn it on. It only counts toward your Fireside's challenge score — never a personal ranking.",
+    "demoEarnings": [
+      { "id": "mp-1", "kind": "action", "label": "Confirmed real-life action · 20-minute walk", "points": 10, "at": "Today" },
+      { "id": "mp-2", "kind": "showup", "label": "Showing up · Thursday crew huddle (15+ min)", "points": 5, "at": "Yesterday" },
+      { "id": "mp-3", "kind": "learn", "label": "Learning · Finished 'Handling money pressure'", "points": 5, "at": "3 days ago" }
+    ]
+  },
+  "pf06": {
+    "title": "My milestones",
+    "lead": "Real growth milestones you have reached. Private unless you tap Share. Help use is never tracked here (Δ023).",
+    "emptyText": "Your first one is coming.",
+    "demoMilestones": [
+      { "id": "first-crew", "title": "Joined your first crew", "date": "2 Dec 2026" },
+      { "id": "first-plan", "title": "Completed your first Plan step", "date": "8 Dec 2026" },
+      { "id": "first-fireside", "title": "Joined your first Fireside", "date": "11 Dec 2026" }
+    ]
+  },
+  "pf07": {
+    "title": "My pros and bookings",
+    "lead": "Your sessions, Ask-an-expert questions, and verified professionals you have seen — free and sponsor-funded.",
+    "ratingsNote": "Ratings are seen by MCSA staff only for now.",
+    "emptyText": "No sessions yet. Help and booking live in Help.",
+    "demoProsSeen": [
+      { "handle": "DrNdlovu_demo", "role": "Psychologist · Verified (HPCSA)", "lastSeen": "Last week" }
+    ]
+  },
+  "phoneModes": {
+    "title": "Phone mode",
+    "helpAlwaysLine": "Help always works, in every mode: the offline help card stays saved, crisis ticket retry stays on, queued words are never dropped, and the status line stays visible.",
+    "modes": [
+      {
+        "id": "best",
+        "label": "Best experience (default)",
+        "gets": "Full house typography, photographs where helpful, smooth transitions, and full offline caching of your core screens.",
+        "trades": "Uses slightly more battery and mobile data when loading photos."
+      },
+      {
+        "id": "offline",
+        "label": "Offline-ready",
+        "gets": "Plain warm tones (no photos), aggressive caching of core rooms and lessons for low-signal areas.",
+        "trades": "No photographs; syncs media only when you ask."
+      },
+      {
+        "id": "battery",
+        "label": "Battery saver",
+        "gets": "Plain tones, still images only, no animations, no sounds, and paused background downloads (savings expected, not measured).",
+        "trades": "No animations, no video autoplay, and fewer background refreshes."
+      }
+    ]
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/profile-settings.js =====
+// Batch 09 (§6 Profile and Settings, part 1 of 3): pure domain helpers for N27, PF-01, N14, PF-03, PF-05,
+// PF-06, N113/ST-01/ST-02/ST-03 phone modes, ST-04 language, ST-25 area picker, and N31 accessibility autoplay.
+// Zero network calls, zero AI, strict boundary validation.
+import cfg from '../../config/profile-settings.v0.json';
+import { hasHeavyWordsInText } from './onboarding-part2.js';
+
+/**
+ * @typedef {'anyone' | 'crew_mate'} PreviewAudience
+ * @typedef {'best' | 'offline' | 'battery'} PhoneModeId
+ * @typedef {{ id: string, title: string, date: string, reached: boolean, fromHelp?: boolean }} RawMilestone
+ * @typedef {{
+ *   sound: boolean,
+ *   animations: boolean,
+ *   celebrations: boolean,
+ *   pictures: boolean,
+ *   saveAhead: 'standard' | 'extra' | 'minimal',
+ *   syncWhen: 'any' | 'wifi_only' | 'manual'
+ * }} FineTunePrefs
+ */
+
+export const PROFILE_SETTINGS = cfg;
+export const PHONE_MODE_STORAGE_KEY = 'mcsa.phone-mode.v1';
+export const PHONE_FINETUNE_STORAGE_KEY = 'mcsa.phone-mode-finetune.v1';
+export const AREA_STORAGE_KEY = 'mcsa.area-near-you.v1';
+export const MAN_POWER_STORAGE_KEY = 'mcsa.man-power.v1';
+
+const DISPLAY_NAME_RE = /^[A-Za-z0-9_ -]{3,24}$/;
+const VALID_PROVINCES = new Set(cfg.n14.provinces);
+const VALID_LANGUAGES = new Set(cfg.n14.languages);
+const VALID_MODES = new Set(['best', 'offline', 'battery']);
+const EARNING_POINTS = new Map(cfg.manPower.earningKinds.map((k) => [k.id, k.points]));
+
+/**
+ * N27 (Δ130): build no-loss "days you showed up" summary. Never marks gaps as failures.
+ * @param {readonly string[]} isoDates
+ */
+export function buildDaysShowedUpSummary(isoDates) {
+  const uniqueDays = [...new Set((isoDates ?? []).filter((d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
+  return {
+    totalDays: uniqueDays.length,
+    days: uniqueDays,
+    isEmpty: uniqueDays.length === 0,
+    showsMissedAsFailure: false,
+    onlyGrows: true
+  };
+}
+
+/**
+ * PF-01: build the public preview of a man's profile as seen by 'anyone' or 'crew_mate'.
+ * NEVER exposes Man Power, Plans, bookings, check-ins, journal, or sensitive crews.
+ * @param {{
+ *   audience?: PreviewAudience,
+ *   handle: string,
+ *   bio?: string,
+ *   province?: string,
+ *   languages?: readonly string[],
+ *   showFiresides?: boolean,
+ *   openFiresides?: readonly string[],
+ *   strivingVisibility?: 'nobody' | 'crews' | 'everyone',
+ *   strivingPicks?: readonly string[]
+ * }} profile
+ */
+export function buildPublicProfilePreview({
+  audience = 'anyone',
+  handle,
+  bio = '',
+  province = '',
+  languages = [],
+  showFiresides = false,
+  openFiresides = [],
+  strivingVisibility = 'nobody',
+  strivingPicks = []
+}) {
+  /** @type {Array<{ label: string, value: string, why: string, editHref: string }>} */
+  const visible = [
+    {
+      label: 'Handle',
+      value: `@${String(handle || 'Member001_demo').trim()}`,
+      why: 'Shown everywhere instead of your real name.',
+      editHref: '/profile/edit'
+    }
+  ];
+
+  if (bio.trim()) {
+    visible.push({
+      label: 'Short bio',
+      value: bio.trim(),
+      why: 'You wrote this in Edit profile.',
+      editHref: '/profile/edit'
+    });
+  }
+  if (province.trim()) {
+    visible.push({
+      label: 'Province',
+      value: province.trim(),
+      why: 'Province level only — never closer.',
+      editHref: '/profile/edit'
+    });
+  }
+  if (languages.length > 0) {
+    visible.push({
+      label: 'Languages',
+      value: languages.join(', '),
+      why: 'Helps brothers find shared-language Firesides and crews.',
+      editHref: '/profile/edit'
+    });
+  }
+  if (showFiresides && openFiresides.length > 0) {
+    visible.push({
+      label: 'Open Firesides',
+      value: openFiresides.join(', '),
+      why: 'You turned "Show my Firesides" on. Sensitive Firesides never appear here.',
+      editHref: '/profile/edit'
+    });
+  }
+  const canSeeStriving =
+    strivingPicks.length > 0 &&
+    (strivingVisibility === 'everyone' || (strivingVisibility === 'crews' && audience === 'crew_mate'));
+  if (canSeeStriving) {
+    visible.push({
+      label: 'Working towards',
+      value: strivingPicks.join(', '),
+      why:
+        strivingVisibility === 'everyone'
+          ? 'You set your striving picks to "Everyone on my profile".'
+          : 'You set your striving picks to "My crews only".',
+      editHref: '/welcome/striving'
+    });
+  }
+
+  return {
+    audience,
+    visibleItems: visible,
+    hiddenAlways: ['Man Power', 'Plans', 'Bookings', 'Check-ins', 'Journal', 'Sensitive crews']
+  };
+}
+
+/**
+ * N14: validate profile edits at the boundary with deterministic heavy-words pre-sort.
+ * @param {{
+ *   displayName: unknown,
+ *   bio?: unknown,
+ *   province?: unknown,
+ *   languages?: readonly string[],
+ *   showFiresides?: boolean
+ * }} input
+ */
+export function validateProfileEdit({
+  displayName,
+  bio = '',
+  province = '',
+  languages = [],
+  showFiresides = false
+}) {
+  const cleanName = typeof displayName === 'string' ? displayName.trim().replace(/\s+/g, ' ') : '';
+  if (!DISPLAY_NAME_RE.test(cleanName)) {
+    return { ok: false, reason: 'bad_display_name' };
+  }
+  const cleanBio = typeof bio === 'string' ? bio.trim() : '';
+  if (cleanBio.length > 240) {
+    return { ok: false, reason: 'bio_too_long' };
+  }
+  const cleanProvince = typeof province === 'string' && VALID_PROVINCES.has(province) ? province : '';
+  const cleanLanguages = [...new Set((languages ?? []).filter((l) => VALID_LANGUAGES.has(l)))];
+
+  return {
+    ok: true,
+    displayName: cleanName,
+    bio: cleanBio,
+    province: cleanProvince,
+    languages: cleanLanguages,
+    showFiresides: showFiresides === true,
+    heavyWords: hasHeavyWordsInText(`${cleanName} ${cleanBio}`)
+  };
+}
+
+/**
+ * PF-03 / PF-05 (Δ123, Δ186): compute today's Man Power from earning kinds (each kind at most once a day, cap 25).
+ * Never credits check-ins, help, sessions, crisis steps, posts, or research.
+ * @param {readonly string[]} kindsToday
+ */
+export function computeDailyManPowerCap(kindsToday) {
+  const uniqueValid = [...new Set((kindsToday ?? []).filter((k) => EARNING_POINTS.has(k)))];
+  const rawTotal = uniqueValid.reduce((sum, k) => sum + (EARNING_POINTS.get(k) ?? 0), 0);
+  const capped = Math.min(cfg.manPower.dailyCap, rawTotal);
+  return {
+    earnedToday: capped,
+    dailyCap: cfg.manPower.dailyCap,
+    capReached: capped >= cfg.manPower.dailyCap,
+    kindsCredited: uniqueValid,
+    redeemableForMoney: false,
+    expires: false
+  };
+}
+
+/**
+ * PF-03 (Δ144): switching Man Power off asks once: keep points (paused) or clear them.
+ * @param {{ currentTotal: number, choice: 'keep' | 'clear' }} input
+ */
+export function resolveManPowerToggleOff({ currentTotal, choice }) {
+  const safeTotal = Math.max(0, Math.floor(Number(currentTotal) || 0));
+  if (choice === 'clear') {
+    return { enabled: false, storedTotal: 0, status: 'cleared' };
+  }
+  return { enabled: false, storedTotal: safeTotal, status: 'paused_kept' };
+}
+
+/**
+ * PF-06 (Δ023, Δ130): return ONLY reached non-help milestones (never unreached, never Help-derived).
+ * @param {readonly RawMilestone[]} list
+ */
+export function filterReachedMilestones(list) {
+  return (list ?? []).filter((m) => m && m.reached === true && m.fromHelp !== true);
+}
+
+/**
+ * N113 / ST-01: resolve a phone mode and its exact gets/trades summary.
+ * @param {unknown} rawId
+ */
+export function resolvePhoneModeTradeoff(rawId) {
+  const id = typeof rawId === 'string' && VALID_MODES.has(rawId) ? /** @type {PhoneModeId} */ (rawId) : 'best';
+  const mode = cfg.phoneModes.modes.find((m) => m.id === id) ?? cfg.phoneModes.modes[0];
+  return {
+    ...mode,
+    helpAlwaysWorks: true
+  };
+}
+
+/**
+ * ST-02: sanitise fine-tuned phone-mode switches (can NEVER disable help card, ticket retry, or status line).
+ * @param {Partial<FineTunePrefs> | null | undefined} raw
+ */
+export function sanitiseFineTuneMode(raw) {
+  const s = raw && typeof raw === 'object' ? raw : {};
+  const saveAhead =
+    s.saveAhead === 'extra' || s.saveAhead === 'minimal' ? s.saveAhead : 'standard';
+  const syncWhen =
+    s.syncWhen === 'wifi_only' || s.syncWhen === 'manual' ? s.syncWhen : 'any';
+  return {
+    sound: s.sound === true,
+    animations: s.animations !== false,
+    celebrations: s.celebrations !== false,
+    pictures: s.pictures !== false,
+    saveAhead,
+    syncWhen,
+    helpCardAlwaysSaved: true,
+    ticketRetryAlwaysOn: true,
+    statusLineAlwaysOn: true
+  };
+}
+
+/**
+ * ST-03: low-battery sheet NEVER appears on the help card or during a crisis flow,
+ * never switches automatically, and honours "Don't ask again".
+ * @param {{ batterySupported: boolean, batteryPercent?: number, onHelpOrCrisis?: boolean, dontAskAgain?: boolean, alreadySaver?: boolean }} ctx
+ */
+export function canOfferLowBatteryPrompt({
+  batterySupported,
+  batteryPercent = 100,
+  onHelpOrCrisis = false,
+  dontAskAgain = false,
+  alreadySaver = false
+}) {
+  if (!batterySupported || onHelpOrCrisis || dontAskAgain || alreadySaver) return false;
+  return Number(batteryPercent) <= 20;
+}
+
+/**
+ * ST-25 (Δ117): validate "Pick your area (Near you)" without any location tracking.
+ * Always states where the area came from ("You picked this in Settings").
+ * @param {{ province: unknown, town?: unknown }} input
+ */
+export function validateAreaSelection({ province, town = '' }) {
+  const cleanProv = typeof province === 'string' && VALID_PROVINCES.has(province) ? province : '';
+  if (!cleanProv) return { ok: false, reason: 'province_required' };
+  const cleanTown = typeof town === 'string' ? town.trim().slice(0, 48) : '';
+  return {
+    ok: true,
+    province: cleanProv,
+    town: cleanTown,
+    originNotice: 'Area source: picked by you (never tracked by GPS).',
+    usesLocationTracking: false
+  };
+}
+
+/**
+ * N31 (Δ065): next-lesson autoplay defaults to Wi-Fi only and OFF in Battery saver unless the man explicitly turns on anywhere.
+ * @param {{ allowAnywhere?: boolean, onWifi?: boolean, phoneMode?: PhoneModeId }} ctx
+ */
+export function resolveNextLessonAutoplay({ allowAnywhere = false, onWifi = false, phoneMode = 'best' } = {}) {
+  if (allowAnywhere) return true;
+  if (phoneMode === 'battery') return false;
+  return onWifi === true;
+}
+===== END FILE =====
+===== FILE: src/routes/profile/days/+page.svelte =====
+<!-- Batch 09 · N27 Days you showed up (history) [D].
+     Built with LookPage and the kit (EmptyState).
+     Total only grows (Δ130); zero missed-day failure marks; zero streak-loss copy. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import { buildDaysShowedUpSummary, PROFILE_SETTINGS } from '$lib/profile-settings.js';
+
+  const copy = PROFILE_SETTINGS.n27;
+  const emptyPreview = $derived(page.url.searchParams.get('empty') === '1');
+  const summary = $derived(buildDaysShowedUpSummary(emptyPreview ? [] : copy.demoDays));
+  const emptyProps = { icon: 'calendar', text: copy.emptyText };
+</script>
+
+<svelte:head><title>{copy.title} · Profile</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="days-page" data-screen-code="N27" data-only-grows="true">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    {#if summary.isEmpty}
+      <section class="panel">
+        <EmptyState {...emptyProps}/>
+      </section>
+    {:else}
+      <section class="panel highlight" role="status">
+        <p class="lk-label">Total days showed up</p>
+        <p class="big" data-days-total={summary.totalDays}>{summary.totalDays}</p>
+        <p class="meta">Only grows. Gaps are never marked as failures.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="n27-cal-h">
+        <h2 id="n27-cal-h">Days recorded</h2>
+        <ul class="cal-list">
+          {#each summary.days as d (d)}
+            <li>{d}</li>
+          {/each}
+        </ul>
+        <p class="meta">{copy.whatCountsNote}</p>
+      </section>
+    {/if}
+
+    <p class="small"><a href="/?screen=profile">Back to my profile</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .days-page { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .big { margin: 0; font: 500 calc(38px * var(--lk-a)) / 1 var(--lk-display); color: var(--t-accent); }
+  .cal-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .cal-list li { padding: 8px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/profile/preview/+page.svelte =====
+<!-- Batch 09 · PF-01 How others see me [P].
+     Built with LookPage. Switch between "Anyone" and "A crew mate"; each visible item explains why it shows
+     and links to the setting that controls it. Man Power, Plans, bookings, check-ins, and journal never appear. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { buildPublicProfilePreview, PROFILE_SETTINGS, type PreviewAudience } from '$lib/profile-settings.js';
+
+  const copy = PROFILE_SETTINGS.pf01;
+  let audience: PreviewAudience = $state('anyone');
+
+  const preview = $derived(
+    buildPublicProfilePreview({
+      audience,
+      handle: 'Member001_demo',
+      bio: 'Father of two in Cape Town. Taking things one steady week at a time.',
+      province: 'Western Cape',
+      languages: ['English', 'isiXhosa'],
+      showFiresides: true,
+      openFiresides: ['Fatherhood', 'Money & Hustle'],
+      strivingVisibility: 'crews',
+      strivingPicks: ['Being a more present father', 'Sorting out debt and money']
+    })
+  );
+</script>
+
+<svelte:head><title>{copy.title} · Profile</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="prof-prev" data-screen-code="PF-01" data-audience={audience}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <div class="switch-row" role="group" aria-label="Preview audience">
+      <button
+        type="button"
+        class="chip"
+        data-pick-aud="anyone"
+        aria-pressed={audience === 'anyone'}
+        onclick={() => (audience = 'anyone')}
+      >
+        Anyone
+      </button>
+      <button
+        type="button"
+        class="chip"
+        data-pick-aud="crew_mate"
+        aria-pressed={audience === 'crew_mate'}
+        onclick={() => (audience = 'crew_mate')}
+      >
+        A crew mate
+      </button>
+    </div>
+
+    <ul class="list" aria-label="Items visible to this audience">
+      {#each preview.visibleItems as item (item.label)}
+        <li class="panel highlight">
+          <p class="lk-label">{item.label}</p>
+          <p class="val">{item.value}</p>
+          <p class="meta">{item.why}</p>
+          <a class="edit-link" href={item.editHref}>Change this setting</a>
+        </li>
+      {/each}
+    </ul>
+
+    <section class="panel" role="note">
+      <p class="meta"><strong>Always hidden:</strong> {copy.neverShownNote}</p>
+    </section>
+
+    <div class="acts">
+      <a class="lk-btn wide" href="/profile/edit">Edit profile (N14)</a>
+      <a class="lk-btn ghost wide" href="/?screen=profile">Back to my profile</a>
+    </div>
+  </main>
+</LookPage>
+
+<style>
+  .prof-prev { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .switch-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 6px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .val { margin: 0; font-size: calc(15.5px * var(--lk-a)); font-weight: 600; line-height: 1.45; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .edit-link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(14px * var(--lk-a)); text-decoration: underline; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/profile/edit/+page.svelte =====
+<!-- Batch 09 · N14 Edit profile [P].
+     Built with LookPage and the kit (Field, Toggle, SubmitButton, Toaster, toast).
+     Pseudonym rules, deterministic heavy-words pre-sort on bio, sensitive crews never shown unless chosen. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, Toggle, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+  import { PROFILE_SETTINGS, validateProfileEdit } from '$lib/profile-settings.js';
+
+  const copy = PROFILE_SETTINGS.n14;
+
+  let displayName = $state('Member001_demo');
+  let value = $state('Father of two in Cape Town. Taking things one steady week at a time.');
+  let province = $state('Western Cape');
+  let languages: string[] = $state(['English']);
+  let checked = $state(false);
+  let errorText = $state('');
+  let savedNote = $state('');
+
+  const heavyBio = $derived(hasHeavyWordsInText(value));
+  const bioProps = $derived({
+    name: 'bio',
+    label: 'Short bio (optional)',
+    hint: 'Keep out real names, workplaces, or phone numbers (up to 240 characters).',
+    multiline: true,
+    maxlength: 240,
+    error: errorText || undefined
+  });
+  const firesidesToggleProps = {
+    label: 'Show my open Firesides on my profile',
+    detail: 'Sensitive Firesides and sensitive crews never appear here unless you explicitly choose.'
+  };
+  const submitProps = { label: 'Save', waiting: 'Saving…', done: 'Saved', state: 'idle' as const };
+
+  function toggleLang(lang: string) {
+    languages = languages.includes(lang) ? languages.filter((l) => l !== lang) : [...languages, lang];
+  }
+
+  function handleSave(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateProfileEdit({
+      displayName,
+      bio: value,
+      province,
+      languages,
+      showFiresides: checked
+    });
+    if (!check.ok) {
+      errorText =
+        check.reason === 'bio_too_long'
+          ? 'Keep your bio under 240 characters.'
+          : 'Display name must be 3 to 24 letters, numbers, spaces, or underscores (no real names).';
+      return;
+    }
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    savedNote = offline ? 'Saved on this phone — not sent yet.' : 'Profile saved.';
+    toast(savedNote, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Profile</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="prof-edit" data-screen-code="N14">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <form class="lk-form panel" onsubmit={handleSave} novalidate>
+      <label class="lab" for="n14-name">Display name (pseudonym)</label>
+      <input id="n14-name" name="displayName" maxlength={24} required bind:value={displayName}/>
+      <p class="meta">{copy.handleOpenNote}</p>
+
+      <Field bind:value {...bioProps}/>
+
+      {#if heavyBio}
+        <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+          <p>Those words sound heavy. Your bio is not blocked — and real human help is one tap away.</p>
+          <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+        </aside>
+      {/if}
+
+      <fieldset class="grp">
+        <legend>Province (province level only)</legend>
+        <div class="chips">
+          {#each copy.provinces as prov (prov)}
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={province === prov}
+              onclick={() => (province = prov)}
+            >
+              {prov}
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+
+      <fieldset class="grp">
+        <legend>Languages</legend>
+        <div class="chips">
+          {#each copy.languages as lang (lang)}
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={languages.includes(lang)}
+              onclick={() => toggleLang(lang)}
+            >
+              {lang}
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+
+      <Toggle bind:checked {...firesidesToggleProps}/>
+
+      <div class="links">
+        <a class="inline-link" href="/profile/avatar">My avatar &amp; scene (PF-02)</a>
+        <a class="inline-link" href="/welcome/striving">What I'm working towards (N98)</a>
+        <a class="inline-link" href="/profile/preview">Preview how others see me (PF-01)</a>
+      </div>
+
+      <SubmitButton {...submitProps}/>
+    </form>
+
+    {#if savedNote}
+      <p class="status" role="status" aria-live="polite">{savedNote}</p>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .prof-edit { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  input { min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 500 calc(15.5px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); }
+  .grp { border: 0; padding: 0; margin: 0; }
+  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .links { display: flex; flex-direction: column; gap: 4px; }
+  .inline-link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); text-decoration: underline; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .status { margin: 0; font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/profile/avatar/+page.svelte =====
+<!-- Batch 09 · PF-02 My avatar [D].
+     Built with LookPage. Three-size preview [P], scene/gallery/do-over/walk-out routes,
+     handles pending/granted do-over & live-generation-off states cleanly. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { AVATAR_PRESETS } from '$lib/avatar-flow.js';
+  import { PROFILE_SETTINGS } from '$lib/profile-settings.js';
+
+  const copy = PROFILE_SETTINGS.pf02;
+  const doOverState = $derived(page.url.searchParams.get('doover') ?? 'none');
+  const genOff = $derived(page.url.searchParams.get('gen') === 'off');
+  const current = AVATAR_PRESETS[0];
+</script>
+
+<svelte:head><title>{copy.title} · Profile</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="my-avatar" data-screen-code="PF-02" data-doover={doOverState}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <section class="panel highlight" aria-label="Avatar at three sizes" data-three-sizes="true">
+      <div class="sizes">
+        <figure class="sz">
+          <img src={current.src} alt={current.alt} width="36" height="36"/>
+          <figcaption>Feed</figcaption>
+        </figure>
+        <figure class="sz">
+          <img src={current.src} alt="" width="56" height="56"/>
+          <figcaption>Fireside</figcaption>
+        </figure>
+        <figure class="sz">
+          <img src={current.src} alt="" width="96" height="96"/>
+          <figcaption>Profile</figcaption>
+        </figure>
+      </div>
+      <p class="meta">{copy.noManPowerNote}</p>
+    </section>
+
+    {#if doOverState === 'pending'}
+      <section class="panel" role="status">
+        <p class="body"><strong>Do-over vote in progress.</strong> Check the status whenever you have signal.</p>
+        <a class="lk-btn ghost wide" href="/avatar/do-over/result?state=pending">View do-over status</a>
+      </section>
+    {:else if doOverState === 'granted'}
+      <section class="panel highlight" role="status">
+        <p class="body"><strong>Do-over granted!</strong> The brothers gave you one fresh avatar attempt.</p>
+        <a class="lk-btn wide" href="/?screen=avatar">Describe my new avatar</a>
+      </section>
+    {/if}
+
+    {#if genOff}
+      <p class="notice" role="note">Live avatar generation is currently paused. All 40 ready-made portraits remain open offline.</p>
+    {/if}
+
+    <nav class="acts" aria-label="Avatar actions">
+      <a class="lk-btn wide" href="/avatar/scene?from=profile">Change my scene (ON-13)</a>
+      <a class="lk-btn ghost wide" href="/avatar/gallery">Pick a ready-made one (ON-12)</a>
+      {#if !genOff}
+        <a class="lk-btn ghost wide" href="/avatar/do-over">Ask the brothers for a do-over (ON-21)</a>
+      {/if}
+      <a class="lk-btn ghost wide" href="/welcome/walkout">Watch my walk-out (N99)</a>
+    </nav>
+
+    <p class="small"><a href="/?screen=profile">Back to my profile</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .my-avatar { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .sizes { display: flex; align-items: flex-end; justify-content: space-around; gap: 12px; }
+  .sz { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .sz img { border-radius: 50%; object-fit: cover; background: var(--t-wash); }
+  .sz figcaption { font-size: calc(12.5px * var(--lk-a)); color: var(--t-muted); }
+  .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/profile/man-power/+page.svelte =====
+<!-- Batch 09 · PF-03 My Man Power [D] — rebuilt on 25 & 29 Oct model (Δ122, Δ124, Δ144, Δ175, Δ186).
+     Built with LookPage and the kit (Sheet, Toaster, toast).
+     Private total (only he sees it); sole use is his Fireside's challenge score; wallet/codes/rand value GONE;
+     when off shows ONLY switch & explanation; switching on offers MJ-32; switching off asks keep vs clear (Δ144). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Sheet, Toaster, toast } from '$lib/look/kit/index.js';
+  import {
+    computeDailyManPowerCap,
+    PROFILE_SETTINGS,
+    resolveManPowerToggleOff
+  } from '$lib/profile-settings.js';
+
+  const copy = PROFILE_SETTINGS.manPower;
+  const startOff = $derived(page.url.searchParams.get('on') === '0');
+  const capFull = $derived(page.url.searchParams.get('cap') === 'full');
+
+  let enabled = $state(true);
+  let hydrated = false;
+  let total = $state(45);
+  let offerWalkthrough = $state(false);
+  let open = $state(false);
+
+  $effect(() => {
+    if (!hydrated) {
+      hydrated = true;
+      if (startOff) enabled = false;
+    }
+  });
+
+  const todayCap = $derived(
+    computeDailyManPowerCap(capFull ? ['action', 'showup', 'backup', 'learn'] : ['action'])
+  );
+  const offSheetProps = {
+    title: 'Switch Man Power off?',
+    description: 'You can keep your points paused if you ever come back, or clear them to zero (Δ144).'
+  };
+
+  function handleSwitchTap() {
+    if (enabled) {
+      open = true;
+    } else {
+      enabled = true;
+      offerWalkthrough = true;
+      toast('Man Power switched on. Only you see your total.', { kind: 'done' });
+    }
+  }
+
+  function finishTurnOff(choice: 'keep' | 'clear') {
+    const res = resolveManPowerToggleOff({ currentTotal: total, choice });
+    enabled = res.enabled;
+    total = res.storedTotal;
+    offerWalkthrough = false;
+    open = false;
+    toast(
+      choice === 'clear'
+        ? 'Man Power switched off and points cleared.'
+        : 'Man Power switched off. Your points stay paused.',
+      { kind: 'info' }
+    );
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Profile</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="mp-page" data-screen-code="PF-03" data-mp-enabled={enabled ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+
+    <section class="panel">
+      <div class="switch-row">
+        <div>
+          <p class="lab">Man Power (opt-in)</p>
+          <p class="meta">{enabled ? copy.onlyYouLine : copy.offLead}</p>
+        </div>
+        <button
+          type="button"
+          class="lk-btn sm"
+          role="switch"
+          aria-checked={enabled}
+          data-action="pf03.toggle"
+          onclick={handleSwitchTap}
+        >
+          {enabled ? 'On' : 'Off'}
+        </button>
+      </div>
+    </section>
+
+    {#if enabled}
+      {#if offerWalkthrough}
+        <section class="panel highlight" role="status" data-walkthrough-offer="true">
+          <p class="body"><strong>New to Fireside challenges?</strong> Take the 4-stop walkthrough (optional).</p>
+          <a class="lk-btn wide" href="/challenges/walkthrough">Open challenge walkthrough (MJ-32)</a>
+        </section>
+      {/if}
+
+      <section class="panel highlight" role="status">
+        <p class="lk-label">Your lifetime total · only you see this</p>
+        <p class="big" data-mp-total={total}>{total}</p>
+        <p class="body">{copy.purposeLine}</p>
+        <p class="meta">
+          Today: {todayCap.earnedToday} of {todayCap.dailyCap} daily max{#if todayCap.capReached} (daily maximum reached — more tomorrow){/if}.
+        </p>
+      </section>
+
+      <section class="panel" aria-labelledby="pf03-rec-h">
+        <h2 id="pf03-rec-h">Recent earnings</h2>
+        <ul class="earnings">
+          {#each copy.demoEarnings as e (e.id)}
+            <li>
+              <span><strong>+{e.points}</strong> · {e.label}</span>
+              <span class="meta">{e.at}</span>
+            </li>
+          {/each}
+        </ul>
+      </section>
+
+      <div class="acts">
+        <a class="lk-btn ghost wide" href="/profile/man-power/how">How Man Power works (PF-05)</a>
+        <a class="lk-btn ghost wide" href="/challenges/leaderboard">Fireside leaderboard (MJ-31)</a>
+      </div>
+    {:else}
+      <p class="small"><a href="/profile/man-power/how">Read how Man Power works</a></p>
+    {/if}
+  </main>
+</LookPage>
+
+<Sheet bind:open {...offSheetProps}>
+  <div class="sheet-acts">
+    <button type="button" class="lk-btn wide" data-action="pf03.keepPaused" onclick={() => finishTurnOff('keep')}>
+      Keep my points (paused)
+    </button>
+    <button type="button" class="lk-btn ghost wide" data-action="pf03.clearPoints" onclick={() => finishTurnOff('clear')}>
+      Clear my points to zero
+    </button>
+    <button type="button" class="lk-btn ghost wide" onclick={() => (open = false)}>
+      Cancel
+    </button>
+  </div>
+</Sheet>
+<Toaster/>
+
+<style>
+  .mp-page { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .switch-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .lab { margin: 0; font-weight: 700; font-size: calc(15.5px * var(--lk-a)); }
+  .big { margin: 0; font: 500 calc(40px * var(--lk-a)) / 1 var(--lk-display); color: var(--t-accent); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 4px 0 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .earnings { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .earnings li { padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; flex-direction: column; gap: 2px; font-size: calc(14.5px * var(--lk-a)); }
+  .acts, .sheet-acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/profile/man-power/how/+page.svelte =====
+<!-- Batch 09 · PF-05 How Man Power works [D] — rebuilt on 25 & 29 Oct model (Δ122, Δ123, Δ186).
+     Built with LookPage and the kit (Icon). Includes on-phone read-aloud (C21); works offline. -->
+<script lang="ts">
+  import { onDestroy } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { load as loadAccess, speakLines, stopSpeaking } from '$lib/access-prefs.js';
+  import { PROFILE_SETTINGS } from '$lib/profile-settings.js';
+
+  const copy = PROFILE_SETTINGS.manPower;
+  const volProps = { name: 'volume-2', size: 18 };
+  let speaking = $state(false);
+
+  function readAloud() {
+    const lines = [
+      'How Man Power works. Man Power is opt-in and free.',
+      ...copy.earningKinds.map((k) => `${k.label}: ${k.points} points. ${k.detail}`),
+      `At most ${copy.dailyCap} points a day. ${copy.purposeLine}`
+    ];
+    const res = speakLines(lines, loadAccess(), { lang: 'en', userContent: false });
+    speaking = res.ok;
+  }
+
+  function stopRead() {
+    stopSpeaking();
+    speaking = false;
+  }
+
+  onDestroy(() => stopSpeaking());
+</script>
+
+<svelte:head><title>How Man Power works · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="mp-how" data-screen-code="PF-05">
+    <h1>How Man Power works</h1>
+    <p class="lede">Opt-in, free, private to you, and never spent or bought.</p>
+
+    <div class="tools">
+      <button type="button" class="lk-btn ghost wide" onclick={readAloud}>
+        <Icon {...volProps}/> <span>Read aloud</span>
+      </button>
+      {#if speaking}
+        <button type="button" class="lk-btn ghost wide" onclick={stopRead}>Stop reading</button>
+      {/if}
+    </div>
+
+    <section class="panel highlight" aria-labelledby="pf05-earn-h">
+      <h2 id="pf05-earn-h">Four ways to earn (each once a day · max {copy.dailyCap}/day)</h2>
+      <ul class="kinds">
+        {#each copy.earningKinds as k (k.id)}
+          <li>
+            <strong>{k.label} · +{k.points}</strong>
+            <small>{k.detail}</small>
+          </li>
+        {/each}
+      </ul>
+    </section>
+
+    <section class="panel" aria-labelledby="pf05-never-h">
+      <h2 id="pf05-never-h">What never earns Man Power</h2>
+      <ul class="never">
+        {#each copy.neverEarns as item (item)}
+          <li>{item}</li>
+        {/each}
+      </ul>
+    </section>
+
+    <section class="panel">
+      <h2>What it is for</h2>
+      <p class="body">{copy.purposeLine}</p>
+      <p class="meta">With no redemption or rand value, CPA s35 applicability awaits lawyer confirmation.</p>
+    </section>
+
+    <a class="lk-btn ghost wide" href="/profile/man-power">Back to My Man Power</a>
+  </main>
+</LookPage>
+
+<style>
+  .mp-how { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .tools { display: flex; flex-direction: column; gap: 8px; }
+  .tools button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .kinds { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .kinds li { padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; flex-direction: column; gap: 3px; font-size: calc(14.5px * var(--lk-a)); }
+  .kinds small { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); line-height: 1.4; }
+  .never { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/profile/milestones/+page.svelte =====
+<!-- Batch 09 · PF-06 My milestones [D] (holds merged BM-29).
+     Built with LookPage and the kit (EmptyState, Icon).
+     Shows ONLY reached real milestones (nothing for unreached [P]); nothing about Help is used (Δ023). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { filterReachedMilestones, PROFILE_SETTINGS } from '$lib/profile-settings.js';
+
+  const copy = PROFILE_SETTINGS.pf06;
+  const emptyPreview = $derived(page.url.searchParams.get('empty') === '1');
+  const shareIconProps = { name: 'share-2', size: 16 };
+  const emptyProps = { icon: 'star', text: copy.emptyText };
+
+  const reached = $derived(
+    emptyPreview
+      ? []
+      : filterReachedMilestones(
+          copy.demoMilestones.map((m) => ({ ...m, reached: true, fromHelp: false }))
+        )
+  );
+</script>
+
+<svelte:head><title>{copy.title} · Profile</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="my-miles" data-screen-code="PF-06">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    {#if reached.length === 0}
+      <section class="panel">
+        <EmptyState {...emptyProps}/>
+      </section>
+    {:else}
+      <ul class="list" aria-label="Reached milestones">
+        {#each reached as m (m.id)}
+          <li class="panel highlight">
+            <p class="meta">{m.date}</p>
+            <h2 class="mtitle">{m.title}</h2>
+            <a class="lk-btn ghost sm share-btn" href="/milestones/{encodeURIComponent(m.id)}">
+              <Icon {...shareIconProps}/> <span>Replay &amp; share</span>
+            </a>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <p class="small"><a href="/?screen=profile">Back to my profile</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .my-miles { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .mtitle { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .meta { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 700; }
+  .share-btn { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/profile/pros/+page.svelte =====
+<!-- Batch 09 · PF-07 My pros and bookings [D].
+     Built with LookPage and the kit (EmptyState).
+     Upcoming/past sessions (N29), Ask-an-expert cap (HP-23, Δ202), pros seen (Book again / Refer / How was it?),
+     free sessions left + sponsor code, and "Ratings are seen by MCSA staff only for now." -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import { PROFILE_SETTINGS } from '$lib/profile-settings.js';
+
+  const copy = PROFILE_SETTINGS.pf07;
+  const emptyPreview = $derived(page.url.searchParams.get('empty') === '1');
+  const poolEmpty = $derived(page.url.searchParams.get('pool') === 'empty');
+  const emptyProps = { icon: 'calendar', text: copy.emptyText };
+</script>
+
+<svelte:head><title>{copy.title} · Profile</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="my-pros" data-screen-code="PF-07">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    {#if poolEmpty}
+      <section class="panel" role="status">
+        <p class="body"><strong>Free session pool is currently full.</strong> Join the waitlist or browse the free services directory.</p>
+        <a class="lk-btn wide" href="/bookings/waitlist">Open waitlist options</a>
+      </section>
+    {/if}
+
+    {#if emptyPreview}
+      <section class="panel">
+        <EmptyState {...emptyProps}/>
+        <a class="lk-btn wide" href="/?screen=help">Open Help</a>
+      </section>
+    {:else}
+      <section class="panel highlight" aria-labelledby="pf07-sess-h">
+        <h2 id="pf07-sess-h">Sessions &amp; free pool</h2>
+        <p class="body">Free sessions available via the General pool (sponsor-funded). Crisis help is never limited by pools.</p>
+        <div class="acts">
+          <a class="lk-btn wide" href="/bookings">My upcoming &amp; past bookings (N29)</a>
+          <a class="lk-btn ghost wide" href="/bookings/sessions">Enter a sponsor code</a>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="pf07-ask-h">
+        <h2 id="pf07-ask-h">Ask an expert (Δ202)</h2>
+        <p class="meta">Up to 3 open questions at once, each to a different professional type.</p>
+        <div class="acts">
+          <a class="lk-btn ghost wide" href="/ask-expert/mine">My questions (HP-23)</a>
+          <a class="lk-btn ghost wide" href="/ask-expert">Ask a new question (HP-20)</a>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="pf07-seen-h">
+        <h2 id="pf07-seen-h">Professionals you have seen</h2>
+        <ul class="seen-list">
+          {#each copy.demoProsSeen as pro (pro.handle)}
+            <li class="pro-card">
+              <p class="who">{pro.handle}</p>
+              <p class="meta">{pro.role} · Last seen {pro.lastSeen}</p>
+              <div class="row-acts">
+                <a class="lk-btn sm" href="/?screen=experts">Book again</a>
+                <a class="lk-btn sm ghost" href="/bookings/refer?handle={encodeURIComponent(pro.handle)}">Refer a brother</a>
+                <a class="lk-btn sm ghost" href="/bookings/feedback">How was it?</a>
+              </div>
+            </li>
+          {/each}
+        </ul>
+        <p class="meta">{copy.ratingsNote}</p>
+      </section>
+    {/if}
+
+    <p class="small"><a href="/?screen=profile">Back to my profile</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .my-pros { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .seen-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .pro-card { padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; flex-direction: column; gap: 8px; }
+  .who { margin: 0; font-weight: 700; font-size: calc(15.5px * var(--lk-a)); }
+  .row-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-09-part1.test.ts =====
+// Batch 09, part 1: behaviour tests for profile-settings.js + static guards across
+// N27, PF-01, N14, PF-02, PF-03, PF-05, PF-06, and PF-07.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  buildDaysShowedUpSummary,
+  buildPublicProfilePreview,
+  canOfferLowBatteryPrompt,
+  computeDailyManPowerCap,
+  filterReachedMilestones,
+  resolveManPowerToggleOff,
+  resolveNextLessonAutoplay,
+  resolvePhoneModeTradeoff,
+  sanitiseFineTuneMode,
+  validateAreaSelection,
+  validateProfileEdit
+} from '../../src/lib/profile-settings.js';
+
+const PART1_ROUTES = [
+  'src/routes/profile/days/+page.svelte',
+  'src/routes/profile/preview/+page.svelte',
+  'src/routes/profile/edit/+page.svelte',
+  'src/routes/profile/avatar/+page.svelte',
+  'src/routes/profile/man-power/+page.svelte',
+  'src/routes/profile/man-power/how/+page.svelte',
+  'src/routes/profile/milestones/+page.svelte',
+  'src/routes/profile/pros/+page.svelte'
+] as const;
+
+describe('Batch 09 part 1: profile, Man Power, milestones, and settings domain rules', () => {
+  it('computes no-loss N27 days showed up and hides private items on PF-01 preview', () => {
+    expect(buildDaysShowedUpSummary(['2026-12-01', '2026-12-01', '2026-12-04'])).toMatchObject({
+      totalDays: 2,
+      showsMissedAsFailure: false,
+      onlyGrows: true
+    });
+
+    const anyone = buildPublicProfilePreview({
+      audience: 'anyone',
+      handle: 'Sipho_demo',
+      strivingVisibility: 'crews',
+      strivingPicks: ['Fatherhood']
+    });
+    expect(anyone.visibleItems.some((i) => i.label === 'Working towards')).toBe(false);
+    expect(anyone.hiddenAlways).toContain('Man Power');
+
+    const crewMate = buildPublicProfilePreview({
+      audience: 'crew_mate',
+      handle: 'Sipho_demo',
+      strivingVisibility: 'crews',
+      strivingPicks: ['Fatherhood']
+    });
+    expect(crewMate.visibleItems.some((i) => i.label === 'Working towards')).toBe(true);
+  });
+
+  it('validates N14 profile edits, enforces 25/day Man Power cap (Δ123) and keep-vs-clear toggle off (Δ144)', () => {
+    expect(validateProfileEdit({ displayName: 'ab' })).toEqual({ ok: false, reason: 'bad_display_name' });
+    expect(validateProfileEdit({ displayName: 'Sipho_01', bio: 'Feeling alone tonight' })).toMatchObject({
+      ok: true,
+      heavyWords: true
+    });
+
+    expect(computeDailyManPowerCap(['action', 'action', 'showup', 'backup', 'learn', 'checkin'])).toMatchObject({
+      earnedToday: 25,
+      capReached: true,
+      redeemableForMoney: false,
+      expires: false
+    });
+    expect(resolveManPowerToggleOff({ currentTotal: 45, choice: 'keep' })).toEqual({
+      enabled: false,
+      storedTotal: 45,
+      status: 'paused_kept'
+    });
+    expect(resolveManPowerToggleOff({ currentTotal: 45, choice: 'clear' })).toEqual({
+      enabled: false,
+      storedTotal: 0,
+      status: 'cleared'
+    });
+  });
+
+  it('filters PF-06 milestones cleanly and enforces phone-mode, battery, area, and Δ065 autoplay rules', () => {
+    expect(
+      filterReachedMilestones([
+        { id: '1', title: 'First crew', date: 'Today', reached: true, fromHelp: false },
+        { id: '2', title: 'Unreached', date: '', reached: false, fromHelp: false },
+        { id: '3', title: 'Help item', date: 'Today', reached: true, fromHelp: true }
+      ]).map((m) => m.id)
+    ).toEqual(['1']);
+
+    expect(resolvePhoneModeTradeoff('battery').helpAlwaysWorks).toBe(true);
+    expect(sanitiseFineTuneMode({ pictures: false })).toMatchObject({
+      pictures: false,
+      helpCardAlwaysSaved: true,
+      ticketRetryAlwaysOn: true
+    });
+    expect(canOfferLowBatteryPrompt({ batterySupported: true, batteryPercent: 15, onHelpOrCrisis: true })).toBe(false);
+    expect(canOfferLowBatteryPrompt({ batterySupported: true, batteryPercent: 15, onHelpOrCrisis: false })).toBe(true);
+    expect(validateAreaSelection({ province: 'Western Cape', town: 'Cape Town' })).toMatchObject({
+      ok: true,
+      usesLocationTracking: false
+    });
+    expect(resolveNextLessonAutoplay({ onWifi: true, phoneMode: 'battery', allowAnywhere: false })).toBe(false);
+    expect(resolveNextLessonAutoplay({ onWifi: true, phoneMode: 'best', allowAnywhere: false })).toBe(true);
+  });
+
+  it('keeps HelpLink outside LookPage, enforces kit boundaries, tokens, scaled fonts, and zero typed numbers', () => {
+    for (const file of PART1_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src.indexOf('<HelpLink'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/profile-batch-09-part1.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Batch 09, part 1: Playwright behaviour tests for N27, PF-01, N14, PF-02, PF-03, PF-05, PF-06, and PF-07.
+ */
+const ROUTES = [
+  ['/profile/days', 'N27'],
+  ['/profile/preview', 'PF-01'],
+  ['/profile/edit', 'N14'],
+  ['/profile/avatar', 'PF-02'],
+  ['/profile/man-power', 'PF-03'],
+  ['/profile/man-power/how', 'PF-05'],
+  ['/profile/milestones', 'PF-06'],
+  ['/profile/pros', 'PF-07']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('PF-01 Preview, PF-02 Three sizes & PF-03 Man Power keep/clear toggle and MJ-32 walkthrough offer', async ({ page }) => {
+  await page.goto('/profile/preview');
+  await expect(page.locator('main')).not.toContainText('Being a more present father');
+  await page.locator('[data-pick-aud="crew_mate"]').click();
+  await expect(page.locator('main')).toContainText('Being a more present father');
+
+  await page.goto('/profile/avatar');
+  await expect(page.locator('[data-three-sizes="true"] img')).toHaveCount(3);
+
+  await page.goto('/profile/man-power');
+  await page.locator('[data-action="pf03.toggle"]').click();
+  await page.locator('[data-action="pf03.keepPaused"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-mp-enabled', 'false');
+  await page.locator('[data-action="pf03.toggle"]').click();
+  await expect(page.locator('[data-walkthrough-offer="true"]')).toBeVisible();
+});
+===== END FILE =====

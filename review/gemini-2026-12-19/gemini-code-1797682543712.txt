@@ -1,0 +1,1336 @@
+===== NOTES =====
+batch 27, part 1 of 2
+
+Progress against the total (~78 turns total = 67 Batches 00–26 + 2 Batch 27 + ~9 Batch 28):
+- After this reply: **68 / ~78 turns (~87%)**
+- Remaining: **~10 "next"s left** (1 part left in Batch 27 + ~9 across Batch 28).
+
+Batch 27 (Six-Store PostgreSQL Pool Layer, Server Request Boundary Hardening, Cross-Store Invariant Verifier & Cross-Role E2E Integration) is split into 2 parts:
+- Part 1 of 2 (this reply): Dedicated six-store PostgreSQL pool registry & cross-schema query guard (`src/lib/server/pg-pools.ts`), server request-boundary middleware helpers (`src/lib/server/request-context.ts`), programmatic six-store compliance verifier (`src/lib/server/six-store-audit-runner.ts`), clean TypeScript return-type fix on `listPendingAppeals` in `src/lib/server/mod-ops-store.ts`, plus full unit & security tests (`tests/unit/batch-27-part1.test.ts`).
+- Part 2 of 2 (next): Cross-role integration & security-boundary verification suite (`tests/unit/batch-27-part2.test.ts`), cross-workspace Playwright E2E smoke tests (`tests/e2e/cross-role-batch-27.spec.ts`), CLI architecture verifier (`tools/verify-six-stores.mjs`), and `config/screens-612.v0.json` tracker updates.
+
+Built in batch 27, part 1 of 2:
+1. **`src/lib/server/pg-pools.ts` (Six-Store PostgreSQL Pool Registry & Cross-Schema Guard):**
+   - Maps each isolated store (`auth`, `operational`, `clinical`, `research`, `custodian`, `audit`) to its dedicated environment variable (`DATABASE_URL_AUTH` .. `DATABASE_URL_AUDIT`) and least-privilege PostgreSQL role (`mcsa_auth_rw`, `mcsa_ops_rw`, `mcsa_clinical_rw`, `mcsa_research_ro`, `mcsa_custodian_rw`, `mcsa_audit_append`).
+   - `validateStoreConnectionIsolation`: deterministically detects and blocks shared credentials across isolated stores (e.g., operational and clinical sharing a DSN, or research and custodian sharing a DSN) and redacts passwords in diagnostics (`describePoolConfigSafe`).
+   - `assertQueryTargetsAllowedSchema`: inspects SQL statements before execution on any store pool — blocks cross-schema references (e.g., `operational` querying `clinical.*` or `custodian.*`), blocks writes on the read-only `research` pool (`mcsa_research_ro`), and blocks `UPDATE`/`DELETE`/`TRUNCATE` on `audit.events` before they even reach PostgreSQL.
+   - `createSixStorePoolRegistry`: provides a clean, adapter-injected six-store pool registry with graceful unconfigured-mode status for local/CI runs without throwing when production `DATABASE_URL_*` secrets are absent.
+2. **`src/lib/server/request-context.ts` (Server Request-Boundary Hardening):**
+   - `enforceMaintenanceAndCrisisGuard`: enforces `AD-16` read-only maintenance mode on state-changing requests (`POST`/`PUT`/`PATCH`/`DELETE` → `503`) while **permanently exempting** `/help`, `/api/crisis/*`, `/api/clinical/care-queue*`, `/api/auth/signout`, `/api/admin/kill-switches`, and `/api/system/health` (`helpAlwaysOnline: true`).
+   - `buildSecurityHeaders`: sets hardened security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy: geolocation=(), camera=(), microphone=(self), interest-cohort=()`, `Cross-Origin-Opener-Policy: same-origin`, and `Cache-Control: no-store` on `/api/` and sensitive routes) — enforcing zero GPS (`geolocation=()`) and zero ad cohort tracking.
+   - `isSafeOriginForMutation`: strict CSRF origin verifier for browser mutations.
+3. **`src/lib/server/six-store-audit-runner.ts` (Programmatic Architecture Invariant Verifier):**
+   - Runs automated checks across `db/migrations/001`..`004`, `STORE_ACCESS_MATRIX`, `isCrisisExemptPath`, `validateKillSwitchChange`, and `audit-chain.ts` to emit a structured compliance summary (`ok`, `checks[]`, `failedCount`) usable in unit tests and CI audit gates.
+4. **`src/lib/server/mod-ops-store.ts` (TypeScript return-type fix):**
+   - Corrected `listPendingAppeals`'s return type to `Array<AppealRecord & boolean selfConflict: { }>` for clean `npm run check`.
+5. **`tests/unit/batch-27-part1.test.ts`:**
+   - Tests shared-credential detection, password redaction, cross-schema SQL blocking, read-only `research` write blocking, `audit.events` mutation blocking, `AD-16` maintenance mode permanently exempting crisis/care/signout/kill-switch endpoints, hardened security headers (`geolocation=()`, `no-referrer`), CSRF origin verification, `runSixStoreInvariantChecks()` passing 100%, and static hygiene guards.
+
+Limitations & open items:
+- **Runtime `pg` driver wiring:** `createSixStorePoolRegistry` accepts any `StorePoolAdapter` (e.g., `pg.Pool` wrapper) so deployment environments bind real PostgreSQL sockets per `DATABASE_URL_*` secret without pulling live DB sockets into unit tests.
+- **Root `hooks.server.ts` activation:** Wiring `enforceMaintenanceAndCrisisGuard` and `buildSecurityHeaders` into the host app's `hooks.server.ts` executes alongside environment deployment once production secrets are provisioned.
+
+What should be tested:
+- `npm run check`
+- `npx vitest run tests/unit/batch-27-part1.test.ts tests/unit/batch-25-part1.test.ts tests/unit/batch-26-part1.test.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: src/lib/server/pg-pools.ts =====
+// Batch 27: Dedicated Six-Store PostgreSQL Pool Registry & Cross-Schema Query Guard.
+// Enforces distinct database credentials per store (auth, operational, clinical, research, custodian, audit),
+// blocks cross-schema SQL references before execution, enforces read-only research queries,
+// and blocks UPDATE/DELETE/TRUNCATE on audit.events at the application boundary.
+import type { StoreDomain } from './six-store-guard.js';
+
+export interface StorePoolSpec {
+  store: StoreDomain;
+  envVar: string;
+  expectedRole: string;
+  readOnly: boolean;
+}
+
+export const SIX_STORE_SPECS: Readonly<Record<StoreDomain, StorePoolSpec>> = {
+  auth: {
+    store: 'auth',
+    envVar: 'DATABASE_URL_AUTH',
+    expectedRole: 'mcsa_auth_rw',
+    readOnly: false
+  },
+  operational: {
+    store: 'operational',
+    envVar: 'DATABASE_URL_OPERATIONAL',
+    expectedRole: 'mcsa_ops_rw',
+    readOnly: false
+  },
+  clinical: {
+    store: 'clinical',
+    envVar: 'DATABASE_URL_CLINICAL',
+    expectedRole: 'mcsa_clinical_rw',
+    readOnly: false
+  },
+  research: {
+    store: 'research',
+    envVar: 'DATABASE_URL_RESEARCH',
+    expectedRole: 'mcsa_research_ro',
+    readOnly: true
+  },
+  custodian: {
+    store: 'custodian',
+    envVar: 'DATABASE_URL_CUSTODIAN',
+    expectedRole: 'mcsa_custodian_rw',
+    readOnly: false
+  },
+  audit: {
+    store: 'audit',
+    envVar: 'DATABASE_URL_AUDIT',
+    expectedRole: 'mcsa_audit_append',
+    readOnly: false
+  }
+};
+
+export interface QueryResult<TRow = Record<string, unknown>> {
+  rows: TRow[];
+  rowCount: number;
+}
+
+export interface StorePoolAdapter {
+  query: <TRow = Record<string, unknown>>(
+    sql: string,
+    params?: readonly unknown[]
+  ) => Promise<QueryResult<TRow>>;
+  close?: () => Promise<void>;
+}
+
+const ALL_STORES: readonly StoreDomain[] = [
+  'auth',
+  'operational',
+  'clinical',
+  'research',
+  'custodian',
+  'audit'
+];
+
+const SCHEMA_REF_RE = /\b(auth|operational|clinical|research|custodian|audit)\s*\./gi;
+const WRITE_VERB_RE = /^\s*(INSERT|UPDATE|DELETE|TRUNCATE|ALTER|DROP|CREATE)\b/i;
+const AUDIT_MUTATION_RE = /\b(UPDATE|DELETE|TRUNCATE|DROP|ALTER)\b/i;
+
+/**
+ * Redact password credentials from a PostgreSQL DSN before logging or diagnostics.
+ */
+export function describePoolConfigSafe(dsn: string | undefined): {
+  configured: boolean;
+  host: string | null;
+  user: string | null;
+} {
+  if (!dsn || !dsn.trim()) {
+    return { configured: false, host: null, user: null };
+  }
+  try {
+    const parsed = new URL(dsn.trim());
+    return {
+      configured: true,
+      host: parsed.hostname || null,
+      user: parsed.username ? decodeURIComponent(parsed.username) : null
+    };
+  } catch {
+    return { configured: false, host: null, user: null };
+  }
+}
+
+/**
+ * Verify that configured six-store connection URLs use distinct credentials per isolated store.
+ * Prevents accidentally running operational + clinical or research + custodian on a shared superuser DSN.
+ */
+export function validateStoreConnectionIsolation(
+  env: Readonly<Record<string, string | undefined>>
+): {
+  ok: boolean;
+  configuredStores: StoreDomain[];
+  duplicateCredentialPairs: Array<{ a: StoreDomain; b: StoreDomain }>;
+  roleMismatches: Array<{ store: StoreDomain; expectedRole: string; actualUser: string | null }>;
+} {
+  const configuredStores: StoreDomain[] = [];
+  const dsnToStores = new Map<string, StoreDomain[]>();
+  const roleMismatches: Array<{ store: StoreDomain; expectedRole: string; actualUser: string | null }> = [];
+
+  for (const store of ALL_STORES) {
+    const spec = SIX_STORE_SPECS[store];
+    const raw = env[spec.envVar]?.trim();
+    if (!raw) continue;
+
+    configuredStores.push(store);
+    const list = dsnToStores.get(raw) ?? [];
+    list.push(store);
+    dsnToStores.set(raw, list);
+
+    const safe = describePoolConfigSafe(raw);
+    if (safe.user && safe.user !== spec.expectedRole) {
+      roleMismatches.push({
+        store,
+        expectedRole: spec.expectedRole,
+        actualUser: safe.user
+      });
+    }
+  }
+
+  const duplicateCredentialPairs: Array<{ a: StoreDomain; b: StoreDomain }> = [];
+  for (const stores of dsnToStores.values()) {
+    for (let i = 0; i < stores.length; i += 1) {
+      for (let j = i + 1; j < stores.length; j += 1) {
+        duplicateCredentialPairs.push({ a: stores[i], b: stores[j] });
+      }
+    }
+  }
+
+  return {
+    ok: duplicateCredentialPairs.length === 0 && roleMismatches.length === 0,
+    configuredStores,
+    duplicateCredentialPairs,
+    roleMismatches
+  };
+}
+
+/**
+ * Statically validate that a SQL statement executed on a given store pool:
+ * 1. References ONLY its own schema (zero cross-store joins or reads).
+ * 2. Never issues write statements on the read-only research pool.
+ * 3. Never issues UPDATE/DELETE/TRUNCATE/DROP/ALTER on the append-only audit pool.
+ */
+export function assertQueryTargetsAllowedSchema(
+  store: StoreDomain,
+  sql: string
+): { ok: true } | { ok: false; reason: 'empty_sql' | 'cross_schema_reference_blocked' | 'research_pool_is_read_only' | 'audit_store_is_append_only' } {
+  const trimmed = sql.trim();
+  if (!trimmed) return { ok: false, reason: 'empty_sql' };
+
+  const spec = SIX_STORE_SPECS[store];
+  if (spec.readOnly && WRITE_VERB_RE.test(trimmed)) {
+    return { ok: false, reason: 'research_pool_is_read_only' };
+  }
+  if (store === 'audit' && AUDIT_MUTATION_RE.test(trimmed)) {
+    return { ok: false, reason: 'audit_store_is_append_only' };
+  }
+
+  SCHEMA_REF_RE.lastIndex = 0;
+  let match: RegExpExecArray | null = SCHEMA_REF_RE.exec(trimmed);
+  while (match !== null) {
+    const referencedSchema = match[1].toLowerCase();
+    if (referencedSchema !== store) {
+      return { ok: false, reason: 'cross_schema_reference_blocked' };
+    }
+    match = SCHEMA_REF_RE.exec(trimmed);
+  }
+
+  return { ok: true };
+}
+
+/**
+ * Create a six-store PostgreSQL pool registry backed by an injected pool factory.
+ * Gracefully reports unconfigured stores when env vars are absent (local/CI mode)
+ * and enforces credential isolation + cross-schema query validation on every call.
+ */
+export function createSixStorePoolRegistry(input: {
+  env: Readonly<Record<string, string | undefined>>;
+  createAdapter: (dsn: string, spec: StorePoolSpec) => StorePoolAdapter;
+}) {
+  const isolation = validateStoreConnectionIsolation(input.env);
+  const adapters = new Map<StoreDomain, StorePoolAdapter>();
+
+  function getAdapter(store: StoreDomain): StorePoolAdapter | null {
+    if (!isolation.ok) {
+      throw new Error('six_store_credential_isolation_failed');
+    }
+    const existing = adapters.get(store);
+    if (existing) return existing;
+
+    const spec = SIX_STORE_SPECS[store];
+    const dsn = input.env[spec.envVar]?.trim();
+    if (!dsn) return null;
+
+    const created = input.createAdapter(dsn, spec);
+    adapters.set(store, created);
+    return created;
+  }
+
+  async function queryStore<TRow = Record<string, unknown>>(
+    store: StoreDomain,
+    sql: string,
+    params: readonly unknown[] = []
+  ): Promise<
+    | { ok: true; rows: TRow[]; rowCount: number }
+    | { ok: false; reason: string }
+  > {
+    const schemaCheck = assertQueryTargetsAllowedSchema(store, sql);
+    if (!schemaCheck.ok) {
+      return { ok: false, reason: schemaCheck.reason };
+    }
+    const adapter = getAdapter(store);
+    if (!adapter) {
+      return { ok: false, reason: 'store_not_configured' };
+    }
+    const res = await adapter.query<TRow>(sql, params);
+    return { ok: true, rows: res.rows, rowCount: res.rowCount };
+  }
+
+  function statusSummary() {
+    return {
+      isolationOk: isolation.ok,
+      stores: ALL_STORES.map((store) => {
+        const spec = SIX_STORE_SPECS[store];
+        const safe = describePoolConfigSafe(input.env[spec.envVar]);
+        return {
+          store,
+          expectedRole: spec.expectedRole,
+          readOnly: spec.readOnly,
+          configured: safe.configured
+        };
+      })
+    };
+  }
+
+  async function closeAll(): Promise<void> {
+    const tasks: Array<Promise<void>> = [];
+    for (const adapter of adapters.values()) {
+      if (adapter.close) tasks.push(adapter.close());
+    }
+    await Promise.allSettled(tasks);
+    adapters.clear();
+  }
+
+  return {
+    isolation,
+    queryStore,
+    statusSummary,
+    closeAll
+  };
+}
+===== END FILE =====
+===== FILE: src/lib/server/request-context.ts =====
+// Batch 27: Server request-boundary guards for AD-16 read-only maintenance mode,
+// strict zero-GPS / zero-tracker security headers, and CSRF origin checks.
+// Invariant: /help, crisis tickets, clinical care queue, log-out, and admin kill-switches
+// remain permanently reachable in every operating mode.
+import { getKillSwitches } from './admin-governance-store.js';
+
+const READ_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+const MAINTENANCE_EXEMPT_PREFIXES = [
+  '/help',
+  '/api/crisis',
+  '/api/clinical/care-queue',
+  '/api/auth/signout',
+  '/api/admin/kill-switches',
+  '/api/system/health',
+  '/system/maintenance',
+  '/system/error'
+];
+
+/**
+ * Returns true if the pathname stays fully writable even during AD-16 read-only maintenance mode.
+ */
+export function isMaintenanceExemptPath(pathname: string): boolean {
+  const clean = pathname.trim().toLowerCase();
+  return MAINTENANCE_EXEMPT_PREFIXES.some((p) => clean === p || clean.startsWith(`${p}/`));
+}
+
+/**
+ * Enforce AD-16 read-only maintenance mode on state-changing HTTP methods while guaranteeing
+ * /help, crisis care, sign-out, and kill-switch recovery are NEVER blocked.
+ */
+export function enforceMaintenanceAndCrisisGuard(input: {
+  method: string;
+  pathname: string;
+  readOnlyOverride?: boolean;
+}):
+  | { allowed: true; exemptForSafety: boolean; helpAlwaysOnline: true }
+  | { allowed: false; status: 503; reason: 'read_only_maintenance'; helpAlwaysOnline: true } {
+  const method = input.method.trim().toUpperCase();
+  if (READ_METHODS.has(method)) {
+    return { allowed: true, exemptForSafety: false, helpAlwaysOnline: true };
+  }
+  if (isMaintenanceExemptPath(input.pathname)) {
+    return { allowed: true, exemptForSafety: true, helpAlwaysOnline: true };
+  }
+  const readOnly =
+    typeof input.readOnlyOverride === 'boolean'
+      ? input.readOnlyOverride
+      : getKillSwitches().readOnlyMaintenance;
+  if (readOnly) {
+    return {
+      allowed: false,
+      status: 503,
+      reason: 'read_only_maintenance',
+      helpAlwaysOnline: true
+    };
+  }
+  return { allowed: true, exemptForSafety: false, helpAlwaysOnline: true };
+}
+
+/**
+ * Build hardened baseline security headers for MCSA responses.
+ * Explicitly disables geolocation (zero GPS), camera, and ad-tracking cohorts,
+ * and enforces no-store caching on API and sensitive authenticated routes.
+ */
+export function buildSecurityHeaders(pathname: string): Record<string, string> {
+  const headers: Record<string, string> = {
+    'x-content-type-options': 'nosniff',
+    'x-frame-options': 'DENY',
+    'referrer-policy': 'no-referrer',
+    'cross-origin-opener-policy': 'same-origin',
+    'permissions-policy': 'geolocation=(), camera=(), microphone=(self), interest-cohort=()'
+  };
+
+  const clean = pathname.trim().toLowerCase();
+  const isSensitive =
+    clean.startsWith('/api/') ||
+    clean.startsWith('/pro') ||
+    clean.startsWith('/mod') ||
+    clean.startsWith('/admin') ||
+    clean.startsWith('/research') ||
+    clean.startsWith('/settings') ||
+    clean.startsWith('/better-man/journal');
+
+  if (isSensitive) {
+    headers['cache-control'] = 'no-store';
+  }
+  return headers;
+}
+
+/**
+ * Verify Origin header matches expected app origin on state-changing browser requests (CSRF protection).
+ * Allows read-only methods and non-browser requests where Origin is absent and explicitly permitted.
+ */
+export function isSafeOriginForMutation(input: {
+  method: string;
+  originHeader: string | null;
+  expectedOrigin: string;
+  requireOriginHeader?: boolean;
+}): { ok: true } | { ok: false; status: 403; reason: 'origin_missing' | 'origin_mismatch' } {
+  const method = input.method.trim().toUpperCase();
+  if (READ_METHODS.has(method)) return { ok: true };
+
+  const origin = input.originHeader?.trim() ?? '';
+  if (!origin) {
+    return input.requireOriginHeader ? { ok: false, status: 403, reason: 'origin_missing' } : { ok: true };
+  }
+  if (origin.toLowerCase() !== input.expectedOrigin.trim().toLowerCase()) {
+    return { ok: false, status: 403, reason: 'origin_mismatch' };
+  }
+  return { ok: true };
+}
+===== END FILE =====
+===== FILE: src/lib/server/six-store-audit-runner.ts =====
+// Batch 27: Programmatic cross-store architectural invariant verifier.
+// Audits migrations 001..004, role/store isolation matrix, crisis rate-limit exemption,
+// and permanent /help kill-switch lock in one deterministic check report.
+import fs from 'node:fs';
+import { STORE_ACCESS_MATRIX, assertStoreAccess } from './six-store-guard.js';
+import { isCrisisExemptPath } from './rate-limit.js';
+import { enforceMaintenanceAndCrisisGuard } from './request-context.js';
+import { validateKillSwitchChange } from '../admin-workspace.js';
+
+export interface InvariantCheckResult {
+  id: string;
+  description: string;
+  ok: boolean;
+  detail: string;
+}
+
+export interface InvariantAuditReport {
+  ok: boolean;
+  passedCount: number;
+  failedCount: number;
+  checks: InvariantCheckResult[];
+}
+
+const REQUIRED_MIGRATIONS = [
+  'db/migrations/001_six_store_boundaries.sql',
+  'db/migrations/002_clinical_store.sql',
+  'db/migrations/003_moderation_community_ops.sql',
+  'db/migrations/004_admin_research_custodian.sql'
+] as const;
+
+/**
+ * Run all core MCSA six-store & safety invariant checks and return a structured report.
+ */
+export function runSixStoreInvariantChecks(): InvariantAuditReport {
+  const checks: InvariantCheckResult[] = [];
+
+  // 1. All 4 SQL migrations exist and preserve strict least-privilege schema isolation
+  const missingMigrations = REQUIRED_MIGRATIONS.filter((p) => !fs.existsSync(p));
+  checks.push({
+    id: 'sql-migrations-present',
+    description: 'All six-store PostgreSQL migrations (001..004) exist',
+    ok: missingMigrations.length === 0,
+    detail: missingMigrations.length === 0 ? '4/4 migrations found' : `Missing: ${missingMigrations.join(', ')}`
+  });
+
+  if (missingMigrations.length === 0) {
+    const sql001 = fs.readFileSync(REQUIRED_MIGRATIONS[0], 'utf8');
+    const sql002 = fs.readFileSync(REQUIRED_MIGRATIONS[1], 'utf8');
+    const sql003 = fs.readFileSync(REQUIRED_MIGRATIONS[2], 'utf8');
+    const sql004 = fs.readFileSync(REQUIRED_MIGRATIONS[3], 'utf8');
+
+    const auditTriggerOk =
+      sql001.includes('audit_events_immutable_trg') &&
+      sql001.includes('BEFORE UPDATE OR DELETE ON audit.events');
+    checks.push({
+      id: 'sql-audit-immutable',
+      description: 'audit.events has BEFORE UPDATE OR DELETE immutability trigger',
+      ok: auditTriggerOk,
+      detail: auditTriggerOk ? 'Immutable trigger verified' : 'Missing immutability trigger'
+    });
+
+    const clinicalIsolatedOk =
+      sql002.includes('TO mcsa_clinical_rw') &&
+      !/TO\s+(mcsa_ops_rw|mcsa_auth_rw|mcsa_research_ro|mcsa_custodian_rw)/i.test(sql002);
+    checks.push({
+      id: 'sql-clinical-isolation',
+      description: 'clinical.* grants privileges strictly to mcsa_clinical_rw only (Δ113)',
+      ok: clinicalIsolatedOk,
+      detail: clinicalIsolatedOk ? 'Zero non-clinical grants on clinical.*' : 'Unexpected role grant on clinical.*'
+    });
+
+    const modConstraintsOk =
+      sql003.includes('CHECK (help_always_unaffected = TRUE)') &&
+      sql003.includes('CHECK (reviewer_account_id IS NULL OR reviewer_account_id <> original_mod_id)') &&
+      sql003.includes('CHECK (is_reported = TRUE)');
+    checks.push({
+      id: 'sql-mod-invariants',
+      description: 'operational moderation DDL enforces Help unaffected, distinct appeal reviewer, reported-only DM history',
+      ok: modConstraintsOk,
+      detail: modConstraintsOk ? 'All 3 moderation DB checks verified' : 'Missing moderation DB constraint'
+    });
+
+    const govConstraintsOk =
+      sql004.includes('CHECK (first_checker_id <> second_checker_id)') &&
+      sql004.includes('CHECK (help_always_online = TRUE)') &&
+      sql004.includes('CHECK (min_cell_raw >= 10)') &&
+      sql004.includes('CHECK (prepared_by_id <> approver_id)');
+    checks.push({
+      id: 'sql-gov-research-invariants',
+      description: 'governance & research DDL enforces §12.4 two-person dial, /help lock, k>=10 & two-person disclosure',
+      ok: govConstraintsOk,
+      detail: govConstraintsOk ? 'All 4 governance/research DB checks verified' : 'Missing governance/research DB constraint'
+    });
+  }
+
+  // 2. Role/store isolation matrix invariants
+  const matrixOk =
+    !STORE_ACCESS_MATRIX.admin.includes('clinical') &&
+    !STORE_ACCESS_MATRIX.admin.includes('custodian') &&
+    !STORE_ACCESS_MATRIX.staff_moderator.includes('clinical') &&
+    !STORE_ACCESS_MATRIX.researcher.includes('operational') &&
+    !STORE_ACCESS_MATRIX.researcher.includes('clinical') &&
+    !STORE_ACCESS_MATRIX.researcher.includes('custodian') &&
+    !STORE_ACCESS_MATRIX.sponsor.includes('operational') &&
+    !STORE_ACCESS_MATRIX.sponsor.includes('clinical') &&
+    assertStoreAccess({ accountId: 'a1', handle: 'AdminNo2fa', role: 'admin', has2fa: false }, 'operational').ok === false;
+  checks.push({
+    id: 'role-store-matrix-isolation',
+    description: 'Six-store matrix blocks cross-store reads and enforces mandatory 2FA on privileged roles',
+    ok: matrixOk,
+    detail: matrixOk ? 'All matrix boundary checks passed' : 'Six-store matrix violation detected'
+  });
+
+  // 3. Permanent /help & crisis exemptions (rate limits, maintenance mode, kill-switches)
+  const helpExemptOk =
+    isCrisisExemptPath('/help') &&
+    isCrisisExemptPath('/api/crisis/tickets') &&
+    enforceMaintenanceAndCrisisGuard({ method: 'POST', pathname: '/api/clinical/care-queue', readOnlyOverride: true }).allowed &&
+    enforceMaintenanceAndCrisisGuard({ method: 'POST', pathname: '/api/mod/firesides', readOnlyOverride: true }).allowed === false &&
+    validateKillSwitchChange({
+      avatarGenEnabled: false,
+      challengesEnabled: true,
+      cohortInviteGateOn: true,
+      readOnlyMaintenance: true,
+      attemptDisableHelp: true,
+      reason: 'Invariant audit'
+    }).ok === false;
+  checks.push({
+    id: 'help-permanently-online',
+    description: '/help & crisis care are exempt from rate limits, read-only maintenance, and kill-switches',
+    ok: helpExemptOk,
+    detail: helpExemptOk ? 'Permanent /help availability verified' : 'Crisis availability guard failed'
+  });
+
+  const failedCount = checks.filter((c) => !c.ok).length;
+  return {
+    ok: failedCount === 0,
+    passedCount: checks.length - failedCount,
+    failedCount,
+    checks
+  };
+}
+===== END FILE =====
+===== FILE: src/lib/server/mod-ops-store.ts =====
+// Batch 25 (+ Batch 27 clean TypeScript return-type fix on listPendingAppeals):
+// Isolated operational moderation, appeals, Fireside/Crew approval, and reported DM history store.
+// Mirrors db/migrations/003_moderation_community_ops.sql and enforces Δ113 two-queue separation,
+// independent staff-moderator appeals (MS-20/MS-21), non-diagnostic Firesides (Δ138), and MD-10 step-up reads.
+import { randomUUID } from 'node:crypto';
+import { appendAuditEvent } from './audit-chain.js';
+import type { SessionActor } from './six-store-guard.js';
+import { consumeStepUpToken } from './step-up-guard.js';
+import {
+  validateAppealDecision,
+  validateCrewApprovalDecision,
+  validateDmHistoryReadReason,
+  validateFiresideApproval,
+  validateModerationDecision,
+  type ModActionKind
+} from '../mod-workspace.js';
+
+export type ConductCategory =
+  | 'Scam or spam'
+  | 'Harassment or shaming'
+  | 'Personal details / doxxing'
+  | 'Impersonation';
+
+export type ReportSurface = 'Fireside post' | 'Reply' | 'Direct message' | 'Crew / Link-up';
+
+export interface ConductReportRecord {
+  id: string;
+  reportedAccountId: string;
+  reportedHandle: string;
+  category: ConductCategory;
+  surface: ReportSurface;
+  roomName: string;
+  excerpt: string;
+  status: 'open' | 'decided' | 'diverted_care';
+  createdAt: string;
+}
+
+export interface ModDecisionRecord {
+  id: string;
+  reportId: string;
+  memberAccountId: string;
+  memberHandle: string;
+  modAccountId: string;
+  modHandle: string;
+  action: ModActionKind;
+  plainReason: string;
+  helpAlwaysUnaffected: true;
+  createdAt: string;
+}
+
+export interface AppealRecord {
+  id: string;
+  decisionId: string;
+  memberAccountId: string;
+  memberHandle: string;
+  originalModId: string;
+  originalModHandle: string;
+  decisionAction: ModActionKind;
+  originalReason: string;
+  memberNote: string;
+  status: 'pending' | 'reversed' | 'upheld';
+  reviewerAccountId: string | null;
+  reviewerHandle: string | null;
+  outcomeReason: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+}
+
+export interface PendingAppealView extends AppealRecord {
+  selfConflict: boolean;
+}
+
+export interface FiresideRequestRecord {
+  id: string;
+  proposerAccountId: string;
+  proposerHandle: string;
+  proposedName: string;
+  description: string;
+  status: 'pending' | 'approved' | 'declined';
+  assignedModerator: string | null;
+  decisionReason: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+}
+
+export interface CrewRequestRecord {
+  id: string;
+  proposerAccountId: string;
+  proposerHandle: string;
+  crewName: string;
+  theme: string;
+  language: string;
+  meetingTime: string;
+  guideChoice: 'rotating_with_grootman_backup' | 'grootman_led' | 'self_run';
+  charterAccepted: boolean;
+  status: 'pending' | 'approved' | 'declined';
+  decisionReason: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+}
+
+export interface DmEditVersionRecord {
+  versionNum: number;
+  bodySnapshot: string;
+  capturedAt: string;
+}
+
+const VALID_CATEGORIES: ReadonlySet<string> = new Set([
+  'Scam or spam',
+  'Harassment or shaming',
+  'Personal details / doxxing',
+  'Impersonation'
+]);
+
+const VALID_SURFACES: ReadonlySet<string> = new Set([
+  'Fireside post',
+  'Reply',
+  'Direct message',
+  'Crew / Link-up'
+]);
+
+const conductReports = new Map<string, ConductReportRecord>();
+const modDecisions = new Map<string, ModDecisionRecord>();
+const appeals = new Map<string, AppealRecord>();
+const firesideRequests = new Map<string, FiresideRequestRecord>();
+const crewRequests = new Map<string, CrewRequestRecord>();
+const reportedDmVersions = new Map<string, { isReported: boolean; versions: DmEditVersionRecord[] }>();
+
+export function fileConductReport(
+  reporter: SessionActor,
+  input: {
+    reportedAccountId: unknown;
+    reportedHandle: unknown;
+    category: unknown;
+    surface: unknown;
+    roomName: unknown;
+    excerpt: unknown;
+    isWorryOrCrisis?: unknown;
+  }
+):
+  | { ok: true; report: ConductReportRecord; reporterIdentityHidden: true }
+  | {
+      ok: false;
+      status: 400;
+      reason: 'divert_to_clinical_care' | 'invalid_category' | 'invalid_surface' | 'invalid_target' | 'bad_excerpt';
+      careEndpoint?: string;
+    } {
+  if (input.isWorryOrCrisis === true) {
+    return {
+      ok: false,
+      status: 400,
+      reason: 'divert_to_clinical_care',
+      careEndpoint: '/api/clinical/care-queue'
+    };
+  }
+
+  const category = typeof input.category === 'string' ? input.category.trim() : '';
+  if (!VALID_CATEGORIES.has(category)) return { ok: false, status: 400, reason: 'invalid_category' };
+
+  const surface = typeof input.surface === 'string' ? input.surface.trim() : '';
+  if (!VALID_SURFACES.has(surface)) return { ok: false, status: 400, reason: 'invalid_surface' };
+
+  const reportedAccountId = typeof input.reportedAccountId === 'string' ? input.reportedAccountId.trim().slice(0, 64) : '';
+  const reportedHandle = typeof input.reportedHandle === 'string' ? input.reportedHandle.trim().slice(0, 32) : '';
+  const roomName = typeof input.roomName === 'string' && input.roomName.trim() ? input.roomName.trim().slice(0, 64) : 'General';
+  if (!reportedAccountId || !reportedHandle) return { ok: false, status: 400, reason: 'invalid_target' };
+
+  const excerpt = typeof input.excerpt === 'string' ? input.excerpt.trim() : '';
+  if (excerpt.length < 4 || excerpt.length > 1200) return { ok: false, status: 400, reason: 'bad_excerpt' };
+
+  const report: ConductReportRecord = {
+    id: randomUUID(),
+    reportedAccountId,
+    reportedHandle,
+    category: category as ConductCategory,
+    surface: surface as ReportSurface,
+    roomName,
+    excerpt,
+    status: 'open',
+    createdAt: new Date().toISOString()
+  };
+  conductReports.set(report.id, report);
+
+  appendAuditEvent({
+    storeDomain: 'operational',
+    actorRole: reporter.role,
+    actorRef: 'reporter_hidden',
+    subjectAccountId: reportedAccountId,
+    action: `conduct_report_filed:${category}`,
+    purpose: `Filed conduct report on ${surface} (${roomName}); reporter identity protected`
+  });
+
+  return { ok: true, report: { ...report }, reporterIdentityHidden: true };
+}
+
+export function listConductReports(filters: { category?: string; surface?: string } = {}): ConductReportRecord[] {
+  return [...conductReports.values()]
+    .filter((r) => {
+      if (r.status !== 'open') return false;
+      if (filters.category && filters.category !== 'All' && r.category !== filters.category) return false;
+      if (filters.surface && filters.surface !== 'All' && r.surface !== filters.surface) return false;
+      return true;
+    })
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .map((r) => ({ ...r }));
+}
+
+export function decideConductReport(
+  mod: SessionActor,
+  input: {
+    reportId: string;
+    action: ModActionKind;
+    reason?: unknown;
+    isDistressOrSelfHarm?: boolean;
+  }
+):
+  | {
+      ok: true;
+      divertedToClinicalCare: true;
+      careEndpoint: '/api/clinical/care-queue';
+      helpAlwaysUnaffected: true;
+    }
+  | {
+      ok: true;
+      divertedToClinicalCare: false;
+      decision: ModDecisionRecord;
+      helpAlwaysUnaffected: true;
+    }
+  | { ok: false; status: 400 | 404 | 409; reason: string } {
+  const report = conductReports.get(input.reportId);
+  if (!report) return { ok: false, status: 404, reason: 'not_found' };
+  if (report.status !== 'open') return { ok: false, status: 409, reason: 'already_resolved' };
+
+  const check = validateModerationDecision({
+    reportId: report.id,
+    action: input.action,
+    reason: input.reason ?? '',
+    isDistressOrSelfHarm: input.isDistressOrSelfHarm === true
+  });
+
+  if (!check.ok) {
+    if (check.reason === 'divert_to_clinical_care') {
+      report.status = 'diverted_care';
+      appendAuditEvent({
+        storeDomain: 'operational',
+        actorRole: mod.role,
+        actorRef: mod.handle,
+        subjectAccountId: report.reportedAccountId,
+        action: 'report_diverted_to_clinical_care_d113',
+        purpose: 'Stopped conduct enforcement and diverted distress report to human clinical care'
+      });
+      return {
+        ok: true,
+        divertedToClinicalCare: true,
+        careEndpoint: '/api/clinical/care-queue',
+        helpAlwaysUnaffected: true
+      };
+    }
+    return { ok: false, status: 400, reason: check.reason };
+  }
+
+  report.status = 'decided';
+  const decision: ModDecisionRecord = {
+    id: randomUUID(),
+    reportId: report.id,
+    memberAccountId: report.reportedAccountId,
+    memberHandle: report.reportedHandle,
+    modAccountId: mod.accountId,
+    modHandle: mod.handle,
+    action: input.action,
+    plainReason: check.reason || 'Dismissed — no community guideline broken.',
+    helpAlwaysUnaffected: true,
+    createdAt: new Date().toISOString()
+  };
+  modDecisions.set(decision.id, decision);
+
+  appendAuditEvent({
+    storeDomain: 'operational',
+    actorRole: mod.role,
+    actorRef: mod.handle,
+    subjectAccountId: report.reportedAccountId,
+    action: `mod_decision:${input.action}`,
+    purpose: `Recorded conduct decision (${input.action}); Help unaffected`
+  });
+
+  return {
+    ok: true,
+    divertedToClinicalCare: false,
+    decision: { ...decision },
+    helpAlwaysUnaffected: true
+  };
+}
+
+export function submitSecondLookAppeal(
+  member: SessionActor,
+  input: { decisionId: unknown; memberNote?: unknown }
+): { ok: true; appeal: AppealRecord } | { ok: false; status: 400 | 403 | 404 | 409; reason: string } {
+  const decisionId = typeof input.decisionId === 'string' ? input.decisionId.trim() : '';
+  const decision = modDecisions.get(decisionId);
+  if (!decision) return { ok: false, status: 404, reason: 'decision_not_found' };
+  if (decision.memberAccountId !== member.accountId) {
+    return { ok: false, status: 403, reason: 'not_decision_subject' };
+  }
+  if (decision.action === 'dismiss') {
+    return { ok: false, status: 400, reason: 'dismissed_not_appealable' };
+  }
+  const existing = [...appeals.values()].find((a) => a.decisionId === decision.id);
+  if (existing) return { ok: false, status: 409, reason: 'appeal_already_filed' };
+
+  const note = typeof input.memberNote === 'string' ? input.memberNote.trim().slice(0, 400) : '';
+
+  const appeal: AppealRecord = {
+    id: randomUUID(),
+    decisionId: decision.id,
+    memberAccountId: member.accountId,
+    memberHandle: member.handle,
+    originalModId: decision.modAccountId,
+    originalModHandle: decision.modHandle,
+    decisionAction: decision.action,
+    originalReason: decision.plainReason,
+    memberNote: note,
+    status: 'pending',
+    reviewerAccountId: null,
+    reviewerHandle: null,
+    outcomeReason: null,
+    createdAt: new Date().toISOString(),
+    decidedAt: null
+  };
+  appeals.set(appeal.id, appeal);
+
+  appendAuditEvent({
+    storeDomain: 'operational',
+    actorRole: member.role,
+    actorRef: member.handle,
+    subjectAccountId: member.accountId,
+    action: 'second_look_appeal_filed',
+    purpose: 'Member requested independent staff-moderator second look (MS-20)'
+  });
+
+  return { ok: true, appeal: { ...appeal } };
+}
+
+export function listPendingAppeals(staffMod: SessionActor): PendingAppealView[] {
+  return [...appeals.values()]
+    .filter((a) => a.status === 'pending')
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .map((a) => ({
+      ...a,
+      selfConflict:
+        a.originalModId === staffMod.accountId ||
+        a.originalModHandle.toLowerCase() === staffMod.handle.toLowerCase()
+    }));
+}
+
+export function decideSecondLookAppeal(
+  staffMod: SessionActor,
+  input: { appealId: unknown; outcome: 'reversed' | 'upheld'; reason: unknown }
+): { ok: true; appeal: AppealRecord; helpAlwaysUnaffected: true } | { ok: false; status: 400 | 403 | 404 | 409; reason: string } {
+  const appealId = typeof input.appealId === 'string' ? input.appealId.trim() : '';
+  const appeal = appeals.get(appealId);
+  if (!appeal) return { ok: false, status: 404, reason: 'not_found' };
+  if (appeal.status !== 'pending') return { ok: false, status: 409, reason: 'already_decided' };
+
+  if (appeal.originalModId === staffMod.accountId) {
+    return { ok: false, status: 403, reason: 'must_be_different_staff_mod' };
+  }
+
+  const check = validateAppealDecision({
+    appealId: appeal.id,
+    reviewerRole: staffMod.role,
+    reviewerHandle: staffMod.handle,
+    originalModHandle: appeal.originalModHandle,
+    outcome: input.outcome,
+    reason: input.reason
+  });
+  if (!check.ok) {
+    const status =
+      check.reason === 'staff_moderator_required' || check.reason === 'must_be_different_staff_mod'
+        ? 403
+        : 400;
+    return { ok: false, status, reason: check.reason };
+  }
+
+  appeal.status = input.outcome;
+  appeal.reviewerAccountId = staffMod.accountId;
+  appeal.reviewerHandle = staffMod.handle;
+  appeal.outcomeReason = check.reason ?? '';
+  appeal.decidedAt = new Date().toISOString();
+
+  appendAuditEvent({
+    storeDomain: 'operational',
+    actorRole: staffMod.role,
+    actorRef: staffMod.handle,
+    subjectAccountId: appeal.memberAccountId,
+    action: `appeal_${input.outcome}_ms21`,
+    purpose: `Independent second-look appeal ${input.outcome}; plain reason sent to member`
+  });
+
+  return { ok: true, appeal: { ...appeal }, helpAlwaysUnaffected: true };
+}
+
+export function submitFiresideRequest(
+  proposer: SessionActor,
+  input: { proposedName: unknown; description: unknown }
+): { ok: true; request: FiresideRequestRecord } | { ok: false; status: 400; reason: string } {
+  const proposedName = typeof input.proposedName === 'string' ? input.proposedName.trim() : '';
+  const description = typeof input.description === 'string' ? input.description.trim() : '';
+  if (proposedName.length < 3 || proposedName.length > 80) return { ok: false, status: 400, reason: 'bad_name' };
+  if (description.length < 10 || description.length > 400) return { ok: false, status: 400, reason: 'bad_description' };
+
+  const req: FiresideRequestRecord = {
+    id: randomUUID(),
+    proposerAccountId: proposer.accountId,
+    proposerHandle: proposer.handle,
+    proposedName,
+    description,
+    status: 'pending',
+    assignedModerator: null,
+    decisionReason: null,
+    createdAt: new Date().toISOString(),
+    decidedAt: null
+  };
+  firesideRequests.set(req.id, req);
+  return { ok: true, request: { ...req } };
+}
+
+export function listFiresideRequests(): FiresideRequestRecord[] {
+  return [...firesideRequests.values()].reverse().map((r) => ({ ...r }));
+}
+
+export function decideFiresideRequest(
+  mod: SessionActor,
+  input: {
+    requestId: unknown;
+    decision: 'approve' | 'decline';
+    assignedModerator?: unknown;
+    declineReason?: unknown;
+  }
+): { ok: true; request: FiresideRequestRecord } | { ok: false; status: 400 | 404 | 409; reason: string } {
+  const id = typeof input.requestId === 'string' ? input.requestId.trim() : '';
+  const req = firesideRequests.get(id);
+  if (!req) return { ok: false, status: 404, reason: 'not_found' };
+  if (req.status !== 'pending') return { ok: false, status: 409, reason: 'already_decided' };
+
+  const check = validateFiresideApproval({
+    proposedName: req.proposedName,
+    decision: input.decision,
+    assignedModerator: input.assignedModerator ?? '',
+    declineReason: input.declineReason ?? ''
+  });
+  if (!check.ok) return { ok: false, status: 400, reason: check.reason };
+
+  req.status = check.approved ? 'approved' : 'declined';
+  req.assignedModerator = check.approved ? (check.assignedModerator ?? null) : null;
+  req.decisionReason = check.approved ? 'Approved with staff-vetted moderator (Δ077).' : (check.reason ?? null);
+  req.decidedAt = new Date().toISOString();
+
+  appendAuditEvent({
+    storeDomain: 'operational',
+    actorRole: mod.role,
+    actorRef: mod.handle,
+    subjectAccountId: req.proposerAccountId,
+    action: `fireside_request_${req.status}`,
+    purpose: `Fireside request "${req.proposedName}" ${req.status} (Δ077/Δ138)`
+  });
+
+  return { ok: true, request: { ...req } };
+}
+
+export function submitCrewRequest(
+  proposer: SessionActor,
+  input: {
+    crewName: unknown;
+    theme: unknown;
+    language: unknown;
+    meetingTime: unknown;
+    guideChoice?: unknown;
+    charterAccepted: unknown;
+  }
+): { ok: true; request: CrewRequestRecord } | { ok: false; status: 400; reason: string } {
+  const crewName = typeof input.crewName === 'string' ? input.crewName.trim() : '';
+  const theme = typeof input.theme === 'string' ? input.theme.trim() : '';
+  const language = typeof input.language === 'string' ? input.language.trim() : '';
+  const meetingTime = typeof input.meetingTime === 'string' ? input.meetingTime.trim() : '';
+  const rawGuide = typeof input.guideChoice === 'string' ? input.guideChoice.trim() : 'rotating_with_grootman_backup';
+  const guideChoice =
+    rawGuide === 'grootman_led' || rawGuide === 'self_run'
+      ? rawGuide
+      : 'rotating_with_grootman_backup';
+
+  if (crewName.length < 3 || crewName.length > 80) return { ok: false, status: 400, reason: 'bad_name' };
+  if (!theme || !language || !meetingTime) return { ok: false, status: 400, reason: 'fields_required' };
+  if (input.charterAccepted !== true) return { ok: false, status: 400, reason: 'charter_required' };
+
+  const req: CrewRequestRecord = {
+    id: randomUUID(),
+    proposerAccountId: proposer.accountId,
+    proposerHandle: proposer.handle,
+    crewName,
+    theme,
+    language,
+    meetingTime,
+    guideChoice,
+    charterAccepted: true,
+    status: 'pending',
+    decisionReason: null,
+    createdAt: new Date().toISOString(),
+    decidedAt: null
+  };
+  crewRequests.set(req.id, req);
+  return { ok: true, request: { ...req } };
+}
+
+export function listCrewRequests(): CrewRequestRecord[] {
+  return [...crewRequests.values()].reverse().map((r) => ({ ...r }));
+}
+
+export function decideCrewRequest(
+  mod: SessionActor,
+  input: { requestId: unknown; decision: 'approve' | 'decline'; reason?: unknown }
+): { ok: true; request: CrewRequestRecord; invitesUnlockSharedOnly: true } | { ok: false; status: 400 | 404 | 409; reason: string } {
+  const id = typeof input.requestId === 'string' ? input.requestId.trim() : '';
+  const req = crewRequests.get(id);
+  if (!req) return { ok: false, status: 404, reason: 'not_found' };
+  if (req.status !== 'pending') return { ok: false, status: 409, reason: 'already_decided' };
+
+  const check = validateCrewApprovalDecision({
+    decision: input.decision,
+    guideChoice: req.guideChoice,
+    charterOk: req.charterAccepted,
+    reason: input.reason ?? ''
+  });
+  if (!check.ok) return { ok: false, status: 400, reason: check.reason };
+
+  req.status = check.approved ? 'approved' : 'declined';
+  req.decisionReason = check.approved ? 'Approved under Δ085 guide model (Δ006 shared-only invites).' : (check.reason ?? null);
+  req.decidedAt = new Date().toISOString();
+
+  appendAuditEvent({
+    storeDomain: 'operational',
+    actorRole: mod.role,
+    actorRef: mod.handle,
+    subjectAccountId: req.proposerAccountId,
+    action: `crew_request_${req.status}`,
+    purpose: `Crew request "${req.crewName}" ${req.status} (N88/MD-09)`
+  });
+
+  return { ok: true, request: { ...req }, invitesUnlockSharedOnly: true };
+}
+
+export function registerReportedDmVersions(
+  reportId: string,
+  versions: readonly DmEditVersionRecord[],
+  isReported = true
+): void {
+  reportedDmVersions.set(reportId, {
+    isReported,
+    versions: versions.map((v) => ({ ...v }))
+  });
+}
+
+export function readReportedDmHistory(
+  staffMod: SessionActor,
+  input: { reportId: string; auditReason: unknown; stepUpToken: unknown }
+): { ok: true; versions: DmEditVersionRecord[]; auditLogged: true } | { ok: false; status: 400 | 403 | 404; reason: string } {
+  const entry = reportedDmVersions.get(input.reportId);
+  if (!entry) return { ok: false, status: 404, reason: 'not_found' };
+
+  const ruleCheck = validateDmHistoryReadReason({
+    role: staffMod.role,
+    isReportedMessage: entry.isReported,
+    auditReason: input.auditReason
+  });
+  if (!ruleCheck.ok) {
+    const status =
+      ruleCheck.reason === 'staff_moderator_required' || ruleCheck.reason === 'reported_messages_only'
+        ? 403
+        : 400;
+    return { ok: false, status, reason: ruleCheck.reason };
+  }
+
+  const stepUp = consumeStepUpToken({
+    token: input.stepUpToken,
+    accountId: staffMod.accountId,
+    requiredScope: 'dm_history_read'
+  });
+  if (!stepUp.ok) {
+    return { ok: false, status: 403, reason: `step_up_${stepUp.reason}` };
+  }
+
+  const report = conductReports.get(input.reportId);
+  appendAuditEvent({
+    storeDomain: 'operational',
+    actorRole: staffMod.role,
+    actorRef: staffMod.handle,
+    subjectAccountId: report?.reportedAccountId ?? null,
+    action: 'reported_dm_history_read_md10',
+    purpose: ruleCheck.reason ?? 'Reviewed reported DM edit history'
+  });
+
+  return {
+    ok: true,
+    versions: entry.versions.map((v) => ({ ...v })),
+    auditLogged: true
+  };
+}
+
+export function _resetModOpsStoreForTests(): void {
+  conductReports.clear();
+  modDecisions.clear();
+  appeals.clear();
+  firesideRequests.clear();
+  crewRequests.clear();
+  reportedDmVersions.clear();
+}
+===== END FILE =====
+===== FILE: tests/unit/batch-27-part1.test.ts =====
+// Batch 27, part 1: security & behaviour tests for six-store PostgreSQL pool registry (pg-pools.ts),
+// server request-boundary guards (request-context.ts), and programmatic invariant verifier (six-store-audit-runner.ts).
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  assertQueryTargetsAllowedSchema,
+  createSixStorePoolRegistry,
+  describePoolConfigSafe,
+  validateStoreConnectionIsolation
+} from '../../src/lib/server/pg-pools.js';
+import {
+  buildSecurityHeaders,
+  enforceMaintenanceAndCrisisGuard,
+  isSafeOriginForMutation
+} from '../../src/lib/server/request-context.js';
+import { runSixStoreInvariantChecks } from '../../src/lib/server/six-store-audit-runner.js';
+
+const ISOLATED_ENV: Record<string, string> = {
+  DATABASE_URL_AUTH: 'postgres://mcsa_auth_rw:secretA@db.internal:5432/mcsa',
+  DATABASE_URL_OPERATIONAL: 'postgres://mcsa_ops_rw:secretB@db.internal:5432/mcsa',
+  DATABASE_URL_CLINICAL: 'postgres://mcsa_clinical_rw:secretC@db.internal:5432/mcsa',
+  DATABASE_URL_RESEARCH: 'postgres://mcsa_research_ro:secretD@db.internal:5432/mcsa',
+  DATABASE_URL_CUSTODIAN: 'postgres://mcsa_custodian_rw:secretE@db.internal:5432/mcsa',
+  DATABASE_URL_AUDIT: 'postgres://mcsa_audit_append:secretF@db.internal:5432/mcsa'
+};
+
+describe('Batch 27 part 1: six-store PG pools, request-boundary hardening, and invariant audit runner', () => {
+  it('enforces distinct credentials per store, redacts passwords safely, and detects role mismatches', () => {
+    const safe = describePoolConfigSafe(ISOLATED_ENV.DATABASE_URL_CLINICAL);
+    expect(safe).toEqual({ configured: true, host: 'db.internal', user: 'mcsa_clinical_rw' });
+    expect(JSON.stringify(safe)).not.toContain('secretC');
+
+    expect(validateStoreConnectionIsolation(ISOLATED_ENV)).toMatchObject({
+      ok: true,
+      duplicateCredentialPairs: [],
+      roleMismatches: []
+    });
+
+    // Sharing one DSN across operational and clinical fails isolation deterministically
+    const sharedEnv = {
+      ...ISOLATED_ENV,
+      DATABASE_URL_CLINICAL: ISOLATED_ENV.DATABASE_URL_OPERATIONAL
+    };
+    const bad = validateStoreConnectionIsolation(sharedEnv);
+    expect(bad.ok).toBe(false);
+    expect(bad.duplicateCredentialPairs).toEqual([{ a: 'operational', b: 'clinical' }]);
+    expect(bad.roleMismatches[0]).toMatchObject({ store: 'clinical', expectedRole: 'mcsa_clinical_rw' });
+  });
+
+  it('blocks cross-schema SQL references, writes on read-only research pool, and mutations on audit.events', async () => {
+    expect(assertQueryTargetsAllowedSchema('operational', 'SELECT * FROM clinical.care_tickets')).toEqual({
+      ok: false,
+      reason: 'cross_schema_reference_blocked'
+    });
+    expect(assertQueryTargetsAllowedSchema('research', 'DELETE FROM research.studies')).toEqual({
+      ok: false,
+      reason: 'research_pool_is_read_only'
+    });
+    expect(assertQueryTargetsAllowedSchema('audit', 'UPDATE audit.events SET purpose = $1')).toEqual({
+      ok: false,
+      reason: 'audit_store_is_append_only'
+    });
+    expect(assertQueryTargetsAllowedSchema('audit', 'INSERT INTO audit.events (action) VALUES ($1)')).toEqual({
+      ok: true
+    });
+
+    const queriesRun: string[] = [];
+    const registry = createSixStorePoolRegistry({
+      env: ISOLATED_ENV,
+      createAdapter: () => ({
+        query: async (sql: string) => {
+          queriesRun.push(sql);
+          return { rows: [], rowCount: 0 };
+        }
+      })
+    });
+
+    // Cross-schema query rejected BEFORE adapter is ever called
+    const blocked = await registry.queryStore('operational', 'SELECT * FROM custodian.research_links');
+    expect(blocked).toEqual({ ok: false, reason: 'cross_schema_reference_blocked' });
+    expect(queriesRun).toHaveLength(0);
+
+    // Valid same-schema query executes cleanly
+    const okRes = await registry.queryStore('operational', 'SELECT * FROM operational.dm_blocks WHERE blocker_id = $1', ['u1']);
+    expect(okRes).toEqual({ ok: true, rows: [], rowCount: 0 });
+    expect(queriesRun).toHaveLength(1);
+    await registry.closeAll();
+  });
+
+  it('enforces AD-16 read-only maintenance mode while permanently keeping /help, crisis care, signout & kill-switches live', () => {
+    expect(
+      enforceMaintenanceAndCrisisGuard({ method: 'POST', pathname: '/api/mod/firesides', readOnlyOverride: true })
+    ).toEqual({ allowed: false, status: 503, reason: 'read_only_maintenance', helpAlwaysOnline: true });
+
+    for (const exemptPath of [
+      '/api/crisis/tickets',
+      '/api/clinical/care-queue',
+      '/api/auth/signout',
+      '/api/admin/kill-switches'
+    ]) {
+      expect(
+        enforceMaintenanceAndCrisisGuard({ method: 'POST', pathname: exemptPath, readOnlyOverride: true }),
+        exemptPath
+      ).toEqual({ allowed: true, exemptForSafety: true, helpAlwaysOnline: true });
+    }
+
+    // Hardened security headers enforce zero GPS and no-store on sensitive routes
+    const apiHeaders = buildSecurityHeaders('/api/clinical/care-queue');
+    expect(apiHeaders['permissions-policy']).toContain('geolocation=()');
+    expect(apiHeaders['referrer-policy']).toBe('no-referrer');
+    expect(apiHeaders['x-frame-options']).toBe('DENY');
+    expect(apiHeaders['cache-control']).toBe('no-store');
+
+    // CSRF origin check blocks cross-origin mutations
+    expect(
+      isSafeOriginForMutation({
+        method: 'POST',
+        originHeader: '[https://evil.example](https://evil.example)',
+        expectedOrigin: '[https://mcsa.org.za](https://mcsa.org.za)'
+      })
+    ).toEqual({ ok: false, status: 403, reason: 'origin_mismatch' });
+    expect(
+      isSafeOriginForMutation({
+        method: 'POST',
+        originHeader: '[https://mcsa.org.za](https://mcsa.org.za)',
+        expectedOrigin: '[https://mcsa.org.za](https://mcsa.org.za)'
+      })
+    ).toEqual({ ok: true });
+  });
+
+  it('passes 100% of programmatic six-store & safety invariant checks', () => {
+    const report = runSixStoreInvariantChecks();
+    expect(report.failedCount, JSON.stringify(report.checks.filter((c) => !c.ok))).toBe(0);
+    expect(report.ok).toBe(true);
+    expect(report.passedCount).toBeGreaterThanOrEqual(7);
+  });
+
+  it('enforces static hygiene (zero any, zero console logs, zero hardcoded helpline digits)', () => {
+    const files = [
+      'src/lib/server/pg-pools.ts',
+      'src/lib/server/request-context.ts',
+      'src/lib/server/six-store-audit-runner.ts',
+      'src/lib/server/mod-ops-store.ts'
+    ];
+    for (const file of files) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+    }
+  });
+});
+===== END FILE =====

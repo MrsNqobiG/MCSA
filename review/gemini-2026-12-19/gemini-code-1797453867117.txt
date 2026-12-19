@@ -1,0 +1,1546 @@
+===== NOTES =====
+batch 03, part 3 of 3
+
+Countdown: after this part is complete, Batch 03 is done and there are **~58 "next"s left** across Batches 04–28 (25 remaining batches, excluding any `fix:` turns). Reminder: `ALL-BATCHES.md` in this chat truncated inside Batch 21 (`GM-19`), so Batches 22–28 will need a fresh upload before we reach them.
+
+Built in batch 03, part 3 of 3 (final 5 screens of Batch 03: `ON-08`, `ON-10`, `ON-11`, `ON-12`, `ON-13` + `config/screens-612.v0.json` updates for all 20 Batch 03 screens):
+1. **`config/avatar-flow.v0.json` + `src/lib/avatar-flow.js`:**
+   - Pure domain rules and copy (`⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers, zero raw hex colours) for onboarding accessibility (`ON-08`) and the avatar/scene flow (`ON-10`, `ON-11`, `ON-12`, `ON-13`).
+   - `resolveAvatarGenState`: resolves `loading | slow | failed | offline | cap_hit` cleanly.
+   - `canRetryAvatar`: enforces the operator's 19 Oct attempt cap (`maxAttempts: 2`); failed attempts never decrement remaining tries (`[P]`).
+   - `filterAvatarPresets`: filters all 40 first-party presets from `config/avatar-presets.v0.json` by skin-tone group (`all | deep | medium | light | fair`) and/or search keyword (capped at 64 chars).
+   - `validateAvatarSelection` & `validateSceneSelection`: validates preset numbers (`1..40`) and the 10 offline background scenes.
+   - `sanitiseOn08Prefs`: boundary-validates on-phone accessibility settings and optional presets (kept strictly on the device; never sent to any server, respecting POPIA s26 / D4).
+2. **`ON-08` Make it easier to read and hear [D] (`src/routes/welcome/access/+page.svelte`):**
+   - Onboarding accessibility step reachable from `ON-29` or the `A0` chip, built with `LookPage` and the kit (`Toggle`, `Picker`, `Toaster`, `toast`, `<Icon>`), `<HelpLink/>` first and outside `LookPage`.
+   - Controls named strictly by function (Δ040, never by diagnosis): Focus mode, Easier reading (text size, spacing, line length, font choice), High contrast within the house palette, Read-aloud preview (with honest no-voice note), Calm screen (no animation, sounds, or haptics; nothing flashes >3/s), Predictable layout, No surprise changes, 5-language switcher (incomplete marked `· EN`), optional quick presets stored on this phone only, `"Done"` and `"Skip, I'm fine"` → `/welcome/phone-safety`, plus link to full `N31` (`/access`). Zero network requests; applies immediately on `<html>`.
+3. **`ON-10` Making your avatar [P] (`src/routes/avatar/making/+page.svelte`):**
+   - Proposal `[P]` screen built with `LookPage` + `<Icon>`, `<HelpLink/>` first and outside.
+   - Shows `"Drawing you…"` with plain progress (never a staged fake bar), `"Cancel"` → `/?screen=avatar`, and honest handling for `loading`, `slow`, `failed` (`"Your description wasn't saved. Try again, or pick a ready-made one."`; failed attempts do not count), `offline` (offers `ON-12`), and `cap_hit` (`"Avatars are paused for now. Pick a ready-made one."` — spend cap never touches help).
+4. **`ON-11` Pick your avatar [D] (`src/routes/avatar/pick/+page.svelte`):**
+   - Built with `LookPage` + kit (`Toaster`, `toast`, `<Icon>`), `<HelpLink/>` first and outside.
+   - Shows attempts side by side with full accessible `alt` descriptions, live three-size preview (`[P]`: feed 36 px, room 56 px, profile 96 px), primary `"This is me"` → `/avatar/scene?avatar=N` (`ON-13`), `"Try once more"` (hidden once attempts reach the cap of 2 via `?attempts=2`), and `"Pick a ready-made one"` → `/avatar/gallery`. Notes that unchosen attempts are deleted `[P]`, later changes go via do-over (`ON-21`), and avatars are reportable like any post.
+5. **`ON-12` Ready-made avatars [D] (`src/routes/avatar/gallery/+page.svelte`):**
+   - Built with `LookPage` + kit (`Field`, `EmptyState`, `Toaster`, `toast`, `<Icon>`), `<HelpLink/>` first and outside.
+   - Renders all 40 pre-made house-style avatars from `config/avatar-presets.v0.json` with alt descriptions, skin-tone filter chips + search box + `"Clear filters"`, graceful C27 placeholder fallback if an image fails offline, `DEMO DATA` chip, and primary `"This is me"` → `/avatar/scene?avatar=N` (`ON-13`).
+6. **`ON-13` Pick your scene [D] (`src/routes/avatar/scene/+page.svelte`):**
+   - Built with `LookPage` + kit (`Toaster`, `toast`, `<Icon>`), `<HelpLink/>` first and outside.
+   - 10 offline background scenes rendered purely with design-system CSS tokens (zero hardcoded hex, zero extra image bytes), live preview combining his chosen avatar and scene, mood-tint line (`"Today's colour changes every time you check in"` + `"Only you see this unless you share it"` + Δ200 note that every mood also shows a word or face), and primary `"Next"` (returns to `/?screen=profile` when `?from=profile`, else continues to `/?screen=home`).
+7. **Tracker & tests:**
+   - `config/screens-612.v0.json`: updated with all 13 remaining Batch 03 screens (`ON-01`, `ON-02`, `ON-03`, `N1`, `ON-28`, `ON-29`, `ON-30`, `ON-08`, `ON-09`, `ON-10`, `ON-11`, `ON-12`, `ON-13`) honestly marked `partly`, completing all 20 screens of Batch 03.
+   - `tests/unit/batch-03-part3.test.ts`: calls every function in `src/lib/avatar-flow.js` + static kit, token, scaled-font, ≥48 px target, no-raw-html, no-typed-numbers, and zero-network (`ON-08`) guards.
+   - `tests/e2e/onboarding-batch-03-part3.spec.ts`: Playwright behaviour tests across all 5 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, ON-08 local apply & zero API calls, ON-10 cap/failed/offline states, ON-11 3-size preview & cap hiding, ON-12 40-avatar filter & selection → ON-13, ON-13 10 scenes & mood-tint notice).
+
+Limitations & open items:
+- **Live avatar generation (`ON-10` / `ON-11`):** awaits an operator-approved image-generation provider (§12.3) and POPIA s72 check; synthetic/pre-made pictures from `config/avatar-presets.v0.json` are shown cleanly behind `DEMO DATA` until then.
+- **Profile scene persistence (`ON-13`):** saved on-phone (`localStorage` `mcsa.avatar-scene.v1`) and passed via URL; saving the chosen scene to `operational.profiles` awaits the server migration/API update once the unseen `db/migrations/` and `src/routes/api/profile/` files are available.
+- **Proposals `[P]`:** `ON-10` screen & non-counting failed-attempt rule; `ON-11` 3-size preview & deleting unchosen attempts.
+
+What should be tested:
+- `npx vitest run tests/unit/batch-03-part3.test.ts tests/unit/batch-03-part2.test.ts tests/unit/batch-03-part1.test.ts tests/unit/ui-kit.test.ts`
+- `npx playwright test tests/e2e/onboarding-batch-03-part3.spec.ts`
+- `node tools/screens-612.mjs`
+- `npm run audit:all` (especially `type-ratchet`, `prefs-local`, `token-diff`, `no-raw-html`, `no-typed-numbers`, `log-scan`, `two-queues`, `no-flash`)
+===== END NOTES =====
+===== FILE: config/avatar-flow.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ Batch 03 part 3 (ON-08, ON-10, ON-11, ON-12, ON-13). Zero helpline numbers and zero raw hex colours live here.",
+  "maxAttempts": 2,
+  "on08": {
+    "title": "Make it easier to read and hear",
+    "lead": "Every setting here applies right away and stays on this phone only — nothing is ever sent to a server.",
+    "focusLabel": "Focus mode",
+    "focusDetail": "Shows one thing at a time with steps chunked cleanly.",
+    "textSizeLabel": "Text size",
+    "textSizes": [
+      { "value": "1", "label": "Standard (100%)" },
+      { "value": "1.25", "label": "Larger (125%)" },
+      { "value": "1.5", "label": "Big (150%)" },
+      { "value": "2", "label": "Biggest (200%)" }
+    ],
+    "spacingLabel": "Extra line and word spacing",
+    "spacingDetail": "More breathing room between lines for easier reading.",
+    "shortLinesLabel": "Shorter line length",
+    "shortLinesDetail": "Keeps reading columns narrower so your eyes track easily.",
+    "fontLabel": "Reading font",
+    "fontChoices": [
+      { "value": "house", "label": "MCSA house font" },
+      { "value": "phone", "label": "My phone's own system font" }
+    ],
+    "contrastLabel": "High contrast",
+    "contrastDetail": "Stronger contrast within the MCSA brown palette.",
+    "calmLabel": "Calm screen",
+    "calmDetail": "Turns off animation, sounds, and haptics. Nothing in MCSA flashes more than 3 times a second.",
+    "predictableLabel": "Predictable layout",
+    "predictableDetail": "Keeps controls and navigation in steady, unchanging places.",
+    "noSurprisesLabel": "No surprise changes",
+    "noSurprisesDetail": "Turns off automatic screen transitions and unexpected prompts.",
+    "presetsHeading": "Optional quick sets (on this phone only)",
+    "presetsNote": "Optional presets stay strictly on this phone and are never sent to MCSA. No 'dyslexia font' is promised.",
+    "presets": [
+      { "id": "focus-set", "label": "Focus-friendly", "detail": "Focus mode + calm screen + no surprise changes." },
+      { "id": "reading-set", "label": "Easier reading", "detail": "150% text + wide spacing + shorter lines + phone font." },
+      { "id": "sensory-set", "label": "Calm & predictable", "detail": "Calm screen + predictable layout + no surprise changes." }
+    ],
+    "doneLabel": "Done",
+    "skipLabel": "Skip, I'm fine",
+    "fullSettingsLabel": "Open full accessibility & read-aloud settings"
+  },
+  "on10": {
+    "title": "Making your avatar",
+    "loadingHeading": "Drawing you…",
+    "loadingNote": "Working from your description. Nothing is kept if you cancel or if something fails.",
+    "slowHeading": "Taking a little longer than usual…",
+    "slowNote": "You can keep waiting, cancel, or pick a ready-made avatar right now.",
+    "failedHeading": "Could not draw your avatar",
+    "failedNote": "Your description wasn't saved, and this failed attempt does not count against your tries. Try again, or pick a ready-made one.",
+    "offlineHeading": "Signal lost",
+    "offlineNote": "Your description wasn't saved. Pick a ready-made avatar from the offline gallery below, or try again once signal returns.",
+    "capHitHeading": "Avatars are paused for now",
+    "capHitNote": "Avatar generation is paused while our spend cap resets. Pick a ready-made avatar below — help and all community features stay open.",
+    "cancelLabel": "Cancel",
+    "tryAgainLabel": "Try again",
+    "galleryLabel": "Pick a ready-made one",
+    "previewReadyLabel": "See my drawn avatars"
+  },
+  "on11": {
+    "title": "Pick your avatar",
+    "lead": "Choose the picture that feels most like you. Unchosen attempts are deleted.",
+    "previewHeading": "How it looks across MCSA",
+    "confirmLabel": "This is me",
+    "tryOnceMoreLabel": "Try once more",
+    "galleryLabel": "Pick a ready-made one",
+    "lastAttemptNote": "You have used both attempts for now. You can pick one above, use the ready-made gallery, or ask the brothers for a do-over later from Profile.",
+    "moderationNote": "Every avatar can be reported and removed like any post if it breaks house rules."
+  },
+  "on12": {
+    "title": "Ready-made avatars",
+    "lead": "40 pre-made portraits in the house style, always available offline. Every picture has a written description.",
+    "searchLabel": "Filter by style (e.g. glasses, beard, hoodie, beanie)",
+    "tones": [
+      { "id": "all", "label": "All 40" },
+      { "id": "deep", "label": "Deep brown" },
+      { "id": "medium", "label": "Medium brown" },
+      { "id": "light", "label": "Light brown" },
+      { "id": "fair", "label": "Fair" }
+    ],
+    "confirmLabel": "This is me",
+    "emptyText": "No ready-made portraits match that filter.",
+    "clearLabel": "Clear filters",
+    "tonesNote": "Portraits 11–40 use the same ten base drawings recoloured in three additional skin tones."
+  },
+  "on13": {
+    "title": "Pick your scene",
+    "lead": "Choose the backdrop behind your avatar. All 10 scenes work offline.",
+    "moodTintLine": "Today's colour changes every time you check in.",
+    "moodPrivacyLine": "Only you see this unless you share it. Every mood also shows a word or face — never colour alone (Δ200).",
+    "nextLabel": "Next",
+    "scenes": [
+      { "id": "campfire", "name": "Evening campfire", "desc": "Warm ember glow at dusk." },
+      { "id": "table-mountain", "name": "Mountain ridge", "desc": "Calm morning light over high rock." },
+      { "id": "sunrise-stoep", "name": "Early stoep", "desc": "Quiet warm paper tone at first light." },
+      { "id": "night-shift", "name": "Night shift", "desc": "Deep charcoal sky, steady and calm." },
+      { "id": "kasi-street", "name": "Township sunset", "desc": "Warm clay and sandstone tones." },
+      { "id": "coastal-mist", "name": "Coastal mist", "desc": "Soft wash and quiet horizon." },
+      { "id": "karoo-dusk", "name": "Karoo dusk", "desc": "Wide open horizon in muted brown." },
+      { "id": "workshop", "name": "Workshop bench", "desc": "Grounded timber and warm shadow." },
+      { "id": "stadium-lights", "name": "Evening pitch", "desc": "Crisp high-contrast dark frame." },
+      { "id": "plain-stone", "name": "Plain warm stone", "desc": "Minimal, distraction-free backdrop." }
+    ]
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/avatar-flow.js =====
+// Batch 03, part 3 (ON-08, ON-10, ON-11, ON-12, ON-13): pure domain helpers for onboarding accessibility
+// and avatar/scene selection. Zero network calls, zero typed helpline numbers, strict boundary checks.
+import flowCfg from '../../config/avatar-flow.v0.json';
+import presetsCfg from '../../config/avatar-presets.v0.json';
+
+/**
+ * @typedef {'loading' | 'slow' | 'failed' | 'offline' | 'cap_hit'} AvatarGenState
+ * @typedef {'all' | 'deep' | 'medium' | 'light' | 'fair'} SkinToneGroup
+ * @typedef {{ n: number, src: string, alt: string, tags: readonly string[], from?: number }} AvatarPreset
+ * @typedef {{ id: string, name: string, desc: string }} SceneDef
+ * @typedef {{
+ *   focusMode: boolean,
+ *   textScale: string,
+ *   wideSpacing: boolean,
+ *   shortLines: boolean,
+ *   font: 'house' | 'phone',
+ *   highContrast: boolean,
+ *   calm: boolean,
+ *   predictable: boolean,
+ *   noSurprises: boolean,
+ *   language: string
+ * }} On08Prefs
+ */
+
+export const AVATAR_FLOW_CONFIG = flowCfg;
+export const MAX_AVATAR_ATTEMPTS = flowCfg.maxAttempts;
+/** @type {readonly AvatarPreset[]} */
+export const AVATAR_PRESETS = /** @type {AvatarPreset[]} */ (presetsCfg.presets);
+/** @type {readonly SceneDef[]} */
+export const AVATAR_SCENES = /** @type {SceneDef[]} */ (flowCfg.on13.scenes);
+
+export const AVATAR_CHOICE_KEY = 'mcsa.avatar-choice.v1';
+export const SCENE_CHOICE_KEY = 'mcsa.avatar-scene.v1';
+export const ON08_STORAGE_KEY = 'mcsa.on08-access.v1';
+
+const VALID_GEN_STATES = new Set(['loading', 'slow', 'failed', 'offline', 'cap_hit']);
+const VALID_SCALES = new Set(['1', '1.25', '1.5', '2']);
+const VALID_LANGS = new Set(['EN', 'isiZulu', 'isiXhosa', 'Setswana', 'Afrikaans']);
+
+/**
+ * Resolve ON-10 avatar generation state safely.
+ * @param {string | null | undefined} raw
+ * @returns {AvatarGenState}
+ */
+export function resolveAvatarGenState(raw) {
+  if (typeof raw === 'string' && VALID_GEN_STATES.has(raw)) {
+    return /** @type {AvatarGenState} */ (raw);
+  }
+  return 'loading';
+}
+
+/**
+ * Check whether the man can tap "Try once more" on ON-11 (operator 19 Oct: cap 1–2 attempts).
+ * Failed generation attempts do not increment `attemptsUsed` ([P]).
+ * @param {number} attemptsUsed
+ * @returns {boolean}
+ */
+export function canRetryAvatar(attemptsUsed) {
+  const n = Number(attemptsUsed);
+  if (!Number.isFinite(n) || n < 0) return true;
+  return n < MAX_AVATAR_ATTEMPTS;
+}
+
+/**
+ * Determine which skin-tone group a preset belongs to (1–10 deep, 11–20 medium, 21–30 light, 31–40 fair).
+ * @param {AvatarPreset} preset
+ * @returns {Exclude<SkinToneGroup, 'all'>}
+ */
+export function toneGroupOfPreset(preset) {
+  if (preset.n <= 10) return 'deep';
+  if (preset.n <= 20) return 'medium';
+  if (preset.n <= 30) return 'light';
+  return 'fair';
+}
+
+/**
+ * Filter the 40 ready-made avatars by skin-tone group and optional search text (capped at 64 chars).
+ * @param {readonly AvatarPreset[]} presets
+ * @param {{ tone?: SkinToneGroup | string, query?: string }} [opts]
+ * @returns {AvatarPreset[]}
+ */
+export function filterAvatarPresets(presets, { tone = 'all', query = '' } = {}) {
+  const cleanTone = ['all', 'deep', 'medium', 'light', 'fair'].includes(String(tone))
+    ? /** @type {SkinToneGroup} */ (tone)
+    : 'all';
+  const q = String(query ?? '').trim().slice(0, 64).toLowerCase();
+
+  return (presets ?? []).filter((p) => {
+    if (cleanTone !== 'all' && toneGroupOfPreset(p) !== cleanTone) return false;
+    if (!q) return true;
+    const hay = `${p.alt} ${p.tags.join(' ')}`.toLowerCase();
+    return q.split(/\s+/).every((word) => hay.includes(word));
+  });
+}
+
+/**
+ * Validate a chosen avatar preset number against the 40 presets.
+ * @param {unknown} raw
+ * @returns {AvatarPreset | null}
+ */
+export function validateAvatarSelection(raw) {
+  const n = Number(raw);
+  if (!Number.isInteger(n)) return null;
+  return AVATAR_PRESETS.find((p) => p.n === n) ?? null;
+}
+
+/**
+ * Validate a chosen ON-13 scene id against the 10 offline scenes.
+ * @param {unknown} raw
+ * @returns {SceneDef | null}
+ */
+export function validateSceneSelection(raw) {
+  if (typeof raw !== 'string') return null;
+  return AVATAR_SCENES.find((s) => s.id === raw) ?? null;
+}
+
+/**
+ * Sanitise ON-08 on-phone accessibility settings at the boundary.
+ * Stored strictly on this phone only — never sent to any server (POPIA s26 / D4).
+ * @param {Partial<On08Prefs> | null | undefined} raw
+ * @returns {On08Prefs}
+ */
+export function sanitiseOn08Prefs(raw) {
+  const s = raw && typeof raw === 'object' ? raw : {};
+  return {
+    focusMode: s.focusMode === true,
+    textScale: typeof s.textScale === 'string' && VALID_SCALES.has(s.textScale) ? s.textScale : '1',
+    wideSpacing: s.wideSpacing === true,
+    shortLines: s.shortLines === true,
+    font: s.font === 'phone' ? 'phone' : 'house',
+    highContrast: s.highContrast === true,
+    calm: s.calm === true,
+    predictable: s.predictable === true,
+    noSurprises: s.noSurprises === true,
+    language: typeof s.language === 'string' && VALID_LANGS.has(s.language) ? s.language : 'EN'
+  };
+}
+===== END FILE =====
+===== FILE: src/routes/welcome/access/+page.svelte =====
+<!-- Batch 03 · ON-08 Make it easier to read and hear [D].
+     Onboarding accessibility step reachable from ON-29 or the A0 chip; full set in N31 (/access).
+     Named strictly by function (Δ040, never by diagnosis). Everything stays on this phone only (POPIA s26 / D4). -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Toggle, Picker, Toaster, toast } from '$lib/look/kit/index.js';
+  import { AVATAR_FLOW_CONFIG, ON08_STORAGE_KEY, sanitiseOn08Prefs } from '$lib/avatar-flow.js';
+  import { validateReturnTarget } from '$lib/onboarding.js';
+  import i18nCfg from '../../../../config/i18n.v0.json';
+  import i18nData from '$lib/generated/i18n.data.json';
+
+  const copy = AVATAR_FLOW_CONFIG.on08;
+  const incomplete = new Set<string>(i18nData.incomplete ?? []);
+  const backTarget = $derived(validateReturnTarget(page.url.searchParams.get('back'), '/welcome/phone-safety'));
+
+  let focusMode = $state(false);
+  let textScale = $state('1');
+  let wideSpacing = $state(false);
+  let shortLines = $state(false);
+  let font = $state<'house' | 'phone'>('house');
+  let highContrast = $state(false);
+  let calm = $state(false);
+  let predictable = $state(false);
+  let noSurprises = $state(false);
+  let language = $state('EN');
+  let voiceNote = $state('');
+
+  function applyAndSave() {
+    const clean = sanitiseOn08Prefs({
+      focusMode,
+      textScale,
+      wideSpacing,
+      shortLines,
+      font,
+      highContrast,
+      calm,
+      predictable,
+      noSurprises,
+      language
+    });
+    if (typeof document !== 'undefined') {
+      const root = document.documentElement;
+      if (clean.textScale !== '1') root.setAttribute('data-access-text', clean.textScale);
+      else root.removeAttribute('data-access-text');
+      if (clean.highContrast) root.setAttribute('data-access-contrast', 'high');
+      else root.removeAttribute('data-access-contrast');
+      if (clean.calm) root.setAttribute('data-access-calm', '');
+      else root.removeAttribute('data-access-calm');
+    }
+    try {
+      localStorage.setItem(ON08_STORAGE_KEY, JSON.stringify(clean));
+    } catch {
+      // Storage blocked: keep applied in current session
+    }
+  }
+
+  onMount(() => {
+    try {
+      const raw = localStorage.getItem(ON08_STORAGE_KEY);
+      if (raw) {
+        const p = sanitiseOn08Prefs(JSON.parse(raw));
+        focusMode = p.focusMode;
+        textScale = p.textScale;
+        wideSpacing = p.wideSpacing;
+        shortLines = p.shortLines;
+        font = p.font;
+        highContrast = p.highContrast;
+        calm = p.calm;
+        predictable = p.predictable;
+        noSurprises = p.noSurprises;
+        language = p.language;
+      }
+    } catch {
+      // Ignore corrupt storage
+    }
+  });
+
+  $effect(() => {
+    void focusMode;
+    void textScale;
+    void wideSpacing;
+    void shortLines;
+    void font;
+    void highContrast;
+    void calm;
+    void predictable;
+    void noSurprises;
+    void language;
+    applyAndSave();
+  });
+
+  function applyPreset(id: string) {
+    if (id === 'focus-set') {
+      focusMode = true;
+      calm = true;
+      noSurprises = true;
+    } else if (id === 'reading-set') {
+      textScale = '1.5';
+      wideSpacing = true;
+      shortLines = true;
+      font = 'phone';
+    } else if (id === 'sensory-set') {
+      calm = true;
+      predictable = true;
+      noSurprises = true;
+    }
+    applyAndSave();
+    toast('Quick set applied on this phone only.', { kind: 'done' });
+  }
+
+  function testReadAloud() {
+    voiceNote = '';
+    if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      voiceNote = 'This phone has no voice ready for this language yet.';
+      return;
+    }
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(new SpeechSynthesisUtterance(copy.lead));
+    voiceNote = 'Reading aloud using your phone voice (nothing leaves your phone).';
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="on08" data-screen-code="ON-08">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <section class="panel" aria-labelledby="on08-presets-h">
+      <h2 id="on08-presets-h">{copy.presetsHeading}</h2>
+      <p class="meta">{copy.presetsNote}</p>
+      <div class="preset-list">
+        {#each copy.presets as pr (pr.id)}
+          <button
+            type="button"
+            class="preset-btn"
+            data-preset={pr.id}
+            onclick={() => applyPreset(pr.id)}
+          >
+            <strong>{pr.label}</strong>
+            <small>{pr.detail}</small>
+          </button>
+        {/each}
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="on08-read-h">
+      <h2 id="on08-read-h">Easier reading & calm screen</h2>
+      <Toggle bind:checked="{focusMode}" detail="{copy.focusDetail}" label="{copy.focusLabel}"/>
+      <Picker bind:value="{textScale}" items="{copy.textSizes}" label="{copy.textSizeLabel}" name="textScale" required="{true}"/>
+      <Toggle bind:checked="{wideSpacing}" detail="{copy.spacingDetail}" label="{copy.spacingLabel}"/>
+      <Toggle bind:checked="{shortLines}" detail="{copy.shortLinesDetail}" label="{copy.shortLinesLabel}"/>
+      <Picker bind:value="{font}" items="{copy.fontChoices}" label="{copy.fontLabel}" name="font" required="{true}"/>
+      <Toggle bind:checked="{highContrast}" detail="{copy.contrastDetail}" label="{copy.contrastLabel}"/>
+      <Toggle bind:checked="{calm}" detail="{copy.calmDetail}" label="{copy.calmLabel}"/>
+      <Toggle bind:checked="{predictable}" detail="{copy.predictableDetail}" label="{copy.predictableLabel}"/>
+      <Toggle bind:checked="{noSurprises}" detail="{copy.noSurprisesDetail}" label="{copy.noSurprisesLabel}"/>
+    </section>
+
+    <section class="panel" aria-labelledby="on08-hear-h">
+      <h2 id="on08-hear-h">Read-aloud & language</h2>
+      <button type="button" class="lk-btn ghost wide" data-action="on08.readAloud" onclick={testReadAloud}>
+        <Icon name="volume-2" size="{18}"/> <span>Test read-aloud on this phone</span>
+      </button>
+      {#if voiceNote}
+        <p class="meta" role="status" aria-live="polite">{voiceNote}</p>
+      {/if}
+
+      <div class="langs" role="group" aria-label="Language">
+        {#each i18nCfg.locales as loc (loc.id)}
+          <button
+            type="button"
+            class="chip"
+            aria-pressed={language === loc.id}
+            onclick={() => (language = loc.id)}
+          >
+            {loc.id}{incomplete.has(loc.id) ? i18nCfg.incompleteSuffix : ''}
+          </button>
+        {/each}
+      </div>
+      <p class="meta">{i18nCfg.unreviewedFootnote}</p>
+    </section>
+
+    <nav class="acts" aria-label="Finish accessibility setup">
+      <a class="lk-btn wide" href={backTarget} data-action="on08.done">{copy.doneLabel}</a>
+      <a class="lk-btn ghost wide" href={backTarget} data-action="on08.skip">{copy.skipLabel}</a>
+      <a class="full-link" href="/access">{copy.fullSettingsLabel}</a>
+    </nav>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .on08 { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .preset-list { display: flex; flex-direction: column; gap: 8px; }
+  .preset-btn { min-height: 56px; padding: 12px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); text-align: left; display: flex; flex-direction: column; gap: 3px; cursor: pointer; font: inherit; }
+  .preset-btn strong { font-size: calc(15px * var(--lk-a)); }
+  .preset-btn small { font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+  .langs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .panel button.lk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .full-link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/avatar/making/+page.svelte =====
+<!-- Batch 03 · ON-10 Making your avatar [P].
+     Built with LookPage + Icon; HelpLink first and outside LookPage.
+     Plain progress ("Drawing you…"), honest slow/failed/offline/spend-cap states.
+     Nothing kept if it fails; failed attempts don't count [P]; spend cap switches avatars off, never help. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { AVATAR_FLOW_CONFIG, resolveAvatarGenState } from '$lib/avatar-flow.js';
+
+  const copy = AVATAR_FLOW_CONFIG.on10;
+  const genState = $derived(resolveAvatarGenState(page.url.searchParams.get('state')));
+  const isOffline = $derived(
+    genState === 'offline' || (typeof navigator !== 'undefined' && navigator.onLine === false)
+  );
+  const effectiveState = $derived(isOffline ? 'offline' : genState);
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="making" data-screen-code="ON-10" data-gen-state={effectiveState}>
+    <p class="lk-label">Avatar · proposal</p>
+
+    <section class="panel highlight" role="status" aria-live="polite">
+      <div class="icon-row" aria-hidden="true">
+        {#if effectiveState === 'loading' || effectiveState === 'slow'}
+          <Icon name="sparkles" size="{24}"/>
+        {:else}
+          <Icon name="circle-alert" size="{24}"/>
+        {/if}
+      </div>
+
+      {#if effectiveState === 'slow'}
+        <h1>{copy.slowHeading}</h1>
+        <p class="body">{copy.slowNote}</p>
+      {:else if effectiveState === 'failed'}
+        <h1>{copy.failedHeading}</h1>
+        <p class="body">{copy.failedNote}</p>
+      {:else if effectiveState === 'offline'}
+        <h1>{copy.offlineHeading}</h1>
+        <p class="body">{copy.offlineNote}</p>
+      {:else if effectiveState === 'cap_hit'}
+        <h1>{copy.capHitHeading}</h1>
+        <p class="body">{copy.capHitNote}</p>
+      {:else}
+        <h1>{copy.loadingHeading}</h1>
+        <p class="body">{copy.loadingNote}</p>
+      {/if}
+    </section>
+
+    <nav class="acts" aria-label="Avatar options">
+      {#if effectiveState === 'loading'}
+        <a class="lk-btn wide" href="/avatar/pick?demo=1">{copy.previewReadyLabel}</a>
+        <a class="lk-btn ghost wide" href="/?screen=avatar">{copy.cancelLabel}</a>
+      {:else if effectiveState === 'slow'}
+        <a class="lk-btn wide" href="/avatar/gallery">{copy.galleryLabel}</a>
+        <a class="lk-btn ghost wide" href="/?screen=avatar">{copy.cancelLabel}</a>
+      {:else if effectiveState === 'failed'}
+        <a class="lk-btn wide" href="/?screen=avatar">{copy.tryAgainLabel}</a>
+        <a class="lk-btn ghost wide" href="/avatar/gallery">{copy.galleryLabel}</a>
+      {:else}
+        <a class="lk-btn wide" href="/avatar/gallery">{copy.galleryLabel}</a>
+        <a class="lk-btn ghost wide" href="/?screen=avatar">{copy.cancelLabel}</a>
+      {/if}
+    </nav>
+  </main>
+</LookPage>
+
+<style>
+  .making { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 20px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .icon-row { color: var(--t-accent); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; color: var(--t-text); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/avatar/pick/+page.svelte =====
+<!-- Batch 03 · ON-11 Pick your avatar [D].
+     Built with LookPage + kit (Toaster, Icon); HelpLink first and outside LookPage.
+     Side-by-side attempts with full alt text, 3-size preview [P], "This is me" -> ON-13,
+     "Try once more" hidden when attempt cap (2) is reached, "Pick a ready-made one" -> ON-12. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import {
+    AVATAR_CHOICE_KEY,
+    AVATAR_FLOW_CONFIG,
+    AVATAR_PRESETS,
+    canRetryAvatar,
+    MAX_AVATAR_ATTEMPTS
+  } from '$lib/avatar-flow.js';
+
+  const copy = AVATAR_FLOW_CONFIG.on11;
+  const attemptsUsed = $derived(Number(page.url.searchParams.get('attempts') ?? '1'));
+  const canRetry = $derived(canRetryAvatar(attemptsUsed));
+
+  const candidates = [AVATAR_PRESETS[0], AVATAR_PRESETS[4]];
+  let chosenNum = $state(candidates[0].n);
+  const chosen = $derived(candidates.find((c) => c.n === chosenNum) ?? candidates[0]);
+
+  async function confirmPick() {
+    try {
+      localStorage.setItem(AVATAR_CHOICE_KEY, String(chosen.n));
+    } catch {
+      // Ignore blocked storage
+    }
+    toast('Avatar chosen. Now pick your scene.', { kind: 'done' });
+    await goto(`/avatar/scene?avatar=${chosen.n}`);
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pick" data-screen-code="ON-11" data-attempts={attemptsUsed}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <div class="grid" role="radiogroup" aria-label="Avatar attempts">
+      {#each candidates as c, i (c.n)}
+        <button
+          type="button"
+          class="option"
+          role="radio"
+          aria-checked={chosenNum === c.n}
+          data-avatar-option={c.n}
+          onclick={() => (chosenNum = c.n)}
+        >
+          <img src={c.src} alt={c.alt} width="120" height="120" />
+          <span class="opt-label">
+            Option {i + 1}
+            {#if chosenNum === c.n}
+              <Icon name="circle-check" size="{16}"/>
+            {/if}
+          </span>
+          <small class="opt-alt">{c.alt}</small>
+        </button>
+      {/each}
+    </div>
+
+    <section class="panel" aria-labelledby="on11-sizes-h" data-size-preview="true">
+      <h2 id="on11-sizes-h">{copy.previewHeading}</h2>
+      <div class="sizes">
+        <figure class="sz">
+          <img src={chosen.src} alt="" width="36" height="36" />
+          <figcaption>Feed</figcaption>
+        </figure>
+        <figure class="sz">
+          <img src={chosen.src} alt="" width="56" height="56" />
+          <figcaption>Fireside</figcaption>
+        </figure>
+        <figure class="sz">
+          <img src={chosen.src} alt="" width="88" height="88" />
+          <figcaption>Profile</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <div class="acts">
+      <button type="button" class="lk-btn wide" data-action="on11.confirm" onclick={confirmPick}>
+        {copy.confirmLabel}
+      </button>
+
+      {#if canRetry}
+        <a class="lk-btn ghost wide" href="/avatar/making?state=loading" data-action="on11.retry">
+          {copy.tryOnceMoreLabel} ({MAX_AVATAR_ATTEMPTS - Math.max(0, attemptsUsed)} left)
+        </a>
+      {:else}
+        <p class="meta" role="note">{copy.lastAttemptNote}</p>
+      {/if}
+
+      <a class="lk-btn ghost wide" href="/avatar/gallery">{copy.galleryLabel}</a>
+    </div>
+
+    <p class="meta">{copy.moderationNote}</p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .pick { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .option { min-height: 180px; padding: 12px; border: 0; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; cursor: pointer; font: inherit; }
+  .option[aria-checked='true'] { box-shadow: inset 0 0 0 2.5px var(--w-ember), var(--lk-lift); background: var(--t-wash); }
+  .option img { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; background: var(--t-wash); }
+  .opt-label { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  .opt-alt { font-size: calc(12.5px * var(--lk-a)); line-height: 1.35; color: var(--t-muted); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .sizes { display: flex; align-items: flex-end; justify-content: space-around; gap: 12px; }
+  .sz { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .sz img { border-radius: 50%; object-fit: cover; background: var(--t-wash); }
+  .sz figcaption { font-size: calc(12.5px * var(--lk-a)); color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/avatar/gallery/+page.svelte =====
+<!-- Batch 03 · ON-12 Ready-made avatars [D].
+     Built with LookPage and the kit (Field, EmptyState, Toaster, Icon).
+     Always available offline; renders all 40 first-party house-style portraits with alt descriptions,
+     graceful C27 placeholder on failed image load, tone filters + Clear filters, "This is me" -> ON-13. -->
+<script lang="ts">
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, Toaster, toast } from '$lib/look/kit/index.js';
+  import {
+    AVATAR_CHOICE_KEY,
+    AVATAR_FLOW_CONFIG,
+    AVATAR_PRESETS,
+    filterAvatarPresets,
+    type SkinToneGroup
+  } from '$lib/avatar-flow.js';
+
+  const copy = AVATAR_FLOW_CONFIG.on12;
+
+  let tone = $state<SkinToneGroup>('all');
+  let query = $state('');
+  let selectedNum = $state(AVATAR_PRESETS[0].n);
+  let brokenNums = $state<number[]>([]);
+
+  const filtered = $derived(filterAvatarPresets(AVATAR_PRESETS, { tone, query }));
+  const hasFilters = $derived(tone !== 'all' || query.trim().length > 0);
+
+  function clearFilters() {
+    tone = 'all';
+    query = '';
+  }
+
+  function markBroken(n: number) {
+    if (!brokenNums.includes(n)) brokenNums = [...brokenNums, n];
+  }
+
+  async function confirmSelection() {
+    try {
+      localStorage.setItem(AVATAR_CHOICE_KEY, String(selectedNum));
+    } catch {
+      // Ignore blocked storage
+    }
+    toast('Portrait chosen. Now pick your scene.', { kind: 'done' });
+    await goto(`/avatar/scene?avatar=${selectedNum}`);
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="gallery" data-screen-code="ON-12">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <section class="panel" aria-label="Filter portraits">
+      <Field bind:value="{query}" label="{copy.searchLabel}" maxlength="{64}" name="avatarQuery"/>
+
+      <div class="tones" role="group" aria-label="Skin tone">
+        {#each copy.tones as t (t.id)}
+          <button
+            type="button"
+            class="chip"
+            aria-pressed={tone === t.id}
+            onclick={() => (tone = t.id as SkinToneGroup)}
+          >
+            {t.label}
+          </button>
+        {/each}
+      </div>
+
+      {#if hasFilters}
+        <button type="button" class="lk-btn ghost wide" data-action="on12.clear" onclick={clearFilters}>
+          {copy.clearLabel}
+        </button>
+      {/if}
+    </section>
+
+    {#if filtered.length === 0}
+      <section class="panel">
+        <EmptyState icon="smile" text="{copy.emptyText}"/>
+        <button type="button" class="lk-btn ghost wide" onclick={clearFilters}>{copy.clearLabel}</button>
+      </section>
+    {:else}
+      <div class="grid" role="radiogroup" aria-label="Ready-made portraits">
+        {#each filtered as p (p.n)}
+          <button
+            type="button"
+            class="tile"
+            role="radio"
+            aria-checked={selectedNum === p.n}
+            data-preset-n={p.n}
+            onclick={() => (selectedNum = p.n)}
+          >
+            {#if brokenNums.includes(p.n)}
+              <span class="placeholder" aria-hidden="true">#{p.n}</span>
+            {:else}
+              <img
+                src={p.src}
+                alt={p.alt}
+                width="76"
+                height="76"
+                loading="lazy"
+                onerror={() => markBroken(p.n)}
+              />
+            {/if}
+            <span class="num">
+              #{p.n}
+              {#if selectedNum === p.n}
+                <Icon name="circle-check" size="{14}"/>
+              {/if}
+            </span>
+          </button>
+        {/each}
+      </div>
+    {/if}
+
+    <button type="button" class="lk-btn wide" data-action="on12.confirm" onclick={confirmSelection}>
+      {copy.confirmLabel} (Portrait #{selectedNum})
+    </button>
+
+    <p class="meta">{copy.tonesNote}</p>
+    <p class="small"><a href="/?screen=avatar">Back to Describe your avatar</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .gallery { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .tones { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+  .tile { min-height: 112px; padding: 10px 8px; border: 0; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; font: inherit; }
+  .tile[aria-checked='true'] { box-shadow: inset 0 0 0 2.5px var(--w-ember), var(--lk-lift); background: var(--t-wash); }
+  .tile img { width: 68px; height: 68px; border-radius: 50%; object-fit: cover; background: var(--t-wash); }
+  .placeholder { width: 68px; height: 68px; border-radius: 50%; background: var(--t-wash); color: var(--t-text); display: grid; place-items: center; font-weight: 700; font-size: calc(14px * var(--lk-a)); }
+  .num { display: inline-flex; align-items: center; gap: 4px; font-size: calc(12.5px * var(--lk-a)); font-weight: 700; }
+  .meta { margin: 0; font-size: calc(13px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/avatar/scene/+page.svelte =====
+<!-- Batch 03 · ON-13 Pick your scene [D].
+     Built with LookPage + kit (Toaster, Icon); HelpLink first and outside LookPage.
+     10 offline background scenes using pure design-system tokens (zero raw hex, zero extra image data).
+     Shows mood-tint privacy line ("Only you see this unless you share it") and Δ200 non-colour rule. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import {
+    AVATAR_CHOICE_KEY,
+    AVATAR_FLOW_CONFIG,
+    AVATAR_PRESETS,
+    AVATAR_SCENES,
+    SCENE_CHOICE_KEY,
+    validateAvatarSelection,
+    validateSceneSelection
+  } from '$lib/avatar-flow.js';
+
+  const copy = AVATAR_FLOW_CONFIG.on13;
+  const fromProfile = $derived(page.url.searchParams.get('from') === 'profile');
+  const avatarParam = $derived(page.url.searchParams.get('avatar'));
+
+  let avatarNum = $state(1);
+  let sceneId = $state(AVATAR_SCENES[0].id);
+
+  const avatar = $derived(validateAvatarSelection(avatarNum) ?? AVATAR_PRESETS[0]);
+  const scene = $derived(validateSceneSelection(sceneId) ?? AVATAR_SCENES[0]);
+
+  onMount(() => {
+    const fromUrl = validateAvatarSelection(avatarParam);
+    if (fromUrl) {
+      avatarNum = fromUrl.n;
+    } else {
+      try {
+        const storedAvatar = validateAvatarSelection(localStorage.getItem(AVATAR_CHOICE_KEY));
+        if (storedAvatar) avatarNum = storedAvatar.n;
+      } catch {
+        // Ignore blocked storage
+      }
+    }
+    try {
+      const storedScene = validateSceneSelection(localStorage.getItem(SCENE_CHOICE_KEY));
+      if (storedScene) sceneId = storedScene.id;
+    } catch {
+      // Ignore blocked storage
+    }
+  });
+
+  async function saveScene() {
+    try {
+      localStorage.setItem(AVATAR_CHOICE_KEY, String(avatar.n));
+      localStorage.setItem(SCENE_CHOICE_KEY, scene.id);
+    } catch {
+      // Ignore blocked storage
+    }
+    toast(`Scene saved: ${scene.name}.`, { kind: 'done' });
+    await goto(fromProfile ? '/?screen=profile' : '/?screen=home');
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="scene-page" data-screen-code="ON-13" data-scene={scene.id}>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <section class="stage" data-backdrop={scene.id} aria-live="polite">
+      <img src={avatar.src} alt={avatar.alt} width="104" height="104" />
+      <p class="stage-name">{scene.name}</p>
+      <p class="stage-desc">{scene.desc}</p>
+    </section>
+
+    <p class="mood-note" role="note">
+      <span class="ni" aria-hidden="true"><Icon name="info" size="{18}"/></span>
+      <span><strong>{copy.moodTintLine}</strong> {copy.moodPrivacyLine}</span>
+    </p>
+
+    <div class="scenes" role="radiogroup" aria-label="10 background scenes">
+      {#each AVATAR_SCENES as s (s.id)}
+        <button
+          type="button"
+          class="scene-btn"
+          role="radio"
+          aria-checked={sceneId === s.id}
+          data-scene-opt={s.id}
+          onclick={() => (sceneId = s.id)}
+        >
+          <span class="swatch" data-backdrop={s.id} aria-hidden="true"></span>
+          <span class="stxt">
+            <strong>{s.name}</strong>
+            <small>{s.desc}</small>
+          </span>
+        </button>
+      {/each}
+    </div>
+
+    <button type="button" class="lk-btn wide" data-action="on13.next" onclick={saveScene}>
+      {copy.nextLabel}
+    </button>
+
+    <p class="small"><a href="/avatar/gallery">Change portrait</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .scene-page { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .stage { padding: 24px 16px; border-radius: var(--lk-radius-card); box-shadow: var(--lk-lift); display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; color: var(--t-text); }
+  .stage img { width: 104px; height: 104px; border-radius: 50%; object-fit: cover; box-shadow: var(--lk-lift-hi); background: var(--t-surface); }
+  .stage-name { margin: 4px 0 0; font: 500 calc(22px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .stage-desc { margin: 0; font-size: calc(14px * var(--lk-a)); color: var(--t-text); }
+  .mood-note { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-text); }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .scenes { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .scene-btn { min-height: 56px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer; font: inherit; }
+  .scene-btn[aria-checked='true'] { box-shadow: inset 0 0 0 2.5px var(--w-ember), var(--lk-lift); background: var(--t-wash); }
+  .swatch { width: 38px; height: 38px; flex: none; border-radius: var(--lk-radius-btn); box-shadow: inset 0 0 0 1px var(--lk-hair); }
+  .stxt { display: flex; flex-direction: column; gap: 2px; }
+  .stxt strong { font-size: calc(15px * var(--lk-a)); }
+  .stxt small { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+
+  /* 10 offline scenes composed strictly from house tokens (zero raw hex colours) */
+  [data-backdrop='campfire'] { background: linear-gradient(160deg, color-mix(in srgb, var(--w-ember) 28%, var(--t-surface)), var(--t-wash)); }
+  [data-backdrop='table-mountain'] { background: linear-gradient(180deg, var(--t-wash), color-mix(in srgb, var(--t-accent) 20%, var(--t-surface))); }
+  [data-backdrop='sunrise-stoep'] { background: linear-gradient(155deg, var(--t-surface), color-mix(in srgb, var(--w-ember) 18%, var(--t-wash))); }
+  [data-backdrop='night-shift'] { background: linear-gradient(180deg, color-mix(in srgb, var(--t-text) 16%, var(--t-wash)), var(--t-surface)); }
+  [data-backdrop='kasi-street'] { background: linear-gradient(145deg, color-mix(in srgb, var(--t-accent) 26%, var(--t-wash)), var(--t-surface)); }
+  [data-backdrop='coastal-mist'] { background: linear-gradient(180deg, var(--t-page), var(--t-wash)); }
+  [data-backdrop='karoo-dusk'] { background: linear-gradient(170deg, color-mix(in srgb, var(--t-muted) 22%, var(--t-surface)), var(--t-wash)); }
+  [data-backdrop='workshop'] { background: linear-gradient(150deg, color-mix(in srgb, var(--t-line) 26%, var(--t-surface)), var(--t-wash)); }
+  [data-backdrop='stadium-lights'] { background: linear-gradient(180deg, color-mix(in srgb, var(--t-text) 20%, var(--t-surface)), var(--t-wash)); }
+  [data-backdrop='plain-stone'] { background: var(--t-wash); }
+</style>
+===== END FILE =====
+===== FILE: config/screens-612.v0.json =====
+{
+  "entries": {
+    "ON-01": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/install/+page.svelte, src/lib/welcome-flow.js, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "shared install prompt (X-32 merged, Δ036) with beforeinstallprompt, iOS link and neutral icon link; re-ask interval OPEN"
+    },
+    "ON-02": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/install/iphone/+page.svelte, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "proposal [P] 3-step iPhone Add-to-Home-Screen guide with read-aloud and zero storage writes"
+    },
+    "ON-03": {
+      "status": "partly",
+      "evidence": "src/lib/components/OfflineReadyBanner.svelte, src/routes/welcome/ready/+page.svelte, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "proposal [P] non-blocking offline-ready banner with always-live Help link; A0 host banner hook pending"
+    },
+    "N1": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/start/+page.svelte, src/lib/welcome-flow.js, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "proposal [P] splash/start router (PIN -> N4, signedIn -> A4 Δ055, else A0) with offline mark and update notice"
+    },
+    "ON-27": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/age/+page.svelte, src/lib/onboarding.js, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "18+ legal gate with Help before gate and zero-storage under-18 handoff; inline A0 landing hook pending host wiring"
+    },
+    "ON-28": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/story/+page.svelte, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "skippable 4-panel welcome story with read-aloud and zero storage writes"
+    },
+    "ON-31": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/invite/+page.svelte, src/routes/welcome/invite/+page.server.ts, src/routes/welcome/invite/schema.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with zod-validated kitForm founding-cohort invite entry (proposal [P]); server cohort-code table pending"
+    },
+    "ON-05": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/about/+page.svelte, src/routes/welcome/about/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with audio-first explainer, data warning on video, transcript and read-aloud; studio audio/video and SASL clips pending"
+    },
+    "N5": {
+      "status": "partly",
+      "evidence": "src/routes/webinars/+page.svelte, src/routes/webinars/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with inline 18+ gate, audio-first webinar player, video data warning and transcript; real webinar media/SASL pending"
+    },
+    "ON-06": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/someone-else/+page.svelte, src/routes/welcome/someone-else/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with verified numbers, draft guidance, read-aloud and ON-32/directory links; clinician copy review pending"
+    },
+    "ON-32": {
+      "status": "partly",
+      "evidence": "src/routes/for-family/+page.svelte, src/routes/for-family/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with public page for partners/family, verified numbers, read-aloud and zero-tracking share; clinician copy review pending"
+    },
+    "ON-29": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/customise/+page.svelte, src/lib/welcome-flow.js, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "5-step optional on-phone customisation (never guesses condition, Δ126) with reset and zero network calls"
+    },
+    "ON-30": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/tour/+page.svelte, src/lib/welcome-flow.js, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "Show me around offer + 5 user-paced stops + single-stop replay (Δ183); blocked for moderators and crisis contexts (Δ173)"
+    },
+    "ON-07": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/under-18/+page.svelte, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "plain zero-storage under-18 help page with verified crisis lines; dedicated verified SA youth helpline pending §12.4 dial"
+    },
+    "ON-08": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/access/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "onboarding accessibility step named by function (Δ040) with on-phone quick sets and link to full /access (N31); zero server writes"
+    },
+    "ON-09": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/phone-safety/+page.svelte, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "reduced per Δ066 to Quick exit (with live neutral preview) and one-time PIN offer; N4 PIN page built in Batch 04"
+    },
+    "ON-10": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/making/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "proposal [P] avatar generation waiting/slow/failed/offline/spend-cap screen; live generator awaits §12.3 provider & s72 check"
+    },
+    "ON-11": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/pick/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "side-by-side avatar attempts with 3-size preview [P] and 2-attempt cap; live generation output awaits §12.3 provider"
+    },
+    "ON-12": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/gallery/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "40 ready-made house-style portraits with alt text, tone filter, C27 offline fallback and scene handoff"
+    },
+    "ON-13": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/scene/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "10 offline token-based background scenes with mood-tint privacy notice (Δ200); operational.profiles scene column pending"
+    },
+    "A13": {
+      "status": "partly",
+      "evidence": "config/brotherhood-map.v0.json, src/lib/brotherhood-map.js, src/lib/components/BrotherhoodMapPanel.svelte, tests/unit/brotherhood-map.test.ts",
+      "note": "province-only aggregation, suppression config (CLINICIAN-UNSIGNED), panel and unit tests built; host/DB route wiring pending truncated files"
+    },
+    "A25": {
+      "status": "partly",
+      "evidence": "config/grootman.v0.json, src/lib/grootman-safety.js, src/lib/components/GrootmanWorryCard.svelte, tests/unit/grootman-safety.test.ts",
+      "note": "clinical allowlist projection, NODE A14 -> A7 Get help now card and unit tests built; BigBroScreen host wiring pending truncated files"
+    },
+    "E5": {
+      "status": "partly",
+      "evidence": "config/session-thread.v0.json, src/lib/session-thread.js, src/lib/components/SessionThreadPanel.svelte, tests/unit/session-thread.test.ts",
+      "note": "participant authz, text-only clinical validation, panel and unit tests built; SessionScreen and DB route wiring pending truncated files"
+    },
+    "D3": {
+      "status": "partly",
+      "evidence": "config/escalation.v0.json, src/lib/escalation.js, src/lib/components/EscalationPanel.svelte, tests/unit/escalation.test.ts",
+      "note": "Δ113 paths, CLINICIAN-UNSIGNED wording, two-queue separation rules, plain panel and unit tests built; EscalationScreen and server action wiring pending truncated files"
+    },
+    "HP-01": {
+      "status": "partly",
+      "evidence": "src/routes/help/numbers/+page.svelte, src/lib/help-lines.js, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain grouped verified numbers page with read-aloud and 5-language switcher; §12.4 human checks and Δ096 recorded audio pending"
+    },
+    "N20": {
+      "status": "partly",
+      "evidence": "src/routes/help/request/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "merged counsellor ask + Is this you? page posting to /api/crisis/tickets; clinician and lawyer copy sign-off pending"
+    },
+    "N21": {
+      "status": "partly",
+      "evidence": "src/routes/help/status/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain request status page with numbers pinned first; live ticket status polling/read endpoint pending"
+    },
+    "HP-03": {
+      "status": "partly",
+      "evidence": "src/routes/help/no-counsellor/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain no-counsellor-free page with numbers first and routes to Net/safety plan; clinician copy sign-off pending"
+    },
+    "HP-04": {
+      "status": "partly",
+      "evidence": "src/routes/help/saved-offline/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain offline-request page with pre-filled SMS route; live IndexedDB retry status binding pending"
+    },
+    "HP-05": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain care thread UI with numbers pinned first and text-only validation; clinical care_messages API wiring pending"
+    },
+    "HP-06": {
+      "status": "partly",
+      "evidence": "src/routes/help/check-in-notice/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain Δ206 yes/no ask-first notice; server acknowledgement endpoint pending"
+    },
+    "HP-07": {
+      "status": "partly",
+      "evidence": "src/routes/help/callback/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain per-request callback page with Δ099 saved-number button and validation; encrypted clinical storage endpoint pending"
+    },
+    "HP-08": {
+      "status": "partly",
+      "evidence": "src/routes/help/location/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain one-time location share request with typed-place fallback; server audit-logged storage and deletion endpoint pending"
+    },
+    "HP-09": {
+      "status": "partly",
+      "evidence": "src/routes/help/location/result/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain location shared / not-shared result page with numbers first; wired to HP-08 flow"
+    },
+    "HP-10": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte (?state=overnight), tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "next-morning follow-up state inside HP-05 care thread; overnight notification trigger pending"
+    },
+    "HP-11": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte (?state=silent), tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "gentle follow-up and door-open state inside HP-05 care thread; follow-up timings OPEN (clinical lead)"
+    },
+    "HP-12": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/close/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain close-conversation confirmation without Did-that-help; server ticket-close action pending"
+    },
+    "N22": {
+      "status": "partly",
+      "evidence": "src/routes/help/someone-else/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain emergency services page with draft guidance; §12.4 source checks and clinician review pending"
+    },
+    "N23": {
+      "status": "partly",
+      "evidence": "src/routes/help/text/+page.svelte, src/lib/help-lines.js, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain text/WhatsApp and pre-filled SMS page; §12.4 verification of numbers pending"
+    },
+    "HP-13": {
+      "status": "partly",
+      "evidence": "src/routes/help/heavy-checkin/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain heavy check-in card in Δ053 order (numbers -> Net -> Breathe); clinician copy sign-off and A9 redirect wiring pending"
+    },
+    "HP-14": {
+      "status": "partly",
+      "evidence": "src/routes/help/home-safety/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain 3-variant GBV help-first card; clinician, GBV-sector and lawyer review pending"
+    },
+    "HP-15": {
+      "status": "partly",
+      "evidence": "src/routes/help/post-waiting/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain held-post waiting notice (Δ181 draft wording); moderator-queue status API and second-look action pending"
+    },
+    "N15": {
+      "status": "partly",
+      "evidence": "src/routes/net/+page.svelte, src/lib/net.js, config/net.v0.json, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "His Net management page using LookPage + kit with silent remove/leave and preview sheet; server Net tables/API pending"
+    },
+    "HP-16": {
+      "status": "partly",
+      "evidence": "src/routes/net/invite/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "Invite to my Net page with A16 block-everywhere handle filtering and Δ100 notice; server invite endpoint and rate limit (OPEN) pending"
+    },
+    "N16": {
+      "status": "partly",
+      "evidence": "src/routes/net/invite/received/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "Net invite received page with Δ100 one-time DM consent and silent decline; server accept/decline API and alert cap (OPEN) pending"
+    },
+    "N17": {
+      "status": "partly",
+      "evidence": "src/routes/net/call/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "plain Call my net crisis screen with numbers first and exact preview; server Net-call delivery endpoint pending"
+    },
+    "HP-17": {
+      "status": "partly",
+      "evidence": "src/routes/net/call/status/+page.svelte, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "plain Net call status screen with numbers first and next-day-only C24 check; live delivery status API pending"
+    },
+    "N18": {
+      "status": "partly",
+      "evidence": "src/routes/net/incoming/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Incoming Net call member page with How to respond card, numbers, direct message (Δ100) and private step-back; live Net alert push pending"
+    },
+    "HP-18": {
+      "status": "partly",
+      "evidence": "src/routes/net/leave/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Silent remove/leave Net page with C20 protective confirmation; server Net endpoint pending"
+    },
+    "N24": {
+      "status": "partly",
+      "evidence": "src/routes/safety-plan/+page.svelte, src/lib/safety-plan.js, src/lib/safety-plan-store.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Own six-step safety plan encrypted in IndexedDB (AES-256-GCM, wiped on log-out) with read-aloud; clinician sign-off on prompts pending"
+    },
+    "HP-19": {
+      "status": "partly",
+      "evidence": "src/routes/safety-plan/[step]/+page.svelte, src/lib/safety-plan-store.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Encrypted on-phone step editor for My safety plan; clinician sign-off on prompts pending"
+    },
+    "HP-20": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/+page.svelte, src/lib/ask-expert.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Ask an expert page with Δ202 3-open distinct-type cap, Δ189 male-pro filter and Δ059 last-pro pre-pick; server question storage API pending"
+    },
+    "HP-21": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/sent/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Plain numbers-first question sent status page; live server status binding pending"
+    },
+    "HP-22": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/[id]/+page.svelte, src/lib/ask-expert.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Expert answer view with Δ027 council-named badge and withdrawn state; live server question/answer records pending"
+    },
+    "HP-23": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/mine/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "My questions list showing Δ202 cap line and Waiting/Answered states; live server query pending"
+    },
+    "HP-24": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/sessions/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Free sessions and sponsor code page with Paid-by credit (Δ004) and Δ188 reserved-course note; live sponsor pool DB/API pending"
+    },
+    "HP-25": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/waitlist/+page.svelte, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Pool-empty waitlist page with directory, Ask an expert and crisis numbers; server waitlist queue pending"
+    },
+    "N28": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/share-details/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Single-professional detail sharing with revocable C25 consent receipt and Skip; server encrypted clinical grant storage pending"
+    },
+    "HP-26": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/confirm/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Booking confirmation page with privacy-safe .ics download (Δ147), Undo (Δ059) and first-booking HP-31 link (Δ218); live booking status API pending"
+    },
+    "HP-31": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/first-questions/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Skippable G5/G0 questions after first confirmed booking (never on crisis path); server aggregate storage pending"
+    },
+    "HP-27": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/reminders/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Booking push/SMS reminder preferences with neutral SMS preview, quiet hours and one-tap delete; §12.3 SMS/push senders pending"
+    },
+    "N29": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "My bookings page with upcoming/past sessions, reserved course note and quiet Share-how-it-went link; live /api/bookings wiring pending"
+    },
+    "HP-28": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/change/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "No-penalty reschedule/cancel page with H5 ConfirmDialog; server cancel mutation pending"
+    },
+    "N30": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/session/+page.svelte, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Member session room with audio-first weak-signal mode, captions/SASL toggles and text fallback; in-app calling awaits §12.3 call provider"
+    },
+    "HP-29": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/feedback/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Staff-only post-session rating (N111 merged) blocked on crisis contexts (Δ005); server aggregate storage pending"
+    },
+    "HP-30": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/share/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Share how it went with explicit audience disclosure, pro-never-named-publicly rule and Δ177 crisis guard; server post/DM wiring and HPCSA lawyer check pending"
+    },
+    "N110": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/refer/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Tracking-free public pro referral card with zero session details; HPCSA Rule 3(2) lawyer check pending"
+    },
+    "HP-32": {
+      "status": "partly",
+      "evidence": "src/routes/directory/[id]/+page.ts, src/routes/directory/[id]/+page.svelte, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Proposal [P] directory entry detail page reading generated directory.json with dial check note, Directions and AD-08 problem report sheet; server report submission pending"
+    },
+    "N121": {
+      "status": "partly",
+      "evidence": "src/routes/partners/+page.svelte, src/lib/partners.js, config/partners.v0.json, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Community partners directory off the crisis path with 3 filters + Clear filters and mandatory Not-a-health-professional badge; live partner DB records pending"
+    },
+    "N122": {
+      "status": "partly",
+      "evidence": "src/routes/partners/[id]/+page.ts, src/routes/partners/[id]/+page.svelte, src/lib/partners.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Community partner profile with Not-a-health-professional label, report sheet and removed state; live partner DB and report submission pending"
+    }
+  }
+}
+===== END FILE =====
+===== FILE: tests/unit/batch-03-part3.test.ts =====
+// Batch 03, part 3: behaviour tests for avatar-flow.js + static guards across ON-08, ON-10, ON-11, ON-12, ON-13.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  AVATAR_PRESETS,
+  AVATAR_SCENES,
+  canRetryAvatar,
+  filterAvatarPresets,
+  resolveAvatarGenState,
+  sanitiseOn08Prefs,
+  toneGroupOfPreset,
+  validateAvatarSelection,
+  validateSceneSelection
+} from '../../src/lib/avatar-flow.js';
+
+const PART3_ROUTES = [
+  'src/routes/welcome/access/+page.svelte',
+  'src/routes/avatar/making/+page.svelte',
+  'src/routes/avatar/pick/+page.svelte',
+  'src/routes/avatar/gallery/+page.svelte',
+  'src/routes/avatar/scene/+page.svelte'
+] as const;
+
+describe('Batch 03 part 3: ON-08 & avatar/scene (ON-10..ON-13) domain rules', () => {
+  it('resolves ON-10 generation states and enforces ON-11 2-attempt cap', () => {
+    expect(resolveAvatarGenState('slow')).toBe('slow');
+    expect(resolveAvatarGenState('failed')).toBe('failed');
+    expect(resolveAvatarGenState('offline')).toBe('offline');
+    expect(resolveAvatarGenState('cap_hit')).toBe('cap_hit');
+    expect(resolveAvatarGenState('unknown')).toBe('loading');
+
+    expect(canRetryAvatar(0)).toBe(true);
+    expect(canRetryAvatar(1)).toBe(true);
+    expect(canRetryAvatar(2)).toBe(false);
+    expect(canRetryAvatar(5)).toBe(false);
+  });
+
+  it('filters all 40 ready-made portraits by skin tone and search text, and validates selections', () => {
+    expect(AVATAR_PRESETS).toHaveLength(40);
+    expect(toneGroupOfPreset(AVATAR_PRESETS[0])).toBe('deep');
+    expect(toneGroupOfPreset(AVATAR_PRESETS[10])).toBe('medium');
+    expect(toneGroupOfPreset(AVATAR_PRESETS[20])).toBe('light');
+    expect(toneGroupOfPreset(AVATAR_PRESETS[30])).toBe('fair');
+
+    expect(filterAvatarPresets(AVATAR_PRESETS, { tone: 'medium' })).toHaveLength(10);
+    const dreads = filterAvatarPresets(AVATAR_PRESETS, { query: 'dreadlocks' });
+    expect(dreads.length).toBe(4);
+    expect(dreads.every((p) => p.alt.toLowerCase().includes('dreadlocks'))).toBe(true);
+
+    expect(validateAvatarSelection(5)?.n).toBe(5);
+    expect(validateAvatarSelection(41)).toBeNull();
+    expect(validateAvatarSelection('abc')).toBeNull();
+  });
+
+  it('provides 10 offline scenes and validates scene ids cleanly', () => {
+    expect(AVATAR_SCENES).toHaveLength(10);
+    expect(validateSceneSelection('campfire')?.name).toBe('Evening campfire');
+    expect(validateSceneSelection('non-existent')).toBeNull();
+  });
+
+  it('sanitises ON-08 accessibility prefs at the boundary with safe defaults', () => {
+    expect(
+      sanitiseOn08Prefs({
+        focusMode: true,
+        textScale: '1.5',
+        font: 'phone',
+        calm: true,
+        language: 'Setswana'
+      })
+    ).toMatchObject({
+      focusMode: true,
+      textScale: '1.5',
+      font: 'phone',
+      calm: true,
+      language: 'Setswana'
+    });
+
+    const bad = sanitiseOn08Prefs({ textScale: '9', font: 'comic' as 'phone', language: 'Klingon' });
+    expect(bad.textScale).toBe('1');
+    expect(bad.font).toBe('house');
+    expect(bad.language).toBe('EN');
+  });
+
+  it('keeps HelpLink outside LookPage, enforces kit boundaries, zero raw hex, scaled fonts, zero network on ON-08, and zero typed numbers', () => {
+    for (const file of PART3_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src.indexOf('<HelpLink/>'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink/>'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      if (file.includes('welcome/access')) {
+        expect(src, file).not.toMatch(/\bfetch\(/);
+      }
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/onboarding-batch-03-part3.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Batch 03, part 3: Playwright behaviour tests for ON-08, ON-10, ON-11, ON-12, and ON-13.
+ */
+const ROUTES = [
+  ['/welcome/access', 'ON-08'],
+  ['/avatar/making?state=loading', 'ON-10'],
+  ['/avatar/pick?attempts=1', 'ON-11'],
+  ['/avatar/gallery', 'ON-12'],
+  ['/avatar/scene?avatar=5', 'ON-13']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('ON-08 Make it easier to read and hear: applies preset on this phone only with zero API requests', async ({ page }) => {
+  const writes: string[] = [];
+  page.on('request', (r) => {
+    if (r.method() !== 'GET' || r.url().includes('/api/')) writes.push(`${r.method()} ${r.url()}`);
+  });
+
+  await page.goto('/welcome/access');
+  await page.locator('[data-preset="reading-set"]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-access-text', '1.5');
+  expect(writes).toEqual([]);
+});
+
+test('ON-10 Making your avatar & ON-11 Pick: handles cap_hit/failed states, 3-size preview, and hides retry on attempt 2', async ({ page }) => {
+  await page.goto('/avatar/making?state=cap_hit');
+  await expect(page.locator('main')).toContainText('Avatars are paused for now');
+
+  await page.goto('/avatar/making?state=failed');
+  await expect(page.locator('main')).toContainText("Your description wasn't saved");
+
+  await page.goto('/avatar/pick?attempts=1');
+  await expect(page.locator('[data-size-preview="true"] img')).toHaveCount(3);
+  await expect(page.locator('[data-action="on11.retry"]')).toBeVisible();
+
+  await page.goto('/avatar/pick?attempts=2');
+  await expect(page.locator('[data-action="on11.retry"]')).toHaveCount(0);
+});
+
+test('ON-12 Ready-made avatars & ON-13 Pick your scene: filters all 40 portraits, hands off to 10 scenes, and shows mood-tint privacy notice', async ({ page }) => {
+  await page.goto('/avatar/gallery');
+  await expect(page.locator('[data-preset-n]')).toHaveCount(40);
+  await page.getByRole('button', { name: 'Medium brown' }).click();
+  await expect(page.locator('[data-preset-n]')).toHaveCount(10);
+  await page.locator('[data-preset-n="15"]').click();
+  await page.locator('[data-action="on12.confirm"]').click();
+
+  await expect(page).toHaveURL(/\/avatar\/scene\?avatar=15/);
+  await expect(page.locator('[data-scene-opt]')).toHaveCount(10);
+  await expect(page.locator('main')).toContainText("Today's colour changes every time you check in.");
+  await expect(page.locator('main')).toContainText('Only you see this unless you share it.');
+
+  await page.locator('[data-scene-opt="karoo-dusk"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-scene', 'karoo-dusk');
+});
+===== END FILE =====

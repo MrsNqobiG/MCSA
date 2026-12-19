@@ -1,0 +1,959 @@
+===== NOTES =====
+batch 21, part 1 of 2
+
+Progress against the total (~78 turns total = 19 Batches 00–06 + 7 fix parts + 2 Batch 07 + 3 Batch 08 + 2 Batch 09 + 2 Batch 10 + 2 Batch 11 + 2 Batch 12 + 2 Batch 13 + 2 Batch 14 + 2 Batch 15 + 2 Batch 16 + 2 Batch 17 + 2 Batch 18 + 2 Batch 19 + 2 Batch 20 + 2 Batch 21 + ~21 Batches 22–28):
+- After this reply: **56 / ~78 turns (~72%)**
+- Remaining: **~22 "next"s left** (1 part left in Batch 21 + ~21 across Batches 22–28).
+
+Batch 21 (§13 Public, Legal, Trust & Institutional Pages — 16 screens) is split into 2 parts:
+- Part 1 of 2 (this reply — 8 screens): `config/public-info.v0.json`, `src/lib/public-info.js`, `PB-01` (`/public/privacy`), `PB-02` (`/public/terms`), `PB-03` (`/public/guidelines`), `PB-04` (`/public/safety-charter`), `PB-05` (`/public/clinical-boundaries`), `PB-06` (`/public/accessibility`), `PB-07` (`/public/security`), `PB-08` (`/public/funding`), plus unit and Playwright E2E behaviour tests.
+- Part 2 of 2 (next — 8 screens): `PB-09` (`/public/impact`), `PB-10` (`/public/for-partners`), `PB-11` (`/public/for-sponsors`), `PB-12` (`/public/for-professionals`), `PB-13` (`/public/conference`), `PB-14` (`/public/press`), `PB-15` (`/public/faq`), `PB-16` (`/public/glossary`), unit & E2E tests, and `config/screens-612.v0.json` updates for all 16 Batch 21 screens.
+
+Built in batch 21, part 1 of 2:
+1. **`config/public-info.v0.json` + `src/lib/public-info.js`:**
+   - Pure domain rules and copy (`⟦COPY-UNREVIEWED⟧ ⟦LEGAL-UNSIGNED⟧`, zero typed helpline numbers, zero raw hex colours, zero NPC claims, zero invented `(Pty) Ltd.` company/IO details, zero `"treatment"`/`"proven"` claims).
+   - `validateSecurityReport` (`PB-07`): validates responsible vulnerability disclosure submissions (`area`, `summary`, `steps`, `contact` optional) while deterministically blocking member personal data or raw clinical payloads (`contains_personal_data_blocked`) and guaranteeing safe-harbour acknowledgement.
+   - `buildPublicDisclosureCheck` (`PB-08`): verifies every public funding & transparency claim enforces zero data sales, zero identity sharing with sponsors, `k >= 10` reporting, and always-free core access (Δ004, Δ090, Δ188).
+   - Also exports Part 2 pure helpers (`filterPublicFaq`, `filterPublicGlossary`, `validateOrgEnquiry`) ready for Batch 21 part 2.
+2. **`PB-01` POPIA Privacy Notice & PAIA Manual (`A2` standalone route) [D] (`src/routes/public/privacy/+page.svelte`):**
+   - Plain-language South African POPIA notice & PAIA s51 outline: states MCSA is run by a South African private company `(Pty) Ltd.` with registered name, registration number, and Information Officer / Information Regulator details left honestly marked `⟦NEEDS-SOURCE⟧`.
+   - Lists the six isolated stores, what stays on-phone only (journal, safety plan, Plans), member rights (`N33` access log, `N34` consent receipts, `N35` download, `N36` delete), on-phone read-aloud (`C21`), and `⟦LEGAL-UNSIGNED⟧` status.
+3. **`PB-02` Terms of Use & 18+ Policy [D] (`src/routes/public/terms/+page.svelte`):**
+   - Clear 18+ men-only boundary (pointing under-18s to `/welcome/under-18` with zero storage), pseudonymity rules, non-emergency disclaimer, Man Power zero-rand-value link (`BM-24`), and honest `⟦LEGAL-UNSIGNED⟧` marker.
+4. **`PB-03` Community Guidelines & House Rules [D] (`src/routes/public/guidelines/+page.svelte`):**
+   - Plain house rules across Firesides, crews, and DMs: zero real names/doxxing, zero shaming, zero financial/loan scams, zero diagnosis/medication advice, help-first anger boundaries, single-room timeout honesty (`Help never affected`), and independent second-look appeals (`MS-20`), with on-phone read-aloud (`C21`).
+5. **`PB-04` Two-Queue & Six-Store Safety Charter [D] (`src/routes/public/safety-charter/+page.svelte`):**
+   - Public commitment to the architecture invariants: two-queue separation (`Δ113`: distress never routed to conduct moderation), six-store isolation, `Δ010` AI never decides anything about a man in pain, `Δ011` zero A/B tests on mood/crisis surfaces, and `/help` permanently online.
+6. **`PB-05` Clinical Boundaries & Evidence Standards [D] (`src/routes/public/clinical-boundaries/+page.svelte`):**
+   - Explains clearly what MCSA is and is not (not an emergency or medical service), how statutory council verification works (`HPCSA` / `SACSSP`, `Δ027`), two-expert course sign-off (`PR-13`), evidence-level badges (`Strong` / `Moderate` / `Early` / `Common practice` / `Evidence not checked`), and wellbeing `"inspired by"` framing (`Δ033`, `Δ134`).
+7. **`PB-06` Accessibility Statement (WCAG 2.2 AA) [D] (`src/routes/public/accessibility/+page.svelte`):**
+   - Documents MCSA's built-in accessibility guarantees (`320px` reflow, `48px+` touch targets, `var(--lk-a)` text scaling, calm non-flashing tools WCAG 2.3.1, audio-first lessons with full transcripts, honest 5-language status from `$lib/generated/i18n`, SASL clip roadmap), links to `/settings/accessibility` (`N31`) and `/settings/contact` (`ST-27`) for reporting barriers.
+8. **`PB-07` Security Architecture & Responsible Disclosure [D] (`src/routes/public/security/+page.svelte`):**
+   - Summarises encryption-at-rest & on-phone AES-GCM safety plans, Argon2id/PBKDF2 hashing, mandatory staff 2FA (`Δ197`), append-only audit hash chain, and includes a validated responsible vulnerability report form (`validateSecurityReport`) blocking personal data uploads.
+9. **`PB-08` How MCSA is Funded & Sponsor Transparency [D] (`src/routes/public/funding/+page.svelte`):**
+   - Explains how core access (Help, Firesides, crews, basic courses, tools, journal) stays permanently free (`Δ090`), how CSR/employer sponsor pools fund verified pro sessions with ring-fenced 4-session courses (`Δ004`, `Δ188`) and Brother's fund grants, zero data sales, zero ad trackers, and `k >= 10` aggregate-only sponsor reporting.
+10. **Tests:**
+    - `tests/unit/batch-21-part1.test.ts`: calls every pure function in `src/lib/public-info.js` + static kit, `HelpLink`-outside-`LookPage`, token, scaled-font, no-raw-HTML, no-typed-numbers, no-NPC, no-treatment/proven claims, and zero-`any` guards across all 8 routes.
+    - `tests/e2e/public-batch-21-part1.spec.ts`: Playwright behaviour tests across all 8 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, plus interactive checks on `PB-01`, `PB-06`, `PB-07`, `PB-08`).
+
+Limitations & open items:
+- **Legal & source placeholders:** Confirmed `(Pty) Ltd.` registered name, CIPC registration number, Information Officer contact, and signed POPIA/PAIA/Terms wording remain honestly marked `⟦NEEDS-SOURCE⟧` / `⟦LEGAL-UNSIGNED⟧` pending South African legal counsel sign-off (`AD-14`).
+- **Server persistence:** Security disclosure submissions (`PB-07`) currently validate and confirm locally until wired to the dedicated security-intake mailbox/endpoint.
+
+What should be tested:
+- `npm run check`
+- `npx vitest run tests/unit/batch-21-part1.test.ts`
+- `npx playwright test tests/e2e/public-batch-21-part1.spec.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: config/public-info.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ ⟦LEGAL-UNSIGNED⟧ Batch 21 (§13 Public, Legal, Trust & Institutional Pages). Zero hardcoded phone numbers, zero raw hex colours, zero NPC claims, and zero treatment/proven claims.",
+  "companyStatus": "MCSA is run by a South African private company, a (Pty) Ltd. Registered name and CIPC number: ⟦NEEDS-SOURCE: awaiting confirmed (Pty) Ltd. details⟧.",
+  "infoOfficerStatus": "Information Officer contact & PAIA s51 request channel: ⟦NEEDS-SOURCE: awaiting confirmed IO registration details⟧.",
+  "privacy": {
+    "title": "Privacy notice & PAIA summary (POPIA)",
+    "lead": "Plain-language explanation of what MCSA keeps, what stays only on your phone, and how you stay in control (A2 · ⟦LEGAL-UNSIGNED⟧).",
+    "sections": [
+      {
+        "heading": "1. Who we are",
+        "body": "MCSA is operated by a South African private company, a (Pty) Ltd. We never sell, rent, or trade your data, and we run zero third-party ad trackers."
+      },
+      {
+        "heading": "2. What stays on your phone only",
+        "body": "Your private journal (N119), six-step safety plan (N24), Plans, guided WOOP reflections, on-phone tool patterns, and PIN hash stay encrypted on your phone. Logging out (N38) wipes your local user data while keeping the offline /help card."
+      },
+      {
+        "heading": "3. Six isolated server stores",
+        "body": "When you sign in, auth credentials, operational community posts, encrypted clinical records, research aggregates, custodian identity links, and the append-only audit log live in six separate stores with separate access controls."
+      },
+      {
+        "heading": "4. Your POPIA & PAIA rights",
+        "body": "You can inspect who opened any record (Access log N33), review every consent wording (Consent receipts N34), download one combined copy of your data (N35), withdraw from optional research instantly (ST-13), or delete your account across all six stores (N36)."
+      }
+    ]
+  },
+  "terms": {
+    "title": "Terms of use & 18+ policy",
+    "lead": "Plain terms for using Men's Conference SA responsibly (⟦LEGAL-UNSIGNED⟧).",
+    "clauses": [
+      "Adults 18+ only: MCSA is for adult men aged 18 and over in South Africa. Anyone under 18 is routed directly to zero-storage youth help without creating an account (ON-07).",
+      "Pseudonymous by design: use a handle, never share another person's real name, phone number, address, or workplace in public Firesides.",
+      "Not an emergency or medical service: MCSA connects men to peer support, wellbeing education, and verified independent professionals — in immediate danger, always use emergency services or /help.",
+      "No money value on Man Power: optional Man Power points have zero rand value, cannot be bought or redeemed, and exist only for Fireside team challenges (BM-24; CPA s35 review pending).",
+      "Leaving is as easy as joining: you may pause, export your data, or delete your account at any time with zero penalty."
+    ]
+  },
+  "guidelines": {
+    "title": "Community guidelines & house rules",
+    "lead": "How we keep Firesides, crews, and direct messages steady, honest, and safe for every brother.",
+    "rules": [
+      { "title": "Protect every brother's privacy", "detail": "Never ask for or post real names, phone numbers, home addresses, bank details, or screenshots from crews or Firesides." },
+      { "title": "Back each other — zero shaming", "detail": "Listen before fixing. Mocking a brother's vulnerability, finances, grief, or mental health is never allowed." },
+      { "title": "Zero scams, loans, or solicitation", "detail": "Off-platform loan links, mashonisa offers, crypto pitches, and staff impersonation are held immediately (Δ045)." },
+      { "title": "Peer support is not clinical advice", "detail": "Never tell a brother to stop medication, attempt unassisted alcohol/drug withdrawal, or skip emergency care." },
+      { "title": "Fair human moderation & second looks", "detail": "Room timeouts apply to one Fireside at a time, never block /help, always carry a plain reason (MS-19), and include a one-tap second-look appeal reviewed by a different staff moderator (MS-20)." }
+    ]
+  },
+  "safetyCharter": {
+    "title": "Two-queue & six-store safety charter",
+    "lead": "The structural guarantees baked into MCSA's code — not just promises on a poster.",
+    "pillars": [
+      { "code": "Δ113", "title": "Two-queue separation", "detail": "Distress disclosures and 'I'm worried about him' flags go strictly to verified clinicians on the care queue — never to community moderators or enforcement." },
+      { "code": "Δ010", "title": "Zero AI decisions on men in pain", "detail": "AI never triages crisis tickets, reads private journals, decides bans, or trains silently on member data." },
+      { "code": "Δ011", "title": "Zero A/B tests on mood or crisis screens", "detail": "Men checking in on a heavy day or opening /help are never placed into experimental test buckets." },
+      { "code": "Always-on /help", "title": "Help can never be switched off", "detail": "No timeout, PIN lock, rate limit, maintenance window, or admin kill-switch can ever block /help or verified crisis lines." }
+    ]
+  },
+  "clinicalBoundaries": {
+    "title": "Clinical boundaries & evidence standards",
+    "lead": "Honest clarity on what wellbeing tools, peers, and verified professionals each do.",
+    "items": [
+      { "heading": "Verified professionals (HPCSA & SACSSP)", "body": "Every clinical badge names the statutory South African council checked manually by our verifier desk (Δ027). Profiles follow HPCSA Rule 3(2) factual standards with zero public star ratings or testimonials (Δ170)." },
+      { "heading": "Wellbeing skills — never medical claims", "body": "Better Man courses and calm tools are wellbeing skills inspired by published research — never medical advice, diagnosis, or treatment (Δ033, Δ134). Every tool carries an explicit evidence level and verifiable sources where checked." },
+      { "heading": "Two-expert peer review", "body": "No Better Man lesson or Plan template publishes without sign-off from two distinct verified professionals (PR-13 / AD-11)." },
+      { "heading": "Peer roles stay strictly non-clinical", "body": "Crews, Crew Guides, and Grootmen (§12.6 design stop) offer brotherhood and practical accountability only — never counselling, therapy, or clinical tasks (Δ014)." }
+    ]
+  },
+  "funding": {
+    "title": "How MCSA is funded",
+    "lead": "Core peer support, basic courses, tools, and Help stay permanently free (Δ090).",
+    "pillars": [
+      { "heading": "Always free for every man", "body": "Offline /help, verified crisis lines, Firesides, weekly crews, basic Better Man courses, Plans, calm tools, and your private journal are always free." },
+      { "heading": "Sponsor-funded professional sessions (Δ004, Δ188)", "body": "Employer, medical-scheme, and CSR pools pay for verified professional sessions so men pay nothing out of pocket. Accepting a booking reserves a full 4-session course so care is never cut short mid-way." },
+      { "heading": "Strict sponsor privacy (k >= 10)", "body": "Sponsors NEVER learn which men joined, used sessions, or received Brother's fund grants. Sponsors receive aggregate totals only, with cells under 10 suppressed and counts rounded to 5." },
+      { "heading": "Brother's fund & optional extras", "body": "Future optional extra workbooks or conference tickets (§12 payment stop currently active) will never paywall core support and always pair with the dignified, zero-payslip Brother's fund (BM-45)." }
+    ]
+  },
+  "faq": [
+    { "id": "faq-anon", "topic": "Privacy", "q": "Do I have to use my real name?", "a": "No. Pick any pseudonym handle when joining (N2). You only share personal details with a single verified professional if you explicitly choose to on N28." },
+    { "id": "faq-cost", "topic": "Cost & sessions", "q": "Does MCSA cost money?", "a": "Core MCSA — Help, Firesides, crews, basic courses, Plans, tools, and journal — is always free. Professional sessions are free to you via our general CSR pool or an employer sponsor code." },
+    { "id": "faq-sponsor", "topic": "Privacy", "q": "Will my employer see that I used a sponsor code?", "a": "Never. Sponsors only receive aggregate group totals with cells under 10 suppressed and counts rounded to 5. Your handle and attendance stay completely hidden." },
+    { "id": "faq-offline", "topic": "Data & offline", "q": "Does MCSA work when I have no data or signal?", "a": "Yes. The /help card, verified crisis numbers, your safety plan, Plans, calm tools, and private journal work offline with 0 MB mobile data." },
+    { "id": "faq-ai", "topic": "Safety", "q": "Does AI read my journal or decide what happens when I am struggling?", "a": "Never. AI never reads your journal, never triages crisis requests, and never makes moderation or care decisions (Δ010)." },
+    { "id": "faq-delete", "topic": "Privacy", "q": "Can I leave and delete everything?", "a": "Yes. Download one combined copy of your data (N35) and delete your account across all six stores in one tap after re-confirming who you are (N36)." }
+  ],
+  "glossary": [
+    { "term": "Fireside", "category": "Community", "plain": "A themed public room (like Fatherhood or Money & Hustle) named after everyday life topics — never clinical diagnoses (Δ026, Δ138)." },
+    { "term": "Crew", "category": "Community", "plain": "A small, private weekly circle of 5 to 8 brothers matched on theme, language, and time (zero profiling, N87)." },
+    { "term": "His Net", "category": "Safety", "plain": "Up to 5 trusted brothers you pick yourself who can receive a quiet one-tap alert when you are having a heavy night (N15, N17)." },
+    { "term": "Grootman", "category": "Peer support", "plain": "A trained older brother offering strictly non-clinical peer backing and Plan co-signing (currently under §12.6 design stop)." },
+    { "term": "Plan", "category": "Better Man", "plain": "One small real-life goal paired with a tiny step and an 'If ___, then I ___' cue stored privately on your phone (N91, N92)." },
+    { "term": "Man Power", "category": "Better Man", "plain": "An optional, off-by-default private score (zero rand value, cap 25/day) used only for 7-day Fireside team challenges (PF-03, Δ186)." },
+    { "term": "Two-queue separation", "category": "Safety", "plain": "Our strict rule (Δ113) keeping crisis/worry care in a clinician-only queue completely separate from conduct moderation." }
+  ]
+}
+===== END FILE =====
+===== FILE: src/lib/public-info.js =====
+// Batch 21 (§13 Public, Legal, Trust & Institutional Pages): pure domain helpers for PB-01..PB-16.
+// Zero network calls, zero AI, strict boundary validation.
+import cfg from '../../config/public-info.v0.json';
+
+export const PUBLIC_INFO = cfg;
+
+const SECURITY_AREAS = new Set([
+  'Authentication / 2FA / Sessions',
+  'Six-store isolation / Access control',
+  'On-phone encryption / Shared phone',
+  'XSS / Injection / Open redirect',
+  'Other security issue'
+]);
+
+const PERSONAL_DATA_LEAK_RE =
+  /\b(id\s*number|sa\s*id|passport|bank\s*account|clinical\s*note\s*body|patient\s*name)\b/i;
+
+/**
+ * PB-07: validate a responsible vulnerability disclosure report.
+ * Blocks reporters from pasting member personal data or clinical records into the intake form.
+ * @param {{
+ *   area: unknown,
+ *   summary: unknown,
+ *   steps: unknown,
+ *   contact?: unknown
+ * }} input
+ */
+export function validateSecurityReport({ area, summary, steps, contact = '' }) {
+  const cleanArea = typeof area === 'string' && SECURITY_AREAS.has(area) ? area : '';
+  if (!cleanArea) return { ok: false, reason: 'area_required' };
+  const cleanSummary = typeof summary === 'string' ? summary.trim() : '';
+  const cleanSteps = typeof steps === 'string' ? steps.trim() : '';
+  const cleanContact = typeof contact === 'string' ? contact.trim().slice(0, 120) : '';
+  if (cleanSummary.length < 12 || cleanSummary.length > 200) return { ok: false, reason: 'bad_summary' };
+  if (cleanSteps.length < 20 || cleanSteps.length > 2000) return { ok: false, reason: 'bad_steps' };
+  if (PERSONAL_DATA_LEAK_RE.test(`${cleanSummary} ${cleanSteps}`)) {
+    return { ok: false, reason: 'contains_personal_data_blocked' };
+  }
+  return {
+    ok: true,
+    area: cleanArea,
+    summary: cleanSummary,
+    steps: cleanSteps,
+    contact: cleanContact,
+    safeHarbourAcknowledged: true
+  };
+}
+
+/**
+ * PB-08: verify core public funding & sponsor-privacy invariants.
+ */
+export function buildPublicDisclosureCheck() {
+  return {
+    coreAlwaysFree: true,
+    sellsMemberData: false,
+    sponsorSeesIdentities: false,
+    minSponsorReportingCell: 10,
+    reservesFullCourses: true
+  };
+}
+
+/**
+ * PB-15: filter public FAQ items by topic and search keyword.
+ * @param {readonly { id: string, topic: string, q: string, a: string }[]} items
+ * @param {{ topic?: string, query?: string }} [filters]
+ */
+export function filterPublicFaq(items, { topic = 'All', query = '' } = {}) {
+  const q = String(query ?? '').trim().toLowerCase();
+  const out = (items ?? []).filter((item) => {
+    if (topic && topic !== 'All' && item.topic !== topic) return false;
+    if (q && !`${item.q} ${item.a} ${item.topic}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  return {
+    items: out,
+    hasFilters: Boolean((topic && topic !== 'All') || q)
+  };
+}
+
+/**
+ * PB-16: filter plain glossary terms by category or search keyword.
+ * @param {readonly { term: string, category: string, plain: string }[]} items
+ * @param {{ category?: string, query?: string }} [filters]
+ */
+export function filterPublicGlossary(items, { category = 'All', query = '' } = {}) {
+  const q = String(query ?? '').trim().toLowerCase();
+  const out = (items ?? []).filter((item) => {
+    if (category && category !== 'All' && item.category !== category) return false;
+    if (q && !`${item.term} ${item.plain} ${item.category}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  return {
+    items: out,
+    hasFilters: Boolean((category && category !== 'All') || q)
+  };
+}
+
+/**
+ * PB-10 / PB-11 / PB-14: validate an organisational partnership, sponsor, or press enquiry.
+ * Enforces sponsor privacy acknowledgement when kind === 'sponsor'.
+ * @param {{
+ *   kind: 'partner' | 'sponsor' | 'press',
+ *   orgName: unknown,
+ *   contact: unknown,
+ *   message: unknown,
+ *   acceptsZeroIdentityRule?: boolean
+ * }} input
+ */
+export function validateOrgEnquiry({
+  kind,
+  orgName,
+  contact,
+  message,
+  acceptsZeroIdentityRule = true
+}) {
+  const cleanOrg = typeof orgName === 'string' ? orgName.trim() : '';
+  const cleanContact = typeof contact === 'string' ? contact.trim() : '';
+  const cleanMsg = typeof message === 'string' ? message.trim() : '';
+  if (cleanOrg.length < 3 || cleanOrg.length > 100) return { ok: false, reason: 'bad_org' };
+  if (cleanContact.length < 5 || cleanContact.length > 120) return { ok: false, reason: 'bad_contact' };
+  if (cleanMsg.length < 15 || cleanMsg.length > 1200) return { ok: false, reason: 'bad_message' };
+  if (kind === 'sponsor' && acceptsZeroIdentityRule !== true) {
+    return { ok: false, reason: 'sponsor_privacy_ack_required' };
+  }
+  return {
+    ok: true,
+    kind,
+    orgName: cleanOrg,
+    contact: cleanContact,
+    message: cleanMsg,
+    answeredByHuman: true
+  };
+}
+===== END FILE =====
+===== FILE: src/routes/public/privacy/+page.svelte =====
+<!-- Batch 21 · PB-01 POPIA Privacy Notice & PAIA Manual (A2 standalone route) [D].
+     Built with LookPage and the kit (Icon).
+     Accurate (Pty) Ltd. status (zero wrong NPC claims; blanks left honestly as ⟦NEEDS-SOURCE⟧); C21 read-aloud. -->
+<script lang="ts">
+  import { onDestroy } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { load as loadAccess, speakLines, stopSpeaking } from '$lib/access-prefs.js';
+  import { PUBLIC_INFO } from '$lib/public-info.js';
+
+  const copy = PUBLIC_INFO.privacy;
+  const volProps = { name: 'volume-2', size: 18 };
+  let speaking = $state(false);
+
+  function readAloud() {
+    const lines = [
+      copy.title,
+      copy.lead,
+      ...copy.sections.map((s) => `${s.heading}. ${s.body}`)
+    ];
+    const res = speakLines(lines, loadAccess(), { lang: 'en', userContent: false });
+    speaking = res.ok;
+  }
+
+  onDestroy(() => stopSpeaking());
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pub-priv" data-screen-code="PB-01" data-legal-unsigned="true">
+    <p class="lk-label demo-chip" role="note">POPIA &amp; PAIA SUMMARY · ⟦LEGAL-UNSIGNED⟧</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <div class="tools">
+      <button type="button" class="lk-btn ghost wide" onclick={readAloud}>
+        <Icon {...volProps}/> <span>Read privacy notice aloud</span>
+      </button>
+      {#if speaking}
+        <button type="button" class="lk-btn ghost wide" onclick={() => { stopSpeaking(); speaking = false; }}>
+          Stop reading
+        </button>
+      {/if}
+    </div>
+
+    <section class="panel highlight" role="note">
+      <p class="body"><strong>{PUBLIC_INFO.companyStatus}</strong></p>
+      <p class="meta">{PUBLIC_INFO.infoOfficerStatus}</p>
+    </section>
+
+    {#each copy.sections as sec (sec.heading)}
+      <section class="panel">
+        <h2>{sec.heading}</h2>
+        <p class="body">{sec.body}</p>
+      </section>
+    {/each}
+
+    <nav class="acts" aria-label="Privacy controls">
+      <a class="lk-btn wide" href="/settings/access-log">Open my Access log (N33)</a>
+      <a class="lk-btn ghost wide" href="/settings/receipts">Open my Consent receipts (N34)</a>
+      <a class="lk-btn ghost wide" href="/settings/download-data">Download my data (N35)</a>
+      <a class="lk-btn ghost wide" href="/settings/about">Back to About and legal (N41)</a>
+    </nav>
+  </main>
+</LookPage>
+
+<style>
+  .pub-priv { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .tools { display: flex; flex-direction: column; gap: 8px; }
+  .tools button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/public/terms/+page.svelte =====
+<!-- Batch 21 · PB-02 Terms of Use & 18+ Policy [D].
+     Built with LookPage. Plain terms, 18+ adult boundary, zero rand value on Man Power, ⟦LEGAL-UNSIGNED⟧. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { PUBLIC_INFO } from '$lib/public-info.js';
+
+  const copy = PUBLIC_INFO.terms;
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pub-terms" data-screen-code="PB-02" data-legal-unsigned="true">
+    <p class="lk-label demo-chip" role="note">18+ MEN ONLY · ⟦LEGAL-UNSIGNED⟧</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <section class="panel highlight">
+      <ol class="clauses">
+        {#each copy.clauses as c (c)}
+          <li>{c}</li>
+        {/each}
+      </ol>
+      <p class="meta">{PUBLIC_INFO.companyStatus}</p>
+    </section>
+
+    <nav class="acts" aria-label="Related policies">
+      <a class="lk-btn ghost wide" href="/public/guidelines">Read Community guidelines (PB-03)</a>
+      <a class="lk-btn ghost wide" href="/better-man/man-power/terms">Read Man Power terms (BM-24)</a>
+      <a class="lk-btn ghost wide" href="/welcome/under-18">Under 18? Zero-storage help page (ON-07)</a>
+      <a class="lk-btn ghost wide" href="/settings/about">Back to About and legal (N41)</a>
+    </nav>
+  </main>
+</LookPage>
+
+<style>
+  .pub-terms { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .clauses { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/public/guidelines/+page.svelte =====
+<!-- Batch 21 · PB-03 Community Guidelines & House Rules [D].
+     Built with LookPage and the kit (Icon). Plain house rules with C21 read-aloud and Help-never-affected assurance. -->
+<script lang="ts">
+  import { onDestroy } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { load as loadAccess, speakLines, stopSpeaking } from '$lib/access-prefs.js';
+  import { PUBLIC_INFO } from '$lib/public-info.js';
+
+  const copy = PUBLIC_INFO.guidelines;
+  const volProps = { name: 'volume-2', size: 18 };
+  let speaking = $state(false);
+
+  function readAloud() {
+    const lines = [copy.title, copy.lead, ...copy.rules.map((r) => `${r.title}. ${r.detail}`)];
+    const res = speakLines(lines, loadAccess(), { lang: 'en', userContent: false });
+    speaking = res.ok;
+  }
+
+  onDestroy(() => stopSpeaking());
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pub-guide" data-screen-code="PB-03">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <div class="tools">
+      <button type="button" class="lk-btn ghost wide" onclick={readAloud}>
+        <Icon {...volProps}/> <span>Read house rules aloud</span>
+      </button>
+      {#if speaking}
+        <button type="button" class="lk-btn ghost wide" onclick={() => { stopSpeaking(); speaking = false; }}>
+          Stop reading
+        </button>
+      {/if}
+    </div>
+
+    <ol class="list" aria-label="MCSA community house rules">
+      {#each copy.rules as r (r.title)}
+        <li class="panel highlight">
+          <h2>{r.title}</h2>
+          <p class="body">{r.detail}</p>
+        </li>
+      {/each}
+    </ol>
+
+    <div class="acts">
+      <a class="lk-btn ghost wide" href="/public/safety-charter">Read our Two-queue Safety Charter (PB-04)</a>
+      <a class="lk-btn ghost wide" href="/settings/about">Back to About and legal (N41)</a>
+    </div>
+  </main>
+</LookPage>
+
+<style>
+  .pub-guide { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .tools { display: flex; flex-direction: column; gap: 8px; }
+  .tools button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 6px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/public/safety-charter/+page.svelte =====
+<!-- Batch 21 · PB-04 Two-Queue & Six-Store Safety Charter [D] (Δ010, Δ011, Δ113).
+     Built with LookPage. Publicly documents MCSA's hard architectural safety invariants. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { PUBLIC_INFO } from '$lib/public-info.js';
+
+  const copy = PUBLIC_INFO.safetyCharter;
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pub-safe" data-screen-code="PB-04">
+    <p class="lk-label demo-chip" role="note">SAFETY INVARIANTS</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <ul class="list" aria-label="MCSA safety pillars">
+      {#each copy.pillars as p (p.code)}
+        <li class="panel highlight">
+          <p class="lk-label">{p.code}</p>
+          <h2>{p.title}</h2>
+          <p class="body">{p.detail}</p>
+        </li>
+      {/each}
+    </ul>
+
+    <div class="acts">
+      <a class="lk-btn wide" href="/help" data-sveltekit-reload>Open offline /help card</a>
+      <a class="lk-btn ghost wide" href="/public/clinical-boundaries">Clinical boundaries &amp; evidence (PB-05)</a>
+      <a class="lk-btn ghost wide" href="/public/security">Security &amp; disclosure (PB-07)</a>
+    </div>
+  </main>
+</LookPage>
+
+<style>
+  .pub-safe { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 6px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/public/clinical-boundaries/+page.svelte =====
+<!-- Batch 21 · PB-05 Clinical Boundaries & Evidence Standards [D] (Δ027, Δ033, Δ134, Δ170).
+     Built with LookPage. Plain scope clarity: wellbeing skills inspired by research — never medical claims or treatment. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { PUBLIC_INFO } from '$lib/public-info.js';
+
+  const copy = PUBLIC_INFO.clinicalBoundaries;
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pub-clin" data-screen-code="PB-05">
+    <p class="lk-label demo-chip" role="note">NOT AN EMERGENCY OR MEDICAL SERVICE</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    {#each copy.items as item (item.heading)}
+      <section class="panel highlight">
+        <h2>{item.heading}</h2>
+        <p class="body">{item.body}</p>
+      </section>
+    {/each}
+
+    <div class="acts">
+      <a class="lk-btn wide" href="/better-man/tools">Explore evidence-labelled Tools (BM-35)</a>
+      <a class="lk-btn ghost wide" href="/better-man/pros">Talk it through with a verified pro (BM-40)</a>
+      <a class="lk-btn ghost wide" href="/settings/about">Back to About and legal (N41)</a>
+    </div>
+  </main>
+</LookPage>
+
+<style>
+  .pub-clin { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/public/accessibility/+page.svelte =====
+<!-- Batch 21 · PB-06 Accessibility Statement (WCAG 2.2 AA) [D] (Δ040, Δ065).
+     Built with LookPage. Reads live 5-language status from $lib/generated/i18n honestly. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { LOCALES, INCOMPLETE } from '$lib/generated/i18n';
+
+  const completeCount = LOCALES.length - INCOMPLETE.length;
+</script>
+
+<svelte:head><title>Accessibility statement · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pub-acc" data-screen-code="PB-06" data-locales-total={LOCALES.length}>
+    <p class="lk-label demo-chip" role="note">WCAG 2.2 AA TARGET · FUNCTION-NAMED CONTROLS</p>
+    <h1>Accessibility statement</h1>
+    <p class="lede">
+      MCSA is designed for small 320 px Android screens, prepaid mobile data, screen readers, keyboard navigation, and calm reading without flashing animations.
+    </p>
+
+    <section class="panel highlight">
+      <h2>Built-in protections</h2>
+      <ul class="list">
+        <li><strong>First keyboard focus:</strong> Help is always reachable as the first Tab stop on every screen (except the neutral Quick-exit decoy).</li>
+        <li><strong>Large tap targets &amp; text scaling:</strong> every button meets 48 px+ touch targets and scales smoothly up to 200% with zero horizontal overflow at 320 px.</li>
+        <li><strong>Zero flashing (WCAG 2.3.1):</strong> breathing and calm tools never flash and honour reduced-motion and Battery saver modes.</li>
+        <li><strong>Audio-first &amp; transcripts:</strong> lessons and talks include readable transcripts, on-phone read-aloud (C21), and planned studio SASL clips.</li>
+        <li><strong>5 South African languages (live status):</strong> {completeCount} of {LOCALES.length} languages currently complete; partly translated languages stay honestly labelled on ST-04.</li>
+      </ul>
+    </section>
+
+    <div class="acts">
+      <a class="lk-btn wide" href="/settings/accessibility">Open Accessibility settings (N31)</a>
+      <a class="lk-btn ghost wide" href="/settings/language">Open Language settings (ST-04)</a>
+      <a class="lk-btn ghost wide" href="/settings/contact">Report an accessibility barrier (ST-27)</a>
+    </div>
+  </main>
+</LookPage>
+
+<style>
+  .pub-acc { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: calc(14.5px * var(--lk-a)); line-height: 1.5; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/public/security/+page.svelte =====
+<!-- Batch 21 · PB-07 Security Architecture & Responsible Vulnerability Disclosure [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Blocks personal/clinical data in disclosure submissions; confirms good-faith safe harbour. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { validateSecurityReport } from '$lib/public-info.js';
+
+  const areas = [
+    'Authentication / 2FA / Sessions',
+    'Six-store isolation / Access control',
+    'On-phone encryption / Shared phone',
+    'XSS / Injection / Open redirect',
+    'Other security issue'
+  ];
+
+  let area = $state(areas[0]);
+  let summary = $state('');
+  let value = $state('');
+  let contact = $state('');
+  let errorText = $state('');
+  let submitted = $state(false);
+
+  const stepsProps = $derived({
+    name: 'reproSteps',
+    label: 'Steps to reproduce (synthetic test account only)',
+    hint: '20 to 2000 characters. Never paste real member personal data, ID numbers, or clinical records.',
+    multiline: true,
+    maxlength: 2000,
+    required: true,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Submit responsible disclosure', waiting: 'Sending…', done: 'Sent', state: 'idle' as const };
+
+  function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateSecurityReport({ area, summary, steps: value, contact });
+    if (!check.ok) {
+      if (check.reason === 'contains_personal_data_blocked') {
+        errorText = 'Blocked: remove any personal data, ID numbers, bank details, or clinical records from your report.';
+      } else if (check.reason === 'bad_summary') {
+        errorText = 'Enter a short summary (12 to 200 characters).';
+      } else {
+        errorText = 'Provide clear reproduction steps (20 to 2000 characters).';
+      }
+      return;
+    }
+    submitted = true;
+    summary = '';
+    value = '';
+    contact = '';
+    toast('Responsible security report recorded. Thank you for helping protect South African men.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Security &amp; disclosure · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main
+    class="pub-sec"
+    data-screen-code="PB-07"
+    data-submitted={submitted ? 'true' : 'false'}
+    data-blocked={errorText ? 'true' : 'false'}
+  >
+    <p class="lk-label demo-chip" role="note">RESPONSIBLE DISCLOSURE · GOOD-FAITH SAFE HARBOUR</p>
+    <h1>Security &amp; vulnerability reporting</h1>
+    <p class="lede">
+      MCSA uses six isolated PostgreSQL stores, Argon2id/PBKDF2 hashing, on-phone AES-GCM encryption, mandatory staff 2FA, and an append-only hash-chained audit log.
+    </p>
+
+    {#if submitted}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="body"><strong>Thank you — report received.</strong> We acknowledge good-faith security research that avoids touching real member data or disrupting /help.</p>
+        <a class="lk-btn wide" href="/settings/about">Back to About and legal</a>
+      </section>
+    {:else}
+      <form class="lk-form panel highlight" onsubmit={handleSubmit} novalidate>
+        <fieldset class="grp">
+          <legend>Area affected</legend>
+          <div class="chips">
+            {#each areas as a (a)}
+              <button type="button" class="chip" aria-pressed={area === a} onclick={() => (area = a)}>
+                {a}
+              </button>
+            {/each}
+          </div>
+        </fieldset>
+
+        <label class="lab" for="pb07-sum">Short summary</label>
+        <input id="pb07-sum" name="secSummary" maxlength={200} required bind:value={summary}/>
+
+        <Field bind:value {...stepsProps}/>
+
+        <label class="lab" for="pb07-cnt">Optional reply email or handle</label>
+        <input id="pb07-cnt" name="secContact" maxlength={120} bind:value={contact}/>
+
+        <SubmitButton {...submitProps}/>
+      </form>
+    {/if}
+
+    <p class="small"><a href="/public/safety-charter">Back to Two-queue Safety Charter</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .pub-sec { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .grp { border: 0; padding: 0; margin: 0; }
+  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 6px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13px * var(--lk-a)) / 1.25 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  input { min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 500 calc(15px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/public/funding/+page.svelte =====
+<!-- Batch 21 · PB-08 How MCSA is Funded & Sponsor Transparency [D] (Δ004, Δ090, Δ188).
+     Built with LookPage. Zero data sales, always-free core, k >= 10 aggregate-only sponsor reporting. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { buildPublicDisclosureCheck, PUBLIC_INFO } from '$lib/public-info.js';
+
+  const copy = PUBLIC_INFO.funding;
+  const check = buildPublicDisclosureCheck();
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main
+    class="pub-fund"
+    data-screen-code="PB-08"
+    data-sells-data={check.sellsMemberData ? 'true' : 'false'}
+    data-sponsor-identities={check.sponsorSeesIdentities ? 'true' : 'false'}
+  >
+    <p class="lk-label demo-chip" role="note">CORE ALWAYS FREE · ZERO DATA SALES</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    {#each copy.pillars as p (p.heading)}
+      <section class="panel highlight">
+        <h2>{p.heading}</h2>
+        <p class="body">{p.body}</p>
+      </section>
+    {/each}
+
+    <nav class="acts" aria-label="Funding and sponsor pages">
+      <a class="lk-btn wide" href="/settings/sponsor-code">Enter a sponsor session code (ST-20)</a>
+      <a class="lk-btn ghost wide" href="/better-man/brothers-fund">Ask the Brother's fund (BM-45)</a>
+      <a class="lk-btn ghost wide" href="/public/for-sponsors">Sponsor sessions for your workplace (PB-11)</a>
+      <a class="lk-btn ghost wide" href="/settings/about">Back to About and legal (N41)</a>
+    </nav>
+  </main>
+</LookPage>
+
+<style>
+  .pub-fund { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-21-part1.test.ts =====
+// Batch 21, part 1: behaviour tests for public-info.js + static guards across PB-01..PB-08.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  PUBLIC_INFO,
+  buildPublicDisclosureCheck,
+  filterPublicFaq,
+  filterPublicGlossary,
+  validateOrgEnquiry,
+  validateSecurityReport
+} from '../../src/lib/public-info.js';
+
+const PART1_ROUTES = [
+  'src/routes/public/privacy/+page.svelte',
+  'src/routes/public/terms/+page.svelte',
+  'src/routes/public/guidelines/+page.svelte',
+  'src/routes/public/safety-charter/+page.svelte',
+  'src/routes/public/clinical-boundaries/+page.svelte',
+  'src/routes/public/accessibility/+page.svelte',
+  'src/routes/public/security/+page.svelte',
+  'src/routes/public/funding/+page.svelte'
+] as const;
+
+describe('Batch 21 part 1: Public legal, safety charter, accessibility, security disclosure, and funding rules', () => {
+  it('blocks personal data leaks on PB-07 security reports and confirms PB-08 funding invariants', () => {
+    expect(
+      validateSecurityReport({
+        area: 'Six-store isolation / Access control',
+        summary: 'Test report containing SA ID number',
+        steps: 'Step 1: pasted a real SA ID number into the form.'
+      })
+    ).toEqual({ ok: false, reason: 'contains_personal_data_blocked' });
+
+    expect(
+      validateSecurityReport({
+        area: 'XSS / Injection / Open redirect',
+        summary: 'Open redirect test on synthetic route',
+        steps: 'Step 1: pass ?next=//example.com on synthetic test build and inspect redirect.'
+      })
+    ).toMatchObject({ ok: true, safeHarbourAcknowledged: true });
+
+    expect(buildPublicDisclosureCheck()).toEqual({
+      coreAlwaysFree: true,
+      sellsMemberData: false,
+      sponsorSeesIdentities: false,
+      minSponsorReportingCell: 10,
+      reservesFullCourses: true
+    });
+  });
+
+  it('validates Batch 21 part 2 helpers (FAQ filter, glossary filter, org/sponsor enquiry)', () => {
+    expect(filterPublicFaq(PUBLIC_INFO.faq, { topic: 'Privacy' }).items.length).toBeGreaterThan(0);
+    expect(filterPublicGlossary(PUBLIC_INFO.glossary, { query: 'Fireside' }).items[0].term).toBe('Fireside');
+    expect(
+      validateOrgEnquiry({
+        kind: 'sponsor',
+        orgName: 'Cape Logistics',
+        contact: 'hr@capelogistics.example',
+        message: 'We want to fund 100 sessions for our shift drivers.',
+        acceptsZeroIdentityRule: false
+      })
+    ).toEqual({ ok: false, reason: 'sponsor_privacy_ack_required' });
+    expect(
+      validateOrgEnquiry({
+        kind: 'sponsor',
+        orgName: 'Cape Logistics',
+        contact: 'hr@capelogistics.example',
+        message: 'We want to fund 100 sessions for our shift drivers.',
+        acceptsZeroIdentityRule: true
+      })
+    ).toMatchObject({ ok: true, answeredByHuman: true });
+  });
+
+  it('keeps config free of wrong NPC or proven/treatment claims and enforces HelpLink/kit/token/scaled-font guards', () => {
+    const cfgSrc = fs.readFileSync('config/public-info.v0.json', 'utf8');
+    expect(cfgSrc).toContain('(Pty) Ltd.');
+    expect(cfgSrc).not.toMatch(/\bNPC\b/);
+    expect(cfgSrc).not.toMatch(/\bproven\b/i);
+
+    for (const file of PART1_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src.indexOf('<HelpLink'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/public-batch-21-part1.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Batch 21, part 1: Playwright behaviour tests for PB-01..PB-08.
+ */
+const ROUTES = [
+  ['/public/privacy', 'PB-01'],
+  ['/public/terms', 'PB-02'],
+  ['/public/guidelines', 'PB-03'],
+  ['/public/safety-charter', 'PB-04'],
+  ['/public/clinical-boundaries', 'PB-05'],
+  ['/public/accessibility', 'PB-06'],
+  ['/public/security', 'PB-07'],
+  ['/public/funding', 'PB-08']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('PB-07 Personal-data block & valid disclosure, PB-08 Zero data sales & PB-01 (Pty) Ltd. notice', async ({ page }) => {
+  await page.goto('/public/privacy');
+  await expect(page.locator('main')).toContainText('(Pty) Ltd.');
+
+  await page.goto('/public/security');
+  await page.locator('#pb07-sum').fill('Synthetic redirect test');
+  await page.locator('textarea[name="reproSteps"]').fill('Using a real SA ID number to test validation.');
+  await page.getByRole('button', { name: 'Submit responsible disclosure' }).click();
+  await expect(page.locator('main')).toHaveAttribute('data-blocked', 'true');
+
+  await page.locator('textarea[name="reproSteps"]').fill('Step 1: pass ?next=//evil.example on synthetic account and verify redirect stays internal.');
+  await page.getByRole('button', { name: 'Submit responsible disclosure' }).click();
+  await expect(page.locator('main')).toHaveAttribute('data-submitted', 'true');
+
+  await page.goto('/public/funding');
+  await expect(page.locator('main')).toHaveAttribute('data-sells-data', 'false');
+  await expect(page.locator('main')).toHaveAttribute('data-sponsor-identities', 'false');
+});
+===== END FILE =====

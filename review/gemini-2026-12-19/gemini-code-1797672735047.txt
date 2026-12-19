@@ -1,0 +1,1056 @@
+===== NOTES =====
+batch 22, part 1 of 2
+
+Progress against the total (~78 turns total = 19 Batches 00–06 + 7 fix parts + 2 Batch 07 + 3 Batch 08 + 2 Batch 09 + 2 Batch 10 + 2 Batch 11 + 2 Batch 12 + 2 Batch 13 + 2 Batch 14 + 2 Batch 15 + 2 Batch 16 + 2 Batch 17 + 2 Batch 18 + 2 Batch 19 + 2 Batch 20 + 2 Batch 21 + 2 Batch 22 + ~19 Batches 23–28):
+- After this reply: **58 / ~78 turns (~74%)**
+- Remaining: **~20 "next"s left** (1 part left in Batch 22 + ~19 across Batches 23–28).
+
+Batch 22 (Host Shell, Global Error Boundary & On-Phone Crypto/Offline Runtime Wiring) is split into 2 parts:
+- Part 1 of 2 (this reply): Global SvelteKit error fallback (`src/routes/+error.svelte`), real IndexedDB priority offline queue (`src/lib/offline-queue-store.js`), real Web Crypto AES-256-GCM encrypted IndexedDB journal store (`src/lib/journal-crypto-store.js`), Phone mode & low-battery runtime controller (`src/lib/phone-mode-runtime.js`), authoritative Quick-exit & log-out wipe coordinator (`src/lib/device-wipe.js`), `C07` `GlobalStatusBar.svelte`, plus unit and Playwright E2E behaviour tests.
+- Part 2 of 2 (next): Unified host shell & entry-point wiring (`src/lib/host-navigation.js`, `src/routes/hub/+page.svelte`, `HomeTodayHost.svelte` wiring `A4`/`ON-24`/`ON-03`, `ComposerGuardHost.svelte` wiring `A5`/Δ159/`HeavyWordsCard`, `QuickExitButton.svelte`, plus upgrading `BM-11`/`N119`/`SY-01`/`N38` hooks to the new stores), unit & E2E tests, and `config/screens-612.v0.json` tracker updates.
+
+Built in batch 22, part 1 of 2:
+1. **`src/routes/+error.svelte` (Global SvelteKit error boundary covering `SY-06`, `SY-07`, `SY-08`, `SY-05`):**
+   - Plain zero-kit crisis-safe layout (`data-plain=""`, phone system fonts, `<HelpLink/>` first outside `<main>`, `PlainNumbersBlock` pinned) so it renders reliably even if themed bundles fail.
+   - Routes `404` (page not found, zero dead ends), `403` (role/store boundary), `429` (calm slow-down, Help unaffected), and `500`/other (our fault, local drafts safe) with zero stack traces or internal details ever exposed.
+2. **`src/lib/offline-queue-store.js` (Real IndexedDB priority offline queue for `SY-01` & `N20`/`HP-04`):**
+   - Persists unsent items in IndexedDB (`mcsa.offline-queue.db`) with a clean memory fallback for SSR/blocked-storage contexts.
+   - Always sorts `crisis_ticket` items first (`partitionOfflineQueue` invariant), blocks removing any unsent crisis ticket unless `confirmedCrisisCancel: true` (C20 protective dialog), and exposes `wipeOfflineQueue()` for `N38` log-out.
+3. **`src/lib/journal-crypto-store.js` (Real Web Crypto AES-256-GCM on-phone journal store for `N119`/`BM-11`/`BM-14`/`BM-30`):**
+   - Generates a non-extractable 256-bit `AES-GCM` `CryptoKey` stored in IndexedDB (`mcsa.journal.db`, `keys` store) with a fresh 12-byte random IV per entry — plaintext NEVER touches storage at rest (verified by unit test inspecting raw ciphertext records).
+   - `wipeJournalStore()` deletes both entries and the non-extractable key on `N38` log-out so nothing remains readable on a shared phone.
+4. **`src/lib/phone-mode-runtime.js` (Runtime controller for `N113`, `ST-02`, `ST-03`, `SY-11`):**
+   - `isCrisisOrHelpRoute(pathname)` guards Help, crisis, worried, care-queue, and maintenance paths across the app.
+   - `resolveRuntimeFlags` applies `Best` / `Offline-ready` / `Battery saver` + `Data saver` while keeping `preloadOfflineHelp: true` and `crisisRetryEnabled: true` permanently locked on.
+   - `shouldOfferLowBatteryMode` suppresses Battery-saver sheets on Help/crisis paths and never auto-switches (`autoSwitched: false`).
+5. **`src/lib/device-wipe.js` (Authoritative `N38` log-out wipe & `SY-10` Quick-exit coordinator):**
+   - `executeLocalLogoutWipe`: clears all user-identifying `localStorage` keys (`mcsa.*`), wipes `sessionStorage`, wipes encrypted journal and offline queue stores, and deletes non-help caches while explicitly preserving `mcsa-help-*` offline caches so `/help` stays live offline.
+   - `executeQuickExit`: clears `sessionStorage` and replaces browser history cleanly to `/system/quick-exit` (`SY-10` neutral weather cover).
+6. **`src/lib/components/GlobalStatusBar.svelte` (`C07` compact status & queue bar):**
+   - Shows offline status, unsent queue count (highlighting priority crisis retry first → `/system/offline-queue`), or deferred update notice (`SY-03`), while automatically hiding non-critical update prompts on `/help` and crisis routes.
+7. **Tests:**
+   - `tests/unit/batch-22-part1.test.ts`: exercises real AES-256-GCM encrypt/decrypt/plaintext-absence/wipe on `journal-crypto-store.js`, priority sorting & crisis-cancel guard on `offline-queue-store.js`, runtime flags & Help-path suppression on `phone-mode-runtime.js`, selective cache preservation on `device-wipe.js`, plus static plain/kit/token/scaled-font/zero-`any` guards on `+error.svelte` and `GlobalStatusBar.svelte`.
+   - `tests/e2e/host-resilience-batch-22-part1.spec.ts`: Playwright E2E test hitting a real 404 path to verify `+error.svelte` at 320 px (zero overflow, axe + `target-size`, `HelpLink` first Tab, `PlainNumbersBlock` visible, zero stack trace).
+
+Limitations & open items:
+- **Host layout mount:** Mounting `GlobalStatusBar.svelte` and `applyPhoneModeToDocument` into root `+layout.svelte` and binding `BM-11`/`N119`/`SY-01`/`N38` pages directly to the new stores follows in Batch 22 part 2.
+
+What should be tested:
+- `npm run check`
+- `npx vitest run tests/unit/batch-22-part1.test.ts`
+- `npx playwright test tests/e2e/host-resilience-batch-22-part1.spec.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: src/routes/+error.svelte =====
+<!-- Batch 22 · Global SvelteKit error fallback (SY-06 / SY-07 / SY-08 / SY-05).
+     Plain zero-kit crisis-safe page (data-plain="", phone system fonts, zero UI kit, HelpLink first outside main).
+     Renders cleanly even if themed styles fail; zero stack traces ever shown; pins PlainNumbersBlock (C29). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+
+  const status = $derived(page.status || 500);
+  const numbersProps = { heading: 'Need help right now? Verified numbers (C29)', showCopy: true };
+
+  const copy = $derived.by(() => {
+    if (status === 404) {
+      return {
+        code: 'SY-07',
+        title: "We couldn't find that page.",
+        lead: 'It may have moved or the link may be out of date. Everything saved on this phone is untouched.'
+      };
+    }
+    if (status === 403) {
+      return {
+        code: 'SY-08',
+        title: "You don't have access to this workspace.",
+        lead: 'MCSA separates member, clinical, moderation, research, and operations roles to protect privacy.'
+      };
+    }
+    if (status === 429) {
+      return {
+        code: 'SY-05',
+        title: 'Hold on a moment.',
+        lead: 'Too many requests went through in a short burst. Wait a minute and try again — Help is never slowed down.'
+      };
+    }
+    return {
+      code: 'SY-06',
+      title: 'Something broke on our side.',
+      lead: 'That was our fault, not yours. Anything saved on this phone (your safety plan, journal, Plans, and unsent queue) stayed safe.'
+    };
+  });
+
+  function retry() {
+    if (typeof location !== 'undefined') location.reload();
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main
+  class="help-plain"
+  data-plain=""
+  data-screen-code={copy.code}
+  data-http-status={status}
+  data-no-stack-trace="true"
+>
+  <p class="tag">STATUS {status}</p>
+  <h1>{copy.title}</h1>
+  <p class="lead">{copy.lead}</p>
+
+  <nav class="acts" aria-label="Recovery actions">
+    {#if status >= 500 || status === 429}
+      <button type="button" class="btn primary" onclick={retry}>Try again</button>
+    {/if}
+    <a class="btn" class:primary={status === 404 || status === 403} href="/" data-sveltekit-reload>
+      Back to MCSA start
+    </a>
+    <a class="btn" href="/better-man">Open Better Man</a>
+    {#if status === 403}
+      <a class="btn" href="/signin">Sign in with another account</a>
+    {:else}
+      <a class="btn" href="/settings/contact">Tell us what happened (ST-27)</a>
+    {/if}
+  </nav>
+
+  <PlainNumbersBlock {...numbersProps}/>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 16px; }
+  .tag { margin: 8px 0 0; font-size: calc(12px * var(--access-text, 1)); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--t-muted, var(--muted)); }
+  h1 { margin: 0; font-size: calc(25px * var(--access-text, 1)); line-height: 1.2; }
+  .lead { margin: 0; font-size: calc(15px * var(--access-text, 1)); line-height: 1.5; }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; text-align: center; cursor: pointer; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+</style>
+===== END FILE =====
+===== FILE: src/lib/offline-queue-store.js =====
+// Batch 22: Priority IndexedDB offline queue store for SY-01, N20/HP-04, and N38 log-out wipe.
+// Always sorts crisis_ticket items first; requires explicit protective confirmation to discard crisis tickets;
+// falls back cleanly to an isolated in-memory Map in SSR/Node/blocked-IDB environments.
+
+const DB_NAME = 'mcsa.offline-queue.db';
+const DB_VERSION = 1;
+const STORE_NAME = 'items';
+
+/**
+ * @typedef {'crisis_ticket' | 'checkin' | 'consent' | 'post' | 'dm'} OfflineItemKind
+ * @typedef {{
+ *   id: string,
+ *   kind: OfflineItemKind,
+ *   label: string,
+ *   summary: string,
+ *   payload: Record<string, unknown>,
+ *   createdAt: string,
+ *   attempts: number
+ * }} StoredQueueItem
+ */
+
+/** @type {Map<string, StoredQueueItem>} */
+const memoryStore = new Map();
+
+function hasIndexedDb() {
+  return typeof indexedDB !== 'undefined' && indexedDB !== null;
+}
+
+/** @returns {Promise<IDBDatabase>} */
+function openDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+/**
+ * Sort crisis tickets strictly ahead of regular items, then oldest-first.
+ * @param {StoredQueueItem[]} items
+ */
+function sortPriority(items) {
+  return [...items].sort((a, b) => {
+    const aCrisis = a.kind === 'crisis_ticket' ? 0 : 1;
+    const bCrisis = b.kind === 'crisis_ticket' ? 0 : 1;
+    if (aCrisis !== bCrisis) return aCrisis - bCrisis;
+    return a.createdAt.localeCompare(b.createdAt);
+  });
+}
+
+/**
+ * Add an item to the on-phone offline retry queue.
+ * @param {{
+ *   id?: string,
+ *   kind: OfflineItemKind,
+ *   label: string,
+ *   summary?: string,
+ *   payload?: Record<string, unknown>,
+ *   createdAt?: string
+ * }} input
+ * @returns {Promise<StoredQueueItem>}
+ */
+export async function enqueueOfflineItem({
+  id,
+  kind,
+  label,
+  summary = '',
+  payload = {},
+  createdAt = new Date().toISOString()
+}) {
+  /** @type {StoredQueueItem} */
+  const record = {
+    id: id?.trim() || `q-${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    kind,
+    label: String(label ?? '').trim().slice(0, 120) || 'Queued item',
+    summary: String(summary ?? '').trim().slice(0, 240),
+    payload,
+    createdAt,
+    attempts: 0
+  };
+
+  if (!hasIndexedDb()) {
+    memoryStore.set(record.id, record);
+    return record;
+  }
+
+  try {
+    const db = await openDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(record);
+      tx.oncomplete = () => resolve(undefined);
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch {
+    memoryStore.set(record.id, record);
+  }
+  return record;
+}
+
+/**
+ * List all queued items ordered with crisis_ticket first.
+ * @returns {Promise<StoredQueueItem[]>}
+ */
+export async function listOfflineItems() {
+  if (!hasIndexedDb()) {
+    return sortPriority([...memoryStore.values()]);
+  }
+  try {
+    const db = await openDb();
+    /** @type {StoredQueueItem[]} */
+    const rows = await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const req = tx.objectStore(STORE_NAME).getAll();
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return sortPriority(rows);
+  } catch {
+    return sortPriority([...memoryStore.values()]);
+  }
+}
+
+/**
+ * Remove a single queued item (after successful sync or explicit discard).
+ * Removing a crisis_ticket requires confirmedCrisisCancel === true (C20 guard).
+ * @param {{ id: string, confirmedCrisisCancel?: boolean }} input
+ */
+export async function removeOfflineItem({ id, confirmedCrisisCancel = false }) {
+  const items = await listOfflineItems();
+  const target = items.find((i) => i.id === id);
+  if (!target) return { ok: false, reason: 'not_found' };
+  if (target.kind === 'crisis_ticket' && !confirmedCrisisCancel) {
+    return { ok: false, reason: 'crisis_ticket_confirm_required' };
+  }
+
+  if (!hasIndexedDb()) {
+    memoryStore.delete(id);
+    return { ok: true, removedId: id };
+  }
+  try {
+    const db = await openDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).delete(id);
+      tx.oncomplete = () => resolve(undefined);
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch {
+    memoryStore.delete(id);
+  }
+  return { ok: true, removedId: id };
+}
+
+/**
+ * Wipe all queued items on N38 log-out (leaves offline /help cache intact).
+ */
+export async function wipeOfflineQueue() {
+  memoryStore.clear();
+  if (!hasIndexedDb()) return { ok: true };
+  try {
+    const db = await openDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).clear();
+      tx.oncomplete = () => resolve(undefined);
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch {
+    // Fallback already cleared
+  }
+  return { ok: true };
+}
+
+/**
+ * Return compact counts for GlobalStatusBar (C07) and N38 log-out warnings.
+ */
+export async function getOfflineQueueSummary() {
+  const items = await listOfflineItems();
+  const crisisCount = items.filter((i) => i.kind === 'crisis_ticket').length;
+  return {
+    total: items.length,
+    crisisCount,
+    regularCount: items.length - crisisCount,
+    hasCrisisPending: crisisCount > 0
+  };
+}
+===== END FILE =====
+===== FILE: src/lib/journal-crypto-store.js =====
+// Batch 22: On-phone AES-256-GCM encrypted IndexedDB store for private journal & WOOP entries (N119, BM-11, BM-30).
+// Non-extractable CryptoKey lives in IndexedDB (never serialized to localStorage); fresh 12-byte IV per save;
+// plaintext NEVER touches storage at rest; wipeJournalStore() destroys both key and ciphertext on N38 log-out.
+
+const DB_NAME = 'mcsa.journal.db';
+const DB_VERSION = 1;
+const ENTRIES_STORE = 'entries';
+const KEYS_STORE = 'keys';
+const KEY_ID = 'device-journal-aes-gcm-v1';
+
+/**
+ * @typedef {{ id: string, createdAt: string, iv: Uint8Array, ciphertext: Uint8Array }} EncryptedJournalRow
+ * @typedef {{ id: string, createdAt: string, prompt: string, body: string }} DecryptedJournalEntry
+ */
+
+/** @type {CryptoKey | null} */
+let memKey = null;
+/** @type {Map<string, EncryptedJournalRow>} */
+const memEntries = new Map();
+
+function hasSubtle() {
+  return typeof globalThis !== 'undefined' && Boolean(globalThis.crypto?.subtle);
+}
+
+function hasIndexedDb() {
+  return typeof indexedDB !== 'undefined' && indexedDB !== null;
+}
+
+/** @returns {Promise<IDBDatabase>} */
+function openDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(ENTRIES_STORE)) {
+        db.createObjectStore(ENTRIES_STORE, { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains(KEYS_STORE)) {
+        db.createObjectStore(KEYS_STORE, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+/** @returns {Promise<CryptoKey>} */
+async function getOrCreateKey() {
+  if (!hasSubtle()) {
+    throw new Error('web_crypto_unavailable');
+  }
+
+  if (!hasIndexedDb()) {
+    if (!memKey) {
+      memKey = await globalThis.crypto.subtle.generateKey(
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    }
+    return memKey;
+  }
+
+  const db = await openDb();
+  try {
+    /** @type {{ id: string, key: CryptoKey } | undefined} */
+    const existing = await new Promise((resolve, reject) => {
+      const tx = db.transaction(KEYS_STORE, 'readonly');
+      const req = tx.objectStore(KEYS_STORE).get(KEY_ID);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    if (existing?.key) return existing.key;
+
+    const fresh = await globalThis.crypto.subtle.generateKey(
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt']
+    );
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(KEYS_STORE, 'readwrite');
+      tx.objectStore(KEYS_STORE).put({ id: KEY_ID, key: fresh });
+      tx.oncomplete = () => resolve(undefined);
+      tx.onerror = () => reject(tx.error);
+    });
+    return fresh;
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * Encrypt and persist a private journal entry on-phone using AES-256-GCM.
+ * @param {{ id?: string, prompt?: string, body: string, createdAt?: string }} input
+ */
+export async function saveEncryptedJournalEntry({
+  id,
+  prompt = '',
+  body,
+  createdAt = new Date().toISOString()
+}) {
+  const cleanBody = String(body ?? '').trim();
+  if (!cleanBody) return { ok: false, reason: 'empty' };
+  if (!hasSubtle()) return { ok: false, reason: 'web_crypto_unavailable' };
+
+  const key = await getOrCreateKey();
+  const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
+  const payload = new TextEncoder().encode(
+    JSON.stringify({ prompt: String(prompt ?? '').trim().slice(0, 140), body: cleanBody })
+  );
+  const cipherBuf = await globalThis.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, payload);
+
+  /** @type {EncryptedJournalRow} */
+  const row = {
+    id: id?.trim() || `je-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    createdAt,
+    iv,
+    ciphertext: new Uint8Array(cipherBuf)
+  };
+
+  if (!hasIndexedDb()) {
+    memEntries.set(row.id, row);
+    return { ok: true, id: row.id, createdAt: row.createdAt };
+  }
+
+  const db = await openDb();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(ENTRIES_STORE, 'readwrite');
+      tx.objectStore(ENTRIES_STORE).put(row);
+      tx.oncomplete = () => resolve(undefined);
+      tx.onerror = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+  return { ok: true, id: row.id, createdAt: row.createdAt };
+}
+
+/**
+ * Read raw stored ciphertext record (used to audit encryption-at-rest without exposing plaintext).
+ * @param {string} id
+ * @returns {Promise<EncryptedJournalRow null |>}
+ */
+export async function inspectRawStoredEntry(id) {
+  if (!hasIndexedDb()) return memEntries.get(id) ?? null;
+  const db = await openDb();
+  try {
+    /** @type {EncryptedJournalRow | undefined} */
+    const row = await new Promise((resolve, reject) => {
+      const tx = db.transaction(ENTRIES_STORE, 'readonly');
+      const req = tx.objectStore(ENTRIES_STORE).get(id);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    return row ?? null;
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * Decrypt and return all on-phone journal entries sorted newest-first.
+ * @returns {Promise<DecryptedJournalEntry[]>}
+ */
+export async function listDecryptedJournalEntries() {
+  if (!hasSubtle()) return [];
+  /** @type {EncryptedJournalRow[]} */
+  let rows = [];
+  if (!hasIndexedDb()) {
+    rows = [...memEntries.values()];
+  } else {
+    const db = await openDb();
+    try {
+      rows = await new Promise((resolve, reject) => {
+        const tx = db.transaction(ENTRIES_STORE, 'readonly');
+        const req = tx.objectStore(ENTRIES_STORE).getAll();
+        req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+        req.onerror = () => reject(req.error);
+      });
+    } finally {
+      db.close();
+    }
+  }
+  if (rows.length === 0) return [];
+
+  const key = await getOrCreateKey();
+  /** @type {DecryptedJournalEntry[]} */
+  const out = [];
+  for (const row of rows) {
+    try {
+      const plainBuf = await globalThis.crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: row.iv },
+        key,
+        row.ciphertext
+      );
+      const parsed = JSON.parse(new TextDecoder().decode(plainBuf));
+      out.push({
+        id: row.id,
+        createdAt: row.createdAt,
+        prompt: typeof parsed.prompt === 'string' ? parsed.prompt : '',
+        body: typeof parsed.body === 'string' ? parsed.body : ''
+      });
+    } catch {
+      // Skip unreadable/corrupted entry without crashing
+    }
+  }
+  return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+/**
+ * Delete a single encrypted entry from this phone.
+ * @param {string} id
+ */
+export async function deleteEncryptedJournalEntry(id) {
+  if (!hasIndexedDb()) {
+    memEntries.delete(id);
+    return { ok: true };
+  }
+  const db = await openDb();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(ENTRIES_STORE, 'readwrite');
+      tx.objectStore(ENTRIES_STORE).delete(id);
+      tx.oncomplete = () => resolve(undefined);
+      tx.onerror = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+  return { ok: true };
+}
+
+/**
+ * Cryptographically shred the device key and delete every journal entry on N38 log-out.
+ */
+export async function wipeJournalStore() {
+  memKey = null;
+  memEntries.clear();
+  if (!hasIndexedDb()) return { ok: true, keyDestroyed: true };
+  try {
+    const db = await openDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction([ENTRIES_STORE, KEYS_STORE], 'readwrite');
+      tx.objectStore(ENTRIES_STORE).clear();
+      tx.objectStore(KEYS_STORE).clear();
+      tx.oncomplete = () => resolve(undefined);
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch {
+    // Fallback already cleared
+  }
+  return { ok: true, keyDestroyed: true };
+}
+===== END FILE =====
+===== FILE: src/lib/phone-mode-runtime.js =====
+// Batch 22: Runtime controller for N113 Phone mode, ST-02 fine-tune, ST-03 low-battery offer, and SY-11 data saver.
+// Guarantees Help card preload and crisis ticket retry stay permanently enabled in every mode,
+// and never offers low-battery prompts or auto-switches on /help or crisis paths.
+
+export const PHONE_MODE_KEY = 'mcsa.phone-mode.v1';
+
+/**
+ * @typedef {'best' | 'offline' | 'battery'} PhoneModeId
+ */
+
+const CRISIS_OR_HELP_PREFIXES = [
+  '/help',
+  '/net/call',
+  '/worried',
+  '/messages/worried',
+  '/pro/care-queue',
+  '/better-man/journal/help-card',
+  '/system/maintenance',
+  '/system/error'
+];
+
+/**
+ * Return true if the current pathname is a Help, crisis, worry, or care-queue route.
+ * Used to suppress tours (Δ173), low-battery sheets (ST-03), micro-surveys (Δ140), and update prompts (SY-03).
+ * @param {unknown} pathname
+ */
+export function isCrisisOrHelpRoute(pathname) {
+  const path = typeof pathname === 'string' ? pathname.trim().toLowerCase() : '';
+  return CRISIS_OR_HELP_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+}
+
+/**
+ * Resolve effective runtime flags from Phone mode, Data saver, and accessibility motion preference.
+ * Invariant: preloadOfflineHelp and crisisRetryEnabled are ALWAYS true.
+ * @param {{
+ *   mode?: string,
+ *   dataSaverOn?: boolean,
+ *   reducedMotion?: boolean
+ * }} [input]
+ */
+export function resolveRuntimeFlags({
+  mode = 'best',
+  dataSaverOn = false,
+  reducedMotion = false
+} = {}) {
+  /** @type {PhoneModeId} */
+  const safeMode = mode === 'offline' || mode === 'battery' ? mode : 'best';
+  const battery = safeMode === 'battery';
+  const offline = safeMode === 'offline';
+
+  return {
+    mode: safeMode,
+    animationsEnabled: !battery && !reducedMotion,
+    prefetchCourses: offline && !dataSaverOn,
+    prefetchImages: safeMode === 'best' && !dataSaverOn,
+    autoplayVideo: false,
+    preloadOfflineHelp: true,
+    crisisRetryEnabled: true,
+    statusLineVisible: true
+  };
+}
+
+/**
+ * Apply resolved runtime data attributes to document.documentElement cleanly.
+ * @param {ReturnType<typeof resolveRuntimeFlags>} flags
+ * @param {Document | undefined} [doc]
+ */
+export function applyPhoneModeToDocument(flags, doc = typeof document !== 'undefined' ? document : undefined) {
+  if (!doc?.documentElement) return false;
+  doc.documentElement.setAttribute('data-phone-mode', flags.mode);
+  doc.documentElement.setAttribute('data-animations', flags.animationsEnabled ? 'on' : 'off');
+  doc.documentElement.setAttribute('data-prefetch-images', flags.prefetchImages ? 'on' : 'off');
+  return true;
+}
+
+/**
+ * ST-03: Decide whether to offer Battery saver mode when battery drops to <= 20%.
+ * Strictly suppressed on Help/crisis paths, while charging, or if already in Battery saver; NEVER auto-switches.
+ * @param {{
+ *   batteryLevel: number,
+ *   charging?: boolean,
+ *   pathname?: string,
+ *   currentMode?: string,
+ *   dismissedAlready?: boolean
+ * }} input
+ */
+export function shouldOfferLowBatteryMode({
+  batteryLevel,
+  charging = false,
+  pathname = '/',
+  currentMode = 'best',
+  dismissedAlready = false
+}) {
+  if (isCrisisOrHelpRoute(pathname)) {
+    return { offer: false, autoSwitched: false, reason: 'suppressed_on_help_path' };
+  }
+  if (charging || dismissedAlready || currentMode === 'battery') {
+    return { offer: false, autoSwitched: false, reason: 'not_needed' };
+  }
+  if (Number(batteryLevel) <= 0.2) {
+    return { offer: true, autoSwitched: false, reason: 'low_battery' };
+  }
+  return { offer: false, autoSwitched: false, reason: 'battery_sufficient' };
+}
+===== END FILE =====
+===== FILE: src/lib/device-wipe.js =====
+// Batch 22: Authoritative N38 local log-out wipe and SY-10 Quick-exit coordinator.
+// Wipes all user-specific local storage, session storage, encrypted journal, and offline queue on log-out,
+// while explicitly preserving mcsa-help-* caches so the offline /help card stays live with zero signal.
+
+import { wipeJournalStore } from './journal-crypto-store.js';
+import { wipeOfflineQueue } from './offline-queue-store.js';
+
+const USER_KEY_PREFIX = 'mcsa.';
+const PRESERVED_LOCAL_KEYS = new Set(['mcsa.lang', 'mcsa.help-offline-ready']);
+const HELP_CACHE_PREFIX = 'mcsa-help-';
+
+/**
+ * Execute a clean N38 on-phone wipe on log-out while keeping the offline /help card cached.
+ * Accepts optional dependency overrides for deterministic unit testing.
+ * @param {{
+ *   storage?: Pick<Storage, 'length' | 'key' | 'removeItem'> | null,
+ *   session?: Pick<Storage, 'clear'> | null,
+ *   cachesApi?: { keys: () => Promise<string[]>, delete: (k: string) => Promise<boolean> } | null,
+ *   wipeJournal?: () => Promise<unknown>,
+ *   wipeQueue?: () => Promise<unknown>
+ * }} [deps]
+ */
+export async function executeLocalLogoutWipe({
+  storage = typeof localStorage !== 'undefined' ? localStorage : null,
+  session = typeof sessionStorage !== 'undefined' ? sessionStorage : null,
+  cachesApi = typeof caches !== 'undefined' ? caches : null,
+  wipeJournal = wipeJournalStore,
+  wipeQueue = wipeOfflineQueue
+} = {}) {
+  let wipedKeysCount = 0;
+
+  if (storage) {
+    /** @type {string[]} */
+    const toRemove = [];
+    for (let i = 0; i < storage.length; i += 1) {
+      const k = storage.key(i);
+      if (k && k.startsWith(USER_KEY_PREFIX) && !PRESERVED_LOCAL_KEYS.has(k)) {
+        toRemove.push(k);
+      }
+    }
+    for (const k of toRemove) {
+      try {
+        storage.removeItem(k);
+        wipedKeysCount += 1;
+      } catch {
+        // Ignore storage restrictions
+      }
+    }
+  }
+
+  try {
+    session?.clear();
+  } catch {
+    // Ignore
+  }
+
+  await Promise.allSettled([wipeJournal(), wipeQueue()]);
+
+  let deletedCachesCount = 0;
+  let helpCachePreserved = true;
+  if (cachesApi) {
+    try {
+      const names = await cachesApi.keys();
+      for (const name of names) {
+        if (name.startsWith(HELP_CACHE_PREFIX)) {
+          helpCachePreserved = true;
+          continue;
+        }
+        await cachesApi.delete(name);
+        deletedCachesCount += 1;
+      }
+    } catch {
+      // Ignore blocked CacheStorage
+    }
+  }
+
+  return {
+    ok: true,
+    wipedKeysCount,
+    deletedCachesCount,
+    helpCachePreserved
+  };
+}
+
+/**
+ * Execute Δ066 Quick exit: clears transient sessionStorage and replaces history to the
+ * neutral zero-MCSA-branding SY-10 weather cover screen so Back does not return to MCSA.
+ * @param {{
+ *   session?: Pick<Storage, 'clear'> | null,
+ *   nav?: { replace: (url: string) => void } | null
+ * }} [deps]
+ */
+export function executeQuickExit({
+  session = typeof sessionStorage !== 'undefined' ? sessionStorage : null,
+  nav = typeof location !== 'undefined' ? location : null
+} = {}) {
+  try {
+    session?.clear();
+  } catch {
+    // Ignore
+  }
+  if (nav && typeof nav.replace === 'function') {
+    nav.replace('/system/quick-exit');
+  }
+  return { ok: true, destination: '/system/quick-exit', replacedHistory: Boolean(nav) };
+}
+===== END FILE =====
+===== FILE: src/lib/components/GlobalStatusBar.svelte =====
+<!-- Batch 22 · C07 Compact global offline, queue & update status bar.
+     Built with Look tokens and kit Icon. Automatically suppresses update prompts on /help and crisis paths (SY-03). -->
+<script lang="ts">
+  import Icon from '$lib/look/Icon.svelte';
+  import { isCrisisOrHelpRoute } from '$lib/phone-mode-runtime.js';
+
+  let {
+    pathname = '/',
+    offline = false,
+    queuedTotal = 0,
+    crisisPending = false,
+    updateReady = false
+  }: {
+    pathname?: string;
+    offline?: boolean;
+    queuedTotal?: number;
+    crisisPending?: boolean;
+    updateReady?: boolean;
+  } = $props();
+
+  const onHelpPath = $derived(isCrisisOrHelpRoute(pathname));
+  const showUpdate = $derived(updateReady && !onHelpPath);
+  const showBar = $derived(offline || queuedTotal > 0 || showUpdate);
+  const infoProps = { name: 'info', size: 16 };
+</script>
+
+{#if showBar}
+  <aside
+    class="status-bar"
+    class:urgent={crisisPending}
+    role="status"
+    aria-live="polite"
+    data-component="C07"
+    data-offline={offline ? 'true' : 'false'}
+    data-update-shown={showUpdate ? 'true' : 'false'}
+  >
+    <span class="ni" aria-hidden="true"><Icon {...infoProps}/></span>
+    <div class="copy">
+      {#if crisisPending}
+        <strong>Help request waiting for signal — retrying first.</strong>
+      {:else if offline && queuedTotal > 0}
+        <strong>Offline · {queuedTotal} unsent item{queuedTotal === 1 ? '' : 's'} saved on this phone.</strong>
+      {:else if offline}
+        <strong>No signal — /help, safety plan, journal, and saved tools still work.</strong>
+      {:else if queuedTotal > 0}
+        <strong>{queuedTotal} item{queuedTotal === 1 ? '' : 's'} waiting to sync.</strong>
+      {:else if showUpdate}
+        <strong>A small MCSA update is ready (drafts stay safe).</strong>
+      {/if}
+    </div>
+
+    {#if queuedTotal > 0}
+      <a class="act" href="/system/offline-queue">Queue</a>
+    {:else if showUpdate}
+      <a class="act" href="/system/update-available">Update</a>
+    {/if}
+  </aside>
+{/if}
+
+<style>
+  .status-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--lk-radius-card); background: var(--t-wash); color: var(--t-text); font-size: calc(13.5px * var(--lk-a)); line-height: 1.4; }
+  .status-bar.urgent { box-shadow: inset 3px 0 0 var(--w-ember); background: var(--t-surface); }
+  .ni { flex: none; color: var(--t-accent); display: inline-flex; }
+  .copy { flex: 1 1 160px; }
+  .act { min-height: 48px; padding: 0 12px; border-radius: var(--lk-radius-btn); background: var(--t-surface); color: var(--t-text); font-weight: 700; font-size: calc(13.5px * var(--lk-a)); text-decoration: underline; display: inline-flex; align-items: center; }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-22-part1.test.ts =====
+// Batch 22, part 1: behaviour tests for AES-256-GCM journal-crypto-store, priority offline-queue-store,
+// phone-mode-runtime, device-wipe, plus static guards on +error.svelte and GlobalStatusBar.svelte.
+import { describe, it, expect, beforeEach } from 'vitest';
+import fs from 'node:fs';
+import {
+  enqueueOfflineItem,
+  getOfflineQueueSummary,
+  listOfflineItems,
+  removeOfflineItem,
+  wipeOfflineQueue
+} from '../../src/lib/offline-queue-store.js';
+import {
+  inspectRawStoredEntry,
+  listDecryptedJournalEntries,
+  saveEncryptedJournalEntry,
+  wipeJournalStore
+} from '../../src/lib/journal-crypto-store.js';
+import {
+  isCrisisOrHelpRoute,
+  resolveRuntimeFlags,
+  shouldOfferLowBatteryMode
+} from '../../src/lib/phone-mode-runtime.js';
+import { executeLocalLogoutWipe, executeQuickExit } from '../../src/lib/device-wipe.js';
+
+describe('Batch 22 part 1: on-phone encryption, priority offline queue, runtime modes, and log-out wipe', () => {
+  beforeEach(async () => {
+    await wipeOfflineQueue();
+    await wipeJournalStore();
+  });
+
+  it('encrypts journal entries with AES-256-GCM so plaintext never appears at rest and wipes key on log-out', async () => {
+    const secretBody = 'Private reflection about tonight that must stay encrypted.';
+    const saved = await saveEncryptedJournalEntry({ prompt: 'Tonight', body: secretBody });
+    expect(saved.ok).toBe(true);
+
+    const raw = await inspectRawStoredEntry(saved.id ?? '');
+    expect(raw).not.toBeNull();
+    expect(raw?.iv.byteLength).toBe(12);
+    expect(new TextDecoder().decode(raw?.ciphertext)).not.toContain('Private reflection');
+
+    const decrypted = await listDecryptedJournalEntries();
+    expect(decrypted).toHaveLength(1);
+    expect(decrypted[0].body).toBe(secretBody);
+
+    const wiped = await wipeJournalStore();
+    expect(wiped.keyDestroyed).toBe(true);
+    expect(await listDecryptedJournalEntries()).toEqual([]);
+  });
+
+  it('prioritises crisis_ticket first in offline queue and requires protective confirmation to cancel it', async () => {
+    await enqueueOfflineItem({ id: 'q-1', kind: 'checkin', label: 'Daily check-in', createdAt: '2026-12-19T08:00:00Z' });
+    await enqueueOfflineItem({ id: 'q-2', kind: 'crisis_ticket', label: 'Counsellor ask', createdAt: '2026-12-19T08:05:00Z' });
+
+    const list = await listOfflineItems();
+    expect(list.map((i) => i.id)).toEqual(['q-2', 'q-1']);
+    expect(await getOfflineQueueSummary()).toEqual({ total: 2, crisisCount: 1, regularCount: 1, hasCrisisPending: true });
+
+    expect(await removeOfflineItem({ id: 'q-2' })).toEqual({ ok: false, reason: 'crisis_ticket_confirm_required' });
+    expect(await removeOfflineItem({ id: 'q-2', confirmedCrisisCancel: true })).toEqual({ ok: true, removedId: 'q-2' });
+  });
+
+  it('keeps Help & crisis retry enabled in every Phone mode and suppresses low-battery sheet on Help paths', () => {
+    expect(isCrisisOrHelpRoute('/help/request')).toBe(true);
+    expect(isCrisisOrHelpRoute('/better-man/tools')).toBe(false);
+
+    expect(resolveRuntimeFlags({ mode: 'battery', dataSaverOn: true })).toMatchObject({
+      mode: 'battery',
+      animationsEnabled: false,
+      autoplayVideo: false,
+      preloadOfflineHelp: true,
+      crisisRetryEnabled: true
+    });
+
+    expect(shouldOfferLowBatteryMode({ batteryLevel: 0.12, pathname: '/help/numbers' })).toEqual({
+      offer: false,
+      autoSwitched: false,
+      reason: 'suppressed_on_help_path'
+    });
+    expect(shouldOfferLowBatteryMode({ batteryLevel: 0.12, pathname: '/better-man' })).toEqual({
+      offer: true,
+      autoSwitched: false,
+      reason: 'low_battery'
+    });
+  });
+
+  it('wipes user storage and non-help caches on N38 log-out while preserving mcsa-help-* caches, and replaces history on Quick exit', async () => {
+    const store = new Map<string, string>([
+      ['mcsa.plans.v1', 'secret'],
+      ['mcsa.lang', 'ZU'],
+      ['mcsa.pin-hash.v1', 'hash']
+    ]);
+    const deletedCaches: string[] = [];
+    let sessionCleared = false;
+
+    const wipeRes = await executeLocalLogoutWipe({
+      storage: {
+        get length() {
+          return store.size;
+        },
+        key: (i: number) => [...store.keys()][i] ?? null,
+        removeItem: (k: string) => {
+          store.delete(k);
+        }
+      },
+      session: {
+        clear: () => {
+          sessionCleared = true;
+        }
+      },
+      cachesApi: {
+        keys: async () => ['mcsa-help-v1', 'mcsa-runtime-v1'],
+        delete: async (k: string) => {
+          deletedCaches.push(k);
+          return true;
+        }
+      }
+    });
+
+    expect(wipeRes).toMatchObject({ ok: true, wipedKeysCount: 2, deletedCachesCount: 1, helpCachePreserved: true });
+    expect(sessionCleared).toBe(true);
+    expect(store.has('mcsa.lang')).toBe(true);
+    expect(store.has('mcsa.plans.v1')).toBe(false);
+    expect(deletedCaches).toEqual(['mcsa-runtime-v1']);
+
+    let replacedUrl = '';
+    const exitRes = executeQuickExit({
+      session: { clear: () => undefined },
+      nav: {
+        replace: (u: string) => {
+          replacedUrl = u;
+        }
+      }
+    });
+    expect(exitRes).toEqual({ ok: true, destination: '/system/quick-exit', replacedHistory: true });
+    expect(replacedUrl).toBe('/system/quick-exit');
+  });
+
+  it('enforces plain zero-kit guards on +error.svelte and token/scaled-font guards on GlobalStatusBar.svelte', () => {
+    const errSrc = fs.readFileSync('src/routes/+error.svelte', 'utf8');
+    expect(errSrc).toContain('data-plain=""');
+    expect(errSrc).toContain('PlainNumbersBlock');
+    expect(errSrc).not.toMatch(/LookPage|look\/kit|bits-ui|superforms/);
+    expect(errSrc.indexOf('<HelpLink')).toBeGreaterThan(-1);
+    expect(errSrc.indexOf('<HelpLink')).toBeLessThan(errSrc.indexOf('<main'));
+    expect(errSrc).not.toContain('{@html');
+    expect(errSrc).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(errSrc).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+
+    const barSrc = fs.readFileSync('src/lib/components/GlobalStatusBar.svelte', 'utf8');
+    expect(barSrc).not.toContain('{@html');
+    expect(barSrc).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(barSrc).not.toMatch(/:\s*any\b|\bas any\b/);
+    const style = barSrc.slice(barSrc.indexOf('<style>'), barSrc.indexOf('</style>'));
+    for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+      if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1]).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/host-resilience-batch-22-part1.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { NUMBERS } from './lines';
+
+/**
+ * Batch 22, part 1: Playwright behaviour tests for global +error.svelte fallback at 320 px.
+ */
+test('Global +error.svelte 404 fallback: HelpLink first, C29 numbers visible, zero stack trace, passes axe + target-size', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const resp = await page.goto('/nonexistent-batch22-route-check');
+  expect(resp?.status()).toBe(404);
+
+  await expect(page.locator('main[data-screen-code="SY-07"][data-http-status="404"]')).toBeVisible();
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('Error:');
+
+  await page.keyboard.press('Tab');
+  await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+  expect(overflow).toBe(false);
+
+  const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+  expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+});
+===== END FILE =====

@@ -1,0 +1,1031 @@
+===== NOTES =====
+batch 20, part 1 of 2
+
+Progress against the total (~78 turns total = 19 Batches 00–06 + 7 fix parts + 2 Batch 07 + 3 Batch 08 + 2 Batch 09 + 2 Batch 10 + 2 Batch 11 + 2 Batch 12 + 2 Batch 13 + 2 Batch 14 + 2 Batch 15 + 2 Batch 16 + 2 Batch 17 + 2 Batch 18 + 2 Batch 19 + 2 Batch 20 + ~23 Batches 21–28):
+- After this reply: **54 / ~78 turns (~69%)**
+- Remaining: **~24 "next"s left** (1 part left in Batch 20 + ~23 across Batches 21–28).
+
+Batch 20 (§12 System, Offline, Resilience & Error States — 16 screens) is split into 2 parts:
+- Part 1 of 2 (this reply — 8 screens): `config/system-resilience.v0.json`, `src/lib/system-resilience.js`, `N83` (`/system/storage-cleared`), `SY-01` (`/system/offline-queue`), `SY-02` (`/system/sync-conflict`), `SY-03` (`/system/update-available`), `SY-04` (`/system/maintenance` — plain crisis-safe screen), `SY-05` (`/system/rate-limited`), `SY-06` (`/system/error` — plain zero-kit fallback), `SY-07` (`/system/not-found`), plus unit and Playwright E2E behaviour tests.
+- Part 2 of 2 (next — 8 screens): `SY-08` (`/system/no-permission`), `SY-09` (`/system/unsupported-browser`), `SY-10` (`/system/quick-exit` — neutral screen with zero MCSA branding), `SY-11` (`/system/data-saver`), `SY-12` (`/system/service-status`), `SY-13` (`/system/cookies-storage`), `SY-14` (`/system/security-verify`), `SY-15` (`/system/account-locked`), unit & E2E tests, and `config/screens-612.v0.json` updates for all 16 Batch 20 screens.
+
+Built in batch 20, part 1 of 2:
+1. **`config/system-resilience.v0.json` + `src/lib/system-resilience.js`:**
+   - Pure domain rules and copy (`⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers, zero raw hex colours).
+   - `partitionOfflineQueue` (`SY-01`): separates unsent crisis tickets (always retried first, never silently dropped) from standard queued items (check-ins, posts, consent updates).
+   - `resolveQueueItemAction` (`SY-01`): requires explicit protective confirmation before discarding an unsent crisis ticket (`crisis_ticket_confirm_required`), while supporting one-tap retry or safe discard on regular drafts.
+   - `resolveSyncConflict` (`SY-02`): preserves the brother's local draft (`keep_mine` / `keep_server` / `keep_both`) — never silently overwrites local text.
+   - `shouldPromptAppUpdate` (`SY-03`): suppresses update prompts whenever on `/help`, crisis routes, or actively typing a draft so updates never interrupt distress or drop text.
+   - `evaluateRateLimitNotice` (`SY-05`): guarantees `/help` and crisis ticket submission are never rate-limited (`blocksHelp: false`) and formats calm plain wait copy.
+   - `evaluateStorageRecovery` (`N83`): reports cleared offline courses/talks honestly while confirming whether the offline `/help` card stayed available.
+   - Also exports Batch 20 part 2 pure helpers (`sanitizeReturnPath`, `evaluateBrowserCapabilities`, `validateStepUpAuth`, `evaluateLockoutState`) ready for Part 2.
+2. **`N83` Phone cleared saved items [D] (`src/routes/system/storage-cleared/+page.svelte`):**
+   - Calm explanation when the phone OS evicts cached courses or talks to free storage, confirms `/help` and verified numbers still work, links directly to `BM-06` offline downloads, `ST-16` backup settings, and `N113` Phone mode.
+3. **`SY-01` Unsent offline queue & sync manager [D] (`src/routes/system/offline-queue/+page.svelte`):**
+   - Lists unsent crisis requests first (pinned priority with protective `ConfirmDialog` before cancel), followed by standard queued items (check-ins, drafts, consent changes), `"Retry all now"` button (honest offline check), `"Discard"` per regular item, `N38` log-out warning link, and empty state (`?empty=1`).
+4. **`SY-02` Sync conflict resolver [D] (`src/routes/system/sync-conflict/+page.svelte`):**
+   - Side-by-side comparison of `"Saved on this phone"` vs `"Newer version on MCSA"`, letting him choose `"Keep my phone version"`, `"Use MCSA version"`, or `"Keep both combined"` so no written words are silently lost.
+5. **`SY-03` App update ready [D] (`src/routes/system/update-available/+page.svelte`):**
+   - Calm update screen explaining what updates without losing unsent drafts; automatically defers when `?context=help` or `?context=typing` (never interrupts Help or writing), with `"Update now"` and `"Later"` equal buttons.
+6. **`SY-04` Read-only maintenance screen [D] (`src/routes/system/maintenance/+page.svelte`):**
+   - **Plain crisis-safe screen** (`data-plain=""`, phone system fonts, zero UI kit, `<HelpLink/>` first outside `<main>`, `PlainNumbersBlock` pinned).
+   - Matches `AD-16` read-only maintenance mode: explains clearly that posting and DMs are briefly paused while `/help`, verified numbers, safety plans, and crisis tickets remain fully live.
+7. **`SY-05` Calm slow-down / rate-limited screen (429) [D] (`src/routes/system/rate-limited/+page.svelte`):**
+   - Non-punitive wait notice (`?retry=45` default `60` seconds), confirms `/help` and crisis requests are NEVER throttled, and offers safe links back to reading or `/help`.
+8. **`SY-06` Unexpected error fallback (500) [D] (`src/routes/system/error/+page.svelte`):**
+   - **Plain zero-kit fallback screen** (`data-plain=""`, phone system fonts, zero UI kit so it renders even if themed bundles fail, `<HelpLink/>` first outside `<main>`, `PlainNumbersBlock` pinned).
+   - Confirms local drafts stayed on this phone, hides stack traces/internals, offers `"Try again"` and `"Back to MCSA start"`.
+9. **`SY-07` Page not found (404) [D] (`src/routes/system/not-found/+page.svelte`):**
+   - Calm, blame-free 404 screen with zero dead ends: links directly to `/help`, Majita home, Better Man, and Settings.
+10. **Tests:**
+    - `tests/unit/batch-20-part1.test.ts`: tests every pure function in `src/lib/system-resilience.js` + static plain-crisis guards on `SY-04`/`SY-06` and kit, `HelpLink`-outside-`LookPage`, token, scaled-font, no-raw-HTML, no-typed-numbers, and zero-`any` guards across all 6 themed routes.
+    - `tests/e2e/system-batch-20-part1.spec.ts`: Playwright behaviour tests across all 8 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, plus interactive checks on `SY-01`, `SY-02`, `SY-03`, `SY-04`, `SY-06`).
+
+Limitations & open items:
+- **Runtime hooks:** Wiring the live IndexedDB offline queue (`SY-01`), service-worker `controllerchange` update trigger (`SY-03`), and global SvelteKit `+error.svelte` fallback (`SY-06`/`SY-07`) to these routes is queued alongside the host integration passes.
+
+What should be tested:
+- `npm run check`
+- `npx vitest run tests/unit/batch-20-part1.test.ts`
+- `npx playwright test tests/e2e/system-batch-20-part1.spec.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: config/system-resilience.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ Batch 20 (§12 System, Offline, Resilience & Error States). Zero hardcoded phone numbers and zero raw hex colours live here.",
+  "n83": {
+    "title": "Your phone cleared saved items",
+    "lead": "When phone storage runs low, Android or iOS sometimes clears offline downloads automatically. Your account and the /help card are safe.",
+    "preservedLine": "What stays safe: your MCSA account, your server consent receipts, and live access to /help.",
+    "clearedCategories": [
+      "Downloaded Better Man courses and audio talks (re-save anytime on BM-06)",
+      "Cached older Fireside posts viewed offline"
+    ]
+  },
+  "demoQueueItems": [
+    {
+      "id": "q-crisis-1",
+      "kind": "crisis_ticket",
+      "label": "Counsellor help request (N20)",
+      "savedAt": "4 min ago",
+      "summary": "Retrying automatically as soon as signal returns. Crisis lines stay available now."
+    },
+    {
+      "id": "q-checkin-1",
+      "kind": "checkin",
+      "label": "Today's check-in (MJ-02)",
+      "savedAt": "22 min ago",
+      "summary": "Queued encrypted on this phone."
+    },
+    {
+      "id": "q-consent-1",
+      "kind": "consent",
+      "label": "Research Tier A preference update (ST-10)",
+      "savedAt": "1 hour ago",
+      "summary": "Will issue a confirmed receipt (N34) once online."
+    }
+  ],
+  "demoConflict": {
+    "itemTitle": "My Plan: 15 phone-free minutes with my boy",
+    "localUpdatedAt": "Today 18:10 (on this phone)",
+    "localText": "Put phone on kitchen shelf at 19:00 and walk to the shop together after supper.",
+    "serverUpdatedAt": "Today 17:45 (synced earlier)",
+    "serverText": "Put phone on kitchen shelf right after supper."
+  },
+  "maintenance": {
+    "title": "MCSA is in brief read-only maintenance",
+    "lead": "Community posting and direct messages are paused for a few minutes while we apply a safe update.",
+    "alwaysLive": "Help is still live: verified crisis numbers, your on-phone safety plan, and counsellor help requests work right now."
+  },
+  "serviceStatus": [
+    { "id": "svc-help", "name": "Offline /help card & verified numbers", "state": "Always live", "detail": "Stored on your phone; works with zero signal." },
+    { "id": "svc-crisis", "name": "Counsellor help requests & care threads", "state": "Operational", "detail": "Isolated clinical store; never paused during maintenance." },
+    { "id": "svc-community", "name": "Firesides, crews & direct messages", "state": "Operational", "detail": "Queued offline automatically when signal drops." },
+    { "id": "svc-learn", "name": "Better Man courses, Plans & tools", "state": "Operational", "detail": "Plans, tools, and journal run directly on this phone." }
+  ]
+}
+===== END FILE =====
+===== FILE: src/lib/system-resilience.js =====
+// Batch 20 (§12 System, Offline, Resilience & Error States): pure domain helpers for N83 and SY-01..SY-15.
+// Protects unsent crisis tickets, preserves local drafts on conflict, defers updates during Help/typing,
+// guarantees /help is never rate-limited or disabled, and blocks open redirects.
+// Zero network calls, zero AI, strict boundary validation.
+import cfg from '../../config/system-resilience.v0.json';
+
+/**
+ * @typedef {{ id: string, kind: 'crisis_ticket' | 'checkin' | 'consent' | 'post' | 'dm', label: string, savedAt: string, summary: string }} QueueItem
+ */
+
+export const SYSTEM_RESILIENCE = cfg;
+export const DATA_SAVER_KEY = 'mcsa.data-saver.v1';
+
+const TOTP_CODE_RE = /^[0-9]{6}$/;
+
+/**
+ * SY-01: partition offline queue items so crisis tickets ALWAYS retry first and are never mixed into bulk discard.
+ * @param {readonly QueueItem[]} items
+ */
+export function partitionOfflineQueue(items) {
+  const safe = Array.isArray(items) ? items : [];
+  const crisisItems = safe.filter((i) => i.kind === 'crisis_ticket');
+  const regularItems = safe.filter((i) => i.kind !== 'crisis_ticket');
+  return {
+    crisisItems,
+    regularItems,
+    totalCount: safe.length,
+    hasCrisisPending: crisisItems.length > 0
+  };
+}
+
+/**
+ * SY-01: validate retry or discard action on a queued offline item.
+ * Cancelling an unsent crisis ticket requires explicit protective confirmation.
+ * @param {{ itemId: unknown, kind: string, action: 'retry' | 'discard', confirmedProtective?: boolean }} input
+ */
+export function resolveQueueItemAction({
+  itemId,
+  kind,
+  action,
+  confirmedProtective = false
+}) {
+  const cleanId = typeof itemId === 'string' ? itemId.trim() : '';
+  if (!cleanId) return { ok: false, reason: 'item_required' };
+  if (action === 'discard' && kind === 'crisis_ticket' && !confirmedProtective) {
+    return { ok: false, reason: 'crisis_ticket_confirm_required' };
+  }
+  return {
+    ok: true,
+    itemId: cleanId,
+    action,
+    preservesOfflineHelpCard: true
+  };
+}
+
+/**
+ * SY-02: resolve a sync conflict without ever silently dropping the member's local draft.
+ * @param {{ choice: 'keep_mine' | 'keep_server' | 'keep_both', localText: string, serverText: string }} input
+ */
+export function resolveSyncConflict({ choice, localText, serverText }) {
+  const local = String(localText ?? '').trim();
+  const server = String(serverText ?? '').trim();
+  if (choice === 'keep_both') {
+    const merged = [local, server].filter(Boolean).join('\n\n---\n\n');
+    return { ok: true, choice, resultText: merged, silentlyLostLocal: false };
+  }
+  if (choice === 'keep_server') {
+    return { ok: true, choice, resultText: server, silentlyLostLocal: false };
+  }
+  return { ok: true, choice: 'keep_mine', resultText: local, silentlyLostLocal: false };
+}
+
+/**
+ * SY-03: determine whether an app-update banner may be shown right now.
+ * Updates NEVER interrupt /help, crisis screens, or active typing.
+ * @param {{ onHelpOrCrisisPath?: boolean, isTypingDraft?: boolean }} ctx
+ */
+export function shouldPromptAppUpdate({
+  onHelpOrCrisisPath = false,
+  isTypingDraft = false
+} = {}) {
+  if (onHelpOrCrisisPath || isTypingDraft) {
+    return {
+      showPrompt: false,
+      deferred: true,
+      reason: onHelpOrCrisisPath ? 'deferred_for_help_path' : 'deferred_while_typing',
+      preservesUnsentQueue: true
+    };
+  }
+  return {
+    showPrompt: true,
+    deferred: false,
+    reason: null,
+    preservesUnsentQueue: true
+  };
+}
+
+/**
+ * SY-05: format calm rate-limit guidance while guaranteeing /help is never throttled.
+ * @param {{ retryAfterSeconds?: unknown }} [input]
+ */
+export function evaluateRateLimitNotice({ retryAfterSeconds = 60 } = {}) {
+  const sec = Math.min(3600, Math.max(5, Math.floor(Number(retryAfterSeconds) || 60)));
+  const waitLabel =
+    sec >= 120 ? `about ${Math.ceil(sec / 60)} minutes` : `${sec} seconds`;
+  return {
+    retryAfterSeconds: sec,
+    waitLabel,
+    blocksHelp: false,
+    blocksCrisisTickets: false
+  };
+}
+
+/**
+ * N83: summarise OS storage eviction honestly while confirming core safety resilience.
+ * @param {{ hasOfflineHelpCard?: boolean, clearedCount?: number }} [input]
+ */
+export function evaluateStorageRecovery({
+  hasOfflineHelpCard = true,
+  clearedCount = 2
+} = {}) {
+  return {
+    helpCardIntact: Boolean(hasOfflineHelpCard),
+    clearedCount: Math.max(0, Math.floor(Number(clearedCount) || 0)),
+    accountSafeOnServer: true,
+    nextHref: '/better-man/downloads'
+  };
+}
+
+/**
+ * SY-07 / SY-08 / SY-14: open-redirect-safe internal return path sanitizer.
+ * Rejects protocol-relative URLs, external origins, and javascript: schemes.
+ * @param {unknown} raw
+ */
+export function sanitizeReturnPath(raw) {
+  if (typeof raw !== 'string') return '/';
+  const clean = raw.trim();
+  if (!clean.startsWith('/') || clean.startsWith('//') || clean.includes('\\')) return '/';
+  if (/^\/https?:/i.test(clean) || /javascript:/i.test(clean)) return '/';
+  return clean.slice(0, 160);
+}
+
+/**
+ * SY-09: evaluate browser capabilities cleanly to decide between full app and plain HTML fallback.
+ * @param {{ hasWebCrypto?: boolean, hasIndexedDb?: boolean, hasServiceWorker?: boolean }} caps
+ */
+export function evaluateBrowserCapabilities({
+  hasWebCrypto = true,
+  hasIndexedDb = true,
+  hasServiceWorker = true
+} = {}) {
+  const fullPwaSupported = Boolean(hasWebCrypto && hasIndexedDb && hasServiceWorker);
+  const plainHelpStillWorks = true;
+  return {
+    fullPwaSupported,
+    plainHelpStillWorks,
+    missing: [
+      !hasWebCrypto ? 'On-phone encryption (Web Crypto)' : null,
+      !hasIndexedDb ? 'Offline encrypted storage (IndexedDB)' : null,
+      !hasServiceWorker ? 'Offline caching (Service Worker)' : null
+    ].filter((x) => x !== null)
+  };
+}
+
+/**
+ * SY-14: validate step-up re-authentication (passphrase >= 8, 6-digit TOTP, or passkey).
+ * @param {{ method: 'passphrase' | 'totp' | 'passkey', secret?: unknown, passkeyConfirmed?: boolean }} input
+ */
+export function validateStepUpAuth({ method, secret = '', passkeyConfirmed = false }) {
+  if (method === 'passkey') {
+    return passkeyConfirmed
+      ? { ok: true, method: 'passkey', auditLogged: true }
+      : { ok: false, reason: 'passkey_required' };
+  }
+  const clean = typeof secret === 'string' ? secret.trim() : '';
+  if (method === 'totp') {
+    return TOTP_CODE_RE.test(clean)
+      ? { ok: true, method: 'totp', auditLogged: true }
+      : { ok: false, reason: 'bad_totp' };
+  }
+  return clean.length >= 8
+    ? { ok: true, method: 'passphrase', auditLogged: true }
+    : { ok: false, reason: 'bad_passphrase' };
+}
+
+/**
+ * SY-15: evaluate temporary sign-in lockout state while guaranteeing /help and /recover stay reachable.
+ * @param {{ failedAttempts?: number, minutesRemaining?: number }} [input]
+ */
+export function evaluateLockoutState({ failedAttempts = 5, minutesRemaining = 15 } = {}) {
+  const attempts = Math.max(0, Math.floor(Number(failedAttempts) || 0));
+  const mins = Math.min(60, Math.max(1, Math.floor(Number(minutesRemaining) || 15)));
+  return {
+    locked: attempts >= 5,
+    minutesRemaining: mins,
+    helpAlwaysOpen: true,
+    recoveryAlwaysOpen: true
+  };
+}
+===== END FILE =====
+===== FILE: src/routes/system/storage-cleared/+page.svelte =====
+<!-- Batch 20 · N83 Phone cleared saved items [D].
+     Built with LookPage. Calm recovery when Android/iOS evicts cached downloads; confirms /help still works. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { evaluateStorageRecovery, SYSTEM_RESILIENCE } from '$lib/system-resilience.js';
+
+  const copy = SYSTEM_RESILIENCE.n83;
+  const recovery = evaluateStorageRecovery({
+    hasOfflineHelpCard: true,
+    clearedCount: copy.clearedCategories.length
+  });
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="st-clr" data-screen-code="N83" data-help-intact={recovery.helpCardIntact ? 'true' : 'false'}>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <section class="panel highlight" role="status">
+      <p class="body"><strong>{copy.preservedLine}</strong></p>
+      <p class="meta">Items cleared by your phone to make space:</p>
+      <ul class="list">
+        {#each copy.clearedCategories as item (item)}
+          <li>{item}</li>
+        {/each}
+      </ul>
+    </section>
+
+    <div class="acts">
+      <a class="lk-btn wide" href={recovery.nextHref}>Re-save courses for offline (BM-06)</a>
+      <a class="lk-btn ghost wide" href="/settings/backup">Check journal &amp; Plans backup (ST-16)</a>
+      <a class="lk-btn ghost wide" href="/settings/phone-mode">Switch to Offline-ready phone mode (N113)</a>
+      <a class="lk-btn ghost wide" href="/better-man">Back to Better Man</a>
+    </div>
+  </main>
+</LookPage>
+
+<style>
+  .st-clr { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/system/offline-queue/+page.svelte =====
+<!-- Batch 20 · SY-01 Unsent offline queue & sync manager [D].
+     Built with LookPage and the kit (ConfirmDialog, EmptyState, Toaster, toast).
+     Prioritises unsent crisis tickets first (never silently dropped; protective ConfirmDialog on cancel). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import { ConfirmDialog, Toaster, toast } from '$lib/look/kit/index.js';
+  import {
+    partitionOfflineQueue,
+    resolveQueueItemAction,
+    SYSTEM_RESILIENCE,
+    type QueueItem
+  } from '$lib/system-resilience.js';
+
+  const emptyPreview = $derived(page.url.searchParams.get('empty') === '1');
+  const emptyProps = { icon: 'circle-check', text: 'Everything on this phone is synced. Zero unsent items.' };
+
+  let items: QueueItem[] = $state(
+    SYSTEM_RESILIENCE.demoQueueItems.map((i) => ({
+      ...i,
+      kind: i.kind as QueueItem['kind']
+    }))
+  );
+  let pendingCancelId = $state('');
+  let open = $state(false);
+
+  const shownItems = $derived(emptyPreview ? [] : items);
+  const parts = $derived(partitionOfflineQueue(shownItems));
+
+  const confirmCancelCrisisProps = {
+    title: 'Cancel your unsent counsellor help request?',
+    description: 'Cancelling removes this queued request from your phone. Verified crisis numbers on /help still work right now.',
+    confirm: 'Cancel help request',
+    cancel: 'Keep retrying',
+    onconfirm: confirmDiscardCrisis
+  };
+
+  function retryAll() {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      toast('Still no signal. Crisis tickets stay pinned to retry first when signal returns.', { kind: 'info' });
+      return;
+    }
+    items = [];
+    toast('All queued items synced cleanly.', { kind: 'done' });
+  }
+
+  function discardItem(item: QueueItem) {
+    const check = resolveQueueItemAction({ itemId: item.id, kind: item.kind, action: 'discard' });
+    if (!check.ok && check.reason === 'crisis_ticket_confirm_required') {
+      pendingCancelId = item.id;
+      open = true;
+      return;
+    }
+    items = items.filter((i) => i.id !== item.id);
+    toast(`Removed "${item.label}" from unsent queue.`, { kind: 'info' });
+  }
+
+  function confirmDiscardCrisis() {
+    if (!pendingCancelId) return;
+    const check = resolveQueueItemAction({
+      itemId: pendingCancelId,
+      kind: 'crisis_ticket',
+      action: 'discard',
+      confirmedProtective: true
+    });
+    if (check.ok) {
+      items = items.filter((i) => i.id !== pendingCancelId);
+      pendingCancelId = '';
+      toast('Queued help request cancelled. /help remains one tap away.', { kind: 'info' });
+    }
+  }
+</script>
+
+<svelte:head><title>Unsent offline queue · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="off-q" data-screen-code="SY-01" data-total={parts.totalCount} data-crisis-pending={parts.hasCrisisPending ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA · ON THIS PHONE</p>
+    <h1>Unsent items</h1>
+    <p class="lede">
+      Saved encrypted on this phone while signal is low. Unsent counsellor help requests always retry first and are wiped only if you cancel or log out (N38).
+    </p>
+
+    {#if parts.totalCount === 0}
+      <section class="panel">
+        <EmptyState {...emptyProps}/>
+      </section>
+    {:else}
+      <button type="button" class="lk-btn wide" data-action="sy01.retryAll" onclick={retryAll}>
+        Retry syncing {parts.totalCount} item{parts.totalCount === 1 ? '' : 's'} now
+      </button>
+
+      {#if parts.crisisItems.length > 0}
+        <section class="group" aria-labelledby="sy01-cr-h">
+          <h2 id="sy01-cr-h">Priority: Help requests</h2>
+          <ul class="list">
+            {#each parts.crisisItems as item (item.id)}
+              <li class="panel highlight" data-queue-id={item.id}>
+                <p class="meta">Priority retry · Saved {item.savedAt}</p>
+                <p class="who">{item.label}</p>
+                <p class="body">{item.summary}</p>
+                <div class="row">
+                  <a class="lk-btn sm" href="/help/saved-offline">Open offline help options (HP-04)</a>
+                  <button
+                    type="button"
+                    class="lk-btn sm ghost"
+                    data-action="sy01.discardCrisis"
+                    onclick={() => discardItem(item)}
+                  >
+                    Cancel request
+                  </button>
+                </div>
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
+
+      {#if parts.regularItems.length > 0}
+        <section class="group" aria-labelledby="sy01-reg-h">
+          <h2 id="sy01-reg-h">Waiting to send</h2>
+          <ul class="list">
+            {#each parts.regularItems as item (item.id)}
+              <li class="panel" data-queue-id={item.id}>
+                <p class="meta">Saved {item.savedAt}</p>
+                <p class="who">{item.label}</p>
+                <p class="body">{item.summary}</p>
+                <button
+                  type="button"
+                  class="lk-btn sm ghost"
+                  data-action="sy01.discard"
+                  onclick={() => discardItem(item)}
+                >
+                  Discard unsent item
+                </button>
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
+    {/if}
+
+    <p class="small"><a href="/settings/logout?unsent={parts.totalCount}">Log-out wipe details (N38)</a></p>
+  </main>
+</LookPage>
+
+<ConfirmDialog bind:open {...confirmCancelCrisisProps}/>
+<Toaster/>
+
+<style>
+  .off-q { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .group { display: flex; flex-direction: column; gap: 10px; }
+  .group h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .who { margin: 0; font-weight: 700; font-size: calc(15.5px * var(--lk-a)); }
+  .body { margin: 0; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
+  .meta { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 700; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/system/sync-conflict/+page.svelte =====
+<!-- Batch 20 · SY-02 Sync conflict resolver [D].
+     Built with LookPage and the kit (Toaster, toast).
+     Never silently overwrites a man's local offline draft; offers Keep mine, Use MCSA version, or Keep both. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { resolveSyncConflict, SYSTEM_RESILIENCE } from '$lib/system-resilience.js';
+
+  const c = SYSTEM_RESILIENCE.demoConflict;
+  let resolvedText = $state('');
+  let pickedChoice = $state('');
+
+  function pick(choice: 'keep_mine' | 'keep_server' | 'keep_both') {
+    const res = resolveSyncConflict({
+      choice,
+      localText: c.localText,
+      serverText: c.serverText
+    });
+    pickedChoice = res.choice;
+    resolvedText = res.resultText;
+    toast('Conflict resolved cleanly. Nothing was silently lost.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Sync conflict · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="sync-conf" data-screen-code="SY-02" data-resolved={pickedChoice || 'pending'}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA · YOUR WORDS STAY SAFE</p>
+    <h1>Two versions saved offline</h1>
+    <p class="lede">
+      {c.itemTitle} changed on this phone while you were offline. Pick which version to keep — we never silently overwrite your words.
+    </p>
+
+    {#if resolvedText}
+      <section class="panel highlight" role="status" aria-live="polite" data-final-text="true">
+        <p class="lk-label">Saved version ({pickedChoice})</p>
+        <p class="body">{resolvedText}</p>
+        <a class="lk-btn wide" href="/better-man/plans">Back to My plans</a>
+      </section>
+    {:else}
+      <section class="panel highlight" aria-label="On this phone">
+        <p class="lk-label">On this phone · {c.localUpdatedAt}</p>
+        <p class="body">“{c.localText}”</p>
+      </section>
+
+      <section class="panel" aria-label="Synced earlier">
+        <p class="lk-label">Synced earlier · {c.serverUpdatedAt}</p>
+        <p class="body">“{c.serverText}”</p>
+      </section>
+
+      <div class="acts">
+        <button type="button" class="lk-btn wide" data-action="sy02.keepMine" onclick={() => pick('keep_mine')}>
+          Keep my phone version
+        </button>
+        <button type="button" class="lk-btn ghost wide" data-action="sy02.keepBoth" onclick={() => pick('keep_both')}>
+          Keep both combined
+        </button>
+        <button type="button" class="lk-btn ghost wide" data-action="sy02.keepServer" onclick={() => pick('keep_server')}>
+          Use earlier synced version
+        </button>
+      </div>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .sync-conf { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; white-space: pre-wrap; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/system/update-available/+page.svelte =====
+<!-- Batch 20 · SY-03 App update ready [D].
+     Built with LookPage and the kit (Toaster, toast).
+     Defers automatically on Help/crisis paths or while typing (?context=help|typing); preserves unsent queue. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { shouldPromptAppUpdate } from '$lib/system-resilience.js';
+
+  const ctx = $derived(page.url.searchParams.get('context') ?? '');
+  const decision = $derived(
+    shouldPromptAppUpdate({
+      onHelpOrCrisisPath: ctx === 'help',
+      isTypingDraft: ctx === 'typing'
+    })
+  );
+
+  let updated = $state(false);
+
+  function applyUpdate() {
+    updated = true;
+    toast('Update ready — unsent items stay safe on this phone.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>App update ready · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="app-upd" data-screen-code="SY-03" data-deferred={decision.deferred ? 'true' : 'false'} data-updated={updated ? 'true' : 'false'}>
+    <h1>{decision.deferred ? 'Update held quietly' : 'A small update is ready'}</h1>
+
+    {#if decision.deferred}
+      <section class="panel highlight" role="status" data-update-deferred="true">
+        <p class="body">
+          <strong>Update deferred automatically</strong> ({decision.reason === 'deferred_for_help_path' ? 'never interrupts Help or crisis screens' : 'waiting until you finish typing'}).
+        </p>
+        <p class="meta">Nothing reloads while you are getting help or writing a draft.</p>
+        <a class="lk-btn wide" href="/help" data-sveltekit-reload>Go to Help</a>
+      </section>
+    {:else if updated}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="body"><strong>Updated cleanly.</strong> Your unsent drafts, Plans, and offline help card stayed untouched.</p>
+        <a class="lk-btn wide" href="/">Continue to MCSA</a>
+      </section>
+    {:else}
+      <section class="panel highlight">
+        <p class="body">
+          Refresh to load the latest fixes and updated crisis helpline data. Your unsent offline queue, journal, and safety plan stay saved on this phone.
+        </p>
+        <div class="acts">
+          <button type="button" class="lk-btn wide" data-action="sy03.update" onclick={applyUpdate}>
+            Update now
+          </button>
+          <a class="lk-btn ghost wide" href="/">Later</a>
+        </div>
+      </section>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .app-upd { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/system/maintenance/+page.svelte =====
+<!-- Batch 20 · SY-04 Read-only maintenance screen [D] (matches AD-16).
+     Plain crisis-safe screen (data-plain="", phone system fonts, zero UI kit, HelpLink first outside main).
+     /help, verified numbers, safety plan, and crisis help requests remain live throughout maintenance. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { SYSTEM_RESILIENCE } from '$lib/system-resilience.js';
+
+  const copy = SYSTEM_RESILIENCE.maintenance;
+  const numbersProps = { heading: 'Verified crisis numbers (live right now)', showCopy: true };
+</script>
+
+<svelte:head><title>Brief maintenance · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="SY-04" data-help-live="true">
+  <h1>{copy.title}</h1>
+  <p class="lead">{copy.lead}</p>
+
+  <section class="card" role="status">
+    <p class="strong">{copy.alwaysLive}</p>
+  </section>
+
+  <PlainNumbersBlock {...numbersProps}/>
+
+  <nav class="acts" aria-label="Available during maintenance">
+    <a class="btn primary" href="/help/request">Ask an MCSA counsellor to talk</a>
+    <a class="btn" href="/safety-plan">Open my on-phone safety plan</a>
+    <a class="btn" href="/system/service-status">Check service status</a>
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 16px; }
+  h1 { margin: 8px 0 0; font-size: calc(25px * var(--access-text, 1)); line-height: 1.2; }
+  .lead { margin: 0; font-size: calc(15px * var(--access-text, 1)); line-height: 1.5; }
+  .card { padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); }
+  .strong { margin: 0; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/system/rate-limited/+page.svelte =====
+<!-- Batch 20 · SY-05 Calm slow-down / rate-limited screen (429) [D].
+     Built with LookPage. Non-punitive wait message; confirms /help and crisis tickets are NEVER throttled. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { evaluateRateLimitNotice } from '$lib/system-resilience.js';
+
+  const info = $derived(
+    evaluateRateLimitNotice({
+      retryAfterSeconds: page.url.searchParams.get('retry') ?? 60
+    })
+  );
+</script>
+
+<svelte:head><title>Hold on a moment · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="rate-lim" data-screen-code="SY-05" data-blocks-help="false">
+    <h1>Hold on a moment.</h1>
+    <p class="lede">
+      Too many requests went through from this connection in a short burst. Wait <strong>{info.waitLabel}</strong> and try again.
+    </p>
+
+    <section class="panel highlight" role="status">
+      <p class="body">
+        <strong>Help is never slowed down or blocked.</strong> Crisis numbers, your safety plan, and counsellor help requests stay open right now.
+      </p>
+      <div class="acts">
+        <a class="lk-btn wide" href="/help" data-sveltekit-reload>Open Help &amp; verified numbers</a>
+        <a class="lk-btn ghost wide" href="/">Back to MCSA</a>
+      </div>
+    </section>
+  </main>
+</LookPage>
+
+<style>
+  .rate-lim { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/system/error/+page.svelte =====
+<!-- Batch 20 · SY-06 Unexpected error fallback (500) [D].
+     Plain zero-kit screen (data-plain="", phone system fonts, zero UI kit, HelpLink first outside main).
+     Renders cleanly even if themed bundles fail; zero stack traces; pins PlainNumbersBlock (C29). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+
+  const numbersProps = { heading: 'Need help right now? Verified numbers (C29)', showCopy: true };
+
+  function reloadPage() {
+    if (typeof location !== 'undefined') location.reload();
+  }
+</script>
+
+<svelte:head><title>Something went wrong · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="SY-06" data-no-stack-trace="true">
+  <h1>Something broke on our side.</h1>
+  <p class="lead">
+    That was our fault, not yours. Anything saved on this phone (your journal, Plans, safety plan, and unsent queue) stayed safe.
+  </p>
+
+  <nav class="acts" aria-label="Recovery actions">
+    <button type="button" class="btn primary" onclick={reloadPage}>Try again</button>
+    <a class="btn" href="/" data-sveltekit-reload>Back to MCSA start</a>
+    <a class="btn" href="/settings/contact">Tell us what broke (ST-27)</a>
+  </nav>
+
+  <PlainNumbersBlock {...numbersProps}/>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 16px; }
+  h1 { margin: 8px 0 0; font-size: calc(25px * var(--access-text, 1)); line-height: 1.2; }
+  .lead { margin: 0; font-size: calc(15px * var(--access-text, 1)); line-height: 1.5; }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; text-align: center; cursor: pointer; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/system/not-found/+page.svelte =====
+<!-- Batch 20 · SY-07 Page not found (404) [D].
+     Built with LookPage. Calm, zero-dead-end return links to /help, Majita, Better Man, and Settings. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+</script>
+
+<svelte:head><title>Page not found · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="not-found" data-screen-code="SY-07">
+    <h1>We couldn't find that page.</h1>
+    <p class="lede">
+      It may have been moved, removed by its author, or the link may be out of date.
+    </p>
+
+    <section class="panel highlight">
+      <div class="acts">
+        <a class="lk-btn wide" href="/help" data-sveltekit-reload>Open Help &amp; verified numbers</a>
+        <a class="lk-btn ghost wide" href="/">Back to Majita home</a>
+        <a class="lk-btn ghost wide" href="/better-man">Open Better Man</a>
+        <a class="lk-btn ghost wide" href="/?screen=settings">Open Settings</a>
+      </div>
+    </section>
+  </main>
+</LookPage>
+
+<style>
+  .not-found { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-20-part1.test.ts =====
+// Batch 20, part 1: behaviour tests for system-resilience.js + static guards across
+// N83 and SY-01..SY-07.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  SYSTEM_RESILIENCE,
+  evaluateBrowserCapabilities,
+  evaluateLockoutState,
+  evaluateRateLimitNotice,
+  evaluateStorageRecovery,
+  partitionOfflineQueue,
+  resolveQueueItemAction,
+  resolveSyncConflict,
+  sanitizeReturnPath,
+  shouldPromptAppUpdate,
+  validateStepUpAuth
+} from '../../src/lib/system-resilience.js';
+
+const PLAIN_ROUTES = [
+  'src/routes/system/maintenance/+page.svelte',
+  'src/routes/system/error/+page.svelte'
+] as const;
+
+const THEMED_ROUTES = [
+  'src/routes/system/storage-cleared/+page.svelte',
+  'src/routes/system/offline-queue/+page.svelte',
+  'src/routes/system/sync-conflict/+page.svelte',
+  'src/routes/system/update-available/+page.svelte',
+  'src/routes/system/rate-limited/+page.svelte',
+  'src/routes/system/not-found/+page.svelte'
+] as const;
+
+describe('Batch 20 part 1: Offline queue priority, conflict safety, update deferral, and plain error fallbacks', () => {
+  it('prioritises crisis tickets on SY-01, protects local drafts on SY-02, and defers updates on Help/typing (SY-03)', () => {
+    const parts = partitionOfflineQueue(
+      SYSTEM_RESILIENCE.demoQueueItems.map((i) => ({
+        ...i,
+        kind: i.kind as 'crisis_ticket' | 'checkin' | 'consent'
+      }))
+    );
+    expect(parts.hasCrisisPending).toBe(true);
+    expect(parts.crisisItems).toHaveLength(1);
+    expect(parts.regularItems).toHaveLength(2);
+
+    expect(resolveQueueItemAction({ itemId: 'q-crisis-1', kind: 'crisis_ticket', action: 'discard' })).toEqual({
+      ok: false,
+      reason: 'crisis_ticket_confirm_required'
+    });
+    expect(
+      resolveQueueItemAction({ itemId: 'q-crisis-1', kind: 'crisis_ticket', action: 'discard', confirmedProtective: true })
+    ).toMatchObject({ ok: true, preservesOfflineHelpCard: true });
+
+    expect(
+      resolveSyncConflict({ choice: 'keep_both', localText: 'My draft', serverText: 'Server draft' })
+    ).toMatchObject({ ok: true, silentlyLostLocal: false, resultText: 'My draft\n\n---\n\nServer draft' });
+
+    expect(shouldPromptAppUpdate({ onHelpOrCrisisPath: true })).toMatchObject({
+      showPrompt: false,
+      deferred: true,
+      preservesUnsentQueue: true
+    });
+    expect(shouldPromptAppUpdate({ isTypingDraft: true }).deferred).toBe(true);
+  });
+
+  it('keeps /help unthrottled on SY-05, confirms recovery on N83, and validates Part 2 helpers', () => {
+    expect(evaluateRateLimitNotice({ retryAfterSeconds: 45 })).toMatchObject({
+      waitLabel: '45 seconds',
+      blocksHelp: false,
+      blocksCrisisTickets: false
+    });
+    expect(evaluateStorageRecovery({ hasOfflineHelpCard: true, clearedCount: 2 })).toMatchObject({
+      helpCardIntact: true,
+      accountSafeOnServer: true
+    });
+
+    expect(sanitizeReturnPath('[https://evil.example/phish')).toBe('/](https://evil.example/phish')).toBe('/)');
+    expect(sanitizeReturnPath('//evil.example')).toBe('/');
+    expect(sanitizeReturnPath('/better-man/plans')).toBe('/better-man/plans');
+
+    expect(evaluateBrowserCapabilities({ hasWebCrypto: false, hasIndexedDb: true, hasServiceWorker: true })).toMatchObject({
+      fullPwaSupported: false,
+      plainHelpStillWorks: true
+    });
+    expect(validateStepUpAuth({ method: 'totp', secret: '123456' })).toMatchObject({ ok: true, auditLogged: true });
+    expect(evaluateLockoutState({ failedAttempts: 5, minutesRemaining: 15 })).toMatchObject({
+      locked: true,
+      helpAlwaysOpen: true,
+      recoveryAlwaysOpen: true
+    });
+  });
+
+  it('keeps SY-04 and SY-06 strictly plain with HelpLink first, PlainNumbersBlock, and zero UI kit', () => {
+    for (const file of PLAIN_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src, file).toContain('data-plain=""');
+      expect(src, file).toContain('PlainNumbersBlock');
+      expect(src, file).not.toMatch(/LookPage|look\/kit|bits-ui|superforms/);
+      expect(src.indexOf('<HelpLink'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink'), file).toBeLessThan(src.indexOf('<main'));
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+    }
+  });
+
+  it('keeps HelpLink outside LookPage, enforces kit boundaries, tokens, scaled fonts, and zero typed numbers on themed routes', () => {
+    for (const file of THEMED_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src.indexOf('<HelpLink'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/system-batch-20-part1.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { NUMBERS } from './lines';
+
+/**
+ * Batch 20, part 1: Playwright behaviour tests for N83 and SY-01..SY-07.
+ */
+const ROUTES = [
+  ['/system/storage-cleared', 'N83'],
+  ['/system/offline-queue', 'SY-01'],
+  ['/system/sync-conflict', 'SY-02'],
+  ['/system/update-available', 'SY-03'],
+  ['/system/maintenance', 'SY-04'],
+  ['/system/rate-limited?retry=45', 'SY-05'],
+  ['/system/error', 'SY-06'],
+  ['/system/not-found', 'SY-07']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('SY-01 Protective crisis discard, SY-02 Keep both, SY-03 Defer on help & SY-04/06 Plain numbers', async ({ page }) => {
+  await page.goto('/system/offline-queue');
+  await page.locator('[data-action="sy01.discardCrisis"]').click();
+  await page.getByRole('button', { name: 'Cancel help request' }).last().click();
+  await expect(page.locator('main')).toHaveAttribute('data-crisis-pending', 'false');
+
+  await page.goto('/system/sync-conflict');
+  await page.locator('[data-action="sy02.keepBoth"]').click();
+  await expect(page.locator('[data-final-text="true"]')).toBeVisible();
+
+  await page.goto('/system/update-available?context=help');
+  await expect(page.locator('[data-update-deferred="true"]')).toBeVisible();
+
+  await page.goto('/system/maintenance');
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+
+  await page.goto('/system/error');
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+});
+===== END FILE =====

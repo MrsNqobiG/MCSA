@@ -1,0 +1,1287 @@
+===== NOTES =====
+batch 25, part 1 of 2
+
+Progress against the total (~78 turns total = 63 Batches 00–24 + 2 Batch 25 + ~13 Batches 26–28):
+- After this reply: **64 / ~78 turns (~82%)**
+- Remaining: **~14 "next"s left** (1 part left in Batch 25 + ~13 across Batches 26–28).
+
+Batch 25 (Moderation, Appeals, Fireside/Crew Governance & Community Operations Server APIs) is split into 2 parts:
+- Part 1 of 2 (this reply): Isolated `operational.*` moderation/community SQL migration (`db/migrations/003_moderation_community_ops.sql`), operational repository (`src/lib/server/mod-ops-store.ts`), Conduct Reports API (`GET/POST /api/mod/reports` — `N9`/`MD-02`), Report Decision & Clinical Diversion API (`PATCH /api/mod/reports/[id]` — `MD-03`/`MS-19`/`MJ-06`), Second-Look Appeals API (`GET/POST/PATCH /api/mod/appeals` — `MS-20`/`MS-21`/`MD-05`/`MD-06`), plus unit & security tests (`tests/unit/batch-25-part1.test.ts`).
+- Part 2 of 2 (next): Fireside `N7`/`MD-08` Approvals API (`GET/POST/PATCH /api/mod/firesides`), Crew `N88`/`MD-09` Approvals API (`GET/POST/PATCH /api/mod/crews`), Staff-Mod Reported DM Edit History API (`POST /api/mod/dm-history/[id]` — `MD-10` with `step-up-guard.ts` token + audit reason), Moderation Audit Log API (`GET /api/mod/audit` — `MD-15` strictly excluding clinical/custodian records), unit tests, and `config/screens-612.v0.json` updates.
+
+Built in batch 25, part 1 of 2:
+1. **`db/migrations/003_moderation_community_ops.sql`:**
+   - Declares six operational governance tables inside `operational.*`: `operational.conduct_reports`, `operational.mod_decisions`, `operational.appeals`, `operational.fireside_requests`, `operational.crew_requests`, and `operational.dm_edit_versions`.
+   - Enforces core safety invariants right at the PostgreSQL constraint layer:
+     - `help_always_unaffected BOOLEAN NOT NULL DEFAULT TRUE CHECK (help_always_unaffected = TRUE)` on `operational.mod_decisions`.
+     - `CHECK (reviewer_account_id IS NULL OR reviewer_account_id <> original_mod_id)` on `operational.appeals` so an original moderator can never decide their own appeal.
+     - `is_reported BOOLEAN NOT NULL DEFAULT TRUE CHECK (is_reported = TRUE)` on `operational.dm_edit_versions` so unreported DMs never enter the moderation version table.
+   - Grants privileges strictly to `mcsa_ops_rw` only (zero grants to `clinical`, `research`, or `custodian` roles).
+2. **`src/lib/server/mod-ops-store.ts`:**
+   - Operational repository reusing the pure validation rules from `src/lib/mod-workspace.js` and writing every governance mutation to `audit.events` under `storeDomain: 'operational'`.
+   - **Conduct reports (`N9` / `MD-02` / `MD-03` / `MS-19` / `MJ-06` / `Δ113`):**
+     - `fileConductReport`: deterministically rejects any `isWorryOrCrisis === true` flag with `divert_to_clinical_care` so distress/worry flags NEVER enter the moderation queue; keeps reporter identity hidden from the reported member.
+     - `decideConductReport`: if `isDistressOrSelfHarm` is true, blocks enforcement and marks the report `diverted_care` (routing straight to `/api/clinical/care-queue`); requires plain member-facing reason (`10..300` chars) for non-dismiss actions; guarantees `helpAlwaysUnaffected: true`.
+   - **Second-look appeals (`MS-20` / `MS-21` / `MD-05` / `MD-06`):**
+     - `submitSecondLookAppeal`: allows ONLY the affected member to appeal an enforcement decision (blocks non-owners and non-appealable/diverted crisis items).
+     - `listPendingAppeals`: marks `selfConflict: true` whenever the viewing `staff_moderator` made the original call.
+     - `decideSecondLookAppeal`: enforces `staff_moderator` + distinct reviewer (`must_be_different_staff_mod`) + plain member-facing reason (`10..400` chars), logging every reversal or uphold to `audit.events`.
+   - **Also exports Part 2 operational helpers** ready for Part 2 routes:
+     - `submitFiresideRequest` / `listFiresideRequests` / `decideFiresideRequest` (`N7`/`MD-08`, `Δ138` non-diagnostic name guard, `Δ077` staff-vetted moderator assignment).
+     - `submitCrewRequest` / `listCrewRequests` / `decideCrewRequest` (`N88`/`MD-09`, `Δ085` guide model, `Δ006` shared-only invites).
+     - `registerReportedDmVersions` / `readReportedDmHistory` (`MS-07`/`MD-10`, strictly `staff_moderator` + `isReportedMessage === true` + single-use `dm_history_read` step-up token + audit reason).
+3. **`src/routes/api/mod/reports/+server.ts` (`GET`, `POST`):**
+   - `POST`: authenticated member files a conduct report (`N9`), rate-limited (`RATE_LIMIT_POLICIES.communityWrite`); worry/crisis payloads are rejected with `400` (`reason: 'divert_to_clinical_care'`, `careEndpoint: '/api/clinical/care-queue'`).
+   - `GET`: strictly `room_moderator` or `staff_moderator` (with 2FA required for staff) via `assertStoreAccess(actor, 'operational')` + `assertRoleScope`.
+4. **`src/routes/api/mod/reports/[id]/+server.ts` (`PATCH`):**
+   - Strictly `room_moderator` or `staff_moderator` (2FA required for staff); enforces `Δ113` clinical diversion on distress, mandatory plain reasons, and `helpAlwaysUnaffected: true`.
+5. **`src/routes/api/mod/appeals/+server.ts` (`GET`, `POST`, `PATCH`):**
+   - `POST`: owning `member` submits an `MS-20` second-look appeal.
+   - `GET` & `PATCH`: strictly `staff_moderator` with 2FA enabled; blocks `room_moderator`, `member`, `pro`, `researcher`, `admin`, and self-reviewing original moderators (`403`).
+6. **`tests/unit/batch-25-part1.test.ts`:**
+   - Verifies SQL DDL constraints (`help_always_unaffected = TRUE`, `reviewer_account_id <> original_mod_id`, `is_reported = TRUE`, zero clinical/research grants), `Δ113` worry diversion on `POST /api/mod/reports`, `401`/`403` role & 2FA guards, report decision → `MS-20` appeal → self-review block → independent `staff_moderator` reversal, Part 2 helper guards (`Δ138` diagnosis room block, `N88` crew approval, `MD-10` step-up token & reported-only guard), and static hygiene checks.
+
+Limitations & open items:
+- **PostgreSQL adapter binding:** `mod-ops-store.ts` executes against an isolated in-memory operational repository mirroring `db/migrations/003_moderation_community_ops.sql` semantics for deterministic CI/local runs; live `mcsa_ops_rw` PostgreSQL pool queries bind once environment credentials are provisioned.
+- **Open operational policies:** Default single-room timeout length (`MJ-06` / `MD-07`, `OPEN-OPERATOR`) and fixed `Δ045` auto-hold lexicon cadence (`MD-12`) remain flagged on `AD-14`.
+
+What should be tested:
+- `npm run check`
+- `npx vitest run tests/unit/batch-25-part1.test.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: db/migrations/003_moderation_community_ops.sql =====
+-- Batch 25 · Operational Moderation, Appeals, Firesides, Crews & Reported DM History Schema (operational.*).
+-- Strict two-queue separation (Δ113): zero distress/worry/clinical tickets live here.
+-- Hard DB invariants: Help is always unaffected, original moderators cannot decide their own appeal,
+-- and DM edit history stores ONLY reported messages.
+
+BEGIN;
+
+-- 1. Conduct reports (N9 / MD-02: strictly non-crisis rule breaks)
+CREATE TABLE IF NOT EXISTS operational.conduct_reports (
+  id                     UUID PRIMARY KEY,
+  reporter_account_id    UUID NOT NULL,
+  reported_account_id    UUID NOT NULL,
+  reported_handle        TEXT NOT NULL,
+  category               TEXT NOT NULL CHECK (category IN ('Scam or spam','Harassment or shaming','Personal details / doxxing','Impersonation')),
+  surface                TEXT NOT NULL CHECK (surface IN ('Fireside post','Reply','Direct message','Crew / Link-up')),
+  room_name              TEXT NOT NULL,
+  excerpt                TEXT NOT NULL CHECK (char_length(excerpt) BETWEEN 4 AND 1200),
+  status                 TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','decided','diverted_care')),
+  created_at             TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 2. Moderation decisions & single-room timeouts (MD-03 / MS-19 / MJ-06 / MD-07)
+CREATE TABLE IF NOT EXISTS operational.mod_decisions (
+  id                     UUID PRIMARY KEY,
+  report_id              UUID NOT NULL REFERENCES operational.conduct_reports(id) ON DELETE CASCADE,
+  member_account_id      UUID NOT NULL,
+  member_handle          TEXT NOT NULL,
+  mod_account_id         UUID NOT NULL,
+  mod_handle             TEXT NOT NULL,
+  action                 TEXT NOT NULL CHECK (action IN ('dismiss','remove_post','lock_replies','room_timeout','escalate_staff')),
+  plain_reason           TEXT NOT NULL,
+  help_always_unaffected BOOLEAN NOT NULL DEFAULT TRUE CHECK (help_always_unaffected = TRUE),
+  created_at             TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 3. Second-look appeals (MS-20 / MS-21 / MD-05 / MD-06: independent staff moderator required)
+CREATE TABLE IF NOT EXISTS operational.appeals (
+  id                     UUID PRIMARY KEY,
+  decision_id            UUID NOT NULL UNIQUE REFERENCES operational.mod_decisions(id) ON DELETE CASCADE,
+  member_account_id      UUID NOT NULL,
+  member_handle          TEXT NOT NULL,
+  original_mod_id        UUID NOT NULL,
+  original_mod_handle    TEXT NOT NULL,
+  member_note            TEXT NOT NULL DEFAULT '',
+  status                 TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','reversed','upheld')),
+  reviewer_account_id    UUID,
+  reviewer_handle        TEXT,
+  outcome_reason         TEXT,
+  created_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  decided_at             TIMESTAMPTZ,
+  CHECK (reviewer_account_id IS NULL OR reviewer_account_id <> original_mod_id)
+);
+
+-- 4. Fireside creation requests (N7 / MD-08: Δ138 life-and-interest names + Δ077 staff-vetted mod)
+CREATE TABLE IF NOT EXISTS operational.fireside_requests (
+  id                     UUID PRIMARY KEY,
+  proposer_account_id    UUID NOT NULL,
+  proposer_handle        TEXT NOT NULL,
+  proposed_name          TEXT NOT NULL CHECK (char_length(proposed_name) BETWEEN 3 AND 80),
+  description            TEXT NOT NULL CHECK (char_length(description) BETWEEN 10 AND 400),
+  status                 TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','declined')),
+  assigned_moderator     TEXT,
+  decision_reason        TEXT,
+  created_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  decided_at             TIMESTAMPTZ
+);
+
+-- 5. Crew creation requests (N88 / MD-09: Δ085 guide model + Δ006 shared-only invites)
+CREATE TABLE IF NOT EXISTS operational.crew_requests (
+  id                     UUID PRIMARY KEY,
+  proposer_account_id    UUID NOT NULL,
+  proposer_handle        TEXT NOT NULL,
+  crew_name              TEXT NOT NULL CHECK (char_length(crew_name) BETWEEN 3 AND 80),
+  theme                  TEXT NOT NULL,
+  language               TEXT NOT NULL,
+  meeting_time           TEXT NOT NULL,
+  guide_choice           TEXT NOT NULL CHECK (guide_choice IN ('rotating_with_grootman_backup','grootman_led','self_run')),
+  charter_accepted       BOOLEAN NOT NULL DEFAULT FALSE,
+  status                 TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','declined')),
+  decision_reason        TEXT,
+  created_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  decided_at             TIMESTAMPTZ
+);
+
+-- 6. Reported DM edit history (MS-07 / MD-10: strictly reported messages ONLY)
+CREATE TABLE IF NOT EXISTS operational.dm_edit_versions (
+  id                     UUID PRIMARY KEY,
+  report_id              UUID NOT NULL REFERENCES operational.conduct_reports(id) ON DELETE CASCADE,
+  version_num            INTEGER NOT NULL CHECK (version_num >= 1),
+  is_reported            BOOLEAN NOT NULL DEFAULT TRUE CHECK (is_reported = TRUE),
+  body_snapshot          TEXT NOT NULL,
+  captured_at            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (report_id, version_num)
+);
+
+-- Strict least-privilege operational grants ONLY
+REVOKE ALL ON ALL TABLES IN SCHEMA operational FROM PUBLIC;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA operational TO mcsa_ops_rw;
+
+COMMIT;
+===== END FILE =====
+===== FILE: src/lib/server/mod-ops-store.ts =====
+// Batch 25: Isolated operational moderation, appeals, Fireside/Crew approval, and reported DM history store.
+// Mirrors db/migrations/003_moderation_community_ops.sql and enforces Δ113 two-queue separation,
+// independent staff-moderator appeals (MS-20/MS-21), non-diagnostic Firesides (Δ138), and MD-10 step-up reads.
+import { randomUUID } from 'node:crypto';
+import { appendAuditEvent } from './audit-chain.js';
+import type { SessionActor } from './six-store-guard.js';
+import { consumeStepUpToken } from './step-up-guard.js';
+import {
+  validateAppealDecision,
+  validateCrewApprovalDecision,
+  validateDmHistoryReadReason,
+  validateFiresideApproval,
+  validateModerationDecision,
+  type ModActionKind
+} from '../mod-workspace.js';
+
+export type ConductCategory =
+  | 'Scam or spam'
+  | 'Harassment or shaming'
+  | 'Personal details / doxxing'
+  | 'Impersonation';
+
+export type ReportSurface = 'Fireside post' | 'Reply' | 'Direct message' | 'Crew / Link-up';
+
+export interface ConductReportRecord {
+  id: string;
+  reportedAccountId: string;
+  reportedHandle: string;
+  category: ConductCategory;
+  surface: ReportSurface;
+  roomName: string;
+  excerpt: string;
+  status: 'open' | 'decided' | 'diverted_care';
+  createdAt: string;
+}
+
+export interface ModDecisionRecord {
+  id: string;
+  reportId: string;
+  memberAccountId: string;
+  memberHandle: string;
+  modAccountId: string;
+  modHandle: string;
+  action: ModActionKind;
+  plainReason: string;
+  helpAlwaysUnaffected: true;
+  createdAt: string;
+}
+
+export interface AppealRecord {
+  id: string;
+  decisionId: string;
+  memberAccountId: string;
+  memberHandle: string;
+  originalModId: string;
+  originalModHandle: string;
+  decisionAction: ModActionKind;
+  originalReason: string;
+  memberNote: string;
+  status: 'pending' | 'reversed' | 'upheld';
+  reviewerAccountId: string | null;
+  reviewerHandle: string | null;
+  outcomeReason: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+}
+
+export interface FiresideRequestRecord {
+  id: string;
+  proposerAccountId: string;
+  proposerHandle: string;
+  proposedName: string;
+  description: string;
+  status: 'pending' | 'approved' | 'declined';
+  assignedModerator: string | null;
+  decisionReason: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+}
+
+export interface CrewRequestRecord {
+  id: string;
+  proposerAccountId: string;
+  proposerHandle: string;
+  crewName: string;
+  theme: string;
+  language: string;
+  meetingTime: string;
+  guideChoice: 'rotating_with_grootman_backup' | 'grootman_led' | 'self_run';
+  charterAccepted: boolean;
+  status: 'pending' | 'approved' | 'declined';
+  decisionReason: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+}
+
+export interface DmEditVersionRecord {
+  versionNum: number;
+  bodySnapshot: string;
+  capturedAt: string;
+}
+
+const VALID_CATEGORIES: ReadonlySet<string> = new Set([
+  'Scam or spam',
+  'Harassment or shaming',
+  'Personal details / doxxing',
+  'Impersonation'
+]);
+
+const VALID_SURFACES: ReadonlySet<string> = new Set([
+  'Fireside post',
+  'Reply',
+  'Direct message',
+  'Crew / Link-up'
+]);
+
+const conductReports = new Map<string, ConductReportRecord>();
+const modDecisions = new Map<string, ModDecisionRecord>();
+const appeals = new Map<string, AppealRecord>();
+const firesideRequests = new Map<string, FiresideRequestRecord>();
+const crewRequests = new Map<string, CrewRequestRecord>();
+const reportedDmVersions = new Map<string, { isReported: boolean; versions: DmEditVersionRecord[] }>();
+
+// ---------------------------------------------------------------------------
+// 1. Conduct Reports (N9 / MD-02 / MD-03 / MS-19 / MJ-06 / Δ113)
+// ---------------------------------------------------------------------------
+
+/**
+ * N9: File a conduct report strictly into operational.conduct_reports.
+ * Any worry/crisis item is immediately rejected with divert_to_clinical_care (Δ113).
+ * Reporter identity is never stored in the member-facing projection.
+ */
+export function fileConductReport(
+  reporter: SessionActor,
+  input: {
+    reportedAccountId: unknown;
+    reportedHandle: unknown;
+    category: unknown;
+    surface: unknown;
+    roomName: unknown;
+    excerpt: unknown;
+    isWorryOrCrisis?: unknown;
+  }
+):
+  | { ok: true; report: ConductReportRecord; reporterIdentityHidden: true }
+  | { ok: false; status: 400; reason: 'divert_to_clinical_care' | 'invalid_category' | 'invalid_surface' | 'invalid_target' | 'bad_excerpt'; careEndpoint?: string } {
+  if (input.isWorryOrCrisis === true) {
+    return {
+      ok: false,
+      status: 400,
+      reason: 'divert_to_clinical_care',
+      careEndpoint: '/api/clinical/care-queue'
+    };
+  }
+
+  const category = typeof input.category === 'string' ? input.category.trim() : '';
+  if (!VALID_CATEGORIES.has(category)) return { ok: false, status: 400, reason: 'invalid_category' };
+
+  const surface = typeof input.surface === 'string' ? input.surface.trim() : '';
+  if (!VALID_SURFACES.has(surface)) return { ok: false, status: 400, reason: 'invalid_surface' };
+
+  const reportedAccountId = typeof input.reportedAccountId === 'string' ? input.reportedAccountId.trim().slice(0, 64) : '';
+  const reportedHandle = typeof input.reportedHandle === 'string' ? input.reportedHandle.trim().slice(0, 32) : '';
+  const roomName = typeof input.roomName === 'string' && input.roomName.trim() ? input.roomName.trim().slice(0, 64) : 'General';
+  if (!reportedAccountId || !reportedHandle) return { ok: false, status: 400, reason: 'invalid_target' };
+
+  const excerpt = typeof input.excerpt === 'string' ? input.excerpt.trim() : '';
+  if (excerpt.length < 4 || excerpt.length > 1200) return { ok: false, status: 400, reason: 'bad_excerpt' };
+
+  const report: ConductReportRecord = {
+    id: randomUUID(),
+    reportedAccountId,
+    reportedHandle,
+    category: category as ConductCategory,
+    surface: surface as ReportSurface,
+    roomName,
+    excerpt,
+    status: 'open',
+    createdAt: new Date().toISOString()
+  };
+  conductReports.set(report.id, report);
+
+  appendAuditEvent({
+    storeDomain: 'operational',
+    actorRole: reporter.role,
+    actorRef: 'reporter_hidden',
+    subjectAccountId: reportedAccountId,
+    action: `conduct_report_filed:${category}`,
+    purpose: `Filed conduct report on ${surface} (${roomName}); reporter identity protected`
+  });
+
+  return { ok: true, report: { ...report }, reporterIdentityHidden: true };
+}
+
+/**
+ * MD-02: List open conduct reports (strictly non-crisis operational queue).
+ */
+export function listConductReports(filters: { category?: string; surface?: string } = {}): ConductReportRecord[] {
+  return [...conductReports.values()]
+    .filter((r) => {
+      if (r.status !== 'open') return false;
+      if (filters.category && filters.category !== 'All' && r.category !== filters.category) return false;
+      if (filters.surface && filters.surface !== 'All' && r.surface !== filters.surface) return false;
+      return true;
+    })
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .map((r) => ({ ...r }));
+}
+
+/**
+ * MD-03 / MS-19 / MJ-06: Record a conduct moderation decision or divert distress straight to clinical care (Δ113).
+ */
+export function decideConductReport(
+  mod: SessionActor,
+  input: {
+    reportId: string;
+    action: ModActionKind;
+    reason?: unknown;
+    isDistressOrSelfHarm?: boolean;
+  }
+):
+  | {
+      ok: true;
+      divertedToClinicalCare: true;
+      careEndpoint: '/api/clinical/care-queue';
+      helpAlwaysUnaffected: true;
+    }
+  | {
+      ok: true;
+      divertedToClinicalCare: false;
+      decision: ModDecisionRecord;
+      helpAlwaysUnaffected: true;
+    }
+  | { ok: false; status: 400 | 404 | 409; reason: string } {
+  const report = conductReports.get(input.reportId);
+  if (!report) return { ok: false, status: 404, reason: 'not_found' };
+  if (report.status !== 'open') return { ok: false, status: 409, reason: 'already_resolved' };
+
+  const check = validateModerationDecision({
+    reportId: report.id,
+    action: input.action,
+    reason: input.reason ?? '',
+    isDistressOrSelfHarm: input.isDistressOrSelfHarm === true
+  });
+
+  if (!check.ok) {
+    if (check.reason === 'divert_to_clinical_care') {
+      report.status = 'diverted_care';
+      appendAuditEvent({
+        storeDomain: 'operational',
+        actorRole: mod.role,
+        actorRef: mod.handle,
+        subjectAccountId: report.reportedAccountId,
+        action: 'report_diverted_to_clinical_care_d113',
+        purpose: 'Stopped conduct enforcement and diverted distress report to human clinical care'
+      });
+      return {
+        ok: true,
+        divertedToClinicalCare: true,
+        careEndpoint: '/api/clinical/care-queue',
+        helpAlwaysUnaffected: true
+      };
+    }
+    return { ok: false, status: 400, reason: check.reason };
+  }
+
+  report.status = 'decided';
+  const decision: ModDecisionRecord = {
+    id: randomUUID(),
+    reportId: report.id,
+    memberAccountId: report.reportedAccountId,
+    memberHandle: report.reportedHandle,
+    modAccountId: mod.accountId,
+    modHandle: mod.handle,
+    action: input.action,
+    plainReason: check.reason || 'Dismissed — no community guideline broken.',
+    helpAlwaysUnaffected: true,
+    createdAt: new Date().toISOString()
+  };
+  modDecisions.set(decision.id, decision);
+
+  appendAuditEvent({
+    storeDomain: 'operational',
+    actorRole: mod.role,
+    actorRef: mod.handle,
+    subjectAccountId: report.reportedAccountId,
+    action: `mod_decision:${input.action}`,
+    purpose: `Recorded conduct decision (${input.action}); Help unaffected`
+  });
+
+  return {
+    ok: true,
+    divertedToClinicalCare: false,
+    decision: { ...decision },
+    helpAlwaysUnaffected: true
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 2. Second-Look Appeals (MS-20 / MS-21 / MD-05 / MD-06)
+// ---------------------------------------------------------------------------
+
+/**
+ * MS-20: Affected member requests a one-tap second look on a moderation decision.
+ */
+export function submitSecondLookAppeal(
+  member: SessionActor,
+  input: { decisionId: unknown; memberNote?: unknown }
+): { ok: true; appeal: AppealRecord } | { ok: false; status: 400 | 403 | 404 | 409; reason: string } {
+  const decisionId = typeof input.decisionId === 'string' ? input.decisionId.trim() : '';
+  const decision = modDecisions.get(decisionId);
+  if (!decision) return { ok: false, status: 404, reason: 'decision_not_found' };
+  if (decision.memberAccountId !== member.accountId) {
+    return { ok: false, status: 403, reason: 'not_decision_subject' };
+  }
+  if (decision.action === 'dismiss') {
+    return { ok: false, status: 400, reason: 'dismissed_not_appealable' };
+  }
+  const existing = [...appeals.values()].find((a) => a.decisionId === decision.id);
+  if (existing) return { ok: false, status: 409, reason: 'appeal_already_filed' };
+
+  const note = typeof input.memberNote === 'string' ? input.memberNote.trim().slice(0, 400) : '';
+
+  const appeal: AppealRecord = {
+    id: randomUUID(),
+    decisionId: decision.id,
+    memberAccountId: member.accountId,
+    memberHandle: member.handle,
+    originalModId: decision.modAccountId,
+    originalModHandle: decision.modHandle,
+    decisionAction: decision.action,
+    originalReason: decision.plainReason,
+    memberNote: note,
+    status: 'pending',
+    reviewerAccountId: null,
+    reviewerHandle: null,
+    outcomeReason: null,
+    createdAt: new Date().toISOString(),
+    decidedAt: null
+  };
+  appeals.set(appeal.id, appeal);
+
+  appendAuditEvent({
+    storeDomain: 'operational',
+    actorRole: member.role,
+    actorRef: member.handle,
+    subjectAccountId: member.accountId,
+    action: 'second_look_appeal_filed',
+    purpose: 'Member requested independent staff-moderator second look (MS-20)'
+  });
+
+  return { ok: true, appeal: { ...appeal } };
+}
+
+/**
+ * MD-05: List pending appeals for staff moderators, explicitly flagging self-conflicts.
+ */
+export function listPendingAppeals(
+  staffMod: SessionActor
+): Array<AppealRecord & boolean selfConflict: { }> {
+  return [...appeals.values()]
+    .filter((a) => a.status === 'pending')
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .map((a) => ({
+      ...a,
+      selfConflict:
+        a.originalModId === staffMod.accountId ||
+        a.originalModHandle.toLowerCase() === staffMod.handle.toLowerCase()
+    }));
+}
+
+/**
+ * MD-06 / MS-21: Decide a second-look appeal.
+ * MUST be a staff_moderator AND strictly different from the original decision-maker.
+ */
+export function decideSecondLookAppeal(
+  staffMod: SessionActor,
+  input: { appealId: unknown; outcome: 'reversed' | 'upheld'; reason: unknown }
+): { ok: true; appeal: AppealRecord; helpAlwaysUnaffected: true } | { ok: false; status: 400 | 403 | 404 | 409; reason: string } {
+  const appealId = typeof input.appealId === 'string' ? input.appealId.trim() : '';
+  const appeal = appeals.get(appealId);
+  if (!appeal) return { ok: false, status: 404, reason: 'not_found' };
+  if (appeal.status !== 'pending') return { ok: false, status: 409, reason: 'already_decided' };
+
+  if (appeal.originalModId === staffMod.accountId) {
+    return { ok: false, status: 403, reason: 'must_be_different_staff_mod' };
+  }
+
+  const check = validateAppealDecision({
+    appealId: appeal.id,
+    reviewerRole: staffMod.role,
+    reviewerHandle: staffMod.handle,
+    originalModHandle: appeal.originalModHandle,
+    outcome: input.outcome,
+    reason: input.reason
+  });
+  if (!check.ok) {
+    const status =
+      check.reason === 'staff_moderator_required' || check.reason === 'must_be_different_staff_mod'
+        ? 403
+        : 400;
+    return { ok: false, status, reason: check.reason };
+  }
+
+  appeal.status = input.outcome;
+  appeal.reviewerAccountId = staffMod.accountId;
+  appeal.reviewerHandle = staffMod.handle;
+  appeal.outcomeReason = check.reason ?? '';
+  appeal.decidedAt = new Date().toISOString();
+
+  appendAuditEvent({
+    storeDomain: 'operational',
+    actorRole: staffMod.role,
+    actorRef: staffMod.handle,
+    subjectAccountId: appeal.memberAccountId,
+    action: `appeal_${input.outcome}_ms21`,
+    purpose: `Independent second-look appeal ${input.outcome}; plain reason sent to member`
+  });
+
+  return { ok: true, appeal: { ...appeal }, helpAlwaysUnaffected: true };
+}
+
+// ---------------------------------------------------------------------------
+// 3. Fireside N7 Approvals (MD-08 / Δ138 / Δ077), Crew N88 Approvals (MD-09 / Δ085) & MD-10 DM History
+// ---------------------------------------------------------------------------
+
+export function submitFiresideRequest(
+  proposer: SessionActor,
+  input: { proposedName: unknown; description: unknown }
+): { ok: true; request: FiresideRequestRecord } | { ok: false; status: 400; reason: string } {
+  const proposedName = typeof input.proposedName === 'string' ? input.proposedName.trim() : '';
+  const description = typeof input.description === 'string' ? input.description.trim() : '';
+  if (proposedName.length < 3 || proposedName.length > 80) return { ok: false, status: 400, reason: 'bad_name' };
+  if (description.length < 10 || description.length > 400) return { ok: false, status: 400, reason: 'bad_description' };
+
+  const req: FiresideRequestRecord = {
+    id: randomUUID(),
+    proposerAccountId: proposer.accountId,
+    proposerHandle: proposer.handle,
+    proposedName,
+    description,
+    status: 'pending',
+    assignedModerator: null,
+    decisionReason: null,
+    createdAt: new Date().toISOString(),
+    decidedAt: null
+  };
+  firesideRequests.set(req.id, req);
+  return { ok: true, request: { ...req } };
+}
+
+export function listFiresideRequests(): FiresideRequestRecord[] {
+  return [...firesideRequests.values()].reverse().map((r) => ({ ...r }));
+}
+
+export function decideFiresideRequest(
+  mod: SessionActor,
+  input: {
+    requestId: unknown;
+    decision: 'approve' | 'decline';
+    assignedModerator?: unknown;
+    declineReason?: unknown;
+  }
+): { ok: true; request: FiresideRequestRecord } | { ok: false; status: 400 | 404 | 409; reason: string } {
+  const id = typeof input.requestId === 'string' ? input.requestId.trim() : '';
+  const req = firesideRequests.get(id);
+  if (!req) return { ok: false, status: 404, reason: 'not_found' };
+  if (req.status !== 'pending') return { ok: false, status: 409, reason: 'already_decided' };
+
+  const check = validateFiresideApproval({
+    proposedName: req.proposedName,
+    decision: input.decision,
+    assignedModerator: input.assignedModerator ?? '',
+    declineReason: input.declineReason ?? ''
+  });
+  if (!check.ok) return { ok: false, status: 400, reason: check.reason };
+
+  req.status = check.approved ? 'approved' : 'declined';
+  req.assignedModerator = check.approved ? (check.assignedModerator ?? null) : null;
+  req.decisionReason = check.approved ? 'Approved with staff-vetted moderator (Δ077).' : (check.reason ?? null);
+  req.decidedAt = new Date().toISOString();
+
+  appendAuditEvent({
+    storeDomain: 'operational',
+    actorRole: mod.role,
+    actorRef: mod.handle,
+    subjectAccountId: req.proposerAccountId,
+    action: `fireside_request_${req.status}`,
+    purpose: `Fireside request "${req.proposedName}" ${req.status} (Δ077/Δ138)`
+  });
+
+  return { ok: true, request: { ...req } };
+}
+
+export function submitCrewRequest(
+  proposer: SessionActor,
+  input: {
+    crewName: unknown;
+    theme: unknown;
+    language: unknown;
+    meetingTime: unknown;
+    guideChoice?: unknown;
+    charterAccepted: unknown;
+  }
+): { ok: true; request: CrewRequestRecord } | { ok: false; status: 400; reason: string } {
+  const crewName = typeof input.crewName === 'string' ? input.crewName.trim() : '';
+  const theme = typeof input.theme === 'string' ? input.theme.trim() : '';
+  const language = typeof input.language === 'string' ? input.language.trim() : '';
+  const meetingTime = typeof input.meetingTime === 'string' ? input.meetingTime.trim() : '';
+  const rawGuide = typeof input.guideChoice === 'string' ? input.guideChoice.trim() : 'rotating_with_grootman_backup';
+  const guideChoice =
+    rawGuide === 'grootman_led' || rawGuide === 'self_run'
+      ? rawGuide
+      : 'rotating_with_grootman_backup';
+
+  if (crewName.length < 3 || crewName.length > 80) return { ok: false, status: 400, reason: 'bad_name' };
+  if (!theme || !language || !meetingTime) return { ok: false, status: 400, reason: 'fields_required' };
+  if (input.charterAccepted !== true) return { ok: false, status: 400, reason: 'charter_required' };
+
+  const req: CrewRequestRecord = {
+    id: randomUUID(),
+    proposerAccountId: proposer.accountId,
+    proposerHandle: proposer.handle,
+    crewName,
+    theme,
+    language,
+    meetingTime,
+    guideChoice,
+    charterAccepted: true,
+    status: 'pending',
+    decisionReason: null,
+    createdAt: new Date().toISOString(),
+    decidedAt: null
+  };
+  crewRequests.set(req.id, req);
+  return { ok: true, request: { ...req } };
+}
+
+export function listCrewRequests(): CrewRequestRecord[] {
+  return [...crewRequests.values()].reverse().map((r) => ({ ...r }));
+}
+
+export function decideCrewRequest(
+  mod: SessionActor,
+  input: { requestId: unknown; decision: 'approve' | 'decline'; reason?: unknown }
+): { ok: true; request: CrewRequestRecord; invitesUnlockSharedOnly: true } | { ok: false; status: 400 | 404 | 409; reason: string } {
+  const id = typeof input.requestId === 'string' ? input.requestId.trim() : '';
+  const req = crewRequests.get(id);
+  if (!req) return { ok: false, status: 404, reason: 'not_found' };
+  if (req.status !== 'pending') return { ok: false, status: 409, reason: 'already_decided' };
+
+  const check = validateCrewApprovalDecision({
+    decision: input.decision,
+    guideChoice: req.guideChoice,
+    charterOk: req.charterAccepted,
+    reason: input.reason ?? ''
+  });
+  if (!check.ok) return { ok: false, status: 400, reason: check.reason };
+
+  req.status = check.approved ? 'approved' : 'declined';
+  req.decisionReason = check.approved ? 'Approved under Δ085 guide model (Δ006 shared-only invites).' : (check.reason ?? null);
+  req.decidedAt = new Date().toISOString();
+
+  appendAuditEvent({
+    storeDomain: 'operational',
+    actorRole: mod.role,
+    actorRef: mod.handle,
+    subjectAccountId: req.proposerAccountId,
+    action: `crew_request_${req.status}`,
+    purpose: `Crew request "${req.crewName}" ${req.status} (N88/MD-09)`
+  });
+
+  return { ok: true, request: { ...req }, invitesUnlockSharedOnly: true };
+}
+
+export function registerReportedDmVersions(
+  reportId: string,
+  versions: readonly DmEditVersionRecord[],
+  isReported = true
+): void {
+  reportedDmVersions.set(reportId, {
+    isReported,
+    versions: versions.map((v) => ({ ...v }))
+  });
+}
+
+/**
+ * MD-10 / MS-07: Unlock earlier edit versions of a REPORTED DM ONLY.
+ * Requires staff_moderator + 2FA + valid single-use 'dm_history_read' step-up token + audit reason.
+ */
+export function readReportedDmHistory(
+  staffMod: SessionActor,
+  input: { reportId: string; auditReason: unknown; stepUpToken: unknown }
+): { ok: true; versions: DmEditVersionRecord[]; auditLogged: true } | { ok: false; status: 400 | 403 | 404; reason: string } {
+  const entry = reportedDmVersions.get(input.reportId);
+  if (!entry) return { ok: false, status: 404, reason: 'not_found' };
+
+  const ruleCheck = validateDmHistoryReadReason({
+    role: staffMod.role,
+    isReportedMessage: entry.isReported,
+    auditReason: input.auditReason
+  });
+  if (!ruleCheck.ok) {
+    const status =
+      ruleCheck.reason === 'staff_moderator_required' || ruleCheck.reason === 'reported_messages_only'
+        ? 403
+        : 400;
+    return { ok: false, status, reason: ruleCheck.reason };
+  }
+
+  const stepUp = consumeStepUpToken({
+    token: input.stepUpToken,
+    accountId: staffMod.accountId,
+    requiredScope: 'dm_history_read'
+  });
+  if (!stepUp.ok) {
+    return { ok: false, status: 403, reason: `step_up_${stepUp.reason}` };
+  }
+
+  const report = conductReports.get(input.reportId);
+  appendAuditEvent({
+    storeDomain: 'operational',
+    actorRole: staffMod.role,
+    actorRef: staffMod.handle,
+    subjectAccountId: report?.reportedAccountId ?? null,
+    action: 'reported_dm_history_read_md10',
+    purpose: ruleCheck.reason ?? 'Reviewed reported DM edit history'
+  });
+
+  return {
+    ok: true,
+    versions: entry.versions.map((v) => ({ ...v })),
+    auditLogged: true
+  };
+}
+
+export function _resetModOpsStoreForTests(): void {
+  conductReports.clear();
+  modDecisions.clear();
+  appeals.clear();
+  firesideRequests.clear();
+  crewRequests.clear();
+  reportedDmVersions.clear();
+}
+===== END FILE =====
+===== FILE: src/routes/api/mod/reports/+server.ts =====
+// Batch 25 · N9 / MD-02 Conduct Reports API (operational store ONLY; Δ113 two-queue separation).
+// POST: member files conduct report (worry/crisis items rejected with clinical care diversion).
+// GET: room_moderator or staff_moderator (with 2FA) lists open conduct reports.
+import { json } from '@sveltejs/kit';
+import type { RequestEvent } from '@sveltejs/kit';
+import { resolveSessionActor, readJsonObject } from '$lib/server/member-session.js';
+import { assertRoleScope, assertStoreAccess } from '$lib/server/six-store-guard.js';
+import { checkRateLimit, RATE_LIMIT_POLICIES } from '$lib/server/rate-limit.js';
+import { fileConductReport, listConductReports } from '$lib/server/mod-ops-store.js';
+
+export const GET = async ({ locals, url }: Pick<RequestEvent, 'locals' | 'url'>) => {
+  const actor = resolveSessionActor(locals);
+  const storeCheck = assertStoreAccess(actor, 'operational');
+  if (!storeCheck.ok || !actor) {
+    return json(
+      { ok: false, reason: storeCheck.ok ? 'unauthenticated' : storeCheck.reason },
+      { status: storeCheck.ok ? 401 : storeCheck.status }
+    );
+  }
+  const roleCheck = assertRoleScope(actor, ['room_moderator', 'staff_moderator']);
+  if (!roleCheck.ok) return json({ ok: false, reason: roleCheck.reason }, { status: roleCheck.status });
+
+  const category = url.searchParams.get('category') ?? 'All';
+  const surface = url.searchParams.get('surface') ?? 'All';
+
+  return json(
+    {
+      ok: true,
+      queue: 'community_conduct',
+      crisisQueueExcluded: true,
+      reports: listConductReports({ category, surface })
+    },
+    { headers: { 'cache-control': 'no-store' } }
+  );
+};
+
+export const POST = async ({ locals, request, url }: Pick<RequestEvent, 'locals' | 'request' | 'url'>) => {
+  const actor = resolveSessionActor(locals);
+  const storeCheck = assertStoreAccess(actor, 'operational');
+  if (!storeCheck.ok || !actor) {
+    return json(
+      { ok: false, reason: storeCheck.ok ? 'unauthenticated' : storeCheck.reason },
+      { status: storeCheck.ok ? 401 : storeCheck.status }
+    );
+  }
+
+  const limit = checkRateLimit({
+    pathname: url.pathname,
+    key: actor.accountId,
+    policy: RATE_LIMIT_POLICIES.communityWrite
+  });
+  if (!limit.allowed) {
+    return json(
+      { ok: false, reason: 'rate_limited', retryAfterSeconds: limit.retryAfterSeconds, blocksHelp: false },
+      { status: 429, headers: { 'retry-after': String(limit.retryAfterSeconds) } }
+    );
+  }
+
+  const parsed = await readJsonObject(request);
+  if (!parsed.ok) return json({ ok: false, reason: 'invalid_json' }, { status: 400 });
+
+  const res = fileConductReport(actor, {
+    reportedAccountId: parsed.data.reportedAccountId,
+    reportedHandle: parsed.data.reportedHandle,
+    category: parsed.data.category,
+    surface: parsed.data.surface,
+    roomName: parsed.data.roomName,
+    excerpt: parsed.data.excerpt,
+    isWorryOrCrisis: parsed.data.isWorryOrCrisis
+  });
+
+  if (!res.ok) {
+    return json(
+      { ok: false, reason: res.reason, careEndpoint: res.careEndpoint ?? null },
+      { status: res.status, headers: { 'cache-control': 'no-store' } }
+    );
+  }
+
+  return json(res, { status: 201, headers: { 'cache-control': 'no-store' } });
+};
+===== END FILE =====
+===== FILE: src/routes/api/mod/reports/[id]/+server.ts =====
+// Batch 25 · MD-03 / MS-19 / MJ-06 Conduct Report Decision API (operational store).
+// Strictly room_moderator or staff_moderator (with 2FA); enforces Δ113 clinical care diversion on distress
+// and guarantees Help is never affected by any moderation action.
+import { json } from '@sveltejs/kit';
+import type { RequestEvent } from '@sveltejs/kit';
+import { resolveSessionActor, readJsonObject } from '$lib/server/member-session.js';
+import { assertRoleScope, assertStoreAccess } from '$lib/server/six-store-guard.js';
+import { decideConductReport } from '$lib/server/mod-ops-store.js';
+import type { ModActionKind } from '$lib/mod-workspace.js';
+
+const VALID_ACTIONS: ReadonlySet<string> = new Set([
+  'dismiss',
+  'remove_post',
+  'lock_replies',
+  'room_timeout',
+  'escalate_staff'
+]);
+
+export const PATCH = async ({ locals, params, request }: Pick<RequestEvent, 'locals' | 'params' | 'request'>) => {
+  const actor = resolveSessionActor(locals);
+  const storeCheck = assertStoreAccess(actor, 'operational');
+  if (!storeCheck.ok || !actor) {
+    return json(
+      { ok: false, reason: storeCheck.ok ? 'unauthenticated' : storeCheck.reason },
+      { status: storeCheck.ok ? 401 : storeCheck.status }
+    );
+  }
+  const roleCheck = assertRoleScope(actor, ['room_moderator', 'staff_moderator']);
+  if (!roleCheck.ok) return json({ ok: false, reason: roleCheck.reason }, { status: roleCheck.status });
+
+  const parsed = await readJsonObject(request);
+  if (!parsed.ok) return json({ ok: false, reason: 'invalid_json' }, { status: 400 });
+
+  const action = typeof parsed.data.action === 'string' ? parsed.data.action.trim() : '';
+  if (!VALID_ACTIONS.has(action)) {
+    return json({ ok: false, reason: 'invalid_action' }, { status: 400 });
+  }
+
+  const res = decideConductReport(actor, {
+    reportId: params.id ?? '',
+    action: action as ModActionKind,
+    reason: parsed.data.reason,
+    isDistressOrSelfHarm: parsed.data.isDistressOrSelfHarm === true
+  });
+  if (!res.ok) return json({ ok: false, reason: res.reason }, { status: res.status });
+
+  return json(res, { headers: { 'cache-control': 'no-store' } });
+};
+===== END FILE =====
+===== FILE: src/routes/api/mod/appeals/+server.ts =====
+// Batch 25 · MS-20 / MS-21 / MD-05 / MD-06 Second-Look Appeals API (operational store).
+// POST: owning member files one-tap appeal.
+// GET / PATCH: strictly staff_moderator with 2FA; deterministically blocks original moderator self-review.
+import { json } from '@sveltejs/kit';
+import type { RequestEvent } from '@sveltejs/kit';
+import { resolveSessionActor, readJsonObject } from '$lib/server/member-session.js';
+import { assertRoleScope, assertStoreAccess } from '$lib/server/six-store-guard.js';
+import { checkRateLimit, RATE_LIMIT_POLICIES } from '$lib/server/rate-limit.js';
+import {
+  decideSecondLookAppeal,
+  listPendingAppeals,
+  submitSecondLookAppeal
+} from '$lib/server/mod-ops-store.js';
+
+export const GET = async ({ locals }: Pick<RequestEvent, 'locals'>) => {
+  const actor = resolveSessionActor(locals);
+  const storeCheck = assertStoreAccess(actor, 'operational');
+  if (!storeCheck.ok || !actor) {
+    return json(
+      { ok: false, reason: storeCheck.ok ? 'unauthenticated' : storeCheck.reason },
+      { status: storeCheck.ok ? 401 : storeCheck.status }
+    );
+  }
+  const roleCheck = assertRoleScope(actor, ['staff_moderator']);
+  if (!roleCheck.ok) return json({ ok: false, reason: roleCheck.reason }, { status: roleCheck.status });
+
+  return json(
+    {
+      ok: true,
+      appeals: listPendingAppeals(actor)
+    },
+    { headers: { 'cache-control': 'no-store' } }
+  );
+};
+
+export const POST = async ({ locals, request, url }: Pick<RequestEvent, 'locals' | 'request' | 'url'>) => {
+  const actor = resolveSessionActor(locals);
+  const roleCheck = assertRoleScope(actor, ['member']);
+  if (!roleCheck.ok || !actor) {
+    return json(
+      { ok: false, reason: roleCheck.ok ? 'unauthenticated' : roleCheck.reason },
+      { status: roleCheck.ok ? 401 : roleCheck.status }
+    );
+  }
+
+  const limit = checkRateLimit({
+    pathname: url.pathname,
+    key: actor.accountId,
+    policy: RATE_LIMIT_POLICIES.communityWrite
+  });
+  if (!limit.allowed) {
+    return json(
+      { ok: false, reason: 'rate_limited', retryAfterSeconds: limit.retryAfterSeconds, blocksHelp: false },
+      { status: 429, headers: { 'retry-after': String(limit.retryAfterSeconds) } }
+    );
+  }
+
+  const parsed = await readJsonObject(request);
+  if (!parsed.ok) return json({ ok: false, reason: 'invalid_json' }, { status: 400 });
+
+  const res = submitSecondLookAppeal(actor, {
+    decisionId: parsed.data.decisionId,
+    memberNote: parsed.data.memberNote
+  });
+  if (!res.ok) return json({ ok: false, reason: res.reason }, { status: res.status });
+
+  return json(res, { status: 201, headers: { 'cache-control': 'no-store' } });
+};
+
+export const PATCH = async ({ locals, request }: Pick<RequestEvent, 'locals' | 'request'>) => {
+  const actor = resolveSessionActor(locals);
+  const storeCheck = assertStoreAccess(actor, 'operational');
+  if (!storeCheck.ok || !actor) {
+    return json(
+      { ok: false, reason: storeCheck.ok ? 'unauthenticated' : storeCheck.reason },
+      { status: storeCheck.ok ? 401 : storeCheck.status }
+    );
+  }
+  const roleCheck = assertRoleScope(actor, ['staff_moderator']);
+  if (!roleCheck.ok) return json({ ok: false, reason: roleCheck.reason }, { status: roleCheck.status });
+
+  const parsed = await readJsonObject(request);
+  if (!parsed.ok) return json({ ok: false, reason: 'invalid_json' }, { status: 400 });
+
+  const outcome = typeof parsed.data.outcome === 'string' ? parsed.data.outcome.trim() : '';
+  if (outcome !== 'reversed' && outcome !== 'upheld') {
+    return json({ ok: false, reason: 'invalid_outcome' }, { status: 400 });
+  }
+
+  const res = decideSecondLookAppeal(actor, {
+    appealId: parsed.data.appealId,
+    outcome,
+    reason: parsed.data.reason
+  });
+  if (!res.ok) return json({ ok: false, reason: res.reason }, { status: res.status });
+
+  return json(res, { headers: { 'cache-control': 'no-store' } });
+};
+===== END FILE =====
+===== FILE: tests/unit/batch-25-part1.test.ts =====
+// Batch 25, part 1: security & behaviour tests for operational moderation SQL DDL,
+// conduct reports (Δ113 worry diversion), independent staff-moderator appeals (MS-20/MS-21),
+// and Part 2 operational store helpers (N7/Δ138, N88/Δ085, MD-10 step-up reported DM history).
+import { describe, it, expect, beforeEach } from 'vitest';
+import fs from 'node:fs';
+import { _resetAuditChainForTests, listAuditForWorkspace } from '../../src/lib/server/audit-chain.js';
+import { _resetRateLimitsForTests } from '../../src/lib/server/rate-limit.js';
+import { _resetStepUpTokensForTests, issueStepUpToken } from '../../src/lib/server/step-up-guard.js';
+import {
+  _resetModOpsStoreForTests,
+  decideCrewRequest,
+  decideFiresideRequest,
+  readReportedDmHistory,
+  registerReportedDmVersions,
+  submitCrewRequest,
+  submitFiresideRequest
+} from '../../src/lib/server/mod-ops-store.js';
+import type { SessionActor } from '../../src/lib/server/six-store-guard.js';
+import { GET as getReports, POST as postReport } from '../../src/routes/api/mod/reports/+server.js';
+import { PATCH as patchReport } from '../../src/routes/api/mod/reports/[id]/+server.js';
+import {
+  GET as getAppeals,
+  PATCH as patchAppeal,
+  POST as postAppeal
+} from '../../src/routes/api/mod/appeals/+server.js';
+
+const member1: SessionActor = { accountId: 'acc-m1', handle: 'Member001_demo', role: 'member', has2fa: false };
+const member2: SessionActor = { accountId: 'acc-m2', handle: 'Member002_demo', role: 'member', has2fa: false };
+const roomMod: SessionActor = { accountId: 'acc-rm1', handle: 'ModKabelo_demo', role: 'room_moderator', has2fa: true };
+const staffMod1: SessionActor = { accountId: 'acc-sm1', handle: 'ModThabo_demo', role: 'staff_moderator', has2fa: true };
+const staffMod2: SessionActor = { accountId: 'acc-sm2', handle: 'ModLwazi_demo', role: 'staff_moderator', has2fa: true };
+const staffModNo2fa: SessionActor = { accountId: 'acc-sm3', handle: 'ModNo2fa_demo', role: 'staff_moderator', has2fa: false };
+const proActor: SessionActor = { accountId: 'acc-pro1', handle: 'DrNdlovu_demo', role: 'pro', has2fa: true };
+
+function makeReq(method: string, body: Record<string, unknown>, path = '/api/mod/reports'): Request {
+  return new Request(`[https://mcsa.local](https://mcsa.local)${path}`, {
+    method,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+}
+
+describe('Batch 25 part 1: conduct moderation, Δ113 clinical diversion, and independent appeals APIs', () => {
+  beforeEach(() => {
+    _resetAuditChainForTests();
+    _resetRateLimitsForTests();
+    _resetStepUpTokensForTests();
+    _resetModOpsStoreForTests();
+  });
+
+  it('enforces hard DB invariants in 003_moderation_community_ops.sql', () => {
+    const sql = fs.readFileSync('db/migrations/003_moderation_community_ops.sql', 'utf8');
+    expect(sql).toContain('CHECK (help_always_unaffected = TRUE)');
+    expect(sql).toContain('CHECK (reviewer_account_id IS NULL OR reviewer_account_id <> original_mod_id)');
+    expect(sql).toContain('CHECK (is_reported = TRUE)');
+    expect(sql).toContain('TO mcsa_ops_rw');
+    expect(sql).not.toMatch(/TO\s+(mcsa_clinical_rw|mcsa_research_ro|mcsa_custodian_rw)/i);
+  });
+
+  it('diverts worry/crisis reports away from conduct moderation (Δ113) and enforces moderator role/2FA guards', async () => {
+    const worryRes = await postReport({
+      locals: { actor: member1 } as unknown as App.Locals,
+      request: makeReq('POST', {
+        reportedAccountId: member2.accountId,
+        reportedHandle: member2.handle,
+        category: 'Harassment or shaming',
+        surface: 'Fireside post',
+        roomName: 'Fatherhood',
+        excerpt: 'He sounds deeply hopeless tonight.',
+        isWorryOrCrisis: true
+      }),
+      url: new URL('[https://mcsa.local/api/mod/reports](https://mcsa.local/api/mod/reports)')
+    });
+    expect(worryRes.status).toBe(400);
+    const worryBody = await worryRes.json();
+    expect(worryBody).toMatchObject({ ok: false, reason: 'divert_to_clinical_care', careEndpoint: '/api/clinical/care-queue' });
+
+    // Non-moderators and 2FA-missing staff moderators cannot read the conduct queue
+    for (const denied of [member1, proActor, staffModNo2fa]) {
+      const r = await getReports({
+        locals: { actor: denied } as unknown as App.Locals,
+        url: new URL('[https://mcsa.local/api/mod/reports](https://mcsa.local/api/mod/reports)')
+      });
+      expect(r.status).toBe(403);
+    }
+  });
+
+  it('handles conduct decision -> MS-20 appeal -> blocks self-review -> allows independent staff moderator reversal', async () => {
+    const filed = await postReport({
+      locals: { actor: member1 } as unknown as App.Locals,
+      request: makeReq('POST', {
+        reportedAccountId: member2.accountId,
+        reportedHandle: member2.handle,
+        category: 'Personal details / doxxing',
+        surface: 'Fireside post',
+        roomName: 'Fatherhood',
+        excerpt: 'Posted workplace name in a heated thread.'
+      }),
+      url: new URL('[https://mcsa.local/api/mod/reports](https://mcsa.local/api/mod/reports)')
+    });
+    expect(filed.status).toBe(201);
+    const reportId = (await filed.json()).report.id;
+
+    // Staff mod 1 issues a single-room timeout
+    const decided = await patchReport({
+      locals: { actor: staffMod1 } as unknown as App.Locals,
+      params: { id: reportId },
+      request: makeReq('PATCH', {
+        action: 'room_timeout',
+        reason: 'Shared identifying workplace details in Fatherhood.'
+      })
+    });
+    expect(decided.status).toBe(200);
+    const decisionId = (await decided.json()).decision.id;
+
+    // Affected member2 files one-tap MS-20 appeal (unrelated member1 blocked)
+    const wrongMember = await postAppeal({
+      locals: { actor: member1 } as unknown as App.Locals,
+      request: makeReq('POST', { decisionId, memberNote: 'Not my decision' }, '/api/mod/appeals'),
+      url: new URL('[https://mcsa.local/api/mod/appeals](https://mcsa.local/api/mod/appeals)')
+    });
+    expect(wrongMember.status).toBe(403);
+
+    const appealRes = await postAppeal({
+      locals: { actor: member2 } as unknown as App.Locals,
+      request: makeReq('POST', { decisionId, memberNote: 'I removed the detail immediately.' }, '/api/mod/appeals'),
+      url: new URL('[https://mcsa.local/api/mod/appeals](https://mcsa.local/api/mod/appeals)')
+    });
+    expect(appealRes.status).toBe(201);
+    const appealId = (await appealRes.json()).appeal.id;
+
+    // Room moderator cannot access staff-only appeals queue
+    expect((await getAppeals({ locals: { actor: roomMod } as unknown as App.Locals })).status).toBe(403);
+
+    // Original decision-maker (staffMod1) sees selfConflict: true and is hard-blocked (403) from deciding
+    const sm1List = await (await getAppeals({ locals: { actor: staffMod1 } as unknown as App.Locals })).json();
+    expect(sm1List.appeals[0].selfConflict).toBe(true);
+
+    const selfBlock = await patchAppeal({
+      locals: { actor: staffMod1 } as unknown as App.Locals,
+      request: makeReq('PATCH', { appealId, outcome: 'upheld', reason: 'Confirming my own timeout decision.' }, '/api/mod/appeals')
+    });
+    expect(selfBlock.status).toBe(403);
+    expect((await selfBlock.json()).reason).toBe('must_be_different_staff_mod');
+
+    // Distinct staff moderator (staffMod2) reverses with plain reason -> audit logged
+    const reversed = await patchAppeal({
+      locals: { actor: staffMod2 } as unknown as App.Locals,
+      request: makeReq('PATCH', {
+        appealId,
+        outcome: 'reversed',
+        reason: 'Reviewed edit history — identifying detail was removed right away.'
+      }, '/api/mod/appeals')
+    });
+    expect(reversed.status).toBe(200);
+    expect((await reversed.json())).toMatchObject({ ok: true, helpAlwaysUnaffected: true });
+    expect(listAuditForWorkspace('moderator').some((e) => e.action === 'appeal_reversed_ms21')).toBe(true);
+  });
+
+  it('enforces Δ113 distress diversion during MD-03 review and validates Part 2 helpers (N7/Δ138, N88, MD-10 step-up)', async () => {
+    const filed = await postReport({
+      locals: { actor: member1 } as unknown as App.Locals,
+      request: makeReq('POST', {
+        reportedAccountId: member2.accountId,
+        reportedHandle: member2.handle,
+        category: 'Harassment or shaming',
+        surface: 'Reply',
+        roomName: 'Money & Hustle',
+        excerpt: 'Rough reply that actually reveals acute crisis.'
+      }),
+      url: new URL('[https://mcsa.local/api/mod/reports](https://mcsa.local/api/mod/reports)')
+    });
+    const reportId = (await filed.json()).report.id;
+
+    const diverted = await patchReport({
+      locals: { actor: roomMod } as unknown as App.Locals,
+      params: { id: reportId },
+      request: makeReq('PATCH', { action: 'room_timeout', isDistressOrSelfHarm: true })
+    });
+    expect(diverted.status).toBe(200);
+    expect(await diverted.json()).toMatchObject({
+      ok: true,
+      divertedToClinicalCare: true,
+      careEndpoint: '/api/clinical/care-queue',
+      helpAlwaysUnaffected: true
+    });
+
+    // N7 / MD-08: diagnosis Fireside name blocked (Δ138)
+    const badRoom = submitFiresideRequest(member1, {
+      proposedName: 'Bipolar Medication Room',
+      description: 'Discussing clinical bipolar meds and doses.'
+    });
+    expect(badRoom.ok).toBe(true);
+    if (badRoom.ok) {
+      expect(
+        decideFiresideRequest(staffMod1, {
+          requestId: badRoom.request.id,
+          decision: 'approve',
+          assignedModerator: 'ModKabelo_demo'
+        })
+      ).toEqual({ ok: false, status: 400, reason: 'diagnosis_name_blocked' });
+    }
+
+    // N88 / MD-09 crew approval unlocks shared-only invites (Δ006)
+    const crewReq = submitCrewRequest(member1, {
+      crewName: 'Cape Night Dads',
+      theme: 'Fatherhood',
+      language: 'English',
+      meetingTime: 'Wednesdays 19:30',
+      charterAccepted: true
+    });
+    expect(crewReq.ok).toBe(true);
+    if (crewReq.ok) {
+      expect(decideCrewRequest(staffMod1, { requestId: crewReq.request.id, decision: 'approve' })).toMatchObject({
+        ok: true,
+        invitesUnlockSharedOnly: true
+      });
+    }
+
+    // MD-10: requires staff_moderator + reported message + single-use dm_history_read step-up token
+    registerReportedDmVersions(reportId, [{ versionNum: 1, bodySnapshot: 'Fast loan link', capturedAt: '2026-12-19T10:00:00Z' }], true);
+    expect(
+      readReportedDmHistory(staffMod1, {
+        reportId,
+        auditReason: 'Checking reported scam edit history.',
+        stepUpToken: 'invalid-token'
+      })
+    ).toEqual({ ok: false, status: 403, reason: 'step_up_invalid_token' });
+
+    const stepUp = issueStepUpToken({ actor: staffMod1, scope: 'dm_history_read', method: 'totp' });
+    const unlocked = readReportedDmHistory(staffMod1, {
+      reportId,
+      auditReason: 'Checking reported scam edit history.',
+      stepUpToken: stepUp.token
+    });
+    expect(unlocked).toMatchObject({ ok: true, auditLogged: true });
+  });
+
+  it('enforces static hygiene (zero any, zero console logs, zero hardcoded helpline digits)', () => {
+    const files = [
+      'src/lib/server/mod-ops-store.ts',
+      'src/routes/api/mod/reports/+server.ts',
+      'src/routes/api/mod/reports/[id]/+server.ts',
+      'src/routes/api/mod/appeals/+server.ts'
+    ];
+    for (const file of files) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+    }
+  });
+});
+===== END FILE =====

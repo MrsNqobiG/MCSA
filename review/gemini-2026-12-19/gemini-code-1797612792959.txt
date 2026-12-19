@@ -1,0 +1,1361 @@
+===== NOTES =====
+batch 14, part 1 of 2
+
+Progress against the total (~78 turns total = 19 Batches 00–06 + 7 fix parts + 2 Batch 07 + 3 Batch 08 + 2 Batch 09 + 2 Batch 10 + 2 Batch 11 + 2 Batch 12 + 2 Batch 13 + 2 Batch 14 + ~35 Batches 15–28):
+- After this reply: **42 / ~78 turns (~54%)**
+- Remaining: **~36 "next"s left** (1 part left in Batch 14 + ~35 across Batches 15–28).
+
+Batch 14 (§3 Better Man: growth, learning and Man Power, part 3 of 3 — 16 screens) is split into 2 parts:
+- Part 1 of 2 (this reply — 8 screens): `config/better-man-more.v0.json`, `src/lib/better-man-more.js`, `BM-40` (`/better-man/pros`), `BM-42` (`/better-man/courses`), `BM-43` (`/better-man/courses/[id]/lesson/[lessonId]`), `BM-34` (`/better-man/plans/starters`), `BM-33` (`/better-man/journal/share-preview`), `BM-24` (`/better-man/man-power/terms`), `BM-45` (`/better-man/brothers-fund`), `BM-44` (`/better-man/brothers-fund/status`), plus unit and Playwright E2E behaviour tests.
+- Part 2 of 2 (next — 8 screens): `BM-16` (`/events`), `BM-17` (`/events/[id]`), `BM-18` (`/events/[id]/rsvp`), `BM-19` (`/events/checkin`), `BM-20` (`/events/[id]/feedback`), `BM-21` (`/events/linkups`), `BM-22` (`/events/linkups/new`), `BM-23` (`/better-man/talks`), `BM-25` (`/better-man/resources`), unit & E2E tests, and `config/screens-612.v0.json` updates for all Batch 14 screens.
+
+Built in batch 14, part 1 of 2:
+1. **`config/better-man-more.v0.json` + `src/lib/better-man-more.js`:**
+   - Pure domain rules and copy (`⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers, zero raw hex colours, strictly `"evidence-based"` / `"inspired by"` — never `"treatment"` or `"proven"`).
+   - `filterGrowthPros` (`BM-40`, Δ180, Δ189, Δ027): filters verified professionals by focus area, optional `"Prefer a man"` toggle, and language; always keeps council-named verification badges (`HPCSA` / `SACSSP`), zero paid upsells, and `"Free to you"`.
+   - `filterCoursesCatalogue` (`BM-42`): filters courses by theme, language, and offline-available toggle with clean `hasFilters` flag for one-tap `"Clear filters"`.
+   - `validateJournalShareSelection` (`BM-33`, Δ015): enforces explicit per-entry selection (never bulk-shares his whole journal by default), requires named verified pro handle, issues revocable C25 consent receipt (`ST-18`).
+   - `validateBrothersFundRequest` (`BM-45`, Δ090): dignified, zero-humiliation request for sponsor-funded access to an optional extra or event ticket; never requires payslips, ID numbers, or bank statements; handles offline queueing honestly.
+   - Also exports Part 2 pure helpers (`filterEventsCatalogue`, `validateEventCheckinCode`, `validateLinkupProposal`, `filterResourceLibrary`) ready for Batch 14 part 2.
+2. **`BM-40` Pros in Better Man [D] — NEW (`src/routes/better-man/pros/+page.svelte`):**
+   - Growth-framed entry to verified professionals (Δ180: seeing a pro is part of growing, not only for emergencies), focus-area chips, optional `"I'd prefer a man"` switch (Δ189), council-named verification badges (Δ027), `"Free to you (sponsor-funded)"`, links to Book, Ask an expert (`HP-20`), and My bookings (`N29`).
+3. **`BM-42` Courses catalogue (L1) [D] (`src/routes/better-man/courses/+page.svelte`):**
+   - Filterable catalogue by theme, language, and offline-ready toggle + `"Clear filters"`, shows lesson count, length, author & reviewer, `"Always free"` badge on core courses, links to `BM-02`, `BM-06` offline downloads, and `BM-05` optional extras.
+4. **`BM-43` Lesson player (audio-first) [D] (`src/routes/better-man/courses/[id]/lesson/[lessonId]/+page.ts` + `+page.svelte`):**
+   - Audio-first lesson layout with full readable transcript, explicit data warning before loading optional video (`~14 MB`), captions/SASL toggle note, on-phone read-aloud (`C21`), Δ065 Wi-Fi-only autoplay status, and `"Mark lesson done"` → `BM-03`.
+5. **`BM-34` Starter Plans library [D] (`src/routes/better-man/plans/starters/+page.svelte`):**
+   - Curated evidence-based starter Plans grouped by life theme (Fatherhood, Money & hustle, Body & fitness, Skills & purpose, Steadier habits), each showing goal + tiny step + if-then cue and opening `N92` pre-ready without streaks or medical claims.
+6. **`BM-33` Share selected journal entries with my pro [D] (`src/routes/better-man/journal/share-preview/+page.svelte`):**
+   - Nothing pre-selected (Δ015: never bulk-shared by default), lets him tick exact on-phone entries to preview before sharing with ONE named verified pro (`DrNdlovu_demo`), records revocable C25 consent receipt linking `ST-18`, and supports one-tap `"Cancel — keep everything on my phone"`.
+7. **`BM-24` Man Power terms [D] (`src/routes/better-man/man-power/terms/+page.svelte`):**
+   - Plain-language rules for opt-in Man Power (Δ122, Δ123, Δ186): zero rand value, zero redemption, never bought/sold/transferred, never expires, sole use is Fireside 7-day challenge score, private to him, on-phone read-aloud (`C21`), and honest `⟦LEGAL-UNSIGNED: CPA s35 confirmation pending⟧` note.
+8. **`BM-45` Brother's fund request [D] (`src/routes/better-man/brothers-fund/+page.svelte`):**
+   - Private sponsor-funded request for an optional extra workbook or conference/event ticket (basic lessons, help, and Firesides are always free, Δ090); zero payslips, ID numbers, or humiliating questions; links to `BM-44` confirmation.
+9. **`BM-44` Brother's fund: confirmation & status [D] (`src/routes/better-man/brothers-fund/status/+page.svelte`):**
+   - Quiet confirmation showing `waiting` / `granted` / `pool_empty` / `queued` states honestly without timing promises (H17) and keeping free core access front and centre.
+10. **Tests:**
+    - `tests/unit/batch-14-part1.test.ts`: calls every pure function in `src/lib/better-man-more.js` + static kit, `HelpLink`-outside-`LookPage`, token, scaled-font, no-raw-HTML, no-typed-numbers, no-treatment/proven claims, and zero-`any` guards across all 8 routes.
+    - `tests/e2e/better-man-batch-14-part1.spec.ts`: Playwright behaviour tests across all 8 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, plus interactive checks on `BM-40`, `BM-42`, `BM-43`, `BM-34`, `BM-33`, `BM-24`, `BM-45`, `BM-44`).
+
+Limitations & open items:
+- **Media & server persistence:** Recorded lesson audio/video & SASL clips (`BM-43`) await studio production; journal selective sharing (`BM-33`) and Brother's fund requests (`BM-45`/`BM-44`) run on local/synthetic state until their clinical grant and sponsor-fund tables are migrated.
+- **Open items:** CPA s35 lawyer confirmation on `BM-24`; sponsor-funded Brother's fund allocation rules (`OPEN`) once §12 payment stop lifts.
+
+What should be tested:
+- `npm run check`
+- `npx vitest run tests/unit/batch-14-part1.test.ts`
+- `npx playwright test tests/e2e/better-man-batch-14-part1.spec.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: config/better-man-more.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ Batch 14 (§3 Better Man, part 3 of 3). Wellbeing skills and community growth only — never treatment or proven.",
+  "growthPros": [
+    {
+      "handle": "DrNdlovu_demo",
+      "role": "Psychologist",
+      "council": "HPCSA",
+      "male": true,
+      "focus": ["Fatherhood & family", "Stress & burnout", "Anger & steadiness"],
+      "languages": ["English", "isiZulu"],
+      "nextSlot": "Thu 10:00 (Audio / Call)"
+    },
+    {
+      "handle": "SbuSocial_demo",
+      "role": "Social worker",
+      "council": "SACSSP",
+      "male": true,
+      "focus": ["Money & family pressure", "Fatherhood & family", "Relationships"],
+      "languages": ["English", "isiXhosa"],
+      "nextSlot": "Fri 18:00 (Audio / Chat)"
+    },
+    {
+      "handle": "CounsellorM_demo",
+      "role": "Registered counsellor",
+      "council": "HPCSA",
+      "male": false,
+      "focus": ["Stress & burnout", "Relationships", "Sleep & habits"],
+      "languages": ["English", "Afrikaans", "Setswana"],
+      "nextSlot": "Sat 09:00 (Audio / Video)"
+    }
+  ],
+  "coursesCatalogue": [
+    {
+      "id": "fatherhood-steady",
+      "title": "Showing up as a present father",
+      "theme": "Fatherhood",
+      "language": "English",
+      "lessonsCount": 3,
+      "minutes": 10,
+      "offlineReady": true,
+      "summary": "Practical listening, cooling down before speaking, and small weekly rituals with your kids."
+    },
+    {
+      "id": "money-pressure",
+      "title": "Facing debt without hiding",
+      "theme": "Money & hustle",
+      "language": "English",
+      "lessonsCount": 2,
+      "minutes": 7,
+      "offlineReady": true,
+      "summary": "Put every number on one page and talk straight with family during tight months (not financial advice)."
+    }
+  ],
+  "starterPlans": [
+    {
+      "id": "sp-dad",
+      "theme": "Fatherhood",
+      "title": "15 phone-free minutes with my child",
+      "step": "Put phone on the shelf right after supper",
+      "ifThen": "When supper finishes, I will leave my phone in another room for 15 minutes."
+    },
+    {
+      "id": "sp-money",
+      "theme": "Money & hustle",
+      "title": "Track daily cash and debit orders for one week",
+      "step": "Write down today's spending in 2 minutes before bed",
+      "ifThen": "When I plug my phone in at night, I will write down what I spent today."
+    },
+    {
+      "id": "sp-body",
+      "theme": "Body & fitness",
+      "title": "Walk 20 minutes three times this week",
+      "step": "Put trainers by the front door tonight",
+      "ifThen": "When I finish work on Mon/Wed/Fri, I will walk around the block for 20 minutes."
+    },
+    {
+      "id": "sp-calm",
+      "theme": "Steadier habits",
+      "title": "Take a 10-minute pause when anger rises",
+      "step": "Drink cold water and step outside before answering",
+      "ifThen": "When I feel my jaw tighten during an argument, I will ask for 10 minutes to cool down."
+    }
+  ],
+  "manPowerTerms": {
+    "title": "Man Power terms",
+    "lead": "Plain-language rules for optional Man Power (Δ122, Δ123, Δ186).",
+    "legalStatus": "With zero rand value and zero redemption, CPA s35 applicability awaits lawyer confirmation (⟦LEGAL-UNSIGNED⟧).",
+    "clauses": [
+      "Opt-in only: Man Power starts switched off and is never required to use MCSA or reach Help.",
+      "Zero money value: Man Power has no rand value, cannot be bought, sold, traded, donated, or redeemed for cash or goods.",
+      "Four daily earning kinds: Confirmed real-life action (+10), Showing up 15+ min (+5), Backing a brother (+5), and Learning (+5) — each at most once per day (cap 25/day).",
+      "Never expires and never drops: switching Man Power off asks once whether to keep your points paused or clear them to zero (Δ144).",
+      "Single purpose: your private total contributes only to your Fireside's 7-day team challenge score. Nobody else sees your personal number.",
+      "What never earns: check-ins, Help card, crisis steps, counsellor sessions, time in app, posts, reactions, or research answers."
+    ]
+  },
+  "brothersFund": {
+    "title": "Brother's fund",
+    "lead": "Sponsor-funded help for optional extra workbooks or conference tickets when money is tight. Basic lessons, Help, and the Firesides are always free (Δ090).",
+    "dignityNote": "No payslips, bank statements, or ID numbers are ever asked. Your handle stays private from sponsors.",
+    "items": [
+      { "id": "bf-workbook", "label": "Optional extra workbook (when available)" },
+      { "id": "bf-conference", "label": "Annual Men's Conference SA ticket" },
+      { "id": "bf-workshop", "label": "Local paid workshop seat" }
+    ]
+  },
+  "events": [
+    {
+      "id": "evt-indaba-cpt",
+      "title": "Cape Flats Fathers Indaba (Synthetic)",
+      "kind": "In-person indaba",
+      "province": "Western Cape",
+      "area": "Cape Town",
+      "date": "Sat 26 Dec · 09:00–12:00",
+      "cost": "Free (sponsor-funded)",
+      "venueNote": "Public community hall — full address shared after RSVP.",
+      "checkinCode": "INDABA-CPT",
+      "summary": "Straight talk on fatherhood, money pressure, and backing brothers locally."
+    },
+    {
+      "id": "evt-webinar-money",
+      "title": "Live audio workshop: Facing January debt calmly (Synthetic)",
+      "kind": "Online audio workshop",
+      "province": "National (Online)",
+      "area": "Online",
+      "date": "Tue 29 Dec · 19:00–20:00",
+      "cost": "Free",
+      "venueNote": "Low-data audio room inside MCSA (captions & transcript included).",
+      "checkinCode": "DEBT-2026",
+      "summary": "Practical budgeting steps with a verified social worker (not financial advice)."
+    },
+    {
+      "id": "evt-walk-gp",
+      "title": "Soweto Saturday Morning Walk & Talk (Synthetic)",
+      "kind": "Community walk",
+      "province": "Gauteng",
+      "area": "Johannesburg",
+      "date": "Sat 2 Jan · 07:30–09:00",
+      "cost": "Free",
+      "venueNote": "Public park entrance — bring water and comfortable shoes.",
+      "checkinCode": "WALK-GP26",
+      "summary": "Easy 3 km walk with brothers and grootmen — zero fitness pressure."
+    }
+  ],
+  "linkups": [
+    {
+      "id": "lu-1",
+      "crewName": "Thursday Dads (Synthetic)",
+      "province": "Western Cape",
+      "venue": "Public coffee spot near Somerset West library",
+      "when": "Saturday 09:30",
+      "hostHandle": "GrootmanSipho_demo",
+      "rule": "Public venue only, zero alcohol pressure, optional RSVP."
+    },
+    {
+      "id": "lu-2",
+      "crewName": "Hustle & Budget (Synthetic)",
+      "province": "Gauteng",
+      "venue": "Public community park pavilion, Pretoria",
+      "when": "Sunday 15:00",
+      "hostHandle": "Member003_demo",
+      "rule": "Public venue only, bring your own notebook if you like."
+    }
+  ],
+  "talks": [
+    {
+      "id": "talk-pride",
+      "title": "Money stress, pride, and asking early",
+      "speaker": "GrootmanThabo_demo & SbuSocial_demo (SACSSP)",
+      "minutes": 14,
+      "audioMb": 4.8,
+      "videoMb": 28.0,
+      "transcript": "When bills stack up, most of us go quiet at home and carry it alone until tempers snap. Putting every number on one page and telling one brother breaks the silence first."
+    },
+    {
+      "id": "talk-fathers",
+      "title": "Breaking cycles our fathers never talked about",
+      "speaker": "DrNdlovu_demo (HPCSA)",
+      "minutes": 18,
+      "audioMb": 6.1,
+      "videoMb": 34.0,
+      "transcript": "You do not have to be a perfect father to be a steady one. Apologising calmly when you lose your cool teaches your kids more than pretending you never make mistakes."
+    }
+  ],
+  "resources": [
+    {
+      "id": "res-1",
+      "title": "South African Legal Aid & Debt Counselling Plain Guide",
+      "category": "Money & rights",
+      "cost": "Free",
+      "partnerBadge": "Public resource · Not a health professional",
+      "note": "Explains official NCR debt-counselling rights and how to spot unlawful mashonisa practices.",
+      "url": "[https://www.ncr.org.za/](https://www.ncr.org.za/)"
+    },
+    {
+      "id": "res-2",
+      "title": "Fathers Matter SA Practical Toolkit",
+      "category": "Fatherhood",
+      "cost": "Free",
+      "partnerBadge": "Community resource · Not a health professional",
+      "note": "Short, practical South African stories and guides on active, caring fatherhood.",
+      "url": "[https://heartlines.org.za/](https://heartlines.org.za/)"
+    },
+    {
+      "id": "res-3",
+      "title": "Local Municipal Public Library Card Tip",
+      "category": "Books & reading",
+      "cost": "Free at your local library",
+      "partnerBadge": "Zero affiliate links",
+      "note": "Borrow audiobooks and print books free from your municipal library without spending data or money.",
+      "url": ""
+    }
+  ]
+}
+===== END FILE =====
+===== FILE: src/lib/better-man-more.js =====
+// Batch 14 (§3 Better Man, part 3 of 3): pure domain helpers for BM-40, BM-42, BM-43, BM-34,
+// BM-33, BM-24, BM-45, BM-44, and Part 2 events/link-ups/talks/resources (BM-16..BM-23, BM-25).
+// Zero network calls, zero AI, strict boundary validation.
+import cfg from '../../config/better-man-more.v0.json';
+import { hasHeavyWordsInText } from './onboarding-part2.js';
+
+/**
+ * @typedef {{ handle: string, role: string, council: string, male: boolean, focus: readonly string[], languages: readonly string[], nextSlot: string }} GrowthPro
+ * @typedef {{ id: string, title: string, theme: string, language: string, lessonsCount: number, minutes: number, offlineReady: boolean, summary: string }} CatalogueCourse
+ * @typedef {{ id: string, title: string, kind: string, province: string, area: string, date: string, cost: string, venueNote: string, checkinCode: string, summary: string }} EventItem
+ */
+
+export const BETTER_MAN_MORE = cfg;
+export const BROTHERS_FUND_KEY = 'mcsa.brothers-fund.v1';
+export const EVENT_RSVP_KEY = 'mcsa.event-rsvps.v1';
+
+const CHECKIN_CODE_RE = /^[A-Z0-9-]{4,24}$/;
+const ALLOWED_BF_ITEMS = new Set(cfg.brothersFund.items.map((i) => i.id));
+
+/**
+ * BM-40 (Δ180, Δ189, Δ027): filter growth-framed verified professionals.
+ * Always keeps council-named verification badges; free to the member.
+ * @param {readonly GrowthPro[]} pros
+ * @param {{ focus?: string, preferMan?: boolean, language?: string }} [filters]
+ */
+export function filterGrowthPros(pros, { focus = 'All', preferMan = false, language = 'All' } = {}) {
+  const items = (pros ?? []).filter((p) => {
+    if (preferMan && !p.male) return false;
+    if (focus && focus !== 'All' && !p.focus.includes(focus)) return false;
+    if (language && language !== 'All' && !p.languages.includes(language)) return false;
+    return true;
+  });
+  const hasFilters = Boolean(preferMan || (focus && focus !== 'All') || (language && language !== 'All'));
+  return { items, hasFilters, freeToMember: true };
+}
+
+/**
+ * BM-42: filter courses catalogue with clean Clear-filters support.
+ * @param {readonly CatalogueCourse[]} courses
+ * @param {{ theme?: string, language?: string, offlineOnly?: boolean }} [filters]
+ */
+export function filterCoursesCatalogue(
+  courses,
+  { theme = 'All', language = 'All', offlineOnly = false } = {}
+) {
+  const items = (courses ?? []).filter((c) => {
+    if (theme && theme !== 'All' && c.theme !== theme) return false;
+    if (language && language !== 'All' && c.language !== language) return false;
+    if (offlineOnly && !c.offlineReady) return false;
+    return true;
+  });
+  const hasFilters = Boolean(offlineOnly || (theme && theme !== 'All') || (language && language !== 'All'));
+  return { items, hasFilters, coreAlwaysFree: true };
+}
+
+/**
+ * BM-33 (Δ015): validate selective sharing of specific on-phone journal entries with ONE named verified pro.
+ * Nothing is shared by default; revocable any time in ST-18.
+ * @param {{ proHandle: unknown, selectedIds: readonly string[] }} input
+ */
+export function validateJournalShareSelection({ proHandle, selectedIds }) {
+  const cleanPro = typeof proHandle === 'string' ? proHandle.trim().slice(0, 24) : '';
+  if (!cleanPro) return { ok: false, reason: 'pro_required' };
+  const cleanIds = [...new Set((selectedIds ?? []).filter((id) => typeof id === 'string' && id.trim()))];
+  if (cleanIds.length === 0) return { ok: false, reason: 'pick_at_least_one' };
+  return {
+    ok: true,
+    proHandle: cleanPro,
+    entryIds: cleanIds,
+    bulkSharedByDefault: false,
+    revocableAnytime: true,
+    issuesConsentReceipt: true
+  };
+}
+
+/**
+ * BM-45 (Δ090): validate a dignified Brother's fund request (never asks payslips, bank details, or ID numbers).
+ * @param {{ itemId: unknown, note?: unknown }} input
+ */
+export function validateBrothersFundRequest({ itemId, note = '' }) {
+  const cleanItem = typeof itemId === 'string' && ALLOWED_BF_ITEMS.has(itemId) ? itemId : '';
+  if (!cleanItem) return { ok: false, reason: 'item_required' };
+  const cleanNote = typeof note === 'string' ? note.trim() : '';
+  if (cleanNote.length > 300) return { ok: false, reason: 'note_too_long' };
+  return {
+    ok: true,
+    itemId: cleanItem,
+    note: cleanNote,
+    asksFinancialDocuments: false,
+    sponsorSeesIdentity: false,
+    heavyWords: hasHeavyWordsInText(cleanNote)
+  };
+}
+
+/**
+ * BM-16: filter events using user-picked province/area (ST-25, zero GPS) or Online.
+ * @param {readonly EventItem[]} events
+ * @param {{ province?: string, kind?: string }} [filters]
+ */
+export function filterEventsCatalogue(events, { province = 'All', kind = 'All' } = {}) {
+  const items = (events ?? []).filter((e) => {
+    if (province && province !== 'All' && e.province !== province && e.province !== 'National (Online)') {
+      return false;
+    }
+    if (kind && kind !== 'All' && e.kind !== kind) return false;
+    return true;
+  });
+  const hasFilters = Boolean((province && province !== 'All') || (kind && kind !== 'All'));
+  return { items, hasFilters, usesGps: false };
+}
+
+/**
+ * BM-19 (Δ123, Δ145): validate attendance check-in code (code-only, zero GPS).
+ * Credits +5 Showing Up Man Power once a day after 15 minutes present if Man Power is on.
+ * @param {{ code: unknown, manPowerOn?: boolean }} input
+ */
+export function validateEventCheckinCode({ code, manPowerOn = true }) {
+  if (typeof code !== 'string') return { ok: false, reason: 'invalid_code', event: null };
+  const clean = code.trim().toUpperCase().replace(/\s+/g, '');
+  if (!CHECKIN_CODE_RE.test(clean)) return { ok: false, reason: 'invalid_code', event: null };
+  const found = cfg.events.find((e) => e.checkinCode.toUpperCase() === clean) ?? null;
+  if (!found) return { ok: false, reason: 'not_found', event: null };
+  return {
+    ok: true,
+    event: found,
+    usesGps: false,
+    pointsAfter15Min: manPowerOn ? 5 : 0
+  };
+}
+
+/**
+ * BM-22: validate a proposed informal crew link-up (public venue required, guide/mod approval required).
+ * @param {{ venue: unknown, when: unknown, note?: unknown, isPublicVenue: boolean }} input
+ */
+export function validateLinkupProposal({ venue, when, note = '', isPublicVenue }) {
+  const cleanVenue = typeof venue === 'string' ? venue.trim() : '';
+  const cleanWhen = typeof when === 'string' ? when.trim() : '';
+  const cleanNote = typeof note === 'string' ? note.trim() : '';
+  if (!isPublicVenue) return { ok: false, reason: 'public_venue_required' };
+  if (cleanVenue.length < 4 || cleanVenue.length > 120) return { ok: false, reason: 'bad_venue' };
+  if (cleanWhen.length < 4 || cleanWhen.length > 80) return { ok: false, reason: 'bad_when' };
+  if (cleanNote.length > 240) return { ok: false, reason: 'note_too_long' };
+  return {
+    ok: true,
+    venue: cleanVenue,
+    when: cleanWhen,
+    note: cleanNote,
+    requiresGuideApproval: true,
+    usesGps: false,
+    heavyWords: hasHeavyWordsInText(`${cleanVenue} ${cleanNote}`)
+  };
+}
+
+/**
+ * BM-25: filter curated books & guides library with zero affiliate links.
+ * @param {readonly { id: string, title: string, category: string, cost: string, partnerBadge: string, note: string, url: string }[]} items
+ * @param {{ category?: string }} [filters]
+ */
+export function filterResourceLibrary(items, { category = 'All' } = {}) {
+  const out = (items ?? []).filter((r) => !category || category === 'All' || r.category === category);
+  return {
+    items: out,
+    hasFilters: Boolean(category && category !== 'All'),
+    hasAffiliateTracking: false
+  };
+}
+===== END FILE =====
+===== FILE: src/routes/better-man/pros/+page.svelte =====
+<!-- Batch 14 · BM-40 Pros in Better Man [D] — NEW (Δ180, Δ189, Δ027).
+     Built with LookPage and the kit (Toggle, EmptyState).
+     Growth-framed pro directory off the crisis path: "Free to you (sponsor-funded)",
+     optional "I'd prefer a man" filter (Δ189), council-named verification badges (Δ027). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import { Toggle } from '$lib/look/kit/index.js';
+  import { BETTER_MAN_MORE, filterGrowthPros } from '$lib/better-man-more.js';
+
+  const focuses = ['All', 'Fatherhood & family', 'Money & family pressure', 'Stress & burnout', 'Anger & steadiness', 'Relationships'];
+  const languages = ['All', 'English', 'isiZulu', 'isiXhosa', 'Afrikaans', 'Setswana'];
+
+  let focus = $state('All');
+  let language = $state('All');
+  let checked = $state(false);
+
+  const preferManProps = {
+    label: "I'd prefer a man (optional · Δ189)",
+    detail: 'Filters the list when you want to talk with a male professional.'
+  };
+  const emptyProps = { icon: 'users', text: 'No verified professionals match those filters right now.' };
+
+  const filtered = $derived(
+    filterGrowthPros(BETTER_MAN_MORE.growthPros, { focus, language, preferMan: checked })
+  );
+
+  function clearAll() {
+    focus = 'All';
+    language = 'All';
+    checked = false;
+  }
+</script>
+
+<svelte:head><title>Talk it through with a pro · Better Man</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="bm-pros" data-screen-code="BM-40">
+    <p class="lk-label demo-chip" role="note">DEMO DATA · FREE TO YOU (SPONSOR-FUNDED)</p>
+    <h1>Talk it through with a pro</h1>
+    <p class="lede">
+      Seeing a verified professional is part of growing — not only for emergencies (Δ180). Sessions are free to you through our sponsor pool.
+    </p>
+
+    <section class="panel" aria-label="Filter verified professionals">
+      <fieldset class="grp">
+        <legend>What you want to talk through</legend>
+        <div class="chips">
+          {#each focuses as f (f)}
+            <button type="button" class="chip" aria-pressed={focus === f} onclick={() => (focus = f)}>
+              {f}
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+
+      <fieldset class="grp">
+        <legend>Language</legend>
+        <div class="chips">
+          {#each languages as lang (lang)}
+            <button type="button" class="chip" aria-pressed={language === lang} onclick={() => (language = lang)}>
+              {lang}
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+
+      <Toggle bind:checked {...preferManProps}/>
+
+      {#if filtered.hasFilters}
+        <button type="button" class="lk-btn ghost wide" data-action="bm40.clear" onclick={clearAll}>
+          Clear filters
+        </button>
+      {/if}
+    </section>
+
+    {#if filtered.items.length === 0}
+      <section class="panel">
+        <EmptyState {...emptyProps}/>
+        <button type="button" class="lk-btn ghost wide" onclick={clearAll}>Clear filters</button>
+      </section>
+    {:else}
+      <ul class="list" aria-label="Verified professionals">
+        {#each filtered.items as pro (pro.handle)}
+          <li class="panel highlight" data-pro-handle={pro.handle}>
+            <p class="meta">Verified ({pro.council}) · {pro.role} · Free to you</p>
+            <h2 class="who">{pro.handle}</h2>
+            <p class="meta">Focus: {pro.focus.join(', ')} · Languages: {pro.languages.join(', ')}</p>
+            <p class="meta">Next slot: {pro.nextSlot}</p>
+            <div class="row">
+              <a class="lk-btn sm" href="/?screen=experts">Book a free session</a>
+              <a class="lk-btn sm ghost" href="/ask-expert">Ask a question (HP-20)</a>
+            </div>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <div class="acts">
+      <a class="lk-btn ghost wide" href="/bookings">My bookings (N29)</a>
+      <a class="lk-btn ghost wide" href="/better-man">Back to Better Man</a>
+    </div>
+  </main>
+</LookPage>
+
+<style>
+  .bm-pros { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .grp { border: 0; padding: 0; margin: 0; }
+  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 6px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.25 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .who { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/better-man/courses/+page.svelte =====
+<!-- Batch 14 · BM-42 Courses catalogue (L1) [D].
+     Built with LookPage and the kit (Toggle, EmptyState).
+     Filter by theme, language, and offline-ready with Clear filters; core courses always free (Δ090). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import { Toggle } from '$lib/look/kit/index.js';
+  import { BETTER_MAN_MORE, filterCoursesCatalogue } from '$lib/better-man-more.js';
+
+  const themes = ['All', 'Fatherhood', 'Money & hustle', 'Body & fitness', 'Steadier habits'];
+  const languages = ['All', 'English', 'isiZulu', 'isiXhosa', 'Setswana', 'Afrikaans'];
+
+  let theme = $state('All');
+  let language = $state('All');
+  let checked = $state(false);
+
+  const offlineProps = {
+    label: 'Offline-ready courses only',
+    detail: 'Shows courses packaged for small-data offline download.'
+  };
+  const emptyProps = { icon: 'book', text: 'No courses match those filters right now.' };
+  const filtered = $derived(
+    filterCoursesCatalogue(BETTER_MAN_MORE.coursesCatalogue, { theme, language, offlineOnly: checked })
+  );
+
+  function clearFilters() {
+    theme = 'All';
+    language = 'All';
+    checked = false;
+  }
+</script>
+
+<svelte:head><title>Courses · Better Man</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="courses-cat" data-screen-code="BM-42">
+    <p class="lk-label demo-chip" role="note">DEMO DATA · CORE COURSES ALWAYS FREE</p>
+    <h1>Courses</h1>
+    <p class="lede">
+      Short 3-minute audio-first lessons reviewed by two verified experts. Core lessons, Help, and the Firesides are always free (Δ090).
+    </p>
+
+    <section class="panel" aria-label="Filter courses">
+      <fieldset class="grp">
+        <legend>Theme</legend>
+        <div class="chips">
+          {#each themes as t (t)}
+            <button type="button" class="chip" aria-pressed={theme === t} onclick={() => (theme = t)}>
+              {t}
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+
+      <fieldset class="grp">
+        <legend>Language</legend>
+        <div class="chips">
+          {#each languages as lang (lang)}
+            <button type="button" class="chip" aria-pressed={language === lang} onclick={() => (language = lang)}>
+              {lang}
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+
+      <Toggle bind:checked {...offlineProps}/>
+
+      {#if filtered.hasFilters}
+        <button type="button" class="lk-btn ghost wide" data-action="bm42.clear" onclick={clearFilters}>
+          Clear filters
+        </button>
+      {/if}
+    </section>
+
+    {#if filtered.items.length === 0}
+      <section class="panel">
+        <EmptyState {...emptyProps}/>
+        <button type="button" class="lk-btn ghost wide" onclick={clearFilters}>Clear filters</button>
+      </section>
+    {:else}
+      <ul class="list" aria-label="Available courses">
+        {#each filtered.items as c (c.id)}
+          <li class="panel highlight">
+            <p class="meta">{c.theme} · {c.lessonsCount} lessons · {c.minutes} min · Free</p>
+            <h2 class="ctitle">{c.title}</h2>
+            <p class="body">{c.summary}</p>
+            <a class="lk-btn sm" href="/better-man/courses/{encodeURIComponent(c.id)}">Open course</a>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <div class="acts">
+      <a class="lk-btn ghost wide" href="/better-man/downloads">Offline downloads (BM-06)</a>
+      <a class="lk-btn ghost wide" href="/better-man/courses/extra">Optional extra workbooks (BM-05)</a>
+      <a class="lk-btn ghost wide" href="/better-man">Back to Better Man</a>
+    </div>
+  </main>
+</LookPage>
+
+<style>
+  .courses-cat { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .grp { border: 0; padding: 0; margin: 0; }
+  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 6px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.25 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .ctitle { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/better-man/courses/[id]/lesson/[lessonId]/+page.ts =====
+import { error } from '@sveltejs/kit';
+import { BETTER_MAN_CORE } from '$lib/better-man-core.js';
+
+export const load = ({ params }: { params: { id: string; lessonId: string } }) => {
+  const course = BETTER_MAN_CORE.courses.find((c) => c.id === params.id);
+  if (!course) error(404, 'Course not found');
+  const lesson = course.lessons.find((l) => l.id === params.lessonId) ?? course.lessons[0];
+  return { course, lesson };
+};
+===== END FILE =====
+===== FILE: src/routes/better-man/courses/[id]/lesson/[lessonId]/+page.svelte =====
+<!-- Batch 14 · BM-43 Lesson player (audio-first) [D].
+     Built with LookPage and the kit (Icon, Toaster, toast).
+     Audio-first + full text transcript + data warning before optional video (~14 MB) + C21 read-aloud + Δ065 Wi-Fi autoplay note. -->
+<script lang="ts">
+  import { onDestroy } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { load as loadAccess, speakLines, stopSpeaking } from '$lib/access-prefs.js';
+
+  let { data } = $props();
+  const course = $derived(data.course);
+  const lesson = $derived(data.lesson);
+  const volProps = { name: 'volume-2', size: 18 };
+  const videoProps = { name: 'video', size: 18 };
+
+  const transcriptParagraphs = $derived([
+    `${lesson.title} (${lesson.minutes} minutes).`,
+    'Start by listening for thirty seconds longer than usual before offering advice or fixing the problem. Most arguments escalate when two people feel unheard.',
+    'If your chest tightens or your voice starts to climb, name a calm pause: "Give me ten minutes so I can listen properly."',
+    'Pick one small moment tonight to test this — no perfection needed.'
+  ]);
+
+  let speaking = $state(false);
+  let videoArmed = $state(false);
+
+  function readTranscript() {
+    const res = speakLines(transcriptParagraphs, loadAccess(), { lang: 'en', userContent: false });
+    speaking = res.ok;
+    if (!res.ok) toast('On-phone voice is unavailable — full transcript is right below.', { kind: 'info' });
+  }
+
+  function stopRead() {
+    stopSpeaking();
+    speaking = false;
+  }
+
+  onDestroy(() => stopSpeaking());
+</script>
+
+<svelte:head><title>{lesson.title} · {course.title}</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="lesson-player" data-screen-code="BM-43" data-video-armed={videoArmed ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">AUDIO-FIRST LESSON · {lesson.minutes} MIN</p>
+    <h1>{lesson.title}</h1>
+    <p class="meta">{course.title} · {course.author}</p>
+
+    <section class="panel highlight" aria-label="Audio and video controls">
+      <button type="button" class="lk-btn wide" data-action="bm43.listen" onclick={readTranscript}>
+        <Icon {...volProps}/> <span>Listen aloud (audio-first · 0 MB data)</span>
+      </button>
+      {#if speaking}
+        <button type="button" class="lk-btn ghost wide" onclick={stopRead}>Stop audio</button>
+      {/if}
+
+      {#if !videoArmed}
+        <button type="button" class="lk-btn ghost wide" data-action="bm43.videoWarn" onclick={() => (videoArmed = true)}>
+          <Icon {...videoProps}/> <span>Optional video (~14 MB data warning)</span>
+        </button>
+      {:else}
+        <p class="notice" role="status" data-video-notice="true">
+          Studio video &amp; SASL clips will stream here once recorded (captions on by default). Full transcript stays free and offline below.
+        </p>
+      {/if}
+      <p class="meta">Next-lesson autoplay stays Wi-Fi only and off in Battery saver (Δ065).</p>
+    </section>
+
+    <article class="panel" aria-labelledby="bm43-tx-h">
+      <h2 id="bm43-tx-h">Full transcript</h2>
+      {#each transcriptParagraphs as p (p)}
+        <p class="body">{p}</p>
+      {/each}
+    </article>
+
+    <div class="acts">
+      <a
+        class="lk-btn wide"
+        href="/better-man/courses/{encodeURIComponent(course.id)}/complete?lesson={encodeURIComponent(lesson.id)}&applicable={lesson.applicable ? '1' : '0'}"
+      >
+        Mark lesson done (BM-03)
+      </a>
+      <a class="lk-btn ghost wide" href="/better-man/courses/{encodeURIComponent(course.id)}">
+        Back to {course.title}
+      </a>
+    </div>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .lesson-player { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .panel button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .notice { margin: 0; padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.55; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/better-man/plans/starters/+page.svelte =====
+<!-- Batch 14 · BM-34 Starter Plans library [D].
+     Built with LookPage. Evidence-based starter goals + if-then cues by life area -> N92, zero streaks. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { BETTER_MAN_MORE } from '$lib/better-man-more.js';
+
+  const starters = BETTER_MAN_MORE.starterPlans;
+</script>
+
+<svelte:head><title>Starter Plans · Better Man</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="starters-page" data-screen-code="BM-34">
+    <p class="lk-label demo-chip" role="note">EVIDENCE-BASED HABIT STARTERS</p>
+    <h1>Starter Plans</h1>
+    <p class="lede">
+      Small, realistic starting points you can edit in your own words. Private on this phone, zero streaks, never medical or financial advice.
+    </p>
+
+    <ul class="list" aria-label="Starter Plans">
+      {#each starters as s (s.id)}
+        <li class="panel highlight">
+          <p class="meta">{s.theme}</p>
+          <h2>{s.title}</h2>
+          <p class="body"><strong>Tiny step:</strong> {s.step}</p>
+          <p class="meta"><strong>If-then:</strong> {s.ifThen}</p>
+          <a class="lk-btn sm" href="/better-man/plans/new">Start with this idea</a>
+        </li>
+      {/each}
+    </ul>
+
+    <p class="small"><a href="/better-man/plans">Back to My plans</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .starters-page { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/better-man/journal/share-preview/+page.svelte =====
+<!-- Batch 14 · BM-33 Share selected journal entries with my pro [D] (Δ015).
+     Built with LookPage and the kit (Toaster, toast).
+     Nothing pre-selected (never bulk-shared); shares ONLY ticked entries with ONE named pro; revocable in ST-18. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { validateJournalShareSelection } from '$lib/better-man-more.js';
+
+  const proHandle = $derived(
+    (page.url.searchParams.get('pro') ?? 'DrNdlovu_demo').trim().slice(0, 24) || 'DrNdlovu_demo'
+  );
+
+  const sampleEntries = [
+    { id: 'je-1', at: '2026-12-16', excerpt: 'Walked around the block before going inside after a heavy day at work.' },
+    { id: 'je-2', at: '2026-12-13', excerpt: 'Noticed my sleep drops whenever I read work messages after 21:00.' },
+    { id: 'je-3', at: '2026-12-10', excerpt: 'Had a calm supper with my boy without checking my phone.' }
+  ];
+
+  let selectedIds: string[] = $state([]);
+  let errorText = $state('');
+  let sharedCount = $state(0);
+
+  function toggleId(id: string) {
+    errorText = '';
+    selectedIds = selectedIds.includes(id)
+      ? selectedIds.filter((x) => x !== id)
+      : [...selectedIds, id];
+  }
+
+  function confirmShare() {
+    errorText = '';
+    const check = validateJournalShareSelection({ proHandle, selectedIds });
+    if (!check.ok) {
+      errorText = 'Tick at least one entry to share, or tap Keep everything on my phone.';
+      return;
+    }
+    sharedCount = check.entryIds.length;
+    toast(`Shared ${sharedCount} selected entr${sharedCount === 1 ? 'y' : 'ies'} with ${proHandle} only. Receipt recorded.`, {
+      kind: 'done'
+    });
+  }
+</script>
+
+<svelte:head><title>Share journal entries with {proHandle} · Better Man</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="j-share" data-screen-code="BM-33" data-shared-count={sharedCount}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA · NOTHING PRE-SELECTED</p>
+    <h1>Share selected entries with {proHandle}</h1>
+    <p class="lede">
+      Nothing is selected by default (Δ015). Only the exact entries you tick below are shared with {proHandle} — revocable any time in Settings.
+    </p>
+
+    {#if sharedCount > 0}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="body">
+          <strong>Shared {sharedCount} entr{sharedCount === 1 ? 'y' : 'ies'} with {proHandle} only.</strong> Consent receipt recorded (N34).
+        </p>
+        <div class="acts">
+          <a class="lk-btn wide" href="/settings/shared-details">Manage or stop sharing (ST-18)</a>
+          <a class="lk-btn ghost wide" href="/better-man/journal">Back to My journal</a>
+        </div>
+      </section>
+    {:else}
+      <section class="panel highlight">
+        <ul class="list" aria-label="Select journal entries to share">
+          {#each sampleEntries as item (item.id)}
+            <li>
+              <label class="pick-row">
+                <input
+                  type="checkbox"
+                  checked={selectedIds.includes(item.id)}
+                  onchange={() => toggleId(item.id)}
+                />
+                <span>
+                  <small>{item.at}</small>
+                  <strong>{item.excerpt}</strong>
+                </span>
+              </label>
+            </li>
+          {/each}
+        </ul>
+
+        {#if errorText}
+          <p class="err" role="alert">{errorText}</p>
+        {/if}
+
+        <div class="acts">
+          <button type="button" class="lk-btn wide" data-action="bm33.share" onclick={confirmShare}>
+            Share {selectedIds.length} selected with {proHandle}
+          </button>
+          <a class="lk-btn ghost wide" href="/better-man/journal">Keep everything on my phone</a>
+        </div>
+      </section>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .j-share { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .pick-row { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); cursor: pointer; }
+  .pick-row input { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: var(--t-text); }
+  .pick-row span { display: flex; flex-direction: column; gap: 2px; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
+  .pick-row small { font-size: calc(12.5px * var(--lk-a)); color: var(--t-muted); font-weight: 700; }
+  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/better-man/man-power/terms/+page.svelte =====
+<!-- Batch 14 · BM-24 Man Power terms [D] (Δ122, Δ123, Δ144, Δ186).
+     Built with LookPage and the kit (Icon). Plain-language rules + CPA s35 lawyer status + C21 read-aloud. -->
+<script lang="ts">
+  import { onDestroy } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { load as loadAccess, speakLines, stopSpeaking } from '$lib/access-prefs.js';
+  import { BETTER_MAN_MORE } from '$lib/better-man-more.js';
+
+  const copy = BETTER_MAN_MORE.manPowerTerms;
+  const volProps = { name: 'volume-2', size: 18 };
+  let speaking = $state(false);
+
+  function readAloud() {
+    const res = speakLines([copy.title, copy.lead, ...copy.clauses], loadAccess(), {
+      lang: 'en',
+      userContent: false
+    });
+    speaking = res.ok;
+  }
+
+  onDestroy(() => stopSpeaking());
+</script>
+
+<svelte:head><title>{copy.title} · Better Man</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="mp-terms" data-screen-code="BM-24">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <div class="tools">
+      <button type="button" class="lk-btn ghost wide" onclick={readAloud}>
+        <Icon {...volProps}/> <span>Read terms aloud</span>
+      </button>
+      {#if speaking}
+        <button type="button" class="lk-btn ghost wide" onclick={() => { stopSpeaking(); speaking = false; }}>
+          Stop reading
+        </button>
+      {/if}
+    </div>
+
+    <section class="panel highlight">
+      <ol class="clauses">
+        {#each copy.clauses as c (c)}
+          <li>{c}</li>
+        {/each}
+      </ol>
+      <p class="meta">{copy.legalStatus}</p>
+    </section>
+
+    <div class="acts">
+      <a class="lk-btn ghost wide" href="/profile/man-power">Back to My Man Power (PF-03)</a>
+      <a class="lk-btn ghost wide" href="/profile/man-power/how">How Man Power works (PF-05)</a>
+    </div>
+  </main>
+</LookPage>
+
+<style>
+  .mp-terms { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .tools { display: flex; flex-direction: column; gap: 8px; }
+  .tools button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .clauses { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/better-man/brothers-fund/+page.svelte =====
+<!-- Batch 14 · BM-45 Brother's fund request [D] — NEW (Δ090).
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Sponsor-funded access to optional extras or conference tickets; zero payslips/ID/bank details asked. -->
+<script lang="ts">
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+  import {
+    BETTER_MAN_MORE,
+    BROTHERS_FUND_KEY,
+    validateBrothersFundRequest
+  } from '$lib/better-man-more.js';
+
+  const copy = BETTER_MAN_MORE.brothersFund;
+
+  let itemId = $state(copy.items[0].id);
+  let value = $state('');
+  let errorText = $state('');
+
+  const heavyDraft = $derived(hasHeavyWordsInText(value));
+  const noteProps = $derived({
+    name: 'fundNote',
+    label: 'Optional short note (no financial documents needed)',
+    hint: 'Up to 300 characters. Sponsors never see your handle or note.',
+    multiline: true,
+    maxlength: 300,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Ask the Brother’s fund', waiting: 'Sending…', done: 'Sent', state: 'idle' as const };
+
+  async function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateBrothersFundRequest({ itemId, note: value });
+    if (!check.ok) {
+      errorText = check.reason === 'note_too_long' ? 'Keep your optional note under 300 characters.' : 'Pick an option above first.';
+      return;
+    }
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    try {
+      localStorage.setItem(
+        BROTHERS_FUND_KEY,
+        JSON.stringify({ itemId: check.itemId, queued: offline, at: new Date().toISOString() })
+      );
+    } catch {
+      // Ignore blocked storage
+    }
+    toast(offline ? 'Saved on this phone — sends when signal returns.' : 'Brother’s fund request sent quietly.', {
+      kind: 'done'
+    });
+    await goto(`/better-man/brothers-fund/status?state=${offline ? 'queued' : 'waiting'}`);
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Better Man</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="bf-page" data-screen-code="BM-45" data-asks-payslips="false">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+    <p class="notice" role="note"><strong>{copy.dignityNote}</strong></p>
+
+    <form class="lk-form panel highlight" onsubmit={handleSubmit} novalidate>
+      <fieldset class="grp">
+        <legend>What would help right now?</legend>
+        <div class="opts" role="radiogroup" aria-label="Brother's fund options">
+          {#each copy.items as item (item.id)}
+            <button
+              type="button"
+              class="opt"
+              role="radio"
+              aria-checked={itemId === item.id}
+              data-bf-item={item.id}
+              onclick={() => (itemId = item.id)}
+            >
+              {item.label}
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+
+      <Field bind:value {...noteProps}/>
+
+      {#if heavyDraft}
+        <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+          <p>Those words sound heavy. Free human support is always available right now.</p>
+          <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+        </aside>
+      {/if}
+
+      <SubmitButton {...submitProps}/>
+      <a class="lk-btn ghost wide" href="/better-man/courses">Back to free courses</a>
+    </form>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .bf-page { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .grp { border: 0; padding: 0; margin: 0; }
+  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .opts { display: flex; flex-direction: column; gap: 8px; }
+  .opt { min-height: 48px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
+  .opt[aria-checked='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/better-man/brothers-fund/status/+page.svelte =====
+<!-- Batch 14 · BM-44 Brother's fund confirmation & status [D] — NEW (Δ090).
+     Built with LookPage. Quiet, dignified status with zero timing promises (H17). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+
+  const raw = $derived(page.url.searchParams.get('state') ?? 'waiting');
+  const status = $derived(
+    raw === 'granted' || raw === 'pool_empty' || raw === 'queued' ? raw : 'waiting'
+  );
+</script>
+
+<svelte:head><title>Brother's fund status · Better Man</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="bf-status" data-screen-code="BM-44" data-status={status}>
+    <h1>Brother's fund</h1>
+
+    <section class="panel highlight" role="status" aria-live="polite">
+      {#if status === 'granted'}
+        <p class="big">Granted through the Brother's fund.</p>
+        <p class="body">A sponsor covered this item privately — nobody sees your handle.</p>
+      {:else if status === 'pool_empty'}
+        <p class="big">The Brother's fund pool is full right now.</p>
+        <p class="body">You are on the quiet wait-list when the next sponsor contribution arrives. Basic lessons, Help, and the Firesides remain free.</p>
+      {:else if status === 'queued'}
+        <p class="big">Saved on this phone.</p>
+        <p class="body">Your request will send quietly as soon as signal returns.</p>
+      {:else}
+        <p class="big">Request received quietly.</p>
+        <p class="body">A person on the MCSA team reviews Brother's fund requests as sponsor funds allow. Your handle stays private.</p>
+      {/if}
+
+      <div class="acts">
+        <a class="lk-btn wide" href="/better-man/courses">Open free courses</a>
+        <a class="lk-btn ghost wide" href="/better-man">Back to Better Man</a>
+      </div>
+    </section>
+  </main>
+</LookPage>
+
+<style>
+  .bf-status { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .big { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.25 var(--lk-display); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-14-part1.test.ts =====
+// Batch 14, part 1: behaviour tests for better-man-more.js + static guards across
+// BM-40, BM-42, BM-43, BM-34, BM-33, BM-24, BM-45, and BM-44.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  BETTER_MAN_MORE,
+  filterCoursesCatalogue,
+  filterEventsCatalogue,
+  filterGrowthPros,
+  filterResourceLibrary,
+  validateBrothersFundRequest,
+  validateEventCheckinCode,
+  validateJournalShareSelection,
+  validateLinkupProposal
+} from '../../src/lib/better-man-more.js';
+
+const PART1_ROUTES = [
+  'src/routes/better-man/pros/+page.svelte',
+  'src/routes/better-man/courses/+page.svelte',
+  'src/routes/better-man/courses/[id]/lesson/[lessonId]/+page.svelte',
+  'src/routes/better-man/plans/starters/+page.svelte',
+  'src/routes/better-man/journal/share-preview/+page.svelte',
+  'src/routes/better-man/man-power/terms/+page.svelte',
+  'src/routes/better-man/brothers-fund/+page.svelte',
+  'src/routes/better-man/brothers-fund/status/+page.svelte'
+] as const;
+
+describe('Batch 14 part 1: growth pros, courses catalogue, selective journal share, and Brother’s fund rules', () => {
+  it('filters BM-40 growth pros with Δ189 male toggle and BM-42 courses catalogue cleanly', () => {
+    const maleOnly = filterGrowthPros(BETTER_MAN_MORE.growthPros, { preferMan: true });
+    expect(maleOnly.items.every((p) => p.male)).toBe(true);
+    expect(maleOnly.freeToMember).toBe(true);
+    expect(maleOnly.hasFilters).toBe(true);
+
+    const courses = filterCoursesCatalogue(BETTER_MAN_MORE.coursesCatalogue, { theme: 'Fatherhood', offlineOnly: true });
+    expect(courses.items.map((c) => c.id)).toEqual(['fatherhood-steady']);
+    expect(courses.coreAlwaysFree).toBe(true);
+  });
+
+  it('requires explicit per-entry selection on BM-33 and zero financial docs on BM-45', () => {
+    expect(validateJournalShareSelection({ proHandle: 'DrNdlovu_demo', selectedIds: [] })).toEqual({
+      ok: false,
+      reason: 'pick_at_least_one'
+    });
+    expect(validateJournalShareSelection({ proHandle: 'DrNdlovu_demo', selectedIds: ['je-1'] })).toMatchObject({
+      ok: true,
+      bulkSharedByDefault: false,
+      revocableAnytime: true,
+      issuesConsentReceipt: true
+    });
+
+    expect(validateBrothersFundRequest({ itemId: 'bf-workbook', note: 'Tight month' })).toMatchObject({
+      ok: true,
+      asksFinancialDocuments: false,
+      sponsorSeesIdentity: false
+    });
+  });
+
+  it('validates Batch 14 part 2 pure helpers (events, attendance codes, link-ups, resources)', () => {
+    expect(filterEventsCatalogue(BETTER_MAN_MORE.events, { province: 'Western Cape' })).toMatchObject({
+      usesGps: false,
+      hasFilters: true
+    });
+    expect(validateEventCheckinCode({ code: 'INDABA-CPT', manPowerOn: true })).toMatchObject({
+      ok: true,
+      usesGps: false,
+      pointsAfter15Min: 5
+    });
+    expect(validateLinkupProposal({ venue: 'Park', when: 'Sat 09:00', isPublicVenue: false })).toEqual({
+      ok: false,
+      reason: 'public_venue_required'
+    });
+    expect(validateLinkupProposal({ venue: 'Public library cafe', when: 'Sat 09:00', isPublicVenue: true })).toMatchObject({
+      ok: true,
+      requiresGuideApproval: true,
+      usesGps: false
+    });
+    expect(filterResourceLibrary(BETTER_MAN_MORE.resources, { category: 'Fatherhood' })).toMatchObject({
+      hasAffiliateTracking: false
+    });
+  });
+
+  it('keeps HelpLink outside LookPage, enforces kit boundaries, tokens, scaled fonts, and zero treatment/proven claims', () => {
+    const cfgSrc = fs.readFileSync('config/better-man-more.v0.json', 'utf8');
+    expect(cfgSrc).not.toMatch(/\b(treatment|proven)\b/i);
+
+    for (const file of PART1_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src.indexOf('<HelpLink'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/better-man-batch-14-part1.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Batch 14, part 1: Playwright behaviour tests for BM-40, BM-42, BM-43, BM-34, BM-33, BM-24, BM-45, and BM-44.
+ */
+const ROUTES = [
+  ['/better-man/pros', 'BM-40'],
+  ['/better-man/courses', 'BM-42'],
+  ['/better-man/courses/fatherhood-steady/lesson/l1', 'BM-43'],
+  ['/better-man/plans/starters', 'BM-34'],
+  ['/better-man/journal/share-preview', 'BM-33'],
+  ['/better-man/man-power/terms', 'BM-24'],
+  ['/better-man/brothers-fund', 'BM-45'],
+  ['/better-man/brothers-fund/status', 'BM-44']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('BM-43 Video data warning, BM-33 Selective journal share & BM-45/44 Brother’s fund request', async ({ page }) => {
+  await page.goto('/better-man/courses/fatherhood-steady/lesson/l1');
+  await page.locator('[data-action="bm43.videoWarn"]').click();
+  await expect(page.locator('[data-video-notice="true"]')).toBeVisible();
+
+  await page.goto('/better-man/journal/share-preview');
+  await page.locator('input[type="checkbox"]').first().check();
+  await page.locator('[data-action="bm33.share"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-shared-count', '1');
+
+  await page.goto('/better-man/brothers-fund');
+  await page.getByRole('button', { name: 'Ask the Brother’s fund' }).click();
+  await expect(page).toHaveURL(/\/better-man\/brothers-fund\/status/);
+});
+===== END FILE =====

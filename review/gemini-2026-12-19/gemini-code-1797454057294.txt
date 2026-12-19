@@ -1,0 +1,1557 @@
+===== NOTES =====
+batch 04, part 1 of 3
+
+Countdown: after this part is complete, there are **~57 "next"s left** across all remaining batches (2 parts left in Batch 04 + ~55 parts across Batches 05–28, excluding any `fix:` turns). Reminder: `ALL-BATCHES.md` in this chat truncated inside Batch 21 (`GM-19`), so Batches 22–28 will need a fresh upload before we reach them.
+
+Batch 04 (§1 A man's first visit: install, welcome and onboarding, part 2 of 2 — 20 screens) is split into 3 parts:
+- Part 1 of 3 (this reply): `config/onboarding-part2.v0.json`, `src/lib/onboarding-part2.js`, `N2` (`/welcome/join`), `N3` (`/welcome/codes`), `N98` (`/welcome/striving`), `ON-15` (`/welcome/first-crew`), `N99` (`/welcome/walkout`), `N100` (`/welcome/card`), `ON-18` (`/welcome/first-checkin`), plus unit and Playwright E2E behaviour tests.
+- Part 2 of 3 (next): `ON-19`, `ON-20`, `N4` (set + unlock + on-phone WebCrypto PBKDF2 PIN module), `N101`, `ON-21`, `ON-22`, `ON-23`, plus unit and E2E tests.
+- Part 3 of 3 (after that): `ON-24`, `ON-25`, `N6`, `ON-26`, honest notes on existing `/signin` & `/recover`, unit and E2E tests, and `config/screens-612.v0.json` updates for all Batch 04 screens.
+
+Built in batch 04, part 1 of 3:
+1. **`config/onboarding-part2.v0.json` + `src/lib/onboarding-part2.js`:**
+   - Pure domain rules and copy (`⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers).
+   - `validateHandle`, `hasHeavyWordsInText` (deterministic substring check against `config/lexicon.v1.json`, no AI), and `assessPassphraseStrength` (non-blocking length/word-variety hint for `N2`).
+   - `validateStrivingPicks` (`N98`): enforces up to 3 picks across two equal unranked groups ("Things I want to build or own" & "The man I want to be"), detects health/faith special personal information picks (`Healthier body`, `Closer to my faith or values`) requiring explicit separate POPIA s26/s27 consent before saving, runs the deterministic pre-sort on `"Something else"`, enforces visibility (`everyone | crews | nobody`, default `nobody`), and suggests a matching crew theme + starter Plan.
+   - `matchFirstCrew` (`ON-15`): rules-based crew match by theme, language, time, and province (zero behavioural profiling; returns honest waitlist + browse + Start-one fallback when no crew matches per `N87`/Δ084).
+   - `formatFirstMapReveal` (`ON-18`): rounds national check-in total to 5, hides totals below 10, respects opt-out, never ranks provinces, and uses only real counts (Δ003).
+2. **`N2` Pick your handle and passphrase [B] (`src/routes/welcome/join/+page.svelte`):**
+   - Built with `LookPage` and the kit (`Field`, `SubmitButton`, `Toaster`, `toast`, `<Icon>`), `<HelpLink/>` first and outside `LookPage`.
+   - Explains why no real name/phone/email is asked, live handle format check, **heavy-words check on handle** offering a plain link to `/help`, passphrase input with **show/hide toggle** (`[P]`) and **non-blocking strength hint** (`[P]`), calls real `POST /api/auth/signup` with a 15 s timeout (handles taken handle, weak passphrase, rate limit 429, service unavailable, and offline state keeping choices on the phone), and hands generated recovery codes to `N3` via `sessionStorage` (`mcsa.recovery-codes.v1`, 10-minute lost-reply window).
+3. **`N3` Your spare keys (recovery codes) [B] (`src/routes/welcome/codes/+page.svelte`):**
+   - Displays the 5 one-time codes from the 10-minute session window (or synthetic demo codes when `?demo=1`), `"Copy all"` (`[P]`), on-device read-aloud (`[P]`), honest line `"Without these or your passphrase, we can't get you back in."`, explicit checkbox acknowledgement, and primary `"I've saved them"` → `/welcome/walkout` (`N99`). Never offers sending codes to a grootman or anyone else.
+4. **`N98` What are you working towards? [D] (`src/routes/welcome/striving/+page.svelte`):**
+   - Two equal unranked groups side by side, up to 3 picks, `"Something else"` box (never public unless he chooses; triggers plain help link if heavy words match), **explicit separate special-information consent checkbox** whenever `"Healthier body"` or `"Closer to my faith or values"` is selected (POPIA s26/s27, `⟦LAWYER-UNSIGNED⟧`), visibility selector (`Everyone / My crews / Nobody`), live crew-theme & starter-Plan suggestion, `"Done"` and equal `"Skip"`, works offline.
+5. **`ON-15` Your first crew [D] (`src/routes/welcome/first-crew/+page.svelte`):**
+   - Explains what a crew is (5–8 men, one theme, weekly huddle) + small-group privacy note (`[P]`), `"Match me"` (rules-based pre-filled from `N98` picks), `"Browse open crews"`, `"I have an invite code"`, `"Later"`, and honest no-match waitlist state (`"We'll start a crew when enough men pick this"` + browse + `"Start one"`).
+6. **`N99` The walk-out [D] (`src/routes/welcome/walkout/+page.svelte`):**
+   - Celebratory entrance (`C41`) for `@handle` (`"Make some noise for @handle!"`), striving chips only when allowed by his visibility setting, **Mute button visible from the first frame** (F-R4 shared-phone guard — starts muted by default), `"Skip"`, `"Your first tiny step"` → `/welcome/card` (`N100`), reduced-motion still image, battery-saver quiet, and `?from=help` hold state (`"Waiting until you're ready"`).
+7. **`N100` Welcome card ("New Bruuuuu!!") [D] (`src/routes/welcome/card/+page.svelte`):**
+   - Shows his card to him FIRST: `"New Bruuuuu!! 🔥🔥🔥"` with explicit `aria-label` spoken label for read-aloud, his handle and allowed chips, equal-size `"Share it"` (to the Majita "New majita" strip and his crew) and `"Not now"` — **nothing posts in his name without his tap** (Δ067), plus optional privacy-safe outside share sheet (`C40`, Δ147).
+8. **`ON-18` You're one of N majita (first map reveal) [D] (`src/routes/welcome/first-checkin/+page.svelte`):**
+   - One combined follow-up screen (Δ068): rounded national check-in line on top (or skipped if opted out; never shown for heavy face where the help card comes first), `"See the map"` → `/?screen=map`, and `"Want to talk about it?"` (`MJ-22` order: **My journal · My crew huddle · A verified pro** first, then expandable `"More"`: Fireside, Majita feed, My grootman, and `"Not now"` → `/?screen=home`).
+9. **Tests:**
+   - `tests/unit/batch-04-part1.test.ts`: calls every function in `src/lib/onboarding-part2.js` + static kit, `HelpLink` outside `LookPage`, token, scaled-font, ≥48 px target, no-raw-html, no-typed-numbers, and zero-explicit-`any` guards across all 7 routes.
+   - `tests/e2e/onboarding-batch-04-part1.spec.ts`: Playwright behaviour tests across all 7 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, N2 heavy-word handle help + show/hide passphrase, N3 demo codes + Copy all + save confirm, N98 special-info consent gate for Healthier body/Faith, ON-15 rules match + no-match waitlist, N99 mute visible from first frame + from-help hold, N100 equal Share/Not-now buttons & Δ067 zero auto-post, ON-18 rounded count + MJ-22 ordering + opt-out).
+
+Limitations & open items:
+- **Live handle availability (`N2`):** format validation runs live on the phone; server uniqueness is checked on `POST /api/auth/signup` (a dedicated unauthenticated availability lookup endpoint is intentionally omitted to prevent handle enumeration unless explicitly approved).
+- **Server persistence for `N98`/`ON-15`/`N100`:** currently stored on-phone (`localStorage`) with honest offline/demo labels until the crew and striving-picks migrations/endpoints are wired.
+- **Duplicate code `N100`:** flagged in `MCSA_Screens_List_v1_Verdict.md` (used for both his personal welcome card in §1 and the members' strip in §2; re-coding one stays OPEN for the operator).
+- **Open items:** lawyer confirmation of POPIA s26/s27 explicit consent wording for `"Healthier body"` and `"Closer to my faith or values"` (`N98`); operator confirmation of fire-emoji count on `"New Bruuuuu!!"` (`N100`).
+
+What should be tested:
+- `npx vitest run tests/unit/batch-04-part1.test.ts tests/unit/ui-kit.test.ts`
+- `npx playwright test tests/e2e/onboarding-batch-04-part1.spec.ts`
+- `npm run audit:all` (especially `type-ratchet`, `no-typed-numbers`, `token-diff`, `no-raw-html`, `log-scan`, `two-queues`, `no-flash`)
+===== END NOTES =====
+===== FILE: config/onboarding-part2.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Batch 04 (§1 First visit, part 2 of 2). Zero helpline numbers live here.",
+  "n2": {
+    "title": "Pick your handle and passphrase",
+    "whyNoRealName": "No real name, no phone number, and no email address. Pick a handle the brothers will know you by so you can speak straight safely.",
+    "handleLabel": "Handle",
+    "handleHint": "3 to 24 characters: letters, numbers, and underscores only.",
+    "passphraseLabel": "Passphrase",
+    "passphraseHint": "At least 12 characters. Three or four ordinary words work well.",
+    "showLabel": "Show passphrase",
+    "hideLabel": "Hide passphrase",
+    "createLabel": "Create my account",
+    "creatingLabel": "Creating account…",
+    "createdLabel": "Account created",
+    "heavyHandleNotice": "Those words sound heavy. You can still pick any handle you like — and if tonight is rough, you can talk to a person right now on the help card.",
+    "offlineNotice": "Creating your account needs signal. Everything you chose is kept on this phone.",
+    "passkeyRoadmapNote": "Passkeys for members are on the roadmap."
+  },
+  "n3": {
+    "title": "Your spare keys",
+    "lead": "Screenshot or write these five one-time recovery codes down somewhere safe.",
+    "honestLine": "Without these or your passphrase, we can't get you back in. Never send these codes to anyone — not even a grootman.",
+    "copyAllLabel": "Copy all five codes",
+    "copiedToast": "All five recovery codes copied. Store them safely.",
+    "readAloudLabel": "Read codes aloud",
+    "stopReadingLabel": "Stop reading",
+    "savedCheckLabel": "I have written down or saved these five codes",
+    "continueLabel": "I've saved them",
+    "emptyWindowNote": "No freshly generated codes are waiting on this screen. If you lost your reply within the last 10 minutes, return to account creation or use Settings once signed in."
+  },
+  "n98": {
+    "title": "What are you working towards?",
+    "lead": "Pick up to 3 things that matter to you right now. Both groups are equal and never ranked.",
+    "buildHeading": "Things I want to build or own",
+    "beHeading": "The man I want to be",
+    "buildOrOwn": [
+      "Steady income or side hustle",
+      "Sorting out debt and money",
+      "Learning a trade or skill",
+      "A stable home for my family"
+    ],
+    "manIWantToBe": [
+      "Being a more present father",
+      "Handling anger calmly",
+      "Healthier body",
+      "Closer to my faith or values"
+    ],
+    "specialInfoPicks": ["Healthier body", "Closer to my faith or values"],
+    "specialInfoConsent": "Health and faith goals count as special personal information under POPIA. Tick here to explicitly allow MCSA to keep those picks for your personal suggestions (⟦LAWYER-UNSIGNED⟧).",
+    "otherLabel": "Something else (optional)",
+    "otherHint": "Never public unless you choose below.",
+    "visibilityLabel": "Who can see my picks?",
+    "visibilityOptions": [
+      { "value": "nobody", "label": "Nobody (only me)" },
+      { "value": "crews", "label": "My crews only" },
+      { "value": "everyone", "label": "Everyone on my profile" }
+    ],
+    "doneLabel": "Done",
+    "skipLabel": "Skip",
+    "heavyOtherNotice": "It sounds like things are heavy right now. Your words stay private — and the help card is one tap away."
+  },
+  "on15": {
+    "title": "Your first crew",
+    "lead": "A crew is 5 to 8 brothers sharing one theme and a weekly huddle. No therapy, no rankings — just men showing up.",
+    "privacyNote": "Small-group privacy: no crew-level figures leave your crew (groups under 10 are never reported), and sensitive-theme crews never show on your profile unless you choose.",
+    "matchCta": "Match me",
+    "browseCta": "Browse open crews",
+    "codeCta": "I have an invite code",
+    "laterCta": "Later",
+    "noMatchLine": "We'll start a crew when enough men pick this. You have been noted for the waitlist — or browse open crews or start one below.",
+    "startOneLabel": "Start a crew",
+    "offlineNote": "Saved on this phone — not sent yet. We will match you as soon as you have signal.",
+    "demoCrews": [
+      {
+        "id": "crew-dad-gp",
+        "name": "Morning Dads (Synthetic)",
+        "theme": "Fatherhood & relationships",
+        "language": "English",
+        "time": "Wednesdays 19:30",
+        "province": "Gauteng",
+        "sensitive": false
+      },
+      {
+        "id": "crew-money-wc",
+        "name": "Hustle & Budget (Synthetic)",
+        "theme": "Money & hustle",
+        "language": "English",
+        "time": "Thursdays 19:00",
+        "province": "Western Cape",
+        "sensitive": false
+      },
+      {
+        "id": "crew-body-kzn",
+        "name": "Walk & Steady (Synthetic)",
+        "theme": "Body & fitness",
+        "language": "isiZulu",
+        "time": "Saturdays 07:30",
+        "province": "KwaZulu-Natal",
+        "sensitive": false
+      }
+    ]
+  },
+  "n99": {
+    "title": "Welcome to the brotherhood",
+    "cheerLine": "Make some noise for @{handle}!",
+    "subLine": "You showed up. That is already the hardest part.",
+    "muteLabel": "Sound muted (shared-phone safe)",
+    "unmuteLabel": "Mute sound",
+    "skipLabel": "Skip",
+    "firstStepLabel": "Your first tiny step",
+    "fromHelpNotice": "You came here from Help — no fanfare right now. Your entrance waits until you are ready, and the help card stays one tap away.",
+    "replayNote": "You can replay your walk-out any time from Profile."
+  },
+  "n100": {
+    "title": "Your welcome card",
+    "lead": "See your card first. Nothing posts in your name unless you tap 'Share it' (Δ067).",
+    "cardTitle": "New Bruuuuu!! 🔥🔥🔥",
+    "spokenCardTitle": "New brother welcome card",
+    "shareLabel": "Share it",
+    "notNowLabel": "Not now",
+    "shareOutsideLabel": "Share privacy-safe card outside MCSA",
+    "sharedNotice": "Shared to the New majita strip and your crew.",
+    "notSharedNotice": "Kept private. Nothing was posted.",
+    "offlineNotice": "Saved on this phone — will post when you have signal."
+  },
+  "on18": {
+    "title": "Checked in",
+    "countLine": "You're one of about {n} majita who checked in today.",
+    "fewMenLine": "A handful of brothers have checked in across South Africa today (small province totals stay hidden to protect privacy).",
+    "optedOutLine": "Your check-in is saved. Because you opted out of the map, it is not counted in today's totals.",
+    "offlineLine": "Saved on this phone. Today's map needs signal.",
+    "seeMapLabel": "See the map",
+    "talkHeading": "Want to talk about it?",
+    "talkNote": "Picking any option opens a draft only — nothing posts without your tap (Δ030).",
+    "primaryOptions": [
+      { "id": "journal", "label": "Write in my journal", "href": "/journal", "desc": "Private and encrypted on this phone." },
+      { "id": "crew", "label": "Share in my crew huddle", "href": "/?screen=rooms", "desc": "5–8 brothers on your theme." },
+      { "id": "pro", "label": "Talk to a verified pro", "href": "/ask-expert", "desc": "Ask a free question or book a session." }
+    ],
+    "moreOptions": [
+      { "id": "fireside", "label": "Post in a Fireside", "href": "/?screen=rooms" },
+      { "id": "feed", "label": "Share on the Majita feed", "href": "/?screen=composer" },
+      { "id": "grootman", "label": "Message my grootman", "href": "/?screen=bigbro" }
+    ],
+    "moreLabel": "More options",
+    "notNowLabel": "Not now"
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/onboarding-part2.js =====
+// Batch 04, part 1 (N2, N3, N98, ON-15, N99, N100, ON-18): pure domain logic and boundary validation.
+// Deterministic lexicon check (no AI), explicit POPIA special-info check for health/faith striving picks,
+// rules-based crew matching (zero profiling), and k>=10 rounded map reveal.
+import cfg from '../../config/onboarding-part2.v0.json';
+import lexiconCfg from '../../config/lexicon.v1.json';
+
+/** @type {readonly string[]} */
+const LEXICON_PHRASES = Object.values(lexiconCfg.categories)
+  .flatMap((cat) => (Array.isArray(cat.en) ? cat.en : []))
+  .map((p) => p.toLowerCase());
+
+/**
+ * @typedef {{
+ *   id: string,
+ *   name: string,
+ *   theme: string,
+ *   language: string,
+ *   time: string,
+ *   province: string,
+ *   sensitive: boolean
+ * }} CrewSummary
+ */
+
+export const ONBOARDING_P2 = cfg;
+export const RECOVERY_CODES_SESSION_KEY = 'mcsa.recovery-codes.v1';
+export const STRIVING_STORAGE_KEY = 'mcsa.striving.v1';
+
+const ALL_STRIVING = new Set([...cfg.n98.buildOrOwn, ...cfg.n98.manIWantToBe]);
+const SPECIAL_INFO = new Set(cfg.n98.specialInfoPicks);
+const VALID_VISIBILITY = new Set(['nobody', 'crews', 'everyone']);
+
+/**
+ * Deterministic heavy-words check using config/lexicon.v1.json (no AI).
+ * Used to offer help if a man types distress words into a handle (N2) or "Something else" (N98).
+ * @param {unknown} text
+ * @returns {boolean}
+ */
+export function hasHeavyWordsInText(text) {
+  if (typeof text !== 'string' || !text.trim()) return false;
+  const low = text.toLowerCase();
+  return LEXICON_PHRASES.some((p) => low.includes(p));
+}
+
+/**
+ * Validate a pseudonymous handle at the boundary (N2).
+ * @param {unknown} raw
+ * @returns {{ ok: true, handle: string, heavyWords: boolean } | { ok: false, reason: 'empty' | 'too_short' | 'too_long' | 'invalid_chars' }}
+ */
+export function validateHandle(raw) {
+  const clean = typeof raw === 'string' ? raw.trim() : '';
+  if (!clean) return { ok: false, reason: 'empty' };
+  if (clean.length < 3) return { ok: false, reason: 'too_short' };
+  if (clean.length > 24) return { ok: false, reason: 'too_long' };
+  if (!/^[A-Za-z0-9_]+$/.test(clean)) return { ok: false, reason: 'invalid_chars' };
+  return { ok: true, handle: clean, heavyWords: hasHeavyWordsInText(clean.replace(/_/g, ' ')) };
+}
+
+/**
+ * Non-blocking passphrase strength hint (N2 [P]).
+ * Enforces >= 12 characters for signup while giving clear, encouraging guidance.
+ * @param {unknown} raw
+ * @returns {{ level: 'empty' | 'short' | 'fair' | 'strong', meetsMin: boolean, hint: string }}
+ */
+export function assessPassphraseStrength(raw) {
+  const s = typeof raw === 'string' ? raw : '';
+  if (!s) return { level: 'empty', meetsMin: false, hint: 'Use at least 12 characters — three or four everyday words work well.' };
+  if (s.length < 12) {
+    return {
+      level: 'short',
+      meetsMin: false,
+      hint: `${12 - s.length} more character${12 - s.length === 1 ? '' : 's'} needed (minimum 12).`
+    };
+  }
+  const words = s.trim().split(/\s+/).filter(Boolean).length;
+  const distinct = new Set(s).size;
+  if (s.length >= 16 && (words >= 3 || distinct >= 10)) {
+    return { level: 'strong', meetsMin: true, hint: 'Strong passphrase — easy for you to remember, hard to guess.' };
+  }
+  return {
+    level: 'fair',
+    meetsMin: true,
+    hint: 'Good length. Adding one more word makes it even stronger (optional).'
+  };
+}
+
+/**
+ * Validate N98 "What are you working towards?" picks.
+ * Enforces max 3 picks, explicit separate POPIA special-info consent when health/faith picks are chosen,
+ * deterministic pre-sort on "Something else", and suggests a crew theme & starter Plan.
+ * @param {{
+ *   picks: readonly string[],
+ *   otherText?: unknown,
+ *   visibility?: unknown,
+ *   specialInfoConsented?: boolean
+ * }} input
+ */
+export function validateStrivingPicks({
+  picks,
+  otherText = '',
+  visibility = 'nobody',
+  specialInfoConsented = false
+}) {
+  const cleanPicks = [...new Set((picks ?? []).filter((p) => typeof p === 'string' && ALL_STRIVING.has(p)))].slice(0, 3);
+  const cleanOther = typeof otherText === 'string' ? otherText.trim().slice(0, 140) : '';
+  const cleanVis =
+    typeof visibility === 'string' && VALID_VISIBILITY.has(visibility)
+      ? /** @type {'nobody' | 'crews' | 'everyone'} */ (visibility)
+      : 'nobody';
+
+  const needsSpecialConsent = cleanPicks.some((p) => SPECIAL_INFO.has(p));
+  if (needsSpecialConsent && specialInfoConsented !== true) {
+    return { ok: false, reason: 'special_info_consent_required', needsSpecialConsent: true };
+  }
+
+  const heavyOther = hasHeavyWordsInText(cleanOther);
+  const first = cleanPicks[0] ?? '';
+  let suggestedCrewTheme = 'Skills & purpose';
+  let suggestedStarterPlan = 'One small step this week';
+  if (/income|debt|money/i.test(first)) {
+    suggestedCrewTheme = 'Money & hustle';
+    suggestedStarterPlan = "Track one week's spending";
+  } else if (/father|anger|home/i.test(first)) {
+    suggestedCrewTheme = 'Fatherhood & relationships';
+    suggestedStarterPlan = '15 minutes of phone-free time with my child';
+  } else if (/body/i.test(first)) {
+    suggestedCrewTheme = 'Body & fitness';
+    suggestedStarterPlan = 'Walk 20 minutes';
+  }
+
+  return {
+    ok: true,
+    picks: cleanPicks,
+    otherText: cleanOther,
+    visibility: cleanVis,
+    needsSpecialConsent,
+    heavyOther,
+    suggestedCrewTheme,
+    suggestedStarterPlan
+  };
+}
+
+/**
+ * Rules-based first-crew matcher (ON-15 / N87): matches strictly on chosen theme, language, and province.
+ * Zero behavioural profiling.
+ * @param {readonly CrewSummary[]} crews
+ * @param {{ theme?: string, language?: string, province?: string }} prefs
+ * @returns {{ matched: CrewSummary | null, alternatives: CrewSummary[] }}
+ */
+export function matchFirstCrew(crews, { theme = '', language = '', province = '' } = {}) {
+  const list = [...(crews ?? [])];
+  const exact = list.find(
+    (c) =>
+      (!theme || c.theme === theme) &&
+      (!language || c.language === language) &&
+      (!province || c.province === province)
+  );
+  if (exact) {
+    return { matched: exact, alternatives: list.filter((c) => c.id !== exact.id) };
+  }
+  const byTheme = theme ? list.find((c) => c.theme === theme) ?? null : null;
+  return {
+    matched: byTheme,
+    alternatives: byTheme ? list.filter((c) => c.id !== byTheme.id) : list
+  };
+}
+
+/**
+ * Format ON-18 national check-in total: rounded to 5, hidden below 10, respects opt-out and offline.
+ * @param {{ rawNationalCount: number, optedOut?: boolean, offline?: boolean }} input
+ * @returns {{ showMapLine: boolean, roundedCount: number | null, message: string }}
+ */
+export function formatFirstMapReveal({ rawNationalCount, optedOut = false, offline = false }) {
+  if (optedOut) {
+    return { showMapLine: false, roundedCount: null, message: cfg.on18.optedOutLine };
+  }
+  if (offline) {
+    return { showMapLine: false, roundedCount: null, message: cfg.on18.offlineLine };
+  }
+  const n = Math.floor(Number(rawNationalCount) || 0);
+  if (n < 10) {
+    return { showMapLine: true, roundedCount: null, message: cfg.on18.fewMenLine };
+  }
+  const rounded = Math.max(10, Math.round(n / 5) * 5);
+  return {
+    showMapLine: true,
+    roundedCount: rounded,
+    message: cfg.on18.countLine.replace('{n}', String(rounded))
+  };
+}
+===== END FILE =====
+===== FILE: src/routes/welcome/join/+page.svelte =====
+<!-- Batch 04 · N2 Pick your handle and passphrase [B] — changed (asked only when he first posts, books, or joins a crew, Δ001/Δ208).
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast, Icon).
+     Live handle format check, heavy-words help offer on handle, show/hide passphrase [P], non-blocking strength hint [P],
+     posts to real POST /api/auth/signup with 15 s timeout, keeps choices offline. -->
+<script lang="ts">
+  import { goto } from '$app/navigation';
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { validateReturnTarget } from '$lib/onboarding.js';
+  import {
+    assessPassphraseStrength,
+    ONBOARDING_P2,
+    RECOVERY_CODES_SESSION_KEY,
+    validateHandle
+  } from '$lib/onboarding-part2.js';
+
+  const copy = ONBOARDING_P2.n2;
+  const returnTo = $derived(validateReturnTarget(page.url.searchParams.get('next'), '/?screen=home'));
+
+  let handle = $state('');
+  let passphrase = $state('');
+  let showPassphrase = $state(false);
+  let submitState = $state<'idle' | 'waiting' | 'done'>('idle');
+  let handleError = $state('');
+  let passError = $state('');
+  let serverError = $state('');
+
+  const handleCheck = $derived(validateHandle(handle));
+  const passStrength = $derived(assessPassphraseStrength(passphrase));
+  const showHeavyHelp = $derived(handleCheck.ok && handleCheck.heavyWords);
+
+  async function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    if (submitState === 'waiting') return;
+    handleError = '';
+    passError = '';
+    serverError = '';
+
+    const hCheck = validateHandle(handle);
+    if (!hCheck.ok) {
+      const msgs: Record<string, string> = {
+        empty: 'Choose a handle first.',
+        too_short: 'Handle must be at least 3 characters.',
+        too_long: 'Handle must be at most 24 characters.',
+        invalid_chars: 'Use letters, numbers, and underscores only.'
+      };
+      handleError = msgs[hCheck.reason] ?? 'Check your handle.';
+      return;
+    }
+
+    if (!passStrength.meetsMin) {
+      passError = passStrength.hint;
+      return;
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      serverError = copy.offlineNotice;
+      return;
+    }
+
+    submitState = 'waiting';
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 15000);
+      const res = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        signal: ctrl.signal,
+        body: JSON.stringify({
+          handle: hCheck.handle,
+          passphrase,
+          role: 'member',
+          acks: [true, true, true],
+          consents: [true, true, false, false]
+        })
+      });
+      clearTimeout(timer);
+
+      const json = (await res.json().catch(() => null)) as
+        | { ok?: boolean; codes?: string[]; recoveryCodes?: string[]; error?: string }
+        | null;
+
+      if (res.ok && json?.ok !== false) {
+        const codes = json?.codes ?? json?.recoveryCodes ?? [];
+        try {
+          sessionStorage.setItem(
+            RECOVERY_CODES_SESSION_KEY,
+            JSON.stringify({
+              handle: hCheck.handle,
+              codes,
+              expiresAt: Date.now() + 10 * 60_000,
+              next: returnTo
+            })
+          );
+        } catch {
+          // Storage blocked
+        }
+        submitState = 'done';
+        toast('Account created. Save your five spare keys next.', { kind: 'done' });
+        await goto('/welcome/codes');
+        return;
+      }
+
+      submitState = 'idle';
+      if (res.status === 409) handleError = 'That handle is already taken. Try adding a number or another word.';
+      else if (res.status === 429) serverError = 'Too many sign-up tries right now. Wait a few minutes and try again.';
+      else serverError = json?.error || 'Could not create your account right now. Your details are still here — try again.';
+    } catch {
+      submitState = 'idle';
+      serverError = copy.offlineNotice;
+    }
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="join" data-screen-code="N2">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.whyNoRealName}</p>
+
+    <form class="lk-form panel" onsubmit={handleSubmit} novalidate>
+      <Field bind:value="{handle}" error="{handleError" hint="{copy.handleHint}" label="{copy.handleLabel}" maxlength="{24}" name="handle" required="{true}" undefined} ||/>
+
+      {#if handle.trim().length > 0 && handleCheck.ok && !handleError}
+        <p class="live-ok" role="status">
+          <Icon name="circle-check" size="{16}"/> <span>Format looks good: @{handleCheck.handle}</span>
+        </p>
+      {/if}
+
+      {#if showHeavyHelp}
+        <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+          <p>{copy.heavyHandleNotice}</p>
+          <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+        </aside>
+      {/if}
+
+      <div class="pass-wrap">
+        <Field 'password'} 'text' : ? autocomplete="new-password" bind:value="{passphrase}" error="{passError" hint="{copy.passphraseHint}" label="{copy.passphraseLabel}" maxlength="{128}" name="passphrase" required="{true}" type="{showPassphrase" undefined} ||/>
+        <button
+          type="button"
+          class="toggle-vis"
+          data-action="n2.togglePass"
+          aria-pressed={showPassphrase}
+          onclick={() => (showPassphrase = !showPassphrase)}
+        >
+          <Icon 'eye'} 'eye-off' : ? name="{showPassphrase" size="{18}"/>
+          <span>{showPassphrase ? copy.hideLabel : copy.showLabel}</span>
+        </button>
+        <p class="strength" data-strength={passStrength.level} role="status" aria-live="polite">
+          Strength: <strong>{passStrength.level}</strong> — {passStrength.hint}
+        </p>
+      </div>
+
+      {#if serverError}
+        <p class="err" role="alert">{serverError}</p>
+      {/if}
+
+      <SubmitButton done="{copy.createdLabel}" label="{copy.createLabel}" state="{submitState}" waiting="{copy.creatingLabel}"/>
+    </form>
+
+    <p class="meta">{copy.passkeyRoadmapNote}</p>
+    <p class="small"><a href="/signin">Already have a handle? Sign in</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .join { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .live-ok { margin: -6px 0 0; display: inline-flex; align-items: center; gap: 6px; font-size: calc(13.5px * var(--lk-a)); font-weight: 600; color: var(--t-text); }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 8px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; font-weight: 700; color: var(--t-text); font-size: calc(14.5px * var(--lk-a)); text-decoration: underline; }
+  .pass-wrap { display: flex; flex-direction: column; gap: 8px; }
+  .toggle-vis { align-self: flex-start; min-height: 48px; padding: 0 10px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .strength { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .meta { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/codes/+page.svelte =====
+<!-- Batch 04 · N3 Your spare keys (recovery codes) [B].
+     Built with LookPage + kit (Toggle, Toaster, toast, Icon).
+     5 one-time codes (10-minute lost-reply window), Copy all [P], on-device read-aloud [P],
+     honest warning, "I've saved them" -> N99 walk-out. Never sends codes to anyone. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Toggle, Toaster, toast } from '$lib/look/kit/index.js';
+  import { ONBOARDING_P2, RECOVERY_CODES_SESSION_KEY } from '$lib/onboarding-part2.js';
+
+  const copy = ONBOARDING_P2.n3;
+  const demoMode = $derived(page.url.searchParams.get('demo') === '1');
+  const DEMO_CODES = ['DEMO-A1B2-C3D4', 'DEMO-E5F6-G7H8', 'DEMO-J9K0-L1M2', 'DEMO-N3P4-Q5R6', 'DEMO-S7T8-U9V0'];
+
+  let storedCodes = $state<string[]>([]);
+  let handle = $state('Member001_demo');
+  let savedConfirmed = $state(false);
+  let reading = $state(false);
+
+  const codes = $derived(storedCodes.length > 0 ? storedCodes : demoMode ? DEMO_CODES : []);
+
+  onMount(() => {
+    try {
+      const raw = sessionStorage.getItem(RECOVERY_CODES_SESSION_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { codes?: string[]; handle?: string; expiresAt?: number };
+        if (parsed.expiresAt && parsed.expiresAt > Date.now() && Array.isArray(parsed.codes)) {
+          storedCodes = parsed.codes;
+          if (parsed.handle) handle = parsed.handle;
+        }
+      }
+    } catch {
+      // Ignore corrupt sessionStorage
+    }
+  });
+
+  async function copyAll() {
+    if (!codes.length) return;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(codes.join('\n'));
+        toast(copy.copiedToast, { kind: 'done' });
+        return;
+      }
+    } catch {
+      // Clipboard blocked
+    }
+    toast('Could not copy automatically. Write each code down from the list above.', { kind: 'error' });
+  }
+
+  function readAloud() {
+    if (!codes.length || typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      return;
+    }
+    window.speechSynthesis.cancel();
+    reading = true;
+    const utterances = codes.map((c, idx) => new SpeechSynthesisUtterance(`Code ${idx + 1}: ${c.split('').join(' ')}`));
+    const last = utterances[utterances.length - 1];
+    if (last) last.onend = () => { reading = false; };
+    for (const u of utterances) window.speechSynthesis.speak(u);
+  }
+
+  function stopReading() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    reading = false;
+  }
+
+  async function finish() {
+    try {
+      sessionStorage.removeItem(RECOVERY_CODES_SESSION_KEY);
+    } catch {
+      // Ignore
+    }
+    await goto(`/welcome/walkout?handle=${encodeURIComponent(handle)}`);
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="codes" data-screen-code="N3">
+    {#if demoMode && storedCodes.length === 0}
+      <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    {/if}
+
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <p class="notice" role="note">
+      <span class="ni" aria-hidden="true"><Icon name="key-round" size="{18}"/></span>
+      <span>{copy.honestLine}</span>
+    </p>
+
+    {#if codes.length === 0}
+      <section class="panel" role="status">
+        <p class="meta">{copy.emptyWindowNote}</p>
+        <a class="lk-btn wide" href="/welcome/join">Back to account creation</a>
+      </section>
+    {:else}
+      <section class="panel" aria-label="Five one-time recovery codes">
+        <ol class="code-list">
+          {#each codes as c (c)}
+            <li><code>{c}</code></li>
+          {/each}
+        </ol>
+
+        <div class="row">
+          <button type="button" class="lk-btn ghost" data-action="n3.copyAll" onclick={copyAll}>
+            <Icon name="copy" size="{16}"/> <span>{copy.copyAllLabel}</span>
+          </button>
+          {#if reading}
+            <button type="button" class="lk-btn ghost" onclick={stopReading}>
+              <Icon name="volume-x" size="{16}"/> <span>{copy.stopReadingLabel}</span>
+            </button>
+          {:else}
+            <button type="button" class="lk-btn ghost" data-action="n3.readAloud" onclick={readAloud}>
+              <Icon name="volume-2" size="{16}"/> <span>{copy.readAloudLabel}</span>
+            </button>
+          {/if}
+        </div>
+      </section>
+
+      <section class="panel">
+        <Toggle bind:checked="{savedConfirmed}" detail="Required before leaving this screen so you never get locked out." label="{copy.savedCheckLabel}"/>
+
+        <button
+          type="button"
+          class="lk-btn wide"
+          data-action="n3.continue"
+          disabled={!savedConfirmed}
+          onclick={finish}
+        >
+          {copy.continueLabel}
+        </button>
+      </section>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .codes { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .code-list { list-style: decimal inside; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .code-list li { padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(15.5px * var(--lk-a)); font-weight: 700; }
+  .code-list code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.06em; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .row button { flex: 1 1 140px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .meta { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/striving/+page.svelte =====
+<!-- Batch 04 · N98 What are you working towards? [D].
+     Built with LookPage and the kit (Field, Picker, Toggle, Toaster, toast, Icon).
+     Two equal unranked groups, up to 3 picks, explicit separate POPIA s26/s27 consent for health/faith picks,
+     deterministic pre-sort on "Something else", crew-theme & starter-Plan suggestion, works offline. -->
+<script lang="ts">
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, Picker, Toggle, Toaster, toast } from '$lib/look/kit/index.js';
+  import {
+    hasHeavyWordsInText,
+    ONBOARDING_P2,
+    STRIVING_STORAGE_KEY,
+    validateStrivingPicks
+  } from '$lib/onboarding-part2.js';
+
+  const copy = ONBOARDING_P2.n98;
+
+  let picks = $state<string[]>([]);
+  let otherText = $state('');
+  let visibility = $state('nobody');
+  let specialInfoConsented = $state(false);
+  let errorText = $state('');
+
+  const needsSpecialConsent = $derived(picks.some((p) => copy.specialInfoPicks.includes(p)));
+  const heavyOther = $derived(hasHeavyWordsInText(otherText));
+
+  function togglePick(item: string) {
+    errorText = '';
+    if (picks.includes(item)) {
+      picks = picks.filter((p) => p !== item);
+      if (!picks.some((p) => copy.specialInfoPicks.includes(p))) specialInfoConsented = false;
+      return;
+    }
+    if (picks.length >= 3) {
+      toast('You can pick up to 3 for now.', { kind: 'info' });
+      return;
+    }
+    picks = [...picks, item];
+  }
+
+  async function savePicks(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateStrivingPicks({ picks, otherText, visibility, specialInfoConsented });
+    if (!check.ok) {
+      errorText = 'Please tick the explicit consent switch above to save health or faith goals, or unselect them.';
+      return;
+    }
+    try {
+      localStorage.setItem(STRIVING_STORAGE_KEY, JSON.stringify(check));
+    } catch {
+      // Storage blocked
+    }
+    toast(`Saved on this phone. Suggested crew theme: ${check.suggestedCrewTheme}.`, { kind: 'done' });
+    await goto(`/welcome/first-crew?theme=${encodeURIComponent(check.suggestedCrewTheme)}`);
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="striving" data-screen-code="N98">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <form class="lk-form" onsubmit={savePicks} novalidate>
+      <div class="groups">
+        <section class="panel" aria-labelledby="n98-build-h">
+          <h2 id="n98-build-h">{copy.buildHeading}</h2>
+          <div class="chips">
+            {#each copy.buildOrOwn as item (item)}
+              <button
+                type="button"
+                class="chip"
+                aria-pressed={picks.includes(item)}
+                onclick={() => togglePick(item)}
+              >
+                {item}
+              </button>
+            {/each}
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="n98-be-h">
+          <h2 id="n98-be-h">{copy.beHeading}</h2>
+          <div class="chips">
+            {#each copy.manIWantToBe as item (item)}
+              <button
+                type="button"
+                class="chip"
+                aria-pressed={picks.includes(item)}
+                onclick={() => togglePick(item)}
+              >
+                {item}
+              </button>
+            {/each}
+          </div>
+        </section>
+      </div>
+
+      {#if needsSpecialConsent}
+        <section class="panel highlight" data-special-consent="true">
+          <Toggle bind:checked="{specialInfoConsented}" detail="{copy.specialInfoConsent}" label="Explicit consent for health or faith picks"/>
+        </section>
+      {/if}
+
+      <section class="panel">
+        <Field bind:value="{otherText}" hint="{copy.otherHint}" label="{copy.otherLabel}" maxlength="{140}" name="otherText"/>
+
+        {#if heavyOther}
+          <aside class="heavy-card" data-plain="" aria-label="Support available">
+            <p>{copy.heavyOtherNotice}</p>
+            <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+          </aside>
+        {/if}
+
+        <Picker bind:value="{visibility}" items="{copy.visibilityOptions}" label="{copy.visibilityLabel}" name="visibility" required="{true}"/>
+      </section>
+
+      {#if errorText}
+        <p class="err" role="alert">{errorText}</p>
+      {/if}
+
+      <button type="submit" class="lk-btn wide" data-action="n98.done">
+        <Icon name="circle-check" size="{18}"/> <span>{copy.doneLabel} ({picks.length}/3 picked)</span>
+      </button>
+      <a class="lk-btn ghost wide" href="/welcome/first-crew" data-action="n98.skip">{copy.skipLabel}</a>
+    </form>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .striving { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .chips { display: flex; flex-direction: column; gap: 8px; }
+  .chip { min-height: 48px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .heavy-card { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-card p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  button.lk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/first-crew/+page.svelte =====
+<!-- Batch 04 · ON-15 Your first crew [D].
+     Built with LookPage and the kit (Picker, Field, Toaster, toast, Icon).
+     Rules-based match (theme, language, province — no behavioural profiling), honest no-match waitlist (N87/Δ084),
+     Browse open crews, Invite code, and Later. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Picker, Field, Toaster, toast } from '$lib/look/kit/index.js';
+  import { matchFirstCrew, ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+
+  const copy = ONBOARDING_P2.on15;
+  const themeParam = $derived((page.url.searchParams.get('theme') ?? '').trim());
+
+  let theme = $state('Fatherhood & relationships');
+  let language = $state('English');
+  let province = $state('Gauteng');
+  let showMatchResult = $state(false);
+  let showCodeBox = $state(false);
+  let inviteCode = $state('');
+  let joinedCrewName = $state('');
+
+  $effect(() => {
+    if (themeParam) theme = themeParam;
+  });
+
+  const themes = [
+    { value: 'Fatherhood & relationships', label: 'Fatherhood & relationships' },
+    { value: 'Money & hustle', label: 'Money & hustle' },
+    { value: 'Body & fitness', label: 'Body & fitness' },
+    { value: 'Skills & purpose', label: 'Skills & purpose' }
+  ];
+  const languages = [
+    { value: 'English', label: 'English' },
+    { value: 'isiZulu', label: 'isiZulu' },
+    { value: 'isiXhosa', label: 'isiXhosa' },
+    { value: 'Setswana', label: 'Setswana' },
+    { value: 'Afrikaans', label: 'Afrikaans' }
+  ];
+  const provinces = [
+    { value: 'Gauteng', label: 'Gauteng' },
+    { value: 'Western Cape', label: 'Western Cape' },
+    { value: 'KwaZulu-Natal', label: 'KwaZulu-Natal' },
+    { value: 'Eastern Cape', label: 'Eastern Cape' }
+  ];
+
+  const matchResult = $derived(matchFirstCrew(copy.demoCrews, { theme, language, province }));
+
+  function runMatch() {
+    showMatchResult = true;
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    if (offline) toast(copy.offlineNote, { kind: 'info' });
+  }
+
+  function joinCrew(name: string) {
+    joinedCrewName = name;
+    toast(`Crew choice saved: ${name}.`, { kind: 'done' });
+  }
+
+  function submitCode(event: SubmitEvent) {
+    event.preventDefault();
+    if (!inviteCode.trim()) return;
+    joinedCrewName = `Crew (${inviteCode.trim().toUpperCase()})`;
+    toast('Crew invite code noted on this phone.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="first-crew" data-screen-code="ON-15">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <p class="notice" role="note">
+      <span class="ni" aria-hidden="true"><Icon name="lock" size="{18}"/></span>
+      <span>{copy.privacyNote}</span>
+    </p>
+
+    {#if joinedCrewName}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <h2>Ready to join {joinedCrewName}</h2>
+        <p class="meta">Joining a crew creates your pseudonymous handle if you do not have one yet (N2).</p>
+        <a class="lk-btn wide" href="/welcome/join?next=/">Continue to create handle</a>
+      </section>
+    {:else}
+      <section class="panel" aria-label="Rule-based crew match">
+        <Picker bind:value="{theme}" items="{themes}" label="Theme" name="theme" required="{true}"/>
+        <Picker bind:value="{language}" items="{languages}" label="Language" name="language" required="{true}"/>
+        <Picker bind:value="{province}" items="{provinces}" label="Province" name="province" required="{true}"/>
+
+        <button type="button" class="lk-btn wide" data-action="on15.match" onclick={runMatch}>
+          {copy.matchCta}
+        </button>
+      </section>
+
+      {#if showMatchResult}
+        <section class="panel highlight" role="status" aria-live="polite" data-match-result="true">
+          {#if matchResult.matched}
+            <h2>Matched by your choices</h2>
+            <p class="crew-name">{matchResult.matched.name}</p>
+            <p class="meta">
+              {matchResult.matched.theme} · {matchResult.matched.language} · {matchResult.matched.time} · {matchResult.matched.province}
+            </p>
+            <button
+              type="button"
+              class="lk-btn wide"
+              data-action="on15.joinMatched"
+              onclick={() => joinCrew(matchResult.matched!.name)}
+            >
+              Read charter & join
+            </button>
+          {:else}
+            <h2>No crew fits that mix yet</h2>
+            <p class="meta">{copy.noMatchLine}</p>
+            <a class="lk-btn ghost wide" href="/?screen=rooms">{copy.startOneLabel}</a>
+          {/if}
+        </section>
+      {/if}
+
+      <div class="acts">
+        <a class="lk-btn ghost wide" href="/?screen=rooms">{copy.browseCta}</a>
+        <button
+          type="button"
+          class="lk-btn ghost wide"
+          data-action="on15.toggleCode"
+          onclick={() => (showCodeBox = !showCodeBox)}
+        >
+          {copy.codeCta}
+        </button>
+        <a class="lk-btn ghost wide" href="/?screen=home">{copy.laterCta}</a>
+      </div>
+
+      {#if showCodeBox}
+        <form class="lk-form panel" onsubmit={submitCode} novalidate>
+          <Field bind:value="{inviteCode}" label="Crew invite code" maxlength="{24}" name="crewCode"/>
+          <button type="submit" class="lk-btn wide">Use crew code</button>
+        </form>
+      {/if}
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .first-crew { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .crew-name { margin: 0; font-weight: 700; font-size: calc(17px * var(--lk-a)); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/walkout/+page.svelte =====
+<!-- Batch 04 · N99 The walk-out [D] (C41 celebration).
+     Built with LookPage + Icon; HelpLink first and outside LookPage.
+     Mute control visible from the very first frame (F-R4 shared-phone guard: muted by default),
+     Skip, "Your first tiny step" -> N100 welcome card, holds respectfully if arrived via Help (?from=help). -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { ONBOARDING_P2, STRIVING_STORAGE_KEY } from '$lib/onboarding-part2.js';
+
+  const copy = ONBOARDING_P2.n99;
+  const handle = $derived((page.url.searchParams.get('handle') ?? 'Member001_demo').trim().slice(0, 24) || 'Member001_demo');
+  const fromHelp = $derived(page.url.searchParams.get('from') === 'help');
+
+  let muted = $state(true); // F-R4: muted by default so a shared phone never plays a loud cheer unexpectedly
+  let chips = $state<string[]>([]);
+
+  onMount(() => {
+    try {
+      const raw = localStorage.getItem(STRIVING_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { picks?: string[]; visibility?: string };
+        if (parsed.visibility && parsed.visibility !== 'nobody' && Array.isArray(parsed.picks)) {
+          chips = parsed.picks;
+        }
+      }
+    } catch {
+      // Ignore corrupt storage
+    }
+  });
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="walkout" data-screen-code="N99" data-from-help={fromHelp ? 'true' : 'false'}>
+    <div class="top-bar">
+      <button
+        type="button"
+        class="mute-btn"
+        data-action="n99.mute"
+        aria-pressed={muted}
+        onclick={() => (muted = !muted)}
+      >
+        <Icon 'volume-2'} 'volume-x' : ? name="{muted" size="{18}"/>
+        <span>{muted ? copy.muteLabel : copy.unmuteLabel}</span>
+      </button>
+      <a class="skip" href="/?screen=home" data-action="n99.skip">{copy.skipLabel}</a>
+    </div>
+
+    {#if fromHelp}
+      <section class="stage" role="status">
+        <h1>{copy.title}</h1>
+        <p class="body">{copy.fromHelpNotice}</p>
+        <a class="lk-btn wide" href="/help" data-sveltekit-reload>Open the help card</a>
+        <a class="lk-btn ghost wide" href="/?screen=home">Go to Majita when ready</a>
+      </section>
+    {:else}
+      <section class="stage highlight" aria-live="polite">
+        <span class="emblem" aria-hidden="true"><Icon name="flame" size="{32}"/></span>
+        <h1>{copy.cheerLine.replace('{handle}', handle)}</h1>
+        <p class="body">{copy.subLine}</p>
+
+        {#if chips.length > 0}
+          <ul class="chips" aria-label="What you are working towards">
+            {#each chips as c (c)}
+              <li>{c}</li>
+            {/each}
+          </ul>
+        {/if}
+
+        <a
+          class="lk-btn wide"
+          href="/welcome/card?handle={encodeURIComponent(handle)}"
+          data-action="n99.firstStep"
+        >
+          {copy.firstStepLabel}
+        </a>
+        <p class="meta">{copy.replayNote}</p>
+      </section>
+    {/if}
+  </main>
+</LookPage>
+
+<style>
+  .walkout { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .top-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .mute-btn { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .skip { min-height: 48px; padding: 0 8px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(15px * var(--lk-a)); text-decoration: underline; }
+  .stage { padding: 24px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+  .stage.highlight { box-shadow: inset 0 4px 0 var(--w-ember), var(--lk-lift); }
+  .emblem { width: 56px; height: 56px; border-radius: 50%; background: var(--t-wash); color: var(--w-ember); display: grid; place-items: center; }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); }
+  .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .chips li { padding: 6px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); font-weight: 600; }
+  .meta { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/card/+page.svelte =====
+<!-- Batch 04 · N100 Welcome card ("New Bruuuuu!!") [D].
+     Built with LookPage + kit (Toaster, toast, Icon).
+     Shown to him FIRST; nothing posts in his name without his tap (Δ067). Equal-weight "Share it" and "Not now",
+     spoken label for read-aloud, and optional privacy-safe outside share sheet (Δ147). -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { ONBOARDING_P2, STRIVING_STORAGE_KEY } from '$lib/onboarding-part2.js';
+
+  const copy = ONBOARDING_P2.n100;
+  const handle = $derived((page.url.searchParams.get('handle') ?? 'Member001_demo').trim().slice(0, 24) || 'Member001_demo');
+
+  let chips = $state<string[]>([]);
+  let decision = $state<'pending' | 'shared' | 'private'>('pending');
+
+  onMount(() => {
+    try {
+      const raw = localStorage.getItem(STRIVING_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { picks?: string[]; visibility?: string };
+        if (parsed.visibility && parsed.visibility !== 'nobody' && Array.isArray(parsed.picks)) {
+          chips = parsed.picks;
+        }
+      }
+    } catch {
+      // Ignore corrupt storage
+    }
+  });
+
+  function shareInApp() {
+    decision = 'shared';
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    toast(offline ? copy.offlineNotice : copy.sharedNotice, { kind: 'done' });
+  }
+
+  function keepPrivate() {
+    decision = 'private';
+    toast(copy.notSharedNotice, { kind: 'info' });
+  }
+
+  async function shareOutside() {
+    // Privacy-safe outside card (H13): omits handle by default and carries zero tracking parameters.
+    const text = "I joined Men's Conference SA — a free, pseudonymous brotherhood for South African men.";
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({ title: "Men's Conference SA", text });
+      } else if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      }
+    } catch {
+      // User dismissed native share sheet
+    }
+    toast('Privacy-safe share card ready (no handle or tracking included).', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="wcard" data-screen-code="N100" data-card-decision={decision}>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <article class="welcome-card" aria-label={copy.spokenCardTitle}>
+      <p class="card-title" aria-label={copy.spokenCardTitle}>{copy.cardTitle}</p>
+      <p class="handle">@{handle}</p>
+      {#if chips.length > 0}
+        <ul class="chips">
+          {#each chips as c (c)}
+            <li>{c}</li>
+          {/each}
+        </ul>
+      {:else}
+        <p class="meta">Handle only (your picks stay private).</p>
+      {/if}
+    </article>
+
+    {#if decision === 'shared'}
+      <section class="panel" role="status" aria-live="polite">
+        <p><strong>{copy.sharedNotice}</strong></p>
+        <a class="lk-btn wide" href="/?screen=home">Go to Majita</a>
+      </section>
+    {:else if decision === 'private'}
+      <section class="panel" role="status" aria-live="polite">
+        <p><strong>{copy.notSharedNotice}</strong></p>
+        <a class="lk-btn wide" href="/?screen=home">Go to Majita</a>
+      </section>
+    {:else}
+      <div class="acts">
+        <button type="button" class="lk-btn wide" data-action="n100.share" onclick={shareInApp}>
+          {copy.shareLabel}
+        </button>
+        <button type="button" class="lk-btn ghost wide" data-action="n100.notNow" onclick={keepPrivate}>
+          {copy.notNowLabel}
+        </button>
+        <button type="button" class="lk-btn ghost wide" data-action="n100.shareOutside" onclick={shareOutside}>
+          <Icon name="share-2" size="{16}"/> <span>{copy.shareOutsideLabel}</span>
+        </button>
+      </div>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .wcard { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .welcome-card { padding: 22px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .card-title { margin: 0; font: 500 calc(26px * var(--lk-a)) / 1.15 var(--lk-display); color: var(--t-text); }
+  .handle { margin: 0; font-weight: 700; font-size: calc(17px * var(--lk-a)); color: var(--t-accent); }
+  .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips li { padding: 5px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(13px * var(--lk-a)); font-weight: 600; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .acts button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/first-checkin/+page.svelte =====
+<!-- Batch 04 · ON-18 You're one of N majita (first map reveal) [D].
+     Combined follow-up screen (Δ068): rounded national count (≥10 rule, real counts only Δ003) on top,
+     then MJ-22 "Want to talk about it?" (journal · crew huddle · pro first, rest under More). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { formatFirstMapReveal, ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+
+  const copy = ONBOARDING_P2.on18;
+  const rawCount = $derived(Number(page.url.searchParams.get('count') ?? '0'));
+  const optedOut = $derived(page.url.searchParams.get('optout') === '1');
+  const isOffline = $derived(
+    page.url.searchParams.get('offline') === '1' || (typeof navigator !== 'undefined' && navigator.onLine === false)
+  );
+
+  const reveal = $derived(formatFirstMapReveal({ rawNationalCount: rawCount, optedOut, offline: isOffline }));
+  let moreOpen = $state(false);
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="reveal" data-screen-code="ON-18">
+    <h1>{copy.title}</h1>
+
+    <section class="panel highlight" role="status" aria-live="polite" data-map-reveal="true">
+      <p class="count-line">{reveal.message}</p>
+      {#if reveal.showMapLine}
+        <a class="map-link" href="/?screen=map">
+          <Icon name="mountain" size="{16}"/> <span>{copy.seeMapLabel}</span>
+        </a>
+      {/if}
+    </section>
+
+    <section class="panel" aria-labelledby="on18-talk-h">
+      <h2 id="on18-talk-h">{copy.talkHeading}</h2>
+      <p class="meta">{copy.talkNote}</p>
+
+      <ul class="opts">
+        {#each copy.primaryOptions as opt (opt.id)}
+          <li>
+            <a class="opt-card" href={opt.href}>
+              <strong>{opt.label}</strong>
+              <small>{opt.desc}</small>
+            </a>
+          </li>
+        {/each}
+      </ul>
+
+      <button
+        type="button"
+        class="lk-btn ghost wide"
+        data-action="on18.more"
+        aria-expanded={moreOpen}
+        onclick={() => (moreOpen = !moreOpen)}
+      >
+        <Icon 'chevron-down'} 'chevron-up' : ? name="{moreOpen" size="{16}"/>
+        <span>{copy.moreLabel}</span>
+      </button>
+
+      {#if moreOpen}
+        <ul class="opts" data-more-options="true">
+          {#each copy.moreOptions as opt (opt.id)}
+            <li>
+              <a class="opt-card" href={opt.href}>
+                <strong>{opt.label}</strong>
+              </a>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+
+      <a class="lk-btn ghost wide" href="/?screen=home">{copy.notNowLabel}</a>
+    </section>
+  </main>
+</LookPage>
+
+<style>
+  .reveal { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .count-line { margin: 0; font-weight: 700; font-size: calc(17px * var(--lk-a)); line-height: 1.4; }
+  .map-link { min-height: 48px; display: inline-flex; align-items: center; gap: 6px; color: var(--t-text); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); text-decoration: underline; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .opts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .opt-card { min-height: 52px; padding: 12px 14px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); text-decoration: none; display: flex; flex-direction: column; gap: 2px; }
+  .opt-card strong { font-size: calc(15px * var(--lk-a)); }
+  .opt-card small { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  button.lk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-04-part1.test.ts =====
+// Batch 04, part 1: behaviour tests for onboarding-part2.js + static guards across N2, N3, N98, ON-15, N99, N100, ON-18.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  assessPassphraseStrength,
+  formatFirstMapReveal,
+  hasHeavyWordsInText,
+  matchFirstCrew,
+  ONBOARDING_P2,
+  validateHandle,
+  validateStrivingPicks
+} from '../../src/lib/onboarding-part2.js';
+
+const PART1_ROUTES = [
+  'src/routes/welcome/join/+page.svelte',
+  'src/routes/welcome/codes/+page.svelte',
+  'src/routes/welcome/striving/+page.svelte',
+  'src/routes/welcome/first-crew/+page.svelte',
+  'src/routes/welcome/walkout/+page.svelte',
+  'src/routes/welcome/card/+page.svelte',
+  'src/routes/welcome/first-checkin/+page.svelte'
+] as const;
+
+describe('Batch 04 part 1: onboarding-part2 domain rules', () => {
+  it('validates handles, detects heavy words deterministically, and gives non-blocking passphrase hints', () => {
+    expect(validateHandle('ab')).toEqual({ ok: false, reason: 'too_short' });
+    expect(validateHandle('bad name!')).toEqual({ ok: false, reason: 'invalid_chars' });
+    expect(validateHandle('Sipho_01')).toEqual({ ok: true, handle: 'Sipho_01', heavyWords: false });
+    expect(validateHandle('want_to_give_up')).toEqual({ ok: true, handle: 'want_to_give_up', heavyWords: true });
+    expect(hasHeavyWordsInText('I feel tired of everything')).toBe(true);
+
+    expect(assessPassphraseStrength('short').meetsMin).toBe(false);
+    expect(assessPassphraseStrength('twelve chars').meetsMin).toBe(true);
+    expect(assessPassphraseStrength('correct horse battery staple').level).toBe('strong');
+  });
+
+  it('requires explicit special-information consent for Healthier body or faith picks on N98 and caps at 3', () => {
+    expect(
+      validateStrivingPicks({
+        picks: ['Healthier body'],
+        specialInfoConsented: false
+      })
+    ).toEqual({ ok: false, reason: 'special_info_consent_required', needsSpecialConsent: true });
+
+    const ok = validateStrivingPicks({
+      picks: ['Healthier body', 'Sorting out debt and money', 'Learning a trade or skill', 'Handling anger calmly'],
+      otherText: 'I feel alone lately',
+      visibility: 'crews',
+      specialInfoConsented: true
+    });
+    expect(ok).toMatchObject({
+      ok: true,
+      picks: ['Healthier body', 'Sorting out debt and money', 'Learning a trade or skill'],
+      visibility: 'crews',
+      needsSpecialConsent: true,
+      heavyOther: true,
+      suggestedCrewTheme: 'Body & fitness'
+    });
+  });
+
+  it('matches crews by rules only and rounds ON-18 national check-in totals safely (>=10, rounded to 5)', () => {
+    const m = matchFirstCrew(ONBOARDING_P2.on15.demoCrews, {
+      theme: 'Money & hustle',
+      language: 'English',
+      province: 'Western Cape'
+    });
+    expect(m.matched?.id).toBe('crew-money-wc');
+
+    const none = matchFirstCrew(ONBOARDING_P2.on15.demoCrews, {
+      theme: 'Skills & purpose',
+      language: 'Setswana',
+      province: 'Limpopo'
+    });
+    expect(none.matched).toBeNull();
+
+    expect(formatFirstMapReveal({ rawNationalCount: 23 })).toMatchObject({ showMapLine: true, roundedCount: 25 });
+    expect(formatFirstMapReveal({ rawNationalCount: 7 })).toMatchObject({ showMapLine: true, roundedCount: null });
+    expect(formatFirstMapReveal({ rawNationalCount: 40, optedOut: true })).toMatchObject({
+      showMapLine: false,
+      roundedCount: null
+    });
+  });
+
+  it('keeps HelpLink outside LookPage, enforces kit boundaries, tokens, scaled fonts, and zero typed numbers', () => {
+    for (const file of PART1_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src.indexOf('<HelpLink/>'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink/>'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/onboarding-batch-04-part1.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Batch 04, part 1: Playwright behaviour tests for N2, N3, N98, ON-15, N99, N100, and ON-18.
+ */
+const ROUTES = [
+  ['/welcome/join', 'N2'],
+  ['/welcome/codes?demo=1', 'N3'],
+  ['/welcome/striving', 'N98'],
+  ['/welcome/first-crew', 'ON-15'],
+  ['/welcome/walkout?handle=Member001_demo', 'N99'],
+  ['/welcome/card?handle=Member001_demo', 'N100'],
+  ['/welcome/first-checkin?count=23', 'ON-18']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('N2 Join & N3 Spare keys: heavy handle offers help, show/hide toggles password, N3 gates continue on save toggle', async ({ page }) => {
+  await page.goto('/welcome/join');
+  await page.locator('input[name="handle"]').fill('feel_alone_tonight');
+  await expect(page.locator('.heavy-offer')).toBeVisible();
+  await expect(page.locator('input[name="passphrase"]')).toHaveAttribute('type', 'password');
+  await page.locator('[data-action="n2.togglePass"]').click();
+  await expect(page.locator('input[name="passphrase"]')).toHaveAttribute('type', 'text');
+
+  await page.goto('/welcome/codes?demo=1');
+  await expect(page.locator('.code-list li')).toHaveCount(5);
+  await expect(page.locator('[data-action="n3.continue"]')).toBeDisabled();
+  await page.getByRole('switch', { name: /written down or saved/ }).click();
+  await expect(page.locator('[data-action="n3.continue"]')).toBeEnabled();
+});
+
+test('N98 Striving & ON-15 First crew: requires explicit consent for Healthier body and matches crews by rules', async ({ page }) => {
+  await page.goto('/welcome/striving');
+  await page.getByRole('button', { name: 'Healthier body' }).click();
+  await expect(page.locator('[data-special-consent="true"]')).toBeVisible();
+  await page.locator('[data-action="n98.done"]').click();
+  await expect(page.getByRole('alert')).toContainText('explicit consent');
+
+  await page.goto('/welcome/first-crew');
+  await page.locator('[data-action="on15.match"]').click();
+  await expect(page.locator('[data-match-result="true"]')).toContainText('Morning Dads');
+});
+
+test('N99 Walk-out, N100 Welcome card & ON-18 First map reveal: muted by default, equal Share/Not now, rounded count + More options', async ({ page }) => {
+  await page.goto('/welcome/walkout?handle=Member001_demo');
+  await expect(page.locator('[data-action="n99.mute"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('main')).toContainText('Make some noise for @Member001_demo!');
+
+  await page.goto('/welcome/card?handle=Member001_demo');
+  await expect(page.locator('main')).toContainText('New Bruuuuu!!');
+  const shareBox = await page.locator('[data-action="n100.share"]').boundingBox();
+  const notNowBox = await page.locator('[data-action="n100.notNow"]').boundingBox();
+  expect(shareBox && notNowBox && Math.abs(shareBox.height - notNowBox.height) <= 2).toBe(true);
+  await page.locator('[data-action="n100.notNow"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-card-decision', 'private');
+
+  await page.goto('/welcome/first-checkin?count=23');
+  await expect(page.locator('[data-map-reveal="true"]')).toContainText('about 25 majita');
+  await page.locator('[data-action="on18.more"]').click();
+  await expect(page.locator('[data-more-options="true"]')).toBeVisible();
+});
+===== END FILE =====

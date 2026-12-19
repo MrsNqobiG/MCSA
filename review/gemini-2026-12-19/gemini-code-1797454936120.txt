@@ -1,0 +1,2072 @@
+===== NOTES =====
+batch 05, part 2 of 2
+
+Countdown: after this part is complete, Batch 05 is done and there are **~53 "next"s left** across Batches 06–28 (23 remaining batches, excluding any `fix:` turns). Reminder: `ALL-BATCHES.md` in this chat truncated inside Batch 21 (`GM-19`), so Batches 22–28 will need a fresh upload before we reach them.
+
+Built in batch 05, part 2 of 2 (final 8 screens of Batch 05: `N7`, `MJ-04`, `MJ-05`, `MJ-25`, `MJ-26`, `MJ-27`, `MJ-28`, `MJ-29` + `config/screens-612.v0.json` updates for all Batch 05 screens):
+
+1. **`config/firesides-challenges.v0.json` + `src/lib/firesides-challenges.js`:**
+   - Pure domain rules and copy (`⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers, zero raw hex colours).
+   - `validateFiresideRequest` (`N7`, Δ077, Δ138): validates name (`3–40` chars), purpose (`10–280` chars), and 5-language allowlist; rejects clinical diagnosis words so Fireside names stay life-and-interest focused (`"New Dads"`, `"After the Loss"`). Drops `"Who would hold it?"` (staff assign a paid room moderator).
+   - `eligibleChallengeRivals` (`MJ-25`, Δ125): excludes the caller's own Fireside and strictly excludes all sensitive/private Firesides; returns challenge record (`wins / draws / losses`) only, **never** Man Power totals.
+   - `drawChallengeTheme`: picks story-only theme (`Soccer match`, `Rugby match`, `Braai-off`).
+   - `resolveDualFiresideChoice` (`MJ-27`, Δ125, Δ175): enforces single-side play/cheer and dual-membership rules (play one side at 100%, optionally cheer the other at 50%; never play both, never play and cheer the same side).
+   - `computeChallengeOutcome` (`MJ-28`/`MJ-29`, Δ175): computes weighted totals (`sum(players) + 0.5 * sum(supporters)`) strictly internally and returns ONLY `'win_a' | 'win_b' | 'draw'` — never exposes numeric totals or individual Man Power.
+   - `classifySensitiveDraft` (`MJ-05`): deterministic substring check against `config/lexicon.v1.json` (no AI) separating anger/harm-at-home (`gbv_*` → held for human review, `HP-14`/`HP-15`) from general distress.
+2. **`N7` Start a Fireside (request) [B as button; flow P] (`src/routes/firesides/request/schema.ts`, `+page.server.ts`, `+page.svelte`):**
+   - Built with `LookPage` and the approved kit form stack (`zod` schema, `readForm()` on server, `kitForm()`, `Field`, `Picker`, `SubmitButton`, `Toaster` on page).
+   - Name, purpose, and 5-language picker (no `"Who would hold it?"` per Δ077), life-and-interest name rule enforced on server and client (Δ138), offline draft kept in `localStorage`, and `pending` / `approved` / `declined` (with reason) status states.
+3. **`MJ-04` Fireside rules and pins [D] (`src/routes/firesides/rules/+page.svelte`):**
+   - Built with `LookPage` + `<Icon>`, `<HelpLink/>` first and outside.
+   - Shows who holds the Fireside, room rules (falls back honestly to MCSA house rules when a room has none yet `[P]`), pinned posts & resources (moderator/verified expert only), `"Got it"` primary button on first join (`?first=1`), and offline cached state.
+4. **`MJ-05` Better Man Journey (the sensitive Fireside) [D] (`src/routes/firesides/better-man-journey/+page.svelte`):**
+   - Built with `LookPage` and the kit (`Field`, `SubmitButton`, `Toaster`, `toast`, `<Icon>`), `<HelpLink/>` first and outside.
+   - Marked sensitive: **replies closed** (only the 5 gentle sticker categories from `config/gbv.v0.json`, Solidarity with reaction counts hidden by default per Δ133, and Rally with author's yes).
+   - States plainly: never named in DM headers (`"Met in a Fireside"`, Δ082), never shown on profile unless chosen, never competes in challenges (Δ125), anger/harm-at-home posts held until a human looks (routes to `HP-14` `/help/home-safety` & `HP-15` `/help/post-waiting`; mandatory reporting OPEN for lawyer). Displays synthetic `config/gbv.v0.json` demo threads behind `DEMO DATA`.
+5. **`MJ-29` How scoring works [D] (`src/lib/components/ScoringSheet.svelte` + `src/routes/challenges/scoring/+page.svelte`):**
+   - Bottom sheet (`Sheet` from kit) + standalone route explaining the Δ175 weighted rule in one plain paragraph (players' lifetime Man Power + 50% of supporters'; most wins; a tie is a draw; joining stays one tap; no points lost) with `"Walk me through it"` → `/challenges/walkthrough` (`MJ-32`).
+6. **`MJ-25` Fireside challenge: pick a rival [D] (`src/routes/challenges/new/+page.svelte`):**
+   - Qualifying non-sensitive Firesides only (record shown, zero Man Power totals), random story-only theme (`Soccer match` / `Rugby match` / `Braai-off`), `"Send the challenge"` → `/challenges/invite`, `"How scoring works"` (`ScoringSheet`), live-challenge-already-running block (`?live=1`), and offline needs-signal state. Notes who in a Fireside may start a challenge is `⟦OPEN-OPERATOR⟧`.
+7. **`MJ-26` Challenge invite (rival Fireside) [D] (`src/routes/challenges/invite/+page.svelte`):**
+   - `"<Fireside> challenges you to a <theme>"`, 7-day duration starting on accept, equal-weight `"Accept challenge"` (→ `/challenges/join`) and `"Decline (no penalty)"` (hidden from leaderboard, Δ145), plus `already_live` and `expired` states. Notes who accepts for the Fireside is `⟦OPEN-OPERATOR⟧`.
+8. **`MJ-27` Play or cheer [D] (`src/routes/challenges/join/+page.svelte`):**
+   - One-tap `"Play"` (100% lifetime Man Power) and `"Cheer"` (50%) with nothing to learn first (Δ175), dual-membership picker when `?both=1` (play one side only, or play one & cheer the other), `"How scoring works"` (`ScoringSheet`), and honest Man-Power-off note (`⟦OPEN-OPERATOR⟧`).
+9. **`MJ-28` Challenge in progress [D] (`src/routes/challenges/[id]/+page.svelte`):**
+   - Story-only theme banner, days remaining, participant and supporter handles (**zero live score numbers**, Man Power totals hidden), his current part (`"You're playing"` / `"You're cheering"`), `"How scoring works"` (`ScoringSheet`), sensitive-Fireside block (`?sensitive=1`), and offline last-state note.
+10. **Tracker & tests:**
+    - `config/screens-612.v0.json`: updated with all 18 Batch 05 entries (`A4`, `N100`, `A16`, `MJ-01`, `MJ-02`, `MJ-22`, `MJ-23`, `MJ-24`, `MJ-03`, `A13`, `N7`, `MJ-04`, `MJ-05`, `MJ-25`, `MJ-26`, `MJ-27`, `MJ-28`, `MJ-29`) honestly marked `partly`, preserving all earlier entries.
+    - `tests/unit/batch-05-part2.test.ts`: calls every function in `src/lib/firesides-challenges.js` + `src/routes/firesides/request/schema.ts` + static kit, `HelpLink` outside `LookPage`, token, scaled-font, ≥48 px target, no-raw-html, no-typed-numbers, and zero-explicit-`any` guards across all 9 Svelte files.
+    - `tests/e2e/majita-batch-05-part2.spec.ts`: Playwright behaviour tests across all 8 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, N7 diagnosis-name refusal & valid submit, MJ-04 house-rules fallback & Got-it, MJ-05 gentle stickers only + hidden counts + anger pre-sort routing, MJ-25 no sensitive rivals + scoring sheet, MJ-26 equal Accept/Decline, MJ-27 one-tap Play/Cheer & dual-side constraint, MJ-28 zero live score numbers & sensitive block).
+
+Limitations & open items:
+- **Server persistence:** `N7` validates via real SvelteKit server action (`+page.server.ts`) and returns a pending status, but persisting Fireside requests and Fireside challenges (`MJ-25`–`MJ-28`) to PostgreSQL awaits the DB migrations and `src/lib/server/` modules truncated from the initial upload.
+- **Open operator decisions:** who in a Fireside may start (`MJ-25`) or accept (`MJ-26`) a challenge; whether a man with Man Power switched off can play/cheer (`MJ-27`); switching play/cheer mid-challenge (`MJ-28` proposal); mandatory reporting rules (`MJ-05`, lawyer).
+
+What should be tested:
+- `npx vitest run tests/unit/batch-05-part2.test.ts tests/unit/batch-05-part1.test.ts tests/unit/ui-kit.test.ts`
+- `npx playwright test tests/e2e/majita-batch-05-part2.spec.ts`
+- `node tools/screens-612.mjs`
+- `npm run audit:all` (especially `type-ratchet`, `no-typed-numbers`, `token-diff`, `no-raw-html`, `log-scan`, `two-queues`, `no-flash`)
+===== END NOTES =====
+===== FILE: config/firesides-challenges.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Batch 05 part 2 (N7, MJ-04, MJ-05, MJ-25..MJ-29). Zero helpline numbers and zero raw hex colours live here.",
+  "n7": {
+    "title": "Start a Fireside",
+    "lead": "Suggest a new Fireside for South African men. Staff review the name and assign a paid room moderator before it opens (Δ077).",
+    "nameRuleNote": "Use life-and-interest words (like 'New Dads' or 'After the Loss'), never a medical or clinical diagnosis (Δ138).",
+    "nameLabel": "Fireside name",
+    "nameHint": "3 to 40 letters, spaces, or dashes.",
+    "purposeLabel": "What is this Fireside for?",
+    "purposeHint": "Plain words about who it helps and what men will talk about.",
+    "languageLabel": "Main language",
+    "submitLabel": "Send request",
+    "submittingLabel": "Sending request…",
+    "pendingNotice": "Sent. A moderator will review the name and assign a room moderator if approved.",
+    "approvedNotice": "Approved — your Fireside is open in room discovery.",
+    "declinedNotice": "Not opened this time.",
+    "offlineNote": "No signal: your draft is kept on this phone until you are back online.",
+    "blockedDiagnosisWords": [
+      "depression",
+      "depressed",
+      "anxiety",
+      "bipolar",
+      "ptsd",
+      "schizophrenia",
+      "adhd",
+      "autism",
+      "ocd",
+      "borderline",
+      "psychosis",
+      "alcoholism",
+      "addiction",
+      "disorder",
+      "diagnosis"
+    ]
+  },
+  "mj04": {
+    "title": "Fireside rules and pins",
+    "heldByLabel": "Held by",
+    "houseRulesHeading": "MCSA house rules",
+    "roomRulesHeading": "Room rules",
+    "noCustomRulesNote": "This Fireside has no extra custom rules yet — the MCSA house rules apply.",
+    "houseRules": [
+      "Speak for yourself — no preaching, shaming, or diagnosing another man.",
+      "Keep what is shared here inside this Fireside: no screenshots, names, or outings.",
+      "No hate speech, threats, or selling.",
+      "Help is always one tap away — nothing in a room rule ever limits crisis help."
+    ],
+    "pinsHeading": "Pinned posts and resources",
+    "pinsAuthorityNote": "Only moderators and verified experts can pin resources here.",
+    "noPinsNote": "No pinned resources in this Fireside yet.",
+    "gotItLabel": "Got it",
+    "offlineNote": "Showing the last saved copy of these rules and pins."
+  },
+  "mj05": {
+    "title": "Better Man Journey",
+    "sensitiveBadge": "Sensitive Fireside",
+    "lead": "For what happens at home — seeing it, or worried about your own anger. Believed first.",
+    "rulesSummary": "Replies are closed here to keep every man safe. Brothers respond with gentle stickers, Solidarity, or a rally (only with your yes).",
+    "privacySummary": "Never named in DM headers ('Met in a Fireside', Δ082), never shown on your profile unless you choose, and never enters Fireside challenges (Δ125). Reaction counts stay hidden by default (Δ133).",
+    "heldRuleNote": "Posts about anger or harm at home wait briefly for a person to look before others see them. Risk to others goes to the on-call professional. Mandatory-reporting rules are OPEN with our lawyer (⟦LAWYER-UNSIGNED⟧).",
+    "composerLabel": "Share what is on your mind",
+    "composerHint": "Plain words. No photos or videos. Never shows your real name.",
+    "postLabel": "Post to Better Man Journey",
+    "solidarityLabel": "Solidarity",
+    "rallyLabel": "Ask for a rally (needs his yes)"
+  },
+  "challenges": {
+    "themes": [
+      { "id": "soccer", "name": "Soccer match", "blurb": "Seven days on the pitch — story theme only, no live scores." },
+      { "id": "rugby", "name": "Rugby match", "blurb": "Seven days of brotherhood grit — story theme only, no live scores." },
+      { "id": "braai", "name": "Braai-off", "blurb": "Seven days around the fire — story theme only, no live scores." }
+    ],
+    "durationDays": 7,
+    "scoringTitle": "How scoring works",
+    "scoringRule": "Each Fireside's score is the sum of its players' lifetime Man Power plus 50% of its supporters' lifetime Man Power. Most Man Power after 7 days wins, and a tie is a draw. Nobody loses points by playing or losing — joining stays one tap, with nothing to learn first (Δ175).",
+    "walkthroughLabel": "Walk me through it",
+    "whoStartsOpen": "⟦OPEN-OPERATOR: who in a Fireside may start a challenge⟧",
+    "whoAcceptsOpen": "⟦OPEN-OPERATOR: who in a rival Fireside may accept or decline⟧",
+    "manPowerOffOpen": "⟦OPEN-OPERATOR: whether a man with Man Power off can play/cheer and whether he counts⟧",
+    "demoFiresides": [
+      { "id": "father", "name": "Fatherhood", "wins": 3, "draws": 1, "losses": 1, "sensitive": false },
+      { "id": "money", "name": "Money & Hustle", "wins": 2, "draws": 2, "losses": 1, "sensitive": false },
+      { "id": "growth", "name": "Growth & Grind", "wins": 4, "draws": 0, "losses": 2, "sensitive": false },
+      { "id": "bmj", "name": "Better Man Journey", "wins": 0, "draws": 0, "losses": 0, "sensitive": true },
+      { "id": "fs-lgbtq", "name": "LGBTQ+ men", "wins": 0, "draws": 0, "losses": 0, "sensitive": true }
+    ]
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/firesides-challenges.js =====
+// Batch 05, part 2 (N7, MJ-04, MJ-05, MJ-25..MJ-29): pure domain logic for Fireside requests,
+// sensitive Fireside rules (Better Man Journey), and Fireside challenges (Δ125, Δ138, Δ145, Δ175).
+import cfg from '../../config/firesides-challenges.v0.json';
+import i18nCfg from '../../config/i18n.v0.json';
+import lexiconCfg from '../../config/lexicon.v1.json';
+
+/**
+ * @typedef {{
+ *   id: string,
+ *   name: string,
+ *   wins: number,
+ *   draws: number,
+ *   losses: number,
+ *   sensitive: boolean
+ * }} ChallengeFireside
+ * @typedef {{ id: string, name: string, blurb: string }} ChallengeTheme
+ */
+
+export const FIRESIDES_CHALLENGES_CONFIG = cfg;
+export const FIRESIDE_REQUEST_DRAFT_KEY = 'mcsa.n7-fireside-draft.v1';
+
+const VALID_LANGUAGES = new Set(i18nCfg.locales.map((l) => (l.id === 'EN' ? 'English' : l.id)));
+const DIAGNOSIS_WORDS = cfg.n7.blockedDiagnosisWords.map((w) => w.toLowerCase());
+
+/** @type {readonly string[]} */
+const GBV_TERMS = [
+  ...(lexiconCfg.categories.gbv_experiencing?.en ?? []),
+  ...(lexiconCfg.categories.gbv_witness?.en ?? []),
+  ...(lexiconCfg.categories.gbv_own_behaviour?.en ?? [])
+].map((p) => p.toLowerCase());
+
+/** @type {readonly string[]} */
+const DISTRESS_TERMS = (lexiconCfg.categories.distress?.en ?? []).map((p) => p.toLowerCase());
+
+/**
+ * Validate a N7 "Start a Fireside" request at the boundary (Δ077, Δ138).
+ * Enforces life-and-interest names only (no clinical/diagnosis words).
+ * @param {{ name: unknown, purpose: unknown, language: unknown }} input
+ * @returns {
+ *   | { ok: true, name: string, purpose: string, language: string }
+ *   | { ok: false, reason: 'name_invalid' | 'diagnosis_name' | 'purpose_invalid' | 'language_invalid' }
+ * }
+ */
+export function validateFiresideRequest({ name, purpose, language }) {
+  const cleanName = typeof name === 'string' ? name.trim().replace(/\s+/g, ' ') : '';
+  if (cleanName.length < 3 || cleanName.length > 40 || !/^[A-Za-z0-9 '&-]+$/.test(cleanName)) {
+    return { ok: false, reason: 'name_invalid' };
+  }
+  const lowName = cleanName.toLowerCase();
+  if (DIAGNOSIS_WORDS.some((w) => new RegExp(`\\b${w}\\b`, 'i').test(lowName))) {
+    return { ok: false, reason: 'diagnosis_name' };
+  }
+
+  const cleanPurpose = typeof purpose === 'string' ? purpose.trim() : '';
+  if (cleanPurpose.length < 10 || cleanPurpose.length > 280) {
+    return { ok: false, reason: 'purpose_invalid' };
+  }
+
+  const cleanLang = typeof language === 'string' ? language.trim() : '';
+  if (!VALID_LANGUAGES.has(cleanLang)) {
+    return { ok: false, reason: 'language_invalid' };
+  }
+
+  return { ok: true, name: cleanName, purpose: cleanPurpose, language: cleanLang };
+}
+
+/**
+ * Deterministic check for MJ-05 Better Man Journey drafts (no AI).
+ * Anger/harm-at-home posts are held for a person to look (HP-14 / HP-15).
+ * @param {unknown} text
+ * @returns {{ kind: 'gbv_hold' | 'distress_offer' | 'ordinary' }}
+ */
+export function classifySensitiveDraft(text) {
+  if (typeof text !== 'string' || !text.trim()) return { kind: 'ordinary' };
+  const low = text.toLowerCase();
+  if (GBV_TERMS.some((t) => low.includes(t))) return { kind: 'gbv_hold' };
+  if (DISTRESS_TERMS.some((t) => low.includes(t))) return { kind: 'distress_offer' };
+  return { kind: 'ordinary' };
+}
+
+/**
+ * Filter qualifying challenge rivals (MJ-25):
+ * - Excludes sensitive/private Firesides completely (Δ125).
+ * - Excludes the caller's own Fireside.
+ * - Never includes Man Power totals.
+ * @param {readonly ChallengeFireside[]} firesides
+ * @param {string} myFiresideId
+ * @returns {Array<{ id: string, name: string, record: string }>}
+ */
+export function eligibleChallengeRivals(firesides, myFiresideId) {
+  return (firesides ?? [])
+    .filter((f) => f && f.sensitive !== true && f.id !== myFiresideId)
+    .map((f) => ({
+      id: f.id,
+      name: f.name,
+      record: `${f.wins}W · ${f.draws}D · ${f.losses}L`
+    }));
+}
+
+/**
+ * Deterministically draw a story-only challenge theme (soccer, rugby, or braai-off).
+ * @param {number} [seed]
+ * @returns {ChallengeTheme}
+ */
+export function drawChallengeTheme(seed = 0) {
+  const list = cfg.challenges.themes;
+  const idx = Math.abs(Math.floor(Number(seed) || 0)) % list.length;
+  return list[idx];
+}
+
+/**
+ * Validate MJ-27 Play / Cheer selection (Δ125, Δ175):
+ * - Single-side member: plays or cheers one side only.
+ * - Dual-membership man (in both Firesides): may play one side and optionally cheer the other,
+ *   or play/cheer one side only. Never plays both; never plays and cheers the same side.
+ * @param {{
+ *   inBoth: boolean,
+ *   sideAId: string,
+ *   sideBId: string,
+ *   playSide?: string | null,
+ *   cheerSide?: string | null
+ * }} input
+ */
+export function resolveDualFiresideChoice({ inBoth, sideAId, sideBId, playSide = null, cheerSide = null }) {
+  const validSides = new Set([sideAId, sideBId]);
+  const play = playSide && validSides.has(playSide) ? playSide : null;
+  const cheer = cheerSide && validSides.has(cheerSide) ? cheerSide : null;
+
+  if (!play && !cheer) return { ok: false, reason: 'pick_at_least_one' };
+  if (play && cheer && play === cheer) return { ok: false, reason: 'same_side_play_and_cheer' };
+  if (!inBoth && play && cheer) return { ok: false, reason: 'dual_membership_required' };
+
+  return {
+    ok: true,
+    playSide: play,
+    cheerSide: cheer,
+    playWeight: play ? 1 : 0,
+    cheerWeight: cheer ? 0.5 : 0
+  };
+}
+
+/**
+ * Compute Fireside challenge outcome using Δ175 weighted scoring:
+ *   score = sum(players' lifetime Man Power) + 0.5 * sum(supporters' lifetime Man Power)
+ * Returns ONLY the outcome ('win_a' | 'win_b' | 'draw') — NEVER exposes numeric scores or individual totals.
+ * @param {{
+ *   playersA: readonly number[],
+ *   supportersA: readonly number[],
+ *   playersB: readonly number[],
+ *   supportersB: readonly number[]
+ * }} input
+ * @returns {{ outcome: 'win_a' | 'win_b' | 'draw', exposesNumbers: false, pointsLost: 0 }}
+ */
+export function computeChallengeOutcome({ playersA, supportersA, playersB, supportersB }) {
+  const sum = (/** @type {readonly number[]} */ xs) =>
+    (xs ?? []).reduce((acc, v) => acc + (Number.isFinite(v) && v > 0 ? v : 0), 0);
+
+  const scoreA = sum(playersA) + 0.5 * sum(supportersA);
+  const scoreB = sum(playersB) + 0.5 * sum(supportersB);
+
+  const outcome = scoreA > scoreB ? 'win_a' : scoreB > scoreA ? 'win_b' : 'draw';
+  return { outcome, exposesNumbers: false, pointsLost: 0 };
+}
+===== END FILE =====
+===== FILE: src/routes/firesides/request/schema.ts =====
+import { z } from 'zod';
+import { validateFiresideRequest } from '$lib/firesides-challenges.js';
+
+// Batch 05 · N7 Start a Fireside: boundary validation schema enforcing Δ138 life-and-interest names.
+export const schema = z
+  .object({
+    name: z.string().trim().min(3, 'Use 3 to 40 letters and spaces for the name.').max(40, 'At most 40 characters.'),
+    purpose: z
+      .string()
+      .trim()
+      .min(10, 'Write at least 10 characters explaining what this Fireside is for.')
+      .max(280, 'Keep the purpose under 280 characters.'),
+    language: z.string().trim().min(1, 'Choose a main language.')
+  })
+  .superRefine((val, ctx) => {
+    const check = validateFiresideRequest(val);
+    if (!check.ok) {
+      if (check.reason === 'diagnosis_name') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['name'],
+          message: "Use life-and-interest words (like 'New Dads' or 'After the Loss'), never a clinical diagnosis."
+        });
+      } else if (check.reason === 'name_invalid') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['name'],
+          message: 'Use 3 to 40 letters, numbers, spaces, or dashes.'
+        });
+      } else if (check.reason === 'language_invalid') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['language'],
+          message: 'Choose one of the five MCSA languages.'
+        });
+      }
+    }
+  });
+===== END FILE =====
+===== FILE: src/routes/firesides/request/+page.server.ts =====
+import { fail } from '@sveltejs/kit';
+import { readForm } from '$lib/server/forms';
+import { schema } from './schema';
+
+// Batch 05 · N7 Start a Fireside (request) [B as button; flow P].
+// Validates name (no diagnosis terms, Δ138), purpose, and language at the boundary.
+// Staff assign a paid room moderator when approved (Δ077).
+export const load = async () => {
+  return { form: await readForm(null, schema) };
+};
+
+export const actions = {
+  default: async ({ request }: { request: Request }) => {
+    const form = await readForm(request, schema);
+    if (!form.valid) return fail(400, { form });
+    return { form, submittedName: form.data.name };
+  }
+};
+===== END FILE =====
+===== FILE: src/routes/firesides/request/+page.svelte =====
+<!-- Batch 05 · N7 Start a Fireside (request) [B as button; flow P].
+     Built with LookPage and the kit (kitForm, Field, Picker, SubmitButton, Toaster, toast, Icon).
+     Drops "Who would hold it?" (Δ077: staff assign a room moderator). Enforces life-and-interest names (Δ138).
+     Keeps draft offline in localStorage; handles pending / approved / declined states honestly. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, Picker, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { kitForm } from '$lib/look/kit/form.js';
+  import { FIRESIDE_REQUEST_DRAFT_KEY, FIRESIDES_CHALLENGES_CONFIG } from '$lib/firesides-challenges.js';
+  import i18nCfg from '../../../../config/i18n.v0.json';
+
+  let { data } = $props();
+  const copy = FIRESIDES_CHALLENGES_CONFIG.n7;
+
+  const urlState = $derived(page.url.searchParams.get('state') ?? '');
+  const declineReason = $derived((page.url.searchParams.get('reason') ?? '').trim().slice(0, 200));
+
+  let sent = $state(false);
+  let offline = $state(false);
+
+  // Superforms owns the form store after initial hydration (matches showcase/kit pattern).
+  // svelte-ignore state_referenced_locally
+  const { form, errors, enhance, submitting } = kitForm(data.form, {
+    onDone: () => {
+      sent = true;
+      try {
+        localStorage.removeItem(FIRESIDE_REQUEST_DRAFT_KEY);
+      } catch {
+        // Ignore
+      }
+      toast(copy.pendingNotice, { kind: 'done' });
+    }
+  });
+  const errs = $derived($errors as Record<string, string[] | undefined>);
+  const btnState = $derived($submitting ? 'waiting' : sent ? 'done' : 'idle');
+
+  const languageItems = i18nCfg.locales.map((l) => {
+    const label = l.id === 'EN' ? 'English' : l.id;
+    return { value: label, label };
+  });
+
+  onMount(() => {
+    offline = navigator.onLine === false;
+    try {
+      const raw = localStorage.getItem(FIRESIDE_REQUEST_DRAFT_KEY);
+      if (raw) {
+        const d = JSON.parse(raw) as { name?: string; purpose?: string; language?: string };
+        if (d.name && !$form.name) $form.name = d.name;
+        if (d.purpose && !$form.purpose) $form.purpose = d.purpose;
+        if (d.language && !$form.language) $form.language = d.language;
+      }
+    } catch {
+      // Ignore corrupt draft
+    }
+  });
+
+  $effect(() => {
+    if (sent) return;
+    try {
+      if ($form.name || $form.purpose || $form.language) {
+        localStorage.setItem(
+          FIRESIDE_REQUEST_DRAFT_KEY,
+          JSON.stringify({ name: $form.name, purpose: $form.purpose, language: $form.language })
+        );
+      }
+    } catch {
+      // Ignore blocked storage
+    }
+  });
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="req" data-screen-code="N7">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <p class="notice" role="note">
+      <span class="ni" aria-hidden="true"><Icon name="info" size="{18}"/></span>
+      <span>{copy.nameRuleNote}</span>
+    </p>
+
+    {#if offline}
+      <p class="notice" role="status">{copy.offlineNote}</p>
+    {/if}
+
+    {#if urlState === 'approved'}
+      <section class="panel highlight" role="status">
+        <p><strong>{copy.approvedNotice}</strong></p>
+        <a class="lk-btn wide" href="/?screen=rooms">Open Fireside discovery</a>
+      </section>
+    {:else if urlState === 'declined'}
+      <section class="panel" role="status">
+        <p><strong>{copy.declinedNotice}</strong></p>
+        {#if declineReason}
+          <p class="meta">Reason: {declineReason}</p>
+        {/if}
+        <a class="lk-btn ghost wide" href="/firesides/request">Suggest a different Fireside</a>
+      </section>
+    {:else if sent || urlState === 'pending'}
+      <section class="panel highlight" role="status" aria-live="polite" data-request-status="pending">
+        <p><strong>{copy.pendingNotice}</strong></p>
+        <a class="lk-btn wide" href="/?screen=rooms">Back to Firesides</a>
+      </section>
+    {:else}
+      <form class="lk-form panel" method="POST" use:enhance novalidate>
+        <Field bind:value="{$form.name}" error="{errs.name?.[0]}" hint="{copy.nameHint}" label="{copy.nameLabel}" maxlength="{40}" name="name" required="{true}"/>
+
+        <Field bind:value="{$form.purpose}" error="{errs.purpose?.[0]}" hint="{copy.purposeHint}" label="{copy.purposeLabel}" maxlength="{280}" multiline="{true}" name="purpose" required="{true}"/>
+
+        <Picker bind:value="{$form.language}" error="{errs.language?.[0]}" items="{languageItems}" label="{copy.languageLabel}" name="language" required="{true}"/>
+
+        <SubmitButton done="Sent" label="{copy.submitLabel}" state="{btnState}" waiting="{copy.submittingLabel}"/>
+      </form>
+    {/if}
+
+    <p class="small"><a href="/?screen=rooms">Back to Firesides</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .req { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .meta { font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/firesides/rules/+page.svelte =====
+<!-- Batch 05 · MJ-04 Fireside rules and pins [D].
+     Built with LookPage + Icon; HelpLink first and outside LookPage.
+     Shows room holder, rules (house rules fallback [P]), pinned posts & resources (moderator/verified expert only),
+     and "Got it" on first join (?first=1) [P]. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { FIRESIDES_CHALLENGES_CONFIG } from '$lib/firesides-challenges.js';
+
+  const copy = FIRESIDES_CHALLENGES_CONFIG.mj04;
+  const roomName = $derived((page.url.searchParams.get('room') ?? 'Fatherhood').trim().slice(0, 48) || 'Fatherhood');
+  const holder = $derived((page.url.searchParams.get('holder') ?? 'Mod_demo').trim().slice(0, 40) || 'Mod_demo');
+  const firstJoin = $derived(page.url.searchParams.get('first') === '1');
+  const noCustomRules = $derived(page.url.searchParams.get('custom') === '0');
+  const isOffline = $derived(
+    page.url.searchParams.get('offline') === '1' || (typeof navigator !== 'undefined' && navigator.onLine === false)
+  );
+
+  const customRules = [
+    'Keep children’s names and schools out of your posts.',
+    'Share what worked for you instead of telling another dad what he must do.'
+  ];
+  const demoPins = [
+    { id: 'pin-1', title: 'Weekly Thursday fatherhood check-in thread', by: 'Moderator', href: '/?screen=room' },
+    { id: 'pin-2', title: 'Free South African services directory', by: 'Verified expert', href: '/directory' }
+  ];
+</script>
+
+<svelte:head><title>{roomName} · {copy.title}</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="rules" data-screen-code="MJ-04">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{roomName}</h1>
+    <p class="lede">{copy.heldByLabel}: <strong>{holder}</strong></p>
+
+    {#if isOffline}
+      <p class="notice" role="status">{copy.offlineNote}</p>
+    {/if}
+
+    <section class="panel" aria-labelledby="mj04-rules-h">
+      <h2 id="mj04-rules-h">{noCustomRules ? copy.houseRulesHeading : copy.roomRulesHeading}</h2>
+      {#if noCustomRules}
+        <p class="meta">{copy.noCustomRulesNote}</p>
+        <ol class="rule-list">
+          {#each copy.houseRules as r (r)}
+            <li>{r}</li>
+          {/each}
+        </ol>
+      {:else}
+        <ol class="rule-list">
+          {#each [...customRules, ...copy.houseRules] as r (r)}
+            <li>{r}</li>
+          {/each}
+        </ol>
+      {/if}
+    </section>
+
+    <section class="panel" aria-labelledby="mj04-pins-h">
+      <h2 id="mj04-pins-h">{copy.pinsHeading}</h2>
+      <p class="meta">{copy.pinsAuthorityNote}</p>
+      {#if demoPins.length === 0}
+        <p class="meta">{copy.noPinsNote}</p>
+      {:else}
+        <ul class="pins">
+          {#each demoPins as pin (pin.id)}
+            <li>
+              <a class="pin-row" href={pin.href}>
+                <span class="ptxt">
+                  <strong>{pin.title}</strong>
+                  <small>Pinned by {pin.by}</small>
+                </span>
+                <Icon name="arrow-right" size="{16}"/>
+              </a>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </section>
+
+    {#if firstJoin}
+      <a class="lk-btn wide" href="/?screen=room" data-action="mj04.gotIt">{copy.gotItLabel}</a>
+    {:else}
+      <p class="small"><a href="/?screen=room">Back to {roomName}</a></p>
+    {/if}
+  </main>
+</LookPage>
+
+<style>
+  .rules { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .rule-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .pins { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .pin-row { min-height: 52px; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); text-decoration: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .ptxt { display: flex; flex-direction: column; gap: 2px; }
+  .ptxt strong { font-size: calc(14.5px * var(--lk-a)); }
+  .ptxt small { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/firesides/better-man-journey/+page.svelte =====
+<!-- Batch 05 · MJ-05 Better Man Journey (the sensitive Fireside) [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast, Icon).
+     Marked sensitive; replies CLOSED (gentle stickers from config/gbv.v0.json, Solidarity with hidden counts Δ133,
+     and Rally with author's yes only). Never competes in challenges (Δ125); never named in DM headers (Δ082).
+     Anger/harm-at-home drafts route help-first to HP-14 (/help/home-safety) and HP-15 (/help/post-waiting). -->
+<script lang="ts">
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import gbvCfg from '../../../../config/gbv.v0.json';
+  import { classifySensitiveDraft, FIRESIDES_CHALLENGES_CONFIG } from '$lib/firesides-challenges.js';
+
+  const copy = FIRESIDES_CHALLENGES_CONFIG.mj05;
+  const gentleStickers = gbvCfg.room.allowedStickerCategories;
+  const demoThreads = gbvCfg.demoThreads.threads;
+
+  let draft = $state('');
+  let draftError = $state('');
+  let solidaritySent = $state<Record<string, boolean>>({});
+  let chosenStickers = $state<Record<string, string>>({});
+
+  const draftCheck = $derived(classifySensitiveDraft(draft));
+
+  function toggleSolidarity(id: string) {
+    solidaritySent = { ...solidaritySent, [id]: !solidaritySent[id] };
+    toast(solidaritySent[id] ? 'Solidarity sent (counts stay hidden by default).' : 'Solidarity removed.', {
+      kind: 'done'
+    });
+  }
+
+  function pickGentleSticker(id: string, sticker: string) {
+    chosenStickers = { ...chosenStickers, [id]: sticker };
+    toast(`Gentle sticker sent: ${sticker}.`, { kind: 'done' });
+  }
+
+  async function handlePost(event: SubmitEvent) {
+    event.preventDefault();
+    draftError = '';
+    const clean = draft.trim();
+    if (!clean) {
+      draftError = 'Write a few words before posting.';
+      return;
+    }
+    const kind = classifySensitiveDraft(clean).kind;
+    if (kind === 'gbv_hold') {
+      await goto('/help/post-waiting?state=waiting');
+      return;
+    }
+    draft = '';
+    toast('Posted to Better Man Journey (demo preview — replies stay closed, gentle stickers only).', {
+      kind: 'done'
+    });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Sensitive Fireside</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="bmj" data-screen-code="MJ-05" data-sensitive="true">
+    <div class="badges">
+      <span class="badge">{copy.sensitiveBadge}</span>
+      <span class="badge">DEMO DATA</span>
+    </div>
+
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <section class="notice-panel" role="note">
+      <p><strong>{copy.rulesSummary}</strong></p>
+      <p class="meta">{copy.privacySummary}</p>
+      <p class="meta">{copy.heldRuleNote}</p>
+    </section>
+
+    <form class="lk-form panel" onsubmit={handlePost} novalidate>
+      <Field bind:value="{draft}" error="{draftError" hint="{copy.composerHint}" label="{copy.composerLabel}" maxlength="{1500}" multiline="{true}" name="bmjBody" undefined} ||/>
+
+      {#if draftCheck.kind === 'gbv_hold' || draftCheck.kind === 'distress_offer'}
+        <aside class="plain-offer" data-plain="" aria-label="Help first">
+          <p>{gbvCfg.routingCard.body}</p>
+          <div class="offer-links">
+            <a class="plain-cta" href="/help/home-safety">Open home-safety help options</a>
+            <a class="plain-link" href="/help" data-sveltekit-reload>Open offline help numbers</a>
+          </div>
+        </aside>
+      {/if}
+
+      <SubmitButton done="Sent" label="{copy.postLabel}" state="idle" waiting="Sending…"/>
+    </form>
+
+    <section class="threads" aria-label="Synthetic Better Man Journey threads">
+      {#each demoThreads as thread, idx (thread.persona)}
+        {@const postId = `bmj-${idx}`}
+        {@const opener = thread.messages[0]}
+        <article class="panel thread-card">
+          <p class="who">@{opener[0]}_demo · Replies closed (gentle stickers & Solidarity only)</p>
+          <p class="body">{opener[1]}</p>
+
+          <div class="gentle-row" role="group" aria-label="Gentle stickers">
+            {#each gentleStickers as stk (stk)}
+              <button
+                type="button"
+                class="stk"
+                aria-pressed={chosenStickers[postId] === stk}
+                onclick={() => pickGentleSticker(postId, stk)}
+              >
+                {stk}
+              </button>
+            {/each}
+          </div>
+
+          <div class="act-row">
+            <button
+              type="button"
+              class="lk-btn sm ghost"
+              data-action="mj05.solidarity"
+              aria-pressed={Boolean(solidaritySent[postId])}
+              onclick={() => toggleSolidarity(postId)}
+            >
+              <Icon name="heart-handshake" size="{16}"/>
+              <span>{copy.solidarityLabel}</span>
+            </button>
+            <a class="lk-btn sm ghost" href="/?screen=rally">{copy.rallyLabel}</a>
+          </div>
+        </article>
+      {/each}
+    </section>
+
+    <p class="small"><a href="/?screen=rooms">Back to Firesides</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .bmj { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge { padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--t-text); }
+  .notice-panel { padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .notice-panel p { margin: 0; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .plain-offer { font-family: system-ui, -apple-system, sans-serif; padding: 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 8px; }
+  .plain-offer p { margin: 0; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
+  .offer-links { display: flex; flex-direction: column; gap: 6px; }
+  .plain-cta { min-height: 48px; padding: 10px 14px; border-radius: 3px; background: var(--t-text); color: var(--t-surface); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .plain-link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(14px * var(--lk-a)); text-decoration: underline; }
+  .threads { display: flex; flex-direction: column; gap: 12px; }
+  .who { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 600; }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); }
+  .gentle-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .stk { min-height: 48px; padding: 6px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .stk[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
+  .act-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .act-row button { display: inline-flex; align-items: center; gap: 6px; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/lib/components/ScoringSheet.svelte =====
+<!-- Batch 05 · MJ-29 How scoring works [D] (C18 bottom sheet).
+     Optional depth for strategists; joining stays one tap with nothing to learn first (Δ175). -->
+<script lang="ts">
+  import { Sheet } from '$lib/look/kit/index.js';
+  import { FIRESIDES_CHALLENGES_CONFIG } from '$lib/firesides-challenges.js';
+
+  let { open = $bindable(false) }: { open?: boolean } = $props();
+  const ch = FIRESIDES_CHALLENGES_CONFIG.challenges;
+</script>
+
+<Sheet bind:open description="Optional detail — joining any challenge is still one tap." title="{ch.scoringTitle}">
+  <p class="rule" data-screen-code="MJ-29">{ch.scoringRule}</p>
+  <a class="lk-btn wide" href="/challenges/scoring">{ch.walkthroughLabel}</a>
+  <button type="button" class="lk-btn ghost wide" onclick={() => (open = false)}>Close</button>
+</Sheet>
+
+<style>
+  .rule { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.55; color: var(--t-text); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/challenges/scoring/+page.svelte =====
+<!-- Batch 05 · MJ-29 How scoring works [D] standalone route (also rendered as bottom sheet via ScoringSheet). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { FIRESIDES_CHALLENGES_CONFIG } from '$lib/firesides-challenges.js';
+
+  const ch = FIRESIDES_CHALLENGES_CONFIG.challenges;
+</script>
+
+<svelte:head><title>{ch.scoringTitle} · Fireside challenges</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="scoring" data-screen-code="MJ-29">
+    <h1>{ch.scoringTitle}</h1>
+
+    <section class="panel highlight">
+      <p class="body">{ch.scoringRule}</p>
+      <ul class="facts">
+        <li><strong>Play:</strong> counts 100% of your lifetime Man Power.</li>
+        <li><strong>Cheer:</strong> counts 50% of your lifetime Man Power.</li>
+        <li><strong>Ties:</strong> always a warm draw — no tie-breaker.</li>
+        <li><strong>No stakes:</strong> nobody ever loses Man Power by playing or losing.</li>
+        <li><strong>Private totals:</strong> only you see your own Man Power total, and result cards show win/loss/draw, never numbers.</li>
+      </ul>
+    </section>
+
+    <div class="acts">
+      <a class="lk-btn wide" href="/welcome/tour">{ch.walkthroughLabel}</a>
+      <a class="lk-btn ghost wide" href="/challenges/new">Back to pick a rival</a>
+    </div>
+  </main>
+</LookPage>
+
+<style>
+  .scoring { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.55; }
+  .facts { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/challenges/new/+page.svelte =====
+<!-- Batch 05 · MJ-25 Fireside challenge: pick a rival [D].
+     Built with LookPage + kit (Toaster, toast, Icon) + ScoringSheet (MJ-29).
+     Sensitive Firesides NEVER appear as rivals (Δ125); record shown, NEVER Man Power totals.
+     One challenge at a time; 7 days; rival may decline with zero penalty. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import ScoringSheet from '$lib/components/ScoringSheet.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import {
+    drawChallengeTheme,
+    eligibleChallengeRivals,
+    FIRESIDES_CHALLENGES_CONFIG
+  } from '$lib/firesides-challenges.js';
+
+  const ch = FIRESIDES_CHALLENGES_CONFIG.challenges;
+  const myFiresideId = $derived((page.url.searchParams.get('from') ?? 'father').trim());
+  const alreadyLive = $derived(page.url.searchParams.get('live') === '1');
+  const isOffline = $derived(
+    page.url.searchParams.get('offline') === '1' || (typeof navigator !== 'undefined' && navigator.onLine === false)
+  );
+
+  const rivals = $derived(eligibleChallengeRivals(ch.demoFiresides, myFiresideId));
+  let selectedRivalId = $state('money');
+  let themeSeed = $state(0);
+  let scoringOpen = $state(false);
+
+  const theme = $derived(drawChallengeTheme(themeSeed));
+  const selectedRival = $derived(rivals.find((r) => r.id === selectedRivalId) ?? rivals[0] ?? null);
+
+  async function sendChallenge() {
+    if (isOffline) {
+      toast('Sending a challenge needs signal. Try again once you are back online.', { kind: 'error' });
+      return;
+    }
+    if (!selectedRival) return;
+    toast(`Challenge sent to ${selectedRival.name} (${theme.name}).`, { kind: 'done' });
+    await goto(
+      `/challenges/invite?from=Fatherhood&rival=${encodeURIComponent(selectedRival.name)}&theme=${encodeURIComponent(theme.name)}`
+    );
+  }
+</script>
+
+<svelte:head><title>Pick a rival · Fireside challenge</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="new-ch" data-screen-code="MJ-25">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>Pick a rival Fireside</h1>
+    <p class="lede">
+      7 days, story theme only, no stakes. Sensitive Firesides never compete, and rivals can decline with zero penalty (Δ125).
+    </p>
+
+    {#if alreadyLive}
+      <section class="panel highlight" role="status" data-already-live="true">
+        <p><strong>Your Fireside already has a challenge live.</strong></p>
+        <p class="meta">One challenge runs at a time. Open your live challenge below.</p>
+        <a class="lk-btn wide" href="/challenges/ch-demo-1">Open challenge in progress</a>
+      </section>
+    {:else if isOffline}
+      <section class="panel" role="status">
+        <p>Starting a challenge needs signal. Try again once you have connection.</p>
+      </section>
+    {:else}
+      <section class="panel" aria-labelledby="mj25-rivals-h">
+        <h2 id="mj25-rivals-h">Qualifying Firesides</h2>
+        <div class="rivals" role="radiogroup" aria-label="Qualifying rival Firesides">
+          {#each rivals as r (r.id)}
+            <button
+              type="button"
+              class="rival"
+              role="radio"
+              aria-checked={selectedRival?.id === r.id}
+              data-rival-id={r.id}
+              onclick={() => (selectedRivalId = r.id)}
+            >
+              <strong>{r.name}</strong>
+              <small>Record: {r.record} · Man Power totals stay private</small>
+            </button>
+          {/each}
+        </div>
+      </section>
+
+      <section class="panel highlight" aria-labelledby="mj25-theme-h">
+        <div class="theme-head">
+          <h2 id="mj25-theme-h">Story theme: {theme.name}</h2>
+          <button
+            type="button"
+            class="lk-btn sm ghost"
+            data-action="mj25.redraw"
+            onclick={() => (themeSeed += 1)}
+          >
+            <Icon name="refresh-cw" size="{14}"/> <span>Redraw</span>
+          </button>
+        </div>
+        <p class="meta">{theme.blurb}</p>
+      </section>
+
+      <div class="acts">
+        <button type="button" class="lk-btn wide" data-action="mj25.send" onclick={sendChallenge}>
+          Send the challenge
+        </button>
+        <button
+          type="button"
+          class="lk-btn ghost wide"
+          data-action="mj25.scoring"
+          onclick={() => (scoringOpen = true)}
+        >
+          {ch.scoringTitle}
+        </button>
+      </div>
+    {/if}
+
+    <p class="meta">Who in a Fireside may start a challenge: {ch.whoStartsOpen}</p>
+  </main>
+</LookPage>
+
+<ScoringSheet bind:open="{scoringOpen}"/>
+<Toaster/>
+
+<style>
+  .new-ch { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .rivals { display: flex; flex-direction: column; gap: 8px; }
+  .rival { min-height: 56px; padding: 12px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); text-align: left; display: flex; flex-direction: column; gap: 2px; cursor: pointer; font: inherit; }
+  .rival strong { font-size: calc(15.5px * var(--lk-a)); }
+  .rival small { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  .rival[aria-checked='true'] { background: var(--t-text); color: var(--t-surface); }
+  .rival[aria-checked='true'] small { color: var(--t-surface); }
+  .theme-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .theme-head button { display: inline-flex; align-items: center; gap: 6px; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/challenges/invite/+page.svelte =====
+<!-- Batch 05 · MJ-26 Challenge invite (rival Fireside) [D].
+     Built with LookPage + kit (Toaster, toast).
+     Equal-weight Accept and Decline (no penalty; declined challenges hidden from leaderboard, Δ145). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { FIRESIDES_CHALLENGES_CONFIG } from '$lib/firesides-challenges.js';
+
+  const ch = FIRESIDES_CHALLENGES_CONFIG.challenges;
+  const fromName = $derived((page.url.searchParams.get('from') ?? 'Fatherhood').trim().slice(0, 48) || 'Fatherhood');
+  const themeName = $derived((page.url.searchParams.get('theme') ?? 'Soccer match').trim().slice(0, 40) || 'Soccer match');
+  const inviteState = $derived(page.url.searchParams.get('state') ?? 'open');
+
+  let declined = $state(false);
+
+  async function acceptInvite() {
+    toast('Challenge accepted — 7 days start now.', { kind: 'done' });
+    await goto(`/challenges/join?sideA=${encodeURIComponent(fromName)}&sideB=Money+%26+Hustle&theme=${encodeURIComponent(themeName)}`);
+  }
+
+  function declineInvite() {
+    declined = true;
+    toast('Challenge declined with no penalty. Hidden from the leaderboard.', { kind: 'info' });
+  }
+</script>
+
+<svelte:head><title>Challenge invite · Fireside challenges</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="inv" data-screen-code="MJ-26" data-invite-state={declined ? 'declined' : inviteState}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{fromName} challenges you to a {themeName}</h1>
+
+    {#if inviteState === 'already_live'}
+      <section class="panel" role="status">
+        <p><strong>Your Fireside is already in a challenge.</strong></p>
+        <p class="meta">Only one challenge runs at a time, so this invite cannot be accepted right now.</p>
+      </section>
+    {:else if inviteState === 'expired'}
+      <section class="panel" role="status">
+        <p><strong>This challenge invite has expired.</strong></p>
+      </section>
+    {:else if declined}
+      <section class="panel" role="status" aria-live="polite">
+        <p><strong>Declined with no penalty.</strong></p>
+        <p class="meta">Declined challenges stay hidden from the leaderboard (Δ145).</p>
+        <a class="lk-btn wide" href="/?screen=home">Back to Majita</a>
+      </section>
+    {:else}
+      <section class="panel highlight">
+        <p class="body">Runs for {ch.durationDays} days starting as soon as you accept. Declining costs nothing and is never shown on the leaderboard.</p>
+        <div class="acts">
+          <button type="button" class="lk-btn wide" data-action="mj26.accept" onclick={acceptInvite}>
+            Accept challenge
+          </button>
+          <button type="button" class="lk-btn ghost wide" data-action="mj26.decline" onclick={declineInvite}>
+            Decline challenge
+          </button>
+        </div>
+      </section>
+    {/if}
+
+    <p class="meta">Who accepts for a Fireside: {ch.whoAcceptsOpen}</p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .inv { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body, .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/challenges/join/+page.svelte =====
+<!-- Batch 05 · MJ-27 Play or cheer [D].
+     Built with LookPage + kit (Toaster, toast) + ScoringSheet (MJ-29).
+     One-tap Play (100%) or Cheer (50%), nothing to learn first (Δ175).
+     Supports dual-Fireside membership (?both=1): play one side, optionally cheer the other. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import ScoringSheet from '$lib/components/ScoringSheet.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { FIRESIDES_CHALLENGES_CONFIG, resolveDualFiresideChoice } from '$lib/firesides-challenges.js';
+
+  const ch = FIRESIDES_CHALLENGES_CONFIG.challenges;
+  const sideA = $derived((page.url.searchParams.get('sideA') ?? 'Fatherhood').trim().slice(0, 48) || 'Fatherhood');
+  const sideB = $derived((page.url.searchParams.get('sideB') ?? 'Money & Hustle').trim().slice(0, 48) || 'Money & Hustle');
+  const theme = $derived((page.url.searchParams.get('theme') ?? 'Soccer match').trim().slice(0, 40) || 'Soccer match');
+  const inBoth = $derived(page.url.searchParams.get('both') === '1');
+  const manPowerOff = $derived(page.url.searchParams.get('mp') === 'off');
+
+  let playSide = $state<string | null>(null);
+  let cheerSide = $state<string | null>(null);
+  let errorText = $state('');
+  let scoringOpen = $state(false);
+
+  async function quickPick(role: 'play' | 'cheer') {
+    toast(role === 'play' ? `You are playing for ${sideA}.` : `You are cheering for ${sideA}.`, { kind: 'done' });
+    await goto(`/challenges/ch-demo-1?part=${role}&side=${encodeURIComponent(sideA)}`);
+  }
+
+  async function confirmDual() {
+    errorText = '';
+    const check = resolveDualFiresideChoice({
+      inBoth: true,
+      sideAId: 'a',
+      sideBId: 'b',
+      playSide,
+      cheerSide
+    });
+    if (!check.ok) {
+      errorText =
+        check.reason === 'same_side_play_and_cheer'
+          ? 'Pick one side to play for and the other to cheer (or just one side).'
+          : 'Pick at least one Fireside to play or cheer for.';
+      return;
+    }
+    const label = check.playSide ? 'play' : 'cheer';
+    toast('Choice saved for this 7-day challenge.', { kind: 'done' });
+    await goto(`/challenges/ch-demo-1?part=${label}&side=${encodeURIComponent(check.playSide === 'b' ? sideB : sideA)}`);
+  }
+</script>
+
+<svelte:head><title>Play or cheer · Fireside challenge</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="join-ch" data-screen-code="MJ-27" data-dual={inBoth ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{sideA} vs {sideB}</h1>
+    <p class="lede">Theme: {theme} · 7 days. One tap to join — nothing to learn first, and nobody loses points.</p>
+
+    {#if manPowerOff}
+      <p class="notice" role="note">
+        Your Man Power is currently switched off ({ch.manPowerOffOpen}).
+      </p>
+    {/if}
+
+    {#if inBoth}
+      <section class="panel highlight" aria-label="In both Firesides">
+        <p><strong>You are in both Firesides.</strong> Play or cheer one side only, or play one side (100%) and cheer the other (50%).</p>
+
+        <div class="dual-group">
+          <p class="lk-label">Play for (100%)</p>
+          <div class="two-col">
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={playSide === 'a'}
+              onclick={() => {
+                playSide = playSide === 'a' ? null : 'a';
+                if (cheerSide === 'a') cheerSide = null;
+              }}
+            >
+              Play: {sideA}
+            </button>
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={playSide === 'b'}
+              onclick={() => {
+                playSide = playSide === 'b' ? null : 'b';
+                if (cheerSide === 'b') cheerSide = null;
+              }}
+            >
+              Play: {sideB}
+            </button>
+          </div>
+        </div>
+
+        <div class="dual-group">
+          <p class="lk-label">Cheer for (50%, optional)</p>
+          <div class="two-col">
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={cheerSide === 'a'}
+              onclick={() => {
+                cheerSide = cheerSide === 'a' ? null : 'a';
+                if (playSide === 'a') playSide = null;
+              }}
+            >
+              Cheer: {sideA}
+            </button>
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={cheerSide === 'b'}
+              onclick={() => {
+                cheerSide = cheerSide === 'b' ? null : 'b';
+                if (playSide === 'b') playSide = null;
+              }}
+            >
+              Cheer: {sideB}
+            </button>
+          </div>
+        </div>
+
+        {#if errorText}
+          <p class="err" role="alert">{errorText}</p>
+        {/if}
+
+        <button type="button" class="lk-btn wide" data-action="mj27.confirmDual" onclick={confirmDual}>
+          Join challenge
+        </button>
+      </section>
+    {:else}
+      <section class="panel highlight">
+        <div class="acts">
+          <button type="button" class="lk-btn wide" data-action="mj27.play" onclick={() => quickPick('play')}>
+            Play for {sideA}
+          </button>
+          <button type="button" class="lk-btn ghost wide" data-action="mj27.cheer" onclick={() => quickPick('cheer')}>
+            Cheer for {sideA}
+          </button>
+        </div>
+      </section>
+    {/if}
+
+    <button
+      type="button"
+      class="lk-btn ghost wide"
+      data-action="mj27.scoring"
+      onclick={() => (scoringOpen = true)}
+    >
+      {ch.scoringTitle}
+    </button>
+  </main>
+</LookPage>
+
+<ScoringSheet bind:open="{scoringOpen}"/>
+<Toaster/>
+
+<style>
+  .join-ch { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .dual-group { display: flex; flex-direction: column; gap: 6px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chip { min-height: 48px; padding: 10px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/challenges/[id]/+page.svelte =====
+<!-- Batch 05 · MJ-28 Challenge in progress [D].
+     Built with LookPage + Icon + ScoringSheet (MJ-29).
+     Shows theme story art, days left, handles playing & cheering (ZERO live score numbers; Man Power totals stay hidden),
+     and his part ("You're playing" / "You're cheering"). Sensitive Firesides never shown. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import ScoringSheet from '$lib/components/ScoringSheet.svelte';
+  import { FIRESIDES_CHALLENGES_CONFIG } from '$lib/firesides-challenges.js';
+
+  const ch = FIRESIDES_CHALLENGES_CONFIG.challenges;
+  const sensitiveBlocked = $derived(page.url.searchParams.get('sensitive') === '1');
+  const sideName = $derived((page.url.searchParams.get('side') ?? 'Fatherhood').trim().slice(0, 48) || 'Fatherhood');
+  const part = $derived(page.url.searchParams.get('part') === 'cheer' ? 'cheer' : 'play');
+  const daysLeft = $derived(Math.max(1, Math.min(7, Number(page.url.searchParams.get('days') ?? '4') || 4)));
+  const isOffline = $derived(
+    page.url.searchParams.get('offline') === '1' || (typeof navigator !== 'undefined' && navigator.onLine === false)
+  );
+
+  let scoringOpen = $state(false);
+  const playingHandles = ['Member001_demo', 'Member003_demo', 'Member007_demo'];
+  const cheeringHandles = ['Member009_demo', 'Member012_demo'];
+</script>
+
+<svelte:head><title>Challenge in progress · Firesides</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="live-ch" data-screen-code="MJ-28" data-no-live-scores="true">
+    {#if sensitiveBlocked}
+      <h1>Challenge not available</h1>
+      <section class="panel" role="status">
+        <p>Sensitive Firesides never enter challenges (Δ125).</p>
+        <a class="lk-btn wide" href="/?screen=rooms">Back to Firesides</a>
+      </section>
+    {:else}
+      <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+      <h1>{sideName} vs Money & Hustle</h1>
+
+      {#if isOffline}
+        <p class="notice" role="status">Offline — showing the last saved challenge state.</p>
+      {/if}
+
+      <section class="story-art" aria-label="Challenge theme">
+        <span class="emblem" aria-hidden="true"><Icon name="flame" size="{28}"/></span>
+        <p class="theme-title">Soccer match</p>
+        <p class="days">{daysLeft} {daysLeft === 1 ? 'day' : 'days'} left · No live scores shown</p>
+        <p class="your-part" role="status">
+          {part === 'cheer' ? `You're cheering for ${sideName}` : `You're playing for ${sideName}`}
+        </p>
+      </section>
+
+      <section class="panel" aria-labelledby="mj28-play-h">
+        <h2 id="mj28-play-h">Playing for {sideName}</h2>
+        <ul class="handles">
+          {#each playingHandles as h (h)}
+            <li>@{h}</li>
+          {/each}
+        </ul>
+        <h3 class="sub-h">Cheering</h3>
+        <ul class="handles">
+          {#each cheeringHandles as h (h)}
+            <li>@{h}</li>
+          {/each}
+        </ul>
+        <p class="meta">Man Power totals stay private. At the end of 7 days, the result card shows win, loss, or draw — never numbers.</p>
+      </section>
+
+      <button
+        type="button"
+        class="lk-btn ghost wide"
+        data-action="mj28.scoring"
+        onclick={() => (scoringOpen = true)}
+      >
+        {ch.scoringTitle}
+      </button>
+
+      <p class="small"><a href="/?screen=home">Back to Majita</a></p>
+    {/if}
+  </main>
+</LookPage>
+
+<ScoringSheet bind:open="{scoringOpen}"/>
+
+<style>
+  .live-ch { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); }
+  .story-art { padding: 20px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: inset 0 4px 0 var(--w-ember), var(--lk-lift); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+  .emblem { width: 52px; height: 52px; border-radius: 50%; background: var(--t-wash); color: var(--w-ember); display: grid; place-items: center; }
+  .theme-title { margin: 4px 0 0; font: 500 calc(22px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .days { margin: 0; font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
+  .your-part { margin: 6px 0 0; padding: 6px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .sub-h { margin: 8px 0 0; font: 700 calc(12px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--t-muted); }
+  .handles { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .handles li { padding: 6px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: config/screens-612.v0.json =====
+{
+  "entries": {
+    "ON-01": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/install/+page.svelte, src/lib/welcome-flow.js, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "shared install prompt (X-32 merged, Δ036) with beforeinstallprompt, iOS link and neutral icon link; re-ask interval OPEN"
+    },
+    "ON-02": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/install/iphone/+page.svelte, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "proposal [P] 3-step iPhone Add-to-Home-Screen guide with read-aloud and zero storage writes"
+    },
+    "ON-03": {
+      "status": "partly",
+      "evidence": "src/lib/components/OfflineReadyBanner.svelte, src/routes/welcome/ready/+page.svelte, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "proposal [P] non-blocking offline-ready banner with always-live Help link; A0 host banner hook pending"
+    },
+    "N1": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/start/+page.svelte, src/lib/welcome-flow.js, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "proposal [P] splash/start router (PIN -> N4, signedIn -> A4 Δ055, else A0) with offline mark and update notice"
+    },
+    "ON-27": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/age/+page.svelte, src/lib/onboarding.js, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "18+ legal gate with Help before gate and zero-storage under-18 handoff; inline A0 landing hook pending host wiring"
+    },
+    "ON-28": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/story/+page.svelte, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "skippable 4-panel welcome story with read-aloud and zero storage writes"
+    },
+    "ON-31": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/invite/+page.svelte, src/routes/welcome/invite/+page.server.ts, src/routes/welcome/invite/schema.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with zod-validated kitForm founding-cohort invite entry (proposal [P]); server cohort-code table pending"
+    },
+    "ON-05": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/about/+page.svelte, src/routes/welcome/about/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with audio-first explainer, data warning on video, transcript and read-aloud; studio audio/video and SASL clips pending"
+    },
+    "N5": {
+      "status": "partly",
+      "evidence": "src/routes/webinars/+page.svelte, src/routes/webinars/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with inline 18+ gate, audio-first webinar player, video data warning and transcript; real webinar media/SASL pending"
+    },
+    "ON-06": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/someone-else/+page.svelte, src/routes/welcome/someone-else/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with verified numbers, draft guidance, read-aloud and ON-32/directory links; clinician copy review pending"
+    },
+    "ON-32": {
+      "status": "partly",
+      "evidence": "src/routes/for-family/+page.svelte, src/routes/for-family/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with public page for partners/family, verified numbers, read-aloud and zero-tracking share; clinician copy review pending"
+    },
+    "ON-29": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/customise/+page.svelte, src/lib/welcome-flow.js, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "5-step optional on-phone customisation (never guesses condition, Δ126) with reset and zero network calls"
+    },
+    "ON-30": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/tour/+page.svelte, src/lib/welcome-flow.js, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "Show me around offer + 5 user-paced stops + single-stop replay (Δ183); blocked for moderators and crisis contexts (Δ173)"
+    },
+    "ON-07": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/under-18/+page.svelte, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "plain zero-storage under-18 help page with verified crisis lines; dedicated verified SA youth helpline pending §12.4 dial"
+    },
+    "ON-08": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/access/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "onboarding accessibility step named by function (Δ040) with on-phone quick sets and link to full /access (N31); zero server writes"
+    },
+    "ON-09": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/phone-safety/+page.svelte, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "reduced per Δ066 to Quick exit (with live neutral preview) and one-time PIN offer wired to /lock/pin"
+    },
+    "ON-10": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/making/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "proposal [P] avatar generation waiting/slow/failed/offline/spend-cap screen; live generator awaits §12.3 provider & s72 check"
+    },
+    "ON-11": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/pick/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "side-by-side avatar attempts with 3-size preview [P] and 2-attempt cap; live generation output awaits §12.3 provider"
+    },
+    "ON-12": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/gallery/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "40 ready-made house-style portraits with alt text, tone filter, C27 offline fallback and scene handoff"
+    },
+    "ON-13": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/scene/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "10 offline token-based background scenes with mood-tint privacy notice (Δ200); operational.profiles scene column pending"
+    },
+    "N2": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/join/+page.svelte, src/lib/onboarding-part2.js, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "handle & passphrase screen with show/hide, strength hint, heavy-words help offer and real POST /api/auth/signup; just-in-time trigger hook pending"
+    },
+    "N3": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/codes/+page.svelte, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "five one-time spare keys page with Copy all, read-aloud, 10-minute session window and save confirmation"
+    },
+    "N98": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/striving/+page.svelte, src/lib/onboarding-part2.js, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "two equal unranked striving groups with POPIA special-info consent gate for health/faith picks and heavy-word pre-sort; server sync pending"
+    },
+    "ON-15": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/first-crew/+page.svelte, src/lib/onboarding-part2.js, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "rules-based first-crew match with N87 waitlist fallback, invite code entry and privacy note; server crew tables pending"
+    },
+    "N99": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/walkout/+page.svelte, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "walk-out celebration muted by default (F-R4) with Skip and from-help hold state"
+    },
+    "N100": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/card/+page.svelte, src/routes/majita/new-brothers/+page.svelte, tests/unit/batch-04-part1.test.ts, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "both his personal New Bruuuuu!! welcome card (Δ067) and the New majita strip (zero counts); server strip post pending; duplicate N100 code OPEN"
+    },
+    "ON-18": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/first-checkin/+page.svelte, src/lib/onboarding-part2.js, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "combined first-map reveal (rounded >=10, Δ068) and MJ-22 Want to talk about it? options; live aggregate count API pending"
+    },
+    "ON-19": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/notifications/+page.svelte, src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "just-in-time notification ask with neutral lock-screen line and 22:00-07:00 quiet hours (Δ069); §12.3 push sender pending"
+    },
+    "ON-20": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/pin-offer/+page.svelte, src/lib/pin-lock.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "one-time PIN offer (Δ066) storing only offered flag on-device"
+    },
+    "N4": {
+      "status": "partly",
+      "evidence": "src/routes/lock/pin/+page.svelte, src/routes/lock/unlock/+page.svelte, src/lib/pin-lock.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "on-phone PBKDF2-SHA256 PIN set & unlock with Help above keypad and Quick exit; wrong-PIN lockout rule OPEN"
+    },
+    "N101": {
+      "status": "partly",
+      "evidence": "src/routes/milestones/[id]/+page.ts, src/routes/milestones/[id]/+page.svelte, src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "shared milestone card (zero Man Power, blocked after help Δ005, handle-free outside share H13); server crew/wall share pending"
+    },
+    "ON-21": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/do-over/+page.svelte, src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "avatar do-over request with heavy-words pre-sort and gen-off/open states; vote parameters OPEN and server persistence pending"
+    },
+    "ON-22": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/do-over/vote/+page.svelte, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "do-over vote card (Yes only, no Man Power, Report sheet); server vote tally pending"
+    },
+    "ON-23": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/do-over/result/+page.svelte, src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "warm H7 do-over result page linking to avatar retry or gallery; server result fetch pending"
+    },
+    "ON-24": {
+      "status": "partly",
+      "evidence": "src/lib/components/WelcomeBackBanner.svelte, src/routes/welcome/back/+page.svelte, src/lib/welcome-recovery.js, tests/unit/batch-04-part3.test.ts, tests/e2e/onboarding-batch-04-part3.spec.ts",
+      "note": "batched zero-guilt welcome-back banner and C07 status line; A4 host mount pending"
+    },
+    "ON-25": {
+      "status": "partly",
+      "evidence": "src/routes/recover/cant-get-in/+page.svelte, tests/unit/batch-04-part3.test.ts, tests/e2e/onboarding-batch-04-part3.spec.ts",
+      "note": "proposal [P] zero-lookup Can't get back in page with Start fresh (ON-27) and /help routes"
+    },
+    "N6": {
+      "status": "partly",
+      "evidence": "src/routes/session-expired/+page.svelte, src/lib/welcome-recovery.js, tests/unit/batch-04-part3.test.ts, tests/e2e/onboarding-batch-04-part3.spec.ts",
+      "note": "shared session-expired screen (Δ036) with open-redirect-safe return link to /signin"
+    },
+    "ON-26": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/no-signal/+page.svelte, src/lib/welcome-recovery.js, tests/unit/batch-04-part3.test.ts, tests/e2e/onboarding-batch-04-part3.spec.ts",
+      "note": "plain first-visit no-signal screen with C29 numbers first, C27 placeholder art and JS-off /help fallback"
+    },
+    "A4": {
+      "status": "partly",
+      "evidence": "src/lib/feed-mode.js, src/lib/components/TodayCard.svelte, tests/unit/feed-mode.test.ts, tests/unit/batch-05-part1.test.ts",
+      "note": "real-only feed selector (12 Dec) and C33 Today card (Δ035/Δ055) built and tested; HomeScreen.svelte host wiring pending truncated file"
+    },
+    "A16": {
+      "status": "partly",
+      "evidence": "src/lib/block-filter.js, src/lib/majita.js, tests/unit/block-filter.test.ts, tests/unit/batch-05-part1.test.ts",
+      "note": "Δ071 scope exclusion (crews/DMs/sensitive Firesides) and bidirectional dm_blocks filter built; SearchScreen/feed.ts wiring pending truncated files"
+    },
+    "MJ-01": {
+      "status": "partly",
+      "evidence": "src/routes/checkin/first/+page.svelte, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "plain first check-in notice (ON-17 merged) plus Δ074 combined first-heavy card with numbers first; server consent save pending"
+    },
+    "MJ-02": {
+      "status": "partly",
+      "evidence": "src/routes/checkin/done/+page.svelte, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "checked-in screen with rounded national count (no pep talk/streaks) and MJ-22 options; live count API pending"
+    },
+    "MJ-22": {
+      "status": "partly",
+      "evidence": "src/routes/checkin/talk/+page.svelte, src/lib/majita.js, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "Want to talk about it? in Δ057 order (journal, crew, pro first; rest under More) with pre-filled draft never auto-posted (Δ030)"
+    },
+    "MJ-23": {
+      "status": "partly",
+      "evidence": "src/routes/majita/week/+page.svelte, src/lib/majita.js, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "private unranked actions-only Your week summary (Δ161); live server action count query pending"
+    },
+    "MJ-24": {
+      "status": "partly",
+      "evidence": "src/routes/majita/week/checkins/+page.svelte, src/lib/majita.js, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "off-by-default on-phone mood week picture (Δ162, Δ200); gated pending clinician & regulatory adviser sign-off"
+    },
+    "MJ-03": {
+      "status": "partly",
+      "evidence": "src/routes/checkin/heavy/+page.svelte, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "plain heavy-day help card in exact Δ053 order with Δ127 encouragement line and optional Δ150 steady view; clinician sign-off pending"
+    },
+    "A13": {
+      "status": "partly",
+      "evidence": "config/brotherhood-map.v0.json, src/lib/brotherhood-map.js, src/lib/components/BrotherhoodMapPanel.svelte, src/routes/majita/map/+page.svelte, tests/unit/brotherhood-map.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "province-only map with Δ076 hidden-until-checkin/Not-today reveal, rounded >=10 totals and accessible table; live DB aggregate API pending"
+    },
+    "N7": {
+      "status": "partly",
+      "evidence": "src/routes/firesides/request/+page.svelte, src/routes/firesides/request/+page.server.ts, src/routes/firesides/request/schema.ts, src/lib/firesides-challenges.js, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "zod-validated Start a Fireside request enforcing Δ138 life-and-interest names (no diagnosis) and Δ077 staff-assigned moderator; DB write pending"
+    },
+    "MJ-04": {
+      "status": "partly",
+      "evidence": "src/routes/firesides/rules/+page.svelte, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "Fireside rules and pins with house-rules fallback [P] and first-join Got-it action; live room rules API pending"
+    },
+    "MJ-05": {
+      "status": "partly",
+      "evidence": "src/routes/firesides/better-man-journey/+page.svelte, src/lib/firesides-challenges.js, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "Better Man Journey sensitive Fireside (replies closed, gentle stickers only, hidden counts Δ133, anger/harm pre-sort -> HP-14/HP-15); DB wiring & lawyer review pending"
+    },
+    "MJ-25": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/new/+page.svelte, src/lib/firesides-challenges.js, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "Pick a rival excluding sensitive Firesides and hiding Man Power totals (Δ125); server challenge table & who-starts rule OPEN"
+    },
+    "MJ-26": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/invite/+page.svelte, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "Challenge invite with equal Accept/Decline (no penalty, hidden on decline Δ145); server state & who-accepts rule OPEN"
+    },
+    "MJ-27": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/join/+page.svelte, src/lib/firesides-challenges.js, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "One-tap Play (100%) or Cheer (50%) plus dual-Fireside rules (Δ125/Δ175); Man-Power-off rule OPEN & server tally pending"
+    },
+    "MJ-28": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/[id]/+page.svelte, src/lib/firesides-challenges.js, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "Challenge in progress showing handles and days left with zero live score numbers; live server state pending"
+    },
+    "MJ-29": {
+      "status": "partly",
+      "evidence": "src/lib/components/ScoringSheet.svelte, src/routes/challenges/scoring/+page.svelte, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "How scoring works bottom sheet and standalone page explaining Δ175 weighted scoring and draws"
+    },
+    "A25": {
+      "status": "partly",
+      "evidence": "config/grootman.v0.json, src/lib/grootman-safety.js, src/lib/components/GrootmanWorryCard.svelte, tests/unit/grootman-safety.test.ts",
+      "note": "clinical allowlist projection, NODE A14 -> A7 Get help now card and unit tests built; BigBroScreen host wiring pending truncated files"
+    },
+    "E5": {
+      "status": "partly",
+      "evidence": "config/session-thread.v0.json, src/lib/session-thread.js, src/lib/components/SessionThreadPanel.svelte, tests/unit/session-thread.test.ts",
+      "note": "participant authz, text-only clinical validation, panel and unit tests built; SessionScreen and DB route wiring pending truncated files"
+    },
+    "D3": {
+      "status": "partly",
+      "evidence": "config/escalation.v0.json, src/lib/escalation.js, src/lib/components/EscalationPanel.svelte, tests/unit/escalation.test.ts",
+      "note": "Δ113 paths, CLINICIAN-UNSIGNED wording, two-queue separation rules, plain panel and unit tests built; EscalationScreen and server action wiring pending truncated files"
+    },
+    "HP-01": {
+      "status": "partly",
+      "evidence": "src/routes/help/numbers/+page.svelte, src/lib/help-lines.js, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain grouped verified numbers page with read-aloud and 5-language switcher; §12.4 human checks and Δ096 recorded audio pending"
+    },
+    "N20": {
+      "status": "partly",
+      "evidence": "src/routes/help/request/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "merged counsellor ask + Is this you? page posting to /api/crisis/tickets; clinician and lawyer copy sign-off pending"
+    },
+    "N21": {
+      "status": "partly",
+      "evidence": "src/routes/help/status/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain request status page with numbers pinned first; live ticket status polling/read endpoint pending"
+    },
+    "HP-03": {
+      "status": "partly",
+      "evidence": "src/routes/help/no-counsellor/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain no-counsellor-free page with numbers first and routes to Net/safety plan; clinician copy sign-off pending"
+    },
+    "HP-04": {
+      "status": "partly",
+      "evidence": "src/routes/help/saved-offline/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain offline-request page with pre-filled SMS route; live IndexedDB retry status binding pending"
+    },
+    "HP-05": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain care thread UI with numbers pinned first and text-only validation; clinical care_messages API wiring pending"
+    },
+    "HP-06": {
+      "status": "partly",
+      "evidence": "src/routes/help/check-in-notice/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain Δ206 yes/no ask-first notice; server acknowledgement endpoint pending"
+    },
+    "HP-07": {
+      "status": "partly",
+      "evidence": "src/routes/help/callback/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain per-request callback page with Δ099 saved-number button and validation; encrypted clinical storage endpoint pending"
+    },
+    "HP-08": {
+      "status": "partly",
+      "evidence": "src/routes/help/location/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain one-time location share request with typed-place fallback; server audit-logged storage and deletion endpoint pending"
+    },
+    "HP-09": {
+      "status": "partly",
+      "evidence": "src/routes/help/location/result/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain location shared / not-shared result page with numbers first; wired to HP-08 flow"
+    },
+    "HP-10": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte (?state=overnight), tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "next-morning follow-up state inside HP-05 care thread; overnight notification trigger pending"
+    },
+    "HP-11": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte (?state=silent), tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "gentle follow-up and door-open state inside HP-05 care thread; follow-up timings OPEN (clinical lead)"
+    },
+    "HP-12": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/close/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain close-conversation confirmation without Did-that-help; server ticket-close action pending"
+    },
+    "N22": {
+      "status": "partly",
+      "evidence": "src/routes/help/someone-else/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain emergency services page with draft guidance; §12.4 source checks and clinician review pending"
+    },
+    "N23": {
+      "status": "partly",
+      "evidence": "src/routes/help/text/+page.svelte, src/lib/help-lines.js, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain text/WhatsApp and pre-filled SMS page; §12.4 verification of numbers pending"
+    },
+    "HP-13": {
+      "status": "partly",
+      "evidence": "src/routes/help/heavy-checkin/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain heavy check-in card in Δ053 order (numbers -> Net -> Breathe); clinician copy sign-off and A9 redirect wiring pending"
+    },
+    "HP-14": {
+      "status": "partly",
+      "evidence": "src/routes/help/home-safety/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain 3-variant GBV help-first card; clinician, GBV-sector and lawyer review pending"
+    },
+    "HP-15": {
+      "status": "partly",
+      "evidence": "src/routes/help/post-waiting/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain held-post waiting notice (Δ181 draft wording); moderator-queue status API and second-look action pending"
+    },
+    "N15": {
+      "status": "partly",
+      "evidence": "src/routes/net/+page.svelte, src/lib/net.js, config/net.v0.json, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "His Net management page using LookPage + kit with silent remove/leave and preview sheet; server Net tables/API pending"
+    },
+    "HP-16": {
+      "status": "partly",
+      "evidence": "src/routes/net/invite/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "Invite to my Net page with A16 block-everywhere handle filtering and Δ100 notice; server invite endpoint and rate limit (OPEN) pending"
+    },
+    "N16": {
+      "status": "partly",
+      "evidence": "src/routes/net/invite/received/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "Net invite received page with Δ100 one-time DM consent and silent decline; server accept/decline API and alert cap (OPEN) pending"
+    },
+    "N17": {
+      "status": "partly",
+      "evidence": "src/routes/net/call/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "plain Call my net crisis screen with numbers first and exact preview; server Net-call delivery endpoint pending"
+    },
+    "HP-17": {
+      "status": "partly",
+      "evidence": "src/routes/net/call/status/+page.svelte, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "plain Net call status screen with numbers first and next-day-only C24 check; live delivery status API pending"
+    },
+    "N18": {
+      "status": "partly",
+      "evidence": "src/routes/net/incoming/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Incoming Net call member page with How to respond card, numbers, direct message (Δ100) and private step-back; live Net alert push pending"
+    },
+    "HP-18": {
+      "status": "partly",
+      "evidence": "src/routes/net/leave/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Silent remove/leave Net page with C20 protective confirmation; server Net endpoint pending"
+    },
+    "N24": {
+      "status": "partly",
+      "evidence": "src/routes/safety-plan/+page.svelte, src/lib/safety-plan.js, src/lib/safety-plan-store.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Own six-step safety plan encrypted in IndexedDB (AES-256-GCM, wiped on log-out) with read-aloud; clinician sign-off on prompts pending"
+    },
+    "HP-19": {
+      "status": "partly",
+      "evidence": "src/routes/safety-plan/[step]/+page.svelte, src/lib/safety-plan-store.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Encrypted on-phone step editor for My safety plan; clinician sign-off on prompts pending"
+    },
+    "HP-20": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/+page.svelte, src/lib/ask-expert.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Ask an expert page with Δ202 3-open distinct-type cap, Δ189 male-pro filter and Δ059 last-pro pre-pick; server question storage API pending"
+    },
+    "HP-21": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/sent/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Plain numbers-first question sent status page; live server status binding pending"
+    },
+    "HP-22": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/[id]/+page.svelte, src/lib/ask-expert.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Expert answer view with Δ027 council-named badge and withdrawn state; live server question/answer records pending"
+    },
+    "HP-23": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/mine/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "My questions list showing Δ202 cap line and Waiting/Answered states; live server query pending"
+    },
+    "HP-24": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/sessions/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Free sessions and sponsor code page with Paid-by credit (Δ004) and Δ188 reserved-course note; live sponsor pool DB/API pending"
+    },
+    "HP-25": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/waitlist/+page.svelte, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Pool-empty waitlist page with directory, Ask an expert and crisis numbers; server waitlist queue pending"
+    },
+    "N28": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/share-details/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Single-professional detail sharing with revocable C25 consent receipt and Skip; server encrypted clinical grant storage pending"
+    },
+    "HP-26": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/confirm/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Booking confirmation page with privacy-safe .ics download (Δ147), Undo (Δ059) and first-booking HP-31 link (Δ218); live booking status API pending"
+    },
+    "HP-31": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/first-questions/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Skippable G5/G0 questions after first confirmed booking (never on crisis path); server aggregate storage pending"
+    },
+    "HP-27": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/reminders/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Booking push/SMS reminder preferences with neutral SMS preview, quiet hours and one-tap delete; §12.3 SMS/push senders pending"
+    },
+    "N29": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "My bookings page with upcoming/past sessions, reserved course note and quiet Share-how-it-went link; live /api/bookings wiring pending"
+    },
+    "HP-28": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/change/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "No-penalty reschedule/cancel page with H5 ConfirmDialog; server cancel mutation pending"
+    },
+    "N30": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/session/+page.svelte, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Member session room with audio-first weak-signal mode, captions/SASL toggles and text fallback; in-app calling awaits §12.3 call provider"
+    },
+    "HP-29": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/feedback/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Staff-only post-session rating (N111 merged) blocked on crisis contexts (Δ005); server aggregate storage pending"
+    },
+    "HP-30": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/share/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Share how it went with explicit audience disclosure, pro-never-named-publicly rule and Δ177 crisis guard; server post/DM wiring and HPCSA lawyer check pending"
+    },
+    "N110": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/refer/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Tracking-free public pro referral card with zero session details; HPCSA Rule 3(2) lawyer check pending"
+    },
+    "HP-32": {
+      "status": "partly",
+      "evidence": "src/routes/directory/[id]/+page.ts, src/routes/directory/[id]/+page.svelte, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Proposal [P] directory entry detail page reading generated directory.json with dial check note, Directions and AD-08 problem report sheet; server report submission pending"
+    },
+    "N121": {
+      "status": "partly",
+      "evidence": "src/routes/partners/+page.svelte, src/lib/partners.js, config/partners.v0.json, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Community partners directory off the crisis path with 3 filters + Clear filters and mandatory Not-a-health-professional badge; live partner DB records pending"
+    },
+    "N122": {
+      "status": "partly",
+      "evidence": "src/routes/partners/[id]/+page.ts, src/routes/partners/[id]/+page.svelte, src/lib/partners.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Community partner profile with Not-a-health-professional label, report sheet and removed state; live partner DB and report submission pending"
+    }
+  }
+}
+===== END FILE =====
+===== FILE: tests/unit/batch-05-part2.test.ts =====
+// Batch 05, part 2: behaviour tests for firesides-challenges.js & N7 zod schema + static guards across
+// N7, MJ-04, MJ-05, MJ-25, MJ-26, MJ-27, MJ-28, and MJ-29.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  classifySensitiveDraft,
+  computeChallengeOutcome,
+  drawChallengeTheme,
+  eligibleChallengeRivals,
+  FIRESIDES_CHALLENGES_CONFIG,
+  resolveDualFiresideChoice,
+  validateFiresideRequest
+} from '../../src/lib/firesides-challenges.js';
+import { schema as n7Schema } from '../../src/routes/firesides/request/schema';
+
+const PART2_FILES = [
+  'src/routes/firesides/request/+page.svelte',
+  'src/routes/firesides/rules/+page.svelte',
+  'src/routes/firesides/better-man-journey/+page.svelte',
+  'src/lib/components/ScoringSheet.svelte',
+  'src/routes/challenges/scoring/+page.svelte',
+  'src/routes/challenges/new/+page.svelte',
+  'src/routes/challenges/invite/+page.svelte',
+  'src/routes/challenges/join/+page.svelte',
+  'src/routes/challenges/[id]/+page.svelte'
+] as const;
+
+describe('Batch 05 part 2: Fireside requests, sensitive Fireside pre-sort, and challenge rules', () => {
+  it('enforces Δ138 life-and-interest Fireside names (rejects diagnosis words) both directly and via zod', () => {
+    expect(
+      validateFiresideRequest({
+        name: 'New Dads',
+        purpose: 'Men figuring out the first year of fatherhood together.',
+        language: 'English'
+      })
+    ).toEqual({
+      ok: true,
+      name: 'New Dads',
+      purpose: 'Men figuring out the first year of fatherhood together.',
+      language: 'English'
+    });
+
+    expect(
+      validateFiresideRequest({
+        name: 'Depression Support',
+        purpose: 'A place to talk about low mood every day.',
+        language: 'English'
+      })
+    ).toEqual({ ok: false, reason: 'diagnosis_name' });
+
+    expect(
+      n7Schema.safeParse({
+        name: 'Anxiety Room',
+        purpose: 'Talking through panic and worry together.',
+        language: 'English'
+      }).success
+    ).toBe(false);
+
+    expect(
+      n7Schema.safeParse({
+        name: 'After the Loss',
+        purpose: 'Brothers walking through grief and remembering loved ones.',
+        language: 'isiZulu'
+      }).success
+    ).toBe(true);
+  });
+
+  it('classifies anger/harm-at-home drafts in MJ-05 for human hold without AI', () => {
+    expect(classifySensitiveDraft('I am scared of how angry I get at home')).toEqual({ kind: 'gbv_hold' });
+    expect(classifySensitiveDraft('Honestly I feel tired of everything')).toEqual({ kind: 'distress_offer' });
+    expect(classifySensitiveDraft('Walked outside for 10 minutes before answering')).toEqual({ kind: 'ordinary' });
+  });
+
+  it('excludes sensitive Firesides from rivals, enforces dual-membership rules, and hides all numeric scores (Δ125/Δ175)', () => {
+    const rivals = eligibleChallengeRivals(FIRESIDES_CHALLENGES_CONFIG.challenges.demoFiresides, 'father');
+    expect(rivals.map((r) => r.id)).toEqual(['money', 'growth']);
+    expect(JSON.stringify(rivals)).not.toMatch(/bmj|lgbtq|manPower|points/i);
+
+    expect(drawChallengeTheme(0).id).toBe('soccer');
+    expect(drawChallengeTheme(2).id).toBe('braai');
+
+    expect(
+      resolveDualFiresideChoice({ inBoth: true, sideAId: 'a', sideBId: 'b', playSide: 'a', cheerSide: 'a' })
+    ).toEqual({ ok: false, reason: 'same_side_play_and_cheer' });
+
+    expect(
+      resolveDualFiresideChoice({ inBoth: false, sideAId: 'a', sideBId: 'b', playSide: 'a', cheerSide: 'b' })
+    ).toEqual({ ok: false, reason: 'dual_membership_required' });
+
+    expect(
+      resolveDualFiresideChoice({ inBoth: true, sideAId: 'a', sideBId: 'b', playSide: 'a', cheerSide: 'b' })
+    ).toEqual({ ok: true, playSide: 'a', cheerSide: 'b', playWeight: 1, cheerWeight: 0.5 });
+
+    // 100 + 0.5*20 = 110 vs 100 + 0.5*20 = 110 -> draw, with zero numeric scores exposed
+    expect(
+      computeChallengeOutcome({ playersA: [100], supportersA: [20], playersB: [100], supportersB: [20] })
+    ).toEqual({ outcome: 'draw', exposesNumbers: false, pointsLost: 0 });
+
+    expect(
+      computeChallengeOutcome({ playersA: [100], supportersA: [40], playersB: [110], supportersB: [0] }).outcome
+    ).toBe('win_a');
+  });
+
+  it('keeps HelpLink outside LookPage, enforces kit boundaries, tokens, scaled fonts, and zero typed numbers', () => {
+    for (const file of PART2_FILES) {
+      const src = fs.readFileSync(file, 'utf8');
+      if (file.endsWith('+page.svelte')) {
+        expect(src.indexOf('<HelpLink/>'), file).toBeGreaterThan(-1);
+        expect(src.indexOf('<HelpLink/>'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      }
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/majita-batch-05-part2.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Batch 05, part 2: Playwright behaviour tests for N7, MJ-04, MJ-05, MJ-25, MJ-26, MJ-27, MJ-28, and MJ-29.
+ */
+const ROUTES = [
+  ['/firesides/request', 'N7'],
+  ['/firesides/rules?first=1', 'MJ-04'],
+  ['/firesides/better-man-journey', 'MJ-05'],
+  ['/challenges/new', 'MJ-25'],
+  ['/challenges/invite', 'MJ-26'],
+  ['/challenges/join?both=1', 'MJ-27'],
+  ['/challenges/ch-demo-1', 'MJ-28'],
+  ['/challenges/scoring', 'MJ-29']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('N7 Start a Fireside: refuses diagnosis names (Δ138) and accepts life-and-interest names', async ({ page }) => {
+  await page.goto('/firesides/request');
+  await page.locator('input[name="name"]').fill('Depression Group');
+  await page.locator('textarea[name="purpose"]').fill('Men supporting each other through rough weeks.');
+  await page.locator('select[name="language"]').selectOption('English');
+  await page.getByRole('button', { name: 'Send request' }).click();
+  await expect(page.getByRole('alert')).toContainText('never a clinical diagnosis');
+
+  await page.locator('input[name="name"]').fill('After the Loss');
+  await page.getByRole('button', { name: 'Send request' }).click();
+  await expect(page.locator('[data-request-status="pending"]')).toBeVisible();
+});
+
+test('MJ-05 Better Man Journey: gentle stickers only, anger draft surfaces plain help offer and routes to HP-15', async ({ page }) => {
+  await page.goto('/firesides/better-man-journey');
+  await expect(page.locator('main')).toContainText('Sensitive Fireside');
+  await page.locator('textarea[name="bmjBody"]').fill('I am scared of how angry I get at home');
+  await expect(page.locator('.plain-offer')).toBeVisible();
+  await page.getByRole('button', { name: 'Post to Better Man Journey' }).click();
+  await expect(page).toHaveURL(/\/help\/post-waiting\?state=waiting/);
+});
+
+test('MJ-25..MJ-29 Fireside challenges: excludes sensitive Firesides, opens scoring sheet, enforces dual play/cheer, hides live scores', async ({ page }) => {
+  await page.goto('/challenges/new');
+  await expect(page.locator('[data-rival-id="bmj"]')).toHaveCount(0);
+  await page.locator('[data-action="mj25.scoring"]').click();
+  await expect(page.getByRole('heading', { name: 'How scoring works' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+
+  await page.goto('/challenges/invite');
+  const accBox = await page.locator('[data-action="mj26.accept"]').boundingBox();
+  const decBox = await page.locator('[data-action="mj26.decline"]').boundingBox();
+  expect(accBox && decBox && Math.abs(accBox.height - decBox.height) <= 2).toBe(true);
+
+  await page.goto('/challenges/join?both=1');
+  await page.getByRole('button', { name: /Play: Fatherhood/ }).click();
+  await page.getByRole('button', { name: /Cheer: Money/ }).click();
+  await page.locator('[data-action="mj27.confirmDual"]').click();
+  await expect(page).toHaveURL(/\/challenges\/ch-demo-1/);
+  await expect(page.locator('main')).toContainText('No live scores shown');
+});
+===== END FILE =====

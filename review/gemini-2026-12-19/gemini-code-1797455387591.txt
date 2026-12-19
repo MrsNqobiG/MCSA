@@ -1,0 +1,2413 @@
+===== NOTES =====
+batch 06, part 2 of 2
+
+Countdown: after this part is complete, Batch 06 is done and there are **~51 "next"s left** across Batches 07–28 (22 remaining batches, excluding any `fix:` turns). Reminder: `ALL-BATCHES.md` in this chat truncated inside Batch 21 (`GM-19`), so Batches 22–28 will need a refreshed upload before we reach them.
+
+Built in batch 06, part 2 of 2 (final 10 screens of Batch 06: `N8`, `MJ-10`, `MJ-11`, `MJ-12`, `MJ-13`, `N9`, `MJ-14`, `MJ-15`, `MJ-16`, `N96` + `config/screens-612.v0.json` updates for all 18 Batch 06 screens):
+
+1. **`config/posts-rally-wins.v0.json` + `src/lib/posts-rally-wins.js`:**
+   - Pure domain rules and copy (`⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers, zero raw hex colours).
+   - `validatePostEdit` (`MJ-12`): trims, enforces `1..1500` character bounds, runs deterministic `hasHeavyWordsInText` (no AI), marks `edited: true`.
+   - `validateReportSubmission` (`N9`): enforces strict two-queue separation — choosing `"I'm worried he's not safe"` NEVER enters the enforcement queue and instead returns `{ ok: false, redirectTo: '/worried', reason: 'route_to_care_not_enforcement' }`. Enforcement reports stay anonymous to the author (`reporterHiddenFromAuthor: true`).
+   - `validateWorrySubmission` (`MJ-14`): if immediate physical danger is checked, routes immediately to `N22` (`/help/someone-else`); otherwise creates a distress-queue care check-in request with `tellsTargetWhoRaised: false`, `punishesTarget: false`, `opensAskFirstNotice: true` (`HP-06`).
+   - `validateRallyRequest` (`MJ-15`) & `resolveRallyConsent` (`MJ-16`): forbids rallies on crisis tickets; requires explicit author consent before a rally opens (`status: 'awaiting_author_yes'`); declining is silent (`silent: true`); author can close an active rally at any time.
+   - `filterWinsWall` (`N96`): boundary-validates topic filter (`<=64` chars, allowlisted), excludes any win not explicitly shared by its author (`sharedByAuthor === true`), never ranks or sorts by reaction counts, and enforces `awardsManPower: false`.
+2. **`MJ-10` & `MJ-11` Post actions sheet (`src/lib/components/PostActionsSheet.svelte`):**
+   - Reusable `Sheet` component supporting both someone else's post (`MJ-10`: Save/Unsave, Block brother with bidirectional `dm_blocks` note, Report `N9`, `"I'm worried about him"` `MJ-14`, Copy link) and the man's own post (`MJ-11`: Edit `MJ-12`, Delete `MJ-13`, Turn replies on/off — refuses to open replies when locked by heavy-words/sensitive rules).
+3. **`N9` Report sheet & standalone page (`src/lib/components/ReportSheet.svelte` + `src/routes/posts/report/+page.svelte`):**
+   - Clearly splits enforcement categories from `"I'm worried he's not safe"` (which jumps straight to `/worried` so distress never enters enforcement). Keeps the reporter's handle hidden from the reported member; honest offline queuing notice.
+4. **`N8` Post detail + thread (`src/routes/posts/[id]/+page.ts` + `+page.svelte`):**
+   - Full post with handle, role badge, edited tag, save toggle, Solidarity / Respect buttons (reaction counts hidden by default per Δ133), `"Ask for a rally"` → `/rally/request`, `"More options"` opening `PostActionsSheet` (`MJ-10` or `MJ-11` via `?mine=1`), inline `ReportSheet` (`N9`), and reply thread (or closed-replies notice on heavy-words/sensitive posts `?locked=1`) with deterministic heavy-words help offer on the reply box.
+5. **`MJ-12` Edit post (`src/routes/posts/[id]/edit/+page.ts` + `+page.svelte`):**
+   - Built with `LookPage` and the kit (`Field`, `SubmitButton`, `Toaster`), shows honest `"Edited"` note, deterministic heavy-words pre-sort offering `/help`, keeps text on error, cancels cleanly back to `/posts/[id]`.
+6. **`MJ-13` Delete post (`src/routes/posts/[id]/delete/+page.ts` + `+page.svelte`):**
+   - Destructive confirmation via `ConfirmDialog` (H5), plain explanation of what is removed and that open safety reports keep a locked review copy, honest offline notice.
+7. **`MJ-14` "I'm worried about him" (`src/routes/worried/+page.svelte`):**
+   - **Plain crisis-adjacent screen** (`data-plain=""`, zero UI kit, `<HelpLink/>` first and outside `<main>`, phone system fonts, high contrast).
+   - Immediate-danger pointer (`→ /help/someone-else`, `N22`) + verified numbers (`PlainNumbersBlock`), plain explanation that MCSA sends an ask-first check-in (`HP-06`), never tells who raised concern, never punishes him, and never exposes a status tracker on another man.
+8. **`MJ-15` Ask for a Rally (`src/routes/rally/request/+page.svelte`):**
+   - Explains what a Rally is (brothers quietly backing a post, only with the author's explicit yes), previews the exact consent prompt the author sees, optional encouraging opening note (heavy-words pre-sorted), and sends request cleanly to `/rally/confirm?mode=consent`.
+9. **`MJ-16` Rally confirm / live Rally (`src/routes/rally/confirm/+page.svelte`):**
+   - `?mode=consent` (author side): equal-weight `"Yes, open this rally"` and `"Not now (quietly)"` — nothing opens without his yes.
+   - `?mode=live` (active rally): gentle backing buttons (`"Standing with you"`, `"Proud of you"`, `"Here if you need a brother"`, zero public count pressure), plus `"Close this rally"` for the author at any time.
+10. **`N96` Wins wall (`src/routes/wins/+page.svelte`):**
+    - Real wins shared strictly by choice (never auto-posted, zero Man Power bonus, never ranked), topic filter chips + one-tap `"Clear filters"`, `"Aweh"` / `"Respect"` buttons with counts hidden by default (Δ133), and an optional `"Share a win"` bottom sheet with heavy-words pre-sort.
+11. **Tracker & tests:**
+    - `config/screens-612.v0.json`: updated with all 18 Batch 06 entries (`MJ-30`, `MJ-31`, `MJ-32`, `N11`, `MJ-06`, `MJ-07`, `A5`, `MJ-09`, `N8`, `MJ-10`, `MJ-11`, `MJ-12`, `MJ-13`, `N9`, `MJ-14`, `MJ-15`, `MJ-16`, `N96`) honestly marked `partly`, preserving all earlier entries.
+    - `tests/unit/batch-06-part2.test.ts`: calls every pure function in `src/lib/posts-rally-wins.js` + static guards (`HelpLink` outside `LookPage`/`main`, plain `MJ-14`, kit boundaries, tokens, scaled fonts, ≥48 px targets, zero raw HTML, zero typed helpline numbers, zero explicit `any`).
+    - `tests/e2e/majita-batch-06-part2.spec.ts`: Playwright behaviour tests across all 8 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, N8 reply & locked-replies state & MJ-10/MJ-11 sheets, MJ-12 edit & heavy words, MJ-13 ConfirmDialog delete, N9 worry-routes-to-MJ-14 two-queue separation, MJ-14 plain numbers & zero-punishment check-in submit, MJ-15/MJ-16 author-consent-first Rally & author close, N96 Wins wall filter/Clear filters/Share a win).
+
+Limitations & open items:
+- **Server persistence:** `N8` replies/saves, `MJ-12`/`MJ-13` post edit/delete mutations, `N9`/`MJ-14` enforcement vs distress queue inserts, `MJ-15`/`MJ-16` rally consent records, and `N96` wins wall posts operate cleanly on synthetic/local state until their backend endpoints & migrations are wired against the unseen `src/lib/server/` and `db/migrations/` files.
+- **Open items:** clinician sign-off on `MJ-14` "I'm worried about him" copy and `MJ-15`/`MJ-16` Rally consent wording (`⟦CLINICIAN-UNSIGNED⟧`).
+
+What should be tested:
+- `npx vitest run tests/unit/batch-06-part2.test.ts tests/unit/batch-06-part1.test.ts tests/unit/ui-kit.test.ts`
+- `npx playwright test tests/e2e/majita-batch-06-part2.spec.ts`
+- `node tools/screens-612.mjs`
+- `npm run audit:all` (especially `type-ratchet`, `no-typed-numbers`, `token-diff`, `no-raw-html`, `log-scan`, `two-queues`, `no-flash`)
+===== END NOTES =====
+===== FILE: config/posts-rally-wins.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Batch 06 part 2 (N8, MJ-10, MJ-11, MJ-12, MJ-13, N9, MJ-14, MJ-15, MJ-16, N96). Zero helpline numbers and zero raw hex colours live here.",
+  "maxPostLength": 1500,
+  "maxNoteLength": 400,
+  "n8": {
+    "title": "Post",
+    "repliesClosedNote": "Replies are closed on this post to keep things safe. Brothers can send gentle stickers, Solidarity, or ask for a rally.",
+    "replyLabel": "Write a reply",
+    "replyHint": "Speak for yourself — no preaching or diagnosing. Typing always works without voice input.",
+    "replySendLabel": "Post reply",
+    "saveLabel": "Save",
+    "savedLabel": "Saved",
+    "respectLabel": "Respect",
+    "solidarityLabel": "Solidarity",
+    "rallyLabel": "Ask for a rally",
+    "moreLabel": "More options",
+    "demoPosts": [
+      {
+        "id": "demo-1",
+        "handle": "Member001_demo",
+        "role": "Member",
+        "room": "Fatherhood",
+        "at": "2 hours ago",
+        "body": "Walked outside for five minutes before answering my son today instead of shouting. Small thing, felt huge.",
+        "edited": false,
+        "repliesLocked": false,
+        "replies": [
+          { "id": "rep-1", "handle": "Member004_demo", "at": "1 hour ago", "body": "That five-minute pause changes the whole evening, mfethu. Respect." }
+        ]
+      },
+      {
+        "id": "demo-heavy",
+        "handle": "Member002_demo",
+        "role": "Member",
+        "room": "Better Man Journey",
+        "at": "4 hours ago",
+        "body": "Carrying a lot this week and finding it hard to switch my head off at night.",
+        "edited": false,
+        "repliesLocked": true,
+        "replies": []
+      }
+    ]
+  },
+  "mj12": {
+    "title": "Edit your post",
+    "lead": "Updated posts carry a small 'Edited' mark so conversations stay honest.",
+    "fieldLabel": "Post text",
+    "saveLabel": "Save changes",
+    "cancelLabel": "Cancel",
+    "heavyNotice": "Those words sound heavy. Your edit is not blocked — and real human help is one tap away right now.",
+    "savedToast": "Changes saved (marked Edited)."
+  },
+  "mj13": {
+    "title": "Delete this post?",
+    "lead": "Deleting removes your post from the Majita feed and its Fireside.",
+    "safetyNote": "If a safety report is already open on this post, staff may keep a locked copy only for that review.",
+    "confirmTitle": "Delete your post?",
+    "confirmDesc": "This cannot be undone. Your post will be removed from public feeds and Firesides.",
+    "deleteLabel": "Delete post",
+    "keepLabel": "Keep my post",
+    "deletedHeadline": "Post deleted.",
+    "offlineNote": "Deleting needs signal. Try again once you are back online."
+  },
+  "n9": {
+    "title": "Report a post or reply",
+    "lead": "Reports go to MCSA moderators (enforcement queue). The person you report is never told who reported.",
+    "worrySplitHeading": "Worried a brother is not safe?",
+    "worrySplitBody": "Do not use an abuse report for a brother in pain. Use 'I'm worried about him' so he goes to the care team — never to enforcement.",
+    "worrySplitCta": "I'm worried about him",
+    "categories": [
+      { "id": "harassment", "label": "Harassment, bullying, or shaming" },
+      { "id": "hate_or_threats", "label": "Hate speech or threats of harm" },
+      { "id": "identifying_info", "label": "Shares a real name, phone number, or identifying detail" },
+      { "id": "spam_or_scam", "label": "Spam, selling, or scam" },
+      { "id": "other_rule", "label": "Breaks another house rule" }
+    ],
+    "noteLabel": "Optional brief note for moderators",
+    "submitLabel": "Send report",
+    "submittedNotice": "Report sent to moderators. Nobody is told who reported.",
+    "offlineNote": "Saved on this phone — will send to moderators when signal returns."
+  },
+  "mj14": {
+    "title": "I'm worried about him",
+    "lead": "Thank you for looking out for a brother. This goes to the human care team — never to enforcement, and never as a punishment (⟦CLINICIAN-UNSIGNED⟧).",
+    "dangerHeading": "Is someone in immediate physical danger right now?",
+    "dangerBody": "If someone could be hurt right now, open emergency services below. MCSA cannot send an ambulance or police automatically.",
+    "dangerCta": "Someone else is in danger (Police & Ambulance)",
+    "howItWorks": [
+      "A human on our care team reads your concern and may send him one gentle ask-first check-in ('Someone from MCSA would like to check in. Open to it?').",
+      "He is never told who raised the concern.",
+      "Because his privacy matters too, we cannot send you updates on his care afterwards."
+    ],
+    "noteLabel": "What made you worried? (optional)",
+    "noteHint": "Plain, brief facts help the care team decide how to check in gently.",
+    "submitLabel": "Let the care team know",
+    "submittedHeadline": "Sent to the human care team.",
+    "submittedDetail": "Thank you for speaking up. We never share who raised concern and we keep his care private.",
+    "offlineNote": "No signal: this concern stays on your phone until signal returns. If he is in immediate danger, call the numbers above right now."
+  },
+  "mj15": {
+    "title": "Ask for a rally",
+    "lead": "A rally invites brothers to back a man quietly with encouraging words and gentle stickers — only if he says yes first.",
+    "consentRule": "Nothing opens until @{handle} taps 'Yes, open this rally'. If he taps 'Not now', nobody is notified.",
+    "previewHeading": "What @{handle} will see",
+    "previewLine": "A brother would like to open a quiet rally around your post so the majita can back you. Open to it?",
+    "noteLabel": "Optional opening line for the rally",
+    "sendLabel": "Ask @{handle}",
+    "sentNotice": "Request sent to @{handle}. The rally opens only if he says yes."
+  },
+  "mj16": {
+    "consentTitle": "Open a rally around your post?",
+    "consentLead": "A brother asked to open a quiet rally so the majita can back you. Only you decide.",
+    "yesLabel": "Yes, open this rally",
+    "noLabel": "Not now (quietly)",
+    "declinedNotice": "Declined quietly. Nothing was opened and nobody was told.",
+    "liveTitle": "Brotherhood rally",
+    "liveLead": "Quiet backing for @{handle}. No public count pressure — just brothers showing up.",
+    "backingOptions": [
+      "Standing with you, mfethu",
+      "Proud of how you handled this",
+      "Here if you need a brother"
+    ],
+    "closeLabel": "Close this rally",
+    "closedNotice": "Rally closed by the author. Thank you to everyone who showed up."
+  },
+  "n96": {
+    "title": "Wins wall",
+    "lead": "Real wins shared strictly by choice. Never ranked, never earns extra Man Power, and reaction counts stay hidden by default (Δ133).",
+    "topics": ["All", "Fatherhood", "Money & hustle", "Steady habits", "Brotherhood"],
+    "shareWinCta": "Share a win",
+    "clearFiltersLabel": "Clear filters",
+    "emptyText": "No wins under that topic yet.",
+    "respectLabel": "Respect",
+    "awehLabel": "Aweh",
+    "demoWins": [
+      {
+        "id": "w-1",
+        "handle": "Member001_demo",
+        "topic": "Fatherhood",
+        "at": "Today",
+        "text": "Put my phone in another room for 30 minutes and helped my daughter with her maths.",
+        "sharedByAuthor": true
+      },
+      {
+        "id": "w-2",
+        "handle": "Member005_demo",
+        "topic": "Money & hustle",
+        "at": "Yesterday",
+        "text": "Wrote down every debit order on one sheet instead of avoiding the bank SMS.",
+        "sharedByAuthor": true
+      },
+      {
+        "id": "w-3",
+        "handle": "Member008_demo",
+        "topic": "Steady habits",
+        "at": "2 days ago",
+        "text": "Three 15-minute walks this week even when my head felt heavy.",
+        "sharedByAuthor": true
+      }
+    ]
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/posts-rally-wins.js =====
+// Batch 06, part 2 (N8, MJ-10..MJ-16, N9, N96): pure domain logic and boundary validation.
+// Enforces two-queue separation (worry NEVER enters enforcement), author-consent-first Rally,
+// zero-ranking Wins wall, and deterministic heavy-words pre-sort (no AI).
+import cfg from '../../config/posts-rally-wins.v0.json';
+import { hasHeavyWordsInText } from './onboarding-part2.js';
+
+/**
+ * @typedef {{
+ *   id: string,
+ *   handle: string,
+ *   role: string,
+ *   room: string,
+ *   at: string,
+ *   body: string,
+ *   edited: boolean,
+ *   repliesLocked: boolean,
+ *   replies: readonly { id: string, handle: string, at: string, body: string }[]
+ * }} DemoPostRecord
+ * @typedef {{
+ *   id: string,
+ *   handle: string,
+ *   topic: string,
+ *   at: string,
+ *   text: string,
+ *   sharedByAuthor: boolean
+ * }} WinItem
+ */
+
+export const POSTS_RALLY_WINS = cfg;
+/** @type {readonly DemoPostRecord[]} */
+export const DEMO_POSTS = /** @type {DemoPostRecord[]} */ (cfg.n8.demoPosts);
+/** @type {readonly WinItem[]} */
+export const DEMO_WINS = /** @type {WinItem[]} */ (cfg.n96.demoWins);
+
+const VALID_REPORT_CATS = new Set(cfg.n9.categories.map((c) => c.id));
+const VALID_WIN_TOPICS = new Set(cfg.n96.topics);
+
+/**
+ * Lookup a synthetic demo post by id (falls back to first demo post when id is 'demo-1').
+ * @param {string} id
+ * @returns {DemoPostRecord | null}
+ */
+export function postById(id) {
+  return DEMO_POSTS.find((p) => p.id === id) ?? null;
+}
+
+/**
+ * Validate a post edit or reply at the boundary (MJ-12 / N8).
+ * @param {{ body: unknown, maxLen?: number }} input
+ */
+export function validatePostEdit({ body, maxLen = cfg.maxPostLength }) {
+  if (typeof body !== 'string') return { ok: false, reason: 'empty' };
+  const clean = body.trim();
+  if (!clean) return { ok: false, reason: 'empty' };
+  if (clean.length > maxLen) return { ok: false, reason: 'too_long' };
+  return {
+    ok: true,
+    body: clean,
+    edited: true,
+    heavyWords: hasHeavyWordsInText(clean)
+  };
+}
+
+/**
+ * N9 Report validation — enforces strict TWO-QUEUE separation:
+ * A worry about someone's safety NEVER enters the abuse/enforcement queue; it routes to MJ-14 (/worried).
+ * @param {{ category: unknown, note?: unknown }} input
+ */
+export function validateReportSubmission({ category, note = '' }) {
+  const cat = typeof category === 'string' ? category.trim() : '';
+  if (cat === 'worried_safety') {
+    return {
+      ok: false,
+      reason: 'route_to_care_not_enforcement',
+      redirectTo: '/worried'
+    };
+  }
+  if (!VALID_REPORT_CATS.has(cat)) {
+    return { ok: false, reason: 'invalid_category', redirectTo: null };
+  }
+  const cleanNote = typeof note === 'string' ? note.trim().slice(0, cfg.maxNoteLength) : '';
+  return {
+    ok: true,
+    queue: 'enforcement',
+    category: cat,
+    note: cleanNote,
+    reporterHiddenFromAuthor: true
+  };
+}
+
+/**
+ * MJ-14 "I'm worried about him" validation — strictly distress/care queue, never enforcement,
+ * never punishes the target, never tells the target who raised concern.
+ * Immediate physical danger redirects straight to N22 (/help/someone-else).
+ * @param {{ note?: unknown, immediateDanger?: boolean }} input
+ */
+export function validateWorrySubmission({ note = '', immediateDanger = false } = {}) {
+  if (immediateDanger === true) {
+    return {
+      ok: false,
+      reason: 'immediate_danger_call_emergency',
+      redirectTo: '/help/someone-else'
+    };
+  }
+  const cleanNote = typeof note === 'string' ? note.trim().slice(0, cfg.maxNoteLength) : '';
+  return {
+    ok: true,
+    queue: 'distress',
+    note: cleanNote,
+    tellsTargetWhoRaised: false,
+    punishesTarget: false,
+    opensAskFirstNotice: true,
+    givesStatusUpdatesToSender: false
+  };
+}
+
+/**
+ * MJ-15 Ask for a rally — never allowed on crisis tickets; always waits for author's explicit yes.
+ * @param {{ isCrisisTicket?: boolean, note?: unknown }} input
+ */
+export function validateRallyRequest({ isCrisisTicket = false, note = '' } = {}) {
+  if (isCrisisTicket) {
+    return { ok: false, reason: 'not_allowed_on_crisis_ticket' };
+  }
+  const cleanNote = typeof note === 'string' ? note.trim().slice(0, 240) : '';
+  return {
+    ok: true,
+    status: 'awaiting_author_yes',
+    note: cleanNote,
+    heavyWords: hasHeavyWordsInText(cleanNote),
+    autoOpened: false
+  };
+}
+
+/**
+ * MJ-16 Rally author consent decision.
+ * @param {'yes' | 'no'} decision
+ */
+export function resolveRallyConsent(decision) {
+  if (decision === 'yes') {
+    return { active: true, silent: false, canCloseAnyTime: true, showsPublicCount: false };
+  }
+  return { active: false, silent: true, canCloseAnyTime: true, showsPublicCount: false };
+}
+
+/**
+ * N96 Wins wall filter: boundary-validates topic (<=64 chars, allowlisted), excludes unshared items,
+ * never ranks by reactions, and awards zero extra Man Power.
+ * @param {readonly WinItem[]} wins
+ * @param {{ topic?: unknown }} [opts]
+ */
+export function filterWinsWall(wins, { topic = 'All' } = {}) {
+  const raw = typeof topic === 'string' ? topic.trim().slice(0, 64) : 'All';
+  const cleanTopic = VALID_WIN_TOPICS.has(raw) ? raw : 'All';
+  const sharedOnly = (wins ?? []).filter((w) => w && w.sharedByAuthor === true);
+  const items =
+    cleanTopic === 'All' ? sharedOnly : sharedOnly.filter((w) => w.topic === cleanTopic);
+
+  return {
+    topic: cleanTopic,
+    hasFilter: cleanTopic !== 'All',
+    items,
+    ranked: false,
+    awardsManPower: false
+  };
+}
+===== END FILE =====
+===== FILE: src/lib/components/PostActionsSheet.svelte =====
+<!-- Batch 06 · MJ-10 (someone else's post) & MJ-11 (your own post) actions sheet (C18).
+     Built with the approved kit Sheet and Icon. -->
+<script lang="ts">
+  import Icon from '$lib/look/Icon.svelte';
+  import { Sheet } from '$lib/look/kit/index.js';
+
+  let {
+    open = $bindable(false),
+    postId,
+    authorHandle,
+    isOwn = false,
+    saved = false,
+    repliesLockedBySafety = false,
+    repliesClosed = false,
+    onToggleSave,
+    onToggleReplies,
+    onOpenReport,
+    onBlockAuthor,
+    onCopyLink
+  }: {
+    open?: boolean;
+    postId: string;
+    authorHandle: string;
+    isOwn?: boolean;
+    saved?: boolean;
+    repliesLockedBySafety?: boolean;
+    repliesClosed?: boolean;
+    onToggleSave?: () => void;
+    onToggleReplies?: () => void;
+    onOpenReport?: () => void;
+    onBlockAuthor?: () => void;
+    onCopyLink?: () => void;
+  } = $props();
+</script>
+
+<Sheet 'Edit, 'Save, 'Your : ? @${authorHandle}'s `Options a adjust are bind:open block, break, care copy delete, description="{isOwn" for know let link, on options' or post post.' post`} replies report rule team the title="{isOwn" worried.'} you your>
+  <div class="sheet-acts" data-screen-code={isOwn ? 'MJ-11' : 'MJ-10'}>
+    {#if isOwn}
+      <a class="act" href="/posts/{postId}/edit" data-action="mj11.edit">
+        <Icon name="pencil" size="{18}"/> <span>Edit post</span>
+      </a>
+      <a class="act" href="/posts/{postId}/delete" data-action="mj11.delete">
+        <Icon name="trash-2" size="{18}"/> <span>Delete post</span>
+      </a>
+      {#if repliesLockedBySafety}
+        <p class="note">Replies stay closed on this post by safety rules (gentle stickers and rally remain open).</p>
+      {:else if onToggleReplies}
+        <button
+          type="button"
+          class="act"
+          data-action="mj11.toggleReplies"
+          onclick={() => {
+            onToggleReplies();
+            open = false;
+          }}
+        >
+          <Icon name="message-square-text" size="{18}"/>
+          <span>{repliesClosed ? 'Open replies again' : 'Turn replies off'}</span>
+        </button>
+      {/if}
+    {:else}
+      {#if onToggleSave}
+        <button
+          type="button"
+          class="act"
+          data-action="mj10.save"
+          onclick={() => {
+            onToggleSave();
+            open = false;
+          }}
+        >
+          <Icon name="bookmark" size="{18}"/>
+          <span>{saved ? 'Remove from saved' : 'Save post'}</span>
+        </button>
+      {/if}
+
+      <a class="act" href="/worried?handle={encodeURIComponent(authorHandle)}" data-action="mj10.worried">
+        <Icon name="heart-handshake" size="{18}"/>
+        <span>I'm worried about him (care team)</span>
+      </a>
+
+      {#if onOpenReport}
+        <button
+          type="button"
+          class="act"
+          data-action="mj10.report"
+          onclick={() => {
+            open = false;
+            onOpenReport();
+          }}
+        >
+          <Icon name="flag" size="{18}"/>
+          <span>Report a rule break</span>
+        </button>
+      {:else}
+        <a class="act" href="/posts/report?post={encodeURIComponent(postId)}" data-action="mj10.report">
+          <Icon name="flag" size="{18}"/>
+          <span>Report a rule break</span>
+        </a>
+      {/if}
+
+      {#if onBlockAuthor}
+        <button
+          type="button"
+          class="act"
+          data-action="mj10.block"
+          onclick={() => {
+            onBlockAuthor();
+            open = false;
+          }}
+        >
+          <Icon name="eye-off" size="{18}"/>
+          <span>Block @{authorHandle} (both ways)</span>
+        </button>
+      {/if}
+    {/if}
+
+    {#if onCopyLink}
+      <button
+        type="button"
+        class="act"
+        data-action="post.copyLink"
+        onclick={() => {
+          onCopyLink();
+          open = false;
+        }}
+      >
+        <Icon name="copy" size="{18}"/>
+        <span>Copy link</span>
+      </button>
+    {/if}
+
+    <button type="button" class="lk-btn ghost wide" onclick={() => (open = false)}>Close</button>
+  </div>
+</Sheet>
+
+<style>
+  .sheet-acts { display: flex; flex-direction: column; gap: 8px; }
+  .act { min-height: 50px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(15px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-decoration: none; display: flex; align-items: center; gap: 10px; cursor: pointer; text-align: left; }
+  .note { margin: 4px 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/lib/components/ReportSheet.svelte =====
+<!-- Batch 06 · N9 Report a post/reply sheet [D].
+     Strictly separates abuse/enforcement reports from "I'm worried about him" (routes to /worried, MJ-14). -->
+<script lang="ts">
+  import Icon from '$lib/look/Icon.svelte';
+  import { Sheet, Field, SubmitButton } from '$lib/look/kit/index.js';
+  import { POSTS_RALLY_WINS, validateReportSubmission } from '$lib/posts-rally-wins.js';
+
+  let {
+    open = $bindable(false),
+    targetHandle = 'Member001_demo',
+    onSubmitted
+  }: {
+    open?: boolean;
+    targetHandle?: string;
+    onSubmitted?: (category: string) => void;
+  } = $props();
+
+  const copy = POSTS_RALLY_WINS.n9;
+  let category = $state('');
+  let note = $state('');
+  let errorText = $state('');
+
+  function submitReport(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const res = validateReportSubmission({ category, note });
+    if (!res.ok) {
+      errorText = 'Pick the rule break that fits best above.';
+      return;
+    }
+    const chosen = res.category;
+    category = '';
+    note = '';
+    open = false;
+    onSubmitted?.(chosen);
+  }
+</script>
+
+<Sheet bind:open description="{copy.lead}" title="{copy.title}">
+  <div class="rep" data-screen-code="N9">
+    <aside class="worry-split" aria-label={copy.worrySplitHeading}>
+      <p class="ws-h">{copy.worrySplitHeading}</p>
+      <p class="ws-p">{copy.worrySplitBody}</p>
+      <a class="lk-btn ghost wide" href="/worried?handle={encodeURIComponent(targetHandle)}" data-action="n9.worried">
+        <Icon name="heart-handshake" size="{16}"/> <span>{copy.worrySplitCta}</span>
+      </a>
+    </aside>
+
+    <form class="lk-form" onsubmit={submitReport} novalidate>
+      <fieldset class="cats">
+        <legend>What rule was broken?</legend>
+        {#each copy.categories as c (c.id)}
+          <button
+            type="button"
+            class="cat"
+            aria-pressed={category === c.id}
+            onclick={() => {
+              category = c.id;
+              errorText = '';
+            }}
+          >
+            {c.label}
+          </button>
+        {/each}
+      </fieldset>
+
+      <Field bind:value="{note}" error="{errorText" label="{copy.noteLabel}" maxlength="{POSTS_RALLY_WINS.maxNoteLength}" multiline="{true}" name="reportNote" undefined} ||/>
+
+      <SubmitButton done="Sent" label="{copy.submitLabel}" state="idle" waiting="Sending…"/>
+    </form>
+  </div>
+</Sheet>
+
+<style>
+  .rep { display: flex; flex-direction: column; gap: 14px; }
+  .worry-split { padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); box-shadow: inset 3px 0 0 var(--w-ember); display: flex; flex-direction: column; gap: 8px; }
+  .ws-h { margin: 0; font-weight: 700; font-size: calc(14.5px * var(--lk-a)); color: var(--t-text); }
+  .ws-p { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .worry-split a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .cats { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .cats legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .cat { min-height: 48px; padding: 10px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
+  .cat[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/posts/[id]/+page.ts =====
+import { error } from '@sveltejs/kit';
+import { postById } from '$lib/posts-rally-wins.js';
+
+export const load = ({ params }: { params: { id: string } }) => {
+  const post = postById(params.id);
+  if (!post) error(404, 'Post not found');
+  return { post };
+};
+===== END FILE =====
+===== FILE: src/routes/posts/[id]/+page.svelte =====
+<!-- Batch 06 · N8 Post detail + thread [D] (mounts MJ-10, MJ-11, and N9 sheets).
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast, Icon).
+     Reaction counts stay hidden by default (Δ133); replies closed on heavy-words/sensitive posts;
+     deterministic heavy-words pre-sort on reply composer. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import PostActionsSheet from '$lib/components/PostActionsSheet.svelte';
+  import ReportSheet from '$lib/components/ReportSheet.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+  import { POSTS_RALLY_WINS, validatePostEdit } from '$lib/posts-rally-wins.js';
+
+  let { data } = $props();
+  const post = $derived(data.post);
+  const copy = POSTS_RALLY_WINS.n8;
+
+  const isOwn = $derived(page.url.searchParams.get('mine') === '1');
+  const lockedByQuery = $derived(page.url.searchParams.get('locked') === '1');
+  const repliesLockedBySafety = $derived(post.repliesLocked || lockedByQuery);
+
+  let saved = $state(false);
+  let respected = $state(false);
+  let solidarity = $state(false);
+  let repliesClosedByAuthor = $state(false);
+  let actionsOpen = $state(false);
+  let reportOpen = $state(false);
+  let replyDraft = $state('');
+  let replyError = $state('');
+  let addedReplies = $state<Array<{ id: string; handle: string; at: string; body: string }>>([]);
+  let blockedAuthor = $state(false);
+
+  const repliesClosed = $derived(repliesLockedBySafety || repliesClosedByAuthor);
+  const allReplies = $derived([...post.replies, ...addedReplies]);
+  const heavyReply = $derived(hasHeavyWordsInText(replyDraft));
+
+  function postReply(event: SubmitEvent) {
+    event.preventDefault();
+    replyError = '';
+    const check = validatePostEdit({ body: replyDraft });
+    if (!check.ok) {
+      replyError =
+        check.reason === 'too_long'
+          ? `Keep your reply under ${POSTS_RALLY_WINS.maxPostLength} characters.`
+          : 'Write a short reply before posting.';
+      return;
+    }
+    addedReplies = [
+      ...addedReplies,
+      { id: `r-${addedReplies.length + 1}`, handle: 'You', at: 'Just now', body: check.body }
+    ];
+    replyDraft = '';
+    toast('Reply posted.', { kind: 'done' });
+  }
+
+  async function copyLink() {
+    const href = typeof window !== 'undefined' ? window.location.href : `/posts/${post.id}`;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(href);
+      }
+    } catch {
+      // Ignore clipboard failure
+    }
+    toast('Link copied.', { kind: 'info' });
+  }
+</script>
+
+<svelte:head><title>{post.room} · {copy.title}</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="post-detail" data-screen-code="N8" data-replies-closed={repliesClosed ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+
+    {#if blockedAuthor}
+      <section class="panel" role="status">
+        <h1>@{post.handle} blocked</h1>
+        <p class="meta">Neither of you will see each other's posts, rooms, or searches.</p>
+        <a class="lk-btn wide" href="/?screen=home">Back to Majita</a>
+      </section>
+    {:else}
+      <article class="panel highlight">
+        <header class="post-head">
+          <div>
+            <h1 class="author">@{post.handle}</h1>
+            <p class="meta">{post.role} · {post.room} · {post.at}{#if post.edited} · Edited{/if}</p>
+          </div>
+          <button
+            type="button"
+            class="lk-btn sm ghost"
+            data-action="n8.more"
+            aria-label={copy.moreLabel}
+            onclick={() => (actionsOpen = true)}
+          >
+            <Icon name="sliders-horizontal" size="{16}"/> <span>{copy.moreLabel}</span>
+          </button>
+        </header>
+
+        <p class="body">{post.body}</p>
+
+        <div class="bar">
+          <button
+            type="button"
+            class="chip"
+            aria-pressed={respected}
+            onclick={() => (respected = !respected)}
+          >
+            <Icon name="flame" size="{16}"/> <span>{copy.respectLabel}</span>
+          </button>
+          <button
+            type="button"
+            class="chip"
+            aria-pressed={solidarity}
+            onclick={() => (solidarity = !solidarity)}
+          >
+            <Icon name="heart-handshake" size="{16}"/> <span>{copy.solidarityLabel}</span>
+          </button>
+          <button
+            type="button"
+            class="chip"
+            aria-pressed={saved}
+            onclick={() => {
+              saved = !saved;
+              toast(saved ? 'Saved.' : 'Removed from saved.', { kind: 'info' });
+            }}
+          >
+            <Icon name="bookmark" size="{16}"/> <span>{saved ? copy.savedLabel : copy.saveLabel}</span>
+          </button>
+          <a class="chip" href="/rally/request?handle={encodeURIComponent(post.handle)}">
+            <Icon name="megaphone" size="{16}"/> <span>{copy.rallyLabel}</span>
+          </a>
+        </div>
+      </article>
+
+      <section class="panel" aria-labelledby="n8-replies-h">
+        <h2 id="n8-replies-h">Replies</h2>
+
+        {#if repliesClosed}
+          <p class="notice" role="note" data-replies-locked="true">{copy.repliesClosedNote}</p>
+        {:else}
+          {#if allReplies.length === 0}
+            <p class="meta">No replies yet. Be the first brother to respond.</p>
+          {:else}
+            <ol class="replies">
+              {#each allReplies as rep (rep.id)}
+                <li class="rep-item">
+                  <p class="who">@{rep.handle} · {rep.at}</p>
+                  <p class="rep-body">{rep.body}</p>
+                </li>
+              {/each}
+            </ol>
+          {/if}
+
+          <form class="lk-form" onsubmit={postReply} novalidate>
+            <Field bind:value="{replyDraft}" error="{replyError" hint="{copy.replyHint}" label="{copy.replyLabel}" maxlength="{POSTS_RALLY_WINS.maxPostLength}" multiline="{true}" name="replyBody" undefined} ||/>
+
+            {#if heavyReply}
+              <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+                <p>Those words sound heavy. Your reply is not blocked — and real human help is one tap away.</p>
+                <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+              </aside>
+            {/if}
+
+            <SubmitButton done="Posted" label="{copy.replySendLabel}" state="idle" waiting="Posting…"/>
+          </form>
+        {/if}
+      </section>
+
+      <p class="small"><a href="/?screen=home">Back to Majita</a></p>
+    {/if}
+  </main>
+</LookPage>
+
+<PostActionsSheet authorHandle="{post.handle}" bind:open="{actionsOpen}" onToggleSave="{()" postId="{post.id}" repliesClosed="{repliesClosedByAuthor}" {isOwn} {repliesLockedBySafety} {saved}> {
+    saved = !saved;
+    toast(saved ? 'Saved.' : 'Removed from saved.', { kind: 'info' });
+  }}
+  onToggleReplies={() => {
+    repliesClosedByAuthor = !repliesClosedByAuthor;
+    toast(repliesClosedByAuthor ? 'Replies turned off.' : 'Replies opened again.', { kind: 'info' });
+  }}
+  onOpenReport={() => (reportOpen = true)}
+  onBlockAuthor={() => {
+    blockedAuthor = true;
+    toast(`Blocked @${post.handle} both ways.`, { kind: 'done' });
+  }}
+  onCopyLink={copyLink}
+/>
+
+<ReportSheet bind:open="{reportOpen}" onSubmitted="{()" targetHandle="{post.handle}"> toast(POSTS_RALLY_WINS.n9.submittedNotice, { kind: 'done' })}
+/>
+<Toaster/>
+
+<style>
+  .post-detail { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .post-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .post-head button { display: inline-flex; align-items: center; gap: 6px; }
+  .author { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .body { margin: 0; font-size: calc(16px * var(--lk-a)); line-height: 1.55; color: var(--t-text); }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
+  .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .replies { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .rep-item { padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; flex-direction: column; gap: 4px; }
+  .who { margin: 0; font-size: calc(13px * var(--lk-a)); font-weight: 700; color: var(--t-muted); }
+  .rep-body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/posts/[id]/edit/+page.ts =====
+import { error } from '@sveltejs/kit';
+import { postById } from '$lib/posts-rally-wins.js';
+
+export const load = ({ params }: { params: { id: string } }) => {
+  const post = postById(params.id);
+  if (!post) error(404, 'Post not found');
+  return { post };
+};
+===== END FILE =====
+===== FILE: src/routes/posts/[id]/edit/+page.svelte =====
+<!-- Batch 06 · MJ-12 Edit post [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Honest "Edited" marker, deterministic heavy-words pre-sort, keeps text on error. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+  import { POSTS_RALLY_WINS, validatePostEdit } from '$lib/posts-rally-wins.js';
+
+  let { data } = $props();
+  const post = $derived(data.post);
+  const copy = POSTS_RALLY_WINS.mj12;
+
+  let body = $state('');
+  let hydratedId = '';
+  let errorText = $state('');
+  let submitState = $state<'idle' | 'waiting' | 'done'>('idle');
+  let saved = $state(false);
+
+  $effect(() => {
+    if (post.id !== hydratedId) {
+      hydratedId = post.id;
+      body = post.body;
+    }
+  });
+
+  const heavyWords = $derived(hasHeavyWordsInText(body));
+
+  function handleSave(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validatePostEdit({ body });
+    if (!check.ok) {
+      errorText =
+        check.reason === 'too_long'
+          ? `Keep your post under ${POSTS_RALLY_WINS.maxPostLength} characters.`
+          : 'Write your post text before saving.';
+      return;
+    }
+    submitState = 'done';
+    saved = true;
+    toast(copy.savedToast, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="edit-post" data-screen-code="MJ-12">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <form class="lk-form panel" onsubmit={handleSave} novalidate>
+      <Field bind:value="{body}" error="{errorText" label="{copy.fieldLabel}" maxlength="{POSTS_RALLY_WINS.maxPostLength}" multiline="{true}" name="postBody" required="{true}" undefined} ||/>
+
+      {#if heavyWords}
+        <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+          <p>{copy.heavyNotice}</p>
+          <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+        </aside>
+      {/if}
+
+      <SubmitButton done="Saved" label="{copy.saveLabel}" state="{submitState}" waiting="Saving…"/>
+      <a class="lk-btn ghost wide" href="/posts/{post.id}?mine=1">{copy.cancelLabel}</a>
+    </form>
+
+    {#if saved}
+      <p class="status" role="status" aria-live="polite">{copy.savedToast}</p>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .edit-post { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+  .status { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 700; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/posts/[id]/delete/+page.ts =====
+import { error } from '@sveltejs/kit';
+import { postById } from '$lib/posts-rally-wins.js';
+
+export const load = ({ params }: { params: { id: string } }) => {
+  const post = postById(params.id);
+  if (!post) error(404, 'Post not found');
+  return { post };
+};
+===== END FILE =====
+===== FILE: src/routes/posts/[id]/delete/+page.svelte =====
+<!-- Batch 06 · MJ-13 Delete post [D].
+     Built with LookPage and the kit (ConfirmDialog, Toaster, toast). Destructive confirmation (H5). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { ConfirmDialog, Toaster, toast } from '$lib/look/kit/index.js';
+  import { POSTS_RALLY_WINS } from '$lib/posts-rally-wins.js';
+
+  let { data } = $props();
+  const post = $derived(data.post);
+  const copy = POSTS_RALLY_WINS.mj13;
+
+  let confirmOpen = $state(false);
+  let deleted = $state(false);
+
+  function doDelete() {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      toast(copy.offlineNote, { kind: 'error' });
+      return;
+    }
+    deleted = true;
+    toast(copy.deletedHeadline, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="del-post" data-screen-code="MJ-13" data-deleted={deleted ? 'true' : 'false'}>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    {#if deleted}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p><strong>{copy.deletedHeadline}</strong></p>
+        <a class="lk-btn wide" href="/?screen=home">Back to Majita</a>
+      </section>
+    {:else}
+      <section class="panel">
+        <p class="quote">“{post.body}”</p>
+        <p class="meta">{copy.safetyNote}</p>
+        <div class="acts">
+          <button
+            type="button"
+            class="lk-btn wide"
+            data-action="mj13.delete"
+            onclick={() => (confirmOpen = true)}
+          >
+            {copy.deleteLabel}
+          </button>
+          <a class="lk-btn ghost wide" href="/posts/{post.id}?mine=1">{copy.keepLabel}</a>
+        </div>
+      </section>
+    {/if}
+  </main>
+</LookPage>
+
+<ConfirmDialog bind:open="{confirmOpen}" cancel="{copy.keepLabel}" confirm="{copy.deleteLabel}" description="{copy.confirmDesc}" onconfirm="{doDelete}" title="{copy.confirmTitle}"/>
+<Toaster/>
+
+<style>
+  .del-post { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .quote { margin: 0; padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/posts/report/+page.svelte =====
+<!-- Batch 06 · N9 Report a post or reply standalone route [D].
+     Strict two-queue split: "I'm worried about him" routes straight to /worried (MJ-14), NEVER to enforcement. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { POSTS_RALLY_WINS, validateReportSubmission } from '$lib/posts-rally-wins.js';
+
+  const copy = POSTS_RALLY_WINS.n9;
+  const targetHandle = $derived((page.url.searchParams.get('handle') ?? 'Member001_demo').trim().slice(0, 24) || 'Member001_demo');
+
+  let category = $state('');
+  let note = $state('');
+  let errorText = $state('');
+  let submitted = $state(false);
+
+  function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateReportSubmission({ category, note });
+    if (!check.ok) {
+      errorText = 'Pick the rule break that fits best above.';
+      return;
+    }
+    submitted = true;
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    toast(offline ? copy.offlineNote : copy.submittedNotice, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="report-page" data-screen-code="N9">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <aside class="panel highlight" aria-labelledby="n9-worry-h">
+      <h2 id="n9-worry-h">{copy.worrySplitHeading}</h2>
+      <p class="meta">{copy.worrySplitBody}</p>
+      <a class="lk-btn ghost wide" href="/worried?handle={encodeURIComponent(targetHandle)}" data-action="n9.worried">
+        <Icon name="heart-handshake" size="{18}"/> <span>{copy.worrySplitCta}</span>
+      </a>
+    </aside>
+
+    {#if submitted}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p><strong>{copy.submittedNotice}</strong></p>
+        <a class="lk-btn wide" href="/?screen=home">Back to Majita</a>
+      </section>
+    {:else}
+      <form class="lk-form panel" onsubmit={handleSubmit} novalidate>
+        <fieldset class="cats">
+          <legend>What rule was broken?</legend>
+          {#each copy.categories as c (c.id)}
+            <button
+              type="button"
+              class="cat"
+              aria-pressed={category === c.id}
+              onclick={() => {
+                category = c.id;
+                errorText = '';
+              }}
+            >
+              {c.label}
+            </button>
+          {/each}
+        </fieldset>
+
+        <Field bind:value="{note}" error="{errorText" label="{copy.noteLabel}" maxlength="{POSTS_RALLY_WINS.maxNoteLength}" multiline="{true}" name="reportNote" undefined} ||/>
+
+        <SubmitButton done="Sent" label="{copy.submitLabel}" state="idle" waiting="Sending…"/>
+      </form>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .report-page { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .panel a.lk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .cats { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .cats legend { font-weight: 700; font-size: calc(15px * var(--lk-a)); padding: 0 0 8px; }
+  .cat { min-height: 48px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
+  .cat[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/worried/+page.svelte =====
+<!-- Batch 06 · MJ-14 "I'm worried about him" [D].
+     Plain crisis-adjacent screen (data-plain="", zero UI kit, HelpLink first and outside main, phone system fonts).
+     Routes strictly to human care (HP-06 ask-first notice), NEVER to enforcement; never names who raised concern;
+     immediate physical danger jumps straight to N22 (/help/someone-else) and verified numbers. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { POSTS_RALLY_WINS, validateWorrySubmission } from '$lib/posts-rally-wins.js';
+
+  const copy = POSTS_RALLY_WINS.mj14;
+  const handle = $derived((page.url.searchParams.get('handle') ?? 'a brother').trim().slice(0, 24) || 'a brother');
+
+  let note = $state('');
+  let submitted = $state(false);
+  let offlineQueued = $state(false);
+
+  function submitWorry(event: SubmitEvent) {
+    event.preventDefault();
+    const check = validateWorrySubmission({ note, immediateDanger: false });
+    if (!check.ok) return;
+    offlineQueued = typeof navigator !== 'undefined' && navigator.onLine === false;
+    submitted = true;
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="MJ-14" data-worry-sent={submitted ? 'true' : 'false'}>
+  <h1>{copy.title}</h1>
+  <p class="lead">{copy.lead}</p>
+
+  <section class="danger-box" aria-labelledby="mj14-danger-h">
+    <h2 id="mj14-danger-h">{copy.dangerHeading}</h2>
+    <p class="note">{copy.dangerBody}</p>
+    <a class="btn primary" href="/help/someone-else" data-action="mj14.emergency">{copy.dangerCta}</a>
+  </section>
+
+  <PlainNumbersBlock heading="Emergency and crisis numbers right now" showCopy="{true}"/>
+
+  {#if submitted}
+    <section class="panel" role="status" aria-live="polite">
+      <p class="headline">{offlineQueued ? copy.offlineNote : copy.submittedHeadline}</p>
+      <p class="note">{copy.submittedDetail}</p>
+      <a class="btn" href="/?screen=home">Back to Majita</a>
+    </section>
+  {:else}
+    <form class="panel" onsubmit={submitWorry} novalidate>
+      <h2>How a care check-in works for @{handle}</h2>
+      <ul class="facts">
+        {#each copy.howItWorks as line (line)}
+          <li>{line}</li>
+        {/each}
+      </ul>
+
+      <label class="lab" for="mj14-note">{copy.noteLabel}</label>
+      <textarea
+        id="mj14-note"
+        name="worryNote"
+        rows={3}
+        maxlength={POSTS_RALLY_WINS.maxNoteLength}
+        bind:value={note}
+        aria-describedby="mj14-hint"
+      ></textarea>
+      <p id="mj14-hint" class="note">{copy.noteHint}</p>
+
+      <button type="submit" class="btn primary" data-action="mj14.submit">{copy.submitLabel}</button>
+    </form>
+  {/if}
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  h2 { margin: 0; font-size: calc(18px * var(--access-text, 1)); line-height: 1.3; }
+  .lead { margin: 0; font-size: calc(15px * var(--access-text, 1)); line-height: 1.5; }
+  .note { margin: 0; font-size: calc(14px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .danger-box { padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 16px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 12px; }
+  .headline { margin: 0; font-size: calc(17px * var(--access-text, 1)); font-weight: 700; }
+  .facts { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: calc(14.5px * var(--access-text, 1)); line-height: 1.45; }
+  .lab { font-weight: 700; font-size: calc(15px * var(--access-text, 1)); }
+  textarea { min-height: 92px; padding: 10px 12px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font: 400 calc(15px * var(--access-text, 1)) / 1.45 system-ui, -apple-system, sans-serif; resize: vertical; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; text-align: center; cursor: pointer; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/rally/request/+page.svelte =====
+<!-- Batch 06 · MJ-15 Ask for a rally [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast, Icon).
+     Always asks the post author for explicit yes before any rally opens; never allowed on crisis tickets. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { POSTS_RALLY_WINS, validateRallyRequest } from '$lib/posts-rally-wins.js';
+
+  const copy = POSTS_RALLY_WINS.mj15;
+  const handle = $derived((page.url.searchParams.get('handle') ?? 'Member001_demo').trim().slice(0, 24) || 'Member001_demo');
+
+  let note = $state('');
+  let sent = $state(false);
+
+  function handleSend(event: SubmitEvent) {
+    event.preventDefault();
+    const res = validateRallyRequest({ note });
+    if (!res.ok) return;
+    sent = true;
+    toast(copy.sentNotice.replace('{handle}', handle), { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="rally-req" data-screen-code="MJ-15">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <p class="notice" role="note">
+      <span class="ni" aria-hidden="true"><Icon name="lock" size="{18}"/></span>
+      <span>{copy.consentRule.replace('{handle}', handle)}</span>
+    </p>
+
+    <section class="panel" aria-labelledby="mj15-prev-h">
+      <h2 id="mj15-prev-h">{copy.previewHeading.replace('{handle}', handle)}</h2>
+      <p class="preview">“{copy.previewLine}”</p>
+    </section>
+
+    {#if sent}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p><strong>{copy.sentNotice.replace('{handle}', handle)}</strong></p>
+        <a class="lk-btn wide" href="/rally/confirm?mode=consent&handle={encodeURIComponent(handle)}">
+          Preview author consent screen (MJ-16)
+        </a>
+        <a class="lk-btn ghost wide" href="/?screen=home">Back to Majita</a>
+      </section>
+    {:else}
+      <form class="lk-form panel" onsubmit={handleSend} novalidate>
+        <Field bind:value="{note}" label="{copy.noteLabel}" maxlength="{240}" multiline="{true}" name="rallyNote"/>
+        <SubmitButton done="Sent" handle)} label="{copy.sendLabel.replace('{handle}'," state="idle" waiting="Sending…"/>
+      </form>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .rally-req { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .preview { margin: 0; padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/rally/confirm/+page.svelte =====
+<!-- Batch 06 · MJ-16 Rally confirm (author yes/no) & active Rally card [D].
+     Built with LookPage + kit (Toaster, toast, Icon).
+     Author's explicit yes opens the rally; "Not now" ends quietly; author can close the rally any time. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { POSTS_RALLY_WINS, resolveRallyConsent } from '$lib/posts-rally-wins.js';
+
+  const copy = POSTS_RALLY_WINS.mj16;
+  const initialMode = $derived(page.url.searchParams.get('mode') === 'live' ? 'live' : 'consent');
+  const handle = $derived((page.url.searchParams.get('handle') ?? 'Member001_demo').trim().slice(0, 24) || 'Member001_demo');
+
+  let state = $state<'consent' | 'live' | 'declined' | 'closed'>('consent');
+  let hydratedMode = '';
+  let pickedBacking = $state('');
+
+  $effect(() => {
+    if (initialMode !== hydratedMode) {
+      hydratedMode = initialMode;
+      state = initialMode;
+    }
+  });
+
+  function decide(choice: 'yes' | 'no') {
+    const res = resolveRallyConsent(choice);
+    state = res.active ? 'live' : 'declined';
+    toast(res.active ? 'Rally opened. You can close it any time.' : copy.declinedNotice, {
+      kind: res.active ? 'done' : 'info'
+    });
+  }
+
+  function backHim(line: string) {
+    pickedBacking = line;
+    toast(`Backing sent to @${handle}.`, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{state === 'live' ? copy.liveTitle : copy.consentTitle} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="rally-conf" data-screen-code="MJ-16" data-rally-state={state}>
+    {#if state === 'consent'}
+      <h1>{copy.consentTitle}</h1>
+      <p class="lede">{copy.consentLead}</p>
+      <section class="panel highlight">
+        <div class="acts">
+          <button type="button" class="lk-btn wide" data-action="mj16.yes" onclick={() => decide('yes')}>
+            {copy.yesLabel}
+          </button>
+          <button type="button" class="lk-btn ghost wide" data-action="mj16.no" onclick={() => decide('no')}>
+            {copy.noLabel}
+          </button>
+        </div>
+      </section>
+    {:else if state === 'declined'}
+      <h1>{copy.consentTitle}</h1>
+      <section class="panel" role="status" aria-live="polite">
+        <p><strong>{copy.declinedNotice}</strong></p>
+        <a class="lk-btn wide" href="/?screen=home">Back to Majita</a>
+      </section>
+    {:else if state === 'closed'}
+      <h1>{copy.liveTitle}</h1>
+      <section class="panel" role="status" aria-live="polite">
+        <p><strong>{copy.closedNotice}</strong></p>
+        <a class="lk-btn wide" href="/?screen=home">Back to Majita</a>
+      </section>
+    {:else}
+      <h1>{copy.liveTitle}</h1>
+      <p class="lede">{copy.liveLead.replace('{handle}', handle)}</p>
+
+      <section class="panel highlight" aria-label="Back this brother">
+        <div class="acts">
+          {#each copy.backingOptions as opt (opt)}
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={pickedBacking === opt}
+              onclick={() => backHim(opt)}
+            >
+              <Icon name="heart-handshake" size="{16}"/> <span>{opt}</span>
+            </button>
+          {/each}
+        </div>
+        {#if pickedBacking}
+          <p class="status" role="status" aria-live="polite">Sent: “{pickedBacking}”</p>
+        {/if}
+      </section>
+
+      <button
+        type="button"
+        class="lk-btn ghost wide"
+        data-action="mj16.close"
+        onclick={() => (state = 'closed')}
+      >
+        {copy.closeLabel}
+      </button>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .rally-conf { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: 8px; }
+  .chip { min-height: 50px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14.5px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); display: inline-flex; align-items: center; gap: 8px; cursor: pointer; text-align: left; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
+  .status { font-weight: 700; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/wins/+page.svelte =====
+<!-- Batch 06 · N96 Wins wall [D].
+     Built with LookPage and the kit (Sheet, Field, Picker, SubmitButton, EmptyState, Toaster, toast, Icon).
+     Real wins shared strictly by choice; never ranked, zero extra Man Power, hidden reaction counts (Δ133),
+     topic filter + Clear filters, and "Share a win" sheet with deterministic heavy-words pre-sort. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Sheet, Field, Picker, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+  import { DEMO_WINS, filterWinsWall, POSTS_RALLY_WINS, type WinItem } from '$lib/posts-rally-wins.js';
+
+  const copy = POSTS_RALLY_WINS.n96;
+  const topicPickerItems = copy.topics
+    .filter((t) => t !== 'All')
+    .map((t) => ({ value: t, label: t }));
+
+  let topic = $state('All');
+  let localWins = $state<WinItem[]>([]);
+  let reacted = $state<Record<string, string>>({});
+  let shareOpen = $state(false);
+  let newWinText = $state('');
+  let newWinTopic = $state('Fatherhood');
+  let newWinError = $state('');
+
+  const allWins = $derived([...localWins, ...DEMO_WINS]);
+  const filtered = $derived(filterWinsWall(allWins, { topic }));
+  const heavyWinDraft = $derived(hasHeavyWordsInText(newWinText));
+
+  function shareWin(event: SubmitEvent) {
+    event.preventDefault();
+    newWinError = '';
+    const clean = newWinText.trim();
+    if (!clean) {
+      newWinError = 'Write a short win before sharing.';
+      return;
+    }
+    localWins = [
+      {
+        id: `w-local-${localWins.length + 1}`,
+        handle: 'You',
+        topic: newWinTopic,
+        at: 'Just now',
+        text: clean,
+        sharedByAuthor: true
+      },
+      ...localWins
+    ];
+    newWinText = '';
+    shareOpen = false;
+    toast('Win shared by your tap.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="wins" data-screen-code="N96" data-no-ranking="true">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <button type="button" class="lk-btn wide" data-action="n96.shareWin" onclick={() => (shareOpen = true)}>
+      <Icon name="star" size="{18}"/> <span>{copy.shareWinCta}</span>
+    </button>
+
+    <div class="topics" role="group" aria-label="Filter wins by topic">
+      {#each copy.topics as t (t)}
+        <button
+          type="button"
+          class="t-chip"
+          aria-pressed={topic === t}
+          onclick={() => (topic = t)}
+        >
+          {t}
+        </button>
+      {/each}
+    </div>
+
+    {#if filtered.hasFilter}
+      <button type="button" class="lk-btn ghost wide" data-action="n96.clear" onclick={() => (topic = 'All')}>
+        {copy.clearFiltersLabel}
+      </button>
+    {/if}
+
+    {#if filtered.items.length === 0}
+      <section class="panel">
+        <EmptyState icon="star" text="{copy.emptyText}"/>
+        {#if filtered.hasFilter}
+          <button type="button" class="lk-btn ghost wide" onclick={() => (topic = 'All')}>
+            {copy.clearFiltersLabel}
+          </button>
+        {/if}
+      </section>
+    {:else}
+      <ul class="list" aria-label="Shared wins">
+        {#each filtered.items as w (w.id)}
+          <li class="panel win-card">
+            <p class="who">@{w.handle} · {w.topic} · {w.at}</p>
+            <p class="body">{w.text}</p>
+            <div class="react-row">
+              <button
+                type="button"
+                class="r-btn"
+                aria-pressed={reacted[w.id] === 'respect'}
+                onclick={() => (reacted = { ...reacted, [w.id]: reacted[w.id] === 'respect' ? '' : 'respect' })}
+              >
+                <Icon name="flame" size="{16}"/> <span>{copy.respectLabel}</span>
+              </button>
+              <button
+                type="button"
+                class="r-btn"
+                aria-pressed={reacted[w.id] === 'aweh'}
+                onclick={() => (reacted = { ...reacted, [w.id]: reacted[w.id] === 'aweh' ? '' : 'aweh' })}
+              >
+                <Icon name="handshake" size="{16}"/> <span>{copy.awehLabel}</span>
+              </button>
+            </div>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <p class="small"><a href="/?screen=home">Back to Majita</a></p>
+  </main>
+</LookPage>
+
+<Sheet bind:open="{shareOpen}" description="Shared strictly by your tap. Earns no extra Man Power." title="Share a win">
+  <form class="lk-form" onsubmit={shareWin} novalidate>
+    <Picker bind:value="{newWinTopic}" items="{topicPickerItems}" label="Topic" name="winTopic" required="{true}"/>
+    <Field bind:value="{newWinText}" error="{newWinError" label="What went well?" maxlength="{280}" multiline="{true}" name="winText" required="{true}" undefined} ||/>
+    {#if heavyWinDraft}
+      <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+        <p>Those words sound heavy. Help is always one tap away.</p>
+        <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+      </aside>
+    {/if}
+    <SubmitButton done="Shared" label="Share to Wins wall" state="idle" waiting="Sharing…"/>
+  </form>
+</Sheet>
+<Toaster/>
+
+<style>
+  .wins { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .wins > button.lk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .topics { display: flex; flex-wrap: wrap; gap: 8px; }
+  .t-chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .t-chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .win-card { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .who { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 600; }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); }
+  .react-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .r-btn { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .r-btn[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: config/screens-612.v0.json =====
+{
+  "entries": {
+    "ON-01": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/install/+page.svelte, src/lib/welcome-flow.js, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "shared install prompt (X-32 merged, Δ036) with beforeinstallprompt, iOS link and neutral icon link; re-ask interval OPEN"
+    },
+    "ON-02": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/install/iphone/+page.svelte, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "proposal [P] 3-step iPhone Add-to-Home-Screen guide with read-aloud and zero storage writes"
+    },
+    "ON-03": {
+      "status": "partly",
+      "evidence": "src/lib/components/OfflineReadyBanner.svelte, src/routes/welcome/ready/+page.svelte, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "proposal [P] non-blocking offline-ready banner with always-live Help link; A0 host banner hook pending"
+    },
+    "N1": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/start/+page.svelte, src/lib/welcome-flow.js, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "proposal [P] splash/start router (PIN -> N4, signedIn -> A4 Δ055, else A0) with offline mark and update notice"
+    },
+    "ON-27": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/age/+page.svelte, src/lib/onboarding.js, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "18+ legal gate with Help before gate and zero-storage under-18 handoff; inline A0 landing hook pending host wiring"
+    },
+    "ON-28": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/story/+page.svelte, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "skippable 4-panel welcome story with read-aloud and zero storage writes"
+    },
+    "ON-31": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/invite/+page.svelte, src/routes/welcome/invite/+page.server.ts, src/routes/welcome/invite/schema.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with zod-validated kitForm founding-cohort invite entry (proposal [P]); server cohort-code table pending"
+    },
+    "ON-05": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/about/+page.svelte, src/routes/welcome/about/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with audio-first explainer, data warning on video, transcript and read-aloud; studio audio/video and SASL clips pending"
+    },
+    "N5": {
+      "status": "partly",
+      "evidence": "src/routes/webinars/+page.svelte, src/routes/webinars/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with inline 18+ gate, audio-first webinar player, video data warning and transcript; real webinar media/SASL pending"
+    },
+    "ON-06": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/someone-else/+page.svelte, src/routes/welcome/someone-else/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with verified numbers, draft guidance, read-aloud and ON-32/directory links; clinician copy review pending"
+    },
+    "ON-32": {
+      "status": "partly",
+      "evidence": "src/routes/for-family/+page.svelte, src/routes/for-family/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with public page for partners/family, verified numbers, read-aloud and zero-tracking share; clinician copy review pending"
+    },
+    "ON-29": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/customise/+page.svelte, src/lib/welcome-flow.js, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "5-step optional on-phone customisation (never guesses condition, Δ126) with reset and zero network calls"
+    },
+    "ON-30": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/tour/+page.svelte, src/lib/welcome-flow.js, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "Show me around offer + 5 user-paced stops + single-stop replay (Δ183); blocked for moderators and crisis contexts (Δ173)"
+    },
+    "ON-07": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/under-18/+page.svelte, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "plain zero-storage under-18 help page with verified crisis lines; dedicated verified SA youth helpline pending §12.4 dial"
+    },
+    "ON-08": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/access/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "onboarding accessibility step named by function (Δ040) with on-phone quick sets and link to full /access (N31); zero server writes"
+    },
+    "ON-09": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/phone-safety/+page.svelte, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "reduced per Δ066 to Quick exit (with live neutral preview) and one-time PIN offer wired to /lock/pin"
+    },
+    "ON-10": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/making/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "proposal [P] avatar generation waiting/slow/failed/offline/spend-cap screen; live generator awaits §12.3 provider & s72 check"
+    },
+    "ON-11": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/pick/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "side-by-side avatar attempts with 3-size preview [P] and 2-attempt cap; live generation output awaits §12.3 provider"
+    },
+    "ON-12": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/gallery/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "40 ready-made house-style portraits with alt text, tone filter, C27 offline fallback and scene handoff"
+    },
+    "ON-13": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/scene/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "10 offline token-based background scenes with mood-tint privacy notice (Δ200); operational.profiles scene column pending"
+    },
+    "N2": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/join/+page.svelte, src/lib/onboarding-part2.js, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "handle & passphrase screen with show/hide, strength hint, heavy-words help offer and real POST /api/auth/signup; just-in-time trigger hook pending"
+    },
+    "N3": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/codes/+page.svelte, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "five one-time spare keys page with Copy all, read-aloud, 10-minute session window and save confirmation"
+    },
+    "N98": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/striving/+page.svelte, src/lib/onboarding-part2.js, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "two equal unranked striving groups with POPIA special-info consent gate for health/faith picks and heavy-word pre-sort; server sync pending"
+    },
+    "ON-15": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/first-crew/+page.svelte, src/lib/onboarding-part2.js, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "rules-based first-crew match with N87 waitlist fallback, invite code entry and privacy note; server crew tables pending"
+    },
+    "N99": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/walkout/+page.svelte, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "walk-out celebration muted by default (F-R4) with Skip and from-help hold state"
+    },
+    "N100": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/card/+page.svelte, src/routes/majita/new-brothers/+page.svelte, tests/unit/batch-04-part1.test.ts, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "both his personal New Bruuuuu!! welcome card (Δ067) and the New majita strip (zero counts); server strip post pending; duplicate N100 code OPEN"
+    },
+    "ON-18": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/first-checkin/+page.svelte, src/lib/onboarding-part2.js, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "combined first-map reveal (rounded >=10, Δ068) and MJ-22 Want to talk about it? options; live aggregate count API pending"
+    },
+    "ON-19": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/notifications/+page.svelte, src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "just-in-time notification ask with neutral lock-screen line and 22:00-07:00 quiet hours (Δ069); §12.3 push sender pending"
+    },
+    "ON-20": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/pin-offer/+page.svelte, src/lib/pin-lock.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "one-time PIN offer (Δ066) storing only offered flag on-device"
+    },
+    "N4": {
+      "status": "partly",
+      "evidence": "src/routes/lock/pin/+page.svelte, src/routes/lock/unlock/+page.svelte, src/lib/pin-lock.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "on-phone PBKDF2-SHA256 PIN set & unlock with Help above keypad and Quick exit; wrong-PIN lockout rule OPEN"
+    },
+    "N101": {
+      "status": "partly",
+      "evidence": "src/routes/milestones/[id]/+page.ts, src/routes/milestones/[id]/+page.svelte, src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "shared milestone card (zero Man Power, blocked after help Δ005, handle-free outside share H13); server crew/wall share pending"
+    },
+    "ON-21": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/do-over/+page.svelte, src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "avatar do-over request with heavy-words pre-sort and gen-off/open states; vote parameters OPEN and server persistence pending"
+    },
+    "ON-22": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/do-over/vote/+page.svelte, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "do-over vote card (Yes only, no Man Power, Report sheet); server vote tally pending"
+    },
+    "ON-23": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/do-over/result/+page.svelte, src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "warm H7 do-over result page linking to avatar retry or gallery; server result fetch pending"
+    },
+    "ON-24": {
+      "status": "partly",
+      "evidence": "src/lib/components/WelcomeBackBanner.svelte, src/routes/welcome/back/+page.svelte, src/lib/welcome-recovery.js, tests/unit/batch-04-part3.test.ts, tests/e2e/onboarding-batch-04-part3.spec.ts",
+      "note": "batched zero-guilt welcome-back banner and C07 status line; A4 host mount pending"
+    },
+    "ON-25": {
+      "status": "partly",
+      "evidence": "src/routes/recover/cant-get-in/+page.svelte, tests/unit/batch-04-part3.test.ts, tests/e2e/onboarding-batch-04-part3.spec.ts",
+      "note": "proposal [P] zero-lookup Can't get back in page with Start fresh (ON-27) and /help routes"
+    },
+    "N6": {
+      "status": "partly",
+      "evidence": "src/routes/session-expired/+page.svelte, src/lib/welcome-recovery.js, tests/unit/batch-04-part3.test.ts, tests/e2e/onboarding-batch-04-part3.spec.ts",
+      "note": "shared session-expired screen (Δ036) with open-redirect-safe return link to /signin"
+    },
+    "ON-26": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/no-signal/+page.svelte, src/lib/welcome-recovery.js, tests/unit/batch-04-part3.test.ts, tests/e2e/onboarding-batch-04-part3.spec.ts",
+      "note": "plain first-visit no-signal screen with C29 numbers first, C27 placeholder art and JS-off /help fallback"
+    },
+    "A4": {
+      "status": "partly",
+      "evidence": "src/lib/feed-mode.js, src/lib/components/TodayCard.svelte, tests/unit/feed-mode.test.ts, tests/unit/batch-05-part1.test.ts",
+      "note": "real-only feed selector (12 Dec) and C33 Today card (Δ035/Δ055) built and tested; HomeScreen.svelte host wiring pending truncated file"
+    },
+    "A5": {
+      "status": "partly",
+      "evidence": "src/lib/composer-feeling.js, src/lib/components/HeavyWordsCard.svelte, config/majita-part2.v0.json, tests/unit/composer-feeling.test.ts, tests/unit/batch-06-part1.test.ts",
+      "note": "clinical-only consented feeling pick (12 Dec), HeavyWordsCard (Δ079/Δ181) and Δ159 wall-visibility line built; ComposerScreen.svelte host wiring pending truncated file"
+    },
+    "A16": {
+      "status": "partly",
+      "evidence": "src/lib/block-filter.js, src/lib/majita.js, tests/unit/block-filter.test.ts, tests/unit/batch-05-part1.test.ts",
+      "note": "Δ071 scope exclusion (crews/DMs/sensitive Firesides) and bidirectional dm_blocks filter built; SearchScreen/feed.ts wiring pending truncated files"
+    },
+    "MJ-01": {
+      "status": "partly",
+      "evidence": "src/routes/checkin/first/+page.svelte, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "plain first check-in notice (ON-17 merged) plus Δ074 combined first-heavy card with numbers first; server consent save pending"
+    },
+    "MJ-02": {
+      "status": "partly",
+      "evidence": "src/routes/checkin/done/+page.svelte, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "checked-in screen with rounded national count (no pep talk/streaks) and MJ-22 options; live count API pending"
+    },
+    "MJ-22": {
+      "status": "partly",
+      "evidence": "src/routes/checkin/talk/+page.svelte, src/lib/majita.js, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "Want to talk about it? in Δ057 order (journal, crew, pro first; rest under More) with pre-filled draft never auto-posted (Δ030)"
+    },
+    "MJ-23": {
+      "status": "partly",
+      "evidence": "src/routes/majita/week/+page.svelte, src/lib/majita.js, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "private unranked actions-only Your week summary (Δ161); live server action count query pending"
+    },
+    "MJ-24": {
+      "status": "partly",
+      "evidence": "src/routes/majita/week/checkins/+page.svelte, src/lib/majita.js, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "off-by-default on-phone mood week picture (Δ162, Δ200); gated pending clinician & regulatory adviser sign-off"
+    },
+    "MJ-03": {
+      "status": "partly",
+      "evidence": "src/routes/checkin/heavy/+page.svelte, tests/unit/batch-05-part1.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "plain heavy-day help card in exact Δ053 order with Δ127 encouragement line and optional Δ150 steady view; clinician sign-off pending"
+    },
+    "A13": {
+      "status": "partly",
+      "evidence": "config/brotherhood-map.v0.json, src/lib/brotherhood-map.js, src/lib/components/BrotherhoodMapPanel.svelte, src/routes/majita/map/+page.svelte, tests/unit/brotherhood-map.test.ts, tests/e2e/majita-batch-05-part1.spec.ts",
+      "note": "province-only map with Δ076 hidden-until-checkin/Not-today reveal, rounded >=10 totals and accessible table; live DB aggregate API pending"
+    },
+    "N7": {
+      "status": "partly",
+      "evidence": "src/routes/firesides/request/+page.svelte, src/routes/firesides/request/+page.server.ts, src/routes/firesides/request/schema.ts, src/lib/firesides-challenges.js, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "zod-validated Start a Fireside request enforcing Δ138 life-and-interest names (no diagnosis) and Δ077 staff-assigned moderator; DB write pending"
+    },
+    "MJ-04": {
+      "status": "partly",
+      "evidence": "src/routes/firesides/rules/+page.svelte, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "Fireside rules and pins with house-rules fallback [P] and first-join Got-it action; live room rules API pending"
+    },
+    "MJ-05": {
+      "status": "partly",
+      "evidence": "src/routes/firesides/better-man-journey/+page.svelte, src/lib/firesides-challenges.js, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "Better Man Journey sensitive Fireside (replies closed, gentle stickers only, hidden counts Δ133, anger/harm pre-sort -> HP-14/HP-15); DB wiring & lawyer review pending"
+    },
+    "MJ-25": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/new/+page.svelte, src/lib/firesides-challenges.js, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "Pick a rival excluding sensitive Firesides and hiding Man Power totals (Δ125); server challenge table & who-starts rule OPEN"
+    },
+    "MJ-26": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/invite/+page.svelte, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "Challenge invite with equal Accept/Decline (no penalty, hidden on decline Δ145); server state & who-accepts rule OPEN"
+    },
+    "MJ-27": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/join/+page.svelte, src/lib/firesides-challenges.js, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "One-tap Play (100%) or Cheer (50%) plus dual-Fireside rules (Δ125/Δ175); Man-Power-off rule OPEN & server tally pending"
+    },
+    "MJ-28": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/[id]/+page.svelte, src/lib/firesides-challenges.js, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "Challenge in progress showing handles and days left with zero live score numbers; live server state pending"
+    },
+    "MJ-29": {
+      "status": "partly",
+      "evidence": "src/lib/components/ScoringSheet.svelte, src/routes/challenges/scoring/+page.svelte, tests/unit/batch-05-part2.test.ts, tests/e2e/majita-batch-05-part2.spec.ts",
+      "note": "How scoring works bottom sheet and standalone page explaining Δ175 weighted scoring and draws"
+    },
+    "MJ-30": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/result/+page.svelte, src/lib/majita-part2.js, tests/unit/batch-06-part1.test.ts, tests/e2e/majita-batch-06-part1.spec.ts",
+      "note": "Challenge result card (win/loss/draw, zero numbers, C34 encouragement on loss, warm draw); live challenge result API pending"
+    },
+    "MJ-31": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/leaderboard/+page.svelte, src/lib/majita-part2.js, tests/unit/batch-06-part1.test.ts, tests/e2e/majita-batch-06-part1.spec.ts",
+      "note": "Fireside seasonal record leaderboard excluding sensitive Firesides and hiding Man Power totals (Δ125); live DB standings pending"
+    },
+    "MJ-32": {
+      "status": "partly",
+      "evidence": "src/routes/challenges/walkthrough/+page.svelte, tests/unit/batch-06-part1.test.ts, tests/e2e/majita-batch-06-part1.spec.ts",
+      "note": "4-stop challenge walkthrough blocked on help/crisis path (Δ175)"
+    },
+    "N11": {
+      "status": "partly",
+      "evidence": "src/routes/firesides/ritual/+page.svelte, src/lib/majita-part2.js, tests/unit/batch-06-part1.test.ts, tests/e2e/majita-batch-06-part1.spec.ts",
+      "note": "Proposal [P] weekly Fireside ritual with moderator-present guard, text thread and C24 Did-that-help; live ritual backend & §12.3 audio pending"
+    },
+    "MJ-06": {
+      "status": "partly",
+      "evidence": "src/routes/firesides/timeout/+page.svelte, src/lib/majita-part2.js, tests/unit/batch-06-part1.test.ts, tests/e2e/majita-batch-06-part1.spec.ts",
+      "note": "Single-Fireside timeout notice keeping Help unaffected with second-look appeal flow; default timeout length OPEN & server record pending"
+    },
+    "MJ-07": {
+      "status": "partly",
+      "evidence": "src/lib/components/HeavyWordsCard.svelte, src/routes/posts/heavy-words/+page.svelte, tests/unit/batch-06-part1.test.ts, tests/e2e/majita-batch-06-part1.spec.ts",
+      "note": "Plain offline heavy-words card (Δ079/Δ181 draft wording) with distress and anger/home variants; clinician sign-off pending"
+    },
+    "MJ-09": {
+      "status": "partly",
+      "evidence": "src/routes/posts/held/+page.svelte, src/lib/majita-part2.js, tests/unit/batch-06-part1.test.ts, tests/e2e/majita-batch-06-part1.spec.ts",
+      "note": "Held-post screen covering fixed auto-rules (Δ045) and Δ181 anger/harm-at-home waiting notice; live moderation queue status API pending"
+    },
+    "N8": {
+      "status": "partly",
+      "evidence": "src/routes/posts/[id]/+page.ts, src/routes/posts/[id]/+page.svelte, src/lib/posts-rally-wins.js, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Post detail and thread with hidden reaction counts (Δ133), locked-replies handling and heavy-words reply pre-sort; server post/reply API wiring pending"
+    },
+    "MJ-10": {
+      "status": "partly",
+      "evidence": "src/lib/components/PostActionsSheet.svelte, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Someone-else post actions sheet (Save, Block both ways, Report N9, Worried MJ-14, Copy link); server block/save mutations pending"
+    },
+    "MJ-11": {
+      "status": "partly",
+      "evidence": "src/lib/components/PostActionsSheet.svelte, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Own post actions sheet (Edit MJ-12, Delete MJ-13, replies toggle respecting safety locks); server mutation pending"
+    },
+    "MJ-12": {
+      "status": "partly",
+      "evidence": "src/routes/posts/[id]/edit/+page.ts, src/routes/posts/[id]/edit/+page.svelte, src/lib/posts-rally-wins.js, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Edit post page with Edited marker and deterministic heavy-words pre-sort; server PATCH mutation pending"
+    },
+    "MJ-13": {
+      "status": "partly",
+      "evidence": "src/routes/posts/[id]/delete/+page.ts, src/routes/posts/[id]/delete/+page.svelte, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Delete post page with H5 ConfirmDialog and safety-report retention honesty; server DELETE mutation pending"
+    },
+    "N9": {
+      "status": "partly",
+      "evidence": "src/lib/components/ReportSheet.svelte, src/routes/posts/report/+page.svelte, src/lib/posts-rally-wins.js, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Two-queue separated report sheet and route (worry routes straight to MJ-14 /worried, never enforcement); server enforcement queue API pending"
+    },
+    "MJ-14": {
+      "status": "partly",
+      "evidence": "src/routes/worried/+page.svelte, src/lib/posts-rally-wins.js, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Plain I'm worried about him page routing strictly to human care (HP-06) with emergency handoff to N22; clinician review & server care-queue endpoint pending"
+    },
+    "MJ-15": {
+      "status": "partly",
+      "evidence": "src/routes/rally/request/+page.svelte, src/lib/posts-rally-wins.js, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Ask for a rally with author-consent preview and crisis-ticket exclusion; server rally request API pending"
+    },
+    "MJ-16": {
+      "status": "partly",
+      "evidence": "src/routes/rally/confirm/+page.svelte, src/lib/posts-rally-wins.js, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Author-consent rally confirm and quiet live rally card with instant close; server rally state pending"
+    },
+    "N96": {
+      "status": "partly",
+      "evidence": "src/routes/wins/+page.svelte, src/lib/posts-rally-wins.js, tests/unit/batch-06-part2.test.ts, tests/e2e/majita-batch-06-part2.spec.ts",
+      "note": "Unranked Wins wall (shared strictly by choice, zero Man Power bonus, hidden counts Δ133, Clear filters); server wins table pending"
+    },
+    "A25": {
+      "status": "partly",
+      "evidence": "config/grootman.v0.json, src/lib/grootman-safety.js, src/lib/components/GrootmanWorryCard.svelte, tests/unit/grootman-safety.test.ts",
+      "note": "clinical allowlist projection, NODE A14 -> A7 Get help now card and unit tests built; BigBroScreen host wiring pending truncated files"
+    },
+    "E5": {
+      "status": "partly",
+      "evidence": "config/session-thread.v0.json, src/lib/session-thread.js, src/lib/components/SessionThreadPanel.svelte, tests/unit/session-thread.test.ts",
+      "note": "participant authz, text-only clinical validation, panel and unit tests built; SessionScreen and DB route wiring pending truncated files"
+    },
+    "D3": {
+      "status": "partly",
+      "evidence": "config/escalation.v0.json, src/lib/escalation.js, src/lib/components/EscalationPanel.svelte, tests/unit/escalation.test.ts",
+      "note": "Δ113 paths, CLINICIAN-UNSIGNED wording, two-queue separation rules, plain panel and unit tests built; EscalationScreen and server action wiring pending truncated files"
+    },
+    "HP-01": {
+      "status": "partly",
+      "evidence": "src/routes/help/numbers/+page.svelte, src/lib/help-lines.js, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain grouped verified numbers page with read-aloud and 5-language switcher; §12.4 human checks and Δ096 recorded audio pending"
+    },
+    "N20": {
+      "status": "partly",
+      "evidence": "src/routes/help/request/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "merged counsellor ask + Is this you? page posting to /api/crisis/tickets; clinician and lawyer copy sign-off pending"
+    },
+    "N21": {
+      "status": "partly",
+      "evidence": "src/routes/help/status/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain request status page with numbers pinned first; live ticket status polling/read endpoint pending"
+    },
+    "HP-03": {
+      "status": "partly",
+      "evidence": "src/routes/help/no-counsellor/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain no-counsellor-free page with numbers first and routes to Net/safety plan; clinician copy sign-off pending"
+    },
+    "HP-04": {
+      "status": "partly",
+      "evidence": "src/routes/help/saved-offline/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain offline-request page with pre-filled SMS route; live IndexedDB retry status binding pending"
+    },
+    "HP-05": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain care thread UI with numbers pinned first and text-only validation; clinical care_messages API wiring pending"
+    },
+    "HP-06": {
+      "status": "partly",
+      "evidence": "src/routes/help/check-in-notice/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain Δ206 yes/no ask-first notice; server acknowledgement endpoint pending"
+    },
+    "HP-07": {
+      "status": "partly",
+      "evidence": "src/routes/help/callback/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain per-request callback page with Δ099 saved-number button and validation; encrypted clinical storage endpoint pending"
+    },
+    "HP-08": {
+      "status": "partly",
+      "evidence": "src/routes/help/location/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain one-time location share request with typed-place fallback; server audit-logged storage and deletion endpoint pending"
+    },
+    "HP-09": {
+      "status": "partly",
+      "evidence": "src/routes/help/location/result/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain location shared / not-shared result page with numbers first; wired to HP-08 flow"
+    },
+    "HP-10": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte (?state=overnight), tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "next-morning follow-up state inside HP-05 care thread; overnight notification trigger pending"
+    },
+    "HP-11": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte (?state=silent), tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "gentle follow-up and door-open state inside HP-05 care thread; follow-up timings OPEN (clinical lead)"
+    },
+    "HP-12": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/close/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain close-conversation confirmation without Did-that-help; server ticket-close action pending"
+    },
+    "N22": {
+      "status": "partly",
+      "evidence": "src/routes/help/someone-else/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain emergency services page with draft guidance; §12.4 source checks and clinician review pending"
+    },
+    "N23": {
+      "status": "partly",
+      "evidence": "src/routes/help/text/+page.svelte, src/lib/help-lines.js, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain text/WhatsApp and pre-filled SMS page; §12.4 verification of numbers pending"
+    },
+    "HP-13": {
+      "status": "partly",
+      "evidence": "src/routes/help/heavy-checkin/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain heavy check-in card in Δ053 order (numbers -> Net -> Breathe); clinician copy sign-off and A9 redirect wiring pending"
+    },
+    "HP-14": {
+      "status": "partly",
+      "evidence": "src/routes/help/home-safety/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain 3-variant GBV help-first card; clinician, GBV-sector and lawyer review pending"
+    },
+    "HP-15": {
+      "status": "partly",
+      "evidence": "src/routes/help/post-waiting/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain held-post waiting notice (Δ181 draft wording); moderator-queue status API and second-look action pending"
+    },
+    "N15": {
+      "status": "partly",
+      "evidence": "src/routes/net/+page.svelte, src/lib/net.js, config/net.v0.json, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "His Net management page using LookPage + kit with silent remove/leave and preview sheet; server Net tables/API pending"
+    },
+    "HP-16": {
+      "status": "partly",
+      "evidence": "src/routes/net/invite/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "Invite to my Net page with A16 block-everywhere handle filtering and Δ100 notice; server invite endpoint and rate limit (OPEN) pending"
+    },
+    "N16": {
+      "status": "partly",
+      "evidence": "src/routes/net/invite/received/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "Net invite received page with Δ100 one-time DM consent and silent decline; server accept/decline API and alert cap (OPEN) pending"
+    },
+    "N17": {
+      "status": "partly",
+      "evidence": "src/routes/net/call/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "plain Call my net crisis screen with numbers first and exact preview; server Net-call delivery endpoint pending"
+    },
+    "HP-17": {
+      "status": "partly",
+      "evidence": "src/routes/net/call/status/+page.svelte, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "plain Net call status screen with numbers first and next-day-only C24 check; live delivery status API pending"
+    },
+    "N18": {
+      "status": "partly",
+      "evidence": "src/routes/net/incoming/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Incoming Net call member page with How to respond card, numbers, direct message (Δ100) and private step-back; live Net alert push pending"
+    },
+    "HP-18": {
+      "status": "partly",
+      "evidence": "src/routes/net/leave/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Silent remove/leave Net page with C20 protective confirmation; server Net endpoint pending"
+    },
+    "N24": {
+      "status": "partly",
+      "evidence": "src/routes/safety-plan/+page.svelte, src/lib/safety-plan.js, src/lib/safety-plan-store.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Own six-step safety plan encrypted in IndexedDB (AES-256-GCM, wiped on log-out) with read-aloud; clinician sign-off on prompts pending"
+    },
+    "HP-19": {
+      "status": "partly",
+      "evidence": "src/routes/safety-plan/[step]/+page.svelte, src/lib/safety-plan-store.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Encrypted on-phone step editor for My safety plan; clinician sign-off on prompts pending"
+    },
+    "HP-20": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/+page.svelte, src/lib/ask-expert.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Ask an expert page with Δ202 3-open distinct-type cap, Δ189 male-pro filter and Δ059 last-pro pre-pick; server question storage API pending"
+    },
+    "HP-21": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/sent/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Plain numbers-first question sent status page; live server status binding pending"
+    },
+    "HP-22": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/[id]/+page.svelte, src/lib/ask-expert.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Expert answer view with Δ027 council-named badge and withdrawn state; live server question/answer records pending"
+    },
+    "HP-23": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/mine/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "My questions list showing Δ202 cap line and Waiting/Answered states; live server query pending"
+    },
+    "HP-24": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/sessions/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Free sessions and sponsor code page with Paid-by credit (Δ004) and Δ188 reserved-course note; live sponsor pool DB/API pending"
+    },
+    "HP-25": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/waitlist/+page.svelte, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Pool-empty waitlist page with directory, Ask an expert and crisis numbers; server waitlist queue pending"
+    },
+    "N28": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/share-details/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Single-professional detail sharing with revocable C25 consent receipt and Skip; server encrypted clinical grant storage pending"
+    },
+    "HP-26": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/confirm/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Booking confirmation page with privacy-safe .ics download (Δ147), Undo (Δ059) and first-booking HP-31 link (Δ218); live booking status API pending"
+    },
+    "HP-31": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/first-questions/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Skippable G5/G0 questions after first confirmed booking (never on crisis path); server aggregate storage pending"
+    },
+    "HP-27": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/reminders/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Booking push/SMS reminder preferences with neutral SMS preview, quiet hours and one-tap delete; §12.3 SMS/push senders pending"
+    },
+    "N29": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "My bookings page with upcoming/past sessions, reserved course note and quiet Share-how-it-went link; live /api/bookings wiring pending"
+    },
+    "HP-28": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/change/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "No-penalty reschedule/cancel page with H5 ConfirmDialog; server cancel mutation pending"
+    },
+    "N30": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/session/+page.svelte, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Member session room with audio-first weak-signal mode, captions/SASL toggles and text fallback; in-app calling awaits §12.3 call provider"
+    },
+    "HP-29": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/feedback/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Staff-only post-session rating (N111 merged) blocked on crisis contexts (Δ005); server aggregate storage pending"
+    },
+    "HP-30": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/share/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Share how it went with explicit audience disclosure, pro-never-named-publicly rule and Δ177 crisis guard; server post/DM wiring and HPCSA lawyer check pending"
+    },
+    "N110": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/refer/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Tracking-free public pro referral card with zero session details; HPCSA Rule 3(2) lawyer check pending"
+    },
+    "HP-32": {
+      "status": "partly",
+      "evidence": "src/routes/directory/[id]/+page.ts, src/routes/directory/[id]/+page.svelte, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Proposal [P] directory entry detail page reading generated directory.json with dial check note, Directions and AD-08 problem report sheet; server report submission pending"
+    },
+    "N121": {
+      "status": "partly",
+      "evidence": "src/routes/partners/+page.svelte, src/lib/partners.js, config/partners.v0.json, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Community partners directory off the crisis path with 3 filters + Clear filters and mandatory Not-a-health-professional badge; live partner DB records pending"
+    },
+    "N122": {
+      "status": "partly",
+      "evidence": "src/routes/partners/[id]/+page.ts, src/routes/partners/[id]/+page.svelte, src/lib/partners.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Community partner profile with Not-a-health-professional label, report sheet and removed state; live partner DB and report submission pending"
+    }
+  }
+}
+===== END FILE =====
+===== FILE: tests/unit/batch-06-part2.test.ts =====
+// Batch 06, part 2: behaviour tests for posts-rally-wins.js + static guards across
+// N8, MJ-10, MJ-11, MJ-12, MJ-13, N9, MJ-14, MJ-15, MJ-16, and N96.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  DEMO_WINS,
+  filterWinsWall,
+  postById,
+  resolveRallyConsent,
+  validatePostEdit,
+  validateRallyRequest,
+  validateReportSubmission,
+  validateWorrySubmission
+} from '../../src/lib/posts-rally-wins.js';
+
+const THEMED_FILES = [
+  'src/lib/components/PostActionsSheet.svelte',
+  'src/lib/components/ReportSheet.svelte',
+  'src/routes/posts/[id]/+page.svelte',
+  'src/routes/posts/[id]/edit/+page.svelte',
+  'src/routes/posts/[id]/delete/+page.svelte',
+  'src/routes/posts/report/+page.svelte',
+  'src/routes/rally/request/+page.svelte',
+  'src/routes/rally/confirm/+page.svelte',
+  'src/routes/wins/+page.svelte'
+] as const;
+
+describe('Batch 06 part 2: two-queue reporting, worry routing, Rally consent, and Wins wall rules', () => {
+  it('validates post edits with heavy-words pre-sort and looks up demo posts cleanly', () => {
+    expect(postById('demo-1')?.room).toBe('Fatherhood');
+    expect(postById('no-such-post')).toBeNull();
+    expect(validatePostEdit({ body: '   ' })).toEqual({ ok: false, reason: 'empty' });
+    expect(validatePostEdit({ body: 'x'.repeat(1501) })).toEqual({ ok: false, reason: 'too_long' });
+    expect(validatePostEdit({ body: 'Feeling tired of everything tonight' })).toMatchObject({
+      ok: true,
+      edited: true,
+      heavyWords: true
+    });
+  });
+
+  it('keeps abuse reports (N9) and safety worries (MJ-14) strictly in separate queues', () => {
+    // A safety worry submitted to N9 must NEVER enter enforcement
+    expect(validateReportSubmission({ category: 'worried_safety', note: 'He seems down' })).toEqual({
+      ok: false,
+      reason: 'route_to_care_not_enforcement',
+      redirectTo: '/worried'
+    });
+
+    expect(validateReportSubmission({ category: 'harassment', note: 'Insulting a brother' })).toEqual({
+      ok: true,
+      queue: 'enforcement',
+      category: 'harassment',
+      note: 'Insulting a brother',
+      reporterHiddenFromAuthor: true
+    });
+
+    expect(validateWorrySubmission({ immediateDanger: true })).toEqual({
+      ok: false,
+      reason: 'immediate_danger_call_emergency',
+      redirectTo: '/help/someone-else'
+    });
+
+    expect(validateWorrySubmission({ note: 'Stopped replying after a rough week' })).toEqual({
+      ok: true,
+      queue: 'distress',
+      note: 'Stopped replying after a rough week',
+      tellsTargetWhoRaised: false,
+      punishesTarget: false,
+      opensAskFirstNotice: true,
+      givesStatusUpdatesToSender: false
+    });
+  });
+
+  it('requires author consent before any Rally opens (MJ-15/16) and excludes crisis tickets', () => {
+    expect(validateRallyRequest({ isCrisisTicket: true })).toEqual({
+      ok: false,
+      reason: 'not_allowed_on_crisis_ticket'
+    });
+    expect(validateRallyRequest({ note: 'Backing you today' })).toMatchObject({
+      ok: true,
+      status: 'awaiting_author_yes',
+      autoOpened: false
+    });
+    expect(resolveRallyConsent('yes')).toEqual({
+      active: true,
+      silent: false,
+      canCloseAnyTime: true,
+      showsPublicCount: false
+    });
+    expect(resolveRallyConsent('no')).toEqual({
+      active: false,
+      silent: true,
+      canCloseAnyTime: true,
+      showsPublicCount: false
+    });
+  });
+
+  it('filters N96 Wins wall safely, excludes unshared wins, and awards zero Man Power', () => {
+    const withPrivate = [
+      ...DEMO_WINS,
+      { id: 'w-priv', handle: 'Hidden_demo', topic: 'Fatherhood', at: 'Today', text: 'Private', sharedByAuthor: false }
+    ];
+    const all = filterWinsWall(withPrivate);
+    expect(all.items.some((w) => w.id === 'w-priv')).toBe(false);
+    expect(all.ranked).toBe(false);
+    expect(all.awardsManPower).toBe(false);
+
+    const dads = filterWinsWall(withPrivate, { topic: 'Fatherhood' });
+    expect(dads.hasFilter).toBe(true);
+    expect(dads.items.map((w) => w.id)).toEqual(['w-1']);
+
+    // Unknown or overlong topic resets to All
+    const hostile = filterWinsWall(withPrivate, { topic: 'x'.repeat(70) });
+    expect(hostile.topic).toBe('All');
+    expect(hostile.hasFilter).toBe(false);
+  });
+
+  it('enforces plain crisis rules on MJ-14 and kit/token/scaled-font/HelpLink rules on themed files', () => {
+    const mj14 = fs.readFileSync('src/routes/worried/+page.svelte', 'utf8');
+    expect(mj14).toContain('data-plain=""');
+    expect(mj14).not.toMatch(/look\/kit|bits-ui|superforms|LookPage/);
+    expect(mj14.indexOf('<HelpLink')).toBeGreaterThan(-1);
+    expect(mj14.indexOf('<HelpLink')).toBeLessThan(mj14.indexOf('<main'));
+    expect(mj14).not.toContain('{@html');
+    expect(mj14).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(mj14).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+
+    for (const file of THEMED_FILES) {
+      const src = fs.readFileSync(file, 'utf8');
+      if (file.endsWith('+page.svelte')) {
+        expect(src.indexOf('<HelpLink'), file).toBeGreaterThan(-1);
+        expect(src.indexOf('<HelpLink'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      }
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/majita-batch-06-part2.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { NUMBERS } from './lines';
+
+/**
+ * Batch 06, part 2: Playwright behaviour tests for N8, MJ-10, MJ-11, MJ-12, MJ-13, N9, MJ-14, MJ-15, MJ-16, and N96.
+ */
+const ROUTES = [
+  ['/posts/demo-1', 'N8'],
+  ['/posts/demo-1/edit', 'MJ-12'],
+  ['/posts/demo-1/delete', 'MJ-13'],
+  ['/posts/report', 'N9'],
+  ['/worried?handle=Member001_demo', 'MJ-14'],
+  ['/rally/request?handle=Member001_demo', 'MJ-15'],
+  ['/rally/confirm?mode=consent&handle=Member001_demo', 'MJ-16'],
+  ['/wins', 'N96']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('N8 Post detail, MJ-10/MJ-11 sheets, MJ-12 Edit & MJ-13 Delete: replies, locked replies, heavy-words edit, and ConfirmDialog delete', async ({ page }) => {
+  await page.goto('/posts/demo-1');
+  await page.locator('textarea[name="replyBody"]').fill('Good step today, brother.');
+  await page.getByRole('button', { name: 'Post reply' }).click();
+  await expect(page.locator('.replies')).toContainText('Good step today, brother.');
+
+  await page.locator('[data-action="n8.more"]').click();
+  await expect(page.locator('[data-screen-code="MJ-10"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+
+  await page.goto('/posts/demo-heavy');
+  await expect(page.locator('[data-replies-locked="true"]')).toBeVisible();
+
+  await page.goto('/posts/demo-1/edit');
+  await page.locator('textarea[name="postBody"]').fill('Honestly I feel alone tonight');
+  await expect(page.locator('.heavy-offer')).toBeVisible();
+
+  await page.goto('/posts/demo-1/delete');
+  await page.locator('[data-action="mj13.delete"]').click();
+  await page.getByRole('button', { name: 'Delete post' }).last().click();
+  await expect(page.locator('main')).toHaveAttribute('data-deleted', 'true');
+});
+
+test('N9 Report & MJ-14 Worried: worry link splits cleanly from enforcement; MJ-14 shows verified numbers and sends to care team', async ({ page }) => {
+  await page.goto('/posts/report?handle=Member001_demo');
+  await page.locator('[data-action="n9.worried"]').click();
+  await expect(page).toHaveURL(/\/worried\?handle=Member001_demo/);
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+
+  await page.locator('#mj14-note').fill('He sounded overwhelmed after work.');
+  await page.locator('[data-action="mj14.submit"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-worry-sent', 'true');
+  await expect(page.locator('main')).toContainText('human care team');
+});
+
+test('MJ-15/MJ-16 Rally & N96 Wins wall: author-yes opens rally and can close; Wins wall filters, clears, and shares a win', async ({ page }) => {
+  await page.goto('/rally/confirm?mode=consent&handle=Member001_demo');
+  await page.locator('[data-action="mj16.yes"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-rally-state', 'live');
+  await page.locator('[data-action="mj16.close"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-rally-state', 'closed');
+
+  await page.goto('/wins');
+  await page.getByRole('button', { name: 'Fatherhood' }).click();
+  await expect(page.locator('.win-card')).toHaveCount(1);
+  await page.locator('[data-action="n96.clear"]').click();
+  await expect(page.locator('.win-card')).toHaveCount(3);
+
+  await page.locator('[data-action="n96.shareWin"]').click();
+  await page.locator('textarea[name="winText"]').fill('Cooked supper for the family tonight.');
+  await page.getByRole('button', { name: 'Share to Wins wall' }).click();
+  await expect(page.locator('.win-card')).toHaveCount(4);
+});
+===== END FILE =====

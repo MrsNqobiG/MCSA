@@ -1,0 +1,496 @@
+===== NOTES =====
+batch 28, part 1 of 2
+
+Progress against the total (~78 turns total = 69 Batches 00–27 + 2 Batch 28):
+- After this reply: **70 / ~78 turns (~90%)**
+- Remaining: **1 final part** (Batch 28, part 2 of 2: CI workflow gate, incident & POPIA breach runbook, final release-readiness & tracker audit).
+
+Batch 28 (Final Pre-Launch Hardening, Request Pipeline, Release-Readiness Gate & Deployment Runbooks) is split into 2 parts:
+- Part 1 of 2 (this reply): Composable SvelteKit server hooks pipeline (`src/lib/server/hooks-pipeline.ts`), machine-readable `AD-14` pre-launch gate manifest (`config/prelaunch-gates.v0.json`), staging-vs-production release-readiness CLI gate (`tools/release-readiness.mjs`), six-store PostgreSQL deployment runbook (`docs/DEPLOYMENT_SIX_STORES.md`), plus unit & CLI tests (`tests/unit/batch-28-part1.test.ts`).
+- Part 2 of 2 (next — final turn): GitHub Actions CI verification pipeline (`.github/workflows/mcsa-verify.yml`), POPIA s22 Incident & Emergency Recovery Runbook (`docs/INCIDENT_AND_POPIA_RUNBOOK.md`), `AD-14` route synced to `config/prelaunch-gates.v0.json`, final tracker completeness audit (`tests/unit/batch-28-part2.test.ts`), and final project handover summary.
+
+Built in batch 28, part 1 of 2:
+1. **`src/lib/server/hooks-pipeline.ts`:**
+   - Composable server request pipeline (`handleMcsaRequest`) wiring Batch 27's `isSafeOriginForMutation`, `enforceMaintenanceAndCrisisGuard`, and `buildSecurityHeaders` cleanly into any SvelteKit `handle` hook.
+   - Enforces CSRF origin checks on browser mutations (`403 origin_mismatch`), pauses community writes cleanly during `AD-16` read-only maintenance (`503 read_only_maintenance`, `Retry-After: 300`), and **permanently exempts** `/help`, `/api/crisis/*`, `/api/clinical/care-queue*`, `/api/auth/signout`, `/api/admin/kill-switches`, and `/api/system/health`.
+   - Applies hardened security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy: geolocation=(), camera=(), microphone=(self), interest-cohort=()`, `Cross-Origin-Opener-Policy: same-origin`, and `Cache-Control: no-store` on `/api/` and sensitive role/member routes) to every response — including error responses.
+2. **`config/prelaunch-gates.v0.json`:**
+   - Single machine-readable manifest of every pre-launch design stop and human/clinical/legal sign-off mirrored on `AD-14` (`§12.3` external providers, `§12.4` two-person helpline dial checks, `§12.6` grootman vetting/pairing rules, `CLINICIAN-UNSIGNED` crisis/GBV/tools copy, `Δ042`/`PR-52` MHRA/SAHPRA review, `N41` confirmed `(Pty) Ltd.` company & Information Officer details, and SA healthcare/POPIA lawyer sign-offs for HPCSA Rule 3(2), Booklet 9 retention, CPA s35, ECTA s12, and Δ197 staff recovery).
+   - Honestly marks every uncompleted human gate `signedOff: false` — nothing is faked as launch-ready.
+3. **`tools/release-readiness.mjs`:**
+   - Zero-dependency Node ESM release gate (`node tools/release-readiness.mjs --mode=staging|production`):
+     - Runs `tools/verify-six-stores.mjs` (SQL DDL isolation, server hygiene, privileged API store guards, tracker integrity).
+     - Verifies deployment runbook and `config/prelaunch-gates.v0.json` structure.
+     - In `--mode=staging` (default): passes (exit `0`) when all technical & six-store checks pass while transparently listing every remaining human/clinical/legal stop.
+     - In `--mode=production`: fails deterministically (exit `1`) if ANY blocking pre-launch gate in `config/prelaunch-gates.v0.json` still has `signedOff !== true`, preventing accidental production launch before human sign-offs are recorded.
+4. **`docs/DEPLOYMENT_SIX_STORES.md`:**
+   - Complete six-store PostgreSQL deployment guide covering distinct least-privilege role provisioning (`mcsa_auth_rw` .. `mcsa_audit_append`), ordered DDL execution (`001`..`004`), environment variable checklist, `AD-16` read-only maintenance drill, and automated pre-deploy checks.
+5. **`tests/unit/batch-28-part1.test.ts`:**
+   - Tests `handleMcsaRequest` across CSRF blocks, `AD-16` maintenance blocks vs permanent crisis exemptions, and hardened headers on every response path.
+   - Verifies `config/prelaunch-gates.v0.json` has zero wrong `NPC` claims and zero faked sign-offs.
+   - Executes `node tools/release-readiness.mjs --mode=staging` (asserts exit `0`) and `--mode=production` (asserts non-zero block while human gates remain unsigned), plus static hygiene checks.
+
+Limitations & open items:
+- **Human/legal/clinical stops:** All 7 pre-launch gates in `config/prelaunch-gates.v0.json` remain honestly `signedOff: false` until the operator, clinical lead, and South African legal counsel complete their offline sign-offs.
+- **Host `src/hooks.server.ts` mount:** Production deployment calls `handleMcsaRequest` inside the host app's `src/hooks.server.ts` alongside session cookie resolution.
+
+What should be tested:
+- `npm run check`
+- `node tools/release-readiness.mjs --mode=staging`
+- `npx vitest run tests/unit/batch-28-part1.test.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: src/lib/server/hooks-pipeline.ts =====
+// Batch 28: Composable SvelteKit server request-boundary pipeline.
+// Enforces CSRF origin checks on mutations, AD-16 read-only maintenance mode (permanently exempting
+// /help, crisis care, sign-out, kill-switches, and health), and hardened zero-GPS / zero-tracker security headers.
+import {
+  buildSecurityHeaders,
+  enforceMaintenanceAndCrisisGuard,
+  isSafeOriginForMutation
+} from './request-context.js';
+
+export interface McsaHookEvent {
+  request: Request;
+  url: URL;
+}
+
+export interface McsaHookOptions {
+  expectedOrigin?: string;
+  readOnlyOverride?: boolean;
+  requireOriginHeader?: boolean;
+}
+
+function applyHeaders(response: Response, extra: Record<string, string>): Response {
+  const merged = new Headers(response.headers);
+  for (const [key, value] of Object.entries(extra)) {
+    if (!merged.has(key)) {
+      merged.set(key, value);
+    }
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: merged
+  });
+}
+
+function jsonErrorResponse(
+  status: number,
+  body: Record<string, unknown>,
+  securityHeaders: Record<string, string>,
+  extraHeaders: Record<string, string> = {}
+): Response {
+  const headers = new Headers({
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    ...securityHeaders,
+    ...extraHeaders
+  });
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+/**
+ * Execute MCSA's hardened request boundary around SvelteKit's `resolve(event)`.
+ * Never blocks /help, /api/crisis/*, /api/clinical/care-queue*, /api/auth/signout,
+ * /api/admin/kill-switches, or /api/system/health during AD-16 read-only maintenance.
+ */
+export async function handleMcsaRequest(
+  event: McsaHookEvent,
+  resolve: (event: McsaHookEvent) => Promise<Response>,
+  options: McsaHookOptions = {}
+): Promise<Response> {
+  const pathname = event.url.pathname;
+  const method = event.request.method.toUpperCase();
+  const expectedOrigin = options.expectedOrigin ?? event.url.origin;
+  const securityHeaders = buildSecurityHeaders(pathname);
+
+  // 1. CSRF origin verification on state-changing requests
+  const originCheck = isSafeOriginForMutation({
+    method,
+    originHeader: event.request.headers.get('origin'),
+    expectedOrigin,
+    requireOriginHeader: options.requireOriginHeader === true
+  });
+  if (!originCheck.ok) {
+    return jsonErrorResponse(
+      originCheck.status,
+      { ok: false, reason: originCheck.reason, helpAlwaysOnline: true },
+      securityHeaders
+    );
+  }
+
+  // 2. AD-16 read-only maintenance guard (crisis, /help, sign-out & kill-switches permanently exempt)
+  const maintCheck = enforceMaintenanceAndCrisisGuard({
+    method,
+    pathname,
+    readOnlyOverride: options.readOnlyOverride
+  });
+  if (!maintCheck.allowed) {
+    return jsonErrorResponse(
+      maintCheck.status,
+      {
+        ok: false,
+        reason: maintCheck.reason,
+        helpAlwaysOnline: true,
+        helpPath: '/help'
+      },
+      securityHeaders,
+      { 'retry-after': '300' }
+    );
+  }
+
+  // 3. Resolve downstream handler and attach baseline security headers
+  const downstream = await resolve(event);
+  return applyHeaders(downstream, securityHeaders);
+}
+===== END FILE =====
+===== FILE: config/prelaunch-gates.v0.json =====
+{
+  "version": "v0",
+  "status": "Single source of truth for AD-14 and tools/release-readiness.mjs. No gate may be marked signedOff: true without documented human/clinical/legal sign-off.",
+  "gates": [
+    {
+      "id": "g-12-3",
+      "group": "Design stop",
+      "code": "§12.3",
+      "owner": "Operator & Privacy Counsel",
+      "title": "External providers (push, SMS, in-app calling, avatar generator) & POPIA s72 cross-border review",
+      "status": "BLOCKED — awaits operator & s72 cross-border review",
+      "blockingForProduction": true,
+      "signedOff": false
+    },
+    {
+      "id": "g-12-4",
+      "group": "Design stop",
+      "code": "§12.4",
+      "owner": "Two Independent Human Checkers (AD-07)",
+      "title": "Two-person human dial checks on every crisis helpline number in config/help-lines.v0.json",
+      "status": "PENDING — tracked on AD-07",
+      "blockingForProduction": true,
+      "signedOff": false
+    },
+    {
+      "id": "g-12-6",
+      "group": "Design stop",
+      "code": "§12.6",
+      "owner": "Operator & Clinical Lead",
+      "title": "Grootman training, vetting, backup & pairing rules",
+      "status": "LOCKED — tracked on AD-04",
+      "blockingForProduction": true,
+      "signedOff": false
+    },
+    {
+      "id": "g-clin",
+      "group": "Clinical",
+      "code": "CLINICIAN-UNSIGNED",
+      "owner": "Clinical Lead",
+      "title": "Crisis wording, heavy check-in card, GBV HP-14, D3 escalation, calm tools timings & Is-this-normal cards",
+      "status": "UNSIGNED — awaits clinical lead sign-off",
+      "blockingForProduction": true,
+      "signedOff": false
+    },
+    {
+      "id": "g-mhra",
+      "group": "Clinical",
+      "code": "Δ042 / PR-52",
+      "owner": "Regulatory Adviser (SAHPRA / MHRA)",
+      "title": "Regulatory-adviser review on sharing on-phone tool trends with clinicians (PR-52 / BM-41)",
+      "status": "PENDING — feature gated behind consent & adviser review",
+      "blockingForProduction": true,
+      "signedOff": false
+    },
+    {
+      "id": "g-legal-co",
+      "group": "Legal",
+      "code": "N41 / POPIA",
+      "owner": "Operator & Information Officer",
+      "title": "Confirmed (Pty) Ltd. registered name, CIPC number, and Information Officer / PAIA s51 contact details",
+      "status": "NEEDS-SOURCE — left blank honestly on N41 and PB-01",
+      "blockingForProduction": true,
+      "signedOff": false
+    },
+    {
+      "id": "g-legal-hpcsa",
+      "group": "Legal",
+      "code": "HPCSA / CPA / Retention / Δ197",
+      "owner": "South African Healthcare & POPIA Counsel",
+      "title": "HPCSA Rule 3(2) pro cards & referrals, Booklet 9 clinical retention, CPA s35 Man Power terms, ECTA s12 & Δ197 staff recovery",
+      "status": "UNSIGNED — awaits SA healthcare & POPIA lawyer sign-off",
+      "blockingForProduction": true,
+      "signedOff": false
+    }
+  ]
+}
+===== END FILE =====
+===== FILE: tools/release-readiness.mjs =====
+#!/usr/bin/env node
+// Batch 28: Staging & Production Release-Readiness Gate CLI.
+// Runs six-store architecture verification, checks deployment artifacts, and audits config/prelaunch-gates.v0.json.
+// Usage:
+//   node tools/release-readiness.mjs --mode=staging     (exits 0 if technical checks pass; lists open human stops)
+//   node tools/release-readiness.mjs --mode=production  (exits 1 if ANY blocking human/clinical/legal gate is unsigned)
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+
+const modeArg = process.argv.find((a) => a.startsWith('--mode='));
+const mode = modeArg ? modeArg.slice('--mode='.length).trim().toLowerCase() : 'staging';
+if (mode !== 'staging' && mode !== 'production') {
+  process.stderr.write(`Invalid --mode="${mode}". Use --mode=staging or --mode=production.\n`);
+  process.exit(2);
+}
+
+/** @type {Array<{ id: string, ok: boolean, detail: string }>} */
+const technicalChecks = [];
+
+// 1. Run tools/verify-six-stores.mjs
+try {
+  const out = execFileSync(process.execPath, ['tools/verify-six-stores.mjs'], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  const ok = out.includes('Six-store verification passed') && !out.includes('[FAIL]');
+  technicalChecks.push({
+    id: 'six-store-verifier',
+    ok,
+    detail: ok ? 'tools/verify-six-stores.mjs passed' : 'tools/verify-six-stores.mjs reported failures'
+  });
+} catch {
+  technicalChecks.push({
+    id: 'six-store-verifier',
+    ok: false,
+    detail: 'tools/verify-six-stores.mjs exited non-zero'
+  });
+}
+
+// 2. Verify required pre-launch artifacts exist
+const REQUIRED_FILES = [
+  'src/lib/server/pg-pools.ts',
+  'src/lib/server/request-context.ts',
+  'src/lib/server/hooks-pipeline.ts',
+  'config/prelaunch-gates.v0.json',
+  'docs/DEPLOYMENT_SIX_STORES.md'
+];
+const missingFiles = REQUIRED_FILES.filter((f) => !fs.existsSync(f));
+technicalChecks.push({
+  id: 'release-artifacts-present',
+  ok: missingFiles.length === 0,
+  detail:
+    missingFiles.length === 0
+      ? `All ${REQUIRED_FILES.length} release artifacts present`
+      : `Missing: ${missingFiles.join(', ')}`
+});
+
+// 3. Parse and audit config/prelaunch-gates.v0.json
+/** @type {Array<{ id: string, code: string, title: string, blockingForProduction: boolean, signedOff: boolean }>} */
+let gates = [];
+let gatesValid = false;
+if (fs.existsSync('config/prelaunch-gates.v0.json')) {
+  try {
+    const raw = fs.readFileSync('config/prelaunch-gates.v0.json', 'utf8');
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed?.gates) && parsed.gates.length >= 7 && !/\bNPC\b/.test(raw)) {
+      gates = parsed.gates;
+      gatesValid = true;
+    }
+  } catch {
+    gatesValid = false;
+  }
+}
+technicalChecks.push({
+  id: 'prelaunch-gates-manifest',
+  ok: gatesValid,
+  detail: gatesValid ? `Loaded ${gates.length} pre-launch governance gates` : 'Invalid or incomplete prelaunch-gates.v0.json'
+});
+
+const failedTech = technicalChecks.filter((c) => !c.ok);
+const unsignedBlocking = gates.filter((g) => g.blockingForProduction && g.signedOff !== true);
+
+process.stdout.write(`MCSA Release Readiness Audit (mode=${mode})\n`);
+for (const c of technicalChecks) {
+  process.stdout.write(`[${c.ok ? 'PASS' : 'FAIL'}] ${c.id}: ${c.detail}\n`);
+}
+
+process.stdout.write(
+  `Pre-launch human/clinical/legal stops open: ${unsignedBlocking.length}/${gates.length}\n`
+);
+for (const g of unsignedBlocking) {
+  process.stdout.write(`  - [OPEN] ${g.code} (${g.id}): ${g.title}\n`);
+}
+
+if (failedTech.length > 0) {
+  process.stderr.write(`Release readiness FAILED: ${failedTech.length} technical check(s) failed.\n`);
+  process.exit(1);
+}
+
+if (mode === 'production' && unsignedBlocking.length > 0) {
+  process.stderr.write(
+    `Production launch BLOCKED: ${unsignedBlocking.length} human/clinical/legal gate(s) remain unsigned on AD-14.\n`
+  );
+  process.exit(1);
+}
+
+process.stdout.write(
+  mode === 'production'
+    ? 'Production release readiness PASSED (all technical and human gates signed off).\n'
+    : 'Staging release readiness PASSED (all technical checks green; human stops transparently tracked).\n'
+);
+===== END FILE =====
+===== FILE: docs/DEPLOYMENT_SIX_STORES.md =====
+# MCSA Six-Store PostgreSQL Deployment & Hardening Runbook
+
+This runbook governs deploying Men's Conference SA (MCSA) with strict database, role, and network isolation across its six PostgreSQL schemas (`auth`, `operational`, `clinical`, `research`, `custodian`, `audit`).
+
+## 1. Six-Store Least-Privilege Role Provisioning
+
+Every store MUST run with its own dedicated PostgreSQL login user mapped strictly to its NOLOGIN role. Never share one superuser DSN across stores — `validateStoreConnectionIsolation()` in `src/lib/server/pg-pools.ts` rejects duplicate DSNs and role mismatches at startup.
+
+| Store | Environment Variable | Least-Privilege Role | Access Scope |
+| --- | --- | --- | --- |
+| `auth` | `DATABASE_URL_AUTH` | `mcsa_auth_rw` | `auth.*` only (accounts, sessions, step-up tokens) |
+| `operational` | `DATABASE_URL_OPERATIONAL` | `mcsa_ops_rw` | `operational.*` only (community, moderation, sponsor pools, kill-switches) |
+| `clinical` | `DATABASE_URL_CLINICAL` | `mcsa_clinical_rw` | `clinical.*` only (crisis care queue, E5 threads, PR-07 clinical notes) |
+| `research` | `DATABASE_URL_RESEARCH` | `mcsa_research_ro` | `research.*` **read-only** (`k >= 10` aggregates & approved studies) |
+| `custodian` | `DATABASE_URL_CUSTODIAN` | `mcsa_custodian_rw` | `custodian.*` only (`account_id <-> research_id` unlink map) |
+| `audit` | `DATABASE_URL_AUDIT` | `mcsa_audit_append` | `audit.events` **INSERT + SELECT only** (DB trigger blocks UPDATE/DELETE) |
+
+## 2. Ordered Migration Execution
+
+Apply migrations strictly in numerical order using a migration-only privileged connection that is discarded immediately after DDL completes:
+
+1. `db/migrations/001_six_store_boundaries.sql` — creates all six schemas, revokes `PUBLIC`, creates roles, sets up `auth.*`, immutable `audit.events` trigger, and core operational tables.
+2. `db/migrations/002_clinical_store.sql` — creates isolated `clinical.*` tables (`care_tickets`, `care_messages`, `session_threads`, `session_messages`, `clinical_notes`, `member_access_grants`, `expert_questions`) granted strictly to `mcsa_clinical_rw`.
+3. `db/migrations/003_moderation_community_ops.sql` — creates `operational.*` conduct/appeal/Fireside/Crew/reported-DM tables enforcing `help_always_unaffected = TRUE`, independent appeal reviewer constraint, and `is_reported = TRUE`.
+4. `db/migrations/004_admin_research_custodian.sql` — creates sponsor pools, Brother's fund, §12.4 two-person dial checks, `AD-16` kill-switches (`help_always_online = TRUE`), `research.*` (`k >= 10`, two-person disclosure), and `custodian.*` split unlink tables.
+
+## 3. Request Boundary & Security Headers (`hooks-pipeline.ts`)
+
+Mount `handleMcsaRequest` from `src/lib/server/hooks-pipeline.ts` in `src/hooks.server.ts`:
+
+- **CSRF Origin Guard:** verifies `Origin` on `POST`/`PUT`/`PATCH`/`DELETE`.
+- **Hardened Headers:** sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy: geolocation=(), camera=(), microphone=(self), interest-cohort=()`, and `Cache-Control: no-store` on `/api/` and sensitive routes.
+- **AD-16 Read-Only Maintenance Mode:** pauses community/account writes (`503`) while **permanently exempting** `/help`, `/api/crisis/*`, `/api/clinical/care-queue*`, `/api/auth/signout`, `/api/admin/kill-switches`, and `/api/system/health`.
+
+## 4. Automated Pre-Deploy Verification
+
+Run these gates before every staging or production deployment:
+
+```bash
+npm run check
+node tools/verify-six-stores.mjs
+node tools/release-readiness.mjs --mode=staging
+npx vitest run
+npm run audit:all
+```
+
+Before opening public production traffic, ALL blocking human, clinical, and South African legal gates in `config/prelaunch-gates.v0.json` (`AD-14`) must be signed off and verified with:
+
+```bash
+node tools/release-readiness.mjs --mode=production
+```
+===== END FILE =====
+===== FILE: tests/unit/batch-28-part1.test.ts =====
+// Batch 28, part 1: security & behaviour tests for hooks-pipeline.ts,
+// config/prelaunch-gates.v0.json, and tools/release-readiness.mjs (staging vs production gates).
+import { describe, it, expect, beforeEach } from 'vitest';
+import { execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import { handleMcsaRequest } from '../../src/lib/server/hooks-pipeline.js';
+import { _resetAdminGovernanceStoreForTests } from '../../src/lib/server/admin-governance-store.js';
+
+function makeEvent(method: string, path: string, headers: Record<string, string> = {}) {
+  const url = new URL(`[https://mcsa.org.za](https://mcsa.org.za)${path}`);
+  const request = new Request(url, { method, headers });
+  return { request, url };
+}
+
+describe('Batch 28 part 1: server hooks pipeline, pre-launch gate manifest, and release-readiness CLI', () => {
+  beforeEach(() => {
+    _resetAdminGovernanceStoreForTests();
+  });
+
+  it('attaches hardened zero-GPS security headers & no-store on sensitive/API routes via handleMcsaRequest', async () => {
+    const res = await handleMcsaRequest(
+      makeEvent('GET', '/api/clinical/care-queue'),
+      async () => new Response(JSON.stringify({ ok: true }), { status: 200 })
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get('x-frame-options')).toBe('DENY');
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(res.headers.get('referrer-policy')).toBe('no-referrer');
+    expect(res.headers.get('permissions-policy')).toContain('geolocation=()');
+    expect(res.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('blocks cross-origin mutations (403) and pauses community writes during AD-16 maintenance while keeping crisis care live', async () => {
+    let downstreamCalled = false;
+
+    const csrfBlocked = await handleMcsaRequest(
+      makeEvent('POST', '/api/mod/crews', { origin: '[https://evil.example](https://evil.example)' }),
+      async () => {
+        downstreamCalled = true;
+        return new Response('ok', { status: 200 });
+      }
+    );
+    expect(csrfBlocked.status).toBe(403);
+    expect(downstreamCalled).toBe(false);
+    expect(csrfBlocked.headers.get('x-frame-options')).toBe('DENY');
+    expect(await csrfBlocked.json()).toMatchObject({ ok: false, reason: 'origin_mismatch', helpAlwaysOnline: true });
+
+    // During read-only maintenance, community mutations return 503 with Retry-After
+    const maintBlocked = await handleMcsaRequest(
+      makeEvent('POST', '/api/mod/crews', { origin: '[https://mcsa.org.za](https://mcsa.org.za)' }),
+      async () => new Response('ok', { status: 200 }),
+      { readOnlyOverride: true }
+    );
+    expect(maintBlocked.status).toBe(503);
+    expect(maintBlocked.headers.get('retry-after')).toBe('300');
+    expect(await maintBlocked.json()).toMatchObject({
+      ok: false,
+      reason: 'read_only_maintenance',
+      helpAlwaysOnline: true,
+      helpPath: '/help'
+    });
+
+    // Crisis care queue POST stays permanently allowed even in read-only maintenance
+    const crisisAllowed = await handleMcsaRequest(
+      makeEvent('POST', '/api/clinical/care-queue', { origin: '[https://mcsa.org.za](https://mcsa.org.za)' }),
+      async () => new Response(JSON.stringify({ ok: true }), { status: 201 }),
+      { readOnlyOverride: true }
+    );
+    expect(crisisAllowed.status).toBe(201);
+  });
+
+  it('keeps config/prelaunch-gates.v0.json honest (zero faked sign-offs, zero wrong NPC claims) and verifies staging vs production CLI gate', () => {
+    const raw = fs.readFileSync('config/prelaunch-gates.v0.json', 'utf8');
+    expect(raw).not.toMatch(/\bNPC\b/);
+    const manifest = JSON.parse(raw) as { gates: Array<{ id: string; blockingForProduction: boolean; signedOff: boolean }> };
+    expect(manifest.gates.length).toBeGreaterThanOrEqual(7);
+    expect(manifest.gates.every((g) => g.blockingForProduction && g.signedOff === false)).toBe(true);
+
+    // Staging mode exits 0 when all technical checks pass
+    const stagingOut = execFileSync(process.execPath, ['tools/release-readiness.mjs', '--mode=staging'], {
+      encoding: 'utf8'
+    });
+    expect(stagingOut).toContain('Staging release readiness PASSED');
+    expect(stagingOut).not.toContain('[FAIL]');
+
+    // Production mode deterministically blocks (exit 1) while human/clinical/legal gates remain unsigned
+    const prodRun = spawnSync(process.execPath, ['tools/release-readiness.mjs', '--mode=production'], {
+      encoding: 'utf8'
+    });
+    expect(prodRun.status).toBe(1);
+    expect(prodRun.stderr).toContain('Production launch BLOCKED');
+  });
+
+  it('enforces static hygiene (zero any, zero console logs, zero hardcoded helpline digits)', () => {
+    const files = ['src/lib/server/hooks-pipeline.ts', 'tools/release-readiness.mjs'];
+    for (const file of files) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+    }
+  });
+});
+===== END FILE =====

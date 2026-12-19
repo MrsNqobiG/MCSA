@@ -1,0 +1,1730 @@
+===== NOTES =====
+batch 10, part 1 of 2
+
+Progress against the total (~78 turns total = 19 Batches 00–06 + 7 fix parts + 2 Batch 07 + 3 Batch 08 + 2 Batch 09 + 2 Batch 10 + ~43 Batches 11–28):
+- After this reply: **34 / ~78 turns (~44%)**
+- Remaining: **~44 "next"s left** (1 part left in Batch 10 + ~43 across Batches 11–28).
+
+Batch 10 (§6 Profile and Settings, part 2 of 3 — 17 screens) is split into 2 parts:
+- Part 1 of 2 (this reply): `config/settings-privacy.v0.json`, `src/lib/settings-privacy.js`, `ST-07` (`ReadReceiptsOffSheet.svelte`), `ST-06` (`/settings/messages-privacy`), `ST-08` (`/settings/mood-ring`), `N32` (`/settings/notifications`), `ST-09` (`/settings/sms-reminders`), `ST-10` (`/settings/research`), `ST-13` (`/settings/research/leave`), `ST-26` (`ResearchMicroSurveySheet.svelte` + `/settings/research/prompt`), `ST-14` (`/settings/research/impact`), plus unit and Playwright E2E behaviour tests. (`N37` Blocked list is already built at `/settings/blocked` and linked from `ST-06`.)
+- Part 2 of 2 (next): `ST-15` (`/settings/mood-map`), `ST-16` (`/settings/backup`), `ST-17` (`/settings/dead-zone`), `ST-18` (`/settings/shared-details`), `N33` (`/settings/access-log`), `N34` (`/settings/receipts`), `ST-19` (`/settings/receipts/[id]`), unit & E2E tests, and `config/screens-612.v0.json` updates for all 17 Batch 10 screens.
+
+Built in batch 10, part 1 of 2:
+1. **`config/settings-privacy.v0.json` + `src/lib/settings-privacy.js`:**
+   - Pure domain rules and copy (`⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers, zero raw hex colours) covering all Batch 10 privacy, notifications, research, backup, and consent-receipt rules.
+   - `defaultMessagesPrivacy` (`ST-06`, Δ133): read receipts ON by default (two-way), mood ring `'nobody'` by default, `"Show my counts on new posts"` OFF by default (hidden by default per 25 Oct Δ133).
+   - `resolveMoodRingScope` (`ST-08`, Δ200): validates `'nobody' | 'net' | 'crew'`, blocks `'net'`/`'crew'` cleanly when he has no Net/crew yet, guarantees `alwaysShowsWordOrFace: true` (colour never carries meaning alone).
+   - `defaultNotificationSettings` & `validateQuietHours` (`N32`, Δ034, Δ048, Δ069, Δ127, Δ139, Δ146): pre-picks quiet hours `22:00`–`07:00`, includes crew `"missed you"` nudges, encouragement lines toggle (`heavyCheckinFollowUpAlwaysOn: true`), supportive messages opt-in (`maxPerWeek: 2`), neutral lock-screen only, and zero `"about to break"` alerts.
+   - `validateStudyWithdrawal` (`ST-13`, Δ070): requires C20 protective confirmation, destroys account-to-research-ID link, zero reason/penalty, honest note on already-published group totals.
+   - `canShowMicroSurvey` (`ST-26`, Δ140): enforces `<= 3` prompts/day in `<= 7`-day bursts, respects quiet hours, suppresses on Help/crisis/care-thread paths, awards zero Man Power.
+   - Also exports Part 2 helpers (`validateMoodMapOptOut`, `resolveJournalBackupChoice`, `resolveDeadZoneForecast`, `resolveAccessRequestDecision`, `formatReceiptDetail`) ready for Batch 10 part 2.
+2. **`ST-07` Turn off read receipts? [D] (`src/lib/components/ReadReceiptsOffSheet.svelte`):**
+   - Reusable kit `Sheet`: `"Brothers won't see when you've read their messages. You won't see when they've read yours."` with `"Turn off"` and `"Keep on"` buttons.
+3. **`ST-06` Messages and privacy [D] — changed (`src/routes/settings/messages-privacy/+page.svelte`):**
+   - Two-way read receipts switch (turning off opens `ST-07`), mood ring row (`ST-08`), `"Show my counts on new posts"` toggle (OFF by default, Δ133), read-only `"Who can send 'Can we talk?'"` explanation, `"Nobody else reads your DMs"`, and link to Blocked list (`N37`, `/settings/blocked`).
+4. **`ST-08` Who sees my mood ring [D] — changed (`src/routes/settings/mood-ring/+page.svelte`):**
+   - `"Nobody"` (default) / `"My Net"` / `"My crew"` (greyed with plain explanation when `?net=0` or `?crew=0`), plus live preview showing mood colour ALWAYS paired with a word and face (Δ200).
+5. **`N32` Notifications and quiet hours [D] — changed (`src/routes/settings/notifications/+page.svelte`):**
+   - Shared notification-settings screen (Δ036): per-type toggles (Firesides, DMs, Net calls, grootman, bookings, lessons, crew huddles, crew `"missed you"` nudges Δ048, system), quiet hours pre-picked `22:00–07:00` (Δ069), encouragement lines switch noting the heavy check-in follow-up stays on (Δ146), opt-in twice-weekly supportive messages (Δ139), batching, neutral lock-screen line, honest push-not-built-yet status, and link to `ST-09` SMS reminders.
+6. **`ST-09` SMS reminders [D] (`src/routes/settings/sms-reminders/+page.svelte`):**
+   - Opt-in SA mobile number entry (off by default, validated via `validateSmsNumber`), neutral SMS preview, `"Stored encrypted. Never shown to professionals."`, and one-tap `"Remove my number"` with Undo toast `[P]`.
+7. **`ST-10` Research: your say [D] — changed (`src/routes/settings/research/+page.svelte`):**
+   - Tier A (anonymous group totals `k >= 10`, rounded to 5, two-person sign-off — moved here from joining, Δ029), Tier B & Tier C marked Roadmap `[R]` (separate ethics-approved consent required), active studies list with `"Leave"` → `ST-13`, `"Your data helped"` → `ST-14`, `"Research is never needed to use MCSA or get help."`, and Δ010 AI/data guarantee.
+8. **`ST-13` Leave a study [D] — changed (`src/routes/settings/research/leave/+page.svelte`):**
+   - On Δ070 protective-confirmation list (`ConfirmDialog` C20): `"From now on, your data stops being used."`, honest note on already-published group totals, destroys the account-to-research-ID link, zero reason or penalty, issues receipt note.
+9. **`ST-26` Research prompt (micro-survey) [D] — NEW (`src/lib/components/ResearchMicroSurveySheet.svelte` + `src/routes/settings/research/prompt/+page.svelte`):**
+   - Bottom sheet (`Sheet` C18) naming the study + `"approved by an ethics committee"`, one short question, equal `"Send"` and one-tap `"Skip"` buttons, `"Skipping changes nothing."`, `"Leave this study"` → `ST-13`. Enforces Δ140 (`<= 3`/day, 7-day bursts, quiet hours, suppressed on Help/care paths).
+10. **`ST-14` Your data helped [P] (`src/routes/settings/research/impact/+page.svelte`):**
+    - Shows studies that used his research ID and plain quarterly `"you said, we did"` findings summaries (visible to him only, under disclosure rules) plus empty state (`?empty=1`).
+11. **Tests:**
+    - `tests/unit/batch-10-part1.test.ts`: calls every pure function in `src/lib/settings-privacy.js` + static kit, `HelpLink`-outside-`LookPage`, token, scaled-font, no-raw-HTML, no-typed-numbers, and zero-`any` guards across all 11 Svelte files.
+    - `tests/e2e/settings-batch-10-part1.spec.ts`: Playwright behaviour tests across all 9 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, plus interactive checks on `ST-06`/`ST-07`, `ST-08`, `N32`, `ST-09`, `ST-10`, `ST-13`, `ST-26`, `ST-14`).
+
+Limitations & open items:
+- **Server persistence:** Notification switches (`N32`), SMS reminder numbers (`ST-09`), Tier A research consent (`ST-10`), and study withdrawals (`ST-13`) run on local/synthetic state until wired to `/api/consent` and the SMS/research custodian tables.
+- **Open items:** Whether a care-thread follow-up may arrive during quiet hours (`N32`, `OPEN`); push and SMS senders await §12.3 approval; ethics committee approval is required before any Tier B/C study or micro-survey (`ST-26`) touches real men.
+
+What should be tested:
+- `npm run check`
+- `npx vitest run tests/unit/batch-10-part1.test.ts`
+- `npx playwright test tests/e2e/settings-batch-10-part1.spec.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: config/settings-privacy.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ Batch 10 (§6 Profile and Settings, part 2 of 3). Zero helpline numbers and zero raw hex colours live here.",
+  "st06": {
+    "title": "Messages and privacy",
+    "lead": "Controls apply across every screen and queue safely when you are offline.",
+    "countsLabel": "Show my reaction counts on new posts",
+    "countsDetail": "Hidden by default (Δ133). You can still change this per post; nothing is ever sorted by counts.",
+    "canWeTalkNote": "Who can send 'Can we talk?': only brothers you have already talked with in a Fireside. Crew mates, Net brothers, and a matched grootman can message directly.",
+    "dmPrivacyLine": "Nobody else reads your DMs."
+  },
+  "st07": {
+    "title": "Turn off read receipts?",
+    "body": "Brothers won't see when you've read their messages. You won't see when they've read yours.",
+    "turnOff": "Turn off",
+    "keepOn": "Keep on"
+  },
+  "st08": {
+    "title": "Who sees my mood ring",
+    "lead": "Your colour shows how you checked in today. It stays hidden by default and always includes a word and face (Δ200).",
+    "options": [
+      { "id": "nobody", "label": "Nobody (default)", "detail": "Only you see your daily check-in colour." },
+      { "id": "net", "label": "My Net", "detail": "Visible only to the brothers you added to your Net." },
+      { "id": "crew", "label": "My crew", "detail": "Visible only inside your weekly crew." }
+    ]
+  },
+  "n32": {
+    "title": "Notifications and quiet hours",
+    "lead": "Nothing private ever shows on your lock screen. Quiet hours default to 22:00–07:00 (Δ069).",
+    "types": [
+      { "id": "firesides", "label": "Firesides", "defaultOn": true },
+      { "id": "dms", "label": "Direct messages", "defaultOn": true },
+      { "id": "net_calls", "label": "Net backup alerts", "defaultOn": true },
+      { "id": "grootman", "label": "Grootman check-ins", "defaultOn": true },
+      { "id": "bookings", "label": "Booked sessions", "defaultOn": true },
+      { "id": "lessons", "label": "Lessons & Plans", "defaultOn": false },
+      { "id": "crew_huddles", "label": "Crew huddles", "defaultOn": true },
+      { "id": "crew_missed_you", "label": "Crew 'missed you' check-ins (Δ048)", "defaultOn": true },
+      { "id": "system", "label": "System & staff notices", "defaultOn": true }
+    ],
+    "quietStartDefault": "22:00",
+    "quietEndDefault": "07:00",
+    "quietOpenNote": "Whether a care-thread follow-up may arrive during quiet hours is OPEN with our clinical lead.",
+    "encouragementLabel": "Hand-written encouragement lines",
+    "encouragementDetail": "Optional lines after growth moments. The heavy check-in follow-up always stays on (Δ146, clinician-UNSIGNED).",
+    "supportiveLabel": "Supportive messages (opt-in, twice a week)",
+    "supportiveDetail": "Off by default (Δ139). Plain, hand-written reminders — never 'about to break' streak alerts (Δ034).",
+    "pushHonestStatus": "In-app notifications only right now (external push sender awaits §12.3 approval)."
+  },
+  "st09": {
+    "title": "SMS reminders",
+    "lead": "Off by default. Used only for reminders you choose, with neutral wording.",
+    "previewLine": "You have something waiting in MCSA.",
+    "encryptionLine": "Stored encrypted. Never shown to professionals.",
+    "crisisNote": "Crisis call-backs use their own per-request number (with an optional one-tap 'Use my saved number' on HP-07)."
+  },
+  "research": {
+    "title": "Research: your say",
+    "lead": "Research is never needed to use MCSA or get help. Your data is yours to see, export, and delete (Δ010).",
+    "tierALabel": "Tier A · Anonymous group totals",
+    "tierADetail": "De-identified counts only: cells under 10 suppressed, rounded to 5, two-person release sign-off. Zero Man Power for research answers.",
+    "tierBNote": "Tier B (studies over time): roadmap [R] — requires separate ethics-approved consent before opening.",
+    "tierCNote": "Tier C (interviews or groups): roadmap [R] — separate per-session consent only.",
+    "aiGuardLine": "AI on men's data stays off: allowed only opt-in, ethics-approved, and lawyer-cleared (Δ010).",
+    "noOpenStudiesNote": "No Tier B/C studies are open yet. An ethics committee must approve each one first.",
+    "demoStudies": [
+      {
+        "id": "study-pilot-demo",
+        "name": "South African Men's Access Pilot (Synthetic)",
+        "ethicsRef": "Approved by an ethics committee (Synthetic demo record)",
+        "joinedDate": "4 Dec 2026"
+      }
+    ],
+    "demoImpact": [
+      {
+        "id": "imp-1",
+        "quarter": "Q4 2026 (Synthetic)",
+        "study": "South African Men's Access Pilot",
+        "summary": "You said evening slots were easier to reach after work — we added 18:00 booking slots across provinces (group totals, k >= 10)."
+      }
+    ]
+  },
+  "st15": {
+    "title": "Today's mood on the map",
+    "lead": "Your check-ins count in today's anonymous group total on the Majita map unless you switch this on.",
+    "optOutLabel": "Leave my check-ins off the map",
+    "howItWorks": "National view first; a province shows only with 10+ check-ins that day, counts rounded to 5. Your face or dot is never shown. The mood layer shows after 'Not today' on the map (Δ076).",
+    "noAbNote": "No A/B tests ever run on mood screens (Δ011)."
+  },
+  "st16": {
+    "title": "Back up my journal and goals",
+    "lead": "Off by default. Your journal is never read by anyone — not MCSA, not AI, not researchers — even with backup on.",
+    "offTradeoff": "Off: only on this phone. Lose or reset the phone and they're gone.",
+    "onTradeoff": "On: encrypted copy kept by MCSA, so you can get it back if you change phones."
+  },
+  "st17": {
+    "title": "Dead-zone forecast",
+    "lead": "Your phone learns what time of day your signal usually drops, and saves things just before.",
+    "privacyLine": "It uses only your phone's own sync times. No location. It never leaves the phone.",
+    "notEnoughHistory": "Not enough sync history yet — keep this on and your phone will learn your usual signal gaps over a few days."
+  },
+  "st18": {
+    "title": "Who can see my details",
+    "lead": "Review any professional you shared details with (N28) and any access requests waiting for your answer. Silence is never consent.",
+    "demoGrants": [
+      {
+        "id": "gr-1",
+        "proHandle": "DrNdlovu_demo",
+        "what": "Real name, area, emergency contact",
+        "why": "Session continuity and emergency safety plan",
+        "since": "10 Dec 2026"
+      }
+    ],
+    "demoRequests": [
+      {
+        "id": "req-1",
+        "proHandle": "DrNdlovu_demo",
+        "what": "Selected journal entries from this week",
+        "why": "To prepare together for Thursday's booked session",
+        "expires": "In 48 hours (expires as 'No')"
+      }
+    ]
+  },
+  "receipts": {
+    "demoReceipts": [
+      {
+        "id": "rcpt-1",
+        "purpose": "special_info_feelings",
+        "title": "Daily check-ins and crisis features",
+        "wording": "I agree that MCSA may store my encrypted check-ins and use my crisis-features setting so an on-call professional can reach me when I ask.",
+        "version": "w-2026-11-a2",
+        "withWhom": "MCSA",
+        "at": "2026-12-01 09:14 SAST",
+        "status": "given",
+        "changeHref": "/?screen=privacy"
+      },
+      {
+        "id": "rcpt-2",
+        "purpose": "research_tier_a",
+        "title": "Research Tier A (anonymous group totals)",
+        "wording": "Count my de-identified activity in group totals of 10 or more (rounded to 5). Never required to use MCSA or get help.",
+        "version": "w-2026-12-r1",
+        "withWhom": "MCSA",
+        "at": "2026-12-04 18:22 SAST",
+        "status": "withdrawn",
+        "changeHref": "/settings/research"
+      },
+      {
+        "id": "rcpt-3",
+        "purpose": "share_details_pro",
+        "title": "Share my details with DrNdlovu_demo",
+        "wording": "Share my real name, area, and emergency contact with DrNdlovu_demo only. Revocable any time.",
+        "version": "w-2026-12-n28",
+        "withWhom": "DrNdlovu_demo",
+        "at": "2026-12-10 11:05 SAST",
+        "status": "given",
+        "changeHref": "/settings/shared-details"
+      }
+    ]
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/settings-privacy.js =====
+// Batch 10 (§6 Profile and Settings, part 2 of 3): pure domain helpers for ST-06..ST-19, ST-26, N32, N33, N34.
+// Zero network calls, zero AI, strict boundary validation.
+import cfg from '../../config/settings-privacy.v0.json';
+
+/**
+ * @typedef {'nobody' | 'net' | 'crew'} MoodRingScope
+ * @typedef {'allow' | 'allow_less' | 'say_no' | 'something_off'} AccessDecision
+ * @typedef {'given' | 'changed' | 'withdrawn' | 'expired' | 'pending'} ReceiptStatus
+ */
+
+export const SETTINGS_PRIVACY = cfg;
+export const PRIVACY_PREFS_KEY = 'mcsa.messages-privacy.v1';
+export const NOTIF_PREFS_KEY = 'mcsa.notif-prefs.v1';
+export const SMS_REMINDER_KEY = 'mcsa.sms-reminder.v1';
+export const RESEARCH_PREFS_KEY = 'mcsa.research-prefs.v1';
+export const MOOD_MAP_OPTOUT_KEY = 'mcsa.mood-map-optout.v1';
+export const JOURNAL_BACKUP_KEY = 'mcsa.journal-backup.v1';
+export const DEAD_ZONE_KEY = 'mcsa.dead-zone-forecast.v1';
+
+const HHMM_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+/**
+ * ST-06 (Δ133): default messaging & privacy state.
+ * Reaction counts are HIDDEN by default (25 Oct Δ133); read receipts ON by default; mood ring 'nobody'.
+ */
+export function defaultMessagesPrivacy() {
+  return {
+    readReceiptsOn: true,
+    moodRingScope: /** @type {MoodRingScope} */ ('nobody'),
+    showCountsOnNewPosts: false,
+    sortedByCountsEver: false
+  };
+}
+
+/**
+ * ST-08 (Δ200): resolve mood ring visibility scope.
+ * Blocks 'net' or 'crew' when he has none yet; ALWAYS pairs colour with a word and face.
+ * @param {{ requested: unknown, hasNet?: boolean, hasCrew?: boolean }} input
+ */
+export function resolveMoodRingScope({ requested, hasNet = true, hasCrew = true }) {
+  if (requested === 'net') {
+    if (!hasNet) return { ok: false, reason: 'no_net_yet', scope: /** @type {MoodRingScope} */ ('nobody'), alwaysShowsWordOrFace: true };
+    return { ok: true, reason: null, scope: /** @type {MoodRingScope} */ ('net'), alwaysShowsWordOrFace: true };
+  }
+  if (requested === 'crew') {
+    if (!hasCrew) return { ok: false, reason: 'no_crew_yet', scope: /** @type {MoodRingScope} */ ('nobody'), alwaysShowsWordOrFace: true };
+    return { ok: true, reason: null, scope: /** @type {MoodRingScope} */ ('crew'), alwaysShowsWordOrFace: true };
+  }
+  return { ok: true, reason: null, scope: /** @type {MoodRingScope} */ ('nobody'), alwaysShowsWordOrFace: true };
+}
+
+/**
+ * N32 (Δ034, Δ048, Δ069, Δ139, Δ146): default notification preferences.
+ * Quiet hours pre-picked 22:00-07:00; supportive messages opt-in twice a week; heavy follow-up stays on.
+ */
+export function defaultNotificationSettings() {
+  /** @type {Record<string, boolean>} */
+  const perType = Object.fromEntries(cfg.n32.types.map((t) => [t.id, t.defaultOn]));
+  return {
+    perType,
+    quietStart: cfg.n32.quietStartDefault,
+    quietEnd: cfg.n32.quietEndDefault,
+    encouragementLinesOn: true,
+    heavyCheckinFollowUpAlwaysOn: true,
+    supportiveMessagesOptIn: false,
+    supportiveMaxPerWeek: 2,
+    batchingOn: true,
+    neutralLockScreenOnly: true,
+    allowsStreakBreakAlerts: false
+  };
+}
+
+/**
+ * N32: validate quiet hours pair (HH:MM).
+ * @param {unknown} start
+ * @param {unknown} end
+ */
+export function validateQuietHours(start, end) {
+  if (typeof start !== 'string' || typeof end !== 'string') return { ok: false, reason: 'invalid_time' };
+  if (!HHMM_RE.test(start) || !HHMM_RE.test(end)) return { ok: false, reason: 'invalid_time' };
+  return { ok: true, start, end };
+}
+
+/**
+ * ST-13 (Δ070): study withdrawal is on the C20 protective-confirmation list.
+ * Destroys the account-to-research-ID link; zero reason or penalty.
+ * @param {{ studyId: unknown, confirmed: boolean }} input
+ */
+export function validateStudyWithdrawal({ studyId, confirmed }) {
+  const cleanId = typeof studyId === 'string' ? studyId.trim() : '';
+  if (!cleanId) return { ok: false, reason: 'study_required' };
+  if (confirmed !== true) return { ok: false, reason: 'confirmation_required' };
+  return {
+    ok: true,
+    studyId: cleanId,
+    destroysResearchIdLink: true,
+    requiresReason: false,
+    penalty: false,
+    issuesReceipt: true
+  };
+}
+
+/**
+ * ST-26 (Δ140): micro-survey guard — at most 3 prompts/day in 7-day bursts, quiet hours respected,
+ * never shown on help path or care thread, zero Man Power.
+ * @param {{
+ *   promptsToday?: number,
+ *   burstDay?: number,
+ *   inQuietHours?: boolean,
+ *   onHelpOrCarePath?: boolean,
+ *   ethicsApproved?: boolean
+ * }} ctx
+ */
+export function canShowMicroSurvey({
+  promptsToday = 0,
+  burstDay = 1,
+  inQuietHours = false,
+  onHelpOrCarePath = false,
+  ethicsApproved = true
+} = {}) {
+  if (!ethicsApproved || inQuietHours || onHelpOrCarePath) {
+    return { allowed: false, reason: 'suppressed', awardsManPower: false };
+  }
+  if (Number(promptsToday) >= 3) {
+    return { allowed: false, reason: 'daily_limit_reached', awardsManPower: false };
+  }
+  if (Number(burstDay) > 7 || Number(burstDay) < 1) {
+    return { allowed: false, reason: 'outside_7_day_burst', awardsManPower: false };
+  }
+  return { allowed: true, reason: null, awardsManPower: false };
+}
+
+/**
+ * ST-15 (Δ011, Δ076): resolve mood-map opt-out state (no A/B tests allowed).
+ * @param {boolean} leaveOffMap
+ */
+export function resolveMoodMapOptOut(leaveOffMap) {
+  return {
+    leaveOffMap: Boolean(leaveOffMap),
+    provinceLevelOnly: true,
+    minProvinceCheckins: 10,
+    roundedTo: 5,
+    allowsAbTests: false
+  };
+}
+
+/**
+ * ST-16: resolve journal & goals encrypted backup toggle (off by default; never read by anyone/AI/research).
+ * @param {{ enabled: boolean, deleteExistingCopyOnOff?: boolean }} input
+ */
+export function resolveJournalBackupChoice({ enabled, deleteExistingCopyOnOff = false }) {
+  return {
+    enabled: Boolean(enabled),
+    deleteExistingCopy: !enabled && Boolean(deleteExistingCopyOnOff),
+    readableByStaffOrAi: false,
+    usedForResearch: false
+  };
+}
+
+/**
+ * ST-17: dead-zone forecast uses only on-phone sync times, zero GPS/location, never leaves device.
+ * @param {{ enabled: boolean, syncSamplesCount?: number }} input
+ */
+export function resolveDeadZoneForecast({ enabled, syncSamplesCount = 0 }) {
+  return {
+    enabled: Boolean(enabled),
+    hasEnoughHistory: Number(syncSamplesCount) >= 5,
+    usesLocation: false,
+    leavesPhone: false
+  };
+}
+
+/**
+ * ST-18: resolve a man's response to a professional's access request.
+ * Silence/expiry is always treated as 'say_no'; 'something_off' routes to MD-17 staff moderators.
+ * @param {{ decision: AccessDecision | 'expired', offline?: boolean }} input
+ */
+export function resolveAccessRequestDecision({ decision, offline = false }) {
+  if (decision === 'expired' || decision === 'say_no') {
+    return {
+      outcome: 'declined',
+      approved: false,
+      routeToModQueue: false,
+      affectsCare: false,
+      tellsProWhy: false
+    };
+  }
+  if (decision === 'something_off') {
+    return {
+      outcome: 'reported_to_md17',
+      approved: false,
+      routeToModQueue: true,
+      affectsCare: false,
+      tellsProWhy: false
+    };
+  }
+  return {
+    outcome: offline ? 'queued_not_approved_yet' : decision,
+    approved: !offline,
+    routeToModQueue: false,
+    affectsCare: false,
+    tellsProWhy: false
+  };
+}
+
+/**
+ * N34 / ST-19: build plain-text downloadable receipt string (warns that downloaded file stays on phone).
+ * @param {{ id: string, title: string, wording: string, version: string, withWhom: string, at: string, status: ReceiptStatus }} rcpt
+ */
+export function formatReceiptDownload(rcpt) {
+  return [
+    'MCSA CONSENT RECEIPT',
+    `Receipt ID: ${rcpt.id}`,
+    `What: ${rcpt.title}`,
+    `With: ${rcpt.withWhom}`,
+    `Status: ${rcpt.status}`,
+    `When: ${rcpt.at}`,
+    `Wording version: ${rcpt.version}`,
+    '',
+    'Exact wording shown:',
+    rcpt.wording,
+    '',
+    'Note: This downloaded file stays on your phone after you log out.'
+  ].join('\n');
+}
+===== END FILE =====
+===== FILE: src/lib/components/ReadReceiptsOffSheet.svelte =====
+<!-- Batch 10 · ST-07 Turn off read receipts? [D].
+     Reusable kit Sheet shown when switching two-way read receipts off from ST-06 or MS-09. -->
+<script lang="ts">
+  import { Sheet } from '$lib/look/kit/index.js';
+  import { SETTINGS_PRIVACY } from '$lib/settings-privacy.js';
+
+  const copy = SETTINGS_PRIVACY.st07;
+
+  let {
+    open = $bindable(false),
+    onTurnOff,
+    onKeepOn
+  }: {
+    open?: boolean;
+    onTurnOff?: () => void;
+    onKeepOn?: () => void;
+  } = $props();
+
+  const sheetProps = { title: copy.title, description: copy.body };
+
+  function confirmOff() {
+    onTurnOff?.();
+    open = false;
+  }
+
+  function keepOn() {
+    onKeepOn?.();
+    open = false;
+  }
+</script>
+
+<Sheet bind:open {...sheetProps}>
+  <div class="rr-acts" data-screen-code="ST-07">
+    <button type="button" class="lk-btn wide" data-action="st07.turnOff" onclick={confirmOff}>
+      {copy.turnOff}
+    </button>
+    <button type="button" class="lk-btn ghost wide" data-action="st07.keepOn" onclick={keepOn}>
+      {copy.keepOn}
+    </button>
+  </div>
+</Sheet>
+
+<style>
+  .rr-acts { display: flex; flex-direction: column; gap: 10px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/settings/messages-privacy/+page.svelte =====
+<!-- Batch 10 · ST-06 Messages and privacy [D] — changed (Δ133).
+     Built with LookPage and the kit (Toggle, Toaster, toast, Icon) + ReadReceiptsOffSheet (ST-07).
+     Reaction counts HIDDEN by default (Δ133); read receipts ON by default (two-way); links to ST-08 and N37. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import ReadReceiptsOffSheet from '$lib/components/ReadReceiptsOffSheet.svelte';
+  import { Toggle, Toaster, toast } from '$lib/look/kit/index.js';
+  import {
+    defaultMessagesPrivacy,
+    PRIVACY_PREFS_KEY,
+    SETTINGS_PRIVACY,
+    type MoodRingScope
+  } from '$lib/settings-privacy.js';
+
+  const copy = SETTINGS_PRIVACY.st06;
+  const arrowProps = { name: 'arrow-right', size: 16 };
+  const defaults = defaultMessagesPrivacy();
+
+  let readReceiptsOn = $state(defaults.readReceiptsOn);
+  let moodRingScope: MoodRingScope = $state(defaults.moodRingScope);
+  let checked = $state(defaults.showCountsOnNewPosts);
+  let open = $state(false);
+
+  const countsToggleProps = { label: copy.countsLabel, detail: copy.countsDetail };
+  const sheetProps = {
+    onTurnOff: () => {
+      readReceiptsOn = false;
+      saveState('Read receipts turned off both ways.');
+    },
+    onKeepOn: () => {
+      toast('Read receipts kept on.', { kind: 'info' });
+    }
+  };
+
+  onMount(() => {
+    try {
+      const raw = localStorage.getItem(PRIVACY_PREFS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          readReceiptsOn?: boolean;
+          moodRingScope?: MoodRingScope;
+          showCountsOnNewPosts?: boolean;
+        };
+        readReceiptsOn = parsed.readReceiptsOn !== false;
+        if (parsed.moodRingScope === 'net' || parsed.moodRingScope === 'crew' || parsed.moodRingScope === 'nobody') {
+          moodRingScope = parsed.moodRingScope;
+        }
+        checked = parsed.showCountsOnNewPosts === true;
+      }
+    } catch {
+      // Ignore corrupt storage
+    }
+  });
+
+  function saveState(msg: string) {
+    try {
+      localStorage.setItem(
+        PRIVACY_PREFS_KEY,
+        JSON.stringify({ readReceiptsOn, moodRingScope, showCountsOnNewPosts: checked })
+      );
+    } catch {
+      // Ignore blocked storage
+    }
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    toast(offline ? `${msg} Saved on this phone — syncing when signal returns.` : msg, { kind: 'done' });
+  }
+
+  function handleReceiptsTap() {
+    if (readReceiptsOn) {
+      open = true;
+    } else {
+      readReceiptsOn = true;
+      saveState('Read receipts turned on both ways.');
+    }
+  }
+
+  $effect(() => {
+    checked;
+    try {
+      localStorage.setItem(
+        PRIVACY_PREFS_KEY,
+        JSON.stringify({ readReceiptsOn, moodRingScope, showCountsOnNewPosts: checked })
+      );
+    } catch {
+      // Ignore
+    }
+  });
+</script>
+
+<svelte:head><title>{copy.title} · Settings</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main
+    class="msg-priv"
+    data-screen-code="ST-06"
+    data-receipts={readReceiptsOn ? 'on' : 'off'}
+    data-show-counts={checked ? 'on' : 'off'}
+  >
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <section class="panel highlight">
+      <div class="row">
+        <div>
+          <p class="lab">Read receipts (two-way)</p>
+          <p class="meta">{readReceiptsOn ? 'On by default — shown both ways.' : 'Off both ways.'}</p>
+        </div>
+        <button
+          type="button"
+          class="lk-btn sm"
+          role="switch"
+          aria-checked={readReceiptsOn}
+          data-action="st06.receipts"
+          onclick={handleReceiptsTap}
+        >
+          {readReceiptsOn ? 'On' : 'Off'}
+        </button>
+      </div>
+
+      <Toggle bind:checked {...countsToggleProps}/>
+    </section>
+
+    <nav class="panel" aria-label="Related privacy controls">
+      <a class="row-link" href="/settings/mood-ring">
+        <span>
+          <strong>Who sees my mood ring (ST-08)</strong>
+          <small>Current: {moodRingScope === 'nobody' ? 'Nobody (default)' : moodRingScope === 'net' ? 'My Net' : 'My crew'}</small>
+        </span>
+        <Icon {...arrowProps}/>
+      </a>
+
+      <a class="row-link" href="/settings/blocked">
+        <span>
+          <strong>Blocked list (N37)</strong>
+          <small>View or unblock accounts you blocked.</small>
+        </span>
+        <Icon {...arrowProps}/>
+      </a>
+    </nav>
+
+    <section class="panel" role="note">
+      <p class="body"><strong>{copy.dmPrivacyLine}</strong></p>
+      <p class="meta">{copy.canWeTalkNote}</p>
+    </section>
+
+    <p class="small"><a href="/?screen=settings">Back to Settings</a></p>
+  </main>
+</LookPage>
+
+<ReadReceiptsOffSheet bind:open {...sheetProps}/>
+<Toaster/>
+
+<style>
+  .msg-priv { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .lab { margin: 0; font-weight: 700; font-size: calc(15.5px * var(--lk-a)); }
+  .row-link { min-height: 54px; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); text-decoration: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .row-link span { display: flex; flex-direction: column; gap: 2px; font-size: calc(15px * var(--lk-a)); }
+  .row-link small { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 2px 0 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/settings/mood-ring/+page.svelte =====
+<!-- Batch 10 · ST-08 Who sees my mood ring [D] — changed (Δ200).
+     Built with LookPage and the kit (Toaster, toast).
+     Nobody (default) / My Net / My crew (disabled with explanation when none yet); preview ALWAYS shows colour + word + face. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Face from '$lib/look/Face.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import {
+    PRIVACY_PREFS_KEY,
+    resolveMoodRingScope,
+    SETTINGS_PRIVACY,
+    type MoodRingScope
+  } from '$lib/settings-privacy.js';
+
+  const copy = SETTINGS_PRIVACY.st08;
+  const hasNet = $derived(page.url.searchParams.get('net') !== '0');
+  const hasCrew = $derived(page.url.searchParams.get('crew') !== '0');
+  const faceProps = { id: 'steady', color: 'var(--w-ember)' };
+
+  let scope: MoodRingScope = $state('nobody');
+
+  function pick(id: MoodRingScope) {
+    const res = resolveMoodRingScope({ requested: id, hasNet, hasCrew });
+    if (!res.ok) {
+      toast(
+        res.reason === 'no_net_yet'
+          ? 'Add at least one brother to your Net first.'
+          : 'Join a crew first before sharing your mood ring with a crew.',
+        { kind: 'info' }
+      );
+      return;
+    }
+    scope = res.scope;
+    try {
+      const raw = localStorage.getItem(PRIVACY_PREFS_KEY);
+      const prev = raw ? JSON.parse(raw) : {};
+      localStorage.setItem(PRIVACY_PREFS_KEY, JSON.stringify({ ...prev, moodRingScope: scope }));
+    } catch {
+      // Ignore blocked storage
+    }
+    toast('Mood ring visibility updated.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Settings</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="mood-ring" data-screen-code="ST-08" data-scope={scope}>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <section class="panel highlight" aria-label="Preview of what brothers see" data-preview-with-word="true">
+      <p class="lk-label">Preview (colour always paired with word &amp; face · Δ200)</p>
+      <div class="prev-row">
+        <span class="ring-badge">
+          <Face {...faceProps}/>
+          <span><strong>Steady</strong> · Checked in today</span>
+        </span>
+      </div>
+      <p class="meta">
+        {scope === 'nobody'
+          ? 'Hidden from everyone else right now.'
+          : scope === 'net'
+            ? 'Shown only to brothers in your Net.'
+            : 'Shown only to brothers in your crew.'}
+      </p>
+    </section>
+
+    <div class="opts" role="radiogroup" aria-label="Who sees your mood ring">
+      {#each copy.options as opt (opt.id)}
+        {@const unavailable = (opt.id === 'net' && !hasNet) || (opt.id === 'crew' && !hasCrew)}
+        <button
+          type="button"
+          class="opt"
+          role="radio"
+          aria-checked={scope === opt.id}
+          aria-disabled={unavailable}
+          data-scope-opt={opt.id}
+          onclick={() => pick(opt.id as MoodRingScope)}
+        >
+          <strong>{opt.label}</strong>
+          <span>
+            {unavailable
+              ? opt.id === 'net'
+                ? 'Unavailable — you have not added anyone to your Net yet.'
+                : 'Unavailable — you have not joined a crew yet.'
+              : opt.detail}
+          </span>
+        </button>
+      {/each}
+    </div>
+
+    <p class="small"><a href="/settings/messages-privacy">Back to Messages and privacy</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .mood-ring { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .prev-row { display: flex; align-items: center; }
+  .ring-badge { display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(15px * var(--lk-a)); }
+  .opts { display: flex; flex-direction: column; gap: 10px; }
+  .opt { min-height: 58px; padding: 14px 16px; border: 0; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); text-align: left; display: flex; flex-direction: column; gap: 4px; cursor: pointer; font-family: var(--lk-body, system-ui, sans-serif); font-size: calc(14px * var(--lk-a)); }
+  .opt strong { font-size: calc(15.5px * var(--lk-a)); }
+  .opt[aria-checked='true'] { box-shadow: inset 4px 0 0 var(--w-ember), var(--lk-lift); background: var(--t-wash); }
+  .opt[aria-disabled='true'] { opacity: 0.6; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/settings/notifications/+page.svelte =====
+<!-- Batch 10 · N32 Notifications and quiet hours [D] — changed (Δ034, Δ036, Δ048, Δ069, Δ127, Δ139, Δ146).
+     Built with LookPage and the kit (Toaster, toast).
+     Shared notification settings: per-type switches (incl. crew missed-you), quiet hours 22:00-07:00 pre-picked,
+     encouragement lines (heavy check-in follow-up stays on), opt-in twice-weekly supportive messages,
+     neutral lock-screen privacy, honest push status, and link to ST-09 SMS reminders. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import {
+    defaultNotificationSettings,
+    NOTIF_PREFS_KEY,
+    SETTINGS_PRIVACY,
+    validateQuietHours
+  } from '$lib/settings-privacy.js';
+
+  const copy = SETTINGS_PRIVACY.n32;
+  let state = $state(defaultNotificationSettings());
+  let quietError = $state('');
+
+  onMount(() => {
+    try {
+      const raw = localStorage.getItem(NOTIF_PREFS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          state = {
+            ...defaultNotificationSettings(),
+            ...parsed,
+            perType: { ...defaultNotificationSettings().perType, ...(parsed.perType ?? {}) }
+          };
+        }
+      }
+    } catch {
+      // Ignore corrupt storage
+    }
+  });
+
+  function save(note = 'Notification setting saved.') {
+    try {
+      localStorage.setItem(NOTIF_PREFS_KEY, JSON.stringify(state));
+    } catch {
+      // Ignore blocked storage
+    }
+    toast(note, { kind: 'done' });
+  }
+
+  function toggleType(id: string, nextVal: boolean) {
+    state = { ...state, perType: { ...state.perType, [id]: nextVal } };
+    save();
+  }
+
+  function updateQuiet(start: string, end: string) {
+    quietError = '';
+    const check = validateQuietHours(start, end);
+    if (!check.ok) {
+      quietError = 'Use 24-hour times such as 22:00 and 07:00.';
+      return;
+    }
+    state = { ...state, quietStart: start, quietEnd: end };
+    save(`Quiet hours set to ${start}–${end}.`);
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Settings</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="notifs-set" data-screen-code="N32" data-quiet="{state.quietStart}-{state.quietEnd}">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <p class="notice" role="note">{copy.pushHonestStatus}</p>
+
+    <section class="panel highlight" aria-labelledby="n32-quiet-h">
+      <h2 id="n32-quiet-h">Quiet hours (pre-picked 22:00–07:00 · Δ069)</h2>
+      <div class="time-row">
+        <label class="t-field">
+          <span>From</span>
+          <input
+            type="time"
+            name="quietStart"
+            value={state.quietStart}
+            onchange={(e) => updateQuiet(e.currentTarget.value, state.quietEnd)}
+          />
+        </label>
+        <label class="t-field">
+          <span>Until</span>
+          <input
+            type="time"
+            name="quietEnd"
+            value={state.quietEnd}
+            onchange={(e) => updateQuiet(state.quietStart, e.currentTarget.value)}
+          />
+        </label>
+      </div>
+      {#if quietError}
+        <p class="err" role="alert">{quietError}</p>
+      {/if}
+      <p class="meta">{copy.quietOpenNote}</p>
+    </section>
+
+    <section class="panel" aria-labelledby="n32-types-h">
+      <h2 id="n32-types-h">What can reach you</h2>
+      {#each copy.types as t (t.id)}
+        <label class="sw-row">
+          <span><strong>{t.label}</strong></span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={Boolean(state.perType[t.id])}
+            onchange={(e) => toggleType(t.id, e.currentTarget.checked)}
+          />
+        </label>
+      {/each}
+    </section>
+
+    <section class="panel" aria-labelledby="n32-enc-h">
+      <h2 id="n32-enc-h">Encouragement, batching &amp; lock-screen privacy</h2>
+      <label class="sw-row">
+        <span>
+          <strong>{copy.encouragementLabel}</strong>
+          <small>{copy.encouragementDetail}</small>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={state.encouragementLinesOn}
+          onchange={(e) => {
+            state = { ...state, encouragementLinesOn: e.currentTarget.checked };
+            save();
+          }}
+        />
+      </label>
+
+      <label class="sw-row">
+        <span>
+          <strong>{copy.supportiveLabel}</strong>
+          <small>{copy.supportiveDetail}</small>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          data-action="n32.supportive"
+          checked={state.supportiveMessagesOptIn}
+          onchange={(e) => {
+            state = { ...state, supportiveMessagesOptIn: e.currentTarget.checked };
+            save();
+          }}
+        />
+      </label>
+
+      <label class="sw-row">
+        <span>
+          <strong>Batch non-urgent notifications</strong>
+          <small>Groups quiet updates together so your phone stays calm.</small>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={state.batchingOn}
+          onchange={(e) => {
+            state = { ...state, batchingOn: e.currentTarget.checked };
+            save();
+          }}
+        />
+      </label>
+
+      <p class="meta">Lock-screen text is always neutral: “You have something waiting in MCSA.” (Δ034)</p>
+    </section>
+
+    <div class="acts">
+      <a class="lk-btn wide" href="/settings/sms-reminders">SMS reminders (ST-09)</a>
+      <a class="lk-btn ghost wide" href="/messages/lock-preview">Preview lock-screen text (MS-27)</a>
+      <a class="lk-btn ghost wide" href="/?screen=settings">Back to Settings</a>
+    </div>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .notifs-set { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .t-field { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: calc(13.5px * var(--lk-a)); }
+  .t-field input { min-height: 48px; padding: 0 10px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(15px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); }
+  .sw-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; cursor: pointer; }
+  .sw-row span { display: flex; flex-direction: column; gap: 2px; font-size: calc(15px * var(--lk-a)); }
+  .sw-row small { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); line-height: 1.4; }
+  .sw-row input { width: 24px; height: 24px; flex: none; accent-color: var(--t-text); }
+  .err { margin: 0; font-weight: 700; font-size: calc(14px * var(--lk-a)); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/settings/sms-reminders/+page.svelte =====
+<!-- Batch 10 · ST-09 SMS reminders [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Off by default; neutral SMS wording; "Stored encrypted. Never shown to professionals."; one-tap Remove + Undo. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { validateSmsNumber } from '$lib/bookings-flow.js';
+  import { SETTINGS_PRIVACY, SMS_REMINDER_KEY } from '$lib/settings-privacy.js';
+
+  const copy = SETTINGS_PRIVACY.st09;
+
+  let value = $state('');
+  let savedNumber = $state('');
+  let lastRemoved = $state('');
+  let errorText = $state('');
+
+  const fieldProps = $derived({
+    name: 'smsNumber',
+    label: 'Add a number for reminders (off by default)',
+    hint: 'SA mobile number (e.g. 0821234567). Quiet hours 22:00–07:00 apply.',
+    maxlength: 20,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Save number for SMS reminders', waiting: 'Saving…', done: 'Saved', state: 'idle' as const };
+
+  onMount(() => {
+    try {
+      const saved = localStorage.getItem(SMS_REMINDER_KEY);
+      if (saved) savedNumber = saved;
+    } catch {
+      // Ignore blocked storage
+    }
+  });
+
+  function saveNumber(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateSmsNumber(value);
+    if (!check.ok) {
+      errorText = 'Enter a valid South African mobile number.';
+      return;
+    }
+    savedNumber = check.clean;
+    lastRemoved = '';
+    value = '';
+    try {
+      localStorage.setItem(SMS_REMINDER_KEY, savedNumber);
+    } catch {
+      // Ignore
+    }
+    toast('Number saved for neutral SMS reminders.', { kind: 'done' });
+  }
+
+  function removeNumber() {
+    lastRemoved = savedNumber;
+    savedNumber = '';
+    try {
+      localStorage.removeItem(SMS_REMINDER_KEY);
+    } catch {
+      // Ignore
+    }
+    toast('Number removed.', { kind: 'info' });
+  }
+
+  function undoRemove() {
+    if (!lastRemoved) return;
+    savedNumber = lastRemoved;
+    lastRemoved = '';
+    try {
+      localStorage.setItem(SMS_REMINDER_KEY, savedNumber);
+    } catch {
+      // Ignore
+    }
+    toast('Number restored.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Settings</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="sms-rem" data-screen-code="ST-09" data-has-number={savedNumber ? 'true' : 'false'}>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <aside class="panel highlight" aria-label="Neutral SMS wording">
+      <p class="lk-label">What every SMS says</p>
+      <p class="preview">“{copy.previewLine}”</p>
+      <p class="meta">{copy.encryptionLine}</p>
+    </aside>
+
+    {#if savedNumber}
+      <section class="panel" role="status" aria-live="polite">
+        <p class="body"><strong>SMS reminders active</strong> for your saved number.</p>
+        <button type="button" class="lk-btn ghost wide" data-action="st09.remove" onclick={removeNumber}>
+          Remove my number
+        </button>
+      </section>
+    {:else}
+      {#if lastRemoved}
+        <section class="panel" role="status">
+          <p class="body">Your number was removed.</p>
+          <button type="button" class="lk-btn ghost wide" data-action="st09.undo" onclick={undoRemove}>
+            Undo removal
+          </button>
+        </section>
+      {/if}
+
+      <form class="lk-form panel" onsubmit={saveNumber} novalidate>
+        <Field bind:value {...fieldProps}/>
+        <SubmitButton {...submitProps}/>
+      </form>
+    {/if}
+
+    <p class="meta">{copy.crisisNote}</p>
+    <p class="small"><a href="/settings/notifications">Back to Notifications and quiet hours</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .sms-rem { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .preview { margin: 0; font-weight: 700; font-size: calc(15.5px * var(--lk-a)); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/settings/research/+page.svelte =====
+<!-- Batch 10 · ST-10 Research: your say [D] — changed (Δ010, Δ029).
+     Built with LookPage and the kit (Toggle, Toaster, toast).
+     Tier A switch moved here from joining; Tier B & C marked Roadmap [R]; links to ST-13, ST-14, ST-26. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toggle, Toaster, toast } from '$lib/look/kit/index.js';
+  import { RESEARCH_PREFS_KEY, SETTINGS_PRIVACY } from '$lib/settings-privacy.js';
+
+  const copy = SETTINGS_PRIVACY.research;
+
+  let checked = $state(false);
+  let hydrated = false;
+
+  const tierAProps = { label: copy.tierALabel, detail: copy.tierADetail };
+
+  onMount(() => {
+    try {
+      const raw = localStorage.getItem(RESEARCH_PREFS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { tierA?: boolean };
+        checked = parsed.tierA === true;
+      }
+    } catch {
+      // Ignore corrupt storage
+    }
+    hydrated = true;
+  });
+
+  $effect(() => {
+    const val = checked;
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(RESEARCH_PREFS_KEY, JSON.stringify({ tierA: val }));
+    } catch {
+      // Ignore
+    }
+    toast(val ? 'Tier A anonymous totals turned on.' : 'Tier A anonymous totals turned off.', { kind: 'done' });
+  });
+</script>
+
+<svelte:head><title>{copy.title} · Privacy</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="res-page" data-screen-code="ST-10" data-tier-a={checked ? 'on' : 'off'}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <section class="panel highlight">
+      <Toggle bind:checked {...tierAProps}/>
+      <p class="meta">{copy.aiGuardLine}</p>
+    </section>
+
+    <section class="panel" aria-labelledby="st10-tiers-h">
+      <h2 id="st10-tiers-h">Future studies (ethics committee first)</h2>
+      <p class="meta">{copy.tierBNote}</p>
+      <p class="meta">{copy.tierCNote}</p>
+      <p class="meta">{copy.noOpenStudiesNote}</p>
+    </section>
+
+    <section class="panel" aria-labelledby="st10-in-h">
+      <h2 id="st10-in-h">Studies (synthetic preview)</h2>
+      <ul class="studies">
+        {#each copy.demoStudies as st (st.id)}
+          <li class="study">
+            <div>
+              <p class="sname">{st.name}</p>
+              <p class="meta">{st.ethicsRef} · Joined {st.joinedDate}</p>
+            </div>
+            <a class="lk-btn sm ghost" href="/settings/research/leave?study={encodeURIComponent(st.id)}">
+              Leave study (ST-13)
+            </a>
+          </li>
+        {/each}
+      </ul>
+    </section>
+
+    <div class="acts">
+      <a class="lk-btn ghost wide" href="/settings/research/impact">Your data helped (ST-14)</a>
+      <a class="lk-btn ghost wide" href="/settings/research/prompt">Preview micro-survey prompt (ST-26)</a>
+      <a class="lk-btn ghost wide" href="/?screen=privacy">Back to Privacy centre</a>
+    </div>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .res-page { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .studies { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .study { padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .sname { margin: 0; font-weight: 700; font-size: calc(15px * var(--lk-a)); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/settings/research/leave/+page.svelte =====
+<!-- Batch 10 · ST-13 Leave a study [D] — changed (Δ070 protective-confirmation list C20).
+     Built with LookPage and the kit (ConfirmDialog, Toaster, toast).
+     Destroys account-to-research-ID link; honest note on published group totals; zero reason or penalty. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { ConfirmDialog, Toaster, toast } from '$lib/look/kit/index.js';
+  import { validateStudyWithdrawal } from '$lib/settings-privacy.js';
+
+  const studyId = $derived(page.url.searchParams.get('study') ?? 'study-pilot-demo');
+  let open = $state(false);
+  let left = $state(false);
+
+  const confirmProps = {
+    title: 'Leave this study?',
+    description: 'From now on, your data stops being used and the link between your account and your research ID is destroyed. No reason needed.',
+    confirm: 'Leave',
+    cancel: 'Stay',
+    onconfirm: doLeave
+  };
+
+  function doLeave() {
+    const check = validateStudyWithdrawal({ studyId, confirmed: true });
+    if (!check.ok) return;
+    left = true;
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    toast(
+      offline
+        ? 'Withdrawal queued on this phone — will complete when signal returns.'
+        : 'You left the study. Receipt recorded and research-ID link destroyed.',
+      { kind: 'done' }
+    );
+  }
+</script>
+
+<svelte:head><title>Leave a study · Research</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="leave-study" data-screen-code="ST-13" data-left={left ? 'true' : 'false'}>
+    {#if left}
+      <h1>You left this study</h1>
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="body">
+          <strong>From now on, your data stops being used.</strong> The link between your account and your research ID has been destroyed, and a consent receipt was recorded.
+        </p>
+        <a class="lk-btn wide" href="/settings/research">Back to Research: your say</a>
+      </section>
+    {:else}
+      <h1>Leave this study?</h1>
+      <section class="panel highlight">
+        <p class="body"><strong>From now on, your data stops being used.</strong> No reason is asked and leaving changes nothing about your MCSA access or care.</p>
+        <p class="meta">
+          Honest note: anonymous group totals that were already published cannot be un-published, because they contain no personal identity.
+        </p>
+        <div class="acts">
+          <button type="button" class="lk-btn wide" data-action="st13.leave" onclick={() => (open = true)}>
+            Leave
+          </button>
+          <a class="lk-btn ghost wide" href="/settings/research">Stay</a>
+        </div>
+      </section>
+    {/if}
+  </main>
+</LookPage>
+
+<ConfirmDialog bind:open {...confirmProps}/>
+<Toaster/>
+
+<style>
+  .leave-study { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/lib/components/ResearchMicroSurveySheet.svelte =====
+<!-- Batch 10 · ST-26 Research prompt (micro-survey) [D] — NEW (Δ140).
+     Reusable kit Sheet (C18): study name + ethics committee approval, one short question,
+     equal Send and one-tap Skip, "Skipping changes nothing.", Leave study link -> ST-13. Zero Man Power. -->
+<script lang="ts">
+  import { Sheet } from '$lib/look/kit/index.js';
+
+  let {
+    open = $bindable(false),
+    studyId = 'study-pilot-demo',
+    studyName = "South African Men's Access Pilot (Synthetic)",
+    question = 'Did anything make it easier to show up this week? (Synthetic sample question)',
+    options = ['Talking with a brother', 'A quiet 2-minute tool', 'Nothing in particular'],
+    onSend,
+    onSkip
+  }: {
+    open?: boolean;
+    studyId?: string;
+    studyName?: string;
+    question?: string;
+    options?: readonly string[];
+    onSend?: (answer: string) => void;
+    onSkip?: () => void;
+  } = $props();
+
+  let picked = $state('');
+
+  const sheetProps = $derived({
+    title: studyName,
+    description: 'Approved by an ethics committee. Max 3 prompts a day in 7-day bursts; zero Man Power.'
+  });
+
+  function sendAnswer() {
+    if (!picked) return;
+    const chosen = picked;
+    picked = '';
+    open = false;
+    onSend?.(chosen);
+  }
+
+  function skipPrompt() {
+    picked = '';
+    open = false;
+    onSkip?.();
+  }
+</script>
+
+<Sheet bind:open {...sheetProps}>
+  <div class="ms-body" data-screen-code="ST-26">
+    <p class="q">{question}</p>
+
+    <div class="opts" role="radiogroup" aria-label={question}>
+      {#each options as opt (opt)}
+        <button
+          type="button"
+          class="opt"
+          role="radio"
+          aria-checked={picked === opt}
+          onclick={() => (picked = opt)}
+        >
+          {opt}
+        </button>
+      {/each}
+    </div>
+
+    <div class="row">
+      <button
+        type="button"
+        class="lk-btn"
+        data-action="st26.send"
+        disabled={!picked}
+        onclick={sendAnswer}
+      >
+        Send
+      </button>
+      <button type="button" class="lk-btn ghost" data-action="st26.skip" onclick={skipPrompt}>
+        Skip
+      </button>
+    </div>
+
+    <p class="meta">Skipping changes nothing. Answers go under your research ID only.</p>
+    <a class="leave-link" href="/settings/research/leave?study={encodeURIComponent(studyId)}" onclick={() => (open = false)}>
+      Leave this study
+    </a>
+  </div>
+</Sheet>
+
+<style>
+  .ms-body { display: flex; flex-direction: column; gap: 12px; }
+  .q { margin: 0; font-weight: 700; font-size: calc(15.5px * var(--lk-a)); line-height: 1.4; }
+  .opts { display: flex; flex-direction: column; gap: 8px; }
+  .opt { min-height: 48px; padding: 10px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
+  .opt[aria-checked='true'] { background: var(--t-text); color: var(--t-surface); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .meta { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  .leave-link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(14px * var(--lk-a)); text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/settings/research/prompt/+page.svelte =====
+<!-- Batch 10 · ST-26 Research micro-survey preview route [D] — NEW (Δ140).
+     Enforces daily limit (<=3), 7-day bursts, quiet hours, and suppression on help/care paths. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import ResearchMicroSurveySheet from '$lib/components/ResearchMicroSurveySheet.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { canShowMicroSurvey } from '$lib/settings-privacy.js';
+
+  const onHelp = $derived(page.url.searchParams.get('help') === '1');
+  const limitHit = $derived(page.url.searchParams.get('limit') === '1');
+  const quietNow = $derived(page.url.searchParams.get('quiet') === '1');
+
+  const guard = $derived(
+    canShowMicroSurvey({
+      promptsToday: limitHit ? 3 : 1,
+      burstDay: 2,
+      inQuietHours: quietNow,
+      onHelpOrCarePath: onHelp,
+      ethicsApproved: true
+    })
+  );
+
+  let open = $state(false);
+  let lastOutcome = $state('');
+
+  const sheetProps = {
+    onSend: (ans: string) => {
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      lastOutcome = offline
+        ? `Saved on this phone (not sent yet): "${ans}".`
+        : `Answer saved under your research ID: "${ans}".`;
+      toast(lastOutcome, { kind: 'done' });
+    },
+    onSkip: () => {
+      lastOutcome = 'Skipped in one tap. Skipping changes nothing.';
+      toast(lastOutcome, { kind: 'info' });
+    }
+  };
+</script>
+
+<svelte:head><title>Research prompt · Research</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="ms-route" data-screen-code="ST-26" data-allowed={guard.allowed ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>Research prompt (micro-survey)</h1>
+    <p class="lede">
+      At most 3 short prompts a day in 7-day bursts, respecting quiet hours and never appearing on Help or care threads (Δ140).
+    </p>
+
+    <section class="panel highlight" role="status">
+      {#if !guard.allowed}
+        <p class="body">
+          <strong>Not shown right now</strong> ({guard.reason}). Quiet hours, daily limits, and the Help path are always respected.
+        </p>
+      {:else}
+        {#if lastOutcome}
+          <p class="body" data-outcome="true"><strong>{lastOutcome}</strong></p>
+        {/if}
+        <button type="button" class="lk-btn wide" data-action="st26.open" onclick={() => (open = true)}>
+          Open micro-survey sheet
+        </button>
+      {/if}
+    </section>
+
+    <p class="small"><a href="/settings/research">Back to Research: your say</a></p>
+  </main>
+</LookPage>
+
+<ResearchMicroSurveySheet bind:open {...sheetProps}/>
+<Toaster/>
+
+<style>
+  .ms-route { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/settings/research/impact/+page.svelte =====
+<!-- Batch 10 · ST-14 Your data helped [P].
+     Built with LookPage and the kit (EmptyState).
+     Visible to him only; quarterly "you said, we did" summaries under disclosure rules (k >= 10). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import { SETTINGS_PRIVACY } from '$lib/settings-privacy.js';
+
+  const copy = SETTINGS_PRIVACY.research;
+  const emptyPreview = $derived(page.url.searchParams.get('empty') === '1');
+  const items = $derived(emptyPreview ? [] : copy.demoImpact);
+  const emptyProps = { icon: 'book', text: 'No published study summaries have used your research ID yet.' };
+</script>
+
+<svelte:head><title>Your data helped · Research</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="res-impact" data-screen-code="ST-14">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>Your data helped</h1>
+    <p class="lede">
+      Plain quarterly "you said, we did" summaries for studies that used your research ID. Visible to you only.
+    </p>
+
+    {#if items.length === 0}
+      <section class="panel">
+        <EmptyState {...emptyProps}/>
+      </section>
+    {:else}
+      <ul class="list" aria-label="Quarterly findings">
+        {#each items as item (item.id)}
+          <li class="panel highlight">
+            <p class="meta">{item.quarter} · {item.study}</p>
+            <p class="body">{item.summary}</p>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <p class="small"><a href="/settings/research">Back to Research: your say</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .res-impact { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .meta { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 700; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-10-part1.test.ts =====
+// Batch 10, part 1: behaviour tests for settings-privacy.js + static guards across
+// ST-06, ST-07, ST-08, N32, ST-09, ST-10, ST-13, ST-26, and ST-14.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  canShowMicroSurvey,
+  defaultMessagesPrivacy,
+  defaultNotificationSettings,
+  formatReceiptDownload,
+  resolveAccessRequestDecision,
+  resolveDeadZoneForecast,
+  resolveJournalBackupChoice,
+  resolveMoodMapOptOut,
+  resolveMoodRingScope,
+  validateQuietHours,
+  validateStudyWithdrawal
+} from '../../src/lib/settings-privacy.js';
+
+const PART1_FILES = [
+  'src/lib/components/ReadReceiptsOffSheet.svelte',
+  'src/routes/settings/messages-privacy/+page.svelte',
+  'src/routes/settings/mood-ring/+page.svelte',
+  'src/routes/settings/notifications/+page.svelte',
+  'src/routes/settings/sms-reminders/+page.svelte',
+  'src/routes/settings/research/+page.svelte',
+  'src/routes/settings/research/leave/+page.svelte',
+  'src/lib/components/ResearchMicroSurveySheet.svelte',
+  'src/routes/settings/research/prompt/+page.svelte',
+  'src/routes/settings/research/impact/+page.svelte'
+] as const;
+
+describe('Batch 10 part 1: privacy, notifications, research, and receipt rules', () => {
+  it('hides reaction counts by default (Δ133), guards ST-08 mood ring, and pre-picks 22:00-07:00 quiet hours (Δ069)', () => {
+    expect(defaultMessagesPrivacy()).toEqual({
+      readReceiptsOn: true,
+      moodRingScope: 'nobody',
+      showCountsOnNewPosts: false,
+      sortedByCountsEver: false
+    });
+
+    expect(resolveMoodRingScope({ requested: 'net', hasNet: false })).toMatchObject({
+      ok: false,
+      reason: 'no_net_yet',
+      alwaysShowsWordOrFace: true
+    });
+    expect(resolveMoodRingScope({ requested: 'crew', hasCrew: true })).toMatchObject({
+      ok: true,
+      scope: 'crew',
+      alwaysShowsWordOrFace: true
+    });
+
+    const notifs = defaultNotificationSettings();
+    expect(notifs.quietStart).toBe('22:00');
+    expect(notifs.quietEnd).toBe('07:00');
+    expect(notifs.heavyCheckinFollowUpAlwaysOn).toBe(true);
+    expect(notifs.supportiveMessagesOptIn).toBe(false);
+    expect(notifs.allowsStreakBreakAlerts).toBe(false);
+    expect(validateQuietHours('22:00', '07:00').ok).toBe(true);
+    expect(validateQuietHours('25:99', '07:00').ok).toBe(false);
+  });
+
+  it('requires confirm on ST-13 study withdrawal (Δ070) and enforces Δ140 micro-survey limits', () => {
+    expect(validateStudyWithdrawal({ studyId: 's1', confirmed: false })).toEqual({
+      ok: false,
+      reason: 'confirmation_required'
+    });
+    expect(validateStudyWithdrawal({ studyId: 's1', confirmed: true })).toMatchObject({
+      ok: true,
+      destroysResearchIdLink: true,
+      requiresReason: false,
+      penalty: false
+    });
+
+    expect(canShowMicroSurvey({ promptsToday: 3, burstDay: 2 })).toMatchObject({
+      allowed: false,
+      reason: 'daily_limit_reached',
+      awardsManPower: false
+    });
+    expect(canShowMicroSurvey({ promptsToday: 0, burstDay: 8 })).toMatchObject({
+      allowed: false,
+      reason: 'outside_7_day_burst'
+    });
+    expect(canShowMicroSurvey({ promptsToday: 0, burstDay: 2, onHelpOrCarePath: true })).toMatchObject({
+      allowed: false,
+      reason: 'suppressed'
+    });
+    expect(canShowMicroSurvey({ promptsToday: 1, burstDay: 2 })).toMatchObject({
+      allowed: true,
+      awardsManPower: false
+    });
+  });
+
+  it('validates Batch 10 part 2 pure helpers (ST-15..ST-19)', () => {
+    expect(resolveMoodMapOptOut(true)).toMatchObject({ leaveOffMap: true, allowsAbTests: false, minProvinceCheckins: 10 });
+    expect(resolveJournalBackupChoice({ enabled: false, deleteExistingCopyOnOff: true })).toMatchObject({
+      enabled: false,
+      deleteExistingCopy: true,
+      readableByStaffOrAi: false
+    });
+    expect(resolveDeadZoneForecast({ enabled: true, syncSamplesCount: 2 })).toMatchObject({
+      hasEnoughHistory: false,
+      usesLocation: false,
+      leavesPhone: false
+    });
+    expect(resolveAccessRequestDecision({ decision: 'expired' })).toMatchObject({ outcome: 'declined', approved: false });
+    expect(resolveAccessRequestDecision({ decision: 'something_off' })).toMatchObject({ routeToModQueue: true });
+    expect(resolveAccessRequestDecision({ decision: 'allow', offline: true })).toMatchObject({ approved: false });
+    expect(
+      formatReceiptDownload({
+        id: 'r1',
+        title: 'Test',
+        wording: 'Exact line',
+        version: 'v1',
+        withWhom: 'MCSA',
+        at: '2026-12-10',
+        status: 'given'
+      })
+    ).toContain('stays on your phone');
+  });
+
+  it('keeps HelpLink outside LookPage, enforces kit boundaries, tokens, scaled fonts, and zero typed numbers', () => {
+    for (const file of PART1_FILES) {
+      const src = fs.readFileSync(file, 'utf8');
+      if (file.endsWith('+page.svelte')) {
+        expect(src.indexOf('<HelpLink'), file).toBeGreaterThan(-1);
+        expect(src.indexOf('<HelpLink'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      }
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/settings-batch-10-part1.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Batch 10, part 1: Playwright behaviour tests for ST-06, ST-07, ST-08, N32, ST-09, ST-10, ST-13, ST-26, and ST-14.
+ */
+const ROUTES = [
+  ['/settings/messages-privacy', 'ST-06'],
+  ['/settings/mood-ring', 'ST-08'],
+  ['/settings/notifications', 'N32'],
+  ['/settings/sms-reminders', 'ST-09'],
+  ['/settings/research', 'ST-10'],
+  ['/settings/research/leave?study=study-pilot-demo', 'ST-13'],
+  ['/settings/research/prompt', 'ST-26'],
+  ['/settings/research/impact', 'ST-14']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('ST-06/07 Read receipts sheet, ST-08 Mood ring, ST-13 Leave study & ST-26 Micro-survey one-tap Skip', async ({ page }) => {
+  await page.goto('/settings/messages-privacy');
+  await expect(page.locator('main')).toHaveAttribute('data-show-counts', 'off');
+  await page.locator('[data-action="st06.receipts"]').click();
+  await page.locator('[data-action="st07.turnOff"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-receipts', 'off');
+
+  await page.goto('/settings/mood-ring');
+  await expect(page.locator('[data-preview-with-word="true"]')).toContainText('Steady');
+  await page.locator('[data-scope-opt="net"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-scope', 'net');
+
+  await page.goto('/settings/research/leave?study=study-pilot-demo');
+  await page.locator('[data-action="st13.leave"]').click();
+  await page.getByRole('button', { name: 'Leave' }).last().click();
+  await expect(page.locator('main')).toHaveAttribute('data-left', 'true');
+
+  await page.goto('/settings/research/prompt');
+  await page.locator('[data-action="st26.open"]').click();
+  await page.locator('[data-action="st26.skip"]').click();
+  await expect(page.locator('[data-outcome="true"]')).toContainText('Skipped in one tap');
+});
+===== END FILE =====

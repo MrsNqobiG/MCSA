@@ -1,0 +1,1656 @@
+===== NOTES =====
+batch 03, part 1 of 3
+
+Countdown: after this part is complete, there are **~60 "next"s left** across all remaining batches (2 parts left in Batch 03 + ~58 parts across Batches 04–28, excluding any `fix:` turns). Reminder: `ALL-BATCHES.md` in this chat truncated inside Batch 21 (`GM-19`), so Batches 22–28 will need a refreshed upload before we reach them.
+
+Batch 03 (§1 A man's first visit: install, welcome and onboarding, part 1 of 2 — 20 screens) is split into 3 parts:
+- Part 1 of 3 (this reply): replaces all **5 scaffolded stubs** (`ON-31`, `ON-05`, `N5`, `ON-06`, `ON-32`) + builds `ON-27` (18+ confirmation) and `ON-07` (Under 18: help for you) + shared `config/onboarding.v0.json`, `src/lib/onboarding.js`, unit behaviour tests, and Playwright E2E tests.
+- Part 2 of 3 (next): `ON-01`, `ON-02`, `ON-03`, `N1`, `ON-28`, `ON-29`, `ON-30`, `ON-09` + tests.
+- Part 3 of 3 (after that): `ON-10`, `ON-11`, `ON-12`, `ON-13` + `ON-08` verification note + tests + `config/screens-612.v0.json` updates for the rest of Batch 03.
+
+Built in batch 03, part 1 of 3:
+1. **`config/onboarding.v0.json` + `src/lib/onboarding.js`:**
+   - Pure, strict-typed onboarding domain module and config (marked `⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers).
+   - `validateReturnTarget`: allowlists only safe internal relative paths (`/` + simple path/query characters, rejecting `//`, protocols, and backslashes) to prevent open redirects (OWASP ASVS V5.1.5).
+   - `normaliseInviteCode` + `validateInviteCode`: boundary-validates founding cohort invite codes (max 32 chars, `[A-Z0-9-]`, constant-shape error reasons) against synthetic founding-cohort codes.
+   - `resolveAgeChoice`: deterministic 18+ gate routing; under-18 routes directly to `/welcome/under-18` with `persisted: false` (nothing stored, not even the age answer).
+   - `filterWebinars` + `formatDataMb`: deterministic webinar filtering for online and offline-saved views with explicit audio vs video data cost formatting.
+2. **`ON-27` 18+ confirmation (`src/routes/welcome/age/+page.svelte`):**
+   - `<HelpLink/>` first and outside `<LookPage>`. Help stays reachable before the legal gate (Δ001, Δ002).
+   - Primary `"I'm 18 or older"` routes to the allowlisted next step (`/welcome/story` by default, or `/webinars?confirmed18=1`); equal-weight `"I'm under 18"` routes directly to `/welcome/under-18` storing zero bytes anywhere. Works 100% offline and with JS disabled.
+3. **`ON-07` Under 18: help for you (`src/routes/welcome/under-18/+page.svelte`):**
+   - **Plain help page** (`data-plain=""`, zero UI kit, `<HelpLink/>` first and outside `<main>`, phone system fonts, high contrast, works offline and JS-off).
+   - Stores **nothing** — zero `localStorage`, `sessionStorage`, `indexedDB`, cookies, or network requests.
+   - Kind explanation that MCSA is for men 18+, honest note that no verified youth-specific helpline is on the list yet (`⟦NEEDS-SOURCE: verified SA youth helpline after §12.4 dial⟧`), full verified lines via `PlainNumbersBlock` (C29), and `"Back"` (`/`).
+4. **`ON-31` Invite code entry (founding cohort) `[P]` (`src/routes/welcome/invite/schema.ts`, `+page.server.ts`, `+page.svelte`):**
+   - Replaces the `// STUB ON-31` skeleton (both `+page.server.ts` and `+page.svelte`) so it is a real public page.
+   - Built with the approved kit form stack (`schema.ts` with `zod`, `readForm()` in `+page.server.ts`, `kitForm()` + `Field` + `SubmitButton` + `Sheet` + `Toaster` on `+page.svelte`, zero direct `sveltekit-superforms` or `bits-ui` imports).
+   - Supports `?code=...` pre-fill, validates with `zod` on the server (working with JS on and JS off), redirects (`303`) to `/welcome/age?cohort=1` on valid code, explains how to join the cohort in a `Sheet` via `"I don't have a code"` while noting `/help` stays open to anyone (Δ164), and shows an honest offline notice.
+5. **`ON-05` What is MCSA? `[P]` (`src/routes/welcome/about/+page.server.ts`, `+page.svelte`):**
+   - Replaces the `// STUB ON-05` skeleton.
+   - Audio-by-default 30-second explainer player with explicit data warning before switching to video (honest notice that studio audio/video files are pending; transcript & on-device read-aloud work right now and offline), full transcript (explicitly stating MCSA is not an emergency or medical service `[P]`, zero outcome claims, H17 courtesy), SASL clip slot (honest placeholder awaiting Deaf-led SASL partner clips), primary `"Take me to majita"` (`/welcome/age`), zero watch tracking.
+6. **`N5` Free webinars, no account `[D]` (`src/routes/webinars/+page.server.ts`, `+page.svelte`):**
+   - Replaces the `// STUB N5` skeleton.
+   - Enforces the Δ001 18+ confirmation gate before showing any webinar content (inline one-tap gate if `?confirmed18=1` is not set; `<HelpLink/>` stays reachable before it; under-18 routes to `/welcome/under-18` with zero data stored).
+   - Once confirmed: `DEMO DATA` chip, webinar list (title, speaker, length, audio/video MB), `"Saved on this phone"` filter toggle, audio-first player with video data warning, download-size indicator (kept strictly in-memory for the session — nothing stored about him), expandable transcript, captions toggle, SASL slot, on-device read-aloud, and gentle end-card `"Join MCSA to go deeper"` → `/welcome/age`.
+7. **`ON-06` Here for someone else `[P]` (`src/routes/welcome/someone-else/+page.server.ts`, `+page.svelte`):**
+   - Replaces the `// STUB ON-06` skeleton.
+   - `"If he's in danger now"` with verified numbers (`PlainNumbersBlock`, one-tap dial), plain clinician-unsigned guidance on how to talk to him (never asks for his name or details), on-device read-aloud with Stop, primary `"For the people who love him"` (`/for-family`, `ON-32`), `/directory` link, and zero data collection.
+8. **`ON-32` For the people who love him (public page) `[D]` (`src/routes/for-family/+page.server.ts`, `+page.svelte`):**
+   - Replaces the `// STUB ON-32` skeleton.
+   - `"If he's in danger now"` (`PlainNumbersBlock`), plain clinician-unsigned guidance on how to notice and how to talk, `"What MCSA is"` (brotherhood, help, verified pros — **never reports on him**, Δ192, no sign-up asked), on-device read-aloud, primary `"Share MCSA with him"` (C40 privacy-safe public link via Web Share API / clipboard copy on tap, zero tracking), and `/directory` link.
+9. **Tracker & tests:**
+   - `config/screens-612.v0.json`: promoted all 5 replaced stubs (`ON-05`, `ON-06`, `ON-31`, `ON-32`, `N5`) from `stub` to `partly`, and recorded `ON-27` and `ON-07` as `partly` with exact file + test evidence.
+   - `tests/unit/batch-03-part1.test.ts`: calls every function in `src/lib/onboarding.js` + `src/routes/welcome/invite/schema.ts` + static guards (no `// STUB` remnants on replaced routes, kit boundaries, plain `ON-07`, zero storage/network on `ON-07`, zero hardcoded hex, scaled fonts, zero raw HTML, zero typed helpline numbers, zero explicit `any`).
+   - `tests/e2e/onboarding-batch-03-part1.spec.ts`: Playwright behaviour tests across all 7 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, JS-off check on `ON-07` & `ON-31`, `ON-27` 18+ & under-18 flow, `ON-31` invalid + valid cohort code redirect + `"I don't have a code"` sheet, `ON-05` video data warning & transcript, `N5` inline 18+ gate & audio/video data warning, `ON-06` & `ON-32` verified numbers + share action with zero API writes).
+
+Limitations & open items:
+- **Proposal `[P]` screens:** `ON-31` (founding-cohort invite entry UX is not yet decided by the operator; synthetic codes are used until a server cohort-code table is added), `ON-05` (explainer audio/video recordings and Deaf-led SASL clips are pending production), and `ON-06` layout.
+- **Open items:** §12.4 human dial check of crisis lines and sourcing a verified SA youth helpline for `ON-07`; clinician sign-off on `ON-06` & `ON-32` guidance copy; operator confirmation on whether public webinars (`N5`) fall under the 18+ content gate (currently gated conservatively per Δ001).
+
+What should be tested:
+- `npx vitest run tests/unit/batch-03-part1.test.ts tests/unit/screen-stubs.test.ts tests/unit/ui-kit.test.ts`
+- `npx playwright test tests/e2e/onboarding-batch-03-part1.spec.ts`
+- `node tools/screens-612.mjs`
+- `npm run audit:all` (especially `type-ratchet`, `no-typed-numbers`, `token-diff`, `no-raw-html`, `log-scan`, `two-queues`, `no-flash`)
+===== END NOTES =====
+===== FILE: config/onboarding.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Batch 03 (§1 First visit, welcome & onboarding). Zero helpline numbers live here: all numbers come from docs/extracted/crisis-lines.json via src/lib/generated/crisis-lines.ts.",
+  "foundingCohortCodes": {
+    "status": "⟦OPEN-OPERATOR: founding cohort invite code issuance & storage⟧ Synthetic demo codes for proposal screen ON-31.",
+    "demoCodes": ["FOUNDER-2026", "CPUT-2026", "PODCAST-2026"]
+  },
+  "on27": {
+    "title": "Before we start",
+    "statement": "MCSA is for men 18 and over.",
+    "detail": "This is the only gate before you look around. Help stays open to anyone, any age, right now.",
+    "confirmLabel": "I'm 18 or older",
+    "under18Label": "I'm under 18",
+    "helpBeforeGateNote": "Need someone right now? The help card needs no account, no age check, and no data."
+  },
+  "on07": {
+    "title": "Help for you right now",
+    "kindLine": "MCSA is built for men 18 and over, so you cannot create an account here yet — and you are still welcome to use every help number below.",
+    "youthStatus": "Youth-specific South African lines are being checked by phone before we list them (⟦NEEDS-SOURCE: verified SA youth helpline after §12.4 human dial⟧). The verified lines below answer right now.",
+    "zeroStorageNote": "Nothing was saved about your visit — not even your age answer.",
+    "backLabel": "Back to start"
+  },
+  "on31": {
+    "title": "Founding cohort invite",
+    "lead": "MCSA is opening first with our founding cohort — men from the conference, the podcast, CPUT, and community partners.",
+    "codeLabel": "Invite code",
+    "codeHint": "Letters, numbers, and dashes only. Example synthetic demo code: FOUNDER-2026.",
+    "continueLabel": "Continue",
+    "checkingLabel": "Checking code…",
+    "noCodeLabel": "I don't have a code",
+    "noCodeTitle": "Joining without a code",
+    "noCodeBody": "The founding cohort is rolling out in small groups so our human safety net stays solid. You can still use the help card right now with no code and no account (Δ164), or check back as invitations open through MCSA events and the podcast.",
+    "invalidCodeError": "That invite code was not recognised. Check the spelling, or tap 'I don't have a code' below.",
+    "offlineNote": "Checking an invite code needs signal. The help card still works offline right now."
+  },
+  "on05": {
+    "title": "What is MCSA?",
+    "lead": "A brotherhood for South African men: a place to belong, to grow, and to find real human help when it counts.",
+    "audioModeLabel": "Audio explainer (30 seconds · ~0.4 MB)",
+    "videoModeLabel": "Video explainer (uses ~6 MB data)",
+    "videoWarning": "Video uses roughly 15× more prepaid data than audio. Switch to video only if you have data to spare.",
+    "mediaPendingNote": "Studio voice and video clips are being recorded. Read the full 30-second transcript below or use your phone's read-aloud right now.",
+    "saslNote": "South African Sign Language (SASL) clip slot — waiting on recordings with our Deaf-led SASL partner (docs/accessibility/sasl-brief.md).",
+    "transcriptHeading": "30-second explainer transcript",
+    "transcript": [
+      "Men's Conference SA is a pseudonymous brotherhood built for South African men, 18 and over.",
+      "You pick a handle — never your real name — join Firesides that fit your life, build practical habits at your own pace, and back other brothers without streaks or scores.",
+      "When a week gets heavy, real people are on the other side: verified professionals, free sponsor-funded sessions, and an offline help card that works without data.",
+      "MCSA is not an emergency or medical service. If someone is in immediate danger, use the emergency numbers on the help card right away."
+    ],
+    "ctaLabel": "Take me to majita",
+    "backLabel": "Back",
+    "noTrackingNote": "Nothing about watching or reading this page is tracked or saved."
+  },
+  "n5": {
+    "title": "Free webinars",
+    "lead": "Watch or listen without an account. Nothing about what you open here is tracked or saved.",
+    "gateHeading": "Confirm you are 18 or older to view webinars",
+    "gateLead": "No account is needed. Help stays open to anyone of any age right now.",
+    "audioDefaultNote": "Audio plays by default to protect prepaid data. Video shows a data warning first.",
+    "videoWarning": "Video uses far more mobile data than audio. Switch to video only when you are ready for the data cost.",
+    "mediaPendingNote": "Full recorded webinar streams are coming soon. Read the full transcript, captions preview, or use your phone's read-aloud right now.",
+    "saslNote": "SASL interpretation slot — awaiting recordings with our Deaf-led SASL partner.",
+    "endCardHeading": "Want to go deeper with the brothers?",
+    "endCardNote": "Join MCSA whenever you are ready — free, pseudonymous, and no pressure.",
+    "endCardCta": "Join MCSA to go deeper",
+    "emptyDownloaded": "No webinars saved for this visit yet. Switch off 'Saved only' to browse all free talks.",
+    "demoWebinars": [
+      {
+        "id": "web-money-stress",
+        "title": "Carrying money pressure without shutting down (Synthetic)",
+        "speaker": "Mr Naidoo_demo",
+        "role": "Psychologist · Verified (HPCSA)",
+        "length": "18 min",
+        "audioMb": 4.2,
+        "videoMb": 42.0,
+        "summary": "Practical steps when debt and family expectations pile up at the end of the month.",
+        "transcript": [
+          "Money pressure is one of the quietest weights South African men carry. Many of us stop talking at home when the numbers stop balancing.",
+          "Start by separating what needs a decision this week from what feels overwhelming as a whole. One clear conversation beats a month of silent panic.",
+          "If stress starts affecting your sleep, temper, or safety, bring a person in early — a brother, a grootman, or a verified professional."
+        ]
+      },
+      {
+        "id": "web-showing-up-dad",
+        "title": "Showing up as a father after a rough week (Synthetic)",
+        "speaker": "Mr Khumalo_demo",
+        "role": "Social worker · Verified (SACSSP)",
+        "length": "14 min",
+        "audioMb": 3.1,
+        "videoMb": 31.5,
+        "summary": "How to repair after snapping, stay present for 15 phone-free minutes, and ask for backup.",
+        "transcript": [
+          "Good fatherhood is not about never losing your cool. It is about noticing when your fuse is short, stepping out for five minutes, and repairing honestly afterwards.",
+          "Fifteen minutes of phone-free attention counts more than waiting for a perfect weekend that never arrives."
+        ]
+      }
+    ]
+  },
+  "on06": {
+    "title": "Here for someone else",
+    "lead": "Thank you for looking out for him. No account is needed, nothing is stored, and we never ask for his name or details.",
+    "dangerHeading": "If he is in danger right now",
+    "howToTalkHeading": "How to talk to him (draft guidance, ⟦CLINICIAN-UNSIGNED⟧)",
+    "howToTalk": [
+      "Pick a quiet moment side by side (in the car, on a walk, or over tea) rather than a face-to-face confrontation.",
+      "Name what you noticed plainly without diagnosing or blaming: 'You've seemed worn out lately — how are things really going?'",
+      "Listen more than you fix. Let silence sit for a few seconds so he has room to answer.",
+      "Offer practical options he controls: a verified helpline number, a free directory service, or MCSA if he wants a brotherhood space."
+    ],
+    "forFamilyCta": "For the people who love him",
+    "directoryCta": "Open free services directory",
+    "backLabel": "Back"
+  },
+  "on32": {
+    "title": "For the people who love him",
+    "lead": "For partners, family members, and friends worried about a man in your life. No account, no data stored, and MCSA never reports on him (Δ192).",
+    "dangerHeading": "If he is in danger right now",
+    "noticeHeading": "How to notice and how to talk (draft guidance, ⟦CLINICIAN-UNSIGNED⟧)",
+    "noticePoints": [
+      "In many men, heavy strain shows up as irritability, pulling away, broken sleep, working non-stop, or drinking more — not always tears.",
+      "Speak calmly about what you care about: 'I care about you and I've noticed things have been heavy. You don't have to carry it alone.'",
+      "Avoid ultimatums when emotions are high. If you feel unsafe at home, put your own safety first and use the numbers above.",
+      "Let him choose his own first step. Sharing a link or number with no pressure works better than signing him up."
+    ],
+    "whatIsMcsaHeading": "What Men's Conference SA is",
+    "whatIsMcsa": "MCSA is a free, pseudonymous South African brotherhood for men 18 and over — Firesides for real talk, practical growth tools, free sponsor-funded sessions with verified professionals, and an offline help card. Everything stays his choice, and nobody outside MCSA can report on him here.",
+    "shareCta": "Share MCSA with him",
+    "shareMessage": "Sharing Men's Conference SA (MCSA) in case it is ever useful — a free, pseudonymous brotherhood for South African men with practical tools, verified professionals, and offline help numbers.",
+    "sharedToast": "Public link ready to share (no tracking attached).",
+    "directoryCta": "Open free services directory",
+    "offlineHelpCta": "Open the offline help card"
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/onboarding.js =====
+// Batch 03 (§1 First visit, welcome & onboarding): pure domain logic and boundary validation.
+// Zero side effects, zero storage writes, zero typed helpline numbers, strict open-redirect protection.
+import cfg from '../../config/onboarding.v0.json';
+
+/**
+ * @typedef {{
+ *   id: string,
+ *   title: string,
+ *   speaker: string,
+ *   role: string,
+ *   length: string,
+ *   audioMb: number,
+ *   videoMb: number,
+ *   summary: string,
+ *   transcript: readonly string[]
+ * }} WebinarItem
+ */
+
+export const ONBOARDING_CONFIG = cfg;
+/** @type {readonly WebinarItem[]} */
+export const DEMO_WEBINARS = /** @type {WebinarItem[]} */ (cfg.n5.demoWebinars);
+
+/**
+ * Allowlist safe internal relative return paths (OWASP ASVS V5.1.5 — prevents open redirects).
+ * Rejects protocol-relative URLs (`//evil.example`), absolute URLs, backslashes, and control chars.
+ * @param {unknown} raw
+ * @param {string} [fallback]
+ * @returns {string}
+ */
+export function validateReturnTarget(raw, fallback = '/welcome/story') {
+  if (typeof raw !== 'string') return fallback;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 120) return fallback;
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || /[\\\s\x00-\x1f]/.test(trimmed)) {
+    return fallback;
+  }
+  if (!/^\/[a-z0-9/_-]*(\?[a-z0-9=&_-]*)?$/i.test(trimmed)) {
+    return fallback;
+  }
+  return trimmed;
+}
+
+/**
+ * Deterministic 18+ gate decision (ON-27).
+ * Under-18 ALWAYS routes to ON-07 (`/welcome/under-18`) with `persisted: false` — nothing stored.
+ * @param {'18_plus' | 'under_18'} choice
+ * @param {string | null | undefined} [nextTarget]
+ * @returns {{ allowed: boolean, nextHref: string, persisted: false }}
+ */
+export function resolveAgeChoice(choice, nextTarget) {
+  if (choice !== '18_plus') {
+    return { allowed: false, nextHref: '/welcome/under-18', persisted: false };
+  }
+  const safeNext = validateReturnTarget(nextTarget, '/welcome/story');
+  const sep = safeNext.includes('?') ? '&' : '?';
+  const nextHref = safeNext.startsWith('/webinars') ? `${safeNext}${sep}confirmed18=1` : safeNext;
+  return { allowed: true, nextHref, persisted: false };
+}
+
+/**
+ * Normalise an invite code at the boundary (trim, uppercase, cap at 32 chars).
+ * @param {unknown} raw
+ * @returns {string}
+ */
+export function normaliseInviteCode(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw.trim().toUpperCase().slice(0, 32);
+}
+
+/**
+ * Validate a founding cohort invite code (ON-31 [P]).
+ * @param {unknown} raw
+ * @param {readonly string[]} [allowedCodes]
+ * @returns {
+ *   | { ok: true, code: string }
+ *   | { ok: false, reason: 'empty' | 'invalid_format' | 'not_found' }
+ * }
+ */
+export function validateInviteCode(raw, allowedCodes = cfg.foundingCohortCodes.demoCodes) {
+  const code = normaliseInviteCode(raw);
+  if (!code) return { ok: false, reason: 'empty' };
+  if (!/^[A-Z0-9-]{4,32}$/.test(code)) return { ok: false, reason: 'invalid_format' };
+  const valid = new Set((allowedCodes ?? []).map((c) => c.toUpperCase()));
+  if (!valid.has(code)) return { ok: false, reason: 'not_found' };
+  return { ok: true, code };
+}
+
+/**
+ * Format mobile data cost in MB cleanly for prepaid-data transparency.
+ * @param {number} mb
+ * @returns {string}
+ */
+export function formatDataMb(mb) {
+  const n = Number(mb);
+  if (!Number.isFinite(n) || n <= 0) return '0 MB';
+  return `${n.toFixed(1)} MB`;
+}
+
+/**
+ * Filter webinars cleanly for offline / downloaded-only mode (N5).
+ * @param {readonly WebinarItem[]} list
+ * @param {{ onlySaved?: boolean, savedIds?: readonly string[] }} [opts]
+ * @returns {WebinarItem[]}
+ */
+export function filterWebinars(list, { onlySaved = false, savedIds = [] } = {}) {
+  if (!onlySaved) return [...(list ?? [])];
+  const set = new Set(savedIds ?? []);
+  return (list ?? []).filter((w) => set.has(w.id));
+}
+===== END FILE =====
+===== FILE: src/routes/welcome/age/+page.svelte =====
+<!-- Batch 03 · ON-27 18+ confirmation [D].
+     Built with LookPage; HelpLink sits first and outside LookPage (Help always reachable before any legal gate, Δ001/Δ002).
+     Works 100% offline and with JavaScript disabled; stores NOTHING when "I'm under 18" is tapped. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { ONBOARDING_CONFIG, resolveAgeChoice } from '$lib/onboarding.js';
+
+  const copy = ONBOARDING_CONFIG.on27;
+  const nextParam = $derived(page.url.searchParams.get('next'));
+  const adultTarget = $derived(resolveAgeChoice('18_plus', nextParam).nextHref);
+  const under18Target = resolveAgeChoice('under_18').nextHref;
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="age" data-screen-code="ON-27">
+    <p class="lk-label">Age check</p>
+    <h1>{copy.statement}</h1>
+    <p class="lede">{copy.detail}</p>
+
+    <nav class="acts" aria-label="Age confirmation">
+      <a class="lk-btn wide" href={adultTarget} data-action="on27.adult">
+        {copy.confirmLabel}
+      </a>
+      <a class="lk-btn ghost wide" href={under18Target} data-action="on27.under18">
+        {copy.under18Label}
+      </a>
+    </nav>
+
+    <aside class="help-note" aria-label="Immediate help">
+      <span class="ni" aria-hidden="true"><Icon name="info" size="{18}"/></span>
+      <div>
+        <p>{copy.helpBeforeGateNote}</p>
+        <a class="help-cta" href="/help" data-sveltekit-reload>Open the offline help card</a>
+      </div>
+    </aside>
+
+    <p class="small"><a href="/">Back to start</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .age { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .help-note { display: flex; gap: 10px; align-items: flex-start; padding: 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; color: var(--t-text); }
+  .help-note p { margin: 0 0 6px; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .help-cta { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/under-18/+page.svelte =====
+<!-- Batch 03 · ON-07 Under 18: help for you [D].
+     Plain help page (data-plain="", zero UI kit, HelpLink first and outside main, phone system fonts, high contrast).
+     Stores NOTHING — not even the age answer. Works offline and with JavaScript disabled. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
+
+  const copy = ONBOARDING_CONFIG.on07;
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="ON-07">
+  <h1>{copy.title}</h1>
+  <p class="lead">{copy.kindLine}</p>
+  <p class="note" role="note">{copy.youthStatus}</p>
+
+  <PlainNumbersBlock heading="Talk or text someone right now" showCopy="{true}"/>
+
+  <p class="note">{copy.zeroStorageNote}</p>
+
+  <nav class="foot" aria-label="Navigation">
+    <a class="btn" href="/help" data-sveltekit-reload>Open the offline help card</a>
+    <a class="link" href="/">{copy.backLabel}</a>
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  .lead { margin: 0; font-size: calc(15.5px * var(--access-text, 1)); line-height: 1.5; color: var(--t-text, var(--ink)); }
+  .note { margin: 0; padding: 12px 14px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-wash, var(--wash)); font-size: calc(14px * var(--access-text, 1)); line-height: 1.45; color: var(--t-text, var(--ink)); }
+  .foot { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; border-top: 1px solid var(--t-line, var(--line)); }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-text, var(--ink)); color: var(--t-surface); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/invite/schema.ts =====
+import { z } from 'zod';
+import { ONBOARDING_CONFIG, validateInviteCode } from '$lib/onboarding.js';
+
+// Batch 03 · ON-31 [P]: boundary validation schema for founding-cohort invite code entry.
+export const schema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(1, 'Enter your invite code to continue.')
+    .max(32, 'Invite codes are at most 32 characters.')
+    .superRefine((val, ctx) => {
+      const check = validateInviteCode(val);
+      if (!check.ok) {
+        ctx.addIssue({
+          code: 'custom',
+          message:
+            check.reason === 'invalid_format'
+              ? 'Use 4 to 32 letters, numbers, or dashes.'
+              : ONBOARDING_CONFIG.on31.invalidCodeError
+        });
+      }
+    })
+});
+===== END FILE =====
+===== FILE: src/routes/welcome/invite/+page.server.ts =====
+import { fail, redirect } from '@sveltejs/kit';
+import { readForm } from '$lib/server/forms';
+import { normaliseInviteCode } from '$lib/onboarding.js';
+import { schema } from './schema';
+
+// Batch 03 · ON-31 Invite code entry (founding cohort) [P].
+// Replaces the scaffolded stub. Works with JavaScript on (kitForm) and JavaScript off (plain POST).
+export const load = async ({ url }: { url: URL }) => {
+  const form = await readForm(null, schema);
+  const prefill = normaliseInviteCode(url.searchParams.get('code') ?? '');
+  if (prefill) form.data.code = prefill;
+  return { form };
+};
+
+export const actions = {
+  default: async ({ request }: { request: Request }) => {
+    const form = await readForm(request, schema);
+    if (!form.valid) return fail(400, { form });
+    redirect(303, '/welcome/age?cohort=1');
+  }
+};
+===== END FILE =====
+===== FILE: src/routes/welcome/invite/+page.svelte =====
+<!-- Batch 03 · ON-31 Invite code entry (founding cohort) [P].
+     Replaces the scaffolded stub. Built with LookPage and the kit (kitForm, Field, SubmitButton, Sheet, Toaster).
+     Help stays open to anyone without a code (Δ164). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, SubmitButton, Sheet, Toaster } from '$lib/look/kit/index.js';
+  import { kitForm } from '$lib/look/kit/form.js';
+  import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
+
+  let { data } = $props();
+  const copy = ONBOARDING_CONFIG.on31;
+
+  // Superforms owns the form store after initial hydration (same pattern as showcase/kit).
+  // svelte-ignore state_referenced_locally
+  const { form, errors, enhance, submitting } = kitForm(data.form);
+  const errs = $derived($errors as Record<string, string[] | undefined>);
+  const btnState = $derived($submitting ? 'waiting' : 'idle');
+
+  let noCodeOpen = $state(false);
+  let offline = $state(false);
+
+  $effect(() => {
+    if (typeof window === 'undefined') return;
+    offline = navigator.onLine === false;
+    const onOff = () => { offline = true; };
+    const onOn = () => { offline = false; };
+    window.addEventListener('offline', onOff);
+    window.addEventListener('online', onOn);
+    return () => {
+      window.removeEventListener('offline', onOff);
+      window.removeEventListener('online', onOn);
+    };
+  });
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="invite" data-screen-code="ON-31">
+    <p class="lk-label">Founding cohort · proposal</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    {#if offline}
+      <p class="notice" role="status">
+        <span class="ni" aria-hidden="true"><Icon name="circle-alert" size="{18}"/></span>
+        <span>{copy.offlineNote}</span>
+      </p>
+    {/if}
+
+    <form class="lk-form panel" method="POST" use:enhance novalidate>
+      <Field bind:value="{$form.code}" error="{errs.code?.[0]}" hint="{copy.codeHint}" label="{copy.codeLabel}" maxlength="{32}" name="code" required="{true}"/>
+
+      <SubmitButton done="Accepted" label="{copy.continueLabel}" state="{btnState}" waiting="{copy.checkingLabel}"/>
+
+      <button
+        type="button"
+        class="lk-btn ghost wide"
+        data-action="on31.noCode"
+        onclick={() => (noCodeOpen = true)}
+      >
+        {copy.noCodeLabel}
+      </button>
+    </form>
+
+    <p class="small"><a href="/">Back to start</a> · <a href="/help" data-sveltekit-reload>Open the offline help card</a></p>
+  </main>
+</LookPage>
+
+<Sheet bind:open="{noCodeOpen}" description="How the founding cohort works" title="{copy.noCodeTitle}">
+  <p class="sheet-body">{copy.noCodeBody}</p>
+  <a class="lk-btn wide" href="/help" data-sveltekit-reload>Open the offline help card</a>
+  <button type="button" class="lk-btn ghost wide" onclick={() => (noCodeOpen = false)}>Close</button>
+</Sheet>
+<Toaster/>
+
+<style>
+  .invite { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
+  .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .sheet-body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; color: var(--t-text); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/about/+page.server.ts =====
+// Batch 03 · ON-05 What is MCSA? [P].
+// Replaces the scaffolded stub. Public page: no account required, zero tracking.
+export const load = () => {
+  return {};
+};
+===== END FILE =====
+===== FILE: src/routes/welcome/about/+page.svelte =====
+<!-- Batch 03 · ON-05 What is MCSA? [P].
+     Replaces the scaffolded stub. Built with LookPage and the kit; no account, zero tracking.
+     Audio by default, explicit data warning on video, full transcript (C26 not-an-emergency notice),
+     on-device read-aloud (C21), SASL slot, and "Take me to majita" -> ON-27 (/welcome/age). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
+
+  const copy = ONBOARDING_CONFIG.on05;
+  let mediaMode = $state<'audio' | 'video'>('audio');
+  let reading = $state(false);
+  let voiceNote = $state('');
+
+  function readAloud() {
+    voiceNote = '';
+    if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      voiceNote = 'This phone has no voice ready for read-aloud right now. Read the transcript below.';
+      return;
+    }
+    window.speechSynthesis.cancel();
+    reading = true;
+    const utterances = copy.transcript.map((line) => new SpeechSynthesisUtterance(line));
+    const last = utterances[utterances.length - 1];
+    if (last) last.onend = () => { reading = false; };
+    for (const u of utterances) window.speechSynthesis.speak(u);
+  }
+
+  function stopReading() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    reading = false;
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="about" data-screen-code="ON-05">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <section class="panel" aria-labelledby="on05-player-h">
+      <h2 id="on05-player-h">30-second explainer</h2>
+
+      <div class="mode-row" role="group" aria-label="Explainer format">
+        <button
+          type="button"
+          class="chip"
+          aria-pressed={mediaMode === 'audio'}
+          onclick={() => (mediaMode = 'audio')}
+        >
+          <Icon name="volume-2" size="{16}"/> <span>{copy.audioModeLabel}</span>
+        </button>
+        <button
+          type="button"
+          class="chip"
+          data-action="on05.videoMode"
+          aria-pressed={mediaMode === 'video'}
+          onclick={() => (mediaMode = 'video')}
+        >
+          <Icon name="play" size="{16}"/> <span>{copy.videoModeLabel}</span>
+        </button>
+      </div>
+
+      {#if mediaMode === 'video'}
+        <p class="warn" role="note" data-video-warning="true">
+          <Icon name="triangle-alert" size="{18}"/>
+          <span>{copy.videoWarning}</span>
+        </p>
+      {/if}
+
+      <p class="meta">{copy.mediaPendingNote}</p>
+
+      <div class="row">
+        {#if reading}
+          <button type="button" class="lk-btn ghost wide" onclick={stopReading}>
+            <Icon name="volume-x" size="{18}"/> <span>Stop reading</span>
+          </button>
+        {:else}
+          <button type="button" class="lk-btn ghost wide" data-action="on05.readAloud" onclick={readAloud}>
+            <Icon name="volume-2" size="{18}"/> <span>Read transcript aloud</span>
+          </button>
+        {/if}
+      </div>
+      {#if voiceNote}
+        <p class="meta" role="status" aria-live="polite">{voiceNote}</p>
+      {/if}
+    </section>
+
+    <section class="panel" aria-labelledby="on05-tx-h">
+      <h2 id="on05-tx-h">{copy.transcriptHeading}</h2>
+      {#each copy.transcript as para (para)}
+        <p class="tx">{para}</p>
+      {/each}
+      <p class="meta">{copy.saslNote}</p>
+    </section>
+
+    <nav class="acts" aria-label="Continue">
+      <a class="lk-btn wide" href="/welcome/age" data-action="on05.enter">{copy.ctaLabel}</a>
+      <a class="lk-btn ghost wide" href="/">{copy.backLabel}</a>
+    </nav>
+
+    <p class="meta">{copy.noTrackingNote}</p>
+  </main>
+</LookPage>
+
+<style>
+  .about { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .mode-row { display: flex; flex-direction: column; gap: 8px; }
+  .chip { min-height: 48px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); display: flex; align-items: center; gap: 8px; text-align: left; cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .warn { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-btn); background: var(--t-wash); box-shadow: inset 3px 0 0 var(--w-ember); display: flex; align-items: flex-start; gap: 8px; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .tx { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.55; color: var(--t-text); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .row button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/webinars/+page.server.ts =====
+// Batch 03 · N5 Free webinars, no account [D].
+// Replaces the scaffolded stub. Public route — no account required, nothing stored about the visitor.
+export const load = () => {
+  return {};
+};
+===== END FILE =====
+===== FILE: src/routes/webinars/+page.svelte =====
+<!-- Batch 03 · N5 Free webinars, no account [D].
+     Replaces the scaffolded stub. Built with LookPage and the kit (Toggle, EmptyState, Icon).
+     Enforces Δ001 one-tap 18+ confirmation before content (Help stays reachable before it).
+     Audio by default, data warning on video, transcript + captions + SASL slot, zero account & zero tracking. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Toggle } from '$lib/look/kit/index.js';
+  import {
+    DEMO_WEBINARS,
+    filterWebinars,
+    formatDataMb,
+    ONBOARDING_CONFIG
+  } from '$lib/onboarding.js';
+
+  const copy = ONBOARDING_CONFIG.n5;
+  const confirmedInUrl = $derived(page.url.searchParams.get('confirmed18') === '1');
+
+  let confirmedLocal = $state(false);
+  const confirmed18 = $derived(confirmedInUrl || confirmedLocal);
+
+  let onlySaved = $state(false);
+  let savedIds = $state<string[]>([]);
+  let selectedId = $state(DEMO_WEBINARS[0]?.id ?? '');
+  let mediaMode = $state<'audio' | 'video'>('audio');
+  let captionsOn = $state(true);
+  let reading = $state(false);
+
+  const visibleWebinars = $derived(filterWebinars(DEMO_WEBINARS, { onlySaved, savedIds }));
+  const current = $derived(visibleWebinars.find((w) => w.id === selectedId) ?? visibleWebinars[0] ?? null);
+
+  function toggleSaved(id: string) {
+    savedIds = savedIds.includes(id) ? savedIds.filter((x) => x !== id) : [...savedIds, id];
+  }
+
+  function readTranscript() {
+    if (!current || typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      return;
+    }
+    window.speechSynthesis.cancel();
+    reading = true;
+    const utterances = current.transcript.map((line) => new SpeechSynthesisUtterance(line));
+    const last = utterances[utterances.length - 1];
+    if (last) last.onend = () => { reading = false; };
+    for (const u of utterances) window.speechSynthesis.speak(u);
+  }
+
+  function stopReading() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    reading = false;
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="webinars" data-screen-code="N5" data-age-confirmed={confirmed18 ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    {#if !confirmed18}
+      <section class="panel highlight" aria-labelledby="n5-gate-h" data-age-gate="true">
+        <h2 id="n5-gate-h">{copy.gateHeading}</h2>
+        <p class="meta">{copy.gateLead}</p>
+        <div class="acts">
+          <button
+            type="button"
+            class="lk-btn wide"
+            data-action="n5.confirm18"
+            onclick={() => (confirmedLocal = true)}
+          >
+            I'm 18 or older
+          </button>
+          <a class="lk-btn ghost wide" href="/welcome/under-18" data-action="n5.under18">
+            I'm under 18
+          </a>
+        </div>
+      </section>
+    {:else}
+      <p class="notice" role="note">
+        <span class="ni" aria-hidden="true"><Icon name="info" size="{18}"/></span>
+        <span>{copy.audioDefaultNote}</span>
+      </p>
+
+      <section class="panel" aria-label="Filter webinars">
+        <Toggle bind:checked="{onlySaved}" detail="Shows talks you marked for offline listening in this session." label="Saved for offline only"/>
+      </section>
+
+      {#if visibleWebinars.length === 0}
+        <section class="panel">
+          <EmptyState icon="graduation-cap" text="{copy.emptyDownloaded}"/>
+          <button type="button" class="lk-btn ghost wide" onclick={() => (onlySaved = false)}>
+            Show all webinars
+          </button>
+        </section>
+      {:else}
+        <ul class="list" aria-label="Free webinars list">
+          {#each visibleWebinars as w (w.id)}
+            {@const isSaved = savedIds.includes(w.id)}
+            <li>
+              <button
+                type="button"
+                class="w-card"
+                aria-pressed={current?.id === w.id}
+                onclick={() => {
+                  selectedId = w.id;
+                  mediaMode = 'audio';
+                }}
+              >
+                <span class="w-title">{w.title}</span>
+                <span class="w-meta">{w.speaker} · {w.role} · {w.length}</span>
+                <span class="w-meta">
+                  Audio {formatDataMb(w.audioMb)} · Video {formatDataMb(w.videoMb)}
+                  {#if isSaved} · Saved{/if}
+                </span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+
+        {#if current}
+          <section class="panel highlight" aria-labelledby="n5-player-h" data-webinar-player={current.id}>
+            <h2 id="n5-player-h">{current.title}</h2>
+            <p class="meta">{current.speaker} · {current.role} · {current.length}</p>
+            <p class="tx">{current.summary}</p>
+
+            <div class="mode-row" role="group" aria-label="Audio or video">
+              <button
+                type="button"
+                class="chip"
+                aria-pressed={mediaMode === 'audio'}
+                onclick={() => (mediaMode = 'audio')}
+              >
+                Audio ({formatDataMb(current.audioMb)})
+              </button>
+              <button
+                type="button"
+                class="chip"
+                data-action="n5.videoMode"
+                aria-pressed={mediaMode === 'video'}
+                onclick={() => (mediaMode = 'video')}
+              >
+                Video ({formatDataMb(current.videoMb)})
+              </button>
+            </div>
+
+            {#if mediaMode === 'video'}
+              <p class="warn" role="note" data-video-warning="true">
+                <Icon name="triangle-alert" size="{18}"/>
+                <span>{copy.videoWarning}</span>
+              </p>
+            {/if}
+
+            <p class="meta">{copy.mediaPendingNote}</p>
+
+            <Toggle bind:checked="{captionsOn}" detail="Displayed under the player when streams are live." label="Show captions"/>
+
+            <div class="acts">
+              <button
+                type="button"
+                class="lk-btn ghost wide"
+                data-action="n5.download"
+                onclick={() => toggleSaved(current.id)}
+              >
+                <Icon name="download" size="{16}"/>
+                <span>
+                  {savedIds.includes(current.id)
+                    ? `Remove offline copy (${formatDataMb(current.audioMb)})`
+                    : `Save audio for offline (${formatDataMb(current.audioMb)})`}
+                </span>
+              </button>
+
+              {#if reading}
+                <button type="button" class="lk-btn ghost wide" onclick={stopReading}>
+                  <Icon name="volume-x" size="{16}"/> <span>Stop reading</span>
+                </button>
+              {:else}
+                <button type="button" class="lk-btn ghost wide" onclick={readTranscript}>
+                  <Icon name="volume-2" size="{16}"/> <span>Read transcript aloud</span>
+                </button>
+              {/if}
+            </div>
+
+            <details class="tx-box" open={captionsOn}>
+              <summary>Transcript & captions</summary>
+              {#each current.transcript as para (para)}
+                <p class="tx">{para}</p>
+              {/each}
+              <p class="meta">{copy.saslNote}</p>
+            </details>
+          </section>
+        {/if}
+      {/if}
+
+      <aside class="panel" aria-labelledby="n5-end-h">
+        <h2 id="n5-end-h">{copy.endCardHeading}</h2>
+        <p class="meta">{copy.endCardNote}</p>
+        <a class="lk-btn wide" href="/welcome/age">{copy.endCardCta}</a>
+      </aside>
+    {/if}
+
+    <p class="small"><a href="/">Back to start</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .webinars { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .w-card { width: 100%; min-height: 64px; padding: 14px 16px; border: 0; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); text-align: left; display: flex; flex-direction: column; gap: 4px; cursor: pointer; font: inherit; }
+  .w-card[aria-pressed='true'] { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); background: var(--t-wash); }
+  .w-title { font-weight: 700; font-size: calc(15.5px * var(--lk-a)); line-height: 1.3; }
+  .w-meta { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  .mode-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chip { min-height: 48px; padding: 10px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .warn { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-btn); background: var(--t-wash); box-shadow: inset 3px 0 0 var(--w-ember); display: flex; align-items: flex-start; gap: 8px; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .tx { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; color: var(--t-text); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .acts button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .tx-box { display: flex; flex-direction: column; gap: 8px; }
+  .tx-box summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; font-size: calc(15px * var(--lk-a)); cursor: pointer; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/someone-else/+page.server.ts =====
+// Batch 03 · ON-06 Here for someone else [P].
+// Replaces the scaffolded stub. Public page: no account, zero data collected, never asks for his details.
+export const load = () => {
+  return {};
+};
+===== END FILE =====
+===== FILE: src/routes/welcome/someone-else/+page.svelte =====
+<!-- Batch 03 · ON-06 Here for someone else [P].
+     Replaces the scaffolded stub. Built with LookPage + PlainNumbersBlock (C29) + on-device read-aloud (C21).
+     No account, nothing stored, never asks for the other man's name or details. Links to ON-32 (/for-family) and /directory. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
+
+  const copy = ONBOARDING_CONFIG.on06;
+  let reading = $state(false);
+  let voiceNote = $state('');
+
+  function readAloud() {
+    voiceNote = '';
+    if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      voiceNote = 'This phone has no voice ready for read-aloud right now.';
+      return;
+    }
+    window.speechSynthesis.cancel();
+    reading = true;
+    const utterances = copy.howToTalk.map((t) => new SpeechSynthesisUtterance(t));
+    const last = utterances[utterances.length - 1];
+    if (last) last.onend = () => { reading = false; };
+    for (const u of utterances) window.speechSynthesis.speak(u);
+  }
+
+  function stopReading() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    reading = false;
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="someone" data-screen-code="ON-06">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <section class="panel" aria-labelledby="on06-danger-h">
+      <h2 id="on06-danger-h">{copy.dangerHeading}</h2>
+      <PlainNumbersBlock heading="Verified South African numbers" showCopy="{true}"/>
+    </section>
+
+    <section class="panel" aria-labelledby="on06-talk-h">
+      <h2 id="on06-talk-h">{copy.howToTalkHeading}</h2>
+      <ul class="guide">
+        {#each copy.howToTalk as point (point)}
+          <li>{point}</li>
+        {/each}
+      </ul>
+
+      {#if reading}
+        <button type="button" class="lk-btn ghost wide" onclick={stopReading}>
+          <Icon name="volume-x" size="{18}"/> <span>Stop reading</span>
+        </button>
+      {:else}
+        <button type="button" class="lk-btn ghost wide" data-action="on06.readAloud" onclick={readAloud}>
+          <Icon name="volume-2" size="{18}"/> <span>Read guidance aloud</span>
+        </button>
+      {/if}
+      {#if voiceNote}
+        <p class="meta" role="status" aria-live="polite">{voiceNote}</p>
+      {/if}
+    </section>
+
+    <nav class="acts" aria-label="More support">
+      <a class="lk-btn wide" href="/for-family" data-action="on06.forFamily">{copy.forFamilyCta}</a>
+      <a class="lk-btn ghost wide" href="/directory">{copy.directoryCta}</a>
+      <a class="lk-btn ghost wide" href="/">{copy.backLabel}</a>
+    </nav>
+  </main>
+</LookPage>
+
+<style>
+  .someone { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .guide { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+  .panel button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/for-family/+page.server.ts =====
+// Batch 03 · ON-32 For the people who love him (public page) [D].
+// Replaces the scaffolded stub. Public page: no account, no data stored, never reports on him (Δ192).
+export const load = () => {
+  return {};
+};
+===== END FILE =====
+===== FILE: src/routes/for-family/+page.svelte =====
+<!-- Batch 03 · ON-32 For the people who love him (public page) [D].
+     Replaces the scaffolded stub. Built with LookPage + kit Toaster + PlainNumbersBlock (C29) + C40 Share + C21 Read-aloud.
+     No account, no data stored, never reports on him (Δ192), no sign-up asked. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
+
+  const copy = ONBOARDING_CONFIG.on32;
+  let reading = $state(false);
+  let shared = $state(false);
+  let voiceNote = $state('');
+
+  function readAloud() {
+    voiceNote = '';
+    if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      voiceNote = 'This phone has no voice ready for read-aloud right now.';
+      return;
+    }
+    window.speechSynthesis.cancel();
+    reading = true;
+    const lines = [...copy.noticePoints, copy.whatIsMcsa].map((t) => new SpeechSynthesisUtterance(t));
+    const last = lines[lines.length - 1];
+    if (last) last.onend = () => { reading = false; };
+    for (const u of lines) window.speechSynthesis.speak(u);
+  }
+
+  function stopReading() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    reading = false;
+  }
+
+  async function shareWithHim() {
+    const publicUrl = typeof window !== 'undefined' ? window.location.origin + '/' : '/';
+    const text = `${copy.shareMessage} ${publicUrl}`;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({ title: "Men's Conference SA", text, url: publicUrl });
+      } else if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      }
+    } catch {
+      // User dismissed native share sheet or clipboard denied — keep page calm
+    }
+    shared = true;
+    toast(copy.sharedToast, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="family" data-screen-code="ON-32">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <section class="panel" aria-labelledby="on32-danger-h">
+      <h2 id="on32-danger-h">{copy.dangerHeading}</h2>
+      <PlainNumbersBlock heading="Verified South African numbers" showCopy="{true}"/>
+    </section>
+
+    <section class="panel" aria-labelledby="on32-notice-h">
+      <h2 id="on32-notice-h">{copy.noticeHeading}</h2>
+      <ul class="guide">
+        {#each copy.noticePoints as point (point)}
+          <li>{point}</li>
+        {/each}
+      </ul>
+      {#if reading}
+        <button type="button" class="lk-btn ghost wide" onclick={stopReading}>
+          <Icon name="volume-x" size="{18}"/> <span>Stop reading</span>
+        </button>
+      {:else}
+        <button type="button" class="lk-btn ghost wide" data-action="on32.readAloud" onclick={readAloud}>
+          <Icon name="volume-2" size="{18}"/> <span>Read this guide aloud</span>
+        </button>
+      {/if}
+      {#if voiceNote}
+        <p class="meta" role="status" aria-live="polite">{voiceNote}</p>
+      {/if}
+    </section>
+
+    <section class="panel highlight" aria-labelledby="on32-what-h">
+      <h2 id="on32-what-h">{copy.whatIsMcsaHeading}</h2>
+      <p class="body">{copy.whatIsMcsa}</p>
+      <button type="button" class="lk-btn wide" data-action="on32.share" onclick={shareWithHim}>
+        <Icon name="share-2" size="{18}"/> <span>{copy.shareCta}</span>
+      </button>
+      {#if shared}
+        <p class="status" role="status" aria-live="polite">{copy.sharedToast}</p>
+      {/if}
+    </section>
+
+    <nav class="acts" aria-label="More resources">
+      <a class="lk-btn ghost wide" href="/directory">{copy.directoryCta}</a>
+      <a class="lk-btn ghost wide" href="/help" data-sveltekit-reload>{copy.offlineHelpCta}</a>
+    </nav>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .family { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .guide { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.55; color: var(--t-text); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+  .status { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 700; }
+  .panel button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: config/screens-612.v0.json =====
+{
+  "entries": {
+    "ON-05": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/about/+page.svelte, src/routes/welcome/about/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with audio-first explainer, data warning on video, transcript and read-aloud; studio audio/video and SASL clips pending"
+    },
+    "ON-06": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/someone-else/+page.svelte, src/routes/welcome/someone-else/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with verified numbers, draft guidance, read-aloud and ON-32/directory links; clinician copy review pending"
+    },
+    "ON-31": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/invite/+page.svelte, src/routes/welcome/invite/+page.server.ts, src/routes/welcome/invite/schema.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with zod-validated kitForm founding-cohort invite entry (proposal [P]); server cohort-code table pending"
+    },
+    "ON-32": {
+      "status": "partly",
+      "evidence": "src/routes/for-family/+page.svelte, src/routes/for-family/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with public page for partners/family, verified numbers, read-aloud and zero-tracking share; clinician copy review pending"
+    },
+    "N5": {
+      "status": "partly",
+      "evidence": "src/routes/webinars/+page.svelte, src/routes/webinars/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with inline 18+ gate, audio-first webinar player, video data warning and transcript; real webinar media/SASL pending"
+    },
+    "ON-27": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/age/+page.svelte, src/lib/onboarding.js, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "18+ legal gate with Help before gate and zero-storage under-18 handoff; inline A0 landing hook pending host wiring"
+    },
+    "ON-07": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/under-18/+page.svelte, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "plain zero-storage under-18 help page with verified crisis lines; dedicated verified SA youth helpline pending §12.4 dial"
+    },
+    "A13": {
+      "status": "partly",
+      "evidence": "config/brotherhood-map.v0.json, src/lib/brotherhood-map.js, src/lib/components/BrotherhoodMapPanel.svelte, tests/unit/brotherhood-map.test.ts",
+      "note": "province-only aggregation, suppression config (CLINICIAN-UNSIGNED), panel and unit tests built; host/DB route wiring pending truncated files"
+    },
+    "A25": {
+      "status": "partly",
+      "evidence": "config/grootman.v0.json, src/lib/grootman-safety.js, src/lib/components/GrootmanWorryCard.svelte, tests/unit/grootman-safety.test.ts",
+      "note": "clinical allowlist projection, NODE A14 -> A7 Get help now card and unit tests built; BigBroScreen host wiring pending truncated files"
+    },
+    "E5": {
+      "status": "partly",
+      "evidence": "config/session-thread.v0.json, src/lib/session-thread.js, src/lib/components/SessionThreadPanel.svelte, tests/unit/session-thread.test.ts",
+      "note": "participant authz, text-only clinical validation, panel and unit tests built; SessionScreen and DB route wiring pending truncated files"
+    },
+    "D3": {
+      "status": "partly",
+      "evidence": "config/escalation.v0.json, src/lib/escalation.js, src/lib/components/EscalationPanel.svelte, tests/unit/escalation.test.ts",
+      "note": "Δ113 paths, CLINICIAN-UNSIGNED wording, two-queue separation rules, plain panel and unit tests built; EscalationScreen and server action wiring pending truncated files"
+    },
+    "HP-01": {
+      "status": "partly",
+      "evidence": "src/routes/help/numbers/+page.svelte, src/lib/help-lines.js, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain grouped verified numbers page with read-aloud and 5-language switcher; §12.4 human checks and Δ096 recorded audio pending"
+    },
+    "N20": {
+      "status": "partly",
+      "evidence": "src/routes/help/request/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "merged counsellor ask + Is this you? page posting to /api/crisis/tickets; clinician and lawyer copy sign-off pending"
+    },
+    "N21": {
+      "status": "partly",
+      "evidence": "src/routes/help/status/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain request status page with numbers pinned first; live ticket status polling/read endpoint pending"
+    },
+    "HP-03": {
+      "status": "partly",
+      "evidence": "src/routes/help/no-counsellor/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain no-counsellor-free page with numbers first and routes to Net/safety plan; clinician copy sign-off pending"
+    },
+    "HP-04": {
+      "status": "partly",
+      "evidence": "src/routes/help/saved-offline/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain offline-request page with pre-filled SMS route; live IndexedDB retry status binding pending"
+    },
+    "HP-05": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain care thread UI with numbers pinned first and text-only validation; clinical care_messages API wiring pending"
+    },
+    "HP-06": {
+      "status": "partly",
+      "evidence": "src/routes/help/check-in-notice/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain Δ206 yes/no ask-first notice; server acknowledgement endpoint pending"
+    },
+    "HP-07": {
+      "status": "partly",
+      "evidence": "src/routes/help/callback/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain per-request callback page with Δ099 saved-number button and validation; encrypted clinical storage endpoint pending"
+    },
+    "HP-08": {
+      "status": "partly",
+      "evidence": "src/routes/help/location/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain one-time location share request with typed-place fallback; server audit-logged storage and deletion endpoint pending"
+    },
+    "HP-09": {
+      "status": "partly",
+      "evidence": "src/routes/help/location/result/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain location shared / not-shared result page with numbers first; wired to HP-08 flow"
+    },
+    "HP-10": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte (?state=overnight), tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "next-morning follow-up state inside HP-05 care thread; overnight notification trigger pending"
+    },
+    "HP-11": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte (?state=silent), tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "gentle follow-up and door-open state inside HP-05 care thread; follow-up timings OPEN (clinical lead)"
+    },
+    "HP-12": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/close/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain close-conversation confirmation without Did-that-help; server ticket-close action pending"
+    },
+    "N22": {
+      "status": "partly",
+      "evidence": "src/routes/help/someone-else/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain emergency services page with draft guidance; §12.4 source checks and clinician review pending"
+    },
+    "N23": {
+      "status": "partly",
+      "evidence": "src/routes/help/text/+page.svelte, src/lib/help-lines.js, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain text/WhatsApp and pre-filled SMS page; §12.4 verification of numbers pending"
+    },
+    "HP-13": {
+      "status": "partly",
+      "evidence": "src/routes/help/heavy-checkin/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain heavy check-in card in Δ053 order (numbers -> Net -> Breathe); clinician copy sign-off and A9 redirect wiring pending"
+    },
+    "HP-14": {
+      "status": "partly",
+      "evidence": "src/routes/help/home-safety/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain 3-variant GBV help-first card; clinician, GBV-sector and lawyer review pending"
+    },
+    "HP-15": {
+      "status": "partly",
+      "evidence": "src/routes/help/post-waiting/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain held-post waiting notice (Δ181 draft wording); moderator-queue status API and second-look action pending"
+    },
+    "N15": {
+      "status": "partly",
+      "evidence": "src/routes/net/+page.svelte, src/lib/net.js, config/net.v0.json, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "His Net management page using LookPage + kit with silent remove/leave and preview sheet; server Net tables/API pending"
+    },
+    "HP-16": {
+      "status": "partly",
+      "evidence": "src/routes/net/invite/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "Invite to my Net page with A16 block-everywhere handle filtering and Δ100 notice; server invite endpoint and rate limit (OPEN) pending"
+    },
+    "N16": {
+      "status": "partly",
+      "evidence": "src/routes/net/invite/received/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "Net invite received page with Δ100 one-time DM consent and silent decline; server accept/decline API and alert cap (OPEN) pending"
+    },
+    "N17": {
+      "status": "partly",
+      "evidence": "src/routes/net/call/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "plain Call my net crisis screen with numbers first and exact preview; server Net-call delivery endpoint pending"
+    },
+    "HP-17": {
+      "status": "partly",
+      "evidence": "src/routes/net/call/status/+page.svelte, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "plain Net call status screen with numbers first and next-day-only C24 check; live delivery status API pending"
+    },
+    "N18": {
+      "status": "partly",
+      "evidence": "src/routes/net/incoming/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Incoming Net call member page with How to respond card, numbers, direct message (Δ100) and private step-back; live Net alert push pending"
+    },
+    "HP-18": {
+      "status": "partly",
+      "evidence": "src/routes/net/leave/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Silent remove/leave Net page with C20 protective confirmation; server Net endpoint pending"
+    },
+    "N24": {
+      "status": "partly",
+      "evidence": "src/routes/safety-plan/+page.svelte, src/lib/safety-plan.js, src/lib/safety-plan-store.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Own six-step safety plan encrypted in IndexedDB (AES-256-GCM, wiped on log-out) with read-aloud; clinician sign-off on prompts pending"
+    },
+    "HP-19": {
+      "status": "partly",
+      "evidence": "src/routes/safety-plan/[step]/+page.svelte, src/lib/safety-plan-store.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Encrypted on-phone step editor for My safety plan; clinician sign-off on prompts pending"
+    },
+    "HP-20": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/+page.svelte, src/lib/ask-expert.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Ask an expert page with Δ202 3-open distinct-type cap, Δ189 male-pro filter and Δ059 last-pro pre-pick; server question storage API pending"
+    },
+    "HP-21": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/sent/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Plain numbers-first question sent status page; live server status binding pending"
+    },
+    "HP-22": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/[id]/+page.svelte, src/lib/ask-expert.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Expert answer view with Δ027 council-named badge and withdrawn state; live server question/answer records pending"
+    },
+    "HP-23": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/mine/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "My questions list showing Δ202 cap line and Waiting/Answered states; live server query pending"
+    },
+    "HP-24": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/sessions/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Free sessions and sponsor code page with Paid-by credit (Δ004) and Δ188 reserved-course note; live sponsor pool DB/API pending"
+    },
+    "HP-25": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/waitlist/+page.svelte, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Pool-empty waitlist page with directory, Ask an expert and crisis numbers; server waitlist queue pending"
+    },
+    "N28": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/share-details/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Single-professional detail sharing with revocable C25 consent receipt and Skip; server encrypted clinical grant storage pending"
+    },
+    "HP-26": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/confirm/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Booking confirmation page with privacy-safe .ics download (Δ147), Undo (Δ059) and first-booking HP-31 link (Δ218); live booking status API pending"
+    },
+    "HP-31": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/first-questions/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Skippable G5/G0 questions after first confirmed booking (never on crisis path); server aggregate storage pending"
+    },
+    "HP-27": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/reminders/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Booking push/SMS reminder preferences with neutral SMS preview, quiet hours and one-tap delete; §12.3 SMS/push senders pending"
+    },
+    "N29": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "My bookings page with upcoming/past sessions, reserved course note and quiet Share-how-it-went link; live /api/bookings wiring pending"
+    },
+    "HP-28": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/change/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "No-penalty reschedule/cancel page with H5 ConfirmDialog; server cancel mutation pending"
+    },
+    "N30": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/session/+page.svelte, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Member session room with audio-first weak-signal mode, captions/SASL toggles and text fallback; in-app calling awaits §12.3 call provider"
+    },
+    "HP-29": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/feedback/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Staff-only post-session rating (N111 merged) blocked on crisis contexts (Δ005); server aggregate storage pending"
+    },
+    "HP-30": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/share/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Share how it went with explicit audience disclosure, pro-never-named-publicly rule and Δ177 crisis guard; server post/DM wiring and HPCSA lawyer check pending"
+    },
+    "N110": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/refer/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Tracking-free public pro referral card with zero session details; HPCSA Rule 3(2) lawyer check pending"
+    },
+    "HP-32": {
+      "status": "partly",
+      "evidence": "src/routes/directory/[id]/+page.ts, src/routes/directory/[id]/+page.svelte, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Proposal [P] directory entry detail page reading generated directory.json with dial check note, Directions and AD-08 problem report sheet; server report submission pending"
+    },
+    "N121": {
+      "status": "partly",
+      "evidence": "src/routes/partners/+page.svelte, src/lib/partners.js, config/partners.v0.json, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Community partners directory off the crisis path with 3 filters + Clear filters and mandatory Not-a-health-professional badge; live partner DB records pending"
+    },
+    "N122": {
+      "status": "partly",
+      "evidence": "src/routes/partners/[id]/+page.ts, src/routes/partners/[id]/+page.svelte, src/lib/partners.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Community partner profile with Not-a-health-professional label, report sheet and removed state; live partner DB and report submission pending"
+    }
+  }
+}
+===== END FILE =====
+===== FILE: tests/unit/batch-03-part1.test.ts =====
+// Batch 03, part 1: behaviour tests for onboarding.js and ON-31 invite schema, plus static security,
+// kit-boundary, zero-storage under-18, and stub-replacement guards across ON-27, ON-07, ON-31, ON-05, N5, ON-06, ON-32.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  DEMO_WEBINARS,
+  filterWebinars,
+  formatDataMb,
+  normaliseInviteCode,
+  resolveAgeChoice,
+  validateInviteCode,
+  validateReturnTarget
+} from '../../src/lib/onboarding.js';
+import { schema as inviteSchema } from '../../src/routes/welcome/invite/schema';
+
+const REPLACED_STUBS = [
+  'src/routes/welcome/invite/+page.svelte',
+  'src/routes/welcome/about/+page.svelte',
+  'src/routes/webinars/+page.svelte',
+  'src/routes/welcome/someone-else/+page.svelte',
+  'src/routes/for-family/+page.svelte'
+] as const;
+
+const THEMED_ROUTES = [
+  'src/routes/welcome/age/+page.svelte',
+  ...REPLACED_STUBS
+] as const;
+
+describe('Batch 03 part 1: onboarding domain rules & open-redirect defence', () => {
+  it('blocks open redirects on return targets and allows only plain relative paths', () => {
+    expect(validateReturnTarget('/webinars')).toBe('/webinars');
+    expect(validateReturnTarget('/welcome/story?step=1')).toBe('/welcome/story?step=1');
+    expect(validateReturnTarget('//evil.example/phish')).toBe('/welcome/story');
+    expect(validateReturnTarget('[https://evil.example](https://evil.example)')).toBe('/welcome/story');
+    expect(validateReturnTarget('/\\evil.example')).toBe('/welcome/story');
+    expect(validateReturnTarget('javascript:alert(1)')).toBe('/welcome/story');
+  });
+
+  it('routes 18+ cleanly and routes under-18 to /welcome/under-18 with persisted=false', () => {
+    expect(resolveAgeChoice('18_plus', '/webinars')).toEqual({
+      allowed: true,
+      nextHref: '/webinars?confirmed18=1',
+      persisted: false
+    });
+    expect(resolveAgeChoice('18_plus', '//evil.example')).toEqual({
+      allowed: true,
+      nextHref: '/welcome/story',
+      persisted: false
+    });
+    expect(resolveAgeChoice('under_18', '/webinars')).toEqual({
+      allowed: false,
+      nextHref: '/welcome/under-18',
+      persisted: false
+    });
+  });
+
+  it('normalises and validates founding cohort invite codes both directly and via the ON-31 zod schema', () => {
+    expect(normaliseInviteCode('  founder-2026 ')).toBe('FOUNDER-2026');
+    expect(validateInviteCode('founder-2026')).toEqual({ ok: true, code: 'FOUNDER-2026' });
+    expect(validateInviteCode('ab')).toEqual({ ok: false, reason: 'invalid_format' });
+    expect(validateInviteCode('NOT-A-REAL-CODE')).toEqual({ ok: false, reason: 'not_found' });
+    expect(validateInviteCode('   ')).toEqual({ ok: false, reason: 'empty' });
+
+    expect(inviteSchema.safeParse({ code: 'cput-2026' }).success).toBe(true);
+    expect(inviteSchema.safeParse({ code: 'WRONG-999' }).success).toBe(false);
+    expect(inviteSchema.safeParse({ code: '' }).success).toBe(false);
+  });
+
+  it('filters webinars for saved-only mode and formats prepaid data sizes cleanly', () => {
+    expect(filterWebinars(DEMO_WEBINARS)).toHaveLength(2);
+    expect(filterWebinars(DEMO_WEBINARS, { onlySaved: true, savedIds: [DEMO_WEBINARS[0].id] }).map((w) => w.id)).toEqual([
+      DEMO_WEBINARS[0].id
+    ]);
+    expect(filterWebinars(DEMO_WEBINARS, { onlySaved: true, savedIds: [] })).toEqual([]);
+    expect(formatDataMb(4.2)).toBe('4.2 MB');
+    expect(formatDataMb(0)).toBe('0 MB');
+  });
+});
+
+describe('Batch 03 part 1: stub replacement, plain ON-07 zero-storage, kit boundaries & tokens', () => {
+  it('removes all // STUB markers and demo-only 404 guards from the five replaced stub routes', () => {
+    for (const file of REPLACED_STUBS) {
+      const pageSrc = fs.readFileSync(file, 'utf8');
+      const serverSrc = fs.readFileSync(file.replace('+page.svelte', '+page.server.ts'), 'utf8');
+      expect(pageSrc, file).not.toMatch(/\/\/\s*STUB\b/);
+      expect(pageSrc, file).not.toContain("isn't built yet");
+      expect(serverSrc, file).not.toContain('showcaseOn');
+    }
+  });
+
+  it('keeps ON-07 under-18 plain, HelpLink-first, and strictly zero-storage / zero-network', () => {
+    const src = fs.readFileSync('src/routes/welcome/under-18/+page.svelte', 'utf8');
+    expect(src).toContain('data-plain=""');
+    expect(src).not.toMatch(/look\/kit|bits-ui|superforms|LookPage/);
+    expect(src).not.toMatch(/localStorage|sessionStorage|indexedDB|document\.cookie|\bfetch\(/);
+    expect(src.indexOf('<HelpLink/>')).toBeGreaterThan(-1);
+    expect(src.indexOf('<HelpLink/>')).toBeLessThan(src.indexOf('<main'));
+  });
+
+  it('enforces HelpLink outside LookPage, kit boundaries, tokens, scaled fonts, and zero typed numbers across themed routes', () => {
+    for (const file of THEMED_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src.indexOf('<HelpLink/>'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink/>'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/onboarding-batch-03-part1.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { NUMBERS } from './lines';
+
+/**
+ * Batch 03, part 1: Playwright behaviour tests for ON-27, ON-07, ON-31, ON-05, N5, ON-06, and ON-32.
+ */
+const ROUTES = [
+  ['/welcome/age', 'ON-27'],
+  ['/welcome/under-18', 'ON-07'],
+  ['/welcome/invite', 'ON-31'],
+  ['/welcome/about', 'ON-05'],
+  ['/webinars', 'N5'],
+  ['/welcome/someone-else', 'ON-06'],
+  ['/for-family', 'ON-32']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('ON-27 & ON-07: under-18 reaches plain help numbers with zero storage writes and works with JS disabled', async ({ page, browser }) => {
+  await page.goto('/welcome/age');
+  await page.locator('[data-action="on27.under18"]').click();
+  await expect(page).toHaveURL(/\/welcome\/under-18/);
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+
+  const stored = await page.evaluate(() => Object.keys(localStorage).length + Object.keys(sessionStorage).length);
+  expect(stored).toBe(0);
+
+  const nojs = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const p = await nojs.newPage();
+    await p.goto('/welcome/under-18');
+    await expect(p.locator(NUMBERS).first()).toBeVisible();
+  } finally {
+    await nojs.close();
+  }
+});
+
+test('ON-31 Invite code: rejects wrong code with inline error, accepts founding code to ON-27, and opens no-code sheet', async ({ page }) => {
+  await page.goto('/welcome/invite');
+  await page.locator('input[name="code"]').fill('WRONG-CODE');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('alert')).toContainText('not recognised');
+
+  await page.locator('[data-action="on31.noCode"]').click();
+  await expect(page.getByRole('heading', { name: 'Joining without a code' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+
+  await page.locator('input[name="code"]').fill('FOUNDER-2026');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page).toHaveURL(/\/welcome\/age\?cohort=1/);
+});
+
+test('ON-05 What is MCSA? & N5 Free webinars: video data warnings show, N5 enforces 18+ gate first with zero API writes', async ({ page }) => {
+  const writes: string[] = [];
+  page.on('request', (r) => {
+    if (r.method() !== 'GET' || r.url().includes('/api/')) writes.push(`${r.method()} ${r.url()}`);
+  });
+
+  await page.goto('/welcome/about');
+  await expect(page.locator('[data-video-warning]')).toHaveCount(0);
+  await page.locator('[data-action="on05.videoMode"]').click();
+  await expect(page.locator('[data-video-warning="true"]')).toBeVisible();
+  await expect(page.locator('main')).toContainText('not an emergency or medical service');
+
+  await page.goto('/webinars');
+  await expect(page.locator('[data-age-gate="true"]')).toBeVisible();
+  await expect(page.locator('[data-webinar-player]')).toHaveCount(0);
+  await page.locator('[data-action="n5.confirm18"]').click();
+  await expect(page.locator('[data-webinar-player]')).toBeVisible();
+  await page.locator('[data-action="n5.videoMode"]').click();
+  await expect(page.locator('[data-video-warning="true"]')).toBeVisible();
+  expect(writes).toEqual([]);
+});
+
+test('ON-06 Here for someone else & ON-32 For the people who love him: verified numbers visible and share runs with zero API writes', async ({ page }) => {
+  const writes: string[] = [];
+  page.on('request', (r) => {
+    if (r.method() !== 'GET' || r.url().includes('/api/')) writes.push(`${r.method()} ${r.url()}`);
+  });
+
+  await page.goto('/welcome/someone-else');
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+  await page.locator('[data-action="on06.forFamily"]').click();
+  await expect(page).toHaveURL(/\/for-family/);
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+  await page.locator('[data-action="on32.share"]').click();
+  await expect(page.locator('main')).toContainText('Public link ready to share');
+  expect(writes).toEqual([]);
+});
+===== END FILE =====

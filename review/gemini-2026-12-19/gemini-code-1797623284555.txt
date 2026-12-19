@@ -1,0 +1,1618 @@
+===== NOTES =====
+batch 16, part 1 of 2
+
+Progress against the total (~78 turns total = 19 Batches 00–06 + 7 fix parts + 2 Batch 07 + 3 Batch 08 + 2 Batch 09 + 2 Batch 10 + 2 Batch 11 + 2 Batch 12 + 2 Batch 13 + 2 Batch 14 + 2 Batch 15 + 2 Batch 16 + ~31 Batches 17–28):
+- After this reply: **46 / ~78 turns (~59%)**
+- Remaining: **~32 "next"s left** (1 part left in Batch 16 + ~31 across Batches 17–28).
+
+Batch 16 (§8 Verified Professionals workspace — 16 screens) is split into 2 parts:
+- Part 1 of 2 (this reply — 8 screens): `config/pro-workspace.v0.json`, `src/lib/pro-workspace.js`, `PR-01` (`/pro`), `PR-02` (`/pro/apply`), `PR-03` (`/pro/profile`), `PR-04` (`/pro/availability`), `PR-05` (`/pro/bookings`), `PR-06` (`/pro/sessions/[id]`), `PR-07` (`/pro/sessions/[id]/notes`), `PR-08` (`/pro/ask-expert`), plus unit and Playwright E2E behaviour tests.
+- Part 2 of 2 (next — 8 screens): `PR-09` (`/pro/care-queue` — plain crisis-adjacent on-call queue), `PR-10` (`/pro/care-queue/[id]` — care ticket, Δ206 ask-first outreach & `D3` escalation), `PR-11` (`/pro/access-requests` — request member details/journal entries), `PR-52` (`/pro/trends/[handle]` — read-only shared tool trends, zero AI labels), `PR-12` (`/pro/tasks/new` — pro task offer), `PR-13` (`/pro/authoring` — course/template authoring & second-expert review), `PR-14` (`/pro/supervision` — clinical supervision & peer debrief), `PR-15` (`/pro/payouts` — sponsor-pool ledger & staff-only thanks Δ170), unit & E2E tests, and `config/screens-612.v0.json` updates for all 16 Batch 16 screens.
+
+Built in batch 16, part 1 of 2:
+1. **`config/pro-workspace.v0.json` + `src/lib/pro-workspace.js`:**
+   - Pure domain rules and copy (`⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers, zero raw hex colours).
+   - `validateProApplication` (`PR-02`, Δ027, Δ170): validates council (`HPCSA` / `SACSSP`), registration number format, profession, indemnity & ethics agreement; enforces `requiresHumanVerification: true` and `councilNamedBadgeOnly: true`.
+   - `validateProPublicProfile` (`PR-03`, Δ170): enforces HPCSA Rule 3(2) non-promotional copy (deterministically flags superlatives / testimonial language like `"best psychologist"` or `"guaranteed cure"`), validates focus areas, languages, and session modes.
+   - `validateProAvailability` (`PR-04`): bounds weekly sponsor-funded session capacity (`1..20`), buffer minutes (`10`, `15`, `20`), active slots, and pause-new-bookings switch.
+   - `resolveProBookingAction` (`PR-05`, Δ188): handles `accept` (reserves a full course in the sponsor pool per Δ188), `suggest_time`, or `decline` (zero penalty to member; offers another pro).
+   - `validateClinicalNote` (`PR-07`): bounds private clinical process notes (`1..4000`), enforces strict isolation (`store: 'clinical_only'`, `visibleToMember: false`, `visibleToModeratorsOrAdmins: false`, `auditLogged: true`).
+   - `validateExpertAnswer` (`PR-08`, Δ027, Δ202): bounds written answers (`20..2000`), runs deterministic `hasHeavyWordsInText` check, attaches council-named badge, supports answer withdrawal (`HP-22`).
+   - Also exports Batch 16 part 2 pure helpers (`validateCareOutreach`, `validateProAccessRequest`, `validateProTaskOffer`, `validateSecondExpertSignoff`) ready for Part 2.
+2. **`PR-01` Pro home & today's schedule [D] (`src/routes/pro/+page.svelte`):**
+   - Verified council badge (`Verified · HPCSA`, Δ027), today's confirmed sessions, incoming booking requests count, open Ask-an-expert questions (`Δ202`), on-call clinical care queue shortcut (`PR-09`, strictly separated from moderation Δ113), quick links to Availability (`PR-04`), Profile (`PR-03`), Supervision (`PR-14`), and Sponsor-pool ledger (`PR-15`), plus honest 2FA / Δ197 staff security reminder.
+3. **`PR-02` Pro verification & council onboarding [D] (`src/routes/pro/apply/+page.svelte`):**
+   - Council selector (`HPCSA` / `SACSSP`), registration number input, profession role, indemnity & ethical conduct checkbox, HPCSA Rule 3(2) non-promotional disclosure (Δ170), and honest human-verification waiting state.
+4. **`PR-03` Pro profile & public card editor [D] (`src/routes/pro/profile/+page.svelte`):**
+   - Edits bio, focus areas, languages, and call/audio/video/text modes; runs deterministic HPCSA Rule 3(2) non-promotional check so promotional or testimonial claims are caught before publishing; notes ratings stay staff-only (Δ170).
+5. **`PR-04` Availability & session slots [D] (`src/routes/pro/availability/+page.svelte`):**
+   - Weekly slot toggles, buffer minutes (`10` / `15` / `20`), weekly sponsor-session cap (`1..20`), `"Pause new bookings"` `Toggle` (never disrupts already-booked courses, Δ188), saved locally (`PRO_AVAIL_KEY`).
+6. **`PR-05` Incoming booking requests [D] (`src/routes/pro/bookings/+page.svelte`):**
+   - Lists pending member booking requests (pseudonymous handle only unless shared via `N28`, funding pool label Δ004, reserved-course indicator Δ188), `Accept`, `Suggest another time`, and `Decline kindly` (member immediately offered another pro), plus empty state (`?empty=1`).
+7. **`PR-06` Pro session room & clinical thread [D] (`src/routes/pro/sessions/[id]/+page.ts` + `+page.svelte`):**
+   - Mounts the verified `SessionThreadPanel` (`E5`, participant-only, text-only, zero stickers, supervision flag), displays booking metadata, `"Join audio-first call"` link, `"Open private clinical notes (PR-07)"`, `"Offer a task (PR-12)"`, `"Request details / journal access (PR-11)"`, and `"Escalate care / statutory risk (D3)"`.
+8. **`PR-07` Private clinical notes [D] (`src/routes/pro/sessions/[id]/notes/+page.ts` + `+page.svelte`):**
+   - Private process-note editor strictly scoped to the `clinical` store: explicitly marks `"Never visible to the member, room moderators, or MCSA admins — every read is audit-logged (N33)"`, notes `⟦LEGAL-UNSIGNED: HPCSA Booklet 9 retention schedule⟧`, supports saving & flagging for clinical supervision.
+9. **`PR-08` Ask-an-expert answer queue [D] (`src/routes/pro/ask-expert/+page.svelte`):**
+   - Shows member questions matching this professional's council/type (`Δ202`), lets the pro claim and post an educational answer (carrying their council-named badge Δ027), offers `"Route to on-call care queue"` if the question signals acute distress, and supports `"Withdraw answer"` (`HP-22` withdrawn state).
+10. **Tests:**
+    - `tests/unit/batch-16-part1.test.ts`: calls every pure function in `src/lib/pro-workspace.js` (including HPCSA promotional-copy rejection and clinical-note isolation) + static kit, `HelpLink`-outside-`LookPage`, token, scaled-font, no-raw-HTML, no-typed-numbers, and zero-`any` guards across all 8 routes.
+    - `tests/e2e/pro-batch-16-part1.spec.ts`: Playwright behaviour tests across all 8 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, plus interactive checks on `PR-01`..`PR-08`).
+
+Limitations & open items:
+- **Server persistence:** Pro verification (`PR-02`), availability slots (`PR-04`), booking accept/decline (`PR-05`), clinical process notes (`PR-07`), and Ask-an-expert answers (`PR-08`) run on local/synthetic state until wired to `clinical.*` tables and authenticated `expert` role endpoints (real in-app calling awaits §12.3 call provider).
+- **Legal/clinical open items:** HPCSA Booklet 9 clinical-note retention schedule (`PR-07`, `⟦LEGAL-UNSIGNED⟧`); HPCSA Rule 3(2) public-card wording check (`PR-03`, `⟦LEGAL-UNSIGNED⟧`).
+
+What should be tested:
+- `npm run check`
+- `npx vitest run tests/unit/batch-16-part1.test.ts`
+- `npx playwright test tests/e2e/pro-batch-16-part1.spec.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: config/pro-workspace.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ ⟦LEGAL-UNSIGNED⟧ Batch 16 (§8 Verified Professionals workspace). Zero helpline numbers and zero raw hex colours live here.",
+  "councils": ["HPCSA", "SACSSP"],
+  "professions": [
+    "Clinical / Counselling Psychologist (HPCSA)",
+    "Registered Counsellor (HPCSA)",
+    "Medical Doctor / GP (HPCSA)",
+    "Registered Social Worker (SACSSP)"
+  ],
+  "focusAreas": [
+    "Fatherhood & family",
+    "Money & work pressure",
+    "Stress & burnout",
+    "Anger & steadiness",
+    "Relationships",
+    "Grief & loss",
+    "Sleep & steady habits"
+  ],
+  "languages": ["English", "isiZulu", "isiXhosa", "Setswana", "Afrikaans"],
+  "modes": ["Audio-first call", "Text session thread", "Video (optional, data-aware)"],
+  "weeklySlots": [
+    "Mon 18:00–20:00",
+    "Tue 10:00–12:00",
+    "Thu 10:00–12:00",
+    "Thu 18:00–20:00",
+    "Fri 14:00–16:00",
+    "Sat 08:30–10:30"
+  ],
+  "demoPro": {
+    "handle": "DrNdlovu_demo",
+    "profession": "Clinical / Counselling Psychologist (HPCSA)",
+    "council": "HPCSA",
+    "regMasked": "PS 00•••42 (Verified by MCSA)",
+    "bio": "Registered psychologist working with South African men on fatherhood, work stress, and steadier conflict habits.",
+    "focus": ["Fatherhood & family", "Stress & burnout", "Anger & steadiness"],
+    "languages": ["English", "isiZulu"],
+    "modes": ["Audio-first call", "Text session thread"]
+  },
+  "demoSessions": [
+    {
+      "id": "sess-1",
+      "clientHandle": "Member001_demo",
+      "sessionLabel": "Session 2 of 4 · Reserved course (Δ188)",
+      "when": "Today · 10:00 (Audio-first call)",
+      "fundedBy": "General pool (CSR & grants)",
+      "sharedDetailsGranted": true,
+      "privateNote": "Focus on evening decompression routine before walking through front door.",
+      "messages": [
+        { "id": "m1", "sender": "member", "at": "Yesterday 19:10", "body": "Confirmed for 10:00 tomorrow. Audio-only works best on my signal." },
+        { "id": "m2", "sender": "pro", "at": "Yesterday 19:24", "body": "Audio-only is completely fine. Speak at 10:00." }
+      ]
+    },
+    {
+      "id": "sess-2",
+      "clientHandle": "Member004_demo",
+      "sessionLabel": "Session 1 of 4 · Reserved course (Δ188)",
+      "when": "Today · 14:00 (Text session thread)",
+      "fundedBy": "Sponsor pool (UBUNTU-2026)",
+      "sharedDetailsGranted": false,
+      "privateNote": "First intake session — clarify scope and check comfort with pseudonymous handle.",
+      "messages": [
+        { "id": "m3", "sender": "member", "at": "Today 08:15", "body": "Looking forward to starting today at 14:00." }
+      ]
+    }
+  ],
+  "demoBookingRequests": [
+    {
+      "id": "breq-1",
+      "clientHandle": "Member008_demo",
+      "when": "Fri 19 Dec · 18:00",
+      "mode": "Audio-first call",
+      "fundedBy": "General pool (course of 4 reserved on accept · Δ188)",
+      "topic": "Work pressure and short fuse at home"
+    },
+    {
+      "id": "breq-2",
+      "clientHandle": "Member012_demo",
+      "when": "Sat 20 Dec · 09:00",
+      "mode": "Text session thread",
+      "fundedBy": "Sponsor pool (course of 4 reserved on accept · Δ188)",
+      "topic": "Sleep and racing thoughts at night"
+    }
+  ],
+  "demoExpertQuestions": [
+    {
+      "id": "aq-1",
+      "fromHandle": "Member006_demo",
+      "proType": "Psychologist (HPCSA)",
+      "at": "3 hours ago",
+      "question": "My teenage son shuts down every time I ask about school. How do I open a talk without sounding like I am interrogating him?"
+    },
+    {
+      "id": "aq-2",
+      "fromHandle": "Member011_demo",
+      "proType": "Psychologist (HPCSA)",
+      "at": "Yesterday",
+      "question": "Is it normal for grief over a parent who passed two years ago to suddenly feel heavier around December?"
+    }
+  ],
+  "demoCareTickets": [
+    {
+      "id": "ct-1",
+      "clientHandle": "Member015_demo",
+      "source": "Self-requested via /help/request (N20)",
+      "openedAt": "14 min ago",
+      "summary": "Heavy night after job loss; asked to talk with a counsellor.",
+      "callbackProvided": true,
+      "locationShared": false,
+      "claimedBy": ""
+    },
+    {
+      "id": "ct-2",
+      "clientHandle": "Member018_demo",
+      "source": "Brother worry flag (MJ-14 / MS-16)",
+      "openedAt": "42 min ago",
+      "summary": "Peer expressed concern about withdrawal after family conflict; requires Δ206 ask-first check-in.",
+      "callbackProvided": false,
+      "locationShared": false,
+      "claimedBy": "DrNdlovu_demo"
+    }
+  ]
+}
+===== END FILE =====
+===== FILE: src/lib/pro-workspace.js =====
+// Batch 16 (§8 Verified Professionals workspace): pure domain helpers for PR-01..PR-15 and PR-52.
+// Enforces council-named verification (Δ027), HPCSA Rule 3(2) non-promotional profiles (Δ170),
+// strict clinical-store note isolation, two-queue separation (Δ113), and Δ206 ask-first outreach.
+// Zero network calls, zero AI, strict boundary validation.
+import cfg from '../../config/pro-workspace.v0.json';
+import { hasHeavyWordsInText } from './onboarding-part2.js';
+
+export const PRO_WORKSPACE = cfg;
+export const PRO_AVAIL_KEY = 'mcsa.pro-avail.v1';
+export const PRO_PROFILE_KEY = 'mcsa.pro-profile.v1';
+export const PRO_NOTES_KEY = 'mcsa.pro-clinical-notes.v1';
+
+const VALID_COUNCILS = new Set(cfg.councils);
+const VALID_PROFESSIONS = new Set(cfg.professions);
+const REG_NUM_RE = /^[A-Z]{1,4}\s?[0-9]{4,10}$/;
+
+// Deterministic HPCSA Rule 3(2) non-promotional check (catches superlatives, cure guarantees, or testimonials).
+const PROMO_CLAIM_RE =
+  /\b(best\s+(psychologist|doctor|counsellor|therapist)|#1|number\s+one|guaranteed\s+cure|100%\s+success|5-star\s+reviews?|top-rated|miracle\s+cure)\b/i;
+
+/**
+ * PR-02 (Δ027, Δ170): validate a verified-professional onboarding application.
+ * Requires named statutory council (HPCSA or SACSSP), valid registration number format,
+ * and indemnity/ethics confirmation. Always requires human council verification.
+ * @param {{
+ *   council: unknown,
+ *   regNumber: unknown,
+ *   profession: unknown,
+ *   agreesEthicsAndIndemnity: boolean
+ * }} input
+ */
+export function validateProApplication({
+  council,
+  regNumber,
+  profession,
+  agreesEthicsAndIndemnity
+}) {
+  const cleanCouncil = typeof council === 'string' && VALID_COUNCILS.has(council) ? council : '';
+  if (!cleanCouncil) return { ok: false, reason: 'council_required' };
+  const cleanReg = typeof regNumber === 'string' ? regNumber.trim().toUpperCase().replace(/\s+/g, ' ') : '';
+  if (!REG_NUM_RE.test(cleanReg)) return { ok: false, reason: 'bad_reg_number' };
+  const cleanProf = typeof profession === 'string' && VALID_PROFESSIONS.has(profession) ? profession : '';
+  if (!cleanProf) return { ok: false, reason: 'profession_required' };
+  if (agreesEthicsAndIndemnity !== true) return { ok: false, reason: 'ethics_required' };
+
+  return {
+    ok: true,
+    council: cleanCouncil,
+    regNumber: cleanReg,
+    profession: cleanProf,
+    requiresHumanVerification: true,
+    councilNamedBadgeOnly: true,
+    publicTestimonialsAllowed: false
+  };
+}
+
+/**
+ * PR-03 (Δ170): validate a professional's public card against HPCSA Rule 3(2) non-promotional rules.
+ * @param {{
+ *   bio: unknown,
+ *   focus: readonly string[],
+ *   languages: readonly string[],
+ *   modes: readonly string[]
+ * }} input
+ */
+export function validateProPublicProfile({ bio, focus, languages, modes }) {
+  const cleanBio = typeof bio === 'string' ? bio.trim() : '';
+  if (cleanBio.length < 15 || cleanBio.length > 360) return { ok: false, reason: 'bad_bio_length' };
+  if (PROMO_CLAIM_RE.test(cleanBio)) return { ok: false, reason: 'promotional_claim_blocked' };
+  const cleanFocus = [...new Set((focus ?? []).filter((f) => cfg.focusAreas.includes(f)))];
+  const cleanLangs = [...new Set((languages ?? []).filter((l) => cfg.languages.includes(l)))];
+  const cleanModes = [...new Set((modes ?? []).filter((m) => cfg.modes.includes(m)))];
+  if (cleanFocus.length === 0) return { ok: false, reason: 'focus_required' };
+  if (cleanLangs.length === 0) return { ok: false, reason: 'language_required' };
+  if (cleanModes.length === 0) return { ok: false, reason: 'mode_required' };
+
+  return {
+    ok: true,
+    bio: cleanBio,
+    focus: cleanFocus,
+    languages: cleanLangs,
+    modes: cleanModes,
+    ratingsPublic: false
+  };
+}
+
+/**
+ * PR-04: validate weekly availability, buffer time, and sponsor-session cap.
+ * Pausing new bookings never disrupts already-reserved courses (Δ188).
+ * @param {{
+ *   slots: readonly string[],
+ *   maxWeeklySessions?: number,
+ *   bufferMinutes?: number,
+ *   pausedNewBookings?: boolean
+ * }} input
+ */
+export function validateProAvailability({
+  slots,
+  maxWeeklySessions = 6,
+  bufferMinutes = 15,
+  pausedNewBookings = false
+}) {
+  const cleanSlots = [...new Set((slots ?? []).filter((s) => cfg.weeklySlots.includes(s)))];
+  const cap = Math.min(20, Math.max(1, Math.floor(Number(maxWeeklySessions) || 6)));
+  const buf = bufferMinutes === 10 || bufferMinutes === 20 ? bufferMinutes : 15;
+  return {
+    ok: true,
+    slots: cleanSlots,
+    maxWeeklySessions: cap,
+    bufferMinutes: buf,
+    pausedNewBookings: Boolean(pausedNewBookings),
+    existingReservedCoursesSafe: true
+  };
+}
+
+/**
+ * PR-05 (Δ188): resolve incoming booking request action.
+ * Accepting reserves a full course in the pool; declining carries zero penalty for the member.
+ * @param {{ decision: 'accept' | 'suggest_time' | 'decline', note?: unknown }} input
+ */
+export function resolveProBookingAction({ decision, note = '' }) {
+  const cleanNote = typeof note === 'string' ? note.trim().slice(0, 200) : '';
+  if (decision === 'accept') {
+    return {
+      status: 'confirmed',
+      reservesFullCourse: true,
+      memberPenalised: false,
+      note: cleanNote
+    };
+  }
+  if (decision === 'suggest_time') {
+    return {
+      status: 'reschedule_suggested',
+      reservesFullCourse: false,
+      memberPenalised: false,
+      note: cleanNote || 'Suggested an alternative slot.'
+    };
+  }
+  return {
+    status: 'declined_reoffered',
+    reservesFullCourse: false,
+    memberPenalised: false,
+    note: cleanNote
+  };
+}
+
+/**
+ * PR-07: validate a private clinical process note (strict clinical-store isolation).
+ * Never visible to the member, room moderators, or admins; every read/write is audit-logged (N33).
+ * @param {{ body: unknown, flaggedForSupervision?: boolean }} input
+ */
+export function validateClinicalNote({ body, flaggedForSupervision = false }) {
+  const clean = typeof body === 'string' ? body.trim() : '';
+  if (!clean) return { ok: false, reason: 'empty' };
+  if (clean.length > 4000) return { ok: false, reason: 'too_long' };
+  return {
+    ok: true,
+    body: clean,
+    store: 'clinical_only',
+    visibleToMember: false,
+    visibleToModeratorsOrAdmins: false,
+    auditLogged: true,
+    flaggedForSupervision: Boolean(flaggedForSupervision)
+  };
+}
+
+/**
+ * PR-08 (Δ027, Δ202): validate an Ask-an-expert answer carrying a council-named badge.
+ * @param {{ questionId: unknown, body: unknown, council: string }} input
+ */
+export function validateExpertAnswer({ questionId, body, council }) {
+  const cleanId = typeof questionId === 'string' ? questionId.trim() : '';
+  if (!cleanId) return { ok: false, reason: 'question_required' };
+  const cleanBody = typeof body === 'string' ? body.trim() : '';
+  if (cleanBody.length < 20) return { ok: false, reason: 'too_short' };
+  if (cleanBody.length > 2000) return { ok: false, reason: 'too_long' };
+  const cleanCouncil = VALID_COUNCILS.has(council) ? council : 'HPCSA';
+  return {
+    ok: true,
+    questionId: cleanId,
+    body: cleanBody,
+    badge: `Verified (${cleanCouncil})`,
+    isEmergencyChat: false,
+    heavyWords: hasHeavyWordsInText(cleanBody)
+  };
+}
+
+/**
+ * PR-10 (Δ206, Δ113): validate clinical ask-first care outreach (never routes through enforcement).
+ * @param {{ ticketId: unknown, message: unknown, askFirstRequired?: boolean }} input
+ */
+export function validateCareOutreach({ ticketId, message, askFirstRequired = true }) {
+  const cleanId = typeof ticketId === 'string' ? ticketId.trim() : '';
+  if (!cleanId) return { ok: false, reason: 'ticket_required' };
+  const cleanMsg = typeof message === 'string' ? message.trim() : '';
+  if (cleanMsg.length < 8 || cleanMsg.length > 1500) return { ok: false, reason: 'bad_message' };
+  return {
+    ok: true,
+    ticketId: cleanId,
+    message: cleanMsg,
+    askFirstNoticeSent: Boolean(askFirstRequired),
+    queue: 'clinical_care',
+    visibleToRoomModerators: false
+  };
+}
+
+/**
+ * PR-11 (ST-18, BM-33): validate a professional's request to read member details or selected journal entries.
+ * Silence/expiry is always treated as "No"; requires specific reason; audit-logged.
+ * @param {{ clientHandle: unknown, scope: 'details' | 'selected_journal' | 'tool_trends', reason: unknown }} input
+ */
+export function validateProAccessRequest({ clientHandle, scope, reason }) {
+  const cleanHandle = typeof clientHandle === 'string' ? clientHandle.trim().slice(0, 24) : '';
+  if (!cleanHandle) return { ok: false, reason: 'client_required' };
+  const cleanReason = typeof reason === 'string' ? reason.trim() : '';
+  if (cleanReason.length < 10 || cleanReason.length > 240) return { ok: false, reason: 'bad_reason' };
+  return {
+    ok: true,
+    clientHandle: cleanHandle,
+    scope,
+    reason: cleanReason,
+    silenceMeansNo: true,
+    expiresHours: 48,
+    auditLogged: true
+  };
+}
+
+/**
+ * PR-12 (BM-31): validate a task offered by a verified professional (always droppable by member at zero cost).
+ * @param {{ clientHandle: unknown, title: unknown, note?: unknown }} input
+ */
+export function validateProTaskOffer({ clientHandle, title, note = '' }) {
+  const cleanHandle = typeof clientHandle === 'string' ? clientHandle.trim().slice(0, 24) : '';
+  if (!cleanHandle) return { ok: false, reason: 'client_required' };
+  const cleanTitle = typeof title === 'string' ? title.trim() : '';
+  if (cleanTitle.length < 4 || cleanTitle.length > 160) return { ok: false, reason: 'bad_title' };
+  const cleanNote = typeof note === 'string' ? note.trim().slice(0, 240) : '';
+  return {
+    ok: true,
+    clientHandle: cleanHandle,
+    title: cleanTitle,
+    note: cleanNote,
+    neverExpires: true,
+    droppableAtZeroCost: true
+  };
+}
+
+/**
+ * PR-13 (BM-02 / N115): second-expert peer review sign-off guard — author cannot self-approve.
+ * @param {{ authorHandle: string, reviewerHandle: string, evidenceChecked: boolean, noMedicalClaimsChecked: boolean }} input
+ */
+export function validateSecondExpertSignoff({
+  authorHandle,
+  reviewerHandle,
+  evidenceChecked,
+  noMedicalClaimsChecked
+}) {
+  if (!authorHandle || !reviewerHandle || authorHandle.toLowerCase() === reviewerHandle.toLowerCase()) {
+    return { ok: false, reason: 'distinct_second_expert_required' };
+  }
+  if (!evidenceChecked || !noMedicalClaimsChecked) {
+    return { ok: false, reason: 'checklist_incomplete' };
+  }
+  return { ok: true, signedOff: true, twoExpertReviewed: true };
+}
+===== END FILE =====
+===== FILE: src/routes/pro/+page.svelte =====
+<!-- Batch 16 · PR-01 Pro home & today's schedule [D].
+     Built with LookPage and the kit (Icon).
+     Council-named badge (Δ027), today's booked sessions, incoming requests, Ask-an-expert queue,
+     separated on-call care queue link (Δ113), and 2FA / Δ197 security note. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { PRO_WORKSPACE } from '$lib/pro-workspace.js';
+
+  const pro = PRO_WORKSPACE.demoPro;
+  const sessions = PRO_WORKSPACE.demoSessions;
+  const reqCount = PRO_WORKSPACE.demoBookingRequests.length;
+  const askCount = PRO_WORKSPACE.demoExpertQuestions.length;
+  const careCount = PRO_WORKSPACE.demoCareTickets.length;
+  const arrowProps = { name: 'arrow-right', size: 16 };
+</script>
+
+<svelte:head><title>Professional workspace · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pro-home" data-screen-code="PR-01">
+    <p class="lk-label demo-chip" role="note">DEMO DATA · VERIFIED ({pro.council})</p>
+    <h1>{pro.handle}</h1>
+    <p class="lede">{pro.profession} · {pro.regMasked}</p>
+
+    <section class="panel highlight" aria-labelledby="pr01-today-h">
+      <div class="head-row">
+        <h2 id="pr01-today-h">Today's sessions</h2>
+        <a class="inline-link" href="/pro/availability">Edit slots</a>
+      </div>
+
+      <ul class="list" aria-label="Today's booked sessions">
+        {#each sessions as s (s.id)}
+          <li class="sess-card">
+            <div>
+              <p class="who">@{s.clientHandle}</p>
+              <p class="meta">{s.when} · {s.sessionLabel}</p>
+              <p class="meta">{s.fundedBy}</p>
+            </div>
+            <a class="lk-btn sm" href="/pro/sessions/{encodeURIComponent(s.id)}">
+              <span>Open</span> <Icon {...arrowProps}/>
+            </a>
+          </li>
+        {/each}
+      </ul>
+    </section>
+
+    <nav class="panel" aria-label="Clinical queues and tools">
+      <h2>Queues &amp; clinical tools</h2>
+      <a class="row-link" href="/pro/care-queue">
+        <span>On-call crisis care queue ({careCount} open · PR-09)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/pro/bookings">
+        <span>Incoming booking requests ({reqCount} waiting · PR-05)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/pro/ask-expert">
+        <span>Ask-an-expert queue ({askCount} open · PR-08)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/pro/access-requests">
+        <span>Request member details / journal access (PR-11)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/pro/tasks/new">
+        <span>Offer a member task (PR-12)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/pro/authoring">
+        <span>Course authoring &amp; second-expert review (PR-13)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/pro/supervision">
+        <span>Clinical supervision &amp; debrief (PR-14)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/pro/payouts">
+        <span>Sponsor-pool ledger &amp; staff thanks (PR-15)</span> <Icon {...arrowProps}/>
+      </a>
+    </nav>
+
+    <nav class="panel" aria-label="Profile and onboarding">
+      <h2>Profile &amp; registration</h2>
+      <a class="row-link" href="/pro/profile">
+        <span>Edit public card (HPCSA Rule 3(2) · PR-03)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/pro/availability">
+        <span>Availability &amp; weekly cap (PR-04)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/pro/apply">
+        <span>Council verification onboarding (PR-02)</span> <Icon {...arrowProps}/>
+      </a>
+    </nav>
+
+    <p class="notice" role="note">
+      Security &amp; clinical separation: all clinical notes live strictly in the encrypted clinical store, every read is audit-logged (N33), and 2FA applies to all verified professional accounts (Δ197).
+    </p>
+  </main>
+</LookPage>
+
+<style>
+  .pro-home { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .head-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .sess-card { padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .sess-card a { display: inline-flex; align-items: center; gap: 6px; }
+  .who { margin: 0; font-weight: 700; font-size: calc(15.5px * var(--lk-a)); }
+  .row-link { min-height: 50px; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); text-decoration: none; font-weight: 600; font-size: calc(14.5px * var(--lk-a)); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .inline-link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(14px * var(--lk-a)); text-decoration: underline; }
+  .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .meta { margin: 2px 0 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/pro/apply/+page.svelte =====
+<!-- Batch 16 · PR-02 Pro verification & council onboarding [D] (Δ027, Δ170).
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Verifies statutory council (HPCSA / SACSSP), registration number, and ethical/indemnity agreement. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { PRO_WORKSPACE, validateProApplication } from '$lib/pro-workspace.js';
+
+  let council = $state(PRO_WORKSPACE.councils[0]);
+  let profession = $state(PRO_WORKSPACE.professions[0]);
+  let value = $state('');
+  let agreesEthics = $state(false);
+  let errorText = $state('');
+  let submitted = $state(false);
+
+  const regFieldProps = $derived({
+    name: 'regNumber',
+    label: 'Statutory council registration number',
+    hint: 'Example format: PS 0123456 or SW 102938. Checked manually against the official council register (Δ027).',
+    maxlength: 20,
+    required: true,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Submit for council check', waiting: 'Sending…', done: 'Submitted', state: 'idle' as const };
+
+  function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateProApplication({
+      council,
+      regNumber: value,
+      profession,
+      agreesEthicsAndIndemnity: agreesEthics
+    });
+    if (!check.ok) {
+      if (check.reason === 'bad_reg_number') errorText = 'Enter a valid council registration number (e.g. PS 0123456).';
+      else if (check.reason === 'ethics_required') errorText = 'Confirm active registration, indemnity, and HPCSA/SACSSP ethical boundaries first.';
+      else errorText = 'Select your statutory council and profession.';
+      return;
+    }
+    submitted = true;
+    toast(`Application submitted for manual ${check.council} register verification.`, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Verify council registration · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pro-apply" data-screen-code="PR-02" data-submitted={submitted ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">Δ027 COUNCIL-NAMED VERIFICATION</p>
+    <h1>Join as a verified professional</h1>
+    <p class="lede">
+      Every professional badge on MCSA names your statutory council (HPCSA or SACSSP) after human verification. Zero public testimonials or star ratings (Δ170).
+    </p>
+
+    {#if submitted}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="body"><strong>Submitted for manual {council} verification.</strong></p>
+        <p class="meta">
+          A named MCSA clinical verifier checks your standing on the official register and sets up mandatory 2FA before your public card goes live.
+        </p>
+        <a class="lk-btn wide" href="/pro">Preview professional workspace</a>
+      </section>
+    {:else}
+      <form class="lk-form panel highlight" onsubmit={handleSubmit} novalidate>
+        <fieldset class="grp">
+          <legend>Statutory council</legend>
+          <div class="chips">
+            {#each PRO_WORKSPACE.councils as c (c)}
+              <button type="button" class="chip" aria-pressed={council === c} onclick={() => (council = c)}>
+                {c}
+              </button>
+            {/each}
+          </div>
+        </fieldset>
+
+        <fieldset class="grp">
+          <legend>Registered profession</legend>
+          <div class="chips">
+            {#each PRO_WORKSPACE.professions as p (p)}
+              <button type="button" class="chip" aria-pressed={profession === p} onclick={() => (profession = p)}>
+                {p}
+              </button>
+            {/each}
+          </div>
+        </fieldset>
+
+        <Field bind:value {...regFieldProps}/>
+
+        <label class="tick">
+          <input type="checkbox" name="agreesEthics" bind:checked={agreesEthics}/>
+          <span>
+            I hold active {council} registration and professional indemnity, accept HPCSA Rule 3(2) non-promotional profiles, and will keep all clinical notes inside the encrypted clinical store.
+          </span>
+        </label>
+
+        <SubmitButton {...submitProps}/>
+      </form>
+    {/if}
+
+    <p class="small"><a href="/pro">Back to Professional workspace</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .pro-apply { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .grp { border: 0; padding: 0; margin: 0; }
+  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 6px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.25 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .tick { display: flex; gap: 10px; align-items: flex-start; min-height: 48px; font-size: calc(14px * var(--lk-a)); line-height: 1.45; cursor: pointer; }
+  .tick input { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: var(--t-text); }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/pro/profile/+page.svelte =====
+<!-- Batch 16 · PR-03 Pro profile & public card editor [D] (Δ027, Δ170).
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Enforces HPCSA Rule 3(2) non-promotional copy guard; notes ratings stay staff-only. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import {
+    PRO_PROFILE_KEY,
+    PRO_WORKSPACE,
+    validateProPublicProfile
+  } from '$lib/pro-workspace.js';
+
+  const init = PRO_WORKSPACE.demoPro;
+
+  let value = $state(init.bio);
+  let focus: string[] = $state([...init.focus]);
+  let languages: string[] = $state([...init.languages]);
+  let modes: string[] = $state([...init.modes]);
+  let errorText = $state('');
+  let promoBlocked = $state(false);
+  let saved = $state(false);
+
+  const bioProps = $derived({
+    name: 'proBio',
+    label: 'Factual public bio (HPCSA Rule 3(2) compliant)',
+    hint: '15 to 360 characters. Factual qualifications and focus only — no superlatives, cure guarantees, or testimonials (Δ170).',
+    multiline: true,
+    maxlength: 360,
+    required: true,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Save public card', waiting: 'Saving…', done: 'Saved', state: 'idle' as const };
+
+  function toggle(list: string[], item: string): string[] {
+    return list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
+  }
+
+  function handleSave(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    promoBlocked = false;
+    saved = false;
+    const check = validateProPublicProfile({ bio: value, focus, languages, modes });
+    if (!check.ok) {
+      if (check.reason === 'promotional_claim_blocked') {
+        promoBlocked = true;
+        errorText = 'Remove promotional or testimonial wording (HPCSA Rule 3(2) requires factual descriptions only).';
+      } else if (check.reason === 'bad_bio_length') {
+        errorText = 'Write a factual bio between 15 and 360 characters.';
+      } else {
+        errorText = 'Pick at least one focus area, one language, and one session mode.';
+      }
+      return;
+    }
+    try {
+      localStorage.setItem(PRO_PROFILE_KEY, JSON.stringify(check));
+    } catch {
+      // Ignore blocked storage
+    }
+    saved = true;
+    toast('Public professional card updated.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Public card · Professional workspace</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main
+    class="pro-prof"
+    data-screen-code="PR-03"
+    data-promo-blocked={promoBlocked ? 'true' : 'false'}
+    data-saved={saved ? 'true' : 'false'}
+  >
+    <p class="lk-label demo-chip" role="note">VERIFIED ({init.council}) · HPCSA RULE 3(2)</p>
+    <h1>Edit my public card</h1>
+    <p class="lede">
+      Shown to men looking for a verified professional. Post-session ratings stay staff-only and never appear on your public card (Δ170).
+    </p>
+
+    <form class="lk-form panel highlight" onsubmit={handleSave} novalidate>
+      <Field bind:value {...bioProps}/>
+
+      <fieldset class="grp">
+        <legend>Focus areas</legend>
+        <div class="chips">
+          {#each PRO_WORKSPACE.focusAreas as f (f)}
+            <button type="button" class="chip" aria-pressed={focus.includes(f)} onclick={() => (focus = toggle(focus, f))}>
+              {f}
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+
+      <fieldset class="grp">
+        <legend>Languages</legend>
+        <div class="chips">
+          {#each PRO_WORKSPACE.languages as lang (lang)}
+            <button type="button" class="chip" aria-pressed={languages.includes(lang)} onclick={() => (languages = toggle(languages, lang))}>
+              {lang}
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+
+      <fieldset class="grp">
+        <legend>Session modes</legend>
+        <div class="chips">
+          {#each PRO_WORKSPACE.modes as m (m)}
+            <button type="button" class="chip" aria-pressed={modes.includes(m)} onclick={() => (modes = toggle(modes, m))}>
+              {m}
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+
+      <SubmitButton {...submitProps}/>
+    </form>
+
+    <p class="small"><a href="/pro">Back to Professional workspace</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .pro-prof { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .grp { border: 0; padding: 0; margin: 0; }
+  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 6px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.25 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/pro/availability/+page.svelte =====
+<!-- Batch 16 · PR-04 Availability & session slots [D].
+     Built with LookPage and the kit (Toggle, Toaster, toast).
+     Weekly slots, buffer minutes, weekly sponsor-session cap, and Pause new bookings (existing Δ188 courses stay safe). -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toggle, Toaster, toast } from '$lib/look/kit/index.js';
+  import {
+    PRO_AVAIL_KEY,
+    PRO_WORKSPACE,
+    validateProAvailability
+  } from '$lib/pro-workspace.js';
+
+  let slots: string[] = $state(['Thu 10:00–12:00', 'Thu 18:00–20:00', 'Sat 08:30–10:30']);
+  let maxWeeklySessions = $state(6);
+  let bufferMinutes = $state(15);
+  let checked = $state(false);
+  let saved = $state(false);
+
+  const pauseProps = {
+    label: 'Pause new bookings',
+    detail: 'Hides your public card from new booking requests while keeping already-reserved courses active (Δ188).'
+  };
+
+  onMount(() => {
+    try {
+      const raw = localStorage.getItem(PRO_AVAIL_KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        const clean = validateProAvailability(d);
+        slots = clean.slots;
+        maxWeeklySessions = clean.maxWeeklySessions;
+        bufferMinutes = clean.bufferMinutes;
+        checked = clean.pausedNewBookings;
+      }
+    } catch {
+      // Ignore corrupt storage
+    }
+  });
+
+  function toggleSlot(s: string) {
+    slots = slots.includes(s) ? slots.filter((x) => x !== s) : [...slots, s];
+  }
+
+  function saveAvailability() {
+    const clean = validateProAvailability({
+      slots,
+      maxWeeklySessions,
+      bufferMinutes,
+      pausedNewBookings: checked
+    });
+    slots = clean.slots;
+    maxWeeklySessions = clean.maxWeeklySessions;
+    bufferMinutes = clean.bufferMinutes;
+    checked = clean.pausedNewBookings;
+    try {
+      localStorage.setItem(PRO_AVAIL_KEY, JSON.stringify(clean));
+    } catch {
+      // Ignore blocked storage
+    }
+    saved = true;
+    toast('Availability and weekly cap saved.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Availability &amp; slots · Professional workspace</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pro-avail" data-screen-code="PR-04" data-saved={saved ? 'true' : 'false'}>
+    <h1>Availability &amp; session slots</h1>
+    <p class="lede">
+      Set your open hours, decompression buffers, and weekly sponsor-funded session cap.
+    </p>
+
+    <section class="panel highlight">
+      <fieldset class="grp">
+        <legend>Open weekly windows (SAST)</legend>
+        <div class="chips">
+          {#each PRO_WORKSPACE.weeklySlots as s (s)}
+            <button
+              type="button"
+              class="chip"
+              data-slot={s}
+              aria-pressed={slots.includes(s)}
+              onclick={() => toggleSlot(s)}
+            >
+              {s}
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+
+      <fieldset class="grp">
+        <legend>Buffer between sessions</legend>
+        <div class="chips">
+          {#each [10, 15, 20] as min (min)}
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={bufferMinutes === min}
+              onclick={() => (bufferMinutes = min)}
+            >
+              {min} min
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+
+      <label class="lab" for="pr04-cap">Weekly sponsor-funded session cap (1 to 20)</label>
+      <input
+        id="pr04-cap"
+        name="weeklyCap"
+        type="number"
+        min={1}
+        max={20}
+        bind:value={maxWeeklySessions}
+      />
+
+      <Toggle bind:checked {...pauseProps}/>
+
+      <button type="button" class="lk-btn wide" data-action="pr04.save" onclick={saveAvailability}>
+        Save availability
+      </button>
+    </section>
+
+    <p class="small"><a href="/pro">Back to Professional workspace</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .pro-avail { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .grp { border: 0; padding: 0; margin: 0; }
+  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 6px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.25 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  input { min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(15.5px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/pro/bookings/+page.svelte =====
+<!-- Batch 16 · PR-05 Incoming booking requests [D] (Δ004, Δ188).
+     Built with LookPage and the kit (EmptyState, Toaster, toast).
+     Accept reserves full course (Δ188); Decline kindly re-offers another pro with zero penalty to member. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { PRO_WORKSPACE, resolveProBookingAction } from '$lib/pro-workspace.js';
+
+  const emptyPreview = $derived(page.url.searchParams.get('empty') === '1');
+  const emptyProps = { icon: 'calendar', text: 'No incoming booking requests waiting right now.' };
+  const requests = $derived(emptyPreview ? [] : PRO_WORKSPACE.demoBookingRequests);
+
+  let outcomes: Record<string, string> = $state({});
+
+  function act(id: string, handle: string, decision: 'accept' | 'suggest_time' | 'decline') {
+    const res = resolveProBookingAction({ decision });
+    const text =
+      res.status === 'confirmed'
+        ? `Confirmed for @${handle} — course of 4 reserved in pool (Δ188).`
+        : res.status === 'reschedule_suggested'
+          ? `Suggested another open slot to @${handle}.`
+          : `Declined kindly — @${handle} is immediately offered another verified pro (zero penalty).`;
+    outcomes = { ...outcomes, [id]: text };
+    toast(text, { kind: decision === 'accept' ? 'done' : 'info' });
+  }
+</script>
+
+<svelte:head><title>Booking requests · Professional workspace</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pro-bk" data-screen-code="PR-05">
+    <p class="lk-label demo-chip" role="note">DEMO DATA · PSEUDONYMOUS HANDLES</p>
+    <h1>Incoming booking requests</h1>
+    <p class="lede">
+      Accepting reserves a full course in the funding pool so the brother is never cut off mid-way (Δ188).
+    </p>
+
+    {#if requests.length === 0}
+      <section class="panel">
+        <EmptyState {...emptyProps}/>
+      </section>
+    {:else}
+      <ul class="list" aria-label="Pending booking requests">
+        {#each requests as r (r.id)}
+          <li class="panel highlight" data-breq-id={r.id} data-handled={outcomes[r.id] ? 'true' : 'false'}>
+            <p class="who">@{r.clientHandle}</p>
+            <p class="meta">{r.when} · {r.mode}</p>
+            <p class="body"><strong>Focus:</strong> {r.topic}</p>
+            <p class="meta">{r.fundedBy}</p>
+
+            {#if outcomes[r.id]}
+              <p class="status" role="status" aria-live="polite">{outcomes[r.id]}</p>
+            {:else}
+              <div class="row">
+                <button
+                  type="button"
+                  class="lk-btn sm"
+                  data-action="pr05.accept"
+                  onclick={() => act(r.id, r.clientHandle, 'accept')}
+                >
+                  Accept
+                </button>
+                <button
+                  type="button"
+                  class="lk-btn sm ghost"
+                  onclick={() => act(r.id, r.clientHandle, 'suggest_time')}
+                >
+                  Suggest time
+                </button>
+                <button
+                  type="button"
+                  class="lk-btn sm ghost"
+                  data-action="pr05.decline"
+                  onclick={() => act(r.id, r.clientHandle, 'decline')}
+                >
+                  Decline kindly
+                </button>
+              </div>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <p class="small"><a href="/pro">Back to Professional workspace</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .pro-bk { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .who { margin: 0; font-weight: 700; font-size: calc(16px * var(--lk-a)); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .status { margin: 4px 0 0; font-weight: 700; font-size: calc(14px * var(--lk-a)); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/pro/sessions/[id]/+page.ts =====
+import { error } from '@sveltejs/kit';
+import { PRO_WORKSPACE } from '$lib/pro-workspace.js';
+
+export const load = ({ params }: { params: { id: string } }) => {
+  const session = PRO_WORKSPACE.demoSessions.find((s) => s.id === params.id);
+  if (!session) error(404, 'Session not found');
+  return { session };
+};
+===== END FILE =====
+===== FILE: src/routes/pro/sessions/[id]/+page.svelte =====
+<!-- Batch 16 · PR-06 Pro session room & clinical thread [D] (mounts E5 SessionThreadPanel).
+     Built with LookPage and the kit (Toaster, toast, Icon).
+     Participant-only text thread (no stickers), audio-first call handoff, links to PR-07 notes, PR-11 access,
+     PR-52 shared trends, PR-12 tasks, and D3 escalation. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import SessionThreadPanel from '$lib/components/SessionThreadPanel.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+
+  let { data } = $props();
+  const sess = $derived(data.session);
+  const videoProps = { name: 'video', size: 18 };
+  const lockProps = { name: 'lock', size: 18 };
+
+  const panelProps = $derived({
+    clientHandle: sess.clientHandle,
+    sessionLabel: `${sess.sessionLabel} · ${sess.when}`,
+    isParticipant: true,
+    messages: sess.messages.map((m) => ({
+      ...m,
+      sender: m.sender === 'pro' ? ('pro' as const) : ('member' as const)
+    })),
+    privateNote: sess.privateNote,
+    onSend: () => toast('Sent to booked session thread.', { kind: 'done' }),
+    onFlagSupervision: () => toast('Flagged for clinical supervision (PR-14).', { kind: 'info' })
+  });
+</script>
+
+<svelte:head><title>Session · @{sess.clientHandle}</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pro-sess" data-screen-code="PR-06">
+    <p class="lk-label demo-chip" role="note">DEMO DATA · CLINICAL SESSION THREAD</p>
+    <h1>Session with @{sess.clientHandle}</h1>
+    <p class="meta">
+      {sess.fundedBy} · {sess.sharedDetailsGranted ? 'N28 details granted by member' : 'Pseudonymous handle only'}
+    </p>
+
+    <div class="top-acts">
+      <a class="lk-btn wide" href="/bookings/session">
+        <Icon {...videoProps}/> <span>Join audio-first session call</span>
+      </a>
+      <a class="lk-btn ghost wide" href="/pro/sessions/{encodeURIComponent(sess.id)}/notes">
+        <Icon {...lockProps}/> <span>Open private clinical notes (PR-07)</span>
+      </a>
+    </div>
+
+    <section class="panel highlight">
+      <SessionThreadPanel {...panelProps}/>
+    </section>
+
+    <nav class="panel" aria-label="Clinical actions for this client">
+      <a class="lk-btn ghost wide" href="/pro/trends/{encodeURIComponent(sess.clientHandle)}">
+        View shared tool trends (PR-52 · consent only)
+      </a>
+      <a class="lk-btn ghost wide" href="/pro/access-requests?client={encodeURIComponent(sess.clientHandle)}">
+        Request details or selected journal entries (PR-11)
+      </a>
+      <a class="lk-btn ghost wide" href="/pro/tasks/new?client={encodeURIComponent(sess.clientHandle)}">
+        Offer a task to @{sess.clientHandle} (PR-12)
+      </a>
+      <a class="lk-btn ghost wide" href="/pro/care-queue/ct-1">
+        Escalate risk or care concern (PR-10 / D3)
+      </a>
+    </nav>
+
+    <p class="small"><a href="/pro">Back to Professional workspace</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .pro-sess { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .top-acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .top-acts a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/pro/sessions/[id]/notes/+page.ts =====
+import { error } from '@sveltejs/kit';
+import { PRO_WORKSPACE } from '$lib/pro-workspace.js';
+
+export const load = ({ params }: { params: { id: string } }) => {
+  const session = PRO_WORKSPACE.demoSessions.find((s) => s.id === params.id);
+  if (!session) error(404, 'Session not found');
+  return { session };
+};
+===== END FILE =====
+===== FILE: src/routes/pro/sessions/[id]/notes/+page.svelte =====
+<!-- Batch 16 · PR-07 Private clinical notes (clinical store only) [D].
+     Built with LookPage and the kit (Field, Toggle, SubmitButton, Toaster, toast).
+     Strictly isolated: NEVER visible to member, room moderators, or admins; every read/write audit-logged (N33). -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, Toggle, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { PRO_NOTES_KEY, validateClinicalNote } from '$lib/pro-workspace.js';
+
+  let { data } = $props();
+  const sess = $derived(data.session);
+
+  let value = $state('');
+  let checked = $state(false);
+  let errorText = $state('');
+  let saved = $state(false);
+  let hydratedId = '';
+
+  $effect(() => {
+    if (sess.id !== hydratedId) {
+      hydratedId = sess.id;
+      value = sess.privateNote;
+    }
+  });
+
+  onMount(() => {
+    try {
+      const raw = localStorage.getItem(`${PRO_NOTES_KEY}:${sess.id}`);
+      if (raw) {
+        const d = JSON.parse(raw) as { body?: string; flaggedForSupervision?: boolean };
+        if (d.body) value = d.body;
+        checked = d.flaggedForSupervision === true;
+      }
+    } catch {
+      // Ignore corrupt storage
+    }
+  });
+
+  const noteProps = $derived({
+    name: 'clinicalNote',
+    label: `Private clinical process note · @${sess.clientHandle}`,
+    hint: 'Stored strictly in the encrypted clinical store — never exposed to the member, room moderators, or admins.',
+    multiline: true,
+    maxlength: 4000,
+    required: true,
+    error: errorText || undefined
+  });
+  const supToggleProps = {
+    label: 'Flag for clinical supervision (PR-14)',
+    detail: 'Adds a de-identified supervision reminder to your private supervision queue.'
+  };
+  const submitProps = { label: 'Save clinical note', waiting: 'Saving…', done: 'Saved', state: 'idle' as const };
+
+  function handleSave(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateClinicalNote({ body: value, flaggedForSupervision: checked });
+    if (!check.ok) {
+      errorText = check.reason === 'too_long' ? 'Keep clinical notes under 4000 characters.' : 'Write a note before saving.';
+      return;
+    }
+    try {
+      localStorage.setItem(`${PRO_NOTES_KEY}:${sess.id}`, JSON.stringify(check));
+    } catch {
+      // Ignore blocked storage
+    }
+    saved = true;
+    toast('Saved in clinical store (audit-logged). Never visible to member or moderators.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Clinical notes · @{sess.clientHandle}</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pro-notes" data-screen-code="PR-07" data-clinical-only="true" data-saved={saved ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">CLINICAL STORE ONLY · AUDIT-LOGGED</p>
+    <h1>Private clinical notes</h1>
+    <p class="lede">
+      @{sess.clientHandle} · {sess.sessionLabel}
+    </p>
+    <p class="notice" role="note">
+      Strict isolation: never visible to @{sess.clientHandle}, room moderators, or MCSA admins. Retention schedule: ⟦LEGAL-UNSIGNED: HPCSA Booklet 9 retention check⟧.
+    </p>
+
+    <form class="lk-form panel highlight" onsubmit={handleSave} novalidate>
+      <Field bind:value {...noteProps}/>
+      <Toggle bind:checked {...supToggleProps}/>
+      <SubmitButton {...submitProps}/>
+    </form>
+
+    <p class="small"><a href="/pro/sessions/{encodeURIComponent(sess.id)}">Back to session thread</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .pro-notes { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/pro/ask-expert/+page.svelte =====
+<!-- Batch 16 · PR-08 Ask-an-expert answer queue [D] (Δ027, Δ202, HP-22).
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Educational written answers carrying council-named badge; supports distress diversion to care queue
+     and withdrawing an answer cleanly (HP-22 withdrawn state). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { PRO_WORKSPACE, validateExpertAnswer } from '$lib/pro-workspace.js';
+
+  const pro = PRO_WORKSPACE.demoPro;
+  const questions = PRO_WORKSPACE.demoExpertQuestions;
+
+  let activeId = $state(questions[0].id);
+  let value = $state('');
+  let errorText = $state('');
+  let answeredById: Record<string, { body: string; withdrawn: boolean }> = $state({});
+
+  const activeQuestion = $derived(questions.find((q) => q.id === activeId) ?? questions[0]);
+  const fieldProps = $derived({
+    name: 'expertAnswer',
+    label: `Your written answer (signed Verified · ${pro.council})`,
+    hint: 'Educational guidance only (20 to 2000 characters) — not emergency care or diagnosis.',
+    multiline: true,
+    maxlength: 2000,
+    required: true,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Send answer', waiting: 'Sending…', done: 'Sent', state: 'idle' as const };
+
+  function handleAnswer(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateExpertAnswer({
+      questionId: activeQuestion.id,
+      body: value,
+      council: pro.council
+    });
+    if (!check.ok) {
+      errorText =
+        check.reason === 'too_long'
+          ? 'Keep your answer under 2000 characters.'
+          : 'Write a clear, helpful answer (at least 20 characters).';
+      return;
+    }
+    answeredById = {
+      ...answeredById,
+      [activeQuestion.id]: { body: check.body, withdrawn: false }
+    };
+    value = '';
+    toast(`Answer sent with ${check.badge} badge.`, { kind: 'done' });
+  }
+
+  function withdrawAnswer(id: string) {
+    const existing = answeredById[id];
+    if (!existing) return;
+    answeredById = { ...answeredById, [id]: { ...existing, withdrawn: true } };
+    toast('Answer withdrawn (member sees the HP-22 withdrawn notice).', { kind: 'info' });
+  }
+</script>
+
+<svelte:head><title>Ask-an-expert queue · Professional workspace</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pro-ask" data-screen-code="PR-08">
+    <p class="lk-label demo-chip" role="note">DEMO DATA · VERIFIED ({pro.council})</p>
+    <h1>Ask-an-expert queue</h1>
+    <p class="lede">
+      Open member questions routed to your profession (Δ202). Every answer carries your council-named badge (Δ027).
+    </p>
+
+    <div class="tabs" role="group" aria-label="Select open question">
+      {#each questions as q (q.id)}
+        <button
+          type="button"
+          class="chip"
+          data-pick-q={q.id}
+          aria-pressed={activeId === q.id}
+          onclick={() => {
+            activeId = q.id;
+            errorText = '';
+          }}
+        >
+          @{q.fromHandle}{answeredById[q.id] ? ' · Answered' : ''}
+        </button>
+      {/each}
+    </div>
+
+    <article class="panel highlight" data-active-q={activeQuestion.id}>
+      <p class="meta">From @{activeQuestion.fromHandle} · {activeQuestion.proType} · {activeQuestion.at}</p>
+      <p class="q-body">“{activeQuestion.question}”</p>
+
+      {#if answeredById[activeQuestion.id]}
+        {@const ans = answeredById[activeQuestion.id]}
+        <div class="ans-box" role="status" aria-live="polite" data-answered="true" data-withdrawn={ans.withdrawn ? 'true' : 'false'}>
+          {#if ans.withdrawn}
+            <p class="meta"><strong>Withdrawn:</strong> member sees the calm HP-22 withdrawn notice.</p>
+          {:else}
+            <p class="meta"><strong>Sent as {pro.handle} · Verified ({pro.council})</strong></p>
+            <p class="body">{ans.body}</p>
+            <button
+              type="button"
+              class="lk-btn sm ghost"
+              data-action="pr08.withdraw"
+              onclick={() => withdrawAnswer(activeQuestion.id)}
+            >
+              Withdraw answer
+            </button>
+          {/if}
+        </div>
+      {:else}
+        <form class="lk-form" onsubmit={handleAnswer} novalidate>
+          <Field bind:value {...fieldProps}/>
+          <SubmitButton {...submitProps}/>
+          <a class="lk-btn ghost wide" href="/pro/care-queue">
+            Sounds like acute distress? Open on-call care queue (PR-09)
+          </a>
+        </form>
+      {/if}
+    </article>
+
+    <p class="small"><a href="/pro">Back to Professional workspace</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .pro-ask { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .q-body { margin: 0; font: 500 calc(19px * var(--lk-a)) / 1.35 var(--lk-display); }
+  .ans-box { padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-16-part1.test.ts =====
+// Batch 16, part 1: behaviour tests for pro-workspace.js + static guards across
+// PR-01..PR-08.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  resolveProBookingAction,
+  validateCareOutreach,
+  validateClinicalNote,
+  validateExpertAnswer,
+  validateProAccessRequest,
+  validateProApplication,
+  validateProAvailability,
+  validateProPublicProfile,
+  validateProTaskOffer,
+  validateSecondExpertSignoff
+} from '../../src/lib/pro-workspace.js';
+
+const PART1_ROUTES = [
+  'src/routes/pro/+page.svelte',
+  'src/routes/pro/apply/+page.svelte',
+  'src/routes/pro/profile/+page.svelte',
+  'src/routes/pro/availability/+page.svelte',
+  'src/routes/pro/bookings/+page.svelte',
+  'src/routes/pro/sessions/[id]/+page.svelte',
+  'src/routes/pro/sessions/[id]/notes/+page.svelte',
+  'src/routes/pro/ask-expert/+page.svelte'
+] as const;
+
+describe('Batch 16 part 1: Verified Professionals council checks, HPCSA Rule 3(2), clinical-note isolation, and queues', () => {
+  it('enforces Δ027 council verification on PR-02 and blocks HPCSA Rule 3(2) promotional claims on PR-03 (Δ170)', () => {
+    expect(
+      validateProApplication({
+        council: 'HPCSA',
+        regNumber: 'PS 0123456',
+        profession: 'Clinical / Counselling Psychologist (HPCSA)',
+        agreesEthicsAndIndemnity: true
+      })
+    ).toMatchObject({
+      ok: true,
+      requiresHumanVerification: true,
+      councilNamedBadgeOnly: true,
+      publicTestimonialsAllowed: false
+    });
+
+    expect(
+      validateProPublicProfile({
+        bio: 'I am the best psychologist in Cape Town with a guaranteed cure.',
+        focus: ['Fatherhood & family'],
+        languages: ['English'],
+        modes: ['Audio-first call']
+      })
+    ).toEqual({ ok: false, reason: 'promotional_claim_blocked' });
+
+    expect(
+      validateProPublicProfile({
+        bio: 'Registered psychologist supporting men with fatherhood and work pressure.',
+        focus: ['Fatherhood & family'],
+        languages: ['English'],
+        modes: ['Audio-first call']
+      })
+    ).toMatchObject({ ok: true, ratingsPublic: false });
+  });
+
+  it('enforces PR-04 availability, PR-05 Δ188 course reservation, PR-07 strict clinical-store note isolation, and PR-08 badge', () => {
+    expect(validateProAvailability({ slots: ['Thu 10:00–12:00'], maxWeeklySessions: 40, pausedNewBookings: true })).toMatchObject({
+      maxWeeklySessions: 20,
+      existingReservedCoursesSafe: true
+    });
+    expect(resolveProBookingAction({ decision: 'accept' })).toMatchObject({
+      status: 'confirmed',
+      reservesFullCourse: true,
+      memberPenalised: false
+    });
+    expect(validateClinicalNote({ body: 'Private intake reflection', flaggedForSupervision: true })).toMatchObject({
+      ok: true,
+      store: 'clinical_only',
+      visibleToMember: false,
+      visibleToModeratorsOrAdmins: false,
+      auditLogged: true
+    });
+    expect(
+      validateExpertAnswer({
+        questionId: 'aq-1',
+        body: 'Start with a calm walk side by side instead of sitting face to face.',
+        council: 'HPCSA'
+      })
+    ).toMatchObject({ ok: true, badge: 'Verified (HPCSA)', isEmergencyChat: false });
+  });
+
+  it('validates Batch 16 part 2 pure helpers (care outreach, access request, task offer, second-expert review)', () => {
+    expect(validateCareOutreach({ ticketId: 'ct-1', message: 'Hi, checking in — would you like to talk tonight?' })).toMatchObject({
+      ok: true,
+      askFirstNoticeSent: true,
+      queue: 'clinical_care',
+      visibleToRoomModerators: false
+    });
+    expect(
+      validateProAccessRequest({ clientHandle: 'Member001_demo', scope: 'selected_journal', reason: 'Prepare for session 3 together' })
+    ).toMatchObject({ ok: true, silenceMeansNo: true, auditLogged: true });
+    expect(validateProTaskOffer({ clientHandle: 'Member001_demo', title: 'Track sleep time for 3 nights' })).toMatchObject({
+      ok: true,
+      neverExpires: true,
+      droppableAtZeroCost: true
+    });
+    expect(
+      validateSecondExpertSignoff({
+        authorHandle: 'DrNdlovu_demo',
+        reviewerHandle: 'DrNdlovu_demo',
+        evidenceChecked: true,
+        noMedicalClaimsChecked: true
+      })
+    ).toEqual({ ok: false, reason: 'distinct_second_expert_required' });
+  });
+
+  it('keeps HelpLink outside LookPage, enforces kit boundaries, tokens, scaled fonts, and zero typed numbers', () => {
+    for (const file of PART1_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src.indexOf('<HelpLink'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/pro-batch-16-part1.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Batch 16, part 1: Playwright behaviour tests for PR-01..PR-08.
+ */
+const ROUTES = [
+  ['/pro', 'PR-01'],
+  ['/pro/apply', 'PR-02'],
+  ['/pro/profile', 'PR-03'],
+  ['/pro/availability', 'PR-04'],
+  ['/pro/bookings', 'PR-05'],
+  ['/pro/sessions/sess-1', 'PR-06'],
+  ['/pro/sessions/sess-1/notes', 'PR-07'],
+  ['/pro/ask-expert', 'PR-08']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('PR-03 HPCSA promo block, PR-05 Booking accept, PR-07 Clinical note save & PR-08 Answer + withdraw', async ({ page }) => {
+  await page.goto('/pro/profile');
+  await page.locator('textarea[name="proBio"]').fill('I am the best psychologist with a guaranteed cure.');
+  await page.getByRole('button', { name: 'Save public card' }).click();
+  await expect(page.locator('main')).toHaveAttribute('data-promo-blocked', 'true');
+
+  await page.goto('/pro/bookings');
+  await page.locator('[data-action="pr05.accept"]').first().click();
+  await expect(page.locator('[data-breq-id="breq-1"]')).toHaveAttribute('data-handled', 'true');
+
+  await page.goto('/pro/sessions/sess-1/notes');
+  await page.getByRole('button', { name: 'Save clinical note' }).click();
+  await expect(page.locator('main')).toHaveAttribute('data-saved', 'true');
+
+  await page.goto('/pro/ask-expert');
+  await page.locator('textarea[name="expertAnswer"]').fill('Try a short walk together side by side so he does not feel cornered.');
+  await page.getByRole('button', { name: 'Send answer' }).click();
+  await expect(page.locator('[data-answered="true"]')).toBeVisible();
+  await page.locator('[data-action="pr08.withdraw"]').click();
+  await expect(page.locator('[data-withdrawn="true"]')).toBeVisible();
+});
+===== END FILE =====

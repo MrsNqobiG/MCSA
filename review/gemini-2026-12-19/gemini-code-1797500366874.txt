@@ -1,0 +1,1595 @@
+===== NOTES =====
+17 Dec fix pass, part 4 of 6
+
+Progress against the updated total (~76 turns total = 19 completed Batches 00–06 + 6 fix parts + ~51 turns for Batches 07–28):
+- After this reply: **23 / ~76 turns (~30%)**
+- Remaining: **~53 "next"s left** (2 fix parts + ~51 batch turns across Batches 07–28).
+
+Why 6 fix parts instead of 5:
+- Spotted the exact reason PascalCase Svelte component props (`<Field ... bind:value="{x}"/>`) were getting quoted during transfer: any `prop={expr}` on a PascalCase tag gets rewritten, whereas Svelte 5 shorthand bindings (`bind:value`, `bind:open`, `bind:checked`) + `{...propsObj}` spreads stay 100% intact.
+- Part 4 sends 12 clean routes (Check-in, Firesides, PIN lock, New majita, Posts, Rally, Wins) using exclusively shorthand bindings and `{...propsObj}` spreads on all kit components.
+- Parts 5 & 6 will finish the remaining Welcome routes, Milestones/Striving type fixes, the shorthand-bind cleanup on the Part 2–3 kit routes, and all unit test fixes.
+
+Fixed & cleanly resent in Fix part 4 of 6 (12 files):
+1. `src/routes/checkin/done/+page.svelte` (`MJ-02` Checked in: rounded national count, zero streaks/pep talk, links to `MJ-22` & `A13`).
+2. `src/routes/checkin/talk/+page.svelte` (`MJ-22` Want to talk about it? in Δ057 order with pre-filled draft never auto-posted Δ030).
+3. `src/routes/firesides/better-man-journey/+page.svelte` (`MJ-05` sensitive Fireside: replies closed, gentle stickers only, hidden counts Δ133, deterministic `heavyWordsVariant` pre-sort to `HP-14`/`HP-15`).
+4. `src/routes/firesides/ritual/+page.svelte` (`N11` Weekly Fireside ritual: moderator-present guard, text thread, C24 Did-that-help).
+5. `src/routes/lock/pin/+page.svelte` (`N4` on-phone PBKDF2-SHA256 PIN set/remove with Help first and Quick exit; Help never needs PIN).
+6. `src/routes/majita/new-brothers/+page.svelte` (`N100` New majita welcome strip: zero counts, gentle welcome action).
+7. `src/routes/posts/[id]/+page.svelte` (`N8` Post detail + thread with `MJ-10`/`MJ-11`/`N9` sheets, locked-replies notice, heavy-words pre-sort).
+8. `src/routes/posts/[id]/edit/+page.svelte` (`MJ-12` Edit post with honest Edited mark and heavy-words pre-sort).
+9. `src/routes/posts/report/+page.svelte` (`N9` standalone Report route with strict two-queue split to `/worried`).
+10. `src/routes/rally/confirm/+page.svelte` (`MJ-16` author-consent Rally confirm + quiet live Rally card with instant close).
+11. `src/routes/rally/request/+page.svelte` (`MJ-15` Ask for a rally with author-consent preview).
+12. `src/routes/wins/+page.svelte` (`N96` Unranked Wins wall with topic filter, Clear filters, hidden counts Δ133, and Share a win sheet).
+
+What should be tested after all 6 fix parts land:
+- `npm run check`
+- `npx vitest run`
+- `npx playwright test tests/e2e/majita-batch-06-part2.spec.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: src/routes/checkin/done/+page.svelte =====
+<!-- Batch 05 · MJ-02 Checked in [D].
+     Built with LookPage and the kit (Icon).
+     Shows rounded national count (>=10, rounded to 5), no streaks or pep talk, links to MJ-22 and A13. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+
+  const icon18 = { size: 18 };
+  const moodLabel = $derived((page.url.searchParams.get('mood') ?? 'Steady').trim().slice(0, 24) || 'Steady');
+  const rawCount = $derived(Number(page.url.searchParams.get('n') ?? 35));
+  const roundedNational = $derived(
+    Number.isFinite(rawCount) && rawCount >= 10 ? Math.floor(rawCount / 5) * 5 : null
+  );
+</script>
+
+<svelte:head><title>Checked in · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="ci-done" data-screen-code="MJ-02">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>Checked in.</h1>
+    <p class="lede">You logged <strong>{moodLabel}</strong> for today. Only you see your check-in.</p>
+
+    <section class="panel highlight" role="status">
+      {#if roundedNational !== null}
+        <p class="count">{roundedNational}+ majita checked in across South Africa today.</p>
+      {:else}
+        <p class="count">Brothers are checking in across South Africa today.</p>
+      {/if}
+      <p class="meta">Rounded group totals only (cells under 10 are never shown). No streaks, no scores.</p>
+    </section>
+
+    <div class="acts">
+      <a class="lk-btn wide" href="/checkin/talk?mood={encodeURIComponent(moodLabel)}">
+        <Icon name="message-square-text" {...icon18}/> <span>Want to talk about it?</span>
+      </a>
+      <a class="lk-btn ghost wide" href="/majita/map">
+        <Icon name="map-pin" {...icon18}/> <span>Open the Majita map</span>
+      </a>
+      <a class="lk-btn ghost wide" href="/?screen=home">Back to Majita</a>
+    </div>
+  </main>
+</LookPage>
+
+<style>
+  .ci-done { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .count { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.2 var(--lk-display); color: var(--t-text); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .acts a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/checkin/talk/+page.svelte =====
+<!-- Batch 05 · MJ-22 Want to talk about it? (after a check-in) [D].
+     Built with LookPage and the kit (Field, Icon, Toaster, toast).
+     Δ057 order: Journal, Crew, Pro first; rest under More. Pre-filled draft is NEVER auto-posted (Δ030). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, Toaster, toast } from '$lib/look/kit/index.js';
+  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+
+  const icon18 = { size: 18 };
+  const mood = $derived((page.url.searchParams.get('mood') ?? 'carrying a lot').trim().slice(0, 32) || 'carrying a lot');
+
+  let value = $state('');
+  let hydratedMood = '';
+  let showMore = $state(false);
+
+  $effect(() => {
+    if (mood !== hydratedMood) {
+      hydratedMood = mood;
+      value = `Checking in today feeling ${mood}. `;
+    }
+  });
+
+  const heavyWords = $derived(hasHeavyWordsInText(value));
+  const fieldProps = {
+    name: 'checkinDraft',
+    label: 'Optional starting line (never auto-posted)',
+    hint: 'Stays right here on this phone until you choose where to copy or share it (Δ030).',
+    multiline: true,
+    maxlength: 600
+  };
+
+  async function copyDraft() {
+    const clean = value.trim();
+    if (!clean) return;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(clean);
+      }
+    } catch {
+      // Ignore clipboard failure
+    }
+    toast('Draft copied. Nothing was posted.', { kind: 'info' });
+  }
+
+  function toggleMore() {
+    showMore = !showMore;
+  }
+</script>
+
+<svelte:head><title>Want to talk about it? · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="ci-talk" data-screen-code="MJ-22">
+    <h1>Want to talk about it?</h1>
+    <p class="lede">Pick whichever door feels right today — or close and carry on with your day.</p>
+
+    <section class="panel" aria-label="Starting draft">
+      <Field bind:value {...fieldProps}/>
+      {#if heavyWords}
+        <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+          <p>Those words sound heavy. Real human help is one tap away right now.</p>
+          <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+        </aside>
+      {/if}
+      <button type="button" class="lk-btn ghost wide" onclick={copyDraft}>
+        <Icon name="copy" {...icon18}/> <span>Copy draft to use anywhere</span>
+      </button>
+    </section>
+
+    <nav class="acts" aria-label="First three options (Δ057)">
+      <a class="lk-btn wide" href="/journal" data-option="journal">
+        <Icon name="book" {...icon18}/> <span>Write it in my private journal</span>
+      </a>
+      <a class="lk-btn ghost wide" href="/?screen=rooms" data-option="crew">
+        <Icon name="users" {...icon18}/> <span>Talk with my crew or Fireside</span>
+      </a>
+      <a class="lk-btn ghost wide" href="/?screen=experts" data-option="pro">
+        <Icon name="heart-handshake" {...icon18}/> <span>Talk it through with a pro</span>
+      </a>
+    </nav>
+
+    <button
+      type="button"
+      class="lk-btn ghost wide"
+      aria-expanded={showMore}
+      data-action="mj22.more"
+      onclick={toggleMore}
+    >
+      {showMore ? 'Hide more options' : 'More options'}
+    </button>
+
+    {#if showMore}
+      <nav class="panel more-list" aria-label="More ways to steady yourself">
+        <a class="lk-btn ghost wide" href="/tools">Try a 2-minute tool</a>
+        <a class="lk-btn ghost wide" href="/grootman">Message my grootman</a>
+        <a class="lk-btn ghost wide" href="/?screen=composer">Post to Majita</a>
+      </nav>
+    {/if}
+
+    <p class="small"><a href="/?screen=home">Not now — back to Majita</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .ci-talk { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel button, .acts a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .more-list { gap: var(--rel-xs); }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/firesides/better-man-journey/+page.svelte =====
+<!-- Batch 05 · MJ-05 Better Man Journey (the sensitive Fireside) [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast, Icon).
+     Replies closed; gentle stickers only; hidden reaction counts (Δ133); never on profile/challenges/search;
+     deterministic anger/harm-at-home pre-sort -> HP-14/HP-15 (no AI). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { heavyWordsVariant } from '$lib/majita-part2.js';
+
+  const icon16 = { size: 16 };
+  const gentleStickers = ['I hear you', "I'm with you", 'Respect', 'Stay standing', 'Thinking of you'];
+
+  let value = $state('');
+  let errorText = $state('');
+  let pickedSticker: Record<string, string> = $state({});
+  let posts = $state([
+    {
+      id: 'bmj-1',
+      handle: 'Member002_demo',
+      at: '3 hours ago',
+      body: 'Caught my temper rising during an argument at home today and stepped outside for ten minutes until I could speak calmly.'
+    },
+    {
+      id: 'bmj-2',
+      handle: 'Member007_demo',
+      at: 'Yesterday',
+      body: 'Booked my first call with a counsellor. Took me two months to press the button, glad I did.'
+    }
+  ]);
+
+  const variant = $derived(heavyWordsVariant(value));
+  const fieldProps = $derived({
+    name: 'bmjPost',
+    label: 'Share honestly in Better Man Journey',
+    hint: 'Replies stay closed here so nobody lectures or shames you. Brothers respond with gentle stickers only.',
+    multiline: true,
+    maxlength: 1200,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Share to Better Man Journey', waiting: 'Posting…', done: 'Shared', state: 'idle' as const };
+
+  function handlePost(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const clean = value.trim();
+    if (!clean) {
+      errorText = 'Write a short line before sharing.';
+      return;
+    }
+    if (heavyWordsVariant(clean) === 'anger_home') {
+      value = '';
+      toast('Held quietly for a human moderator — help options are open now (HP-14/HP-15).', { kind: 'info' });
+      return;
+    }
+    posts = [{ id: `bmj-local-${posts.length + 1}`, handle: 'You', at: 'Just now', body: clean }, ...posts];
+    value = '';
+    toast('Shared to Better Man Journey.', { kind: 'done' });
+  }
+
+  function sendSticker(postId: string, label: string) {
+    pickedSticker = { ...pickedSticker, [postId]: label };
+    toast(`Sent "${label}".`, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Better Man Journey · Fireside</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="bmj" data-screen-code="MJ-05" data-sensitive="true">
+    <p class="lk-label demo-chip" role="note">DEMO DATA · SENSITIVE FIRESIDE</p>
+    <h1>Better Man Journey</h1>
+    <p class="lede">
+      A private-feeling space for men working through anger, conflict at home, or hard habits. Never appears on your profile, search, or challenges.
+    </p>
+
+    <p class="notice" role="note">
+      Replies are closed here to keep every man safe. Only gentle stickers are available, and counts stay hidden (Δ133).
+    </p>
+
+    <form class="lk-form panel" onsubmit={handlePost} novalidate>
+      <Field bind:value {...fieldProps}/>
+
+      {#if variant === 'anger_home'}
+        <aside class="heavy-offer" data-plain="" aria-label="Home safety help">
+          <p>Things sound heated at home. Real human support is here without judgement.</p>
+          <a class="help-now" href="/help/home-safety?variant=own">Open home safety support (HP-14)</a>
+          <a class="help-now" href="/help/post-waiting">How held posts work (HP-15)</a>
+        </aside>
+      {:else if variant === 'distress'}
+        <aside class="heavy-offer" data-plain="" aria-label="Immediate help">
+          <p>Those words sound heavy. Real human help is one tap away right now.</p>
+          <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+        </aside>
+      {/if}
+
+      <SubmitButton {...submitProps}/>
+    </form>
+
+    <ul class="list" aria-label="Better Man Journey posts">
+      {#each posts as p (p.id)}
+        <li class="panel highlight">
+          <p class="who">@{p.handle} · {p.at}</p>
+          <p class="body">{p.body}</p>
+          <div class="stickers" role="group" aria-label="Send a gentle sticker">
+            {#each gentleStickers as st (st)}
+              <button
+                type="button"
+                class="stk"
+                aria-pressed={pickedSticker[p.id] === st}
+                onclick={() => sendSticker(p.id, st)}
+              >
+                <Icon name="heart-handshake" {...icon16}/> <span>{st}</span>
+              </button>
+            {/each}
+          </div>
+        </li>
+      {/each}
+    </ul>
+
+    <p class="small"><a href="/?screen=rooms">Back to Firesides</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .bmj { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .who { margin: 0; font-weight: 700; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
+  .stickers { display: flex; flex-wrap: wrap; gap: 8px; }
+  .stk { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .stk[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/firesides/ritual/+page.svelte =====
+<!-- Batch 06 · N11 Weekly Fireside ritual [P].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Moderator-present guard, three opening questions, text thread, and C24 Did-that-help (Δ119). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { MAJITA_PART2, ritualAccessState } from '$lib/majita-part2.js';
+  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+
+  const copy = MAJITA_PART2.n11;
+  const moderatorPresent = $derived(page.url.searchParams.get('mod') !== '0');
+  const rawState = $derived(page.url.searchParams.get('state') ?? 'live');
+  const access = $derived(ritualAccessState({ moderatorPresent, state: rawState }));
+
+  let value = $state('');
+  let errorText = $state('');
+  let helpedChoice = $state('');
+  let messages = $state([
+    { id: 'rit-1', handle: 'ModSipho_demo', at: '19:02', body: 'Welcome brothers. Take a breath — start with whichever of the three questions fits your week.' },
+    { id: 'rit-2', handle: 'Member003_demo', at: '19:05', body: 'One win: paid off a small store account instead of pushing it to next month.' }
+  ]);
+
+  const heavyWords = $derived(hasHeavyWordsInText(value));
+  const fieldProps = $derived({
+    name: 'ritualMessage',
+    label: 'Add your voice to tonight’s Fireside',
+    hint: 'Speak for yourself — listen first, no fixing or preaching.',
+    multiline: true,
+    maxlength: 800,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Post to Fireside', waiting: 'Posting…', done: 'Posted', state: 'idle' as const };
+  const c24Options = ['Yes', 'A bit', 'Not really'];
+
+  function postMessage(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    if (!access.canPost) return;
+    const clean = value.trim();
+    if (!clean) {
+      errorText = 'Write a short line before posting.';
+      return;
+    }
+    messages = [...messages, { id: `rit-local-${messages.length + 1}`, handle: 'You', at: 'Just now', body: clean }];
+    value = '';
+    toast('Posted to this week’s Fireside.', { kind: 'done' });
+  }
+
+  function answerC24(choice: string) {
+    helpedChoice = choice;
+    toast('Thanks for sharing. Kept anonymous.', { kind: 'info' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="ritual" data-screen-code="N11" data-ritual-state={access.state}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{access.note}</p>
+
+    <section class="panel highlight" aria-labelledby="n11-qs-h">
+      <h2 id="n11-qs-h">Three opening questions</h2>
+      <ol class="qs">
+        {#each copy.questions as q (q)}
+          <li>{q}</li>
+        {/each}
+      </ol>
+    </section>
+
+    <section class="panel" aria-label="Fireside thread">
+      <ol class="thread">
+        {#each messages as m (m.id)}
+          <li class="msg">
+            <p class="who">@{m.handle} · {m.at}</p>
+            <p class="body">{m.body}</p>
+          </li>
+        {/each}
+      </ol>
+
+      {#if access.canPost}
+        <form class="lk-form" onsubmit={postMessage} novalidate>
+          <Field bind:value {...fieldProps}/>
+
+          {#if heavyWords}
+            <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+              <p>Those words sound heavy. Your message is not blocked — and real human help is one tap away.</p>
+              <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+            </aside>
+          {/if}
+
+          <SubmitButton {...submitProps}/>
+        </form>
+      {:else}
+        <p class="notice" role="status">{access.note}</p>
+      {/if}
+    </section>
+
+    <section class="panel" aria-labelledby="n11-c24-h">
+      <h2 id="n11-c24-h">Did that help? (optional)</h2>
+      <div class="c24">
+        {#each c24Options as opt (opt)}
+          <button
+            type="button"
+            class="chip"
+            aria-pressed={helpedChoice === opt}
+            onclick={() => answerC24(opt)}
+          >
+            {opt}
+          </button>
+        {/each}
+      </div>
+    </section>
+
+    <p class="small"><a href="/?screen=rooms">Back to Firesides</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .ritual { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .qs { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .thread { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .msg { padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; flex-direction: column; gap: 4px; }
+  .who { margin: 0; font-size: calc(13px * var(--lk-a)); font-weight: 700; color: var(--t-muted); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .notice { margin: 0; padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .c24 { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/lock/pin/+page.svelte =====
+<!-- Batch 04 · N4 PIN set [D].
+     Built with LookPage and the kit (SubmitButton, Toaster, toast, Icon).
+     On-phone PBKDF2-SHA256 PIN (4 to 6 digits) stored only on this device; Help NEVER needs a PIN. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { clearPin, hasPin, savePin, validatePinFormat } from '$lib/pin-lock.js';
+
+  const icon18 = { size: 18 };
+  let pin = $state('');
+  let confirmPin = $state('');
+  let errorText = $state('');
+  let pinIsSet = $state(false);
+  let busy = $state(false);
+
+  const submitProps = $derived({
+    label: pinIsSet ? 'Update PIN on this phone' : 'Set PIN on this phone',
+    waiting: 'Saving…',
+    done: 'Saved',
+    state: (busy ? 'waiting' : 'idle') as 'idle' | 'waiting' | 'done'
+  });
+
+  onMount(() => {
+    pinIsSet = hasPin();
+  });
+
+  async function handleSave(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validatePinFormat(pin);
+    if (!check.ok) {
+      errorText = 'Use 4 to 6 digits (numbers only).';
+      return;
+    }
+    if (pin !== confirmPin) {
+      errorText = 'Those two PINs do not match. Try again.';
+      return;
+    }
+    busy = true;
+    const saved = await savePin(pin);
+    busy = false;
+    if (!saved) {
+      errorText = 'This phone blocked local storage. Could not save PIN.';
+      return;
+    }
+    pin = '';
+    confirmPin = '';
+    pinIsSet = true;
+    toast('PIN saved on this phone only. Help never needs your PIN.', { kind: 'done' });
+  }
+
+  function handleClear() {
+    clearPin();
+    pinIsSet = false;
+    pin = '';
+    confirmPin = '';
+    errorText = '';
+    toast('PIN removed from this phone.', { kind: 'info' });
+  }
+</script>
+
+<svelte:head><title>Set a PIN · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pin-set" data-screen-code="N4" data-pin-set={pinIsSet ? 'true' : 'false'}>
+    <h1>Lock MCSA with a PIN</h1>
+    <p class="lede">Stays on this phone only (PBKDF2-SHA256). Help and crisis numbers NEVER ask for your PIN.</p>
+
+    {#if pinIsSet}
+      <p class="status" role="status">A PIN is currently set on this phone.</p>
+    {/if}
+
+    <form class="lk-form panel" onsubmit={handleSave} novalidate>
+      <label class="lab" for="pin-new">Choose a 4 to 6 digit PIN</label>
+      <input
+        id="pin-new"
+        name="pin"
+        type="password"
+        inputmode="numeric"
+        autocomplete="new-password"
+        minlength={4}
+        maxlength={6}
+        bind:value={pin}
+      />
+
+      <label class="lab" for="pin-confirm">Enter the same PIN again</label>
+      <input
+        id="pin-confirm"
+        name="confirmPin"
+        type="password"
+        inputmode="numeric"
+        autocomplete="new-password"
+        minlength={4}
+        maxlength={6}
+        bind:value={confirmPin}
+      />
+
+      {#if errorText}
+        <p class="err" role="alert">{errorText}</p>
+      {/if}
+
+      <SubmitButton {...submitProps}/>
+
+      {#if pinIsSet}
+        <button type="button" class="lk-btn ghost wide" data-action="n4.clear" onclick={handleClear}>
+          <Icon name="trash-2" {...icon18}/> <span>Turn off PIN</span>
+        </button>
+      {/if}
+    </form>
+
+    <div class="acts">
+      <a class="lk-btn ghost wide" href="/lock/unlock">Try the PIN unlock screen</a>
+      <a class="lk-btn ghost wide" href="/?screen=home">Back to Majita</a>
+    </div>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .pin-set { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .status { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  input { min-height: 50px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(18px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); letter-spacing: 0.2em; }
+  .err { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 700; font-size: calc(14px * var(--lk-a)); }
+  .panel button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/majita/new-brothers/+page.svelte =====
+<!-- Batch 05 · N100 New majita strip / welcome cards [D].
+     Built with LookPage and the kit (Toaster, toast, Icon).
+     Zero counts shown; brothers tap "Welcome, mfethu" quietly (no rankings or tallies). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+
+  const icon16 = { size: 16 };
+  const newBrothers = [
+    { id: 'nb-1', handle: 'Member011_demo', striving: 'Fatherhood & steady habits', joined: 'Today' },
+    { id: 'nb-2', handle: 'Member012_demo', striving: 'Money & hustle', joined: 'Yesterday' },
+    { id: 'nb-3', handle: 'Member013_demo', striving: 'Brotherhood & fitness', joined: '2 days ago' }
+  ];
+
+  let welcomed: Record<string, boolean> = $state({});
+
+  function sayWelcome(id: string, handle: string) {
+    welcomed = { ...welcomed, [id]: true };
+    toast(`Welcomed @${handle}.`, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>New majita · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="new-bros" data-screen-code="N100">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>New majita</h1>
+    <p class="lede">Brothers who chose to share their New Bruuuuu!! card. No counts, no rankings — just a warm welcome.</p>
+
+    <ul class="list" aria-label="New brothers">
+      {#each newBrothers as b (b.id)}
+        <li class="panel highlight">
+          <p class="who">@{b.handle} · {b.joined}</p>
+          <p class="meta">Working towards: {b.striving}</p>
+          <button
+            type="button"
+            class="lk-btn sm"
+            aria-pressed={!!welcomed[b.id]}
+            onclick={() => sayWelcome(b.id, b.handle)}
+          >
+            <Icon name="handshake" {...icon16}/>
+            <span>{welcomed[b.id] ? 'Welcomed' : 'Welcome, mfethu'}</span>
+          </button>
+        </li>
+      {/each}
+    </ul>
+
+    <div class="acts">
+      <a class="lk-btn ghost wide" href="/welcome/card">View or edit my welcome card</a>
+      <a class="lk-btn ghost wide" href="/?screen=home">Back to Majita</a>
+    </div>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .new-bros { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .who { margin: 0; font-weight: 700; font-size: calc(16px * var(--lk-a)); }
+  .meta { margin: 0; font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
+  .panel button { display: inline-flex; align-items: center; gap: 6px; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/posts/[id]/+page.svelte =====
+<!-- Batch 06 · N8 Post detail + thread [D] (mounts MJ-10, MJ-11, and N9 sheets).
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast, Icon).
+     Reaction counts stay hidden by default (Δ133); replies closed on heavy-words/sensitive posts;
+     deterministic heavy-words pre-sort on reply composer. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import PostActionsSheet from '$lib/components/PostActionsSheet.svelte';
+  import ReportSheet from '$lib/components/ReportSheet.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+  import { POSTS_RALLY_WINS, validatePostEdit } from '$lib/posts-rally-wins.js';
+
+  type LocalReply = { id: string; handle: string; at: string; body: string };
+
+  let { data } = $props();
+  const post = $derived(data.post);
+  const copy = POSTS_RALLY_WINS.n8;
+  const icon16 = { size: 16 };
+
+  const isOwn = $derived(page.url.searchParams.get('mine') === '1');
+  const lockedByQuery = $derived(page.url.searchParams.get('locked') === '1');
+  const repliesLockedBySafety = $derived(post.repliesLocked || lockedByQuery);
+
+  let saved = $state(false);
+  let respected = $state(false);
+  let solidarity = $state(false);
+  let repliesClosedByAuthor = $state(false);
+  let open = $state(false);
+  let activeSheet: 'none' | 'actions' | 'report' = $state('none');
+  let value = $state('');
+  let replyError = $state('');
+  let addedReplies: LocalReply[] = $state([]);
+  let blockedAuthor = $state(false);
+
+  const repliesClosed = $derived(repliesLockedBySafety || repliesClosedByAuthor);
+  const allReplies = $derived([...post.replies, ...addedReplies]);
+  const heavyReply = $derived(hasHeavyWordsInText(value));
+
+  const replyFieldProps = $derived({
+    name: 'replyBody',
+    label: copy.replyLabel,
+    hint: copy.replyHint,
+    multiline: true,
+    maxlength: POSTS_RALLY_WINS.maxPostLength,
+    error: replyError || undefined
+  });
+  const replySubmitProps = { label: copy.replySendLabel, waiting: 'Posting…', done: 'Posted', state: 'idle' as const };
+
+  function openActions() {
+    activeSheet = 'actions';
+    open = true;
+  }
+
+  function openReport() {
+    activeSheet = 'report';
+    open = true;
+  }
+
+  function toggleSaved() {
+    saved = !saved;
+    toast(saved ? 'Saved.' : 'Removed from saved.', { kind: 'info' });
+  }
+
+  function toggleReplies() {
+    repliesClosedByAuthor = !repliesClosedByAuthor;
+    toast(repliesClosedByAuthor ? 'Replies turned off.' : 'Replies opened again.', { kind: 'info' });
+  }
+
+  function blockAuthor() {
+    blockedAuthor = true;
+    toast(`Blocked @${post.handle} both ways.`, { kind: 'done' });
+  }
+
+  function onReportSubmitted() {
+    toast(POSTS_RALLY_WINS.n9.submittedNotice, { kind: 'done' });
+  }
+
+  async function copyLink() {
+    const href = typeof window !== 'undefined' ? window.location.href : `/posts/${post.id}`;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(href);
+      }
+    } catch {
+      // Ignore clipboard failure
+    }
+    toast('Link copied.', { kind: 'info' });
+  }
+
+  const actionsSheetProps = $derived({
+    postId: post.id,
+    authorHandle: post.handle,
+    isOwn,
+    saved,
+    repliesLockedBySafety,
+    repliesClosed: repliesClosedByAuthor,
+    onToggleSave: toggleSaved,
+    onToggleReplies: toggleReplies,
+    onOpenReport: openReport,
+    onBlockAuthor: blockAuthor,
+    onCopyLink: copyLink
+  });
+
+  const reportSheetProps = $derived({
+    targetHandle: post.handle,
+    onSubmitted: onReportSubmitted
+  });
+
+  function postReply(event: SubmitEvent) {
+    event.preventDefault();
+    replyError = '';
+    const check = validatePostEdit({ body: value });
+    if (!check.ok) {
+      replyError =
+        check.reason === 'too_long'
+          ? `Keep your reply under ${POSTS_RALLY_WINS.maxPostLength} characters.`
+          : 'Write a short reply before posting.';
+      return;
+    }
+    addedReplies = [
+      ...addedReplies,
+      { id: `r-${addedReplies.length + 1}`, handle: 'You', at: 'Just now', body: check.body }
+    ];
+    value = '';
+    toast('Reply posted.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{post.room} · {copy.title}</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="post-detail" data-screen-code="N8" data-replies-closed={repliesClosed ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+
+    {#if blockedAuthor}
+      <section class="panel" role="status">
+        <h1>@{post.handle} blocked</h1>
+        <p class="meta">Neither of you will see each other's posts, rooms, or searches.</p>
+        <a class="lk-btn wide" href="/?screen=home">Back to Majita</a>
+      </section>
+    {:else}
+      <article class="panel highlight">
+        <header class="post-head">
+          <div>
+            <h1 class="author">@{post.handle}</h1>
+            <p class="meta">{post.role} · {post.room} · {post.at}{#if post.edited} · Edited{/if}</p>
+          </div>
+          <button
+            type="button"
+            class="lk-btn sm ghost"
+            data-action="n8.more"
+            aria-label={copy.moreLabel}
+            onclick={openActions}
+          >
+            <Icon name="sliders-horizontal" {...icon16}/> <span>{copy.moreLabel}</span>
+          </button>
+        </header>
+
+        <p class="body">{post.body}</p>
+
+        <div class="bar">
+          <button
+            type="button"
+            class="chip"
+            aria-pressed={respected}
+            onclick={() => (respected = !respected)}
+          >
+            <Icon name="flame" {...icon16}/> <span>{copy.respectLabel}</span>
+          </button>
+          <button
+            type="button"
+            class="chip"
+            aria-pressed={solidarity}
+            onclick={() => (solidarity = !solidarity)}
+          >
+            <Icon name="heart-handshake" {...icon16}/> <span>{copy.solidarityLabel}</span>
+          </button>
+          <button
+            type="button"
+            class="chip"
+            aria-pressed={saved}
+            onclick={toggleSaved}
+          >
+            <Icon name="bookmark" {...icon16}/> <span>{saved ? copy.savedLabel : copy.saveLabel}</span>
+          </button>
+          <a class="chip" href="/rally/request?handle={encodeURIComponent(post.handle)}">
+            <Icon name="megaphone" {...icon16}/> <span>{copy.rallyLabel}</span>
+          </a>
+        </div>
+      </article>
+
+      <section class="panel" aria-labelledby="n8-replies-h">
+        <h2 id="n8-replies-h">Replies</h2>
+
+        {#if repliesClosed}
+          <p class="notice" role="note" data-replies-locked="true">{copy.repliesClosedNote}</p>
+        {:else}
+          {#if allReplies.length === 0}
+            <p class="meta">No replies yet. Be the first brother to respond.</p>
+          {:else}
+            <ol class="replies">
+              {#each allReplies as rep (rep.id)}
+                <li class="rep-item">
+                  <p class="who">@{rep.handle} · {rep.at}</p>
+                  <p class="rep-body">{rep.body}</p>
+                </li>
+              {/each}
+            </ol>
+          {/if}
+
+          <form class="lk-form" onsubmit={postReply} novalidate>
+            <Field bind:value {...replyFieldProps}/>
+
+            {#if heavyReply}
+              <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+                <p>Those words sound heavy. Your reply is not blocked — and real human help is one tap away.</p>
+                <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+              </aside>
+            {/if}
+
+            <SubmitButton {...replySubmitProps}/>
+          </form>
+        {/if}
+      </section>
+
+      <p class="small"><a href="/?screen=home">Back to Majita</a></p>
+    {/if}
+  </main>
+</LookPage>
+
+{#if activeSheet === 'actions'}
+  <PostActionsSheet bind:open {...actionsSheetProps}/>
+{/if}
+
+{#if activeSheet === 'report'}
+  <ReportSheet bind:open {...reportSheetProps}/>
+{/if}
+<Toaster/>
+
+<style>
+  .post-detail { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .post-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .post-head button { display: inline-flex; align-items: center; gap: 6px; }
+  .author { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .body { margin: 0; font-size: calc(16px * var(--lk-a)); line-height: 1.55; color: var(--t-text); }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
+  .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .replies { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .rep-item { padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; flex-direction: column; gap: 4px; }
+  .who { margin: 0; font-size: calc(13px * var(--lk-a)); font-weight: 700; color: var(--t-muted); }
+  .rep-body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/posts/[id]/edit/+page.svelte =====
+<!-- Batch 06 · MJ-12 Edit post [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Honest "Edited" marker, deterministic heavy-words pre-sort, keeps text on error. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+  import { POSTS_RALLY_WINS, validatePostEdit } from '$lib/posts-rally-wins.js';
+
+  let { data } = $props();
+  const post = $derived(data.post);
+  const copy = POSTS_RALLY_WINS.mj12;
+
+  let value = $state('');
+  let hydratedId = '';
+  let errorText = $state('');
+  let submitState: 'idle' | 'waiting' | 'done' = $state('idle');
+  let saved = $state(false);
+
+  $effect(() => {
+    if (post.id !== hydratedId) {
+      hydratedId = post.id;
+      value = post.body;
+    }
+  });
+
+  const heavyWords = $derived(hasHeavyWordsInText(value));
+  const fieldProps = $derived({
+    name: 'postBody',
+    label: copy.fieldLabel,
+    multiline: true,
+    maxlength: POSTS_RALLY_WINS.maxPostLength,
+    required: true,
+    error: errorText || undefined
+  });
+  const submitProps = $derived({
+    label: copy.saveLabel,
+    waiting: 'Saving…',
+    done: 'Saved',
+    state: submitState
+  });
+
+  function handleSave(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validatePostEdit({ body: value });
+    if (!check.ok) {
+      errorText =
+        check.reason === 'too_long'
+          ? `Keep your post under ${POSTS_RALLY_WINS.maxPostLength} characters.`
+          : 'Write your post text before saving.';
+      return;
+    }
+    submitState = 'done';
+    saved = true;
+    toast(copy.savedToast, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="edit-post" data-screen-code="MJ-12">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <form class="lk-form panel" onsubmit={handleSave} novalidate>
+      <Field bind:value {...fieldProps}/>
+
+      {#if heavyWords}
+        <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+          <p>{copy.heavyNotice}</p>
+          <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+        </aside>
+      {/if}
+
+      <SubmitButton {...submitProps}/>
+      <a class="lk-btn ghost wide" href="/posts/{post.id}?mine=1">{copy.cancelLabel}</a>
+    </form>
+
+    {#if saved}
+      <p class="status" role="status" aria-live="polite">{copy.savedToast}</p>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .edit-post { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+  .status { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 700; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/posts/report/+page.svelte =====
+<!-- Batch 06 · N9 Report a post or reply standalone route [D].
+     Strict two-queue split: "I'm worried about him" routes straight to /worried (MJ-14), NEVER to enforcement. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { POSTS_RALLY_WINS, validateReportSubmission } from '$lib/posts-rally-wins.js';
+
+  const copy = POSTS_RALLY_WINS.n9;
+  const icon18 = { size: 18 };
+  const targetHandle = $derived(
+    (page.url.searchParams.get('handle') ?? 'Member001_demo').trim().slice(0, 24) || 'Member001_demo'
+  );
+
+  let category = $state('');
+  let value = $state('');
+  let errorText = $state('');
+  let submitted = $state(false);
+
+  const fieldProps = $derived({
+    name: 'reportNote',
+    label: copy.noteLabel,
+    multiline: true,
+    maxlength: POSTS_RALLY_WINS.maxNoteLength,
+    error: errorText || undefined
+  });
+  const submitProps = { label: copy.submitLabel, waiting: 'Sending…', done: 'Sent', state: 'idle' as const };
+
+  function pickCategory(id: string) {
+    category = id;
+    errorText = '';
+  }
+
+  function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateReportSubmission({ category, note: value });
+    if (!check.ok) {
+      errorText = 'Pick the rule break that fits best above.';
+      return;
+    }
+    submitted = true;
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    toast(offline ? copy.offlineNote : copy.submittedNotice, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="report-page" data-screen-code="N9">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <aside class="panel highlight" aria-labelledby="n9-worry-h">
+      <h2 id="n9-worry-h">{copy.worrySplitHeading}</h2>
+      <p class="meta">{copy.worrySplitBody}</p>
+      <a class="lk-btn ghost wide" href="/worried?handle={encodeURIComponent(targetHandle)}" data-action="n9.worried">
+        <Icon name="heart-handshake" {...icon18}/> <span>{copy.worrySplitCta}</span>
+      </a>
+    </aside>
+
+    {#if submitted}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p><strong>{copy.submittedNotice}</strong></p>
+        <a class="lk-btn wide" href="/?screen=home">Back to Majita</a>
+      </section>
+    {:else}
+      <form class="lk-form panel" onsubmit={handleSubmit} novalidate>
+        <fieldset class="cats">
+          <legend>What rule was broken?</legend>
+          {#each copy.categories as c (c.id)}
+            <button
+              type="button"
+              class="cat"
+              aria-pressed={category === c.id}
+              onclick={() => pickCategory(c.id)}
+            >
+              {c.label}
+            </button>
+          {/each}
+        </fieldset>
+
+        <Field bind:value {...fieldProps}/>
+        <SubmitButton {...submitProps}/>
+      </form>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .report-page { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .panel a.lk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .cats { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .cats legend { font-weight: 700; font-size: calc(15px * var(--lk-a)); padding: 0 0 8px; }
+  .cat { min-height: 48px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
+  .cat[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/rally/confirm/+page.svelte =====
+<!-- Batch 06 · MJ-16 Rally confirm (author yes/no) & active Rally card [D].
+     Built with LookPage + kit (Toaster, toast, Icon).
+     Author's explicit yes opens the rally; "Not now" ends quietly; author can close the rally any time. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { POSTS_RALLY_WINS, resolveRallyConsent } from '$lib/posts-rally-wins.js';
+
+  const copy = POSTS_RALLY_WINS.mj16;
+  const icon16 = { size: 16 };
+  const initialMode = $derived(page.url.searchParams.get('mode') === 'live' ? 'live' : 'consent');
+  const handle = $derived(
+    (page.url.searchParams.get('handle') ?? 'Member001_demo').trim().slice(0, 24) || 'Member001_demo'
+  );
+
+  let rallyState: 'consent' | 'live' | 'declined' | 'closed' = $state('consent');
+  let hydratedMode = '';
+  let pickedBacking = $state('');
+
+  $effect(() => {
+    if (initialMode !== hydratedMode) {
+      hydratedMode = initialMode;
+      rallyState = initialMode;
+    }
+  });
+
+  function decide(choice: 'yes' | 'no') {
+    const res = resolveRallyConsent(choice);
+    rallyState = res.active ? 'live' : 'declined';
+    toast(res.active ? 'Rally opened. You can close it any time.' : copy.declinedNotice, {
+      kind: res.active ? 'done' : 'info'
+    });
+  }
+
+  function backHim(line: string) {
+    pickedBacking = line;
+    toast(`Backing sent to @${handle}.`, { kind: 'done' });
+  }
+
+  function closeRally() {
+    rallyState = 'closed';
+  }
+</script>
+
+<svelte:head><title>{rallyState === 'live' ? copy.liveTitle : copy.consentTitle} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="rally-conf" data-screen-code="MJ-16" data-rally-state={rallyState}>
+    {#if rallyState === 'consent'}
+      <h1>{copy.consentTitle}</h1>
+      <p class="lede">{copy.consentLead}</p>
+      <section class="panel highlight">
+        <div class="acts">
+          <button type="button" class="lk-btn wide" data-action="mj16.yes" onclick={() => decide('yes')}>
+            {copy.yesLabel}
+          </button>
+          <button type="button" class="lk-btn ghost wide" data-action="mj16.no" onclick={() => decide('no')}>
+            {copy.noLabel}
+          </button>
+        </div>
+      </section>
+    {:else if rallyState === 'declined'}
+      <h1>{copy.consentTitle}</h1>
+      <section class="panel" role="status" aria-live="polite">
+        <p><strong>{copy.declinedNotice}</strong></p>
+        <a class="lk-btn wide" href="/?screen=home">Back to Majita</a>
+      </section>
+    {:else if rallyState === 'closed'}
+      <h1>{copy.liveTitle}</h1>
+      <section class="panel" role="status" aria-live="polite">
+        <p><strong>{copy.closedNotice}</strong></p>
+        <a class="lk-btn wide" href="/?screen=home">Back to Majita</a>
+      </section>
+    {:else}
+      <h1>{copy.liveTitle}</h1>
+      <p class="lede">{copy.liveLead.replace('{handle}', handle)}</p>
+
+      <section class="panel highlight" aria-label="Back this brother">
+        <div class="acts">
+          {#each copy.backingOptions as opt (opt)}
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={pickedBacking === opt}
+              onclick={() => backHim(opt)}
+            >
+              <Icon name="heart-handshake" {...icon16}/> <span>{opt}</span>
+            </button>
+          {/each}
+        </div>
+        {#if pickedBacking}
+          <p class="status" role="status" aria-live="polite">Sent: “{pickedBacking}”</p>
+        {/if}
+      </section>
+
+      <button type="button" class="lk-btn ghost wide" data-action="mj16.close" onclick={closeRally}>
+        {copy.closeLabel}
+      </button>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .rally-conf { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: 8px; }
+  .chip { min-height: 50px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14.5px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); display: inline-flex; align-items: center; gap: 8px; cursor: pointer; text-align: left; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
+  .status { font-weight: 700; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/rally/request/+page.svelte =====
+<!-- Batch 06 · MJ-15 Ask for a rally [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast, Icon).
+     Always asks the post author for explicit yes before any rally opens; never allowed on crisis tickets. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { POSTS_RALLY_WINS, validateRallyRequest } from '$lib/posts-rally-wins.js';
+
+  const copy = POSTS_RALLY_WINS.mj15;
+  const icon18 = { size: 18 };
+  const handle = $derived(
+    (page.url.searchParams.get('handle') ?? 'Member001_demo').trim().slice(0, 24) || 'Member001_demo'
+  );
+
+  let value = $state('');
+  let sent = $state(false);
+
+  const fieldProps = {
+    name: 'rallyNote',
+    label: copy.noteLabel,
+    multiline: true,
+    maxlength: 240
+  };
+  const submitProps = $derived({
+    label: copy.sendLabel.replace('{handle}', handle),
+    waiting: 'Sending…',
+    done: 'Sent',
+    state: 'idle' as const
+  });
+
+  function handleSend(event: SubmitEvent) {
+    event.preventDefault();
+    const res = validateRallyRequest({ note: value });
+    if (!res.ok) return;
+    sent = true;
+    toast(copy.sentNotice.replace('{handle}', handle), { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="rally-req" data-screen-code="MJ-15">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <p class="notice" role="note">
+      <span class="ni" aria-hidden="true"><Icon name="lock" {...icon18}/></span>
+      <span>{copy.consentRule.replace('{handle}', handle)}</span>
+    </p>
+
+    <section class="panel" aria-labelledby="mj15-prev-h">
+      <h2 id="mj15-prev-h">{copy.previewHeading.replace('{handle}', handle)}</h2>
+      <p class="preview">“{copy.previewLine}”</p>
+    </section>
+
+    {#if sent}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p><strong>{copy.sentNotice.replace('{handle}', handle)}</strong></p>
+        <a class="lk-btn wide" href="/rally/confirm?mode=consent&handle={encodeURIComponent(handle)}">
+          Preview author consent screen (MJ-16)
+        </a>
+        <a class="lk-btn ghost wide" href="/?screen=home">Back to Majita</a>
+      </section>
+    {:else}
+      <form class="lk-form panel" onsubmit={handleSend} novalidate>
+        <Field bind:value {...fieldProps}/>
+        <SubmitButton {...submitProps}/>
+      </form>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .rally-req { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .preview { margin: 0; padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/wins/+page.svelte =====
+<!-- Batch 06 · N96 Wins wall [D].
+     Built with LookPage and the kit (Sheet, Field, SubmitButton, EmptyState, Toaster, toast, Icon).
+     Real wins shared strictly by choice; never ranked, zero extra Man Power, hidden reaction counts (Δ133),
+     topic filter + Clear filters, and "Share a win" sheet with deterministic heavy-words pre-sort. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Sheet, Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+  import { DEMO_WINS, filterWinsWall, POSTS_RALLY_WINS, type WinItem } from '$lib/posts-rally-wins.js';
+
+  const copy = POSTS_RALLY_WINS.n96;
+  const icon16 = { size: 16 };
+  const icon18 = { size: 18 };
+  const shareTopics = copy.topics.filter((t) => t !== 'All');
+
+  let topic = $state('All');
+  let localWins: WinItem[] = $state([]);
+  let reacted: Record<string, string> = $state({});
+  let open = $state(false);
+  let value = $state('');
+  let newWinTopic = $state('Fatherhood');
+  let newWinError = $state('');
+
+  const allWins = $derived([...localWins, ...DEMO_WINS]);
+  const filtered = $derived(filterWinsWall(allWins, { topic }));
+  const heavyWinDraft = $derived(hasHeavyWordsInText(value));
+
+  const sheetProps = {
+    title: 'Share a win',
+    description: 'Shared strictly by your tap. Earns no extra Man Power.'
+  };
+  const winFieldProps = $derived({
+    name: 'winText',
+    label: 'What went well?',
+    multiline: true,
+    maxlength: 280,
+    required: true,
+    error: newWinError || undefined
+  });
+  const submitProps = { label: 'Share to Wins wall', waiting: 'Sharing…', done: 'Shared', state: 'idle' as const };
+  const emptyProps = { icon: 'star', text: copy.emptyText };
+
+  function openShare() {
+    open = true;
+  }
+
+  function clearTopic() {
+    topic = 'All';
+  }
+
+  function toggleReact(winId: string, kind: 'respect' | 'aweh') {
+    reacted = { ...reacted, [winId]: reacted[winId] === kind ? '' : kind };
+  }
+
+  function shareWin(event: SubmitEvent) {
+    event.preventDefault();
+    newWinError = '';
+    const clean = value.trim();
+    if (!clean) {
+      newWinError = 'Write a short win before sharing.';
+      return;
+    }
+    localWins = [
+      {
+        id: `w-local-${localWins.length + 1}`,
+        handle: 'You',
+        topic: newWinTopic,
+        at: 'Just now',
+        text: clean,
+        sharedByAuthor: true
+      },
+      ...localWins
+    ];
+    value = '';
+    open = false;
+    toast('Win shared by your tap.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="wins" data-screen-code="N96" data-no-ranking="true">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <button type="button" class="lk-btn wide" data-action="n96.shareWin" onclick={openShare}>
+      <Icon name="star" {...icon18}/> <span>{copy.shareWinCta}</span>
+    </button>
+
+    <div class="topics" role="group" aria-label="Filter wins by topic">
+      {#each copy.topics as t (t)}
+        <button type="button" class="t-chip" aria-pressed={topic === t} onclick={() => (topic = t)}>
+          {t}
+        </button>
+      {/each}
+    </div>
+
+    {#if filtered.hasFilter}
+      <button type="button" class="lk-btn ghost wide" data-action="n96.clear" onclick={clearTopic}>
+        {copy.clearFiltersLabel}
+      </button>
+    {/if}
+
+    {#if filtered.items.length === 0}
+      <section class="panel">
+        <EmptyState {...emptyProps}/>
+        {#if filtered.hasFilter}
+          <button type="button" class="lk-btn ghost wide" onclick={clearTopic}>
+            {copy.clearFiltersLabel}
+          </button>
+        {/if}
+      </section>
+    {:else}
+      <ul class="list" aria-label="Shared wins">
+        {#each filtered.items as w (w.id)}
+          <li class="panel win-card">
+            <p class="who">@{w.handle} · {w.topic} · {w.at}</p>
+            <p class="body">{w.text}</p>
+            <div class="react-row">
+              <button
+                type="button"
+                class="r-btn"
+                aria-pressed={reacted[w.id] === 'respect'}
+                onclick={() => toggleReact(w.id, 'respect')}
+              >
+                <Icon name="flame" {...icon16}/> <span>{copy.respectLabel}</span>
+              </button>
+              <button
+                type="button"
+                class="r-btn"
+                aria-pressed={reacted[w.id] === 'aweh'}
+                onclick={() => toggleReact(w.id, 'aweh')}
+              >
+                <Icon name="handshake" {...icon16}/> <span>{copy.awehLabel}</span>
+              </button>
+            </div>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <p class="small"><a href="/?screen=home">Back to Majita</a></p>
+  </main>
+</LookPage>
+
+<Sheet bind:open {...sheetProps}>
+  <form class="lk-form" onsubmit={shareWin} novalidate>
+    <fieldset class="pick-topic">
+      <legend>Topic</legend>
+      <div class="topics">
+        {#each shareTopics as st (st)}
+          <button
+            type="button"
+            class="t-chip"
+            aria-pressed={newWinTopic === st}
+            onclick={() => (newWinTopic = st)}
+          >
+            {st}
+          </button>
+        {/each}
+      </div>
+    </fieldset>
+
+    <Field bind:value {...winFieldProps}/>
+
+    {#if heavyWinDraft}
+      <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+        <p>Those words sound heavy. Help is always one tap away.</p>
+        <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+      </aside>
+    {/if}
+
+    <SubmitButton {...submitProps}/>
+  </form>
+</Sheet>
+<Toaster/>
+
+<style>
+  .wins { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .wins > button.lk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .topics { display: flex; flex-wrap: wrap; gap: 8px; }
+  .t-chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .t-chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .win-card { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .who { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 600; }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); }
+  .react-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .r-btn { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .r-btn[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
+  .pick-topic { border: 0; padding: 0; margin: 0; }
+  .pick-topic legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+</style>
+===== END FILE =====

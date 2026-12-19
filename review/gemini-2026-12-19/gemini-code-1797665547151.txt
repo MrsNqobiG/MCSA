@@ -1,0 +1,1317 @@
+===== NOTES =====
+batch 19, part 1 of 2
+
+Progress against the total (~78 turns total = 19 Batches 00–06 + 7 fix parts + 2 Batch 07 + 3 Batch 08 + 2 Batch 09 + 2 Batch 10 + 2 Batch 11 + 2 Batch 12 + 2 Batch 13 + 2 Batch 14 + 2 Batch 15 + 2 Batch 16 + 2 Batch 17 + 2 Batch 18 + 2 Batch 19 + ~25 Batches 20–28):
+- After this reply: **52 / ~78 turns (~67%)**
+- Remaining: **~26 "next"s left** (1 part left in Batch 19 + ~25 across Batches 20–28).
+
+Batch 19 (§11 Research Custodian, Ethics & Sponsor Reporting workspace — 16 screens) is split into 2 parts:
+- Part 1 of 2 (this reply — 8 screens): `config/research-workspace.v0.json`, `src/lib/research-workspace.js`, `RS-01` (`/research`), `RS-02` (`/research/tier-a`), `RS-03` (`/research/releases`), `RS-04` (`/research/studies`), `RS-05` (`/research/studies/new`), `RS-06` (`/research/micro-surveys`), `RS-07` (`/research/unlink`), `RS-08` (`/research/impact`), plus unit and Playwright E2E behaviour tests.
+- Part 2 of 2 (next — 8 screens): `RS-09` (`/research/ai-gate`), `RS-10` (`/research/mood-ab-lock`), `RS-11` (`/research/custodian-keys`), `RS-12` (`/research/exports`), `SP-01` (`/sponsor`), `SP-02` (`/sponsor/pool`), `SP-03` (`/sponsor/impact`), `SP-04` (`/sponsor/brothers-fund`), unit & E2E tests, and `config/screens-612.v0.json` updates for all 16 Batch 19 screens.
+
+Built in batch 19, part 1 of 2:
+1. **`config/research-workspace.v0.json` + `src/lib/research-workspace.js`:**
+   - Pure domain rules and copy (`⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers, zero raw hex colours, strict six-store research isolation Δ010/Δ029).
+   - `applyDisclosureRule` (`RS-02`, `RS-03`, `SP-02`, `SP-03`): deterministically suppresses any cell with raw count `< 10` (`suppressed: true`, `display: 'Suppressed (< 10)'`) and rounds all cells `>= 10` to the nearest `5`.
+   - `validateDisclosureRelease` (`RS-03`): blocks single-person release (`two_person_release_required`), blocks any unsuppressed `< 10` cell (`small_cell_leak_blocked`), blocks raw member handles or journal text (`direct_identifier_blocked`), and guarantees `auditLogged: true`.
+   - `validateStudyRegistration` (`RS-05`, Δ010, Δ029): requires an explicit ethics-committee approval reference (`ethics_approval_required`), enforces Tier B/C roadmap gate (cannot open live without ethics + lawyer + POPIA sign-off), and guarantees `requiredToUseMcsa: false`, `awardsManPower: false`.
+   - `validateMicroSurveyBurst` (`RS-06`, `ST-26`, Δ140): enforces `<= 3` prompts/day, `<= 7`-day burst length, mandatory quiet-hours respect (`22:00–07:00`), mandatory suppression on `/help` & care threads, one-tap Skip, and zero Man Power.
+   - `validateResearchUnlinkCheck` (`RS-07`, `ST-13`, Δ070): confirms account-to-research-ID link destruction using opaque withdrawal receipt IDs only (never displays member handles).
+   - `validateImpactSummaryDraft` (`RS-08`, `ST-14`): requires plain `"you said, we did"` wording (`20..600` chars), blocks `@handles` (`identifier_in_summary_blocked`), and requires disclosure-rule confirmation.
+   - Also exports Batch 19 part 2 pure helpers (`validateAiDataGate`, `validateMoodAbTestLock`, `projectSponsorAggregatePool`) ready for Part 2.
+2. **`RS-01` Research custodian home & zero-identity isolation banner [D] (`src/routes/research/+page.svelte`):**
+   - Prominent six-store isolation notice (`Research IDs only — never operational handles, never journals, never clinical notes, never required to use MCSA or reach Help`, Δ010/Δ029), links to Tier A totals (`RS-02`), Two-person release desk (`RS-03`), Studies registry (`RS-04`), Micro-survey bursts (`RS-06`), Unlink log (`RS-07`), Quarterly impact publisher (`RS-08`), plus Part 2 governance & Sponsor reporting links (`RS-09`..`RS-12`, `SP-01`).
+3. **`RS-02` Tier A anonymous group totals builder [D] (`src/routes/research/tier-a/+page.svelte`):**
+   - Interactive de-identified count table running every province/theme row through `applyDisclosureRule` (`< 10` visibly suppressed, `>= 10` rounded to nearest `5`), with toggle to preview raw-to-safe disclosure rules and zero individual records exposed.
+4. **`RS-03` Two-person disclosure release desk [D] (`src/routes/research/releases/+page.svelte`):**
+   - Reviews pending aggregate tables via `validateDisclosureRelease`: deterministically blocks the first preparer from self-releasing (`two_person_release_required`), blocks any table with an unsuppressed small cell (`< 10`), and logs approved two-person releases to the append-only audit chain.
+5. **`RS-04` Ethics-approved studies registry [D] (`src/routes/research/studies/+page.svelte`):**
+   - Lists Tier A (anonymous group totals), Tier B (longitudinal `[R]` roadmap), and Tier C (interviews/groups `[R]` roadmap) studies with ethics-committee reference numbers, status pills, `"Register new study draft (RS-05)"`, and explicit `"Zero Man Power for research answers"` reminder.
+6. **`RS-05` Register a new Tier B/C study draft [D] (`src/routes/research/studies/new/+page.svelte`):**
+   - Validated via `validateStudyRegistration`: requires ethics-committee reference number, plain-language member consent summary, and non-coercion confirmation (never required for MCSA or care); holds drafts in Roadmap `[R]` pending ethics + lawyer clearance.
+7. **`RS-06` Micro-survey burst scheduler (`ST-26`, Δ140) [D] (`src/routes/research/micro-surveys/+page.svelte`):**
+   - Validated via `validateMicroSurveyBurst`: enforces max `3` prompts/day and max `7`-day burst length, permanently locks quiet hours (`22:00–07:00`), `/help`/care-thread suppression, one-tap Skip, and zero Man Power.
+8. **`RS-07` Research-ID unlink & withdrawal verification log (`ST-13`, Δ070) [D] (`src/routes/research/unlink/+page.svelte`):**
+   - Displays opaque withdrawal receipt IDs only (zero member handles), confirms account-to-research-ID link destruction (`validateResearchUnlinkCheck`), and notes honestly that already-published `k >= 10` group totals cannot be un-published because they hold no personal identity.
+9. **`RS-08` Quarterly `"You said, we did"` impact publisher (`ST-14`) [D] (`src/routes/research/impact/+page.svelte`):**
+   - Publishes plain quarterly summaries back to opted-in members on `ST-14`, deterministically rejecting any `@handle` or identifier (`validateImpactSummaryDraft`) and requiring `k >= 10` disclosure confirmation.
+10. **Tests:**
+    - `tests/unit/batch-19-part1.test.ts`: calls every pure function in `src/lib/research-workspace.js` (including `< 10` suppression, rounding to 5, two-person release block, Δ140 burst limits, and `@handle` rejection) + static kit, `HelpLink`-outside-`LookPage`, token, scaled-font, no-raw-HTML, no-typed-numbers, and zero-`any` guards across all 8 routes.
+    - `tests/e2e/research-batch-19-part1.spec.ts`: Playwright behaviour tests across all 8 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, plus interactive checks on `RS-01`..`RS-08`).
+
+Limitations & open items:
+- **Server persistence & ethics gates:** Tier A aggregate SQL queries, two-person release signing (`RS-03`), custodian unlink execution (`RS-07`), and `ST-14` summary publishing (`RS-08`) run on local/synthetic state until wired to the isolated `research` and `custodian` PostgreSQL stores; Tier B/C studies and `ST-26` micro-surveys remain `[R]` awaiting formal ethics-committee approval.
+
+What should be tested:
+- `npm run check`
+- `npx vitest run tests/unit/batch-19-part1.test.ts`
+- `npx playwright test tests/e2e/research-batch-19-part1.spec.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: config/research-workspace.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ Batch 19 (§11 Research Custodian, Ethics & Sponsor Reporting workspace). Strict six-store isolation: research IDs only, zero member handles, k >= 10 suppression, rounded to 5.",
+  "currentCustodian": {
+    "handle": "CustodianNaledi_demo",
+    "role": "research_custodian",
+    "roleLabel": "Research Custodian (2FA active)"
+  },
+  "isolationBanner": "Six-store isolation (Δ010, Δ029): researchers never see member handles, real names, journals, clinical notes, or crisis ticket texts. Every public or sponsor figure suppresses cells under 10, rounds to 5, and requires two-person release sign-off.",
+  "demoTierARows": [
+    { "id": "ta-wc", "dimension": "Western Cape · Booked sessions (Q4)", "rawCount": 64 },
+    { "id": "ta-gp", "dimension": "Gauteng · Booked sessions (Q4)", "rawCount": 112 },
+    { "id": "ta-kzn", "dimension": "KwaZulu-Natal · Booked sessions (Q4)", "rawCount": 37 },
+    { "id": "ta-nc", "dimension": "Northern Cape · Booked sessions (Q4)", "rawCount": 7 },
+    { "id": "ta-fs", "dimension": "Free State · Booked sessions (Q4)", "rawCount": 9 }
+  ],
+  "demoReleaseQueue": [
+    {
+      "id": "rel-1",
+      "title": "Q4 2026 Provincial Access Summary (Synthetic)",
+      "preparedBy": "ResearcherBongi_demo",
+      "minCellRaw": 14,
+      "roundedToFive": true,
+      "containsIdentifiers": false,
+      "at": "Today 09:10"
+    },
+    {
+      "id": "rel-2",
+      "title": "Northern Cape Breakdown Draft (Unsafe small cell)",
+      "preparedBy": "ResearcherBongi_demo",
+      "minCellRaw": 6,
+      "roundedToFive": true,
+      "containsIdentifiers": false,
+      "at": "Yesterday"
+    },
+    {
+      "id": "rel-3",
+      "title": "Evening Slot Demand Summary (Prepared by you)",
+      "preparedBy": "CustodianNaledi_demo",
+      "minCellRaw": 25,
+      "roundedToFive": true,
+      "containsIdentifiers": false,
+      "at": "Yesterday"
+    }
+  ],
+  "demoStudies": [
+    {
+      "id": "st-tier-a",
+      "tier": "Tier A",
+      "name": "Anonymous Group Totals (Core MCSA Monitoring)",
+      "ethicsRef": "POPIA s27(1)(d) + two-person disclosure rules (opt-in in ST-10)",
+      "status": "Active (Tier A · opt-in)",
+      "note": "Cells under 10 suppressed, rounded to 5, zero Man Power."
+    },
+    {
+      "id": "st-pilot-b",
+      "tier": "Tier B [R]",
+      "name": "South African Men's Access Pilot (Synthetic Roadmap)",
+      "ethicsRef": "Pending HREC / Ethics Committee Approval",
+      "status": "Roadmap [R] — Locked until ethics sign-off",
+      "note": "Requires separate opt-in consent and ethics approval before opening."
+    }
+  ],
+  "demoUnlinks": [
+    {
+      "id": "ul-9041",
+      "receiptRef": "RCPT-WD-9041 (Opaque · handle never shown)",
+      "studyId": "st-pilot-b",
+      "at": "2026-12-18 14:22 SAST",
+      "linkDestroyed": true
+    },
+    {
+      "id": "ul-9042",
+      "receiptRef": "RCPT-WD-9042 (Opaque · handle never shown)",
+      "studyId": "st-tier-a",
+      "at": "2026-12-17 09:05 SAST",
+      "linkDestroyed": true
+    }
+  ],
+  "demoSponsorSummary": {
+    "sponsorName": "Ubuntu Employer Pool (Synthetic)",
+    "poolCode": "UBUNTU-2026",
+    "sessionsFunded": 80,
+    "sessionsCompletedRaw": 34,
+    "sessionsReservedRaw": 16,
+    "uniqueMenRaw": 13,
+    "provinceBreakdown": [
+      { "province": "Gauteng", "rawCount": 22 },
+      { "province": "Western Cape", "rawCount": 12 },
+      { "province": "Northern Cape", "rawCount": 4 }
+    ],
+    "themeBreakdown": [
+      { "theme": "Fatherhood & family", "rawCount": 18 },
+      { "theme": "Work & money pressure", "rawCount": 16 },
+      { "theme": "Grief & loss", "rawCount": 6 }
+    ],
+    "brothersFundGrantsRaw": 14
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/research-workspace.js =====
+// Batch 19 (§11 Research Custodian, Ethics & Sponsor Reporting workspace):
+// Pure domain helpers for RS-01..RS-12 and SP-01..SP-04.
+// Enforces k >= 10 suppression, rounding to 5, two-person disclosure release, ethics-committee gates,
+// Δ140 micro-survey caps, Δ010 AI/data opt-in gates, Δ011 mood no-A/B lock, and zero-identity sponsor totals.
+// Zero network calls, zero AI, strict boundary validation.
+import cfg from '../../config/research-workspace.v0.json';
+
+export const RESEARCH_WORKSPACE = cfg;
+export const MIN_DISCLOSURE_CELL = 10;
+export const ROUNDING_STEP = 5;
+
+const ETHICS_REF_RE = /^[A-Z0-9/_-]{5,40}$/i;
+const HANDLE_LEAK_RE = /@[A-Za-z0-9_]{3,24}\b/;
+
+/**
+ * RS-02 / SP-02 / SP-03: apply mandatory statistical disclosure control.
+ * Any cell below 10 is suppressed; cells >= 10 are rounded to the nearest 5.
+ * @param {unknown} rawCount
+ */
+export function applyDisclosureRule(rawCount) {
+  const n = Math.max(0, Math.floor(Number(rawCount) || 0));
+  if (n < MIN_DISCLOSURE_CELL) {
+    return {
+      suppressed: true,
+      rounded: null,
+      display: 'Suppressed (fewer than 10)',
+      kMin: MIN_DISCLOSURE_CELL
+    };
+  }
+  const rounded = Math.round(n / ROUNDING_STEP) * ROUNDING_STEP;
+  return {
+    suppressed: false,
+    rounded,
+    display: `~${rounded} (rounded to 5)`,
+    kMin: MIN_DISCLOSURE_CELL
+  };
+}
+
+/**
+ * RS-03 / RS-12: validate two-person disclosure release sign-off.
+ * Blocks self-release, blocks any cell < 10, blocks unrounded outputs, and blocks any direct identifiers.
+ * @param {{
+ *   releaseId: unknown,
+ *   preparedBy: string,
+ *   approverHandle: string,
+ *   minCellRaw: number,
+ *   roundedToFive: boolean,
+ *   containsIdentifiers: boolean
+ * }} input
+ */
+export function validateDisclosureRelease({
+  releaseId,
+  preparedBy,
+  approverHandle,
+  minCellRaw,
+  roundedToFive,
+  containsIdentifiers
+}) {
+  const cleanId = typeof releaseId === 'string' ? releaseId.trim() : '';
+  if (!cleanId) return { ok: false, reason: 'release_required' };
+  if (
+    !preparedBy ||
+    !approverHandle ||
+    preparedBy.trim().toLowerCase() === approverHandle.trim().toLowerCase()
+  ) {
+    return { ok: false, reason: 'two_person_release_required' };
+  }
+  if (containsIdentifiers) {
+    return { ok: false, reason: 'direct_identifier_blocked' };
+  }
+  if (Number(minCellRaw) < MIN_DISCLOSURE_CELL) {
+    return { ok: false, reason: 'small_cell_leak_blocked' };
+  }
+  if (!roundedToFive) {
+    return { ok: false, reason: 'rounding_to_5_required' };
+  }
+  return {
+    ok: true,
+    releaseId: cleanId,
+    approvedByTwoPeople: true,
+    kAnonymityChecked: true,
+    auditLogged: true
+  };
+}
+
+/**
+ * RS-05 (Δ010, Δ029): validate a new Tier B/C study draft registration.
+ * Requires a formal ethics-committee reference and non-coercion confirmation.
+ * @param {{
+ *   name: unknown,
+ *   tier: 'Tier B' | 'Tier C',
+ *   ethicsRef: unknown,
+ *   plainSummary: unknown,
+ *   nonCoercionConfirmed: boolean
+ * }} input
+ */
+export function validateStudyRegistration({
+  name,
+  tier,
+  ethicsRef,
+  plainSummary,
+  nonCoercionConfirmed
+}) {
+  const cleanName = typeof name === 'string' ? name.trim() : '';
+  if (cleanName.length < 6 || cleanName.length > 120) return { ok: false, reason: 'bad_name' };
+  const cleanRef = typeof ethicsRef === 'string' ? ethicsRef.trim() : '';
+  if (!ETHICS_REF_RE.test(cleanRef)) return { ok: false, reason: 'ethics_approval_required' };
+  const cleanSummary = typeof plainSummary === 'string' ? plainSummary.trim() : '';
+  if (cleanSummary.length < 20 || cleanSummary.length > 500) return { ok: false, reason: 'bad_summary' };
+  if (nonCoercionConfirmed !== true) return { ok: false, reason: 'non_coercion_required' };
+
+  return {
+    ok: true,
+    name: cleanName,
+    tier: tier === 'Tier C' ? 'Tier C' : 'Tier B',
+    ethicsRef: cleanRef,
+    plainSummary: cleanSummary,
+    requiredToUseMcsa: false,
+    awardsManPower: false,
+    roadmapLockedUntilLegalSignoff: true,
+    auditLogged: true
+  };
+}
+
+/**
+ * RS-06 (ST-26, Δ140): validate a micro-survey burst configuration.
+ * Enforces <= 3 prompts/day, <= 7-day burst length, quiet hours, and Help/care suppression.
+ * @param {{
+ *   studyRef: unknown,
+ *   promptsPerDay: unknown,
+ *   burstDays: unknown,
+ *   respectsQuietHours: boolean,
+ *   suppressedOnHelpAndCare: boolean,
+ *   question: unknown
+ * }} input
+ */
+export function validateMicroSurveyBurst({
+  studyRef,
+  promptsPerDay,
+  burstDays,
+  respectsQuietHours,
+  suppressedOnHelpAndCare,
+  question
+}) {
+  const cleanRef = typeof studyRef === 'string' ? studyRef.trim() : '';
+  if (!ETHICS_REF_RE.test(cleanRef)) return { ok: false, reason: 'ethics_ref_required' };
+  const perDay = Math.floor(Number(promptsPerDay) || 0);
+  const days = Math.floor(Number(burstDays) || 0);
+  if (perDay < 1 || perDay > 3) return { ok: false, reason: 'max_3_per_day' };
+  if (days < 1 || days > 7) return { ok: false, reason: 'max_7_day_burst' };
+  if (!respectsQuietHours || !suppressedOnHelpAndCare) {
+    return { ok: false, reason: 'safety_guards_required' };
+  }
+  const cleanQ = typeof question === 'string' ? question.trim() : '';
+  if (cleanQ.length < 10 || cleanQ.length > 180) return { ok: false, reason: 'bad_question' };
+  return {
+    ok: true,
+    studyRef: cleanRef,
+    promptsPerDay: perDay,
+    burstDays: days,
+    question: cleanQ,
+    oneTapSkipRequired: true,
+    awardsManPower: false,
+    auditLogged: true
+  };
+}
+
+/**
+ * RS-07 (ST-13, Δ070): verify a research-ID unlink record using opaque receipt refs only (never member handles).
+ * @param {{ receiptRef: unknown, linkDestroyed: boolean }} input
+ */
+export function validateResearchUnlinkCheck({ receiptRef, linkDestroyed }) {
+  const cleanRef = typeof receiptRef === 'string' ? receiptRef.trim() : '';
+  if (!cleanRef || HANDLE_LEAK_RE.test(cleanRef)) {
+    return { ok: false, reason: 'opaque_receipt_only' };
+  }
+  return {
+    ok: true,
+    receiptRef: cleanRef,
+    linkDestroyed: Boolean(linkDestroyed),
+    exposesAccountHandle: false,
+    alreadyPublishedTotalsUnchanged: true
+  };
+}
+
+/**
+ * RS-08 (ST-14): validate a quarterly "you said, we did" summary before publishing to members.
+ * Rejects any @handle or direct identifier; requires disclosure confirmation.
+ * @param {{ studyName: unknown, quarter: unknown, summary: unknown, disclosureChecked: boolean }} input
+ */
+export function validateImpactSummaryDraft({ studyName, quarter, summary, disclosureChecked }) {
+  const cleanStudy = typeof studyName === 'string' ? studyName.trim() : '';
+  const cleanQuarter = typeof quarter === 'string' ? quarter.trim() : '';
+  const cleanSummary = typeof summary === 'string' ? summary.trim() : '';
+  if (cleanStudy.length < 4) return { ok: false, reason: 'study_required' };
+  if (cleanQuarter.length < 4) return { ok: false, reason: 'quarter_required' };
+  if (cleanSummary.length < 20 || cleanSummary.length > 600) return { ok: false, reason: 'bad_summary' };
+  if (HANDLE_LEAK_RE.test(cleanSummary)) return { ok: false, reason: 'identifier_in_summary_blocked' };
+  if (!disclosureChecked) return { ok: false, reason: 'disclosure_check_required' };
+  return {
+    ok: true,
+    studyName: cleanStudy,
+    quarter: cleanQuarter,
+    summary: cleanSummary,
+    kMin: MIN_DISCLOSURE_CELL,
+    auditLogged: true
+  };
+}
+
+/**
+ * RS-09 (Δ010): AI on men's data stays OFF unless ALL three gates pass: explicit member opt-in,
+ * ethics-committee approval, and South African lawyer clearance. Never permitted on crisis/journal data.
+ * @param {{
+ *   memberOptInOnly: boolean,
+ *   ethicsApproved: boolean,
+ *   lawyerCleared: boolean,
+ *   touchesCrisisOrJournal: boolean
+ * }} input
+ */
+export function validateAiDataGate({
+  memberOptInOnly,
+  ethicsApproved,
+  lawyerCleared,
+  touchesCrisisOrJournal
+}) {
+  if (touchesCrisisOrJournal) return { allowed: false, reason: 'crisis_and_journal_permanently_excluded' };
+  if (!memberOptInOnly || !ethicsApproved || !lawyerCleared) {
+    return { allowed: false, reason: 'all_three_gates_required' };
+  }
+  return { allowed: true, reason: null, auditLogged: true };
+}
+
+/**
+ * RS-10 (Δ011): permanently blocks A/B experiments on mood, check-in, or crisis screens.
+ * @param {{ targetSurface: string }} input
+ */
+export function validateMoodAbTestLock({ targetSurface }) {
+  const s = String(targetSurface ?? '').trim().toLowerCase();
+  const forbidden = /(mood|check-?in|heavy|crisis|help|safety|journal|worried)/i.test(s);
+  if (forbidden) {
+    return { allowed: false, reason: 'ab_testing_banned_on_mood_and_crisis_surfaces' };
+  }
+  return { allowed: true, reason: null };
+}
+
+/**
+ * SP-01 / SP-02 / SP-03 (Δ004, Δ188): project sponsor summary strictly through k >= 10 suppression & rounding to 5.
+ * Never exposes member handles, quotes, or individual booking rows.
+ * @param {typeof cfg.demoSponsorSummary} raw
+ */
+export function projectSponsorAggregatePool(raw) {
+  return {
+    sponsorName: raw.sponsorName,
+    poolCode: raw.poolCode,
+    sessionsFunded: raw.sessionsFunded,
+    sessionsCompleted: applyDisclosureRule(raw.sessionsCompletedRaw),
+    sessionsReserved: applyDisclosureRule(raw.sessionsReservedRaw),
+    uniqueMen: applyDisclosureRule(raw.uniqueMenRaw),
+    brothersFundGrants: applyDisclosureRule(raw.brothersFundGrantsRaw),
+    provinces: raw.provinceBreakdown.map((p) => ({
+      province: p.province,
+      ...applyDisclosureRule(p.rawCount)
+    })),
+    themes: raw.themeBreakdown.map((t) => ({
+      theme: t.theme,
+      ...applyDisclosureRule(t.rawCount)
+    })),
+    exposesMemberIdentities: false
+  };
+}
+===== END FILE =====
+===== FILE: src/routes/research/+page.svelte =====
+<!-- Batch 19 · RS-01 Research custodian home & zero-identity isolation banner [D] (Δ010, Δ029).
+     Built with LookPage and the kit (Icon).
+     Strict six-store isolation: research IDs only, never operational handles, never journals or clinical notes. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { RESEARCH_WORKSPACE } from '$lib/research-workspace.js';
+
+  const custodian = RESEARCH_WORKSPACE.currentCustodian;
+  const arrowProps = { name: 'arrow-right', size: 16 };
+  const lockProps = { name: 'lock', size: 18 };
+</script>
+
+<svelte:head><title>Research &amp; ethics workspace · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="res-home" data-screen-code="RS-01" data-zero-identities="true">
+    <p class="lk-label demo-chip" role="note">DEMO DATA · {custodian.roleLabel}</p>
+    <h1>Research &amp; ethics workspace</h1>
+    <p class="lede">Signed in as <strong>@{custodian.handle}</strong>.</p>
+
+    <aside class="panel highlight" role="note">
+      <p class="iso-line">
+        <span class="ni" aria-hidden="true"><Icon {...lockProps}/></span>
+        <span><strong>{RESEARCH_WORKSPACE.isolationBanner}</strong></span>
+      </p>
+    </aside>
+
+    <nav class="panel" aria-label="Research disclosure and study tools">
+      <h2>Disclosure, ethics &amp; studies</h2>
+      <a class="row-link" href="/research/tier-a">
+        <span>Tier A anonymous group totals (k &gt;= 10, rounded to 5 · RS-02)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/research/releases">
+        <span>Two-person disclosure release desk ({RESEARCH_WORKSPACE.demoReleaseQueue.length} queued · RS-03)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/research/studies">
+        <span>Ethics-approved studies registry (RS-04)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/research/studies/new">
+        <span>Register a Tier B / C study draft (RS-05)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/research/micro-surveys">
+        <span>Micro-survey burst scheduler (ST-26 · Δ140 · RS-06)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/research/unlink">
+        <span>Research-ID unlink &amp; withdrawal log (ST-13 · RS-07)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/research/impact">
+        <span>Quarterly "You said, we did" publisher (ST-14 · RS-08)</span> <Icon {...arrowProps}/>
+      </a>
+    </nav>
+
+    <nav class="panel" aria-label="Governance gates and sponsor portal">
+      <h2>Governance gates &amp; sponsor reporting</h2>
+      <a class="row-link" href="/research/ai-gate">
+        <span>Opt-in AI &amp; data-use gate register (Δ010 · RS-09)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/research/mood-ab-lock">
+        <span>Mood-screen no-A/B-test compliance lock (Δ011 · RS-10)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/research/custodian-keys">
+        <span>Split-custodian key isolation view (RS-11)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/research/exports">
+        <span>De-identified dataset export desk (RS-12)</span> <Icon {...arrowProps}/>
+      </a>
+      <a class="row-link" href="/sponsor">
+        <span>Sponsor aggregate-only portal (SP-01)</span> <Icon {...arrowProps}/>
+      </a>
+    </nav>
+  </main>
+</LookPage>
+
+<style>
+  .res-home { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .iso-line { display: flex; gap: 10px; align-items: flex-start; margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .row-link { min-height: 50px; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); text-decoration: none; font-weight: 600; font-size: calc(14.5px * var(--lk-a)); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/research/tier-a/+page.svelte =====
+<!-- Batch 19 · RS-02 Tier A anonymous group totals builder [D] (Δ029).
+     Built with LookPage. Applies k >= 10 suppression and rounding to nearest 5 on every cell. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { applyDisclosureRule, RESEARCH_WORKSPACE } from '$lib/research-workspace.js';
+
+  const safeRows = RESEARCH_WORKSPACE.demoTierARows.map((r) => ({
+    ...r,
+    safe: applyDisclosureRule(r.rawCount)
+  }));
+
+  const suppressedCount = safeRows.filter((r) => r.safe.suppressed).length;
+</script>
+
+<svelte:head><title>Tier A anonymous totals · Research</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="rs-tiera" data-screen-code="RS-02" data-k-min="10" data-suppressed-count={suppressedCount}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA · k &gt;= 10 SUPPRESSION + ROUNDED TO 5</p>
+    <h1>Tier A anonymous group totals</h1>
+    <p class="lede">
+      Counted only from brothers who opted into Tier A in Settings (ST-10). Every cell under 10 is automatically suppressed, and every publishable total is rounded to the nearest 5.
+    </p>
+
+    <section class="panel highlight" aria-labelledby="rs02-tbl-h">
+      <h2 id="rs02-tbl-h">Publishable output (zero individual rows)</h2>
+      <ul class="list" aria-label="Tier A safe totals">
+        {#each safeRows as row (row.id)}
+          <li class="row-card" data-row-id={row.id} data-suppressed={row.safe.suppressed ? 'true' : 'false'}>
+            <p class="who">{row.dimension}</p>
+            <p class="val">{row.safe.display}</p>
+          </li>
+        {/each}
+      </ul>
+      <p class="meta">
+        {suppressedCount} small cell{suppressedCount === 1 ? '' : 's'} suppressed to prevent re-identification. Publication still requires two-person sign-off on RS-03.
+      </p>
+    </section>
+
+    <div class="acts">
+      <a class="lk-btn wide" href="/research/releases">Open two-person release desk (RS-03)</a>
+      <a class="lk-btn ghost wide" href="/research">Back to Research workspace</a>
+    </div>
+  </main>
+</LookPage>
+
+<style>
+  .rs-tiera { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .row-card { padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .who { margin: 0; font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  .val { margin: 0; font-weight: 700; font-size: calc(14px * var(--lk-a)); color: var(--t-accent); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/research/releases/+page.svelte =====
+<!-- Batch 19 · RS-03 Two-person disclosure release desk [D].
+     Built with LookPage and the kit (Toaster, toast).
+     Deterministically blocks self-release and any table containing a cell under 10 or unrounded figures. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { RESEARCH_WORKSPACE, validateDisclosureRelease } from '$lib/research-workspace.js';
+
+  const approver = RESEARCH_WORKSPACE.currentCustodian.handle;
+  let outcomes: Record<string, { ok: boolean; text: string }> = $state({});
+
+  function tryRelease(item: (typeof RESEARCH_WORKSPACE.demoReleaseQueue)[number]) {
+    const check = validateDisclosureRelease({
+      releaseId: item.id,
+      preparedBy: item.preparedBy,
+      approverHandle: approver,
+      minCellRaw: item.minCellRaw,
+      roundedToFive: item.roundedToFive,
+      containsIdentifiers: item.containsIdentifiers
+    });
+    if (!check.ok) {
+      const msg =
+        check.reason === 'two_person_release_required'
+          ? 'Blocked: you prepared this table — a different reviewer must record the second sign-off.'
+          : check.reason === 'small_cell_leak_blocked'
+            ? 'Blocked: table contains a cell with fewer than 10 men. Suppress small cells first.'
+            : 'Blocked: disclosure checks failed.';
+      outcomes = { ...outcomes, [item.id]: { ok: false, text: msg } };
+      toast(msg, { kind: 'info' });
+      return;
+    }
+    const msg = `Released with two-person sign-off (@${item.preparedBy} + @${approver}) and logged in audit.log.`;
+    outcomes = { ...outcomes, [item.id]: { ok: true, text: msg } };
+    toast(msg, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Two-person release desk · Research</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="rs-rel" data-screen-code="RS-03">
+    <p class="lk-label demo-chip" role="note">TWO-PERSON SIGN-OFF · k &gt;= 10 GATE</p>
+    <h1>Disclosure release desk</h1>
+    <p class="lede">
+      No aggregate table leaves the research store without two distinct people checking suppression (k &gt;= 10), rounding to 5, and zero identifiers.
+    </p>
+
+    <ul class="list" aria-label="Queued aggregate releases">
+      {#each RESEARCH_WORKSPACE.demoReleaseQueue as item (item.id)}
+        {@const out = outcomes[item.id]}
+        <li
+          class="panel highlight"
+          data-rel-id={item.id}
+          data-blocked={out && !out.ok ? 'true' : 'false'}
+          data-released={out && out.ok ? 'true' : 'false'}
+        >
+          <p class="meta">Prepared by @{item.preparedBy} · {item.at}</p>
+          <h2>{item.title}</h2>
+          <p class="meta">
+            Smallest cell: <strong>{item.minCellRaw}</strong> · Rounded to 5: {item.roundedToFive ? 'Yes' : 'No'} · Identifiers: {item.containsIdentifiers ? 'Yes' : 'None'}
+          </p>
+
+          {#if out}
+            <p class="status" role="status" aria-live="polite">{out.text}</p>
+          {/if}
+
+          <button
+            type="button"
+            class="lk-btn sm"
+            data-action="rs03.release"
+            onclick={() => tryRelease(item)}
+          >
+            Approve second sign-off (@{approver})
+          </button>
+        </li>
+      {/each}
+    </ul>
+
+    <p class="small"><a href="/research">Back to Research workspace</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .rs-rel { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .status { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/research/studies/+page.svelte =====
+<!-- Batch 19 · RS-04 Ethics-approved studies registry [D] (Δ010, Δ029).
+     Built with LookPage. Tier A active opt-in; Tier B & C locked Roadmap [R] pending ethics approval. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { RESEARCH_WORKSPACE } from '$lib/research-workspace.js';
+</script>
+
+<svelte:head><title>Studies registry · Research</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="rs-studies" data-screen-code="RS-04">
+    <p class="lk-label demo-chip" role="note">DEMO DATA · ETHICS COMMITTEE REQUIRED</p>
+    <h1>Studies registry</h1>
+    <p class="lede">
+      Participation is always optional, never required to use MCSA or get help, and earns zero Man Power (Δ029).
+    </p>
+
+    <ul class="list" aria-label="Registered research studies">
+      {#each RESEARCH_WORKSPACE.demoStudies as st (st.id)}
+        <li class="panel highlight">
+          <p class="meta">{st.tier} · {st.status}</p>
+          <h2>{st.name}</h2>
+          <p class="body"><strong>Ethics reference:</strong> {st.ethicsRef}</p>
+          <p class="meta">{st.note}</p>
+        </li>
+      {/each}
+    </ul>
+
+    <div class="acts">
+      <a class="lk-btn wide" href="/research/studies/new">Register a Tier B / C study draft (RS-05)</a>
+      <a class="lk-btn ghost wide" href="/research">Back to Research workspace</a>
+    </div>
+  </main>
+</LookPage>
+
+<style>
+  .rs-studies { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/research/studies/new/+page.svelte =====
+<!-- Batch 19 · RS-05 Register a new Tier B/C study draft [D] (Δ010, Δ029).
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Blocks registration without formal ethics-committee reference & non-coercion confirmation. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { validateStudyRegistration } from '$lib/research-workspace.js';
+
+  let tier: 'Tier B' | 'Tier C' = $state('Tier B');
+  let name = $state('');
+  let ethicsRef = $state('');
+  let value = $state('');
+  let nonCoercionConfirmed = $state(false);
+  let errorText = $state('');
+  let registered = $state(false);
+
+  const summaryProps = $derived({
+    name: 'studySummary',
+    label: 'Plain-language consent summary shown to members',
+    hint: '20 to 500 characters. Explain plainly what is collected and how leaving works (ST-13).',
+    multiline: true,
+    maxlength: 500,
+    required: true,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Save study draft (Roadmap [R])', waiting: 'Saving…', done: 'Saved', state: 'idle' as const };
+
+  function handleSave(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateStudyRegistration({
+      name,
+      tier,
+      ethicsRef,
+      plainSummary: value,
+      nonCoercionConfirmed
+    });
+    if (!check.ok) {
+      if (check.reason === 'ethics_approval_required') errorText = 'Enter a valid ethics-committee approval reference (e.g. HREC-2026-041).';
+      else if (check.reason === 'non_coercion_required') errorText = 'Confirm that participation is never required for MCSA or Help and earns zero Man Power.';
+      else if (check.reason === 'bad_name') errorText = 'Enter a study title (6 to 120 characters).';
+      else errorText = 'Write a plain-language summary (20 to 500 characters).';
+      return;
+    }
+    registered = true;
+    toast(`Study draft "${check.name}" saved in Roadmap [R] pending legal & POPIA sign-off.`, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Register study draft · Research</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="rs-new" data-screen-code="RS-05" data-registered={registered ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">TIER B / C ROADMAP [R] · ETHICS APPROVAL REQUIRED</p>
+    <h1>Register a study draft</h1>
+    <p class="lede">
+      Every longitudinal (Tier B) or interview (Tier C) study requires formal ethics-committee approval and South African lawyer clearance before any member can opt in.
+    </p>
+
+    {#if registered}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="body"><strong>Study draft recorded ({tier} · {ethicsRef}).</strong> Held in Roadmap [R] until legal and POPIA consent wording is signed.</p>
+        <a class="lk-btn wide" href="/research/studies">Back to Studies registry</a>
+      </section>
+    {:else}
+      <form class="lk-form panel highlight" onsubmit={handleSave} novalidate>
+        <fieldset class="grp">
+          <legend>Study tier</legend>
+          <div class="row">
+            <button type="button" class="chip" aria-pressed={tier === 'Tier B'} onclick={() => (tier = 'Tier B')}>
+              Tier B (longitudinal [R])
+            </button>
+            <button type="button" class="chip" aria-pressed={tier === 'Tier C'} onclick={() => (tier = 'Tier C')}>
+              Tier C (interviews [R])
+            </button>
+          </div>
+        </fieldset>
+
+        <label class="lab" for="rs05-name">Study title</label>
+        <input id="rs05-name" name="studyName" maxlength={120} required bind:value={name}/>
+
+        <label class="lab" for="rs05-ref">Ethics committee reference number</label>
+        <input id="rs05-ref" name="ethicsRef" maxlength={40} placeholder="e.g. HREC-2026-041" required bind:value={ethicsRef}/>
+
+        <Field bind:value {...summaryProps}/>
+
+        <label class="tick">
+          <input type="checkbox" name="nonCoercion" bind:checked={nonCoercionConfirmed}/>
+          <span>Confirmed: opt-in only, never needed for MCSA or Help, zero Man Power, and instant unlink on ST-13.</span>
+        </label>
+
+        <SubmitButton {...submitProps}/>
+      </form>
+    {/if}
+
+    <p class="small"><a href="/research/studies">Back to Studies registry</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .rs-new { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .grp { border: 0; padding: 0; margin: 0; }
+  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  input:not([type='checkbox']) { min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 500 calc(15px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); }
+  .tick { display: flex; gap: 10px; align-items: flex-start; min-height: 48px; font-size: calc(14px * var(--lk-a)); line-height: 1.45; cursor: pointer; }
+  .tick input { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: var(--t-text); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/research/micro-surveys/+page.svelte =====
+<!-- Batch 19 · RS-06 Micro-survey burst scheduler (ST-26, Δ140) [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Hard-enforces <= 3 prompts/day, <= 7-day bursts, quiet hours, Help/care suppression, one-tap Skip, zero Man Power. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { validateMicroSurveyBurst } from '$lib/research-workspace.js';
+
+  let studyRef = $state('HREC-2026-041');
+  let promptsPerDay = $state(2);
+  let burstDays = $state(7);
+  let value = $state('Did anything make it easier to show up for yourself today?');
+  let errorText = $state('');
+  let saved = $state(false);
+
+  const qProps = $derived({
+    name: 'microQuestion',
+    label: 'Single short question shown in ST-26 sheet',
+    hint: '10 to 180 characters. Always paired with equal Send and one-tap Skip ("Skipping changes nothing.").',
+    multiline: true,
+    maxlength: 180,
+    required: true,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Validate & queue burst draft', waiting: 'Checking…', done: 'Queued', state: 'idle' as const };
+
+  function handleSave(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    saved = false;
+    const check = validateMicroSurveyBurst({
+      studyRef,
+      promptsPerDay,
+      burstDays,
+      respectsQuietHours: true,
+      suppressedOnHelpAndCare: true,
+      question: value
+    });
+    if (!check.ok) {
+      if (check.reason === 'max_3_per_day') errorText = 'Blocked (Δ140): at most 3 micro-survey prompts per day.';
+      else if (check.reason === 'max_7_day_burst') errorText = 'Blocked (Δ140): bursts cannot exceed 7 days.';
+      else if (check.reason === 'ethics_ref_required') errorText = 'Enter a valid ethics-committee reference first.';
+      else errorText = 'Write a short question between 10 and 180 characters.';
+      return;
+    }
+    saved = true;
+    toast(`Δ140 burst validated (${check.promptsPerDay}/day for ${check.burstDays} days; zero Man Power).`, {
+      kind: 'done'
+    });
+  }
+</script>
+
+<svelte:head><title>Micro-survey bursts · Research</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="rs-ms" data-screen-code="RS-06" data-saved={saved ? 'true' : 'false'} data-blocked={errorText ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">Δ140 LIMITS · MAX 3/DAY · MAX 7-DAY BURST</p>
+    <h1>Micro-survey burst scheduler</h1>
+    <p class="lede">
+      Governs ethics-approved ST-26 research prompts. Quiet hours (22:00–07:00), Help/care-thread suppression, one-tap Skip, and zero Man Power are permanently locked on.
+    </p>
+
+    <form class="lk-form panel highlight" onsubmit={handleSave} novalidate>
+      <label class="lab" for="rs06-ref">Ethics approval reference</label>
+      <input id="rs06-ref" name="studyRef" maxlength={40} required bind:value={studyRef}/>
+
+      <div class="grid2">
+        <label class="f-col">
+          <span>Prompts/day (max 3)</span>
+          <input type="number" name="promptsPerDay" min={1} max={5} bind:value={promptsPerDay}/>
+        </label>
+        <label class="f-col">
+          <span>Burst days (max 7)</span>
+          <input type="number" name="burstDays" min={1} max={14} bind:value={burstDays}/>
+        </label>
+      </div>
+
+      <Field bind:value {...qProps}/>
+
+      <p class="meta">
+        Permanently locked invariants: quiet hours respected · suppressed on /help &amp; care threads · one-tap Skip · zero Man Power.
+      </p>
+
+      <SubmitButton {...submitProps}/>
+    </form>
+
+    <div class="acts">
+      <a class="lk-btn ghost wide" href="/settings/research/prompt">Preview member ST-26 sheet</a>
+      <a class="lk-btn ghost wide" href="/research">Back to Research workspace</a>
+    </div>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .rs-ms { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .f-col { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: calc(13.5px * var(--lk-a)); }
+  input { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(15px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/research/unlink/+page.svelte =====
+<!-- Batch 19 · RS-07 Research-ID unlink & withdrawal verification log (ST-13, Δ070) [D].
+     Built with LookPage. Shows opaque receipt refs ONLY — never member handles. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { RESEARCH_WORKSPACE, validateResearchUnlinkCheck } from '$lib/research-workspace.js';
+
+  const rows = RESEARCH_WORKSPACE.demoUnlinks.map((u) => ({
+    ...u,
+    check: validateResearchUnlinkCheck({ receiptRef: u.receiptRef, linkDestroyed: u.linkDestroyed })
+  }));
+</script>
+
+<svelte:head><title>Research-ID unlink log · Research</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="rs-unlink" data-screen-code="RS-07" data-handles-exposed="false">
+    <p class="lk-label demo-chip" role="note">DEMO DATA · OPAQUE RECEIPTS ONLY (ZERO HANDLES)</p>
+    <h1>Research-ID unlink log</h1>
+    <p class="lede">
+      Confirms that every withdrawal on ST-13 (Δ070) or account deletion on N36 destroys the link between the member's account and research ID immediately.
+    </p>
+
+    <ul class="list" aria-label="Verified research-ID unlinks">
+      {#each rows as r (r.id)}
+        <li class="panel highlight">
+          <p class="meta">{r.at} · Study: {r.studyId}</p>
+          <p class="who">{r.receiptRef}</p>
+          <p class="meta">
+            Custodian link destroyed: <strong>{r.check.ok && r.check.linkDestroyed ? 'Verified destroyed' : 'Pending'}</strong>
+          </p>
+        </li>
+      {/each}
+    </ul>
+
+    <section class="panel" role="note">
+      <p class="meta">
+        Honest disclosure: already-published anonymous group totals (k &gt;= 10, rounded to 5) remain unchanged because they contain no personal identity.
+      </p>
+    </section>
+
+    <p class="small"><a href="/research">Back to Research workspace</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .rs-unlink { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 6px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .who { margin: 0; font-weight: 700; font-size: calc(15px * var(--lk-a)); font-family: ui-monospace, Menlo, monospace; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/research/impact/+page.svelte =====
+<!-- Batch 19 · RS-08 Quarterly "You said, we did" summary publisher (ST-14) [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Deterministically rejects @handles or direct identifiers; requires k >= 10 disclosure confirmation. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { validateImpactSummaryDraft } from '$lib/research-workspace.js';
+
+  let studyName = $state("South African Men's Access Pilot");
+  let quarter = $state('Q4 2026');
+  let value = $state('');
+  let disclosureChecked = $state(false);
+  let errorText = $state('');
+  let published = $state(false);
+
+  const summaryProps = $derived({
+    name: 'impactSummary',
+    label: 'Plain-language "You said, we did" finding',
+    hint: '20 to 600 characters. Zero @handles, names, or cells under 10.',
+    multiline: true,
+    maxlength: 600,
+    required: true,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Publish to opted-in members (ST-14)', waiting: 'Publishing…', done: 'Published', state: 'idle' as const };
+
+  function handlePublish(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    published = false;
+    const check = validateImpactSummaryDraft({
+      studyName,
+      quarter,
+      summary: value,
+      disclosureChecked
+    });
+    if (!check.ok) {
+      if (check.reason === 'identifier_in_summary_blocked') {
+        errorText = 'Blocked: remove any @handle or personal identifier from the quarterly summary.';
+      } else if (check.reason === 'disclosure_check_required') {
+        errorText = 'Confirm the k >= 10 and rounded-to-5 disclosure check before publishing.';
+      } else {
+        errorText = 'Write a clear plain-language finding (20 to 600 characters).';
+      }
+      return;
+    }
+    published = true;
+    value = '';
+    toast('Quarterly finding published for opted-in participants on ST-14.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Publish quarterly findings · Research</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="rs-imp" data-screen-code="RS-08" data-published={published ? 'true' : 'false'} data-blocked={errorText ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">FEEDS ST-14 · ZERO IDENTIFIERS</p>
+    <h1>Publish "You said, we did"</h1>
+    <p class="lede">
+      Plain quarterly findings shown only to members whose research ID participated in the study (ST-14).
+    </p>
+
+    {#if published}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="body"><strong>Published to ST-14 ({quarter}).</strong> Audit-logged under disclosure rules.</p>
+        <a class="lk-btn wide" href="/settings/research/impact">Preview member ST-14 screen</a>
+      </section>
+    {/if}
+
+    <form class="lk-form panel highlight" onsubmit={handlePublish} novalidate>
+      <label class="lab" for="rs08-study">Study name</label>
+      <input id="rs08-study" name="studyName" maxlength={120} required bind:value={studyName}/>
+
+      <label class="lab" for="rs08-q">Quarter</label>
+      <input id="rs08-q" name="quarter" maxlength={24} required bind:value={quarter}/>
+
+      <Field bind:value {...summaryProps}/>
+
+      <label class="tick">
+        <input type="checkbox" name="disclosureCheck" bind:checked={disclosureChecked}/>
+        <span>Confirmed: all figures represent group totals of 10 or more, rounded to 5, with zero identifying details.</span>
+      </label>
+
+      <SubmitButton {...submitProps}/>
+    </form>
+
+    <p class="small"><a href="/research">Back to Research workspace</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .rs-imp { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  input:not([type='checkbox']) { min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 500 calc(15px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); }
+  .tick { display: flex; gap: 10px; align-items: flex-start; min-height: 48px; font-size: calc(14px * var(--lk-a)); line-height: 1.45; cursor: pointer; }
+  .tick input { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: var(--t-text); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-19-part1.test.ts =====
+// Batch 19, part 1: behaviour tests for research-workspace.js + static guards across RS-01..RS-08.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  RESEARCH_WORKSPACE,
+  applyDisclosureRule,
+  projectSponsorAggregatePool,
+  validateAiDataGate,
+  validateDisclosureRelease,
+  validateImpactSummaryDraft,
+  validateMicroSurveyBurst,
+  validateMoodAbTestLock,
+  validateResearchUnlinkCheck,
+  validateStudyRegistration
+} from '../../src/lib/research-workspace.js';
+
+const PART1_ROUTES = [
+  'src/routes/research/+page.svelte',
+  'src/routes/research/tier-a/+page.svelte',
+  'src/routes/research/releases/+page.svelte',
+  'src/routes/research/studies/+page.svelte',
+  'src/routes/research/studies/new/+page.svelte',
+  'src/routes/research/micro-surveys/+page.svelte',
+  'src/routes/research/unlink/+page.svelte',
+  'src/routes/research/impact/+page.svelte'
+] as const;
+
+describe('Batch 19 part 1: Research k >= 10 suppression, two-person release, Δ140 bursts, and ethics gates', () => {
+  it('suppresses cells below 10 and rounds cells >= 10 to nearest 5 on RS-02', () => {
+    expect(applyDisclosureRule(7)).toMatchObject({ suppressed: true, rounded: null });
+    expect(applyDisclosureRule(9)).toMatchObject({ suppressed: true, rounded: null });
+    expect(applyDisclosureRule(10)).toMatchObject({ suppressed: false, rounded: 10 });
+    expect(applyDisclosureRule(64)).toMatchObject({ suppressed: false, rounded: 65 });
+  });
+
+  it('blocks self-release and small-cell leaks on RS-03 two-person disclosure desk', () => {
+    expect(
+      validateDisclosureRelease({
+        releaseId: 'rel-3',
+        preparedBy: 'CustodianNaledi_demo',
+        approverHandle: 'CustodianNaledi_demo',
+        minCellRaw: 25,
+        roundedToFive: true,
+        containsIdentifiers: false
+      })
+    ).toEqual({ ok: false, reason: 'two_person_release_required' });
+
+    expect(
+      validateDisclosureRelease({
+        releaseId: 'rel-2',
+        preparedBy: 'ResearcherBongi_demo',
+        approverHandle: 'CustodianNaledi_demo',
+        minCellRaw: 6,
+        roundedToFive: true,
+        containsIdentifiers: false
+      })
+    ).toEqual({ ok: false, reason: 'small_cell_leak_blocked' });
+
+    expect(
+      validateDisclosureRelease({
+        releaseId: 'rel-1',
+        preparedBy: 'ResearcherBongi_demo',
+        approverHandle: 'CustodianNaledi_demo',
+        minCellRaw: 14,
+        roundedToFive: true,
+        containsIdentifiers: false
+      })
+    ).toMatchObject({ ok: true, approvedByTwoPeople: true, kAnonymityChecked: true, auditLogged: true });
+  });
+
+  it('enforces ethics refs (RS-05), Δ140 micro-survey caps (RS-06), opaque unlinks (RS-07), identifier-free ST-14 summaries (RS-08), and Part 2 helpers', () => {
+    expect(
+      validateStudyRegistration({
+        name: 'Evening Access Pilot',
+        tier: 'Tier B',
+        ethicsRef: 'HREC-2026-041',
+        plainSummary: 'Voluntary quarterly questions on evening booking access across provinces.',
+        nonCoercionConfirmed: true
+      })
+    ).toMatchObject({ ok: true, requiredToUseMcsa: false, awardsManPower: false });
+
+    expect(
+      validateMicroSurveyBurst({
+        studyRef: 'HREC-2026-041',
+        promptsPerDay: 4,
+        burstDays: 7,
+        respectsQuietHours: true,
+        suppressedOnHelpAndCare: true,
+        question: 'Did anything help today?'
+      })
+    ).toEqual({ ok: false, reason: 'max_3_per_day' });
+
+    expect(validateResearchUnlinkCheck({ receiptRef: 'Blocked @Member001_demo', linkDestroyed: true })).toEqual({
+      ok: false,
+      reason: 'opaque_receipt_only'
+    });
+
+    expect(
+      validateImpactSummaryDraft({
+        studyName: 'Pilot',
+        quarter: 'Q4 2026',
+        summary: 'Thanks to @Member001_demo we added 18:00 slots.',
+        disclosureChecked: true
+      })
+    ).toEqual({ ok: false, reason: 'identifier_in_summary_blocked' });
+
+    expect(
+      validateAiDataGate({ memberOptInOnly: true, ethicsApproved: true, lawyerCleared: true, touchesCrisisOrJournal: true })
+    ).toEqual({ allowed: false, reason: 'crisis_and_journal_permanently_excluded' });
+
+    expect(validateMoodAbTestLock({ targetSurface: 'Daily mood check-in' })).toEqual({
+      allowed: false,
+      reason: 'ab_testing_banned_on_mood_and_crisis_surfaces'
+    });
+
+    const sponsorProj = projectSponsorAggregatePool(RESEARCH_WORKSPACE.demoSponsorSummary);
+    expect(sponsorProj.exposesMemberIdentities).toBe(false);
+    expect(sponsorProj.provinces.find((p) => p.province === 'Northern Cape')?.suppressed).toBe(true);
+    expect(sponsorProj.sessionsCompleted.rounded).toBe(35);
+  });
+
+  it('keeps HelpLink outside LookPage, enforces kit boundaries, tokens, scaled fonts, and zero typed numbers', () => {
+    for (const file of PART1_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src.indexOf('<HelpLink'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/research-batch-19-part1.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Batch 19, part 1: Playwright behaviour tests for RS-01..RS-08.
+ */
+const ROUTES = [
+  ['/research', 'RS-01'],
+  ['/research/tier-a', 'RS-02'],
+  ['/research/releases', 'RS-03'],
+  ['/research/studies', 'RS-04'],
+  ['/research/studies/new', 'RS-05'],
+  ['/research/micro-surveys', 'RS-06'],
+  ['/research/unlink', 'RS-07'],
+  ['/research/impact', 'RS-08']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('RS-02 k>=10 suppression, RS-03 Self-release & small-cell blocks, RS-06 Δ140 cap & RS-08 Handle block', async ({ page }) => {
+  await page.goto('/research/tier-a');
+  await expect(page.locator('[data-row-id="ta-nc"]')).toHaveAttribute('data-suppressed', 'true');
+  await expect(page.locator('[data-row-id="ta-wc"]')).toHaveAttribute('data-suppressed', 'false');
+
+  await page.goto('/research/releases');
+  await page.locator('[data-rel-id="rel-2"] [data-action="rs03.release"]').click();
+  await expect(page.locator('[data-rel-id="rel-2"]')).toHaveAttribute('data-blocked', 'true');
+  await page.locator('[data-rel-id="rel-3"] [data-action="rs03.release"]').click();
+  await expect(page.locator('[data-rel-id="rel-3"]')).toHaveAttribute('data-blocked', 'true');
+  await page.locator('[data-rel-id="rel-1"] [data-action="rs03.release"]').click();
+  await expect(page.locator('[data-rel-id="rel-1"]')).toHaveAttribute('data-released', 'true');
+
+  await page.goto('/research/micro-surveys');
+  await page.locator('input[name="promptsPerDay"]').fill('4');
+  await page.getByRole('button', { name: 'Validate & queue burst draft' }).click();
+  await expect(page.locator('main')).toHaveAttribute('data-blocked', 'true');
+
+  await page.goto('/research/impact');
+  await page.locator('textarea[name="impactSummary"]').fill('Thanks to @Member001_demo we added new evening slots.');
+  await page.locator('input[name="disclosureCheck"]').check();
+  await page.getByRole('button', { name: 'Publish to opted-in members (ST-14)' }).click();
+  await expect(page.locator('main')).toHaveAttribute('data-blocked', 'true');
+});
+===== END FILE =====

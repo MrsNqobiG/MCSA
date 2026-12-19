@@ -1,0 +1,1300 @@
+===== NOTES =====
+batch 00, part 1 of 2
+
+Limitations first (read before unpacking):
+- Several attached text bundles were truncated by the chat upload size limit:
+  - `code-1-app-a.txt` cut off inside `config/tools.v0.json`, so `db/migrations/*`, `docs/extracted/*`, `src/lib/server/*`, `src/lib/screens/*`, `src/lib/mockup-runtime/*`, `src/lib/MockupApp.svelte`, `src/lib/AccessSettings.svelte`, `src/routes/directory/+page.server.ts`, `src/routes/grootman/+page.svelte`, and most of `src/routes/*` are not visible in this chat.
+  - `code-2-tests.txt` cut off inside `tests/e2e/lockdown.spec.ts` (`tests/tier1/*` and remaining `tests/unit/*` are not visible).
+  - `docs/design/design-psych-audit-2026-12-08.md` was not included in the uploaded files.
+- Because `tools/gemini/unpack.mjs` overwrites whole files and forbids partial/guessed edits, this reply (part 1) completes every Batch 00 fix whose full source files are present in the uploaded bundle, and does NOT fabricate or overwrite files we cannot see.
+
+Completed in batch 00, part 1:
+1. **Item 1 (`SECURITY.md` + `tests/unit/security-md.test.ts`):** removed the unconfirmed `hoezit@mcsa.space` address in both places and replaced it with `⟦OPEN-OPERATOR: security contact address⟧`. Updated `tests/unit/security-md.test.ts` to assert the placeholder is present and `hoezit@mcsa.space` is absent.
+2. **Item 2 (`config/better-man.v0.json` + `tests/unit/better-man.test.ts` + `tests/e2e/better-man.spec.ts`):** cut the unsourced items not in the cited reports rather than showing unsourced clinical advice or putting grounding under "Evidence: Moderate":
+   - Cut `alcohol-doorway` step 3 (withdrawal warning).
+   - Cut `know-the-signs` step 4 ("two or more… last few weeks" clinician threshold).
+   - Cut `panic-first-aid` step 3 (grounding).
+   - In `sleep-better`: removed "roughly 20 minutes" from step 3; cut step 4 ("20-minute wind-down" + "cut caffeine", so sleep-hygiene tips are never offered on their own per the Coping Toolkit spec); removed "for months" and "or if you snore heavily and wake gasping" from `talkToPerson`; updated `minutes` and `summary` to 3 core CBT-I steps and added a `limits` note that sleep-hygiene tips are never offered on their own and any sleep-restriction window is only through a professional after screening (`⟦CLINICIAN-UNSIGNED⟧`).
+   - Updated `tests/unit/better-man.test.ts` (min 3 steps + negative regression guards for every removed phrase) and `tests/e2e/better-man.spec.ts` (`1 of 3 done` on `sleep-better`).
+3. **Item 3 (app copy + test half — `config/copy-overrides.v0.json` + `tests/unit/switches-and-composer.test.ts`):** restored `"Help page always shows all three."` alongside `"Five languages. Missing words show in English."` in `additions.settingsLangSub` (which `SettingsScreen.svelte` already reads via `C.settingsLangSub.value`). Updated `tests/unit/switches-and-composer.test.ts` to assert both lines. (`docs/design/design-psych-audit-2026-12-08.md` §2 item 4 still needs that file uploaded to edit whole.)
+4. **Items 5 (test half) & 11 (`src/lib/directory-filter.js` + `tests/unit/directory-filter.test.ts`):**
+   - Capped every directory query parameter (`province`, `language`, `cost`, `walkIn`) at 64 characters and reset any value not in its published option list to `''` (boundary validation, CLAUDE.md §4).
+   - Deleted `// @ts-expect-error` in `tests/unit/directory-filter.test.ts`, imported `type DirRecord` from `src/lib/directory-filter.js`, typed `FIXTURES` as `DirRecord[]` so literal unions check cleanly, and added behaviour tests for >64-char inputs and unknown/hostile values.
+
+What should be tested for part 1:
+- `npx vitest run tests/unit/security-md.test.ts tests/unit/better-man.test.ts tests/unit/switches-and-composer.test.ts tests/unit/directory-filter.test.ts`
+- `npx playwright test tests/e2e/better-man.spec.ts`
+- `npm run audit:all` (especially `no-typed-numbers`, `type-ratchet`, `secret-scan`)
+
+Files needed before batch 00, part 2 (remaining fixes 3–10, the six 12 Dec decisions, and D3 Escalation):
+Please upload smaller `.txt` chunks containing the full contents of:
+- `docs/design/design-psych-audit-2026-12-08.md`
+- `src/routes/grootman/+page.svelte`
+- `src/routes/directory/+page.server.ts`
+- `src/lib/AccessSettings.svelte`
+- `src/lib/MockupApp.svelte`
+- `src/lib/mockup-runtime/wire.js`
+- `src/lib/screens/RoomsScreen.svelte`, `DmListScreen.svelte`, `SearchScreen.svelte`, `HomeScreen.svelte`, `ComposerScreen.svelte`, `BigBroScreen.svelte`, `SessionScreen.svelte`, `EscalationScreen.svelte` (and any existing map screen / `src/lib/mockup/Phone.svelte` A13 block)
+- `src/lib/server/feed.ts`, `posts.ts`, `checkin.ts`, `dm.ts`, `bookings.ts`, `reports.ts`, `authz.ts`, `audit.ts`, `showcase.ts`, plus any existing grootman server module
+- `src/routes/api/feed/+server.ts`, `src/routes/api/posts/+server.ts`, `src/routes/api/rooms/[id]/posts/+server.ts`, `src/routes/api/bookings/+server.ts`, `src/routes/moderate/+page.server.ts`
+- The list of `db/migrations/*.sql` filenames and the schema definitions for `accounts`, `posts`, `dm_blocks`, `bookings`, `checkins`, `mentorship`, and `reports`
+- One existing `tests/tier1/*.test.ts` file (e.g. `tests/tier1/dm.test.ts`) to match the database test harness.
+===== END NOTES =====
+===== FILE: SECURITY.md =====
+# Security Policy
+
+> **Need personal support right now?** This mailbox is for technical security reports only and is not monitored as a crisis line. Open `/help` in the app for South African crisis and emergency contacts (works offline, without an account, and without JavaScript).
+
+> **Status:** Men's Conference SA (MCSA; company registration in progress) is in pre-launch development using **synthetic data only**. Nothing here is deployed for real members yet. ⟦COPY-UNREVIEWED⟧
+
+## Reporting a vulnerability
+
+Report security, privacy, or system-safety issues privately to:
+
+- **Email:** ⟦OPEN-OPERATOR: security contact address⟧
+
+Please do **not** open a public GitHub issue, pull request, or discussion for an unpatched vulnerability.
+
+Include what you can so we can reproduce and fix the issue quickly:
+- Affected route, file, workflow, or component (for example `/help`, service worker, API route, database role, or CI workflow)
+- Clear step-by-step reproduction instructions or a minimal proof of concept against synthetic data
+- Impact assessment (which safety or privacy boundary is affected)
+- Any suggested fix or mitigation, if you have one
+
+Do **not** include any real person's personal information, health information, passphrase, recovery code, or live credential in your report.
+
+## Response and remediation timeframes
+
+⟦OPEN-OPERATOR: set and approve acknowledgement, triage, and remediation timeframes per severity tier to satisfy OWASP ASVS 5.0 V15.1.1⟧
+
+Until those timeframes are formally signed off by the operator, reports to ⟦OPEN-OPERATOR: security contact address⟧ are triaged on a best-effort basis with crisis-path and data-isolation issues handled first.
+
+## Highest-priority scope
+
+Reports affecting the following invariants are treated as top priority:
+
+1. **Crisis-path availability and fail-open behaviour (STPA / system safety):** anything that blocks, rate-limits, delays, corrupts, or puts AI/ML on `/help`, the offline crisis card (≤50 KB, zero JS), A7/A8 crisis routing, or `/api/crisis/tickets`.
+2. **Store isolation and clinical confidentiality:** any cross-store read/write across the four-plus-one database schemas (`operational`, `clinical`, `analytics`, `audit`, `channel`), any bypass of clinical AES-256-GCM field encryption or decryption holds/lockdowns, or any leakage of message bodies, check-in values, tokens, or sensitive-room membership into logs, analytics, or client caches.
+3. **Authentication, authorisation, and POPIA controls:** any bypass of deny-by-default staff RBAC, MFA/passkey enforcement, session rotation, CSRF/origin checks, explicit special-information consent gates, or s23/s24 access and deletion cascades.
+4. **Audit-log integrity:** any way to alter, reorder, fork, or suppress entries in the append-only hash-chained `audit.log`.
+5. **Communications and offline resilience:** service-worker cache poisoning, stale crisis-card pinning, host/proxy error pages served in place of `/help`, or offline-queue leakage on shared devices.
+6. **Cryptography and post-quantum readiness:** weaknesses in key management, key rotation (`CLINICAL_FIELD_KEY`), session/cookie cryptography, or edge TLS / hybrid post-quantum key-exchange configuration once hosted.
+7. **Supply chain and CI/CD (NIST SSDF / SLSA):** unpinned actions/images, install-script execution, dependency vulnerabilities, SBOM/provenance tampering, or workflow permission escalation.
+
+## Rules of engagement
+
+- Test **only** against a local build or an explicitly authorised synthetic test environment.
+- **Never** test against real people's accounts or personal data.
+- **Never** run denial-of-service, volumetric flood, or resource-exhaustion tests against `/help`, crisis-ticket endpoints, or shared infrastructure.
+- **Never** use social engineering, phishing, or physical attacks against MCSA team members, moderators, or clinicians.
+- Avoid automated high-volume scanning against hosted demo environments.
+
+⟦LAWYER-UNSIGNED: formal safe-harbour language and alignment with South African law, including POPIA section 22 breach-notification procedures and the Cybercrimes Act⟧
+
+## Supported versions
+
+MCSA has not made a production release yet. Security fixes apply to the active development branches prior to launch; once a production release is cut, supported release lines will be listed here.
+
+## Out of scope
+
+- Missing security controls already listed openly in `docs/submission/HONESTY_REPORT.md` and `docs/standards/asvs-5.0-map.md` (unless you have found a new exploit path or a regression against a claimed control).
+- Browser limitations outside a PWA's control (such as Android `FLAG_SECURE` screenshot blocking).
+- Findings that rely solely on self-XSS or physical access to an already-unlocked device with valid credentials, unless they bypass MCSA's explicit log-out/deletion wipe rules.
+===== END FILE =====
+===== FILE: tests/unit/security-md.test.ts =====
+// Guard for SECURITY.md (contact address stays an open operator placeholder until confirmed in the record).
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+
+const md = fs.readFileSync('SECURITY.md', 'utf8');
+
+describe('SECURITY.md', () => {
+  it('uses the open-operator placeholder for the unconfirmed security contact and prohibits public disclosure of unpatched issues', () => {
+    expect(md).toContain('⟦OPEN-OPERATOR: security contact address⟧');
+    expect(md).not.toContain('hoezit@mcsa.space');
+    expect(md).toMatch(/do \*\*not\*\* open a public GitHub issue/i);
+  });
+
+  it('points anyone needing personal support to /help and never types a helpline number', () => {
+    expect(md).toContain('/help');
+    const lines = JSON.parse(fs.readFileSync('docs/extracted/crisis-lines.json', 'utf8')) as { number: string; href: string }[];
+    const digitRuns = (md.match(/\d[\d\s-]{3,}\d/g) ?? []).map((s) => s.replace(/\D/g, ''));
+    for (const line of lines) {
+      expect(md, `typed number ${line.number}`).not.toContain(line.number);
+      expect(md, `typed href ${line.href}`).not.toContain(line.href);
+      const digits = line.number.replace(/\D/g, '');
+      expect(digitRuns, `digit run matching ${line.href}`).not.toContain(digits);
+    }
+  });
+
+  it('covers MCSA core safety, store-isolation, offline, crypto-agility, and supply-chain boundaries', () => {
+    expect(md).toMatch(/fail-open/i);
+    expect(md).toMatch(/operational.*clinical.*analytics.*audit.*channel/i);
+    expect(md).toMatch(/audit\.log/);
+    expect(md).toMatch(/post-quantum/i);
+    expect(md).toMatch(/service-worker/i);
+    expect(md).toMatch(/synthetic data only/i);
+    expect(md).toMatch(/Never.*denial-of-service/i);
+  });
+
+  it('makes no false claims and keeps unreviewed/open items visibly marked', () => {
+    for (const bad of [/\bNPC\b/, /penetration[- ]tested|pen[- ]tested/i, /clinically approved/i, /legally reviewed/i]) {
+      expect(md, `false claim ${bad}`).not.toMatch(bad);
+    }
+    expect(md).toContain('⟦OPEN-OPERATOR:');
+    expect(md).toContain('⟦LAWYER-UNSIGNED:');
+    expect(md).toContain('⟦COPY-UNREVIEWED⟧');
+  });
+});
+===== END FILE =====
+===== FILE: config/better-man.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Built from docs/research/better-man-research-2026-12-06.md and docs/research/better-man-research-gaps-2026-12-06.md (operator, 6 Dec 2026: 'Send to Screens'). Wellbeing skills and self-guided information only, never clinical advice or treatment.",
+  "sources": [
+    "docs/research/better-man-research-2026-12-06.md",
+    "docs/research/better-man-research-gaps-2026-12-06.md"
+  ],
+  "clinicianNotice": "Draft wellbeing content — waiting for a clinician's sign-off. Not medical or clinical advice.",
+  "crisisBoundary": "Self-help never covers suicidal thinking, self-injury, or alcohol dependence. If you are unsafe or cannot stop drinking safely, talk to a person right now on the help card.",
+  "dropOffNote": "Built for real life: 2 to 3 minutes, tiny steps, no streaks, and nothing breaks if you stop halfway.",
+  "storageNote": "Your ticks stay on this screen only. Nothing here is sent or saved on this phone yet.",
+  "copy": {
+    "hubTitle": "Better Man",
+    "hubLead": "Practical skills and short courses you can use in 2 to 3 minutes. No streaks, no scores.",
+    "quickToolsHeading": "Quick calm tools (1 to 5 minutes)",
+    "quickToolsSub": "Start with slow breathing when your body is wound up.",
+    "skillsHeading": "Practical skills",
+    "coursesHeading": "Courses",
+    "weeklyHeading": "Check how it's going",
+    "weeklyLead": "A quick weekly check on how things feel. Simple words, only on this screen.",
+    "weeklyQuestion": "Compared to last week, how are things going?",
+    "weeklyOptions": [
+      {
+        "id": "better",
+        "label": "A bit better",
+        "reply": "Good. Keep one small thing that worked and leave the rest."
+      },
+      {
+        "id": "same",
+        "label": "About the same",
+        "reply": "Steady is fine. Pick one 2-minute step today, or talk to a brother in a room."
+      },
+      {
+        "id": "worse",
+        "label": "Getting harder",
+        "reply": "Self-help alone is not enough when things slide. Talk to a verified expert, a grootman, or open the help card now."
+      }
+    ],
+    "stepsHeading": "Try these steps",
+    "stepDone": "Done",
+    "stepTodo": "Not yet",
+    "supportHeading": "Talk to a person",
+    "supportLead": "Skills work better with backup. You do not have to carry this by yourself.",
+    "evidenceHeading": "What the research says (and its limits)",
+    "backToHub": "Back to Better Man",
+    "openHelp": "Open the help card",
+    "findExpert": "Find a verified expert",
+    "openRooms": "Open the rooms",
+    "openTools": "Open breathing tools",
+    "noScriptNote": "Works without JavaScript: read through the steps at your own pace."
+  },
+  "skills": [
+    {
+      "id": "get-moving",
+      "researchItem": 1,
+      "section": "better-man",
+      "need": "Lift a heavy mood",
+      "name": "Get moving",
+      "minutes": "2–3 min read · small weekly walk",
+      "summary": "A simple walking plan with small weekly goals. No equipment, no gym, no data.",
+      "intro": "Movement is the best-supported everyday step for low mood. Start smaller than you think you should — ten minutes out the door counts.",
+      "steps": [
+        "Pick one easy walk you can repeat three times this week (10 to 15 minutes around the block or to the taxi rank).",
+        "Tie it to something you already do — right after morning coffee, lunch, or supper.",
+        "Keep the pace steady, not punishing. Walking works; you do not need to run.",
+        "If your body feels wound up before you start, take 60 seconds with Box breathing or Cyclic sighing first."
+      ],
+      "talkToPerson": "If low mood keeps making it hard to get out the door, talk to a verified expert or a brother in a room.",
+      "links": [
+        {
+          "label": "Box breathing (60 seconds)",
+          "href": "/tools/box"
+        },
+        {
+          "label": "Cyclic sighing",
+          "href": "/tools/sigh"
+        }
+      ],
+      "evidence": {
+        "level": "Moderate (low certainty per authors)",
+        "summary": "Across 218 randomised trials (14,170 people), walking or jogging (g ≈ −0.62), yoga (−0.55), and strength training (−0.49) reduced depression symptoms versus active controls. Walking needs no equipment or data.",
+        "limits": "Study certainty was rated low to very low by the review authors, and trials did not report South African men separately.",
+        "citation": "Noetel et al., BMJ 2024 (see docs/research/better-man-research-2026-12-06.md)."
+      }
+    },
+    {
+      "id": "one-thing-today",
+      "researchItem": 2,
+      "section": "better-man",
+      "need": "Get going when stuck",
+      "name": "One thing today",
+      "minutes": "2 min",
+      "summary": "Pick and plan one small meaningful or enjoyable thing today, then tick it off.",
+      "intro": "When everything feels flat, waiting for motivation rarely works. Action comes first — one small, concrete thing that matters to you or gives you a breather.",
+      "steps": [
+        "Pick ONE small thing for today: call a friend, cook a decent meal, fix one small job, or sit outside for ten minutes.",
+        "Decide the exact time and place you will do it.",
+        "Do just the first two minutes. Stopping early still counts as showing up.",
+        "At the end of the day, note what moved your mood even slightly — no streaks, nothing lost if you miss a day."
+      ],
+      "talkToPerson": "Behavioural activation works even better with optional human backup — share your plan in a room or check in with a grootman.",
+      "links": [],
+      "evidence": {
+        "level": "Moderate",
+        "summary": "Behavioural activation beat no-treatment for anxiety (g = 0.37) and getting active (g = 0.64), and forms the core of WHO Step-by-Step (distress d = 0.23, functioning d = 0.22 with optional helper contact).",
+        "limits": "Many studies were lower quality with publication bias, and no included digital trial ran in South Africa.",
+        "citation": "Stein et al., Psychol Med 2021; Burchert et al., PLOS Med 2024 (see docs/research/better-man-research-2026-12-06.md)."
+      }
+    },
+    {
+      "id": "know-the-signs",
+      "researchItem": 3,
+      "section": "better-man",
+      "need": "Spot hidden strain",
+      "name": "Know the signs",
+      "minutes": "2 min read",
+      "summary": "Anger, heavy drinking, and risk-taking can be how depression shows up in men.",
+      "intro": "Many men do not feel 'sad' when depression hits. It often shows up as a short fuse, numbing out with alcohol, pulling away from people, or taking risks you would normally avoid.",
+      "steps": [
+        "Notice your fuse: snapping at family, stewing over small things, or staying angry for days.",
+        "Notice numbing: drinking more often, staying up scrolling until 03:00, or burying yourself in work so you do not have to think.",
+        "Notice risks: driving too fast, picking fights, or gambling when things feel heavy."
+      ],
+      "talkToPerson": "Bring one person into the loop today: talk in a room, reach out to a grootman, book a free verified expert, or open the help card.",
+      "links": [],
+      "evidence": {
+        "level": "High",
+        "summary": "When anger, substance misuse, and risk-taking are counted, men and women experience depression at similar rates. In a 2025 South African survey across three districts, 64.9% of 1,597 men screened positive for depression, anxiety, or PTSD.",
+        "limits": "The 2025 South African survey covered three high-deprivation districts using screening tools rather than clinical diagnoses.",
+        "citation": "Zingela et al., S Afr J Psychiatry 2025; Martin et al., JAMA Psychiatry 2013; Cavanagh et al., Harv Rev Psychiatry 2017 (see docs/research/better-man-research-2026-12-06.md)."
+      }
+    },
+    {
+      "id": "alcohol-doorway",
+      "researchItem": 4,
+      "section": "better-man",
+      "need": "Check in on drinking",
+      "name": "Alcohol: a doorway, not a fix",
+      "minutes": "2 min check-in",
+      "summary": "A private, honest check-in on drinking that points to human support. Self-help apps do not fix alcohol dependence.",
+      "intro": "For many South African men, drinking rises right alongside stress, low mood, or trauma. Be straight with yourself — and know that real support for drinking comes from people, not an app screen.",
+      "steps": [
+        "Ask yourself privately: am I drinking to switch off stress, anger, or memories?",
+        "Ask yourself: has drinking started costing me sleep, money, work, or trust at home?",
+        "Take the real next step: talk to a verified expert, a trusted person, or a helpline on the help card."
+      ],
+      "talkToPerson": "Standalone apps showed no effect on alcohol use in trials. If drinking is getting hard to control, go straight to a verified expert or the help card — never try to manage alcohol dependence with self-help alone.",
+      "links": [],
+      "evidence": {
+        "level": "High (co-occurrence) · Moderate (app limits)",
+        "summary": "In the 2025 South African survey, 31.9% of men screened positive for alcohol use disorder, closely tied to depression, anxiety, and PTSD. A meta-analysis of standalone apps found no effect on alcohol use.",
+        "limits": "This research run did not evaluate specific self-guided alcohol brief interventions; human support is the evidence-backed route here.",
+        "citation": "Zingela et al., S Afr J Psychiatry 2025; Weisel et al., npj Digit Med 2019 (see docs/research/better-man-research-2026-12-06.md)."
+      }
+    },
+    {
+      "id": "cool-down",
+      "researchItem": 7,
+      "section": "better-man",
+      "need": "When anger spikes",
+      "name": "Cool down",
+      "minutes": "2–3 min",
+      "summary": "Lower the heat in your body first. Venting or 'burning it off' does not lower anger.",
+      "intro": "When anger surges, your heart rate and adrenaline spike. Letting it rip, shouting, or punching something keeps your body revved up. Turning the body's dial down first puts you back in charge.",
+      "steps": [
+        "Step out of the room or put the phone down for 5 minutes before answering.",
+        "Skip venting or 'burning it off' — trials show punching a bag or running it off does not lower anger.",
+        "Slow your breath out longer than your breath in for 60 to 180 seconds using Box breathing or Cyclic sighing.",
+        "Drop your shoulders, unclench your jaw, and wait until your voice is steady before deciding what to say."
+      ],
+      "talkToPerson": "If anger is leading to threats, fear, or harm at home, stop and talk to a person immediately via the help card or a verified expert.",
+      "links": [
+        {
+          "label": "Start Box breathing",
+          "href": "/tools/box"
+        },
+        {
+          "label": "Start Cyclic sighing",
+          "href": "/tools/sigh"
+        }
+      ],
+      "evidence": {
+        "level": "Moderate",
+        "summary": "Calming techniques (slow breathing, relaxation, mindfulness) reduced anger and aggression (g = −0.63) across genders, ages, and cultures. Venting or high-arousal 'burning it off' had essentially zero effect (g = −0.02).",
+        "limits": "Most trials were not men-only and none ran in South Africa.",
+        "citation": "Kjaervik & Bushman, Clin Psychol Rev 2024 (see docs/research/better-man-research-gaps-2026-12-06.md)."
+      }
+    },
+    {
+      "id": "sort-one-problem",
+      "researchItem": 8,
+      "section": "better-man",
+      "need": "Untangle a heavy problem",
+      "name": "Sort one problem",
+      "minutes": "3 min",
+      "summary": "A plain five-step card to break one overwhelming problem into one manageable move.",
+      "intro": "When five problems pile up at once, your head spins and nothing moves. Pick one concrete problem you can influence this week and walk it through five short steps.",
+      "steps": [
+        "1. Name it in one plain sentence (what actually needs sorting, not 'everything is broken').",
+        "2. List three possible options — even imperfect or small ones.",
+        "3. Pick the one option that is most doable right now, with the least downside.",
+        "4. Take the first small step within 24 hours.",
+        "5. Review after trying it: did it help, or do you try option two?"
+      ],
+      "talkToPerson": "If you feel stuck on step one or two, talking it through with a brother in a room or a verified expert often clears the fog.",
+      "links": [],
+      "evidence": {
+        "level": "Moderate (mostly therapist-guided)",
+        "summary": "Problem-solving therapy showed a small benefit for depression in trustworthy trials (g = 0.34, about 0.28 after bias correction).",
+        "limits": "Most evidence comes from therapist-guided programmes; the effect size of fully self-guided problem-solving on its own was not established in this review.",
+        "citation": "Cuijpers et al., Eur Psychiatry 2018 (see docs/research/better-man-research-gaps-2026-12-06.md)."
+      }
+    },
+    {
+      "id": "panic-first-aid",
+      "researchItem": 9,
+      "section": "better-man",
+      "need": "A sudden rush of panic",
+      "name": "Panic first aid",
+      "minutes": "2 min",
+      "summary": "Calming steps for a mild panic wave — plus a clear route to a person if panic keeps returning.",
+      "intro": "A sudden rush of a racing heart, tight chest, or dizziness feels alarming, even when it peaks and passes. Use these steps for a mild moment; if you think it could be a medical emergency, open the help card now.",
+      "steps": [
+        "Plant both feet flat on the floor and sit or lean against something solid.",
+        "Lengthen your exhale: breathe in gently, then breathe out slowly twice as long.",
+        "Remind yourself: this wave is uncomfortable, not permanent — stay still until your breath settles."
+      ],
+      "talkToPerson": "Self-help suits mild panic moments only. If panic keeps happening, talk to a verified expert — guided support works much better than going it alone.",
+      "links": [
+        {
+          "label": "Start Cyclic sighing",
+          "href": "/tools/sigh"
+        }
+      ],
+      "evidence": {
+        "level": "Moderate (guided only)",
+        "summary": "Guided internet CBT improved panic (SMD = −0.42), while unguided self-help alone did not beat usual care.",
+        "limits": "Not a replacement for medical assessment of chest pain or recurrent panic; trials were not men-only or South African.",
+        "citation": "Psychological Medicine 2023;53(3):614–624 (see docs/research/better-man-research-gaps-2026-12-06.md)."
+      }
+    }
+  ],
+  "courses": [
+    {
+      "id": "sleep-better",
+      "researchItem": 6,
+      "section": "courses",
+      "need": "Fix broken sleep",
+      "name": "Sleep better",
+      "minutes": "3 short steps · self-guided course",
+      "summary": "Three core habits from digital CBT-I: a fixed wake time, bed only for sleep, and getting up if you cannot sleep.",
+      "intro": "Digital sleep training (CBT-I) has the strongest self-guided evidence of any skill we reviewed, and better sleep often lifts mood and eases anxiety too. Take one habit at a time — no guilt if a night goes off track.",
+      "steps": [
+        "Step 1 — Fix your wake time: get up at roughly the same time every day, even after a rough night, so your body clock resets.",
+        "Step 2 — Bed is for sleep (and intimacy) only: skip scrolling, worrying, or watching screens in bed so your brain links the bed with sleep.",
+        "Step 3 — Get up if you cannot sleep: if you lie awake and frustrated, move to a dim spot and do something quiet until your eyes feel heavy again."
+      ],
+      "talkToPerson": "If poor sleep keeps going or makes daily life hard, speak with a doctor or a verified expert.",
+      "links": [
+        {
+          "label": "Wind down with Cyclic sighing",
+          "href": "/tools/sigh"
+        }
+      ],
+      "evidence": {
+        "level": "High (two meta-analyses)",
+        "summary": "Fully automated digital CBT-I programmes strongly improved insomnia (SMD ≈ −0.76 to −1.01) and also lowered depression (−0.42) and anxiety (−0.29).",
+        "limits": "Drop-off is common in self-guided courses — small steps work best. Trials were mostly outside Africa and not men-only. Per the Coping Toolkit spec, standalone sleep-hygiene tips are not offered on their own, and any sleep-restriction window is only through a professional after screening (⟦CLINICIAN-UNSIGNED⟧).",
+        "citation": "Simon et al., Sci Rep 2023 (2025-corrected figures); Lee et al., npj Digit Med 2023 (see docs/research/better-man-research-gaps-2026-12-06.md)."
+      }
+    }
+  ]
+}
+===== END FILE =====
+===== FILE: tests/unit/better-man.test.ts =====
+// U16 + batch 00: guards for Better Man coping skills (items 1–4, 7–9), Sleep better course (item 6), and /tools/[id] look.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import { BETTER_MAN_SKILLS, COURSES, ALL_BETTER_MAN_ITEMS, betterManById, CRISIS_BOUNDARY } from '../../src/lib/better-man.js';
+
+const cfgRaw = fs.readFileSync('config/better-man.v0.json', 'utf8');
+const cfg = JSON.parse(cfgRaw) as { status: string; skills: { id: string; researchItem: number }[]; courses: { id: string; researchItem: number }[] };
+const pages = [
+  'src/routes/better-man/+page.svelte',
+  'src/routes/better-man/[id]/+page.svelte',
+  'src/routes/tools/[id]/+page.svelte'
+];
+
+describe('U16: Better Man content pack and clinical safety boundaries', () => {
+  it('covers all operator-approved items (1–4, 7–9 in Better Man; 6 Sleep better under Courses)', () => {
+    expect(BETTER_MAN_SKILLS.map((x) => x.researchItem).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 7, 8, 9]);
+    expect(COURSES.map((x) => x.id)).toEqual(['sleep-better']);
+    expect(COURSES[0].researchItem).toBe(6);
+    expect(betterManById('get-moving')?.name).toBe('Get moving');
+    expect(betterManById('sleep-better')?.section).toBe('courses');
+    expect(betterManById('no-such-skill')).toBeNull();
+  });
+
+  it('marks content CLINICIAN-UNSIGNED and COPY-UNREVIEWED, states the crisis boundary, and never types a helpline number', () => {
+    expect(cfg.status).toContain('⟦CLINICIAN-UNSIGNED⟧');
+    expect(cfg.status).toContain('⟦COPY-UNREVIEWED⟧');
+    expect(CRISIS_BOUNDARY).toMatch(/suicidal thinking.*self-injury.*alcohol dependence/i);
+    const lines = JSON.parse(fs.readFileSync('docs/extracted/crisis-lines.json', 'utf8')) as { number: string; href: string }[];
+    for (const l of lines) {
+      expect(cfgRaw, l.href).not.toContain(l.number);
+      expect(cfgRaw, l.href).not.toContain(l.href);
+    }
+    for (const item of ALL_BETTER_MAN_ITEMS) {
+      expect(item.steps.length, item.id).toBeGreaterThanOrEqual(3);
+      expect(item.talkToPerson.length, item.id).toBeGreaterThan(20);
+      expect(item.evidence.limits.length, item.id).toBeGreaterThan(15);
+    }
+  });
+
+  it('omits unsourced clinical thresholds, withdrawal advice, grounding under Moderate evidence, and standalone sleep-hygiene details', () => {
+    const alcohol = JSON.stringify(betterManById('alcohol-doorway'));
+    expect(alcohol).not.toMatch(/shake|sweat|stop suddenly/i);
+
+    const signs = JSON.stringify(betterManById('know-the-signs'));
+    expect(signs).not.toMatch(/two or more|last few weeks/i);
+
+    const panic = JSON.stringify(betterManById('panic-first-aid'));
+    expect(panic).not.toMatch(/three solid things|grounding/i);
+
+    const sleep = JSON.stringify(betterManById('sleep-better'));
+    expect(sleep).not.toMatch(/roughly 20 minutes|20-minute|caffeine|snore|gasping/i);
+  });
+
+  it('keeps HelpLink outside LookPage, scales fonts, uses tokens only, and makes zero network or storage writes', () => {
+    for (const p of pages) {
+      const src = fs.readFileSync(p, 'utf8');
+      expect(src.indexOf('<HelpLink/>'), `${p}: HelpLink before LookPage`).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink/>'), `${p}: HelpLink outside LookPage`).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, `${p}: no raw HTML`).not.toContain('{@html');
+      expect(src, `${p}: no hardcoded hex`).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, `${p}: no blur`).not.toMatch(/backdrop-filter|filter:\s*blur/);
+      expect(src, `${p}: no fetch`).not.toMatch(/\bfetch\(/);
+      if (p.includes('better-man')) {
+        expect(src, `${p}: no browser storage write`).not.toMatch(/localStorage|sessionStorage|indexedDB/);
+      }
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${p}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/better-man.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+for (const url of ['/better-man', '/better-man/get-moving', '/better-man/sleep-better', '/tools/box']) {
+  test(`${url}: wears LookPage, keeps HelpLink plain, passes axe + target-size at 320 px, no overflow`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    const check = await page.evaluate(() => {
+      const shell = document.querySelector('.lk-page');
+      const help = document.querySelector('a.help-link');
+      return {
+        shell: Boolean(shell),
+        helpInside: Boolean(help && shell?.contains(help)),
+        overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth
+      };
+    });
+    expect(check.shell, url).toBe(true);
+    expect(check.helpInside, url).toBe(false);
+    expect(check.overflow, `${url} overflow at 320px`).toBe(false);
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('Better Man: interactive step ticks and weekly check work with zero API writes; JS-off still renders every step and /help', async ({ page, browser }) => {
+  const writes: string[] = [];
+  page.on('request', (r) => { if (r.method() !== 'GET' || r.url().includes('/api/')) writes.push(`${r.method()} ${r.url()}`); });
+
+  await page.goto('/better-man');
+  await page.getByRole('button', { name: 'Getting harder' }).click();
+  await expect(page.getByRole('status')).toContainText('Self-help alone is not enough');
+  await page.getByRole('link', { name: /Sleep better/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Sleep better' })).toBeVisible();
+  const firstStep = page.locator('.step-btn').first();
+  await expect(firstStep).toHaveAttribute('aria-pressed', 'false');
+  await firstStep.click();
+  await expect(firstStep).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('status')).toContainText('1 of 3 done');
+  expect(writes).toEqual([]);
+
+  const nojs = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const p = await nojs.newPage();
+    await p.goto('/better-man/cool-down');
+    await expect(p.getByRole('heading', { level: 1, name: 'Cool down' })).toBeVisible();
+    await expect(p.locator('a[href="/help"]').first()).toBeVisible();
+    await expect(p.locator('.steps li')).toHaveCount(4);
+  } finally {
+    await nojs.close();
+  }
+});
+===== END FILE =====
+===== FILE: config/copy-overrides.v0.json =====
+{
+  "version": "v0",
+  "note": "Operator decisions that change the mock-up's own words. The originals stay captured in src/lib/mockup/copy-defaults.json; an override here wins. An empty string removes the element.",
+  "overrides": {
+    "popiaLead": {
+      "value": "Plain language, on purpose.",
+      "decision": "L122 (8 Nov 2026; Amendment 02 MPr2-N): the design's second sentence, \"Nothing you agree to here can be used against you\", is a promise nobody has checked (lawyer item). Removing it invents nothing. COPY-UNREVIEWED."
+    },
+    "popiaFooter": {
+      "value": "Responsible party: Men's Conference SA (company registration in progress). Information Officer: privacy@mcsa.org.za. You can complain to the Information Regulator (South Africa) at any time. Full notice at mcsa.org.za/privacy.",
+      "decision": "L122 (8 Nov 2026; MP #12, P4-X2): the design said \"Men's Conference SA NPC\" — no registered company name is recorded (registration was lodged 6/7 Oct, Amendment 02 §4), so none is invented; and \"all three languages\" — the app has five and no full notice exists in any yet. COPY-UNREVIEWED; the lawyer and the Information Officer review it."
+    },
+    "whoWeAre": {
+      "value": "Men’s Conference SA runs this app (company registration in progress). We are the responsible party under the Protection of Personal Information Act, 2013.",
+      "decision": "L122 (8 Nov 2026): the same NPC correction as popiaFooter, in the notice's 'Who we are' section. COPY-UNREVIEWED."
+    },
+    "moderatorTag": {
+      "value": "Moderator",
+      "decision": "L122 (8 Nov 2026; FR-supervised): the design said \"Moderator · supervised weekly\" — no supervision cadence is decided. COPY-UNREVIEWED."
+    },
+    "streakLabel": {
+      "value": "No streaks here.",
+      "decision": "L122 (8 Nov 2026; EE-M5 demo part): the design's 5- and 6-day streak was invented and against the 17 Oct no-streaks decision. Nothing is counted; a real 'days you showed up' history is later work. COPY-UNREVIEWED."
+    },
+    "checkedInTitle": {
+      "value": "Checked in. See you tomorrow.",
+      "decision": "L122 (8 Nov 2026): the design said \"Sharp. See you tomorrow.\" after any mood, including the heaviest. COPY-UNREVIEWED."
+    },
+    "e2Retention": {
+      "value": "Three documents. Reviewed by hand, then kept for accountability — how long is pending sign-off.",
+      "decision": "operator, 23 Sep 2026 (staff-trust addendum SC5): the design said \"Reviewed by hand within five days, then deleted\", which contradicted the documents' \"kept for accountability\" (CLAUDE.md blind spot #9). Chosen: change the copy; no deletion behaviour is built. COPY-UNREVIEWED until the lawyer reads it."
+    },
+    "routeNote": {
+      "value": "",
+      "decision": "operator, 22 Sep 2026: \"drop the sentence\" — the mock-up said \"This stays on your phone. Nobody was notified.\"; heavy words now reach the human distress queue (NODE A6), so the sentence would be false."
+    },
+    "whoSeesIt": {
+      "value": "Room moderators see reports, not rooms. Verified experts see what you post publicly and what you send them. This app is not hosted yet: today it runs on a test computer. Before it goes live, this notice will say where your data is kept.",
+      "decision": "L134 (worklist N5; Amendment 02 A2-P1-12; Trust & Maintenance §6: \"a promise found false: change the words the same day\"). The design said \"our hosting is in South Africa\" (nothing is hosted: operator 8 Nov, no hosting), \"we keep data for 12 months after your last visit, then delete it\" (nothing deletes at 12 months; retention durations are OPEN for the lawyer, CLAUDE.md §5: never invent one) and \"Read, correct, download or delete\" (correcting is not built). These say only what is true today. COPY-UNREVIEWED."
+    },
+    "yourRights": {
+      "value": "Read, download or delete your data at any time from Settings (correcting it is not built yet). Withdraw consent whenever you like — the help page keeps working. How long we keep your data is not decided yet: a lawyer sets it, and this notice will say.",
+      "decision": "L134 (worklist N5; Amendment 02 A2-P1-12; Trust & Maintenance §6: \"a promise found false: change the words the same day\"). The design said \"our hosting is in South Africa\" (nothing is hosted: operator 8 Nov, no hosting), \"we keep data for 12 months after your last visit, then delete it\" (nothing deletes at 12 months; retention durations are OPEN for the lawyer, CLAUDE.md §5: never invent one) and \"Read, correct, download or delete\" (correcting is not built). These say only what is true today. COPY-UNREVIEWED."
+    },
+    "helpSubline": {
+      "value": "",
+      "decision": "L304 (operator, 10 Nov 2026: the help card's lines \"without hours\"): A8's \"Free. 24 hours.\" under the help heading claims hours and cost that no person has confirmed by phone (CLAUDE.md §12.4; HONESTY_REPORT.md lists it as unchecked). Empty: the line is dropped until a person confirms each line's hours and cost. COPY-UNREVIEWED."
+    }
+  },
+  "additions": {
+    "feelingsTitle": {
+      "value": "How you're feeling",
+      "status": "⟦NEEDS-SOURCE⟧ L709 (23 Nov): the privacy-centre card for the special-information consent. COPY-UNREVIEWED (clinician + lawyer)."
+    },
+    "feelingsOn": {
+      "value": "On. MCSA can record your daily check-ins (how you're feeling).",
+      "status": "⟦NEEDS-SOURCE⟧ L709 — states only what the single gated path (checkin.ts) does: record the check-in. The downstream uses (the mood ring, aggregate counts) are named in the A2 'Special personal information' notice, shown again on the re-grant panel. COPY-UNREVIEWED."
+    },
+    "feelingsOff": {
+      "value": "Withdrawn. MCSA is not recording your check-ins.",
+      "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED."
+    },
+    "feelingsVersionLabel": {
+      "value": "The exact words you agreed to (version)",
+      "status": "⟦NEEDS-SOURCE⟧ L709 — labels the wording version shown for transparency (s11 proof). COPY-UNREVIEWED."
+    },
+    "feelingsWithdrawCta": {
+      "value": "Withdraw this consent",
+      "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED."
+    },
+    "feelingsGrantCta": {
+      "value": "Give this consent again",
+      "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED."
+    },
+    "feelingsWithdrawTitle": {
+      "value": "Stop MCSA recording how you feel?",
+      "status": "⟦NEEDS-SOURCE⟧ L709 — the one honest confirmation. COPY-UNREVIEWED."
+    },
+    "feelingsWithdrawBody": {
+      "value": "Your check-ins will be turned away from now on. What you've already saved stays until you delete your data. The help page keeps working, always.",
+      "status": "⟦NEEDS-SOURCE⟧ L709 — the last clause is the sourced yourRights promise; the rest states only what withdrawal proves (the check-in gate, no erasure). COPY-UNREVIEWED (clinician + lawyer)."
+    },
+    "feelingsWithdrawConfirm": {
+      "value": "Withdraw",
+      "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED."
+    },
+    "feelingsKeep": {
+      "value": "Keep it on",
+      "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED."
+    },
+    "feelingsGrantTitle": {
+      "value": "Give this consent again",
+      "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED."
+    },
+    "feelingsGrantLead": {
+      "value": "This is special personal information. Giving it again is explicit — tick it, then confirm.",
+      "status": "⟦NEEDS-SOURCE⟧ L709 — the grant is an explicit act (the A2 sentence itself is bound from popiaChecks, never retyped). COPY-UNREVIEWED."
+    },
+    "feelingsGrantConfirm": {
+      "value": "Give consent again",
+      "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED."
+    },
+    "feelingsNotNow": {
+      "value": "Not now",
+      "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED."
+    },
+    "ticketSending": {
+      "value": "Sending to the on-call team. The numbers above work right now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact."
+    },
+    "ticketSent": {
+      "value": "Sent to the on-call team.",
+      "status": "canonical 7 Nov (tick model): shown only after the server confirms the request. \"Seen by a counsellor\" is OPEN for the clinician and not built."
+    },
+    "ticketQueued": {
+      "value": "Saved on this phone, not sent yet. It goes to the on-call team when there's signal. Please use a number above now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact."
+    },
+    "ticketSignedOut": {
+      "value": "Not sent: you're signed out on this phone. Please use a number above now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L309, offline session hint): a request kept on the phone's hint, when signal returns and the server says nobody is signed in here, so it can never go as his. Plain crisis voice, no kasi. Never promises contact."
+    },
+    "ticketNotSaved": {
+      "value": "Not sent: no connection, and this phone could not keep it. Please use a number above now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact."
+    },
+    "dmBlock": {
+      "value": "Block",
+      "status": "COPY-UNREVIEWED — new; the design has no block control, the MDR requires an easy one"
+    },
+    "dmUnblock": {
+      "value": "Unblock",
+      "status": "COPY-UNREVIEWED — new"
+    },
+    "dmLockedNotice": {
+      "value": "Your inbox opens once you've been in the rooms a bit — post in a room first.",
+      "status": "COPY-UNREVIEWED — new; mirrors the design's A21 line"
+    },
+    "dmNotMetNotice": {
+      "value": "You can only message majita you've already talked with in a room.",
+      "status": "COPY-UNREVIEWED — new; mirrors the design's A21 line"
+    },
+    "dmStaffNotice": {
+      "value": "An expert answers a thread a man opens; he doesn't open one.",
+      "status": "COPY-UNREVIEWED — new; the MDR leaves expert-initiated contact OPEN"
+    },
+    "dmBlockedNotice": {
+      "value": "This thread is blocked. Nothing gets through either way.",
+      "status": "COPY-UNREVIEWED — new"
+    },
+    "expertRealBio": {
+      "value": "Verified by hand: a person checked this expert's registration with the council. What they help with and the languages they work in come from their own file.",
+      "status": "COPY-UNREVIEWED — new; the design's expert bios are demo people. Shown for REAL verified experts on A23."
+    },
+    "expertRealHow": {
+      "value": "Book a session and he confirms from his side. What you say to an expert stays between you.",
+      "status": "COPY-UNREVIEWED — new; A23 'How he works' card for a real expert."
+    },
+    "bookingRequested": {
+      "value": "Asked. He confirms from his side — you'll see it under Settings when he does.",
+      "status": "COPY-UNREVIEWED — new; the design's A24 button ends the flow with no confirmation."
+    },
+    "bookingFailed": {
+      "value": "Could not send that. Try again — the help button still works.",
+      "status": "COPY-UNREVIEWED — new; A24 failure state."
+    },
+    "e3Declined": {
+      "value": "Not verified this time. A person looked at your file and could not confirm it. You can fix the documents and submit again.",
+      "status": "COPY-UNREVIEWED — new; the design has no declined state. Plain voice (staff surface)."
+    },
+    "e3Verified": {
+      "value": "Verified. A person confirmed your registration. Sign in again to open the expert view.",
+      "status": "COPY-UNREVIEWED — new; the design shows only the pending timeline."
+    },
+    "e3Unsubmitted": {
+      "value": "Your file is not submitted yet. Attach the three documents and press Submit for review.",
+      "status": "COPY-UNREVIEWED — new; reached by a deep link before E2 is done."
+    },
+    "joinRoomLabel": {
+      "value": "Join this room",
+      "status": "COPY-UNREVIEWED — new; mirrors the design's \"Leave this room\""
+    },
+    "joinPill": {
+      "value": "JOIN",
+      "status": "COPY-UNREVIEWED — the room-screen pill, in the HELP badge idiom"
+    },
+    "askNowQuestion": {
+      "value": "Send this to the on-call team? They will see that it came from you.",
+      "status": "L133 (N2): operator 24 Oct, decisions line 279, asked for: \"Send this to an on-call counsellor?\" Yes/No. Changed to \"the on-call team\" to match the canonical 7 Nov status line, and because the roster is verified experts of several professions, not counsellors. It promises no reply (the care thread is not built). COPY-UNREVIEWED; CLINICIAN-UNSIGNED; lawyer to confirm a Yes in the moment is valid consent."
+    },
+    "askNowYes": {
+      "value": "Yes, send it",
+      "status": "L133 (N2): operator 24 Oct, decisions line 279, asked for: \"Send this to an on-call counsellor?\" Yes/No. Changed to \"the on-call team\" to match the canonical 7 Nov status line, and because the roster is verified experts of several professions, not counsellors. It promises no reply (the care thread is not built). COPY-UNREVIEWED; CLINICIAN-UNSIGNED; lawyer to confirm a Yes in the moment is valid consent."
+    },
+    "askNowNo": {
+      "value": "No, just the numbers",
+      "status": "L133 (N2): operator 24 Oct, decisions line 279, asked for: \"Send this to an on-call counsellor?\" Yes/No. Changed to \"the on-call team\" to match the canonical 7 Nov status line, and because the roster is verified experts of several professions, not counsellors. It promises no reply (the care thread is not built). COPY-UNREVIEWED; CLINICIAN-UNSIGNED; lawyer to confirm a Yes in the moment is valid consent."
+    },
+    "profileNoRooms": {
+      "value": "No rooms yet. Find one",
+      "status": "COPY-UNREVIEWED — L601 (session C): A14 \"Your rooms\" when he has joined none; opens the rooms list"
+    },
+    "roomDmSwitch": {
+      "value": "Messages aren't set per room. Only men you've talked with can message you, and you can block anyone from the chat itself.",
+      "status": "COPY-UNREVIEWED — L607 (session C): A18 \"Let members message me\" is not a per-room setting; DMs follow their own safety design (MDR)"
+    },
+    "roomNeverOnProfile": {
+      "value": "This room never shows on your profile. Nobody outside it can see you are here.",
+      "status": "COPY-UNREVIEWED — L607 (session C): A18 in a sensitive room or a private Fireside"
+    },
+    "moodRingSaved": {
+      "value": "Saved for this room. Other men do not see anyone's colour yet; when that is switched on, yours shows only in rooms where this is on.",
+      "status": "COPY-UNREVIEWED — L607 (session C): A18 colour switch turned on; no man's colour is shown to others anywhere yet (Appendix #3)"
+    },
+    "stickersStaff": {
+      "value": "Experts and staff answer in words, not stickers. Stickers are for the majita.",
+      "status": "COPY-UNREVIEWED — L608 (session C): A6 for an expert or admin (MDR: experts never send stickers)"
+    },
+    "bookingSlotTaken": {
+      "value": "That time was just taken. Pick another one.",
+      "status": "COPY-UNREVIEWED — L611 (session C): A24 when the server refuses a time another booking holds"
+    },
+    "sessionNone": {
+      "value": "No sessions booked yet. Requests show on your expert page.",
+      "status": "COPY-UNREVIEWED — L612 (session C): E4 \"Session\" for an expert with no booking"
+    },
+    "sessionNotYet": {
+      "value": "{handle} has not written yet. Staff never message first: the thread opens when he does, and it shows in your inbox.",
+      "status": "COPY-UNREVIEWED — L612 (session C): E4 \"Session\" before the member has opened a thread (MDR: staff never initiate)"
+    },
+    "fsReqLead": {
+      "value": "Ask for a new Fireside. A moderator reads it, and if it opens, one of them holds it. Name it for a part of life, never a diagnosis.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 lead line"
+    },
+    "fsReqSent": {
+      "value": "Sent. A moderator decides; you will see the answer here and in your notifications.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 after sending"
+    },
+    "fsReqBadName": {
+      "value": "Use 3 to 40 letters and spaces for the name.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 name refused"
+    },
+    "fsReqTooMany": {
+      "value": "You have three requests waiting already. Give the moderators a little time.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 three open"
+    },
+    "fsReqMembersOnly": {
+      "value": "Fireside requests come from members.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 staff account"
+    },
+    "roomNoHolder": {
+      "value": "No moderator yet",
+      "status": "COPY-UNREVIEWED — L620 (session C): A18 \"Held by\" when no moderator holds the room"
+    },
+    "roomNoHolderTag": {
+      "value": "House rules apply until a moderator holds this room.",
+      "status": "COPY-UNREVIEWED — L620 (session C): A18 under \"No moderator yet\""
+    },
+    "stickerSent": {
+      "value": "Sticker sent.",
+      "status": "COPY-UNREVIEWED — L623 (session C): A6 success line (Feaster audit point 4, operator 7 Nov: every action gets an honest success state)"
+    },
+    "roomHolderMembersOnly": {
+      "value": "Who holds this room is shown to its members.",
+      "status": "COPY-UNREVIEWED — L626 (session C): A18 in a sensitive room he is not in"
+    },
+    "emptyFilter": {
+      "value": "Nothing under {filter} right now.",
+      "status": "COPY-UNREVIEWED — U3 (Screens and look, 8 Dec 2026, UI audit gap 4): A19 Inbox / A26 Notifications when the chosen filter has nothing; {filter} is the filter's own label. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "emptyShowAll": {
+      "value": "Show all",
+      "status": "COPY-UNREVIEWED — U3 (Screens and look, 8 Dec 2026, UI audit gap 4): the button under emptyFilter; picks the All filter. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "inboxEmpty": {
+      "value": "No messages yet.",
+      "status": "COPY-UNREVIEWED — U3 (Screens and look, 8 Dec 2026, UI audit gap 4): A19 Inbox, All filter, no threads; no claim about where messages come from (the note under it already says: majita met in a room, or an expert who reached out first). Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "inboxEmptyCta": {
+      "value": "Find a room",
+      "status": "COPY-UNREVIEWED — U3 (Screens and look, 8 Dec 2026, UI audit gap 4): the button under inboxEmpty; the design's own goRooms (same words as A21's button). Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "dmThreadEmpty": {
+      "value": "No messages yet. Say something when you're ready.",
+      "status": "COPY-UNREVIEWED — U3 (Screens and look, 8 Dec 2026, UI audit gap 4): A20 a conversation with no messages. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "notifsEmpty": {
+      "value": "All quiet for now.",
+      "status": "COPY-UNREVIEWED — U3 (Screens and look, 8 Dec 2026, UI audit gap 4): A26 Notifications, All filter, nothing to show. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "savedEmpty": {
+      "value": "Nothing saved yet.",
+      "status": "COPY-UNREVIEWED — U3 (Screens and look, 8 Dec 2026, UI audit gap 4): A17 Saved with nothing in it; no 'tap to save' hint, because saving a post is not built. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "soundsName": {
+      "value": "Sounds",
+      "status": "COPY-UNREVIEWED — U7 (Screens and look, 8 Dec 2026): S1 opt-in sounds switch, Best experience only, off by default. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "soundsWhat": {
+      "value": "A soft tap when your reaction or message goes through. Best experience only.",
+      "status": "COPY-UNREVIEWED — U7 (Screens and look, 8 Dec 2026): S1 opt-in sounds switch, Best experience only, off by default. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "saveLabel": {
+      "value": "Save",
+      "status": "COPY-UNREVIEWED — U9 (Screens and look, 8 Dec 2026): A17 Saved made real. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "saveFailed": {
+      "value": "That didn't save. Try again when you have signal.",
+      "status": "COPY-UNREVIEWED — U9 (Screens and look, 8 Dec 2026): A17 Saved made real. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "savedLoading": {
+      "value": "Getting your saved posts…",
+      "status": "COPY-UNREVIEWED — U9 (Screens and look, 8 Dec 2026): A17 Saved made real. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "savedError": {
+      "value": "Couldn't load your saved posts. Check your signal and try again.",
+      "status": "COPY-UNREVIEWED — U9 (Screens and look, 8 Dec 2026): A17 Saved made real. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "savedRetry": {
+      "value": "Try again",
+      "status": "COPY-UNREVIEWED — U9 (Screens and look, 8 Dec 2026): A17 Saved made real. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "savedRemove": {
+      "value": "Remove",
+      "status": "COPY-UNREVIEWED — U9 (Screens and look, 8 Dec 2026): A17 Saved made real. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "memberRoomsLoading": {
+      "value": "Getting the rooms he shows…",
+      "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "memberRoomsError": {
+      "value": "Couldn't load his rooms. Check your signal and try again.",
+      "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "memberRoomsRetry": {
+      "value": "Try again",
+      "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "memberNoRooms": {
+      "value": "He shows no rooms on his profile.",
+      "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "memberSignIn": {
+      "value": "Sign in to see the rooms he shows.",
+      "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "memberGone": {
+      "value": "This profile isn't available.",
+      "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "memberNoPosts": {
+      "value": "Nothing from him in your feed yet.",
+      "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "memberRespect": {
+      "value": "Respect goes on something he said. Tap Respect under one of his posts.",
+      "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "memberBlocked": {
+      "value": "Blocked. Neither of you can message the other.",
+      "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "memberUnblocked": {
+      "value": "Unblocked.",
+      "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "memberBlockFailed": {
+      "value": "That didn't go through. Try again when you have signal.",
+      "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "memberBlockDemo": {
+      "value": "This is a demo person, so there is no one to block. On a real member, Block stops messages both ways.",
+      "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "consentExplainIntro": {
+      "value": "Each switch, in its own words.",
+      "status": "COPY-UNREVIEWED ⟦LAWYER-UNSIGNED⟧ — U12 (Screens and look, 8 Dec 2026): A2b 'What each one means' (operator 8 Dec: \"plain explainer with an expansion option in a button leading to the full notice\"). Only these labels are new; the explainer repeats the switches' own words and the full notice exactly as A2 shows them."
+    },
+    "consentNoticeShow": {
+      "value": "Read the full notice",
+      "status": "COPY-UNREVIEWED ⟦LAWYER-UNSIGNED⟧ — U12 (Screens and look, 8 Dec 2026): A2b 'What each one means' (operator 8 Dec: \"plain explainer with an expansion option in a button leading to the full notice\"). Only these labels are new; the explainer repeats the switches' own words and the full notice exactly as A2 shows them."
+    },
+    "consentNoticeHide": {
+      "value": "Hide the full notice",
+      "status": "COPY-UNREVIEWED ⟦LAWYER-UNSIGNED⟧ — U12 (Screens and look, 8 Dec 2026): A2b 'What each one means' (operator 8 Dec: \"plain explainer with an expansion option in a button leading to the full notice\"). Only these labels are new; the explainer repeats the switches' own words and the full notice exactly as A2 shows them."
+    },
+    "searchClear": {
+      "value": "Clear search",
+      "status": "COPY-UNREVIEWED — U13 (A16 Search, 10 Dec 2026): action button on empty search results. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "searchClearShort": {
+      "value": "Clear",
+      "status": "COPY-UNREVIEWED — U13 (A16 Search, 10 Dec 2026): compact clear button inside the search bar while typing. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "searchEmpty": {
+      "value": "Nothing here yet.",
+      "status": "COPY-UNREVIEWED — U13 (A16 Search, 10 Dec 2026): fallback empty line when A16 Search has no results. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "staffDemoSessionNote": {
+      "value": "Demo preview — not live yet. Real session threads open from your inbox once a member writes first.",
+      "status": "COPY-UNREVIEWED — U6c (E5 Session thread, 10 Dec 2026): plain staff notice describing why demo-only controls (Start, message box, Send) are unavailable. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "staffDemoEscalationNote": {
+      "value": "Demo preview — not live yet. Real decisions are recorded on the review page, not on this phone screen.",
+      "status": "COPY-UNREVIEWED — U6c (D3 Escalation, 10 Dec 2026): plain staff notice describing why the demo-only Record decision button is unavailable. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "roomsSearchEmpty": {
+      "value": "No rooms match “{q}”.",
+      "status": "COPY-UNREVIEWED — U14 (A11 Room discovery, 10 Dec 2026): empty state when on-device room filter matches nothing. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "roomsCountOne": {
+      "value": "1 room",
+      "status": "COPY-UNREVIEWED — U14 (A11 Room discovery, 10 Dec 2026): live status count for filtered rooms. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "roomsCountMany": {
+      "value": "{n} rooms",
+      "status": "COPY-UNREVIEWED — U14 (A11 Room discovery, 10 Dec 2026): live status count for filtered rooms. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "dmSearchEmpty": {
+      "value": "No conversations match “{q}”.",
+      "status": "COPY-UNREVIEWED — U14 (A19 Inbox, 10 Dec 2026): empty state when on-device inbox filter matches nothing. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "dmCountOne": {
+      "value": "1 conversation",
+      "status": "COPY-UNREVIEWED — U14 (A19 Inbox, 10 Dec 2026): live status count for filtered inbox conversations. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "dmCountMany": {
+      "value": "{n} conversations",
+      "status": "COPY-UNREVIEWED — U14 (A19 Inbox, 10 Dec 2026): live status count for filtered inbox conversations. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "settingsLangSub": {
+      "value": "Help page always shows all three. Five languages. Missing words show in English.",
+      "status": "COPY-UNREVIEWED — U15 + batch 00 (S1 Settings): keeps 'Help page always shows all three.' (true: the crisis card carries English, isiZulu and isiXhosa) alongside the five-language switcher note (CLAUDE.md §9). Wording proposed by the build; the operator may change it."
+    },
+    "bigBroDemoNote": {
+      "value": "Demo preview — not live yet. Reply opens a demo conversation; quick replies are not active yet.",
+      "status": "COPY-UNREVIEWED — U20 (A25 My grootman, 10 Dec 2026): honest notice explaining why the demo-only 'Thursday works' button is unavailable. Respects CLAUDE.md §12.6 (no new grootman behaviour added). Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "expertsEmpty": {
+      "value": "No verified experts listed right now.",
+      "status": "COPY-UNREVIEWED — U19 (A22 Find an expert, 10 Dec 2026): honest empty state when no experts match. Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "learnBetterManTitle": {
+      "value": "Better Man skills & Sleep better course",
+      "status": "COPY-UNREVIEWED — U20 (L1 Learn, 10 Dec 2026): doorway card from Learn to /better-man (walking, daily action, anger cooling, problem-solving, panic first aid, Sleep better). Wording proposed by the build, no fact in it; the operator may change it."
+    },
+    "learnBetterManSub": {
+      "value": "2 to 3 minute practical skills and the self-guided sleep course (draft, waiting for clinician sign-off).",
+      "status": "COPY-UNREVIEWED — U20 (L1 Learn, 10 Dec 2026): subtitle for doorway card to /better-man. Wording proposed by the build, no fact in it; the operator may change it."
+    }
+  }
+}
+===== END FILE =====
+===== FILE: tests/unit/switches-and-composer.test.ts =====
+// U15 + batch 00: switch states in words, honest S1 language copy, named A5 textarea
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+
+const stripComments = (s: string) => s.replace(/<!--[\s\S]*?-->/g, '');
+const settings = stripComments(fs.readFileSync('src/lib/screens/SettingsScreen.svelte', 'utf8'));
+const roomSettings = stripComments(fs.readFileSync('src/lib/screens/RoomSettingsScreen.svelte', 'utf8'));
+const composer = stripComments(fs.readFileSync('src/lib/screens/ComposerScreen.svelte', 'utf8'));
+const a11y = JSON.parse(fs.readFileSync('config/i18n/a11y.v0.json', 'utf8')).keys as Record<string, { EN: string }>;
+const copy = JSON.parse(fs.readFileSync('config/copy-overrides.v0.json', 'utf8')).additions as Record<string, { value: string; status: string }>;
+
+describe('U15: switch states in words, honest S1 language copy, named A5 textarea', () => {
+  for (const [name, src] of [
+    ['S1 Settings', settings],
+    ['A18 Room settings', roomSettings],
+    ['A5 Composer', composer]
+  ] as const) {
+    it(`${name}: switch shows On/Off in words beside the track, hidden from screen readers`, () => {
+      expect(src).toContain('role="switch"');
+      expect(src).toMatch(/data-state-word[^>]*aria-hidden="true"[^>]*>\{[^}]*\? 'On' : 'Off'\}/);
+    });
+  }
+
+  it('S1 Settings keeps "Help page always shows all three" alongside the five-language note in config copy', () => {
+    expect(settings).toContain('C.settingsLangSub.value');
+    expect(copy.settingsLangSub?.value).toMatch(/Help page always shows all three\./);
+    expect(copy.settingsLangSub?.value).toMatch(/Five languages\./);
+    expect(copy.settingsLangSub?.status).toContain('COPY-UNREVIEWED');
+  });
+
+  it('A5 Composer gives its textarea a translated v.a11y name, keeps heavy-day plain, and stays still', () => {
+    expect(a11y.a11y_composer_box?.EN).toBe("What's on your mind, mfethu?");
+    expect(composer).toContain('aria-label={v.a11y.composer_box}');
+    expect(composer).toContain('<div data-plain="" class="heavy">');
+    expect(composer).not.toContain('data-motion');
+  });
+});
+===== END FILE =====
+===== FILE: src/lib/directory-filter.js =====
+// U21 + batch 00 — Resource directory filtering & shaping (CLAUDE.md §4 boundary validation, §8 M3: filter by
+// province, language, cost, walk-in; provenance + verified-on dates visible; callable numbers ONLY when
+// human-dialled; allowlisted URLs only).
+// Pure JS so unit tests and src/routes/directory/+page.server.ts share the exact same rules.
+
+const MAX_QUERY_LEN = 64;
+
+const LABELS = {
+  province: 'Province',
+  languages: 'Languages',
+  cost: 'Cost',
+  hours: 'Hours',
+  walkInOrReferral: 'Walk-in or referral'
+};
+
+/** @param {string} u */
+const safeUrl = (u) => (/^https?:\/\//.test(String(u ?? '')) ? u : null);
+
+/**
+ * @typedef {{ value: string | string[] | null, state: 'human-verified' | 'auto-accepted' }} DirField
+ * @typedef {{
+ *   id: string,
+ *   organisation: string,
+ *   serviceType: string | null,
+ *   status: 'auto-accepted' | 'human-verified' | 'dead',
+ *   fields: Record<string, DirField>,
+ *   numbers: { value: string, kind: 'voice' | 'whatsapp', dialledOn: string, dialledBy: string }[],
+ *   numberState: 'dialled' | 'not-dialled' | 'dead',
+ *   sourceUrl: string,
+ *   extractedAt: string,
+ *   verifiedBy: string | null,
+ *   verifiedAt: string | null
+ * }} DirRecord
+ */
+
+/** @param {DirRecord} r @param {string} f @returns {string[]} */
+function valuesOf(r, f) {
+  const v = r.fields?.[f]?.value;
+  return Array.isArray(v) ? v.filter(Boolean) : v ? [v] : [];
+}
+
+/**
+ * Boundary validation (CLAUDE.md §4): cap at 64 characters and reset to '' any value not in its published list.
+ * @param {unknown} raw
+ * @param {readonly string[]} allowed
+ * @returns {string}
+ */
+function cleanParam(raw, allowed) {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > MAX_QUERY_LEN) return '';
+  return allowed.includes(trimmed) ? trimmed : '';
+}
+
+/**
+ * Filter and shape published directory records for the public /directory page.
+ * Dead records are always excluded; numbers are shaped only when numberState === 'dialled'.
+ * @param {readonly DirRecord[]} allRecords
+ * @param {{ province?: string, language?: string, cost?: string, walkIn?: string }} [query]
+ */
+export function filterDirectory(allRecords, query = {}) {
+  const live = (allRecords ?? []).filter((r) => r.status !== 'dead');
+  const uniq = (/** @type {string} */ field) => [...new Set(live.flatMap((r) => valuesOf(r, field)))].sort();
+
+  const provinces = uniq('province');
+  const languages = uniq('languages');
+  const costs = uniq('cost');
+  const walkIns = uniq('walkInOrReferral');
+
+  const province = cleanParam(query.province, provinces);
+  const language = cleanParam(query.language, languages);
+  const cost = cleanParam(query.cost, costs);
+  const walkIn = cleanParam(query.walkIn, walkIns);
+
+  const shown = live.filter(
+    (r) =>
+      (!province || valuesOf(r, 'province').includes(province)) &&
+      (!language || valuesOf(r, 'languages').includes(language)) &&
+      (!cost || valuesOf(r, 'cost').includes(cost)) &&
+      (!walkIn || valuesOf(r, 'walkInOrReferral').includes(walkIn))
+  );
+
+  return {
+    total: live.length,
+    province,
+    language,
+    cost,
+    walkIn,
+    hasFilters: Boolean(province || language || cost || walkIn),
+    provinces,
+    languages,
+    costs,
+    walkIns,
+    records: shown.map((r) => ({
+      id: r.id,
+      organisation: r.organisation,
+      serviceType: r.serviceType,
+      status: r.status,
+      numberState: r.numberState,
+      numbers:
+        r.numberState === 'dialled'
+          ? (r.numbers ?? []).map((n) => ({
+              value: n.value,
+              kind: n.kind,
+              href:
+                n.kind === 'whatsapp'
+                  ? '[https://wa.me/](https://wa.me/)' + n.value.replace(/\D/g, '').replace(/^0/, '27')
+                  : 'tel:' + n.value.replace(/[^\d+]/g, ''),
+              dialledOn: String(n.dialledOn).slice(0, 10)
+            }))
+          : [],
+      fields: Object.entries(r.fields ?? {})
+        .filter(([, f]) => f && f.value !== null)
+        .map(([k, f]) => ({
+          label: LABELS[/** @type {keyof typeof LABELS} */ (k)] ?? k,
+          value: Array.isArray(f.value) ? f.value.join(', ') : String(f.value),
+          state: f.state
+        })),
+      sourceUrl: safeUrl(r.sourceUrl),
+      verifiedOn: r.verifiedAt ? String(r.verifiedAt).slice(0, 10) : null
+    }))
+  };
+}
+===== END FILE =====
+===== FILE: tests/unit/directory-filter.test.ts =====
+// U21 + batch 00: guards resource directory filtering by province, language, cost, and walk-in,
+// boundary validation (<=64 chars, published-list allowlist), dead-record exclusion, non-dialled
+// number suppression, and URL allowlisting.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import { filterDirectory, type DirRecord } from '../../src/lib/directory-filter.js';
+import lines from '../../docs/extracted/crisis-lines.json';
+
+const sampleVoice = lines.find((l) => l.href.startsWith('tel:'))!.number;
+const sampleWa = lines.find((l) => l.href.includes('wa.me'))!.number;
+
+const FIXTURES: DirRecord[] = [
+  {
+    id: 'org-a',
+    organisation: 'Synthetic Clinic A',
+    serviceType: 'Counselling',
+    status: 'human-verified',
+    fields: {
+      province: { value: ['Gauteng'], state: 'human-verified' },
+      languages: { value: ['English', 'isiZulu'], state: 'human-verified' },
+      cost: { value: 'free', state: 'human-verified' },
+      walkInOrReferral: { value: 'walk-in', state: 'auto-accepted' }
+    },
+    numbers: [{ value: sampleVoice, kind: 'voice', dialledOn: '2026-11-01T10:00:00Z', dialledBy: 'Mod_demo' }],
+    numberState: 'dialled',
+    sourceUrl: '[https://example.org/a](https://example.org/a)',
+    extractedAt: '2026-11-01T09:00:00Z',
+    verifiedBy: 'Mod_demo',
+    verifiedAt: '2026-11-01T10:00:00Z'
+  },
+  {
+    id: 'org-b',
+    organisation: 'Synthetic Support B',
+    serviceType: 'Legal aid',
+    status: 'auto-accepted',
+    fields: {
+      province: { value: ['Western Cape'], state: 'auto-accepted' },
+      languages: { value: ['English', 'Afrikaans'], state: 'auto-accepted' },
+      cost: { value: 'sliding-scale', state: 'auto-accepted' },
+      walkInOrReferral: { value: 'referral', state: 'auto-accepted' }
+    },
+    // Even if numbers exist in raw data, numberState !== 'dialled' must suppress callable links
+    numbers: [{ value: sampleWa, kind: 'whatsapp', dialledOn: '2026-11-01T10:00:00Z', dialledBy: 'Mod_demo' }],
+    numberState: 'not-dialled',
+    sourceUrl: 'javascript:alert(1)',
+    extractedAt: '2026-11-01T09:00:00Z',
+    verifiedBy: null,
+    verifiedAt: null
+  },
+  {
+    id: 'org-dead',
+    organisation: 'Closed Org',
+    serviceType: null,
+    status: 'dead',
+    fields: { province: { value: ['Gauteng'], state: 'human-verified' } },
+    numbers: [],
+    numberState: 'dead',
+    sourceUrl: '[https://example.org/dead](https://example.org/dead)',
+    extractedAt: '2026-11-01T09:00:00Z',
+    verifiedBy: 'Mod_demo',
+    verifiedAt: '2026-11-01T10:00:00Z'
+  }
+];
+
+describe('U21: directory filtering (province, language, cost, walk-in)', () => {
+  it('excludes dead records, surfaces all four filter option lists, and suppresses non-dialled numbers + unsafe URLs', () => {
+    const out = filterDirectory(FIXTURES);
+    expect(out.total).toBe(2);
+    expect(out.hasFilters).toBe(false);
+    expect(out.provinces).toEqual(['Gauteng', 'Western Cape']);
+    expect(out.languages).toEqual(['Afrikaans', 'English', 'isiZulu']);
+    expect(out.costs).toEqual(['free', 'sliding-scale']);
+    expect(out.walkIns).toEqual(['referral', 'walk-in']);
+    expect(out.records[0].numbers).toHaveLength(1);
+    expect(out.records[0].numbers[0].href).toMatch(/^tel:/);
+    expect(out.records[1].numbers).toEqual([]); // never callable when not dialled
+    expect(out.records[1].sourceUrl).toBeNull(); // javascript: refused
+  });
+
+  it('filters cleanly by cost and walk-in, alone and combined with province and language', () => {
+    expect(filterDirectory(FIXTURES, { cost: 'free' }).records.map((r) => r.id)).toEqual(['org-a']);
+    expect(filterDirectory(FIXTURES, { walkIn: 'referral' }).records.map((r) => r.id)).toEqual(['org-b']);
+    expect(
+      filterDirectory(FIXTURES, { province: 'Gauteng', language: 'isiZulu', cost: 'free', walkIn: 'walk-in' }).records.map(
+        (r) => r.id
+      )
+    ).toEqual(['org-a']);
+    const none = filterDirectory(FIXTURES, { province: 'Gauteng', cost: 'sliding-scale' });
+    expect(none.records).toEqual([]);
+    expect(none.hasFilters).toBe(true);
+  });
+
+  it('resets query values over 64 characters or outside their published lists to empty string', () => {
+    const longName = 'G'.repeat(65);
+    const overCap = filterDirectory(FIXTURES, {
+      province: longName,
+      language: longName,
+      cost: longName,
+      walkIn: longName
+    });
+    expect(overCap.province).toBe('');
+    expect(overCap.language).toBe('');
+    expect(overCap.cost).toBe('');
+    expect(overCap.walkIn).toBe('');
+    expect(overCap.hasFilters).toBe(false);
+    expect(overCap.records).toHaveLength(2);
+
+    const unlisted = filterDirectory(FIXTURES, {
+      province: 'Atlantis',
+      language: '<script>alert(1)</script>',
+      cost: 'R9999',
+      walkIn: 'drop-in'
+    });
+    expect(unlisted.province).toBe('');
+    expect(unlisted.language).toBe('');
+    expect(unlisted.cost).toBe('');
+    expect(unlisted.walkIn).toBe('');
+    expect(unlisted.hasFilters).toBe(false);
+    expect(unlisted.records).toHaveLength(2);
+  });
+
+  it('the directory page renders Clear filters and keeps HelpLink outside LookPage', () => {
+    const page = fs.readFileSync('src/routes/directory/+page.svelte', 'utf8');
+    expect(page).toContain('Clear filters');
+    expect(page).toContain('name="cost"');
+    expect(page).toContain('name="walkIn"');
+    expect(page.indexOf('<HelpLink/>')).toBeLessThan(page.indexOf('<LookPage>'));
+  });
+});
+===== END FILE =====

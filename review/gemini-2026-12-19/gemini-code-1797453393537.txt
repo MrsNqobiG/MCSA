@@ -1,0 +1,1848 @@
+===== NOTES =====
+batch 03, part 2 of 3
+
+Countdown: after this part is complete, there are **~59 "next"s left** across all remaining batches (1 part left in Batch 03 + ~58 parts across Batches 04–28, excluding any `fix:` turns). Reminder: `ALL-BATCHES.md` in this chat truncated inside Batch 21 (`GM-19`), so Batches 22–28 will need a fresh upload before we reach them.
+
+Batch 03, part 2 of 3 builds 8 screens (`ON-01`, `ON-02`, `ON-03`, `N1`, `ON-28`, `ON-29`, `ON-30`, `ON-09`) plus their shared config, pure domain logic, reusable banner component, unit tests, and Playwright E2E behaviour tests:
+
+1. **`config/onboarding.v0.json` + `src/lib/welcome-flow.js`:**
+   - Extended `config/onboarding.v0.json` with all part 2 copy (marked `⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers, H17 courteous wording, zero outcome claims).
+   - Pure domain helpers in `src/lib/welcome-flow.js`:
+     - `resolveStartDestination` (`N1`): deterministic routing (`pinSet → /lock/unlock`, `signedIn → /?screen=home` per Δ055, else `/?screen=landing`).
+     - `resolveInstallSurface` (`ON-01` / `ON-02`): handles `installed`, `offline`, `ios`, `promptable`, and `manual` states without nagging (H7).
+     - `sanitiseCustomisePrefs` (`ON-29`): boundary-validates on-phone customisation preferences (picks, pace, language, accessibility flags, interests) against published allowlists; never infers or guesses a clinical condition (Δ126).
+     - `canOfferTour` & `resolveTourStop` (`ON-30`): blocks the tour for moderators and after heavy check-in, on the help path, or in a care thread (Δ173); clamps stop index cleanly (max 5 stops) and supports single-stop replay (Δ183).
+2. **`ON-01` Install prompt [D] (`src/routes/welcome/install/+page.svelte`):**
+   - Shared install screen for all roles (X-32 merged, Δ036). `<HelpLink/>` first and outside `<LookPage>`.
+   - Icon preview tile, one line on why, equal-weight `"Add to home screen"` (triggers `beforeinstallprompt` + `navigator.storage.persist()` when available) and `"Not now"` (stores only `mcsa.install-dismissed.v1` on the phone; re-ask interval marked `⟦OPEN-OPERATOR⟧`), `"Choose an icon"` → `/settings/icon` (Δ029, honest note that changing an installed PWA icon depends on the phone), mentions home-screen shortcuts (`Check in`, `Help`, `My crew`, Δ147; iPhone support not verified), and handles `installed`, `ios` (→ `/welcome/install/iphone`), and `offline` states cleanly.
+3. **`ON-02` Add to home screen on iPhone [P] (`src/routes/welcome/install/iphone/+page.svelte`):**
+   - Proposal `[P]` 3-step illustrated card guide (outline icons via `<Icon>`, zero external images), honest iPhone web-notification note, neutral icon link `/settings/icon` (Δ029), on-device read-aloud (`C21`), `"Got it"` → `/`, zero storage writes.
+4. **`ON-03` Getting your phone ready [P] (`src/lib/components/OfflineReadyBanner.svelte` + `src/routes/welcome/ready/+page.svelte`):**
+   - Non-blocking top banner (`C07` variant) for A0 (`saving`, `ready`, `partly`, `failed` states) plus standalone preview/test page at `/welcome/ready`.
+   - Always keeps `"Help is saved"` (`/help`) usable during every state; states that the help card is saved first and failed parts retry alone.
+5. **`N1` Splash / app start [P] (`src/routes/welcome/start/+page.svelte`):**
+   - Clean MCSA emblem + offline-ready mark, `<HelpLink/>` first in focus order (never delays `/help`), routes automatically based on on-phone state (`PIN → /lock/unlock`, `signedIn → /?screen=home` Δ055, else `/?screen=landing`), shows subtle non-blocking update-waiting banner (`N82`) if `?update=1`, and provides a plain JS-off link.
+6. **`ON-28` Welcome story (skippable) [D] (`src/routes/welcome/story/+page.svelte`):**
+   - 4 short panels, `"Skip"` always visible top right (`→ /?screen=popia`), on-device read-aloud (`C21`), `"Back"` / `"Next"` / `"Let's go"` (`→ /?screen=popia`), zero storage writes, reduced-motion safe, works offline.
+7. **`ON-29` Make it work better for me [D] (`src/routes/welcome/customise/+page.svelte`):**
+   - 5-step optional customisation (`1–5` step indicator, `"Skip"` always visible → `/welcome/tour`): (1) What he's here for (`N98` two equal groups: "Things I want to build or own" & "The man I want to be", plus optional short note), (2) `"Steady me"` or `"Get me going"` (never guesses his condition, Δ126), (3) 5-language switcher (`C23`, incomplete marked `· EN`), (4) easier reading/hearing quick switches (`ON-08` + link to `/access`), (5) Fireside interests.
+   - Saves strictly on-phone only (`localStorage` `mcsa.customise.v1`, zero network writes, visible reset button).
+8. **`ON-30` Show me around (offer and stops) [D] (`src/routes/welcome/tour/+page.svelte`):**
+   - Offer card `"Want me to show you around?"` with equal-size `"Show me around"` and `"I'll look around myself"` buttons.
+   - 5 user-paced stops on real screen concepts (no fake content, no timers, `"Next"` / `"Back"` / `"Skip"`, single-stop replay via `?stop=N` per Δ183, on-device read-aloud).
+   - Never offered to moderators (`?role=moderator`) or after heavy check-in / help / care thread (`?from=heavy-checkin|help|care-thread`, Δ173). Saves only `mcsa.tour-seen.v1` on the phone.
+9. **`ON-09` Privacy and safety on this phone [D] (`src/routes/welcome/phone-safety/+page.svelte`):**
+   - Reduced per Δ066: **only** Quick exit (with working `"Try quick exit"` neutral preview screen + `"Return to MCSA"`) and the one-time App PIN offer (`"Set one now or later. Help never needs your PIN."` → `/lock/pin`, stores only `mcsa.pin-offered.v1` on the phone). Icon, leave-no-trace, duress PIN, and visibility stay in Settings (`ST-21`/`ST-22`/`ST-24`).
+10. **Tests:**
+    - `tests/unit/batch-03-part2.test.ts`: calls every function in `src/lib/welcome-flow.js` + static guards (kit boundaries, `HelpLink` outside `LookPage`, tokens, scaled fonts, ≥48 px targets, zero raw HTML, zero typed helpline numbers, zero explicit `any`).
+    - `tests/e2e/onboarding-batch-03-part2.spec.ts`: Playwright behaviour tests across all 8 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, ON-01 dismiss + iOS hint, ON-02 zero storage, ON-03 all 4 states + `/help` link, ON-28 4-step story & Skip, ON-29 5-step on-phone save with zero API calls & reset, ON-30 equal-size offer + 5 stops + moderator/crisis suppression + single-stop replay, ON-09 quick exit demo & one-time PIN offer).
+
+Limitations & open items:
+- **Proposals `[P]`:** `ON-02`, `ON-03`, and `N1` layouts; `ON-30` stop wording (marked `⟦CLINICIAN-UNSIGNED⟧` for the steady-me stop).
+- **Open items:** `ON-01` re-ask interval (`⟦OPEN-OPERATOR⟧`), whether installed PWAs can dynamically swap icons on Android/iOS (`ST-24`), and aggregate tour start/finish counts (`≥10` rule, `ON-30` — not sent to any server yet).
+
+What should be tested:
+- `npx vitest run tests/unit/batch-03-part2.test.ts tests/unit/batch-03-part1.test.ts tests/unit/ui-kit.test.ts`
+- `npx playwright test tests/e2e/onboarding-batch-03-part2.spec.ts`
+- `npm run audit:all` (especially `type-ratchet`, `no-typed-numbers`, `token-diff`, `no-raw-html`, `log-scan`, `two-queues`, `no-flash`)
+===== END NOTES =====
+===== FILE: config/onboarding.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Batch 03 (§1 First visit, welcome & onboarding). Zero helpline numbers live here: all numbers come from docs/extracted/crisis-lines.json via src/lib/generated/crisis-lines.ts.",
+  "foundingCohortCodes": {
+    "status": "⟦OPEN-OPERATOR: founding cohort invite code issuance & storage⟧ Synthetic demo codes for proposal screen ON-31.",
+    "demoCodes": ["FOUNDER-2026", "CPUT-2026", "PODCAST-2026"]
+  },
+  "on01": {
+    "title": "Add MCSA to your home screen",
+    "whyLine": "Keep the help card and your Firesides one tap away, even when signal drops or data runs out.",
+    "shortcutsNote": "Adds home-screen shortcuts for Check in, Help, and My crew where your phone supports them (iPhone shortcut support not yet verified, Δ147).",
+    "installLabel": "Add to home screen",
+    "notNowLabel": "Not now",
+    "chooseIconLabel": "Choose an icon",
+    "chooseIconNote": "A neutral icon option is available in Settings (whether an installed web app icon can change depends on your phone, Δ029).",
+    "reaskInterval": "⟦OPEN-OPERATOR: install prompt re-ask interval⟧",
+    "installedNotice": "MCSA is already installed on this phone.",
+    "offlineNotice": "You are offline right now. Install MCSA next time you have signal — the help card already works offline.",
+    "iosNotice": "On iPhone, add MCSA from Safari's Share menu instead.",
+    "iosGuideLabel": "See the 3 iPhone steps",
+    "manualNotice": "Your browser did not show an automatic install prompt. Open your browser menu and choose 'Add to home screen' or 'Install app'.",
+    "dismissedNotice": "No problem — we will not nag you."
+  },
+  "on02": {
+    "title": "Add to home screen on iPhone",
+    "whyLine": "Adding MCSA to your home screen keeps the help card saved on your phone. On iPhone, web notifications also require the app to be added to your home screen first.",
+    "steps": [
+      {
+        "number": 1,
+        "title": "Tap the Share button in Safari",
+        "detail": "Look for the square with an upward arrow at the bottom of Safari."
+      },
+      {
+        "number": 2,
+        "title": "Tap 'Add to Home Screen'",
+        "detail": "Scroll down the Safari menu until you see 'Add to Home Screen'."
+      },
+      {
+        "number": 3,
+        "title": "Tap 'Add' at the top right",
+        "detail": "MCSA appears on your home screen, ready offline. You can also check neutral icon options in Settings."
+      }
+    ],
+    "gotItLabel": "Got it",
+    "chooseIconLabel": "Choose an icon",
+    "installedNotice": "MCSA is already on your home screen."
+  },
+  "on03": {
+    "saving": "Getting your phone ready for offline use… Help is saved first.",
+    "ready": "Ready offline. The help card and core screens work without signal.",
+    "partly": "Help is saved. The rest will finish next time you have signal.",
+    "failed": "Could not save every screen yet — failed parts will retry alone. The help card stays open right now.",
+    "helpLinkLabel": "Help is saved"
+  },
+  "n1": {
+    "title": "Men's Conference SA",
+    "tagline": "Offline-ready brotherhood & human safety net",
+    "offlineMark": "Offline-ready",
+    "updateBanner": "A newer version of MCSA is waiting. Refresh when you are ready.",
+    "continueLabel": "Open MCSA"
+  },
+  "on27": {
+    "title": "Before we start",
+    "statement": "MCSA is for men 18 and over.",
+    "detail": "This is the only gate before you look around. Help stays open to anyone, any age, right now.",
+    "confirmLabel": "I'm 18 or older",
+    "under18Label": "I'm under 18",
+    "helpBeforeGateNote": "Need someone right now? The help card needs no account, no age check, and no data."
+  },
+  "on28": {
+    "title": "Welcome to MCSA",
+    "skipLabel": "Skip",
+    "nextLabel": "Next",
+    "backLabel": "Back",
+    "finishLabel": "Let's go",
+    "panels": [
+      {
+        "kicker": "Show up",
+        "heading": "A brotherhood built for South African men",
+        "body": "Pick a handle — never your real name. Step into Firesides where men talk straight about fatherhood, money, pressure, and life."
+      },
+      {
+        "kicker": "Back-up",
+        "heading": "Brothers in your corner, without the noise",
+        "body": "No ads, no algorithms, no rankings of men, and no streak guilt. Back a brother with Respect, Solidarity, or a small weekly crew."
+      },
+      {
+        "kicker": "Grow",
+        "heading": "Practical steps at your own pace",
+        "body": "Short 2-minute calm tools, a private encrypted journal on your phone, and small Plans that never punish you if you miss a day."
+      },
+      {
+        "kicker": "Step up",
+        "heading": "Real human help when a week gets heavy",
+        "body": "No AI ever decides anything about a man in pain. Verified South African helplines work offline, and verified professionals offer free sponsor-funded sessions."
+      }
+    ]
+  },
+  "on29": {
+    "title": "Make it work better for me",
+    "lead": "Optional — about 5 quick taps. Everything stays on this phone only, and you can change or reset it any time.",
+    "skipLabel": "Skip",
+    "nextLabel": "Next",
+    "backLabel": "Back",
+    "doneLabel": "Done",
+    "resetLabel": "Reset my choices",
+    "privacyNote": "Adapts on your phone only. MCSA never guesses your condition (Δ126).",
+    "buildOrOwn": [
+      "Steady income or side hustle",
+      "Sorting out debt and money",
+      "Learning a trade or skill",
+      "Building a home for my family"
+    ],
+    "manIWantToBe": [
+      "Being a more present father",
+      "Handling anger and pressure calmly",
+      "Healthier body and habits",
+      "Closer to my faith or values"
+    ],
+    "paces": [
+      {
+        "id": "steady",
+        "label": "Steady me",
+        "detail": "Calmer pace, quick breathing and support up front. After a heavy check-in, this view is offered for the day, never forced."
+      },
+      {
+        "id": "going",
+        "label": "Get me going",
+        "detail": "Practical weekly steps, Firesides, and growth tools right at the front."
+      }
+    ],
+    "interests": [
+      "Fatherhood",
+      "Money & hustle",
+      "Relationships",
+      "Body & fitness",
+      "Mental strength",
+      "Faith & values",
+      "Skills & work"
+    ]
+  },
+  "on30": {
+    "title": "Show me around",
+    "offerHeading": "Want me to show you around?",
+    "offerBody": "Five short stops on real screens, at your own pace. No timers, no fake posts, and Help stays visible throughout.",
+    "startLabel": "Show me around",
+    "selfLabel": "I'll look around myself",
+    "nextLabel": "Next stop",
+    "backLabel": "Previous stop",
+    "skipLabel": "Skip tour",
+    "doneLabel": "Go to Majita",
+    "moderatorNotice": "Moderators have their own runbook and practice shift instead of the member tour.",
+    "suppressedNotice": "The tour stays out of the way right now so nothing stands between you and help.",
+    "stops": [
+      {
+        "number": 1,
+        "screen": "Help route",
+        "heading": "Help is always one tap away",
+        "line": "Every screen keeps the Help route first — offline, without an account, and without data.",
+        "href": "/help"
+      },
+      {
+        "number": 2,
+        "screen": "Majita (Home)",
+        "heading": "Your Today card and Firesides",
+        "line": "Newest posts from your Firesides first. Nothing here is ranked by an algorithm.",
+        "href": "/?screen=home"
+      },
+      {
+        "number": 3,
+        "screen": "Daily check-in",
+        "heading": "A quiet 5-second check-in",
+        "line": "Tap how today feels. On a heavy day, real human help sits right on top (⟦CLINICIAN-UNSIGNED⟧).",
+        "href": "/?screen=home&overlay=checkin"
+      },
+      {
+        "number": 4,
+        "screen": "Better Man",
+        "heading": "Tools, Plans, Journal, Courses, and Pros",
+        "line": "Two-minute calm skills, an encrypted on-phone journal, and free sponsor-funded professional sessions.",
+        "href": "/better-man"
+      },
+      {
+        "number": 5,
+        "screen": "Profile & Settings",
+        "heading": "Your privacy stays in your hands",
+        "line": "Change your language, consent switches, phone mode, or replay any single stop here any time.",
+        "href": "/?screen=settings"
+      }
+    ]
+  },
+  "on09": {
+    "title": "Privacy and safety on this phone",
+    "lead": "Two quick on-phone tools if you share a phone or want extra privacy.",
+    "quickExitHeading": "Quick exit",
+    "quickExitBody": "Switches the screen immediately to a plain neutral page if someone walks past.",
+    "tryQuickExitLabel": "Try quick exit",
+    "neutralTitle": "Weather & Notes",
+    "neutralBody": "Cape Town: 21°C, light coastal breeze. Clear evening expected.",
+    "returnFromNeutralLabel": "Return to MCSA",
+    "pinHeading": "App PIN (offered once)",
+    "pinBody": "Set one now or later. Help never needs your PIN.",
+    "pinPrivacyNote": "Your PIN never leaves this phone. Neutral app icon, leave-no-trace, and visibility controls live in Settings (Δ066).",
+    "setPinLabel": "Set a PIN now",
+    "pinOfferedLaterLabel": "Not now — continue",
+    "continueLabel": "Continue"
+  },
+  "on07": {
+    "title": "Help for you right now",
+    "kindLine": "MCSA is built for men 18 and over, so you cannot create an account here yet — and you are still welcome to use every help number below.",
+    "youthStatus": "Youth-specific South African lines are being checked by phone before we list them (⟦NEEDS-SOURCE: verified SA youth helpline after §12.4 human dial⟧). The verified lines below answer right now.",
+    "zeroStorageNote": "Nothing was saved about your visit — not even your age answer.",
+    "backLabel": "Back to start"
+  },
+  "on31": {
+    "title": "Founding cohort invite",
+    "lead": "MCSA is opening first with our founding cohort — men from the conference, the podcast, CPUT, and community partners.",
+    "codeLabel": "Invite code",
+    "codeHint": "Letters, numbers, and dashes only. Example synthetic demo code: FOUNDER-2026.",
+    "continueLabel": "Continue",
+    "checkingLabel": "Checking code…",
+    "noCodeLabel": "I don't have a code",
+    "noCodeTitle": "Joining without a code",
+    "noCodeBody": "The founding cohort is rolling out in small groups so our human safety net stays solid. You can still use the help card right now with no code and no account (Δ164), or check back as invitations open through MCSA events and the podcast.",
+    "invalidCodeError": "That invite code was not recognised. Check the spelling, or tap 'I don't have a code' below.",
+    "offlineNote": "Checking an invite code needs signal. The help card still works offline right now."
+  },
+  "on05": {
+    "title": "What is MCSA?",
+    "lead": "A brotherhood for South African men: a place to belong, to grow, and to find real human help when it counts.",
+    "audioModeLabel": "Audio explainer (30 seconds · ~0.4 MB)",
+    "videoModeLabel": "Video explainer (uses ~6 MB data)",
+    "videoWarning": "Video uses roughly 15× more prepaid data than audio. Switch to video only if you have data to spare.",
+    "mediaPendingNote": "Studio voice and video clips are being recorded. Read the full 30-second transcript below or use your phone's read-aloud right now.",
+    "saslNote": "South African Sign Language (SASL) clip slot — waiting on recordings with our Deaf-led SASL partner (docs/accessibility/sasl-brief.md).",
+    "transcriptHeading": "30-second explainer transcript",
+    "transcript": [
+      "Men's Conference SA is a pseudonymous brotherhood built for South African men, 18 and over.",
+      "You pick a handle — never your real name — join Firesides that fit your life, build practical habits at your own pace, and back other brothers without streaks or scores.",
+      "When a week gets heavy, real people are on the other side: verified professionals, free sponsor-funded sessions, and an offline help card that works without data.",
+      "MCSA is not an emergency or medical service. If someone is in immediate danger, use the emergency numbers on the help card right away."
+    ],
+    "ctaLabel": "Take me to majita",
+    "backLabel": "Back",
+    "noTrackingNote": "Nothing about watching or reading this page is tracked or saved."
+  },
+  "n5": {
+    "title": "Free webinars",
+    "lead": "Watch or listen without an account. Nothing about what you open here is tracked or saved.",
+    "gateHeading": "Confirm you are 18 or older to view webinars",
+    "gateLead": "No account is needed. Help stays open to anyone of any age right now.",
+    "audioDefaultNote": "Audio plays by default to protect prepaid data. Video shows a data warning first.",
+    "videoWarning": "Video uses far more mobile data than audio. Switch to video only when you are ready for the data cost.",
+    "mediaPendingNote": "Full recorded webinar streams are coming soon. Read the full transcript, captions preview, or use your phone's read-aloud right now.",
+    "saslNote": "SASL interpretation slot — awaiting recordings with our Deaf-led SASL partner.",
+    "endCardHeading": "Want to go deeper with the brothers?",
+    "endCardNote": "Join MCSA whenever you are ready — free, pseudonymous, and no pressure.",
+    "endCardCta": "Join MCSA to go deeper",
+    "emptyDownloaded": "No webinars saved for this visit yet. Switch off 'Saved only' to browse all free talks.",
+    "demoWebinars": [
+      {
+        "id": "web-money-stress",
+        "title": "Carrying money pressure without shutting down (Synthetic)",
+        "speaker": "Mr Naidoo_demo",
+        "role": "Psychologist · Verified (HPCSA)",
+        "length": "18 min",
+        "audioMb": 4.2,
+        "videoMb": 42.0,
+        "summary": "Practical steps when debt and family expectations pile up at the end of the month.",
+        "transcript": [
+          "Money pressure is one of the quietest weights South African men carry. Many of us stop talking at home when the numbers stop balancing.",
+          "Start by separating what needs a decision this week from what feels overwhelming as a whole. One clear conversation beats a month of silent panic.",
+          "If stress starts affecting your sleep, temper, or safety, bring a person in early — a brother, a grootman, or a verified professional."
+        ]
+      },
+      {
+        "id": "web-showing-up-dad",
+        "title": "Showing up as a father after a rough week (Synthetic)",
+        "speaker": "Mr Khumalo_demo",
+        "role": "Social worker · Verified (SACSSP)",
+        "length": "14 min",
+        "audioMb": 3.1,
+        "videoMb": 31.5,
+        "summary": "How to repair after snapping, stay present for 15 phone-free minutes, and ask for backup.",
+        "transcript": [
+          "Good fatherhood is not about never losing your cool. It is about noticing when your fuse is short, stepping out for five minutes, and repairing honestly afterwards.",
+          "Fifteen minutes of phone-free attention counts more than waiting for a perfect weekend that never arrives."
+        ]
+      }
+    ]
+  },
+  "on06": {
+    "title": "Here for someone else",
+    "lead": "Thank you for looking out for him. No account is needed, nothing is stored, and we never ask for his name or details.",
+    "dangerHeading": "If he is in danger right now",
+    "howToTalkHeading": "How to talk to him (draft guidance, ⟦CLINICIAN-UNSIGNED⟧)",
+    "howToTalk": [
+      "Pick a quiet moment side by side (in the car, on a walk, or over tea) rather than a face-to-face confrontation.",
+      "Name what you noticed plainly without diagnosing or blaming: 'You've seemed worn out lately — how are things really going?'",
+      "Listen more than you fix. Let silence sit for a few seconds so he has room to answer.",
+      "Offer practical options he controls: a verified helpline number, a free directory service, or MCSA if he wants a brotherhood space."
+    ],
+    "forFamilyCta": "For the people who love him",
+    "directoryCta": "Open free services directory",
+    "backLabel": "Back"
+  },
+  "on32": {
+    "title": "For the people who love him",
+    "lead": "For partners, family members, and friends worried about a man in your life. No account, no data stored, and MCSA never reports on him (Δ192).",
+    "dangerHeading": "If he is in danger right now",
+    "noticeHeading": "How to notice and how to talk (draft guidance, ⟦CLINICIAN-UNSIGNED⟧)",
+    "noticePoints": [
+      "In many men, heavy strain shows up as irritability, pulling away, broken sleep, working non-stop, or drinking more — not always tears.",
+      "Speak calmly about what you care about: 'I care about you and I've noticed things have been heavy. You don't have to carry it alone.'",
+      "Avoid ultimatums when emotions are high. If you feel unsafe at home, put your own safety first and use the numbers above.",
+      "Let him choose his own first step. Sharing a link or number with no pressure works better than signing him up."
+    ],
+    "whatIsMcsaHeading": "What Men's Conference SA is",
+    "whatIsMcsa": "MCSA is a free, pseudonymous South African brotherhood for men 18 and over — Firesides for real talk, practical growth tools, free sponsor-funded sessions with verified professionals, and an offline help card. Everything stays his choice, and nobody outside MCSA can report on him here.",
+    "shareCta": "Share MCSA with him",
+    "shareMessage": "Sharing Men's Conference SA (MCSA) in case it is ever useful — a free, pseudonymous brotherhood for South African men with practical tools, verified professionals, and offline help numbers.",
+    "sharedToast": "Public link ready to share (no tracking attached).",
+    "directoryCta": "Open free services directory",
+    "offlineHelpCta": "Open the offline help card"
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/welcome-flow.js =====
+// Batch 03, part 2 (ON-01, ON-02, ON-03, N1, ON-28, ON-29, ON-30, ON-09): pure onboarding flow logic.
+// Zero side effects, zero network calls, strict boundary validation, never infers a clinical condition (Δ126).
+import onboardingCfg from '../../config/onboarding.v0.json';
+import i18nCfg from '../../config/i18n.v0.json';
+
+/**
+ * @typedef {'saving' | 'ready' | 'partly' | 'failed'} OfflineReadyState
+ * @typedef {'installed' | 'offline' | 'ios' | 'promptable' | 'manual'} InstallSurfaceState
+ * @typedef {{
+ *   goals: string[],
+ *   otherGoal: string,
+ *   pace: 'steady' | 'going' | '',
+ *   language: string,
+ *   largerText: boolean,
+ *   highContrast: boolean,
+ *   calmScreen: boolean,
+ *   interests: string[]
+ * }} CustomisePrefs
+ */
+
+export const INSTALL_DISMISSED_KEY = 'mcsa.install-dismissed.v1';
+export const CUSTOMISE_STORAGE_KEY = 'mcsa.customise.v1';
+export const TOUR_SEEN_KEY = 'mcsa.tour-seen.v1';
+export const PIN_OFFERED_KEY = 'mcsa.pin-offered.v1';
+
+const ALLOWED_GOALS = new Set([
+  ...onboardingCfg.on29.buildOrOwn,
+  ...onboardingCfg.on29.manIWantToBe
+]);
+const ALLOWED_PACES = new Set(onboardingCfg.on29.paces.map((p) => p.id));
+const ALLOWED_LANGS = new Set(i18nCfg.locales.map((l) => l.id));
+const ALLOWED_INTERESTS = new Set(onboardingCfg.on29.interests);
+const FORBIDDEN_TOUR_ORIGINS = new Set(['heavy-checkin', 'help', 'care-thread']);
+
+/**
+ * Deterministic app-start routing for N1 Splash (Δ055: signed-in men open on Majita A4 with Today card).
+ * @param {{ pinSet: boolean, signedIn: boolean }} state
+ * @returns {string}
+ */
+export function resolveStartDestination({ pinSet, signedIn }) {
+  if (pinSet) return '/lock/unlock';
+  if (signedIn) return '/?screen=home';
+  return '/?screen=landing';
+}
+
+/**
+ * Determine which ON-01 install state should render.
+ * @param {{
+ *   isInstalled?: boolean,
+ *   isOffline?: boolean,
+ *   isIos?: boolean,
+ *   hasInstallPrompt?: boolean
+ * }} env
+ * @returns {InstallSurfaceState}
+ */
+export function resolveInstallSurface({
+  isInstalled = false,
+  isOffline = false,
+  isIos = false,
+  hasInstallPrompt = false
+} = {}) {
+  if (isInstalled) return 'installed';
+  if (isOffline) return 'offline';
+  if (isIos) return 'ios';
+  if (hasInstallPrompt) return 'promptable';
+  return 'manual';
+}
+
+/**
+ * Resolve a valid ON-03 offline-ready banner state.
+ * @param {string | null | undefined} raw
+ * @returns {OfflineReadyState}
+ */
+export function resolveOfflineReadyState(raw) {
+  if (raw === 'saving' || raw === 'ready' || raw === 'partly' || raw === 'failed') return raw;
+  return 'ready';
+}
+
+/**
+ * Boundary-validate ON-29 on-phone customisation preferences against published allowlists.
+ * Caps goal picks at 3 (per N98) and never infers a mental-health condition (Δ126).
+ * @param {Partial<CustomisePrefs> | null | undefined} raw
+ * @returns {CustomisePrefs}
+ */
+export function sanitiseCustomisePrefs(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const goals = Array.isArray(src.goals)
+    ? [...new Set(src.goals.filter((g) => typeof g === 'string' && ALLOWED_GOALS.has(g)))].slice(0, 3)
+    : [];
+  const otherGoal = typeof src.otherGoal === 'string' ? src.otherGoal.trim().slice(0, 120) : '';
+  const pace =
+    typeof src.pace === 'string' && ALLOWED_PACES.has(src.pace)
+      ? /** @type {'steady' | 'going'} */ (src.pace)
+      : '';
+  const language =
+    typeof src.language === 'string' && ALLOWED_LANGS.has(src.language) ? src.language : 'EN';
+  const interests = Array.isArray(src.interests)
+    ? [...new Set(src.interests.filter((i) => typeof i === 'string' && ALLOWED_INTERESTS.has(i)))]
+    : [];
+
+  return {
+    goals,
+    otherGoal,
+    pace,
+    language,
+    largerText: src.largerText === true,
+    highContrast: src.highContrast === true,
+    calmScreen: src.calmScreen === true,
+    interests
+  };
+}
+
+/**
+ * Enforce ON-30 Show me around rules:
+ * - Moderators get NO tour (Δ173).
+ * - Never offered after a heavy check-in, on the help path, or in a care thread.
+ * @param {{ role?: string | null, from?: string | null }} ctx
+ * @returns {{ allowed: boolean, reason: 'ok' | 'moderator_no_tour' | 'protected_context' }}
+ */
+export function canOfferTour({ role = 'member', from = '' } = {}) {
+  if (role === 'moderator' || role === 'room_moderator') {
+    return { allowed: false, reason: 'moderator_no_tour' };
+  }
+  if (from && FORBIDDEN_TOUR_ORIGINS.has(from)) {
+    return { allowed: false, reason: 'protected_context' };
+  }
+  return { allowed: true, reason: 'ok' };
+}
+
+/**
+ * Clamp a 1-based stop number for ON-30 (supports single-stop replay from Profile, Δ183).
+ * @param {unknown} rawStop
+ * @returns {number | null} 0-based index, or null when no valid stop requested
+ */
+export function resolveTourStopIndex(rawStop) {
+  const n = Number(rawStop);
+  const total = onboardingCfg.on30.stops.length;
+  if (!Number.isInteger(n) || n < 1 || n > total) return null;
+  return n - 1;
+}
+===== END FILE =====
+===== FILE: src/lib/components/OfflineReadyBanner.svelte =====
+<!-- Batch 03 · ON-03 Getting your phone ready [P] (C07 banner variant).
+     Non-blocking top banner for A0/welcome screens: keeps "Help is saved" (/help) usable in every state. -->
+<script lang="ts">
+  import Icon from '$lib/look/Icon.svelte';
+  import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
+  import { resolveOfflineReadyState, type OfflineReadyState } from '$lib/welcome-flow.js';
+
+  let {
+    state = 'ready'
+  }: {
+    state?: OfflineReadyState | string;
+  } = $props();
+
+  const copy = ONBOARDING_CONFIG.on03;
+  const current = $derived(resolveOfflineReadyState(state));
+  const iconName = $derived(
+    current === 'ready'
+      ? 'circle-check'
+      : current === 'failed'
+        ? 'circle-alert'
+        : current === 'partly'
+          ? 'triangle-alert'
+          : 'refresh-cw'
+  );
+</script>
+
+<aside
+  class="ready-banner"
+  role="status"
+  aria-live="polite"
+  data-screen-code="ON-03"
+  data-ready-state={current}
+>
+  <span class="ico" aria-hidden="true"><Icon name="{iconName}" size="{18}"/></span>
+  <p class="msg">{copy[current]}</p>
+  <a class="help-pill" href="/help" data-sveltekit-reload>{copy.helpLinkLabel}</a>
+</aside>
+
+<style>
+  .ready-banner { padding: 10px 14px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--t-text); }
+  .ico { flex: none; color: var(--t-accent); display: inline-grid; place-items: center; }
+  .msg { margin: 0; flex: 1 1 160px; min-width: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.4; }
+  .help-pill { min-height: 48px; padding: 0 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font-size: calc(13.5px * var(--lk-a)); font-weight: 700; text-decoration: underline; display: inline-flex; align-items: center; white-space: nowrap; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/ready/+page.svelte =====
+<!-- Batch 03 · ON-03 Getting your phone ready [P] standalone route for direct inspection & E2E checks. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import OfflineReadyBanner from '$lib/components/OfflineReadyBanner.svelte';
+  import { resolveOfflineReadyState } from '$lib/welcome-flow.js';
+
+  const current = $derived(resolveOfflineReadyState(page.url.searchParams.get('state')));
+</script>
+
+<svelte:head><title>Getting your phone ready · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="ready-page">
+    <OfflineReadyBanner state="{current}"/>
+    <h1>Getting your phone ready</h1>
+    <p class="lede">
+      The help card is always saved first so the numbers work without signal. Any screen that could not finish saving retries alone next time you are online.
+    </p>
+    <p class="small"><a href="/">Continue to MCSA</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .ready-page { display: flex; flex-direction: column; gap: var(--rel-md); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/install/+page.svelte =====
+<!-- Batch 03 · ON-01 Install prompt [D] (X-32 merged here, Δ036).
+     Built with LookPage and the kit (Toaster, toast, Icon).
+     Stores only "prompt dismissed" on the phone; never blocks landing or /help; no nagging (H7). -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
+  import { INSTALL_DISMISSED_KEY, resolveInstallSurface } from '$lib/welcome-flow.js';
+
+  interface BeforeInstallPromptEvent extends Event {
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+  }
+
+  const copy = ONBOARDING_CONFIG.on01;
+  const queryState = $derived(page.url.searchParams.get('state') ?? '');
+  const queryPlatform = $derived(page.url.searchParams.get('platform') ?? '');
+  const queryOffline = $derived(page.url.searchParams.get('offline') === '1');
+
+  let deferredPrompt = $state<BeforeInstallPromptEvent null |>(null);
+  let detectedInstalled = $state(false);
+  let detectedIos = $state(false);
+  let detectedOffline = $state(false);
+  let dismissed = $state(false);
+  let installedNow = $state(false);
+
+  const surface = $derived(
+    resolveInstallSurface({
+      isInstalled: queryState === 'installed' || detectedInstalled || installedNow,
+      isOffline: queryOffline || detectedOffline,
+      isIos: queryPlatform === 'ios' || detectedIos,
+      hasInstallPrompt: Boolean(deferredPrompt)
+    })
+  );
+
+  onMount(() => {
+    detectedOffline = navigator.onLine === false;
+    detectedInstalled = window.matchMedia?.('(display-mode: standalone)').matches === true;
+    detectedIos = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      deferredPrompt = e as BeforeInstallPromptEvent;
+    };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    return () => window.removeEventListener('beforeinstallprompt', onPrompt);
+  });
+
+  async function runInstall() {
+    if (deferredPrompt) {
+      await deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      if (choice.outcome === 'accepted') {
+        installedNow = true;
+        if (navigator.storage?.persist) {
+          await navigator.storage.persist().catch(() => false);
+        }
+        toast('MCSA added to your home screen.', { kind: 'done' });
+      }
+      return;
+    }
+    toast(copy.manualNotice, { kind: 'info' });
+  }
+
+  function dismissPrompt() {
+    try {
+      localStorage.setItem(INSTALL_DISMISSED_KEY, new Date().toISOString());
+    } catch {
+      // Ignore blocked storage
+    }
+    dismissed = true;
+    toast(copy.dismissedNotice, { kind: 'info' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="install" data-screen-code="ON-01" data-install-state={surface}>
+    <h1>{copy.title}</h1>
+
+    {#if surface === 'installed'}
+      <section class="panel" role="status">
+        <p><strong>{copy.installedNotice}</strong></p>
+        <a class="lk-btn wide" href="/welcome/start">Open MCSA</a>
+      </section>
+    {:else if surface === 'offline'}
+      <section class="panel" role="status">
+        <p>{copy.offlineNotice}</p>
+        <a class="lk-btn wide" href="/help" data-sveltekit-reload>Open the offline help card</a>
+      </section>
+    {:else if dismissed}
+      <section class="panel" role="status">
+        <p><strong>{copy.dismissedNotice}</strong></p>
+        <a class="lk-btn wide" href="/">Continue to MCSA</a>
+      </section>
+    {:else}
+      <section class="panel tile">
+        <div class="app-tile" aria-hidden="true">
+          <img src="/icons/icon.svg" alt="" width="56" height="56" />
+        </div>
+        <div class="tile-txt">
+          <strong>Men's Conference SA</strong>
+          <p class="meta">{copy.whyLine}</p>
+        </div>
+      </section>
+
+      {#if surface === 'ios'}
+        <section class="panel" role="note">
+          <p>{copy.iosNotice}</p>
+          <a class="lk-btn wide" href="/welcome/install/iphone" data-action="on01.iosGuide">
+            {copy.iosGuideLabel}
+          </a>
+        </section>
+      {:else}
+        <div class="acts">
+          <button type="button" class="lk-btn wide" data-action="on01.install" onclick={runInstall}>
+            <Icon name="download" size="{18}"/> <span>{copy.installLabel}</span>
+          </button>
+          <button type="button" class="lk-btn ghost wide" data-action="on01.notNow" onclick={dismissPrompt}>
+            {copy.notNowLabel}
+          </button>
+        </div>
+        {#if surface === 'manual'}
+          <p class="meta" role="note">{copy.manualNotice}</p>
+        {/if}
+      {/if}
+
+      <section class="panel">
+        <p class="meta">{copy.shortcutsNote}</p>
+        <p class="meta">{copy.chooseIconNote}</p>
+        <a class="icon-link" href="/settings/icon">{copy.chooseIconLabel}</a>
+      </section>
+    {/if}
+
+    <p class="small"><a href="/">Back to start</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .install { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .tile { flex-direction: row; align-items: center; gap: 14px; }
+  .app-tile { width: 56px; height: 56px; flex: none; border-radius: var(--lk-radius-btn); overflow: hidden; }
+  .tile-txt { display: flex; flex-direction: column; gap: 4px; font-size: calc(16px * var(--lk-a)); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .acts button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .icon-link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/install/iphone/+page.svelte =====
+<!-- Batch 03 · ON-02 Add to home screen on iPhone [P].
+     Built with LookPage + Icon + on-device read-aloud (C21). Nothing stored. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
+
+  const copy = ONBOARDING_CONFIG.on02;
+  const alreadyInstalled = $derived(page.url.searchParams.get('state') === 'installed');
+
+  let reading = $state(false);
+  let voiceNote = $state('');
+
+  function readAloud() {
+    voiceNote = '';
+    if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      voiceNote = 'This phone has no voice ready for read-aloud right now.';
+      return;
+    }
+    window.speechSynthesis.cancel();
+    reading = true;
+    const utterances = [
+      ...copy.steps.map((s) => new SpeechSynthesisUtterance(`Step ${s.number}: ${s.title}. ${s.detail}`)),
+      new SpeechSynthesisUtterance(copy.whyLine)
+    ];
+    const last = utterances[utterances.length - 1];
+    if (last) last.onend = () => { reading = false; };
+    for (const u of utterances) window.speechSynthesis.speak(u);
+  }
+
+  function stopReading() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    reading = false;
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="iphone" data-screen-code="ON-02">
+    <h1>{copy.title}</h1>
+
+    {#if alreadyInstalled}
+      <section class="panel" role="status">
+        <p><strong>{copy.installedNotice}</strong></p>
+        <a class="lk-btn wide" href="/">{copy.gotItLabel}</a>
+      </section>
+    {:else}
+      <ol class="steps">
+        {#each copy.steps as s (s.number)}
+          <li class="step-card">
+            <span class="badge" aria-hidden="true">
+              <Icon 'circle-check'} 'download' 'share-2' 1 2 : ? name="{s.number" s.number="==" size="{20}"/>
+            </span>
+            <div class="stxt">
+              <span class="lk-label">Step {s.number}</span>
+              <h2>{s.title}</h2>
+              <p class="meta">{s.detail}</p>
+            </div>
+          </li>
+        {/each}
+      </ol>
+
+      <p class="why">{copy.whyLine}</p>
+
+      <div class="acts">
+        {#if reading}
+          <button type="button" class="lk-btn ghost wide" onclick={stopReading}>
+            <Icon name="volume-x" size="{18}"/> <span>Stop reading</span>
+          </button>
+        {:else}
+          <button type="button" class="lk-btn ghost wide" data-action="on02.readAloud" onclick={readAloud}>
+            <Icon name="volume-2" size="{18}"/> <span>Read steps aloud</span>
+          </button>
+        {/if}
+        {#if voiceNote}
+          <p class="meta" role="status">{voiceNote}</p>
+        {/if}
+        <a class="lk-btn wide" href="/">{copy.gotItLabel}</a>
+        <a class="icon-link" href="/settings/icon">{copy.chooseIconLabel}</a>
+      </div>
+    {/if}
+  </main>
+</LookPage>
+
+<style>
+  .iphone { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .step-card { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; gap: 14px; align-items: flex-start; }
+  .badge { width: 40px; height: 40px; flex: none; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); display: grid; place-items: center; }
+  .stxt { display: flex; flex-direction: column; gap: 4px; }
+  .stxt h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .why { margin: 0; padding: 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .acts button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .icon-link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/start/+page.svelte =====
+<!-- Batch 03 · N1 Splash / app start [P].
+     Full MCSA logo + offline-ready mark; HelpLink stays first in focus order and never delays /help.
+     Routes automatically via resolveStartDestination (PIN -> N4, signedIn -> A4 Majita Δ055, else A0). -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
+  import { resolveStartDestination } from '$lib/welcome-flow.js';
+
+  const copy = ONBOARDING_CONFIG.n1;
+  const stayHere = $derived(page.url.searchParams.get('stay') === '1');
+  const updateWaiting = $derived(page.url.searchParams.get('update') === '1');
+  const pinParam = $derived(page.url.searchParams.get('pin') === '1');
+  const signedInParam = $derived(page.url.searchParams.get('signedIn') === '1');
+
+  let destination = $state('/?screen=landing');
+
+  onMount(() => {
+    let pinSet = pinParam;
+    let signedIn = signedInParam;
+    try {
+      if (!pinSet) pinSet = Boolean(localStorage.getItem('mcsa.pin.v1'));
+      if (!signedIn) signedIn = Boolean(localStorage.getItem('mcsa.session.hint.v1'));
+    } catch {
+      // Storage blocked: fall back to landing cleanly
+    }
+    destination = resolveStartDestination({ pinSet, signedIn });
+    if (!stayHere) {
+      const timer = setTimeout(() => {
+        void goto(destination);
+      }, 250);
+      return () => clearTimeout(timer);
+    }
+  });
+</script>
+
+<svelte:head><title>{copy.title}</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="splash" data-screen-code="N1" data-destination={destination}>
+    <div class="emblem">
+      <img src="/icons/icon.svg" alt="Men's Conference SA emblem" width="84" height="84" />
+      <h1>{copy.title}</h1>
+      <p class="mark">
+        <Icon name="circle-check" size="{16}"/>
+        <span>{copy.offlineMark}</span>
+      </p>
+    </div>
+
+    {#if updateWaiting}
+      <p class="update" role="status">{copy.updateBanner}</p>
+    {/if}
+
+    <a class="lk-btn ghost wide" href={destination}>{copy.continueLabel}</a>
+  </main>
+</LookPage>
+
+<style>
+  .splash { min-height: 62dvh; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: var(--rel-lg); text-align: center; }
+  .emblem { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .emblem img { border-radius: var(--lk-radius-card); }
+  .mark { margin: 0; padding: 6px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: inline-flex; align-items: center; gap: 6px; font: 700 calc(11.5px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--t-text); }
+  .update { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/story/+page.svelte =====
+<!-- Batch 03 · ON-28 Welcome story (skippable) [D].
+     Built with LookPage + Icon + on-device read-aloud (C21).
+     4 short panels, Skip always visible top right -> A2 (/?screen=popia), zero storage, reduced-motion safe. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
+
+  const copy = ONBOARDING_CONFIG.on28;
+  const panels = copy.panels;
+
+  let index = $state(0);
+  let reading = $state(false);
+  let voiceNote = $state('');
+
+  const current = $derived(panels[index] ?? panels[0]);
+  const isLast = $derived(index >= panels.length - 1);
+
+  function readPanel() {
+    voiceNote = '';
+    if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      voiceNote = 'This phone has no voice ready for read-aloud right now.';
+      return;
+    }
+    window.speechSynthesis.cancel();
+    reading = true;
+    const u = new SpeechSynthesisUtterance(`${current.kicker}. ${current.heading}. ${current.body}`);
+    u.onend = () => { reading = false; };
+    window.speechSynthesis.speak(u);
+  }
+
+  function stopReading() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    reading = false;
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="story" data-screen-code="ON-28" data-panel-index={index}>
+    <div class="top-bar">
+      <p class="lk-label">Step {index + 1} of {panels.length}</p>
+      <a class="skip" href="/?screen=popia" data-action="on28.skip">{copy.skipLabel}</a>
+    </div>
+
+    <article class="card" aria-live="polite">
+      <p class="kicker">{current.kicker}</p>
+      <h1>{current.heading}</h1>
+      <p class="body">{current.body}</p>
+    </article>
+
+    <div class="dots" aria-hidden="true">
+      {#each panels as p, i (p.kicker)}
+        <span class="dot" class:on={i === index}></span>
+      {/each}
+    </div>
+
+    <div class="acts">
+      {#if isLast}
+        <a class="lk-btn wide" href="/?screen=popia" data-action="on28.finish">{copy.finishLabel}</a>
+      {:else}
+        <button
+          type="button"
+          class="lk-btn wide"
+          data-action="on28.next"
+          onclick={() => {
+            stopReading();
+            index += 1;
+          }}
+        >
+          {copy.nextLabel}
+        </button>
+      {/if}
+
+      <div class="row">
+        {#if index > 0}
+          <button
+            type="button"
+            class="lk-btn ghost"
+            data-action="on28.back"
+            onclick={() => {
+              stopReading();
+              index -= 1;
+            }}
+          >
+            {copy.backLabel}
+          </button>
+        {/if}
+
+        {#if reading}
+          <button type="button" class="lk-btn ghost" onclick={stopReading}>
+            <Icon name="volume-x" size="{18}"/> <span>Stop</span>
+          </button>
+        {:else}
+          <button type="button" class="lk-btn ghost" data-action="on28.readAloud" onclick={readPanel}>
+            <Icon name="volume-2" size="{18}"/> <span>Read aloud</span>
+          </button>
+        {/if}
+      </div>
+      {#if voiceNote}
+        <p class="meta" role="status">{voiceNote}</p>
+      {/if}
+    </div>
+  </main>
+</LookPage>
+
+<style>
+  .story { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .skip { min-height: 48px; padding: 0 8px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(15px * var(--lk-a)); text-decoration: underline; }
+  .card { padding: 20px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .kicker { margin: 0; font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-accent); }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.55; color: var(--t-text); }
+  .dots { display: flex; justify-content: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--t-wash); box-shadow: inset 0 0 0 1px var(--lk-hair); }
+  .dot.on { background: var(--w-ember); box-shadow: none; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .row button { flex: 1 1 120px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/customise/+page.svelte =====
+<!-- Batch 03 · ON-29 Make it work better for me [D].
+     Built with LookPage and the kit (Field, Toggle, Toaster, toast).
+     5 optional steps saved strictly ON THIS PHONE only (localStorage mcsa.customise.v1).
+     Adapts on his phone only, never guesses his condition (Δ126), Skip always visible -> ON-30 (/welcome/tour). -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, Toggle, Toaster, toast } from '$lib/look/kit/index.js';
+  import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
+  import { CUSTOMISE_STORAGE_KEY, sanitiseCustomisePrefs } from '$lib/welcome-flow.js';
+  import i18nCfg from '../../../../config/i18n.v0.json';
+  import i18nData from '$lib/generated/i18n.data.json';
+
+  const copy = ONBOARDING_CONFIG.on29;
+  const incomplete = new Set<string>(i18nData.incomplete ?? []);
+
+  let step = $state(1);
+  let goals = $state<string[]>([]);
+  let otherGoal = $state('');
+  let pace = $state<'steady' | 'going' | ''>('');
+  let language = $state('EN');
+  let largerText = $state(false);
+  let highContrast = $state(false);
+  let calmScreen = $state(false);
+  let interests = $state<string[]>([]);
+
+  function persist() {
+    const clean = sanitiseCustomisePrefs({
+      goals,
+      otherGoal,
+      pace,
+      language,
+      largerText,
+      highContrast,
+      calmScreen,
+      interests
+    });
+    try {
+      localStorage.setItem(CUSTOMISE_STORAGE_KEY, JSON.stringify(clean));
+    } catch {
+      // Storage blocked: keep in-memory state cleanly
+    }
+  }
+
+  onMount(() => {
+    try {
+      const raw = localStorage.getItem(CUSTOMISE_STORAGE_KEY);
+      if (raw) {
+        const parsed = sanitiseCustomisePrefs(JSON.parse(raw));
+        goals = parsed.goals;
+        otherGoal = parsed.otherGoal;
+        pace = parsed.pace;
+        language = parsed.language;
+        largerText = parsed.largerText;
+        highContrast = parsed.highContrast;
+        calmScreen = parsed.calmScreen;
+        interests = parsed.interests;
+      }
+    } catch {
+      // Malformed storage ignored cleanly
+    }
+  });
+
+  function toggleGoal(item: string) {
+    if (goals.includes(item)) {
+      goals = goals.filter((g) => g !== item);
+    } else if (goals.length < 3) {
+      goals = [...goals, item];
+    } else {
+      toast('Pick up to 3 goals for now.', { kind: 'info' });
+      return;
+    }
+    persist();
+  }
+
+  function toggleInterest(item: string) {
+    interests = interests.includes(item) ? interests.filter((x) => x !== item) : [...interests, item];
+    persist();
+  }
+
+  function resetAll() {
+    goals = [];
+    otherGoal = '';
+    pace = '';
+    language = 'EN';
+    largerText = false;
+    highContrast = false;
+    calmScreen = false;
+    interests = [];
+    try {
+      localStorage.removeItem(CUSTOMISE_STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
+    toast('Customisation reset on this phone.', { kind: 'info' });
+  }
+
+  async function finish() {
+    persist();
+    await goto('/welcome/tour');
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="customise" data-screen-code="ON-29" data-step={step}>
+    <div class="top-bar">
+      <p class="lk-label">Step {step} of 5</p>
+      <a class="skip" href="/welcome/tour" data-action="on29.skip">{copy.skipLabel}</a>
+    </div>
+
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <div class="dots" aria-hidden="true">
+      {#each [1, 2, 3, 4, 5] as n (n)}
+        <span class="dot" class:on={n === step} class:done={n < step}></span>
+      {/each}
+    </div>
+
+    <section class="panel" aria-live="polite">
+      {#if step === 1}
+        <h2>What are you working towards? (up to 3)</h2>
+        <p class="meta">Both groups are equal — pick what matters to you right now.</p>
+        <div class="two-groups">
+          <div>
+            <h3>Things I want to build or own</h3>
+            <div class="chips">
+              {#each copy.buildOrOwn as item (item)}
+                <button
+                  type="button"
+                  class="chip"
+                  aria-pressed={goals.includes(item)}
+                  onclick={() => toggleGoal(item)}
+                >
+                  {item}
+                </button>
+              {/each}
+            </div>
+          </div>
+          <div>
+            <h3>The man I want to be</h3>
+            <div class="chips">
+              {#each copy.manIWantToBe as item (item)}
+                <button
+                  type="button"
+                  class="chip"
+                  aria-pressed={goals.includes(item)}
+                  onclick={() => toggleGoal(item)}
+                >
+                  {item}
+                </button>
+              {/each}
+            </div>
+          </div>
+        </div>
+        <Field bind:value="{otherGoal}" hint="Stays on this phone only." label="Something else (optional)" maxlength="{120}" name="otherGoal"/>
+      {:else if step === 2}
+        <h2>What pace helps right now?</h2>
+        <div class="chips">
+          {#each copy.paces as p (p.id)}
+            <button
+              type="button"
+              class="pace-card"
+              aria-pressed={pace === p.id}
+              onclick={() => {
+                pace = p.id === 'steady' ? 'steady' : 'going';
+                persist();
+              }}
+            >
+              <strong>{p.label}</strong>
+              <small>{p.detail}</small>
+            </button>
+          {/each}
+        </div>
+      {:else if step === 3}
+        <h2>Your language</h2>
+        <div class="chips">
+          {#each i18nCfg.locales as loc (loc.id)}
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={language === loc.id}
+              onclick={() => {
+                language = loc.id;
+                persist();
+              }}
+            >
+              {loc.id}{incomplete.has(loc.id) ? i18nCfg.incompleteSuffix : ''}
+            </button>
+          {/each}
+        </div>
+        <p class="meta">{i18nCfg.unreviewedFootnote}</p>
+      {:else if step === 4}
+        <h2>Make it easier to read or hear</h2>
+        <Toggle bind:checked="{largerText}" detail="Easier reading on small screens." label="Larger text"/>
+        <Toggle bind:checked="{highContrast}" detail="Stronger ink contrast across screens." label="High contrast"/>
+        <Toggle bind:checked="{calmScreen}" detail="Turns off motion, sounds, and haptics." label="Calm screen"/>
+        <a class="inline-link" href="/access">Open all accessibility & read-aloud settings</a>
+      {:else}
+        <h2>Fireside topics you care about</h2>
+        <div class="chips">
+          {#each copy.interests as item (item)}
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={interests.includes(item)}
+              onclick={() => toggleInterest(item)}
+            >
+              {item}
+            </button>
+          {/each}
+        </div>
+      {/if}
+    </section>
+
+    <p class="notice" role="note">
+      <span class="ni" aria-hidden="true"><Icon name="lock" size="{16}"/></span>
+      <span>{copy.privacyNote}</span>
+    </p>
+
+    <div class="acts">
+      {#if step < 5}
+        <button
+          type="button"
+          class="lk-btn wide"
+          data-action="on29.next"
+          onclick={() => {
+            persist();
+            step += 1;
+          }}
+        >
+          {copy.nextLabel}
+        </button>
+      {:else}
+        <button type="button" class="lk-btn wide" data-action="on29.done" onclick={finish}>
+          {copy.doneLabel}
+        </button>
+      {/if}
+
+      <div class="row">
+        {#if step > 1}
+          <button type="button" class="lk-btn ghost" onclick={() => (step -= 1)}>{copy.backLabel}</button>
+        {/if}
+        <button type="button" class="lk-btn ghost" data-action="on29.reset" onclick={resetAll}>
+          {copy.resetLabel}
+        </button>
+      </div>
+    </div>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .customise { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .skip { min-height: 48px; padding: 0 8px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(15px * var(--lk-a)); text-decoration: underline; }
+  .dots { display: flex; gap: 8px; }
+  .dot { flex: 1; height: 6px; border-radius: 3px; background: var(--t-wash); }
+  .dot.on { background: var(--w-ember); }
+  .dot.done { background: var(--t-text); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .panel h3 { margin: 0 0 8px; font-size: calc(14.5px * var(--lk-a)); color: var(--t-muted); }
+  .two-groups { display: flex; flex-direction: column; gap: 14px; }
+  .chips { display: flex; flex-direction: column; gap: 8px; }
+  .chip, .pace-card { min-height: 48px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14.5px * var(--lk-a)) / 1.35 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
+  .pace-card { display: flex; flex-direction: column; gap: 4px; padding: 14px; }
+  .pace-card small { font-weight: 400; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+  .chip[aria-pressed='true'], .pace-card[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
+  .pace-card[aria-pressed='true'] small { color: var(--t-surface); }
+  .inline-link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); text-decoration: underline; }
+  .notice { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .row button { flex: 1 1 120px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/tour/+page.svelte =====
+<!-- Batch 03 · ON-30 Show me around (offer and stops) [D].
+     Built with LookPage + Icon + on-device read-aloud.
+     Equal-size "Show me around" and "I'll look around myself"; up to 5 user-paced stops (no timers, real screens);
+     supports single-stop replay (?stop=N, Δ183); never offered to moderators or on crisis/heavy/care contexts (Δ173). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
+  import { canOfferTour, resolveTourStopIndex, TOUR_SEEN_KEY } from '$lib/welcome-flow.js';
+
+  const copy = ONBOARDING_CONFIG.on30;
+  const stops = copy.stops;
+
+  const role = $derived(page.url.searchParams.get('role') ?? 'member');
+  const from = $derived(page.url.searchParams.get('from') ?? '');
+  const singleStopIdx = $derived(resolveTourStopIndex(page.url.searchParams.get('stop')));
+  const gate = $derived(canOfferTour({ role, from }));
+
+  let mode = $state<'offer' | 'running'>('offer');
+  let stopIdx = $state(0);
+  let reading = $state(false);
+
+  const effectiveMode = $derived(singleStopIdx !== null ? 'running' : mode);
+  const currentIdx = $derived(singleStopIdx !== null ? singleStopIdx : stopIdx);
+  const currentStop = $derived(stops[currentIdx] ?? stops[0]);
+  const isLast = $derived(singleStopIdx !== null || currentIdx >= stops.length - 1);
+
+  function markSeen() {
+    try {
+      localStorage.setItem(TOUR_SEEN_KEY, new Date().toISOString());
+    } catch {
+      // Ignore blocked storage
+    }
+  }
+
+  function readStop() {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      return;
+    }
+    window.speechSynthesis.cancel();
+    reading = true;
+    const u = new SpeechSynthesisUtterance(`${currentStop.screen}. ${currentStop.heading}. ${currentStop.line}`);
+    u.onend = () => { reading = false; };
+    window.speechSynthesis.speak(u);
+  }
+
+  function stopReading() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    reading = false;
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="tour" data-screen-code="ON-30" data-tour-allowed={gate.allowed ? 'true' : 'false'}>
+    {#if !gate.allowed}
+      <h1>{copy.title}</h1>
+      <section class="panel" role="status">
+        <p>{gate.reason === 'moderator_no_tour' ? copy.moderatorNotice : copy.suppressedNotice}</p>
+        <a
+          class="lk-btn wide"
+          href={gate.reason === 'moderator_no_tour' ? '/moderate' : '/help'}
+        >
+          {gate.reason === 'moderator_no_tour' ? 'Open moderator desk' : 'Open the help card'}
+        </a>
+      </section>
+    {:else if effectiveMode === 'offer'}
+      <p class="lk-label">Optional walkthrough</p>
+      <h1>{copy.offerHeading}</h1>
+      <p class="lede">{copy.offerBody}</p>
+
+      <div class="acts">
+        <button
+          type="button"
+          class="lk-btn wide"
+          data-action="on30.start"
+          onclick={() => {
+            mode = 'running';
+            stopIdx = 0;
+          }}
+        >
+          {copy.startLabel}
+        </button>
+        <a
+          class="lk-btn ghost wide"
+          href="/?screen=home"
+          data-action="on30.self"
+          onclick={markSeen}
+        >
+          {copy.selfLabel}
+        </a>
+      </div>
+    {:else}
+      <div class="top-bar">
+        <p class="lk-label">Stop {currentStop.number} of {stops.length}</p>
+        <a class="skip" href="/?screen=home" data-action="on30.skip" onclick={markSeen}>{copy.skipLabel}</a>
+      </div>
+
+      <article class="panel highlight" aria-live="polite" data-tour-stop={currentStop.number}>
+        <p class="screen-tag">{currentStop.screen}</p>
+        <h1>{currentStop.heading}</h1>
+        <p class="body">{currentStop.line}</p>
+        <a class="open-real" href={currentStop.href}>Open {currentStop.screen}</a>
+      </article>
+
+      <div class="acts">
+        {#if isLast}
+          <a class="lk-btn wide" href="/?screen=home" data-action="on30.done" onclick={markSeen}>
+            {copy.doneLabel}
+          </a>
+        {:else}
+          <button
+            type="button"
+            class="lk-btn wide"
+            data-action="on30.next"
+            onclick={() => {
+              stopReading();
+              stopIdx += 1;
+            }}
+          >
+            {copy.nextLabel}
+          </button>
+        {/if}
+
+        <div class="row">
+          {#if singleStopIdx === null && currentIdx > 0}
+            <button
+              type="button"
+              class="lk-btn ghost"
+              data-action="on30.back"
+              onclick={() => {
+                stopReading();
+                stopIdx -= 1;
+              }}
+            >
+              {copy.backLabel}
+            </button>
+          {/if}
+          {#if reading}
+            <button type="button" class="lk-btn ghost" onclick={stopReading}>
+              <Icon name="volume-x" size="{18}"/> <span>Stop</span>
+            </button>
+          {:else}
+            <button type="button" class="lk-btn ghost" onclick={readStop}>
+              <Icon name="volume-2" size="{18}"/> <span>Read aloud</span>
+            </button>
+          {/if}
+        </div>
+      </div>
+    {/if}
+  </main>
+</LookPage>
+
+<style>
+  .tour { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .skip { min-height: 48px; padding: 0 8px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(15px * var(--lk-a)); text-decoration: underline; }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .screen-tag { margin: 0; font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-accent); }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.55; color: var(--t-text); }
+  .open-real { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); text-decoration: underline; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .row button { flex: 1 1 120px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/phone-safety/+page.svelte =====
+<!-- Batch 03 · ON-09 Privacy and safety on this phone [D].
+     Reduced per Δ066: ONLY Quick exit (with Try it) and the one-time App PIN offer.
+     Neutral icon, leave-no-trace, duress PIN, and visibility live in Settings (ST-21/ST-22/ST-24).
+     Works offline; PIN never leaves the phone; Help never needs a PIN. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
+  import { PIN_OFFERED_KEY } from '$lib/welcome-flow.js';
+
+  const copy = ONBOARDING_CONFIG.on09;
+  let neutralPreview = $state(false);
+
+  function markPinOffered() {
+    try {
+      localStorage.setItem(PIN_OFFERED_KEY, '1');
+    } catch {
+      // Ignore blocked storage
+    }
+  }
+</script>
+
+<svelte:head><title>{neutralPreview ? copy.neutralTitle : copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  {#if neutralPreview}
+    <main class="neutral" data-screen-code="ON-09" data-neutral-preview="true">
+      <h1>{copy.neutralTitle}</h1>
+      <p class="body">{copy.neutralBody}</p>
+      <p class="meta">This is a preview of the Quick Exit screen.</p>
+      <button
+        type="button"
+        class="lk-btn ghost wide"
+        data-action="on09.return"
+        onclick={() => (neutralPreview = false)}
+      >
+        {copy.returnFromNeutralLabel}
+      </button>
+    </main>
+  {:else}
+    <main class="safety" data-screen-code="ON-09" data-neutral-preview="false">
+      <h1>{copy.title}</h1>
+      <p class="lede">{copy.lead}</p>
+
+      <section class="panel" aria-labelledby="on09-qe-h">
+        <div class="head-row">
+          <Icon name="eye-off" size="{20}"/>
+          <h2 id="on09-qe-h">{copy.quickExitHeading}</h2>
+        </div>
+        <p class="body">{copy.quickExitBody}</p>
+        <button
+          type="button"
+          class="lk-btn ghost wide"
+          data-action="on09.tryQuickExit"
+          onclick={() => (neutralPreview = true)}
+        >
+          {copy.tryQuickExitLabel}
+        </button>
+      </section>
+
+      <section class="panel" aria-labelledby="on09-pin-h">
+        <div class="head-row">
+          <Icon name="lock" size="{20}"/>
+          <h2 id="on09-pin-h">{copy.pinHeading}</h2>
+        </div>
+        <p class="body">{copy.pinBody}</p>
+        <p class="meta">{copy.pinPrivacyNote}</p>
+        <a
+          class="lk-btn ghost wide"
+          href="/lock/pin"
+          data-action="on09.setPin"
+          onclick={markPinOffered}
+        >
+          {copy.setPinLabel}
+        </a>
+      </section>
+
+      <a
+        class="lk-btn wide"
+        href="/welcome/customise"
+        data-action="on09.continue"
+        onclick={markPinOffered}
+      >
+        {copy.continueLabel}
+      </a>
+    </main>
+  {/if}
+</LookPage>
+
+<style>
+  .safety, .neutral { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .head-row { display: flex; align-items: center; gap: 8px; color: var(--t-text); }
+  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; color: var(--t-text); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-03-part2.test.ts =====
+// Batch 03, part 2: behaviour tests for welcome-flow.js + static guards across ON-01, ON-02, ON-03, N1, ON-28, ON-29, ON-30, ON-09.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  canOfferTour,
+  resolveInstallSurface,
+  resolveOfflineReadyState,
+  resolveStartDestination,
+  resolveTourStopIndex,
+  sanitiseCustomisePrefs
+} from '../../src/lib/welcome-flow.js';
+
+const PART2_FILES = [
+  'src/lib/components/OfflineReadyBanner.svelte',
+  'src/routes/welcome/ready/+page.svelte',
+  'src/routes/welcome/install/+page.svelte',
+  'src/routes/welcome/install/iphone/+page.svelte',
+  'src/routes/welcome/start/+page.svelte',
+  'src/routes/welcome/story/+page.svelte',
+  'src/routes/welcome/customise/+page.svelte',
+  'src/routes/welcome/tour/+page.svelte',
+  'src/routes/welcome/phone-safety/+page.svelte'
+] as const;
+
+describe('Batch 03 part 2: welcome-flow domain rules', () => {
+  it('routes N1 app start to PIN unlock first, then A4 Majita when signed in (Δ055), else A0 landing', () => {
+    expect(resolveStartDestination({ pinSet: true, signedIn: true })).toBe('/lock/unlock');
+    expect(resolveStartDestination({ pinSet: true, signedIn: false })).toBe('/lock/unlock');
+    expect(resolveStartDestination({ pinSet: false, signedIn: true })).toBe('/?screen=home');
+    expect(resolveStartDestination({ pinSet: false, signedIn: false })).toBe('/?screen=landing');
+  });
+
+  it('resolves ON-01 install surfaces and ON-03 offline banner states cleanly', () => {
+    expect(resolveInstallSurface({ isInstalled: true, isIos: true })).toBe('installed');
+    expect(resolveInstallSurface({ isOffline: true, hasInstallPrompt: true })).toBe('offline');
+    expect(resolveInstallSurface({ isIos: true })).toBe('ios');
+    expect(resolveInstallSurface({ hasInstallPrompt: true })).toBe('promptable');
+    expect(resolveInstallSurface({})).toBe('manual');
+
+    expect(resolveOfflineReadyState('saving')).toBe('saving');
+    expect(resolveOfflineReadyState('partly')).toBe('partly');
+    expect(resolveOfflineReadyState('failed')).toBe('failed');
+    expect(resolveOfflineReadyState('bogus')).toBe('ready');
+  });
+
+  it('sanitises ON-29 customisation preferences against published allowlists and caps goals at 3', () => {
+    const clean = sanitiseCustomisePrefs({
+      goals: [
+        'Steady income or side hustle',
+        'Sorting out debt and money',
+        'Learning a trade or skill',
+        'Being a more present father',
+        '<script>alert(1)</script>'
+      ],
+      otherGoal: '  Walk every day  ',
+      pace: 'steady',
+      language: 'isiZulu',
+      largerText: true,
+      highContrast: false,
+      calmScreen: true,
+      interests: ['Fatherhood', 'UnknownTopic']
+    });
+    expect(clean).toEqual({
+      goals: ['Steady income or side hustle', 'Sorting out debt and money', 'Learning a trade or skill'],
+      otherGoal: 'Walk every day',
+      pace: 'steady',
+      language: 'isiZulu',
+      largerText: true,
+      highContrast: false,
+      calmScreen: true,
+      interests: ['Fatherhood']
+    });
+
+    const fallback = sanitiseCustomisePrefs({ pace: 'invalid' as 'steady', language: 'Klingon' });
+    expect(fallback.pace).toBe('');
+    expect(fallback.language).toBe('EN');
+  });
+
+  it('enforces ON-30 tour eligibility (never moderators; never after heavy-checkin, help, or care-thread) and clamps single stops', () => {
+    expect(canOfferTour({ role: 'member' })).toEqual({ allowed: true, reason: 'ok' });
+    expect(canOfferTour({ role: 'grootman' })).toEqual({ allowed: true, reason: 'ok' });
+    expect(canOfferTour({ role: 'expert' })).toEqual({ allowed: true, reason: 'ok' });
+    expect(canOfferTour({ role: 'moderator' })).toEqual({ allowed: false, reason: 'moderator_no_tour' });
+    expect(canOfferTour({ role: 'member', from: 'heavy-checkin' })).toEqual({
+      allowed: false,
+      reason: 'protected_context'
+    });
+    expect(canOfferTour({ role: 'member', from: 'help' })).toEqual({
+      allowed: false,
+      reason: 'protected_context'
+    });
+    expect(canOfferTour({ role: 'member', from: 'care-thread' })).toEqual({
+      allowed: false,
+      reason: 'protected_context'
+    });
+
+    expect(resolveTourStopIndex('1')).toBe(0);
+    expect(resolveTourStopIndex('5')).toBe(4);
+    expect(resolveTourStopIndex('0')).toBeNull();
+    expect(resolveTourStopIndex('6')).toBeNull();
+    expect(resolveTourStopIndex('abc')).toBeNull();
+  });
+
+  it('keeps HelpLink outside LookPage, enforces kit boundaries, tokens, scaled fonts, and zero typed numbers', () => {
+    for (const file of PART2_FILES) {
+      const src = fs.readFileSync(file, 'utf8');
+      if (file.endsWith('+page.svelte')) {
+        expect(src.indexOf('<HelpLink/>'), file).toBeGreaterThan(-1);
+        expect(src.indexOf('<HelpLink/>'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      }
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/onboarding-batch-03-part2.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Batch 03, part 2: Playwright behaviour tests for ON-01, ON-02, ON-03, N1, ON-28, ON-29, ON-30, and ON-09.
+ */
+const ROUTES = [
+  ['/welcome/install', 'ON-01'],
+  ['/welcome/install/iphone', 'ON-02'],
+  ['/welcome/ready?state=partly', 'ON-03'],
+  ['/welcome/start?stay=1&update=1', 'N1'],
+  ['/welcome/story', 'ON-28'],
+  ['/welcome/customise', 'ON-29'],
+  ['/welcome/tour', 'ON-30'],
+  ['/welcome/phone-safety', 'ON-09']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('ON-01 & ON-02: dismissing install stores only the dismissed marker; iOS links to 3-step guide storing zero data', async ({ page }) => {
+  await page.goto('/welcome/install');
+  await page.locator('[data-action="on01.notNow"]').click();
+  await expect(page.locator('main')).toContainText('will not nag you');
+  expect(await page.evaluate(() => Boolean(localStorage.getItem('mcsa.install-dismissed.v1')))).toBe(true);
+
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('/welcome/install?platform=ios');
+  await page.locator('[data-action="on01.iosGuide"]').click();
+  await expect(page).toHaveURL(/\/welcome\/install\/iphone/);
+  await expect(page.locator('.step-card')).toHaveCount(3);
+  expect(await page.evaluate(() => Object.keys(localStorage).length)).toBe(0);
+});
+
+test('ON-28 Welcome story & ON-29 Make it work better for me: walks panels, saves ON-29 locally with zero API calls', async ({ page }) => {
+  const writes: string[] = [];
+  page.on('request', (r) => {
+    if (r.method() !== 'GET' || r.url().includes('/api/')) writes.push(`${r.method()} ${r.url()}`);
+  });
+
+  await page.goto('/welcome/story');
+  await page.locator('[data-action="on28.next"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-panel-index', '1');
+  await expect(page.locator('[data-action="on28.skip"]')).toHaveAttribute('href', '/?screen=popia');
+
+  await page.goto('/welcome/customise');
+  await page.getByRole('button', { name: 'Being a more present father' }).click();
+  await page.locator('[data-action="on29.next"]').click();
+  await page.getByRole('button', { name: /Steady me/ }).click();
+  await page.locator('[data-action="on29.next"]').click();
+  await page.locator('[data-action="on29.next"]').click();
+  await page.locator('[data-action="on29.next"]').click();
+  await page.locator('[data-action="on29.done"]').click();
+  await expect(page).toHaveURL(/\/welcome\/tour/);
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('mcsa.customise.v1') ?? '{}'));
+  expect(saved.pace).toBe('steady');
+  expect(saved.goals).toContain('Being a more present father');
+  expect(writes).toEqual([]);
+});
+
+test('ON-30 Show me around & ON-09 Phone safety: equal-size offer, moderator/crisis blocks, single-stop replay, and Quick exit preview', async ({ page }) => {
+  await page.goto('/welcome/tour');
+  const startBox = await page.locator('[data-action="on30.start"]').boundingBox();
+  const selfBox = await page.locator('[data-action="on30.self"]').boundingBox();
+  expect(startBox && selfBox && Math.abs(startBox.height - selfBox.height) <= 2).toBe(true);
+  await page.locator('[data-action="on30.start"]').click();
+  await expect(page.locator('[data-tour-stop="1"]')).toBeVisible();
+  await page.locator('[data-action="on30.next"]').click();
+  await expect(page.locator('[data-tour-stop="2"]')).toBeVisible();
+
+  await page.goto('/welcome/tour?stop=4');
+  await expect(page.locator('[data-tour-stop="4"]')).toContainText('Better Man');
+
+  await page.goto('/welcome/tour?role=moderator');
+  await expect(page.locator('main')).toHaveAttribute('data-tour-allowed', 'false');
+
+  await page.goto('/welcome/tour?from=heavy-checkin');
+  await expect(page.locator('main')).toHaveAttribute('data-tour-allowed', 'false');
+
+  await page.goto('/welcome/phone-safety');
+  await page.locator('[data-action="on09.tryQuickExit"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-neutral-preview', 'true');
+  await page.locator('[data-action="on09.return"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-neutral-preview', 'false');
+});
+===== END FILE =====

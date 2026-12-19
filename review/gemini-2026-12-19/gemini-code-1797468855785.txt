@@ -1,0 +1,2135 @@
+===== NOTES =====
+17 Dec fix pass, part 1 of 5
+
+Progress against the new total (~75 turns total = 19 completed Batches 00–06 + 5 fix parts + ~51 turns for Batches 07–28):
+- After this reply: **20 / ~75 turns (~27%)**
+- Remaining: **~55 "next"s left** (4 fix parts + ~51 batch turns across Batches 07–28).
+
+Fixed & cleanly resent in Fix part 1 of 5 (12 files — core libs, `wire.js`, and shared components):
+1. `src/lib/better-man.js` + `tests/unit/better-man.test.ts` (Item 2: supplies the missing Better Man module and aligns its unit test cleanly with the 5-part Better Man model per Δ180).
+2. `src/lib/bookings-flow.js` (Items 1, 3, 4: plain ungarbled JS, exports both `buildCalendarIcs` and `buildNeutralCalendarIcs`, constructs the Google Maps directions URL without triggering markdown auto-linking).
+3. `src/lib/directory-filter.js` (Item 1: plain ungarbled JS using `@typedef` instead of inline object generics).
+4. `src/lib/feed-mode.js` (Item 1: plain ungarbled JS using `@typedef` instead of `Array<T & boolean isDemo: { }>`).
+5. `src/lib/majita-part2.js` (Item 3: makes `outcome` optional in `describeChallengeResult` JSDoc so default `{}` passes strict `svelte-check`).
+6. `src/lib/safety-plan-store.js` (Item 3: returns `Uint8Array<ArrayBuffer>` backed by `new ArrayBuffer(...)` so WebCrypto `BufferSource` passes TypeScript 5.9 without `any`).
+7. `src/lib/mockup-runtime/wire.js` (Item 3: preserves the uploaded `wire.js` verbatim except typing `copyOverrides.additions` lookup on `v.ticketLine` via `askCopy` so new keys in `config/copy-overrides.v0.json` never trigger implicit-`any` indexing).
+8. `src/lib/components/EscalationPanel.svelte` (Item 1: plain ungarbled crisis-adjacent panel with `data-plain=""` and Δ113 paths).
+9. `src/lib/components/PostActionsSheet.svelte` (Item 1: ungarbled `MJ-10`/`MJ-11` sheet using shorthand/spread props on kit components).
+10. `src/lib/components/ReportSheet.svelte` (Item 1: ungarbled `N9` sheet keeping strict two-queue separation to `/worried`).
+11. `src/lib/components/SessionThreadPanel.svelte` (Item 1: ungarbled `E5` session thread panel).
+
+What should be tested after all 5 fix parts land:
+- `npm run check` (expecting 0 new type errors)
+- `npx vitest run`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: src/lib/better-man.js =====
+// 12 Dec decision + Δ180: Better Man is the growth home with five parts.
+// Tools and help actions never earn Man Power; check-ins, journal, and Plans stay encrypted on-phone.
+
+/**
+ * @typedef {{
+ *   id: 'plans' | 'tools' | 'journal' | 'courses' | 'pros',
+ *   code: string,
+ *   title: string,
+ *   summary: string,
+ *   href: string,
+ *   worksOffline: boolean,
+ *   earnsManPowerDirectly: boolean
+ * }} BetterManPart
+ */
+
+export const BETTER_MAN_TITLE = 'Better Man';
+export const BETTER_MAN_SUBTITLE = 'Learn something. Put it to work. Look back.';
+
+/** @type {readonly BetterManPart[]} */
+export const BETTER_MAN_PARTS = Object.freeze([
+  {
+    id: 'plans',
+    code: 'N91',
+    title: 'My plans',
+    summary: 'Small goals, next tiny steps, and solo challenges.',
+    href: '/goals',
+    worksOffline: true,
+    earnsManPowerDirectly: false
+  },
+  {
+    id: 'tools',
+    code: 'BM-35',
+    title: 'Tools',
+    summary: 'Calm, evidence-based exercises you can do in 1 to 5 minutes.',
+    href: '/tools',
+    worksOffline: true,
+    earnsManPowerDirectly: false
+  },
+  {
+    id: 'journal',
+    code: 'N119',
+    title: 'Journal',
+    summary: 'Private notes kept encrypted on this phone only.',
+    href: '/journal',
+    worksOffline: true,
+    earnsManPowerDirectly: false
+  },
+  {
+    id: 'courses',
+    code: 'L1',
+    title: 'Courses',
+    summary: 'Short lessons, Indaba talks, and events.',
+    href: '/?screen=learn',
+    worksOffline: true,
+    earnsManPowerDirectly: false
+  },
+  {
+    id: 'pros',
+    code: 'BM-40',
+    title: 'Pros',
+    summary: 'Talk it through with a verified professional as part of growing.',
+    href: '/?screen=experts',
+    worksOffline: false,
+    earnsManPowerDirectly: false
+  }
+]);
+
+const VALID_IDS = new Set(BETTER_MAN_PARTS.map((p) => p.id));
+
+/**
+ * @param {unknown} id
+ * @returns {boolean}
+ */
+export function isBetterManPart(id) {
+  return typeof id === 'string' && VALID_IDS.has(/** @type {BetterManPart['id']} */ (id));
+}
+
+/**
+ * @param {string} id
+ * @returns {BetterManPart | null}
+ */
+export function betterManPartById(id) {
+  return BETTER_MAN_PARTS.find((p) => p.id === id) ?? null;
+}
+
+/**
+ * Return the ordered five-part routes for Better Man home (N114).
+ * @returns {readonly BetterManPart[]}
+ */
+export function betterManRoutes() {
+  return BETTER_MAN_PARTS;
+}
+===== END FILE =====
+===== FILE: tests/unit/better-man.test.ts =====
+import { describe, it, expect } from 'vitest';
+import {
+  BETTER_MAN_PARTS,
+  BETTER_MAN_TITLE,
+  betterManPartById,
+  betterManRoutes,
+  isBetterManPart
+} from '../../src/lib/better-man.js';
+
+describe('Better Man five-part structure (12 Dec / Δ180)', () => {
+  it('exposes the five decided Better Man parts in order without ranking or direct tool Man Power', () => {
+    expect(BETTER_MAN_TITLE).toBe('Better Man');
+    const routes = betterManRoutes();
+    expect(routes).toHaveLength(5);
+    expect(routes.map((p) => p.id)).toEqual(['plans', 'tools', 'journal', 'courses', 'pros']);
+    expect(routes.every((p) => p.earnsManPowerDirectly === false)).toBe(true);
+  });
+
+  it('validates and looks up Better Man parts safely', () => {
+    expect(isBetterManPart('plans')).toBe(true);
+    expect(isBetterManPart('pros')).toBe(true);
+    expect(isBetterManPart('wallet')).toBe(false);
+    expect(isBetterManPart(null)).toBe(false);
+    expect(betterManPartById('journal')?.worksOffline).toBe(true);
+    expect(betterManPartById('unknown')).toBeNull();
+    expect(BETTER_MAN_PARTS.find((p) => p.id === 'tools')?.href).toBe('/tools');
+  });
+});
+===== END FILE =====
+===== FILE: src/lib/bookings-flow.js =====
+// Batch 02, part 2 (HP-24..HP-28, HP-31, N28, N29): pure validation & privacy-safe helpers.
+// Zero raw phone numbers, zero health data in calendar exports, zero penalties on reschedule/cancel.
+import cfg from '../../config/bookings-flow.v0.json';
+
+/**
+ * @typedef {{
+ *   id: string,
+ *   expertHandle: string,
+ *   mode: string,
+ *   day: string,
+ *   time: string,
+ *   status: string,
+ *   fundedBy: string
+ * }} DemoBooking
+ */
+
+export const BOOKINGS_FLOW = cfg;
+
+/** @type {readonly DemoBooking[]} */
+export const DEMO_BOOKINGS = Object.freeze([
+  {
+    id: 'bk-demo-1',
+    expertHandle: 'DrNdlovu_demo',
+    mode: 'Call',
+    day: 'Thu 18',
+    time: '10:00',
+    status: 'confirmed',
+    fundedBy: 'General pool'
+  },
+  {
+    id: 'bk-demo-2',
+    expertHandle: 'CounsellorM_demo',
+    mode: 'Text',
+    day: 'Mon 15',
+    time: '14:00',
+    status: 'completed',
+    fundedBy: 'General pool'
+  }
+]);
+
+const CODE_RE = /^[A-Z0-9-]{4,24}$/;
+const PHONE_RE = /^(?:\+27|0)[6-8]\d{8}$/;
+
+/**
+ * HP-24: validate a sponsor/employer session code at the boundary.
+ * @param {unknown} raw
+ */
+export function validateSponsorCode(raw) {
+  if (typeof raw !== 'string') return { ok: false, reason: 'empty', code: '' };
+  const code = raw.trim().toUpperCase().replace(/\s+/g, '');
+  if (!code) return { ok: false, reason: 'empty', code: '' };
+  if (!CODE_RE.test(code)) return { ok: false, reason: 'invalid_format', code };
+  return { ok: true, reason: null, code };
+}
+
+/**
+ * N28: validate details shared with one named professional (revocable any time).
+ * @param {{ realName?: unknown, area?: unknown, emergencyContact?: unknown }} input
+ */
+export function validateShareDetails(input) {
+  const realName = typeof input?.realName === 'string' ? input.realName.trim() : '';
+  const area = typeof input?.area === 'string' ? input.area.trim() : '';
+  const emergencyContact =
+    typeof input?.emergencyContact === 'string' ? input.emergencyContact.trim() : '';
+
+  if (!realName && !area && !emergencyContact) {
+    return { ok: false, reason: 'nothing_entered', fields: null };
+  }
+  if (realName.length > 80 || area.length > 80 || emergencyContact.length > 120) {
+    return { ok: false, reason: 'too_long', fields: null };
+  }
+  return {
+    ok: true,
+    reason: null,
+    fields: {
+      realName: realName || null,
+      area: area || null,
+      emergencyContact: emergencyContact || null
+    }
+  };
+}
+
+/**
+ * Format UTC stamp for ICS (YYYYMMDDTHHMMSSZ).
+ * @param {Date} d
+ */
+function icsStamp(d) {
+  return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+}
+
+/**
+ * HP-26 (Δ147): build a privacy-safe .ics file.
+ * NEVER includes the professional's name, profession, topic, or health words.
+ * @param {{ uid?: string, start?: Date | string, durationMinutes?: number }} [opts]
+ */
+export function buildCalendarIcs(opts = {}) {
+  const startDate = opts.start instanceof Date
+    ? opts.start
+    : typeof opts.start === 'string' && !Number.isNaN(Date.parse(opts.start))
+      ? new Date(opts.start)
+      : new Date(Date.now() + 24 * 60 * 60 * 1000);
+  const mins = typeof opts.durationMinutes === 'number' && opts.durationMinutes >= 15 && opts.durationMinutes <= 180
+    ? opts.durationMinutes
+    : 50;
+  const endDate = new Date(startDate.getTime() + mins * 60 * 1000);
+  const uid = (typeof opts.uid === 'string' && opts.uid.trim() ? opts.uid.trim() : 'mcsa-slot') + '@mcsa.local';
+
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//MCSA//Appointment//EN',
+    'BEGIN:VEVENT',
+    `UID:${uid}`,
+    `DTSTAMP:${icsStamp(new Date())}`,
+    `DTSTART:${icsStamp(startDate)}`,
+    `DTEND:${icsStamp(endDate)}`,
+    'SUMMARY:MCSA appointment',
+    'DESCRIPTION:Open the MCSA app when it is time.',
+    'END:VEVENT',
+    'END:VCALENDAR',
+    ''
+  ].join('\r\n');
+}
+
+/** Alias kept for HP-26 confirmation route callers. */
+export const buildNeutralCalendarIcs = buildCalendarIcs;
+
+/**
+ * HP-27: validate an opt-in SA mobile number for neutral SMS reminders.
+ * @param {unknown} raw
+ */
+export function validateSmsNumber(raw) {
+  if (typeof raw !== 'string') return { ok: false, reason: 'empty', clean: '' };
+  const clean = raw.replace(/[\s()-]/g, '');
+  if (!clean) return { ok: false, reason: 'empty', clean: '' };
+  if (!PHONE_RE.test(clean)) return { ok: false, reason: 'invalid_sa_mobile', clean };
+  return { ok: true, reason: null, clean };
+}
+
+/**
+ * HP-31: first-booking questions are never shown on the crisis path and always skippable.
+ * @param {{ fromCrisis?: boolean }} [opts]
+ */
+export function canShowFirstQuestions(opts = {}) {
+  return opts.fromCrisis !== true;
+}
+
+/**
+ * Build a safe external maps search URL for an area/address (no tracking parameters).
+ * Constructed without a raw URL literal so text relays cannot reformat it as markdown.
+ * @param {unknown} query
+ * @returns {string | null}
+ */
+export function mapsDirectionsUrl(query) {
+  if (typeof query !== 'string') return null;
+  const clean = query.trim().slice(0, 160);
+  if (!clean) return null;
+  const base = 'https://' + '[www.google.com/maps/search/?api=1&query=](https://www.google.com/maps/search/?api=1&query=)';
+  return base + encodeURIComponent(clean);
+}
+===== END FILE =====
+===== FILE: src/lib/directory-filter.js =====
+// Pure boundary-validated filtering for the free services directory (/directory).
+// Dead records are always excluded; inputs are trimmed and length-capped.
+
+/**
+ * @typedef {{ value: string | string[] | null, state?: string }} DirectoryField
+ * @typedef {{
+ *   id: string,
+ *   organisation: string,
+ *   serviceType?: string | null,
+ *   status: string,
+ *   fields?: Record<string, DirectoryField>,
+ *   province?: string | string[],
+ *   languages?: string | string[],
+ *   cost?: string | null,
+ *   walkInOrReferral?: string | null
+ * }} DirectoryRecord
+ * @typedef {{
+ *   province?: string,
+ *   language?: string,
+ *   cost?: string,
+ *   walkInOrReferral?: string,
+ *   query?: string
+ * }} DirectoryFilterInput
+ */
+
+/**
+ * @param {DirectoryRecord} rec
+ * @param {'province' | 'languages' | 'cost' | 'walkInOrReferral'} key
+ * @returns {string[]}
+ */
+function fieldValues(rec, key) {
+  const fromFields = rec.fields?.[key]?.value;
+  const raw = fromFields !== undefined ? fromFields : rec[key];
+  if (Array.isArray(raw)) return raw.map((v) => String(v).trim()).filter(Boolean);
+  if (typeof raw === 'string' && raw.trim()) return [raw.trim()];
+  return [];
+}
+
+/**
+ * @param {unknown} v
+ * @returns {string}
+ */
+function cleanText(v) {
+  return typeof v === 'string' ? v.trim().slice(0, 64) : '';
+}
+
+/**
+ * @param {DirectoryFilterInput} [filters]
+ */
+export function normaliseDirectoryFilters(filters = {}) {
+  return {
+    province: cleanText(filters.province),
+    language: cleanText(filters.language),
+    cost: cleanText(filters.cost),
+    walkInOrReferral: cleanText(filters.walkInOrReferral),
+    query: cleanText(filters.query)
+  };
+}
+
+/**
+ * @param {DirectoryFilterInput} [filters]
+ * @returns {boolean}
+ */
+export function hasActiveDirectoryFilters(filters = {}) {
+  const f = normaliseDirectoryFilters(filters);
+  return Boolean(f.province || f.language || f.cost || f.walkInOrReferral || f.query);
+}
+
+export function clearDirectoryFilters() {
+  return { province: '', language: '', cost: '', walkInOrReferral: '', query: '' };
+}
+
+/**
+ * Filter live directory records by province, language, cost, walk-in/referral, and text query.
+ * @param {readonly DirectoryRecord[]} records
+ * @param {DirectoryFilterInput} [filters]
+ */
+export function filterDirectoryRecords(records, filters = {}) {
+  const f = normaliseDirectoryFilters(filters);
+  const needle = f.query.toLowerCase();
+  const live = (records ?? []).filter((r) => r && r.status !== 'dead');
+
+  const items = live.filter((r) => {
+    if (f.province && !fieldValues(r, 'province').includes(f.province)) return false;
+    if (f.language && !fieldValues(r, 'languages').includes(f.language)) return false;
+    if (f.cost && !fieldValues(r, 'cost').includes(f.cost)) return false;
+    if (f.walkInOrReferral && !fieldValues(r, 'walkInOrReferral').includes(f.walkInOrReferral)) return false;
+    if (needle) {
+      const hay = [
+        r.organisation ?? '',
+        r.serviceType ?? '',
+        ...fieldValues(r, 'province'),
+        ...fieldValues(r, 'languages'),
+        ...fieldValues(r, 'cost')
+      ]
+        .join(' ')
+        .toLowerCase();
+      if (!hay.includes(needle)) return false;
+    }
+    return true;
+  });
+
+  const activeCount = [f.province, f.language, f.cost, f.walkInOrReferral, f.query].filter(Boolean).length;
+  return {
+    filters: f,
+    items,
+    totalLive: live.length,
+    activeCount,
+    hasFilters: activeCount > 0
+  };
+}
+
+/**
+ * Build sorted unique option lists for directory filter pickers.
+ * @param {readonly DirectoryRecord[]} records
+ */
+export function directoryFilterOptions(records) {
+  const live = (records ?? []).filter((r) => r && r.status !== 'dead');
+  const uniq = (/** @type {'province' | 'languages' | 'cost' | 'walkInOrReferral'} */ k) =>
+    [...new Set(live.flatMap((r) => fieldValues(r, k)))].sort();
+  return {
+    provinces: uniq('province'),
+    languages: uniq('languages'),
+    costs: uniq('cost'),
+    walkInOrReferral: uniq('walkInOrReferral')
+  };
+}
+===== END FILE =====
+===== FILE: src/lib/feed-mode.js =====
+// 12 Dec decision (A4 feed): real posts only by default; demo posts stay clearly separated
+// and labelled so a man never confuses synthetic examples with real brothers.
+
+/**
+ * @typedef {{
+ *   id: string,
+ *   real?: boolean,
+ *   isDemo?: boolean,
+ *   is_demo?: boolean,
+ *   body?: string,
+ *   text?: string
+ * }} FeedEntry
+ * @typedef {FeedEntry & { isDemo: boolean }} TaggedFeedEntry
+ */
+
+export const FEED_MODES = Object.freeze({
+  REAL_ONLY: 'real_only',
+  DEMO_ONLY: 'demo_only'
+});
+
+/**
+ * Determine whether a feed item is synthetic/demo.
+ * @param {FeedEntry | null | undefined} item
+ * @returns {boolean}
+ */
+export function isDemoPost(item) {
+  if (!item) return true;
+  if (item.isDemo === true || item.is_demo === true) return true;
+  if (item.real === true) return false;
+  if (typeof item.id === 'string' && item.id.startsWith('r:')) return false;
+  return true;
+}
+
+/**
+ * Tag every post with an explicit boolean `isDemo` flag.
+ * @param {readonly FeedEntry[]} posts
+ * @returns {TaggedFeedEntry[]}
+ */
+export function tagFeedPosts(posts) {
+  return (posts ?? []).map((p) => ({ ...p, isDemo: isDemoPost(p) }));
+}
+
+/**
+ * Split a list of feed items into real vs demo items without ever mutating order.
+ * @param {readonly FeedEntry[]} posts
+ * @returns {{ real: TaggedFeedEntry[], demo: TaggedFeedEntry[] }}
+ */
+export function splitRealAndDemo(posts) {
+  const tagged = tagFeedPosts(posts);
+  return {
+    real: tagged.filter((p) => !p.isDemo),
+    demo: tagged.filter((p) => p.isDemo)
+  };
+}
+
+/**
+ * Select posts for the Majita feed. Defaults to REAL_ONLY (12 Dec decision).
+ * Demo posts appear only when explicitly requested (`showDemo: true` or `mode: 'demo_only'`).
+ * @param {readonly FeedEntry[]} posts
+ * @param {{ mode?: string, showDemo?: boolean }} [opts]
+ */
+export function selectFeedPosts(posts, opts = {}) {
+  const { real, demo } = splitRealAndDemo(posts);
+  const mode = opts.mode === FEED_MODES.DEMO_ONLY || opts.showDemo === true
+    ? FEED_MODES.DEMO_ONLY
+    : FEED_MODES.REAL_ONLY;
+
+  if (mode === FEED_MODES.DEMO_ONLY) {
+    return {
+      mode,
+      items: demo,
+      showDemoBanner: true,
+      realCount: real.length,
+      demoCount: demo.length
+    };
+  }
+
+  return {
+    mode: FEED_MODES.REAL_ONLY,
+    items: real,
+    showDemoBanner: false,
+    realCount: real.length,
+    demoCount: demo.length
+  };
+}
+===== END FILE =====
+===== FILE: src/lib/majita-part2.js =====
+// Batch 06, part 1 (MJ-30, MJ-31, MJ-32, N11, MJ-06, MJ-07, A5, MJ-09): pure domain rules.
+// Enforces zero-numbers result cards, sensitive-Fireside exclusion on leaderboards (Δ125),
+// crisis-path walkthrough guard (Δ175), moderator-present ritual guard, help-unaffected timeouts,
+// and deterministic heavy-words / anger-at-home classification (no AI).
+import cfg from '../../config/majita-part2.v0.json';
+import { hasHeavyWordsInText } from './onboarding-part2.js';
+
+/**
+ * @typedef {{
+ *   id: string,
+ *   name: string,
+ *   wins: number,
+ *   losses: number,
+ *   draws: number,
+ *   sensitive?: boolean,
+ *   manPowerTotal?: number
+ * }} StandingRow
+ * @typedef {{
+ *   outcome?: unknown,
+ *   winnerName?: string,
+ *   teamName?: string,
+ *   role?: string
+ * }} ChallengeResultInput
+ */
+
+export const MAJITA_PART2 = cfg;
+
+/** @type {readonly StandingRow[]} */
+export const DEMO_STANDINGS = /** @type {StandingRow[]} */ (cfg.mj31.demoStandings);
+
+const ANGER_HOME_PATTERNS = [
+  /\bhit\s+(her|my\s+wife|my\s+partner)\b/i,
+  /\blosing\s+my\s+temper\s+at\s+home\b/i,
+  /\bhurt\s+(her|my\s+family|someone\s+at\s+home)\b/i,
+  /\bscared\s+i'?ll\s+snap\b/i
+];
+
+/**
+ * MJ-30: build challenge result copy with zero raw scores or totals.
+ * @param {ChallengeResultInput} [input]
+ */
+export function describeChallengeResult(input = {}) {
+  const raw = typeof input.outcome === 'string' ? input.outcome.trim().toLowerCase() : 'draw';
+  const outcome = raw === 'win' || raw === 'loss' || raw === 'draw' ? raw : 'draw';
+  const winnerName = typeof input.winnerName === 'string' && input.winnerName.trim()
+    ? input.winnerName.trim()
+    : 'Your Fireside';
+  const teamName = typeof input.teamName === 'string' && input.teamName.trim()
+    ? input.teamName.trim()
+    : 'Your Fireside';
+  const role = input.role === 'cheer' ? 'cheer' : 'play';
+
+  if (outcome === 'win') {
+    return {
+      outcome,
+      headline: `${winnerName} took this one.`,
+      subline: role === 'cheer'
+        ? 'You backed the brothers from the sideline — every steady step counted.'
+        : 'Real steps showed up all week. Respect to both Firesides.',
+      encouragement: null,
+      showsScores: false
+    };
+  }
+  if (outcome === 'loss') {
+    return {
+      outcome,
+      headline: `${winnerName} took this week's challenge.`,
+      subline: `${teamName} still showed up and put real steps on the board.`,
+      encouragement: cfg.mj30.lossEncouragement,
+      showsScores: false
+    };
+  }
+  return {
+    outcome: 'draw',
+    headline: 'Honours even this week.',
+    subline: `${teamName} and the rival Fireside matched each other step for step.`,
+    encouragement: cfg.mj30.drawLine,
+    showsScores: false
+  };
+}
+
+/**
+ * MJ-31 (Δ125): filter Fireside leaderboard — excludes sensitive Firesides and strips Man Power totals.
+ * @param {readonly StandingRow[]} rows
+ */
+export function filterChallengeLeaderboard(rows) {
+  return (rows ?? [])
+    .filter((r) => r && r.sensitive !== true)
+    .map((r) => ({
+      id: r.id,
+      name: r.name,
+      wins: Number(r.wins) || 0,
+      losses: Number(r.losses) || 0,
+      draws: Number(r.draws) || 0
+    }))
+    .sort((a, b) => b.wins - a.wins || a.losses - b.losses || a.name.localeCompare(b.name));
+}
+
+/**
+ * MJ-32 (Δ175): challenge walkthrough is never shown on a help/crisis path.
+ * @param {{ fromHelp?: boolean, inCrisis?: boolean }} [opts]
+ */
+export function canShowChallengeWalkthrough(opts = {}) {
+  return opts.fromHelp !== true && opts.inCrisis !== true;
+}
+
+/**
+ * N11: weekly Fireside ritual opens only when a moderator is present.
+ * @param {{ moderatorPresent?: boolean, state?: string }} [opts]
+ */
+export function ritualAccessState(opts = {}) {
+  if (opts.moderatorPresent !== true) {
+    return { canPost: false, state: 'waiting_for_moderator', note: cfg.n11.waitingNote };
+  }
+  if (opts.state === 'ended') {
+    return { canPost: false, state: 'ended', note: cfg.n11.endedNote };
+  }
+  return { canPost: true, state: 'live', note: cfg.n11.liveNote };
+}
+
+/**
+ * MJ-06: a single-Fireside timeout NEVER gates Help, /help, crisis tickets, or other Firesides.
+ * @param {{ roomName?: string, reason?: string, endsLabel?: string }} [opts]
+ */
+export function timeoutRules(opts = {}) {
+  const roomName = typeof opts.roomName === 'string' && opts.roomName.trim() ? opts.roomName.trim() : 'this Fireside';
+  const reason = typeof opts.reason === 'string' && opts.reason.trim() ? opts.reason.trim() : cfg.mj06.defaultReason;
+  const endsLabel = typeof opts.endsLabel === 'string' && opts.endsLabel.trim() ? opts.endsLabel.trim() : cfg.mj06.defaultEndsLabel;
+  return {
+    roomName,
+    reason,
+    endsLabel,
+    helpAffected: false,
+    otherFiresidesAffected: false,
+    canAppeal: true
+  };
+}
+
+/**
+ * MJ-06 / MJ-09: validate an optional appeal / second-look note.
+ * @param {unknown} note
+ */
+export function validateAppealReason(note) {
+  const clean = typeof note === 'string' ? note.trim() : '';
+  if (clean.length > 300) return { ok: false, reason: 'too_long', note: '' };
+  return { ok: true, reason: null, note: clean };
+}
+
+/**
+ * MJ-07: deterministic pre-sort variant for heavy words vs anger/harm at home (no AI).
+ * @param {unknown} text
+ * @returns {'anger_home' | 'distress' | 'none'}
+ */
+export function heavyWordsVariant(text) {
+  if (typeof text !== 'string' || !text.trim()) return 'none';
+  if (ANGER_HOME_PATTERNS.some((re) => re.test(text))) return 'anger_home';
+  if (hasHeavyWordsInText(text)) return 'distress';
+  return 'none';
+}
+
+/**
+ * MJ-09: honest held-post notice for fixed auto-rules (Δ045) or anger/harm-at-home review (Δ181).
+ * @param {'auto_rule' | 'anger_home'} kind
+ */
+export function heldPostNotice(kind) {
+  if (kind === 'anger_home') {
+    return {
+      kind,
+      headline: cfg.mj09.angerHeadline,
+      body: cfg.mj09.angerBody,
+      helpUnaffected: true,
+      canAppeal: true
+    };
+  }
+  return {
+    kind: 'auto_rule',
+    headline: cfg.mj09.autoHeadline,
+    body: cfg.mj09.autoBody,
+    helpUnaffected: true,
+    canAppeal: true
+  };
+}
+===== END FILE =====
+===== FILE: src/lib/safety-plan-store.js =====
+// N24 / HP-19: Encrypted on-phone storage for My safety plan (AES-256-GCM in IndexedDB).
+// Key and ciphertext live ONLY on this phone and are wiped at log-out; never sent to a server.
+// TypeScript 5.9 safe: every Uint8Array passed to WebCrypto is explicitly backed by ArrayBuffer.
+
+const DB_NAME = 'mcsa.safety-plan.v1';
+const STORE_NAME = 'kv';
+const KEY_ID = 'aes-key';
+const DATA_ID = 'plan-cipher';
+
+/** @returns {Promise<IDBDatabase null |>} */
+function openDb() {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+/**
+ * @param {IDBDatabase} db
+ * @param {string} key
+ * @returns {Promise<unknown>}
+ */
+function idbGet(db, key) {
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const req = tx.objectStore(STORE_NAME).get(key);
+      req.onsuccess = () => resolve(req.result ?? null);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+/**
+ * @param {IDBDatabase} db
+ * @param {string} key
+ * @param {unknown} val
+ * @returns {Promise<boolean>}
+ */
+function idbPut(db, key, val) {
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(val, key);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
+/**
+ * @param {Uint8Array} bytes
+ * @returns {string}
+ */
+function toB64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s);
+}
+
+/**
+ * Decode base64 into an ArrayBuffer-backed Uint8Array (strict BufferSource for WebCrypto).
+ * @param {string} b64
+ * @returns {Uint8Array<ArrayBuffer>}
+ */
+function fromB64(b64) {
+  const bin = atob(b64);
+  const buf = new ArrayBuffer(bin.length);
+  const out = new Uint8Array(buf);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/**
+ * Encode UTF-8 string into an ArrayBuffer-backed Uint8Array.
+ * @param {string} text
+ * @returns {Uint8Array<ArrayBuffer>}
+ */
+function utf8Bytes(text) {
+  const raw = new TextEncoder().encode(text);
+  const buf = new ArrayBuffer(raw.byteLength);
+  const out = new Uint8Array(buf);
+  out.set(raw);
+  return out;
+}
+
+/**
+ * @param {IDBDatabase} db
+ * @returns {Promise<CryptoKey null |>}
+ */
+async function ensureKey(db) {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) return null;
+  const existing = await idbGet(db, KEY_ID);
+  if (existing && typeof existing === 'object' && 'type' in existing) {
+    return /** @type {CryptoKey} */ (existing);
+  }
+  const key = await subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  await idbPut(db, KEY_ID, key);
+  return key;
+}
+
+/**
+ * Encrypt and save the entire safety plan map on this phone.
+ * @param {Record<string, string>} steps
+ * @returns {Promise<boolean>}
+ */
+export async function saveSafetyPlan(steps) {
+  const db = await openDb();
+  const subtle = globalThis.crypto?.subtle;
+  if (!db || !subtle) return false;
+  try {
+    const key = await ensureKey(db);
+    if (!key) return false;
+    const iv = new Uint8Array(new ArrayBuffer(12));
+    globalThis.crypto.getRandomValues(iv);
+    const plain = utf8Bytes(JSON.stringify(steps ?? {}));
+    const ctBuf = await subtle.encrypt({ name: 'AES-GCM', iv }, key, plain);
+    const ct = new Uint8Array(ctBuf);
+    return await idbPut(db, DATA_ID, { iv: toB64(iv), ct: toB64(ct), updatedAt: new Date().toISOString() });
+  } catch {
+    return false;
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * Load and decrypt the safety plan map from this phone.
+ * @returns {Promise<Record<string, string>>}
+ */
+export async function loadSafetyPlan() {
+  const db = await openDb();
+  const subtle = globalThis.crypto?.subtle;
+  if (!db || !subtle) return {};
+  try {
+    const key = await ensureKey(db);
+    const rec = /** @type {{ iv?: string, ct?: string } | null} */ (await idbGet(db, DATA_ID));
+    if (!key || !rec?.iv || !rec?.ct) return {};
+    const iv = fromB64(rec.iv);
+    const ct = fromB64(rec.ct);
+    const plainBuf = await subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+    const parsed = JSON.parse(new TextDecoder().decode(plainBuf));
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * Save one safety plan step (1..6) on this phone.
+ * @param {string} stepId
+ * @param {string} value
+ * @returns {Promise<boolean>}
+ */
+export async function saveSafetyPlanStep(stepId, value) {
+  const current = await loadSafetyPlan();
+  const next = { ...current, [String(stepId)]: String(value ?? '').trim() };
+  return saveSafetyPlan(next);
+}
+
+/**
+ * Wipe the local encrypted safety plan and its key (called on log-out / clear).
+ * @returns {Promise<boolean>}
+ */
+export function wipeSafetyPlan() {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(true);
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.deleteDatabase(DB_NAME);
+      req.onsuccess = () => resolve(true);
+      req.onerror = () => resolve(false);
+      req.onblocked = () => resolve(false);
+    } catch {
+      resolve(false);
+    }
+  });
+}
+===== END FILE =====
+===== FILE: src/lib/mockup-runtime/wire.js =====
+/**
+ * wire.js — where the mock-up meets the real backend.
+ *
+ * The generated logic (src/lib/mockup/logic.js) is the design's demo behaviour, verbatim.
+ * Real behaviour is layered on here by wrapping renderVals() and intercepting navigation,
+ * one flow at a time, in CLAUDE.md §8 priority order. Anything not yet wired keeps the
+ * mock-up's demo behaviour and stays labelled as demo data.
+ *
+ * The help path (A7 → A8) stays data-free: Data-Lifecycle type 6 — the help button "needs no
+ * data collection at all" — so tapping through to the numbers creates no ticket, no record, no
+ * request. ONE exception, decided by the operator on 23 Sep: "I'm not safe right now" ALSO raises a
+ * Tier-1 ticket to the on-call experts for a signed-in man whose Crisis-features consent is on —
+ * numbers first, ticket alongside, never instead. Signed out or unconsented: nothing changes.
+ *
+ * Wired so far:
+ *   - screenId on the view-model (tests, deep links)
+ *   - showHelpBadge: the seven screens with no help route of their own (L12/L13)
+ *   - ONBOARDING (M2, L14): A2b → host handle/passphrase step → account + consent records
+ *     → recovery codes → A3; leaving A3 saves the avatar recipe
+ *   - GBV addendum (L16, operator answers of 22 Sep):
+ *       · the "Better Man Journey" room, added THROUGH the mock-up's own ROOMS list, so
+ *         A10/A11/A18 and the composer's room picker show it with no new screen
+ *       · its demo threads + an honest empty "pinned resources" slot
+ *       · sticker categories restricted for posts from that room
+ *       · the composer's routing card: GBV wording → plain GBV copy that does NOT claim
+ *         "Nobody was notified" (a human-review item IS created server-side)
+ *       · the operator-approved GBV row on the in-app help screen (A8)
+ *       · composer "share" also saves the post for real when he is signed in
+ *   - CHECK-IN + PRIVACY CENTRE (L17): a mood tap is saved (field-encrypted, consent-gated);
+ *     the four S2 switches record a grant/withdrawal each time they move; the design's
+ *     handler-less "Download your data", "Delete your data" and "Log out" buttons get real
+ *     handlers through the converter's action seams.
+ *   - FEED + ROOMS (L18): real posts from the server sit above the design's seeded (demo)
+ *     posts in A4; a room shows its real posts after the design's thread; the room's
+ *     handler-less message box sends for real (converter INPUT SEAM). Reactions and
+ *     stickers on real posts are still the mock-up's local demo behaviour.
+ *   - REACTIONS + MEMBERSHIP (L19): Respect / Solidarity on REAL posts are saved (counted,
+ *     one per man, no downvote — NODE A9). Room membership is explicit (operator, 22 Sep):
+ *     the design's own "Leave this room" button in A18 now works and reads "Join this room"
+ *     for a non-member; the host adds a JOIN pill on the room screen. Opening a room no
+ *     longer joins it; posting in it still does.
+ *   - FIVE LANGUAGES (L21, operator language addendum v1.3): the switcher lists English,
+ *     isiZulu, isiXhosa, Setswana, Afrikaans. Words come only from the mock-up or from
+ *     config/i18n/supplied/. A language with any missing string shows English for that
+ *     string AND is visibly marked incomplete in its pill — never a silent fallback.
+ *   - M6 REPORT CONTROL (L33): a visible Report button on every post/message/profile/thread.
+ *   - A7 "I'm not safe right now" (operator, 23 Sep): numbers first, a consented Tier-1 ticket alongside.
+ *   - EXPERTS (M3, L40–L42): the professional path creates the account at E1 → E2; E2's rows open a
+ *     real file picker; E3 follows the real status; A22/A23 show REAL verified experts (never a name
+ *     or registration); A24's confirm (converter BOOK seam) asks the expert for a session; E4's
+ *     on-call switch is the server's.
+ *   - NOTIFICATIONS + LEARN (M5, L43): A26 shows his real server-composed lines; a completed Learn
+ *     step is saved and restored.
+ */
+
+/** A2b / S2 switch order → consent purpose (must match src/lib/server/consent-wording.ts). */
+export const SWITCH_PURPOSES = ['app_experience', 'crisis_features', 'research', 'messages'];
+import { ROOMS, PEOPLE, LANG } from '../mockup/logic.js';
+import { LOCALES, STRINGS, INCOMPLETE, INCOMPLETE_SUFFIX, A11Y_KEYS } from '../generated/i18n';
+import copyDefaults from '../mockup/copy-defaults.json';
+import gbv from '../../../config/gbv.v0.json';
+import copyOverrides from '../../../config/copy-overrides.v0.json';
+import lexicon from '../../../config/lexicon.v1.json';
+import triage from '../../../config/triage.v0.json';
+import { presortWith } from '../lexicon.js';
+import { extraCrisisLines, labelOverrides, withdrawnLines } from '../generated/crisis-lines';
+import { mergeCrisisLines, dropWithdrawnNumbers } from '../crisis-merge.js';
+import { searchResults, SEARCH_HIDDEN_ROOMS } from './search.js';
+
+/** Screens with no Help tab, no help control and no Back in the design itself. */
+export const NEEDS_HELP_BADGE = new Set(['role', 'consent', 'avatar', 'pro3', 'expert', 'health', 'mod']);
+
+const GBV_ROOM = gbv.room.id;
+/** L618 (safety review of L616): read an own property only; a handle may be "constructor" or "__proto__" */
+const own = (/** @type {any} */ o, /** @type {string} */ k) => (o && Object.hasOwn(o, k) ? o[k] : undefined);
+/** L606: the design's PEOPLE table, indexed by any key (real men are added as 'u:<handle>') */
+const PEOPLE_BY = /** @type {Record<string, { name: string, av: string, mood: string }>} */ (/** @type {unknown} */ (PEOPLE));
+
+// Add the room through the design's own data — once per process (SSR shares the module).
+if (!ROOMS.some((r) => r.id === GBV_ROOM)) {
+  ROOMS.push({ id: GBV_ROOM, name: gbv.room.name, desc: gbv.room.desc, avs: [PEOPLE.sipho.av, PEOPLE.zakes.av, PEOPLE.thabo.av] });
+}
+
+const DEMO_MSGS = gbv.demoThreads.threads.flatMap((t) => t.messages);
+
+// Register every locale in the design's own LANG table (once per process). A missing string
+// takes the ENGLISH value — and the language is then listed in INCOMPLETE, which the pill shows.
+for (const { id } of LOCALES) {
+  // `display` = the words, plus the unreviewed marker on crisis strings no native speaker has checked
+  const known = Object.fromEntries(Object.entries(STRINGS[id] ?? {}).map(([k, s]) => [k, s.display]));
+  LANG[id] = { ...LANG.EN, ...known };
+}
+
+/** The design's OWN pill styles (selected / not), borrowed by rendering once with English selected. */
+function pillStyles(logic) {
+  const probe = Object.getPrototypeOf(logic).renderVals.call({
+    state: { ...logic.state, lang: 'EN' }, props: logic.props, go() {}, back() {}, setState() {}
+  });
+  const pick = (l) => ({ bg: l.bg, fg: l.fg, border: l.border });
+  return { on: pick(probe.langs.find((l) => l.label === 'EN')), off: pick(probe.langs.find((l) => l.label !== 'EN')) };
+}
+
+/** "now", "5m", "3h", "2d" — the mock-up's own time style */
+export function shortAgo(iso, now = Date.now()) {
+  const m = Math.max(0, Math.round((now - Date.parse(iso)) / 60000));
+  if (m < 1) return 'now';
+  if (m < 60) return m + 'm';
+  if (m < 60 * 24) return Math.round(m / 60) + 'h';
+  return Math.round(m / (60 * 24)) + 'd';
+}
+
+/** Avatars are static stock art until layered art exists (CLAUDE.md Appendix #7): a stable pick per handle. */
+export function stockAvatar(handle) {
+  let h = 0;
+  for (const ch of String(handle)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return '/avatars/a' + ((h % 10) + 1) + '.png';
+}
+
+/** The design's OWN unread dot colour (A26), borrowed by rendering its demo list unread — no colour is typed here. */
+function notifDot(logic) {
+  const probe = Object.getPrototypeOf(logic).renderVals.call({
+    state: { ...logic.state, notifFilter: 'All', readAll: false }, props: logic.props, go() {}, back() {}, setState() {}
+  });
+  return (probe.notifs ?? []).find((n) => n.dot && n.dot !== 'transparent')?.dot ?? 'transparent';
+}
+
+/** L611: the design's OWN booking-time styles (picked / free / off), borrowed by rendering A24 with the first time picked. */
+function bookTimeStyles(/** @type {any} */ logic) {
+  const probe = Object.getPrototypeOf(logic).renderVals.call({ state: { ...logic.state, screen: 'book', bookTime: 0 }, props: logic.props, go() {}, back() {}, setState() {} });
+  const pick = (/** @type {any} */ t) => ({ bg: t.bg, fg: t.fg, border: t.border });
+  return { on: pick(probe.bookTimes[0]), free: pick(probe.bookTimes[1]), off: pick(probe.bookTimes[2]) };
+}
+
+/** The design's OWN bubble styles, borrowed by rendering its Fatherhood room — no colour is typed here. */
+function bubbleStyles(logic) {
+  const probe = Object.getPrototypeOf(logic).renderVals.call({
+    state: { ...logic.state, roomId: 'father' }, props: logic.props, go() {}, back() {}, setState() {}
+  });
+  const pick = (m) => ({ dir: m.dir, align: m.align, bg: m.bg, fg: m.fg });
+  return {
+    mine: pick(probe.room.msgs.find((m) => m.align === 'right') ?? probe.room.msgs[0]),
+    other: pick(probe.room.msgs.find((m) => m.align === 'left') ?? probe.room.msgs[0])
+  };
+}
+
+/** L604 (W5, 7 Nov "don't ask twice"): his language is kept on THIS phone only (never sent), wiped at log-out with the rest. */
+const LANG_KEY = 'mcsa.lang';
+function keepLang(/** @type {string} */ id) { try { globalThis.localStorage?.setItem(LANG_KEY, id); } catch { /* storage may be blocked */ } }
+function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY); return LOCALES.some((l) => l.id === x) ? x : null; } catch { return null; } }
+
+/**
+ * @param {any} logic an instance of the mock-up's Component
+ * @param {{ signedIn: () => boolean,
+ *           requestJoin: (payload: {role: string, acks: boolean[], consents: boolean[]}, resume: () => void) => void,
+ *           saveAvatar: (recipe: Record<string, number>) => void,
+ *           savePost: (post: {roomId: string, body: string, rally?: boolean, visibility?: string}) => void,
+ *           saveConsent: (purpose: string, granted: boolean) => void, consentNotSent: () => void, choiceNotSent: () => void,
+ *           saveCheckin: (moodId: string) => void, checkinNotSent: () => void,
+ *           downloadData: () => void, requestDelete: () => void, logOut: () => void,
+ *           openRoom: (roomId: string) => void, needSignIn: () => void,
+ *           setMembership: (roomId: string, member: boolean) => void,
+ *           react: (postId: string, kind: 'respect' | 'solidarity', on: boolean) => void,
+ *           loadSaved: () => void, setSaved: (postId: string, on: boolean) => void,
+ *           report: (target: {kind: string, ref: string, roomId: string | null}) => void, reportDemo: () => void,
+ *           raiseTicket: (hint: string, opts?: { askedNow?: boolean }) => void,
+ *           whenSessionKnown: (fn: () => void) => void,
+ *           hintedOffline?: () => boolean,
+ *           saveExpertProfile: (profile: {profession: string, years: string, registration: string, languages: string[]}) => void,
+ *           pickCredential: (kind: string) => void, submitExpert: (resume: () => void) => void, openExpertView: () => void,
+ *           requestBooking: (b: {expertHandle: string, mode: string, day: string, time: string}) => void,
+ *           setOnCall: (active: boolean) => void,
+ *           loadRoomPrefs: (roomId: string) => void, saveRoomPref: (roomId: string, key: string, on: boolean) => void,
+ *           loadMember: (handle: string) => void, info: (text: string, title?: string) => void,
+ *           blockDm: (handle: string, on: boolean) => Promise<boolean>,
+ *           loadRecentStickers: () => void, sendSticker: (postId: string, category: string, number: number) => void,
+ *           loadAvailability: (handle: string) => void, openSession: () => void, openStaffPage: (path: string) => void,
+ *           loadStaffSummary: () => void, refreshStaffSummary: () => void,
+ *           loadFeelingsConsent: () => void, askWithdrawFeelings: () => void, askGrantFeelings: () => void,
+ *           loadRoomAbout: (roomId: string) => void }} [host]
+ */
+export function wire(logic, host) {
+  { const kept = keptLang(); if (kept && logic.state.lang !== kept) logic.state = { ...logic.state, lang: kept }; }
+  // L619: the composer's default audience is the Majita wall (operator decision 25 Oct, "Default audience (A5/MJ-17)":
+  // "posts go to the Majita wall ... He can change it in place"); the design's "Room. Default." is superseded
+  logic.state = { ...logic.state, visibility: 'Public' };
+  /** L165: his last move of each consent switch, waiting for the session check @type {Map<number, boolean>} */
+  const consentIntent = new Map();
+  const STYLE = bubbleStyles(logic);
+  const PILL = pillStyles(logic);
+  const NOTIF_DOT = notifDot(logic);
+  const BOOK = bookTimeStyles(logic);
+  // L48: renderVals runs inside the host's $derived — loading a rally or a thread from here must be
+  // deferred (a state write during derivation throws), and asked for once, not on every render.
+  let pendingRally = null, pendingDm = null;
+  /** L607: asked once per room / per member, deferred out of the render @type {Set<string>} */
+  const asked = new Set();
+  const askOnce = (/** @type {string} */ key, /** @type {() => void} */ fn) => { if (asked.has(key)) return; asked.add(key); queueMicrotask(fn); };
+  const baseRender = logic.renderVals.bind(logic);
+  logic.renderVals = () => {
+    // L602: the design's member card reads PEOPLE[memberId]; a real man reached by search or a deep link may not be there yet
+    const mid = logic.state.memberId;
+    if (typeof mid === 'string' && mid.startsWith('u:') && !Object.hasOwn(PEOPLE_BY, mid)) PEOPLE_BY[mid] = { name: mid.slice(2), av: stockAvatar(mid.slice(2)), mood: STYLE.other.bg };
+    const v = baseRender();
+    const s = logic.state;
+    v.screenId = s.screen;
+
+    // five languages, in the operator's order, in the design's own pill style
+    v.langs = LOCALES.map(({ id, short }) => {
+      const incomplete = INCOMPLETE.includes(id);
+      return {
+        label: incomplete ? id + INCOMPLETE_SUFFIX : id,
+        short: incomplete ? short + INCOMPLETE_SUFFIX.trimEnd() : short,
+        incomplete,
+        pick: () => { logic.setState({ lang: id }); keepLang(id); }, // L604 (W5): kept on this phone
+        ...(s.lang === id ? PILL.on : PILL.off)
+      };
+    });
+    v.showHelpBadge = NEEDS_HELP_BADGE.has(s.screen) && !s.overlay;
+    // A2/E3: accessible names for the design's icon-only controls, from the i18n table for the active
+    // language (English when a language has none supplied — the language is already marked incomplete).
+    v.a11y = Object.fromEntries(A11Y_KEYS.map((k) => [k.replace(/^a11y_/, ''), (STRINGS[s.lang]?.[k] ?? STRINGS.EN[k]).value]));
+    // A4: the document's language follows the active locale (BCP-47 from config/i18n.v0.json)
+    if (typeof document !== 'undefined') { const tag = LOCALES.find((l) => l.id === s.lang)?.bcp47; if (tag && document.documentElement.lang !== tag) document.documentElement.lang = tag; }
+
+    // routing card: the mock-up's words by default; GBV wording gets the GBV card
+    const hit = presortWith(lexicon, s.text ?? '');
+    const gbvHit = hit.categories.some((c) => c.startsWith('gbv_'));
+    // E2/E3 (M3): the copy follows the operator's SC5 decision and the REAL verification status
+    v.e2Retention = copyOverrides.overrides.e2Retention?.value ?? copyDefaults.e2Retention;
+    // L122 (honest copy): the notice's lead and footer, the moderator tag — the override wins, the design's words are the default
+    for (const k of /** @type {const} */ (['popiaLead', 'popiaFooter', 'moderatorTag', 'helpSubline'])) v[k] = copyOverrides.overrides[k]?.value ?? copyDefaults[k];
+    if (logic.state.x_avatar) v.heroAv = logic.state.x_avatar; // L150: the picture he chose in "Describe your avatar"
+    // the 'Who we are' section named a company (NPC) that no record confirms
+    // L134: and the two sections that promised what is not true (hosting, a 12-month deletion, correcting his data)
+    const SECTION_OVERRIDE = { 'Who we are': copyOverrides.overrides.whoWeAre.value, 'Who sees it': copyOverrides.overrides.whoSeesIt.value, 'Your rights': copyOverrides.overrides.yourRights.value };
+    v.popiaSections = v.popiaSections.map((/** @type {{ title: string, body: string }} */ ps) => (ps.title in SECTION_OVERRIDE ? { ...ps, body: SECTION_OVERRIDE[/** @type {keyof typeof SECTION_OVERRIDE} */ (ps.title)] } : ps));
+    // L705 (class A): the A2 continue button shows an inactive state (greyed, aria-disabled, no press animation) until all
+    // three consent boxes are ticked, so a dead tap never looks actionable (7 Nov "leave no doubt"). This flag lives HERE,
+    // in the override layer, not in the generated logic.js (convert-mockup regenerates logic.js and would wipe it). It is
+    // derived the same way PopiaScreen reads each box (boxBg ticked), so it stays in step with the per-box aria-checked and
+    // with the generated popiaContinue gate (`if(popiaOk)`), which also needs all three ticked before it navigates.
+    v.popiaOk = Array.isArray(v.popiaChecks) && v.popiaChecks.length > 0 && v.popiaChecks.every((/** @type {{ boxBg: string }} */ pc) => pc.boxBg !== 'var(--t-surface)');
+    // the design's demo notification said the crisis numbers were re-checked; no person has checked them (§12.4)
+    v.notifs = v.notifs.filter((/** @type {{ text: string }} */ n) => !/re-checked\. All current/.test(n.text));
+    // no streaks (17 Oct): the design's 5/6-day bar was invented; nothing is counted
+    v.streakMarks = [];
+    v.streakLabel = copyOverrides.overrides.streakLabel.value;
+    // the check-in card said "Sharp" whatever mood he picked
+    if (s.checkedIn) v.checkinTitle = copyOverrides.overrides.checkedInTitle.value;
+    {
+      const x = s.x_expert; // { status, hasProfile, submittedAt, attached[] } from /api/expert/status, or undefined
+      v.e3Status = !x ? copyDefaults.e3Status
+        : x.status === 'verified' ? copyOverrides.additions.e3Verified.value
+        : x.status === 'declined' ? copyOverrides.additions.e3Declined.value
+        : !x.submittedAt ? copyOverrides.additions.e3Unsubmitted.value
+        : copyDefaults.e3Status;
+      if (x && host && Array.isArray(v.verifDocs)) {
+        // the three rows show what is really attached, and each opens the host's file picker
+        const KINDS = ['certificate', 'id_document', 'proof_of_practice'];
+        // (the design's own 'Attached' labels and button colours follow s.verif, which the host syncs from the server)
+        v.verifDocs = v.verifDocs.map((d, i) => ({ ...d, toggle: () => host.pickCredential(KINDS[i]) }));
+        const all = KINDS.every((k) => x.attached.includes(k));
+        v.goPro3 = () => { if (all) host.submitExpert(() => logic.go('pro3')); };
+        if (Array.isArray(v.verifSteps)) {
+          const step = x.status === 'verified' || x.status === 'declined' ? 4 : x.submittedAt ? 2 : x.attached.length ? 1 : 0;
+          v.verifSteps = v.verifSteps.map((st, i) => ({ ...st, done: i < step || (i === step && step === 4), current: i === step - 1 }));
+        }
+        // "Preview the expert view": only a verified expert has one — and it is the real claim view
+        v.goExpert = () => { if (x.status === 'verified') host.openExpertView(); else logic.go('pro3'); };
+      }
+    }
+    // A22/A23 (M3.6): REAL verified experts replace the design's demo people when any exist. Only what
+    // members may see: handle, profession, languages, the outlined badge — never a name or registration.
+    if (host && Array.isArray(s.x_experts) && s.x_experts.length && Array.isArray(v.expertList)) {
+      const demo = v.expertList[0] ?? {};
+      const real = s.x_experts.map((e) => ({
+        id: 'real:' + e.handle, name: e.handle, av: demo.av, role: e.profession, langs: (e.languages ?? []).join(', '), next: '',
+        bio: copyOverrides.additions.expertRealBio.value,
+        facts: [{ label: 'Speaks', value: (e.languages ?? []).join(', ') || '—' }, { label: 'Verified', value: 'by a person' }],
+        how: copyOverrides.additions.expertRealHow.value, real: true
+      }));
+      v.expertList = real.map((e) => ({ ...e, open: () => logic.go('expertProfile', { expertId: e.id, x_expertReal: e }) }));
+      if (typeof s.expertId === 'string' && s.expertId.startsWith('real:')) v.expert = real.find((e) => e.id === s.expertId) ?? v.expert;
+    }
+    // A26 (M5.1): the man's real notifications replace the demo list once signed in; the design's
+    // filter pills and dot rule stay. "Mark all read" goes to the server.
+    if (host && Array.isArray(s.x_notifs) && Array.isArray(v.notifs)) {
+      const filter = s.notifFilter ?? 'All';
+      v.notifs = s.x_notifs.filter((n) => filter === 'All' || n.kind === filter).map((n) => ({
+        kind: n.kind, text: n.text, time: n.time, unread: n.unread && !s.readAll, hasAv: false, isSystem: true,
+        dot: n.unread && !s.readAll ? NOTIF_DOT : 'transparent'
+      }));
+      const baseMark = v.markRead;
+      v.markRead = () => { baseMark(); host.markNotificationsRead(); };
+    }
+    // L1/L2 (M5.2): a completed step is saved; the design's own progress logic is untouched
+    if (host && typeof v.lessonNext === 'function') {
+      const baseNext = v.lessonNext;
+      v.lessonNext = () => {
+        const trackId = s.trackId, step = s.step ?? 0;
+        baseNext();
+        // L302: wait for the session check, or a step taken before it answers is never saved
+        try { host.whenSessionKnown(() => { if (host.signedIn()) host.saveLessonProgress(trackId, step + 1); else host.choiceNotSent(); }); } catch { /* the step still moves on */ }
+      };
+    }
+    // A12 (M5.3): a REAL rally is read from the server — its words with badges and review state
+    if (host && typeof s.rallyId === 'string' && s.rallyId.startsWith('r:')) {
+      const postId = s.rallyId.slice(2);
+      if (s.x_rallyFor !== postId && pendingRally !== postId) { pendingRally = postId; queueMicrotask(() => host.openRally(postId)); } // once per rally; the host writes x_rally + x_rallyFor
+      const x = s.x_rally;
+      if (x && s.x_rallyFor === postId) {
+        v.rallyOrigin = x.post.byAuthor ? (v.rallyPost?.who === 'me' ? 'You asked for this rally' : `${x.post.handle} asked for this rally`) : x.post.asked ? `${x.post.asked} majita asked for this rally` : 'Opened by a moderator';
+        v.rallyCluster = (x.post.solidarityBy ?? []).map(stockAvatar).slice(0, 8);
+        const noRing = STYLE.other.bg;
+        v.rallyComments = x.words.map((w) => ({ name: w.mine ? 'You' : w.handle, av: stockAvatar(w.handle), mood: noRing, text: w.body, badge: w.badge, pending: w.pending, opacity: w.pending ? 0.55 : 1 }));
+        if (v.rallyPost) v.rallyPost = { ...v.rallyPost, solN: x.post.solidarityN - ((logic.state.reacted[s.rallyId] ?? {}).sol ? 1 : 0) };
+        // L603 (W4): Solidarity on a REAL rally is saved, like Solidarity on the feed. Only when the card IS this rally's post
+        // (the design falls back to another post when the rally's post is not loaded; that one is never touched)
+        if (v.rallyPost && v.rallyPost.id === s.rallyId && typeof v.rallyPost.solidarity === 'function') {
+          const baseSol = v.rallyPost.solidarity;
+          v.rallyPost = { ...v.rallyPost, solidarity: () => { const on = !(logic.state.reacted[s.rallyId] ?? {}).sol; baseSol(); host.react(postId, 'solidarity', on); } };
+        } else if (v.rallyPost) {
+          // the rally's post is not in the phone's feed (a deep link, an older post): the card shows the SERVER's post, never
+          // the design's fallback post, and Solidarity is kept in the design's own `reacted` map under this rally's id
+          const mine = (logic.state.reacted[s.rallyId] ?? {}).sol;
+          v.rallyPost = {
+            ...v.rallyPost, id: s.rallyId, name: x.post.handle, av: stockAvatar(x.post.handle), mood: STYLE.other.bg, room: x.post.room,
+            time: shortAgo(x.post.createdAt), text: x.post.body, solN: x.post.solidarityN, solBg: mine ? 'var(--t-page)' : 'var(--t-surface)', // the design's own two Solidarity backgrounds (PAPER / surface)
+            solidarity: () => { const on = !(logic.state.reacted[s.rallyId] ?? {}).sol; logic.setState({ reacted: { ...logic.state.reacted, [s.rallyId]: { ...(logic.state.reacted[s.rallyId] ?? {}), sol: on } } }); Promise.resolve(host.react(postId, 'solidarity', on)).then(() => host.openRally(postId)); } // the count comes back from the server
+          };
+        }
+        v.sendComment = () => {
+          const text = (s.comment ?? '').trim();
+          if (!text) return;
+          logic.setState({ comment: '' });
+          host.sendRallyWord(postId, x.post.roomId, text);
+        };
+      }
+    }
+    // DMs (M5.4): the inbox, the lock and the thread are the server's once he is signed in. The design's
+    // distress nudge on a draft (dmDistress) stays exactly as designed — it runs on the phone.
+    if (host && s.x_dm) {
+      const dm = s.x_dm; // { unlocked, marks[5], threads[] }
+      const noRing = STYLE.other.bg;
+      const onC = v.unlockMarks?.[0]?.color, offC = v.unlockMarks?.[v.unlockMarks.length - 1]?.color; // the design's own two colours
+      // L49: the earned unlock gates OPENING a thread, never SEEING one: a man who was messaged must be able
+      // to read it, and Report or Block it, even before his own inbox has unlocked
+      const canSee = dm.unlocked || (dm.threads?.length ?? 0) > 0;
+      v.dmLocked = !canSee; v.dmOpen = canSee;
+      v.unlockMarks = (dm.marks ?? []).map((m) => ({ color: m ? onC : offC }));
+      const filter = s.dmFilter ?? 'All';
+      v.dmThreads = dm.threads.filter((t) => filter === 'All' || (filter === 'Unread' && t.unread) || (filter === 'Grootman' && t.expert)).map((t) => {
+        const who = 'u:' + t.handle;
+        PEOPLE[who] = PEOPLE[who] ?? { name: t.handle, av: stockAvatar(t.handle), mood: noRing };
+        return { id: who, time: shortAgo(t.lastAt), last: t.last, name: t.handle, av: PEOPLE[who].av, mood: PEOPLE[who].mood, open: () => logic.go('dm', { dmId: who }) };
+      });
+      if (typeof s.dmId === 'string' && s.dmId.startsWith('u:')) {
+        const handle = s.dmId.slice(2);
+        if (s.x_dmFor !== handle && pendingDm !== handle) { pendingDm = handle; queueMicrotask(() => host.openDm(handle)); } // once per thread; the host writes x_dmThread + x_dmFor
+        const t = s.x_dmThread;
+        const p = PEOPLE[s.dmId] ?? { name: handle, av: stockAvatar(handle), mood: noRing };
+        v.dmPerson = { ...p, metIn: t && s.x_dmFor === handle ? t.metIn : '…' };
+        v.dmMsgsLoaded = Boolean(t && s.x_dmFor === handle); // U3: A20 shows "no messages yet" only once the thread has loaded, never while it loads
+        v.dmMsgs = t && s.x_dmFor === handle ? t.messages.map((m) => ({ text: m.body, dir: m.mine ? STYLE.mine.dir : STYLE.other.dir, bg: m.mine ? STYLE.mine.bg : STYLE.other.bg, fg: m.mine ? STYLE.mine.fg : STYLE.other.fg })) : [];
+        v.sendDm = () => { const text = (s.dmText ?? '').trim(); if (!text || !t) return; logic.setState({ dmText: '' }); host.sendDm(t.threadId, text, handle); };
+        v.blockDmLabel = t?.blocked ? copyOverrides.additions.dmUnblock.value : copyOverrides.additions.dmBlock.value;
+        v.blockDm = () => host.blockDm(handle, !t?.blocked);
+        v.reportDm = () => host.report({ kind: 'dm', ref: handle, roomId: null });
+      }
+    }
+    if (v.blockDmLabel === undefined) { v.blockDmLabel = copyOverrides.additions.dmBlock.value; v.blockDm = () => host && host.reportDemo(); }
+    // A23 → a thread with a REAL expert (expert-first DMs); a demo expert has nothing to open
+    v.messageExpert = () => {
+      const ex = typeof s.expertId === 'string' && s.expertId.startsWith('real:') ? s.expertId.slice(5) : null;
+      if (host && ex) host.openDm(ex, true); else if (host) host.reportDemo();
+    };
+    // A24 (L611): a REAL expert's calendar from the server: the next five real days, and the times he cannot take marked off
+    // (already booked, or too soon to reach). A demo expert keeps the design's sample days; Confirm books nothing for him.
+    const realEx = typeof s.expertId === 'string' && s.expertId.startsWith('real:') ? s.expertId.slice(5) : null;
+    const cal = realEx ? own(s.x_avail, realEx) : null;
+    if (host && realEx && s.screen === 'book' && host.signedIn()) askOnce('avail:' + realEx, () => host.loadAvailability(realEx));
+    if (cal && Array.isArray(v.bookDays) && Array.isArray(v.bookTimes)) {
+      const di = Math.min(s.bookDay ?? 0, cal.days.length - 1);
+      const tpl = v.bookDays[0];
+      v.bookDays = cal.days.map((/** @type {any} */ d, /** @type {number} */ i) => ({ ...(v.bookDays[i] ?? tpl), dow: d.dow, d: d.d, pick: () => logic.setState({ bookDay: i, bookTime: null }) }));
+      v.bookTimes = cal.days[di].times.map((/** @type {any} */ t, /** @type {number} */ i) => ({
+        label: t.time, off: t.off, ...(t.off ? BOOK.off : s.bookTime === i ? BOOK.on : BOOK.free),
+        pick: () => { if (!t.off) logic.setState({ bookTime: i }); }
+      }));
+    }
+    v.confirmBooking = () => {
+      if (s.bookTime === null || s.bookTime === undefined) return; // the design's own rule: pick a time first
+      const ex = realEx;
+      const cd = cal?.days[Math.min(s.bookDay ?? 0, cal.days.length - 1)];
+      if (cd && cd.times[s.bookTime]?.off) return; // never a time the calendar says he cannot take
+      const day = cd ? cd.dow + ' ' + cd.d : ['Mon 15', 'Tue 16', 'Wed 17', 'Thu 18', 'Fri 19'][s.bookDay ?? 0];
+      const time = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'][s.bookTime];
+      if (host && ex) host.requestBooking({ expertHandle: ex, mode: s.bookMode ?? 'Call', day, time });
+      else if (host) host.reportDemo(); // a demo expert: nothing to book
+    };
+    // E4 (M3.7): the on-call switch is the server's; the design's label/colour logic follows it
+    if (host && s.x_onCall) {
+      const on = !!s.x_onCall.active;
+      v.onCallLabel = on ? 'On call' : 'Off';
+      v.onCallBg = on ? v.onCallBg : 'transparent';
+      v.toggleOnCall = () => host.setOnCall(!on);
+    }
+    // A16 (L600, W1): the box filters ON THE PHONE (search.js). Signed in: rooms, verified experts, tracks and the real
+    // posts already loaded. Signed out: the design's own demo rows, filtered the same way (the screen carries DEMO DATA).
+    if (host && s.screen === 'search' && Array.isArray(v.searchResults)) {
+      const q = String(s.x_searchQ ?? '');
+      if (host.signedIn()) {
+        v.searchResults = searchResults({ q, tab: s.searchTab ?? 'All', go: (sc, extra) => logic.go(sc, extra), rooms: ROOMS, posts: s.posts ?? [], experts: s.x_experts ?? [], tracks: v.tracks ?? [], people: PEOPLE });
+      } else if (q.trim()) {
+        const n = q.trim().toLowerCase();
+        const kept = v.searchResults.filter((/** @type {{ title: string, sub: string }} */ r) => (r.title + ' ' + r.sub).toLowerCase().includes(n));
+        v.searchResults = kept.length ? kept : searchResults({ q, tab: 'All', go: () => {}, rooms: [], posts: [], experts: [], tracks: [], people: {} });
+      }
+    }
+    v.routeBody = gbvHit ? gbv.routingCard.body : copyDefaults.routeBody;
+    v.routeNote = gbvHit ? gbv.routingCard.note : (copyOverrides.overrides.routeNote?.value ?? copyDefaults.routeNote);
+    if (gbvHit) v.distress = true;
+
+    // A8: operator-approved extra rows, same shape the mock-up gives its own
+    if (Array.isArray(v.lines)) {
+      // label corrections with provenance (docs/extracted/overrides/) — the in-app screen must
+      // never say something the card no longer says
+      // L132: and a row withdrawn after a recorded failed check is gone here too
+      v.lines = mergeCrisisLines(v.lines, { labelOverrides, extraCrisisLines, withdrawnLines });
+    }
+    // U9 (A17): signed in, his saved list is the server's, never the design's; with honest loading, error and empty
+    // states. Signed out, the design's rows stay (behind the demo banner) and saving asks him to sign in.
+    if (host && host.signedIn() && Array.isArray(v.saved)) {
+      const x = s.x_saved ?? { state: 'loading', posts: [] };
+      v.savedState = x.state;
+      v.retrySaved = () => host.loadSaved();
+      v.saved = x.posts.map((/** @type {{ id: string, handle: string, roomName: string, body: string, parent: boolean, mine: boolean }} */ p) => ({
+        id: p.id, name: p.mine ? 'You' : p.handle, av: stockAvatar(p.handle), room: p.roomName, kind: p.parent ? 'Reply' : 'Post', text: p.body,
+        remove: () => host.setSaved(p.id, false)
+      }));
+    }
+    if (host && typeof v.goSaved === 'function') { const baseGo = v.goSaved; v.goSaved = () => { baseGo(); if (host.signedIn()) host.loadSaved(); }; }
+    if (Array.isArray(v.saved)) v.saved = dropWithdrawnNumbers(v.saved, withdrawnLines);
+
+    // Better Man Journey: its own threads (never the Fatherhood fallback) + honest empty slot
+    if (s.roomId === GBV_ROOM && v.room) {
+      // borrow the look of one of the design's own left-aligned bubbles (colours stay the mock-up's)
+      const sample = (v.room.msgs ?? []).find((m) => m.align === 'left') ?? v.room.msgs?.[0] ?? {};
+      v.room = {
+        ...v.room,
+        msgs: DEMO_MSGS.map(([w, text]) => {
+          const who = PEOPLE[w] ?? PEOPLE.thabo;
+          return { ...sample, name: who.name, av: who.av, mood: who.mood, text };
+        })
+      };
+      v.roomResources = [{ kind: 'Pinned', title: 'Nothing pinned yet', by: 'Waiting for an expert to supply and review resources' }];
+    }
+
+    // L613 (MJ-04, N11): the Resources tab shows this week's Fireside, the rules (house rules until the moderator writes
+    // his own) and the pins, from the server. Read once per room; until then the design's demo list stays (labelled).
+    if (host && s.screen === 'room' && host.signedIn()) {
+      const rk = s.roomId ?? ROOMS[0].id;
+      askOnce('about:' + rk, () => host.loadRoomAbout(rk));
+      const ab = own(s.x_roomAbout, rk);
+      // L710: a refused About (members-only room, not joined: L626 stores { denied: true }) has no rules or pins; the
+      // design's labelled list stays. Reading ab.rules there threw on every render and broke the message box and Send.
+      if (ab && !ab.denied) {
+        const W = { live: 'live now', ended: 'ended for this week', no_moderator: 'waits for its moderator' };
+        const held = ab.heldBy ? 'Held by ' + ab.heldBy : 'House rules';
+        v.roomResources = [
+          ...(ab.weekly ? [{ kind: 'This week', title: 'Weekly Fireside · ' + (W[/** @type {keyof typeof W} */ (ab.weekly.state)] ?? ab.weekly.day + ' ' + ab.weekly.time), by: ab.weekly.day + ' ' + ab.weekly.time + ' · ' + ab.weekly.questions.join(' · ') }] : []),
+          ...ab.rules.map((/** @type {string} */ r) => ({ kind: 'Rule', title: r, by: held })),
+          ...ab.pins.map((/** @type {{ title: string, byRole: string }} */ pn) => ({ kind: 'Pinned', title: pn.title, by: pn.byRole === 'expert' ? 'Pinned by a verified expert' : 'Pinned by the room moderator' }))
+        ];
+        // L628 (N11): the weekly Fireside banner for the redesign session's Resources screen; Join opens the room's own feed
+        if (ab.weekly) v.weeklyFireside = { state: ab.weekly.state, day: ab.weekly.day, time: ab.weekly.time, questions: ab.weekly.questions, join: () => logic.setState({ roomTab: 'feed' }) };
+        // L628 (MJ-04): the first-join rules sheet (who holds it, the rules, the pins), shown once after a join succeeds; "Got it" closes it
+        if (s.x_rulesSheetFor === rk) v.rulesSheet = { heldBy: ab.heldBy, rules: ab.rules, pins: ab.pins, gotIt: () => logic.setState({ x_rulesSheetFor: null }) };
+      }
+    }
+
+    // real posts in this room follow the design's thread. No mood ring for other men:
+    // mood visibility-to-others is an OPEN operator question (Appendix #3) — ring = bubble colour.
+    const roomKey = s.roomId ?? ROOMS[0].id;
+    const realMsgs = (s.x_roomPosts ?? {})[roomKey] ?? [];
+    if (v.room && realMsgs.length) {
+      v.room = {
+        ...v.room,
+        msgs: [
+          ...v.room.msgs,
+          ...realMsgs.map((p) =>
+            p.mine
+              ? { ...STYLE.mine, name: 'You', av: v.heroAv, mood: v.mood?.color ?? STYLE.other.bg, text: p.body, report: () => host?.report({ kind: 'post', ref: p.id, roomId: roomKey }) }
+              : { ...STYLE.other, name: p.handle, av: stockAvatar(p.handle), mood: STYLE.other.bg, text: p.body, report: () => host?.report({ kind: 'post', ref: p.id, roomId: roomKey }) }
+          )
+        ]
+      };
+    }
+    if (host && v.room?.msgs) v.room = { ...v.room, msgs: v.room.msgs.map((m) => (m.report ? m : { ...m, report: () => host.reportDemo() })) };
+    v.roomText = s.x_roomText ?? '';
+
+    // membership: the design's A18 button, with its label following his state
+    const isMember = (s.x_myRooms ?? []).includes(roomKey);
+    v.roomMembershipLabel = isMember ? copyDefaults.roomMembershipLabel : copyOverrides.additions.joinRoomLabel.value;
+    v.showJoinPill = Boolean(host) && s.screen === 'room' && !s.overlay && !isMember;
+    v.joinPillLabel = copyOverrides.additions.joinPill.value;
+
+    // stickers: a banter sticker must not be able to land on a disclosure
+    const forPost = (s.posts ?? []).find((p) => p.id === s.stickerFor);
+    if (s.overlay === 'sticker' && forPost?.roomId === GBV_ROOM && Array.isArray(v.stickerTabs)) {
+      const allowed = new Set(gbv.room.allowedStickerCategories);
+      const tabs = v.stickerTabs.filter((t) => allowed.has(t.label));
+      const current = v.stickerTabs[s.stickerTab];
+      v.stickerTabs = tabs;
+      if (!current || !allowed.has(current.label)) {
+        const first = tabs[0];
+        v.stickers = v.stickers.map((st, i) => ({ ...st, label: `${first.label} · ${i + 1}` }));
+      }
+    }
+
+    // L612 (session C, step 4): the in-phone staff views point at the REAL staff pages, which check the role on the server
+    // (UI is never access control). Expert: E4's queue → /expert (the real claim view), E4 "Session" → his next real session
+    // thread (a DM the member opened; staff never write first). Moderator/admin: D1–D2 decisions and counts → /moderate,
+    // D3 escalation → /review. Anyone else keeps the design's labelled demo of these views.
+    if (host && host.signedIn() && s.x_role === 'expert') {
+      v.goSession = () => host.openSession();
+      if (Array.isArray(v.expertQueue)) v.expertQueue = v.expertQueue.map((/** @type {any} */ q) => ({ ...q, open: () => host.openStaffPage('/expert') }));
+    }
+    if (host && host.signedIn() && (s.x_role === 'moderator' || s.x_role === 'admin')) {
+      const toModerate = () => host.openStaffPage('/moderate');
+      if (Array.isArray(v.modStats)) v.modStats = v.modStats.map((/** @type {any} */ m) => ({ ...m, go: toModerate }));
+      if (Array.isArray(v.modQueue)) v.modQueue = v.modQueue.map((/** @type {any} */ q) => ({ ...q, open: toModerate }));
+      if (Array.isArray(v.rallyRequests)) v.rallyRequests = v.rallyRequests.map((/** @type {any} */ r) => ({ ...r, approve: toModerate, decline: toModerate }));
+      v.goEscalation = () => host.openStaffPage('/review');
+      if (Array.isArray(v.escalationPaths)) v.escalationPaths = v.escalationPaths.map((/** @type {any} */ e) => ({ ...e, pick: () => host.openStaffPage('/review') }));
+    }
+    // L706: the in-phone staff shells (E4 expert dashboard, D2 moderator queue) show COUNTS ONLY from /api/staff/summary.
+    // Fetched once when the screen opens (never on a timer, §9) and on the shell's Refresh; the component shows a number
+    // only when it is a real number (null → nothing, never 0). v.staff = { state, at, mfaEnrolled, expert?, verify?,
+    // review?, moderate? }. The counts never change what opens: the queue, every decision and every man's words stay native.
+    if (host && host.signedIn() && (s.screen === 'expert' || s.screen === 'mod' || s.screen === 'health') && (s.x_role === 'expert' || s.x_role === 'moderator' || s.x_role === 'admin')) {
+      askOnce('staffSummary', () => host.loadStaffSummary());
+      v.staff = s.x_staff;
+      v.staffRefresh = () => host.refreshStaffSummary();
+    }
+    // U10: D1 Room health from the server (moderators and admins: the summary's moderate.rooms). Counts per room only.
+    // Until it answers, or if it fails, the screen says so; the design's sample rooms are never shown to staff.
+    if (host && v.staff && s.screen === 'health') {
+      const rooms = v.staff.state === 'ok' ? v.staff.moderate?.rooms : null;
+      // review U10: an expert (not a moderator) has no rooms block: say so; a failed room query says so too
+      v.healthNote = v.staff.state === 'ok' && !v.staff.moderate ? 'Room health is for moderators.' : v.staff.state === 'ok' && rooms === null ? "Couldn't load room health." : '';
+      v.healthRooms = Array.isArray(rooms) ? rooms.map((/** @type {{ name: string, days: number[], thisWeek: number | null, changePct: number | null, openReports: number | null, lastDecisionDays: number | null, state: string, suppressed: boolean }} */ r) => {
+        const max = Math.max(1, ...r.days);
+        return {
+          name: r.name, mods: '', state: r.state,
+          a: r.suppressed ? 'Support room: small numbers are not shown' : r.changePct === null ? `${r.thisWeek} posts this week · too few last week to compare` : r.changePct > 0 ? `${r.thisWeek} posts this week · up ${r.changePct}%` : r.changePct < 0 ? `${r.thisWeek} posts this week · down ${-r.changePct}%` : `${r.thisWeek} posts this week · level`,
+          b: r.openReports === null ? 'Open reports: a few' : `Open reports ${r.openReports}`,
+          c: r.lastDecisionDays === null ? 'No moderator decision yet' : r.lastDecisionDays === 0 ? 'Last moderator decision: today' : r.lastDecisionDays === 1 ? 'Last moderator decision: yesterday' : `Last moderator decision: ${r.lastDecisionDays} days ago`,
+          bars: r.days.map((n) => ({ h: n === 0 ? '2px' : Math.round((n / max) * 100) + '%', c: n / max >= 0.7 ? 'var(--t-text)' : n / max >= 0.4 ? 'var(--t-accent)' : 'var(--t-tint)' }))
+        };
+      }) : [];
+    }
+
+    // A6 (L608, W7): a sticker sent on a REAL post is saved (placeholder art, real mechanics). The category is the label's own
+    // (in the Better Man Journey room the labels are already the allowed tab's, above). Experts never send stickers (MDR);
+    // a demo post keeps the design's local close. "Recently used" is his own once the server answers.
+    if (host && s.overlay === 'sticker' && Array.isArray(v.stickers)) {
+      if (host.signedIn()) askOnce('stickers', () => host.loadRecentStickers());
+      if (host.signedIn() && Array.isArray(s.x_recentStickers)) v.recentStickers = s.x_recentStickers;
+      const target = (s.posts ?? []).find((/** @type {any} */ p) => p.id === s.stickerFor);
+      v.stickers = v.stickers.map((/** @type {any} */ st) => ({
+        ...st,
+        send: () => {
+          if (!target?.real) return st.send();
+          if (!host.signedIn()) { host.needSignIn(); return; }
+          if (s.x_role && s.x_role !== 'member' && s.x_role !== 'moderator') { host.info(copyOverrides.additions.stickersStaff.value, 'Stickers'); return; }
+          const [category, n] = String(st.label).split(' · ');
+          st.send(); // the design's own close
+          host.sendSticker(target.id.slice(2), category, Number(n));
+        }
+      }));
+    }
+
+    if (host) {
+      // S2 (and A2b once signed in): every movement of a switch is a consent record
+      if (Array.isArray(v.consents)) {
+        v.consents = v.consents.map((c, i) => ({
+          ...c,
+          toggle: () => {
+            const next = !logic.state.consents[i];
+            c.toggle();
+            // L165: wait for the session check, or a move before it answers is never sent, and his saved switches are then
+            // put back over it. Only his LAST move per switch is sent; it is put back on screen after his saved ones load.
+            consentIntent.set(i, next);
+            try {
+              host.whenSessionKnown(() => {
+                if (consentIntent.get(i) !== next) return; // a later move of the same switch supersedes this one
+                consentIntent.delete(i);
+                // on A2b before he has an account, his switches travel with the sign-up itself: nothing is lost, so no notice
+                if (!host.signedIn()) { if (logic.state.screen !== 'consent') host.consentNotSent(); return; }
+                if (logic.state.consents[i] !== next) { const cs = [...logic.state.consents]; cs[i] = next; logic.setState({ consents: cs }); }
+                host.saveConsent(SWITCH_PURPOSES[i], next);
+              });
+            } catch { /* the switch still moves */ }
+          }
+        }));
+      }
+      // L709 (s11(2)(b)): the privacy centre's feelings special-information consent — its state and the wording VERSION he
+      // agreed to (from his own record, not the current copy hash), a withdraw (one honest confirmation) and a give-again
+      // (explicit: the A2 sentence itself, a tick, a button). Fetched when S2 opens; help is never gated by it. The host
+      // owns the confirmation panels and the offline-aware queue; this only surfaces the state and opens the panels.
+      {
+        const a = copyOverrides.additions;
+        v.feelingsCopy = {
+          title: a.feelingsTitle.value, on: a.feelingsOn.value, off: a.feelingsOff.value, versionLabel: a.feelingsVersionLabel.value, withdrawCta: a.feelingsWithdrawCta.value, grantCta: a.feelingsGrantCta.value,
+          withdrawTitle: a.feelingsWithdrawTitle.value, withdrawBody: a.feelingsWithdrawBody.value, withdrawConfirm: a.feelingsWithdrawConfirm.value, keep: a.feelingsKeep.value,
+          grantTitle: a.feelingsGrantTitle.value, grantLead: a.feelingsGrantLead.value, grantConfirm: a.feelingsGrantConfirm.value, notNow: a.feelingsNotNow.value
+        };
+        v.feelingsSentence = Array.isArray(v.popiaChecks) && v.popiaChecks[2] ? v.popiaChecks[2].label : '';
+        // the A2 "Special personal information" purposes the sentence points at ("...for the purposes above"), so a re-grant
+        // names the purposes at the moment he gives it (informed/specific, s26/s27) — the same words as the A2 notice.
+        const spi = Array.isArray(v.popiaSections) ? v.popiaSections.find((/** @type {{ title: string }} */ ps) => ps.title === 'Special personal information') : null;
+        v.feelingsPurposes = spi ? spi.body : '';
+        const x = s.x_feelings;
+        v.feelingsConsent = {
+          known: !!(host && host.signedIn() && x), granted: x ? !!x.granted : null, version: x?.wordingVersion ?? '', at: x?.at ?? '',
+          withdraw: () => host?.askWithdrawFeelings?.(), grant: () => host?.askGrantFeelings?.()
+        };
+        if (host && host.signedIn() && s.screen === 'privacy') askOnce('feelingsConsent', () => host.loadFeelingsConsent());
+      }
+      // A9: the tap is saved; the overlay closes exactly as designed, saved or not
+      if (Array.isArray(v.moods)) {
+        v.moods = v.moods.map((m) => ({
+          ...m,
+          pickAndClose: () => {
+            // L159: wait for the session check, or a tap before it answers is silently never sent (and no ticket on a heavy mood)
+            // never let the save stop the tap itself (or, on the heaviest face, the numbers) from happening
+            try { host.whenSessionKnown(() => { if (host.signedIn()) host.saveCheckin(m.id); else host.checkinNotSent(); }); } catch { /* the tap still closes */ }
+            m.pickAndClose();
+            // #30: on the faces the (unsigned) config lists, the help card comes straight away; it waits for nothing above
+            if (triage.checkinEscalates.includes(m.id)) v.goHelp();
+          }
+        }));
+      }
+      // A10 message box (INPUT SEAM): appears at once, saves in the background
+      v.onRoomText = (e) => logic.setState({ x_roomText: e.target.value });
+      v.sendRoomMsg = () => {
+        const st = logic.state;
+        const body = (st.x_roomText ?? '').trim();
+        if (!body) return;
+        if (!host.signedIn()) { host.needSignIn(); return; }
+        const key = st.roomId ?? ROOMS[0].id;
+        const all = st.x_roomPosts ?? {};
+        const rooms = st.x_myRooms ?? [];
+        logic.setState({
+          x_roomText: '',
+          x_roomPosts: { ...all, [key]: [...(all[key] ?? []), { body, mine: true }] },
+          x_myRooms: rooms.includes(key) ? rooms : [...rooms, key]
+        });
+        host.savePost({ roomId: key, body });
+      };
+      v.toggleRoomMembership = () => {
+        if (!host.signedIn()) { host.needSignIn(); return; }
+        const key = logic.state.roomId ?? ROOMS[0].id;
+        host.setMembership(key, !(logic.state.x_myRooms ?? []).includes(key));
+      };
+      v.joinRoom = () => {
+        if (!host.signedIn()) { host.needSignIn(); return; }
+        host.setMembership(logic.state.roomId ?? ROOMS[0].id, true);
+      };
+      // Respect / Solidarity on REAL posts: the design's own toggle runs, then it is saved.
+      // (Seeded demo posts keep the mock-up's local behaviour — there is nothing to save to.)
+      if (Array.isArray(v.posts)) {
+        v.posts = v.posts.map((po) => {
+          if (!po.real) return { ...po, report: () => host.reportDemo() };
+          const mine = logic.state.reacted[po.id] ?? {};
+          return {
+            ...po,
+            respect: () => { po.respect(); host.react(po.id.slice(2), 'respect', !mine.respect); },
+            solidarity: () => { po.solidarity(); host.react(po.id.slice(2), 'solidarity', !mine.sol); },
+            // U9: keep it to read again (A17). Saved only once the server says so; private to him.
+            saved: !!(logic.state.savedIds ?? {})[po.id],
+            save: () => host.setSaved(po.id.slice(2), !(logic.state.savedIds ?? {})[po.id]),
+            report: () => host.report({ kind: 'post', ref: po.id.slice(2), roomId: po.roomId ?? null }),
+            // M5.3: asking for a rally for him is real (a toggle; a moderator decides)
+            requestRally: () => { po.requestRally(); host.requestRally(po.id.slice(2), !(logic.state.rallyReqs[po.id]?.mine)); }
+          };
+        });
+      }
+      // A14 (L601, W2): "Your rooms" are the rooms he joined, never the design's first three. A private Fireside is never
+      // listed on his profile (Fireside privacy rule); the counts are his own (x_stats from /api/me), not 24 / 128 / 3.
+      if (host.signedIn() && Array.isArray(s.x_myRooms) && Array.isArray(v.myRooms)) {
+        // review (L606): the sensitive room is never listed on his profile either, and the count is the rows shown
+        const open = s.x_myRooms.filter((/** @type {string} */ id) => !SEARCH_HIDDEN_ROOMS(id));
+        const rows = open.map((/** @type {string} */ id) => ROOMS.find((r) => r.id === id)).filter(Boolean).map((/** @type {any} */ r) => ({ name: r.name, avs: r.avs.slice(0, 3), open: () => logic.go('room', { roomId: r.id }) }));
+        v.myRooms = rows.length ? rows : [{ name: copyOverrides.additions.profileNoRooms?.value ?? 'No rooms yet. Find one', avs: [], open: () => logic.go('rooms') }];
+        if (Array.isArray(v.stats)) {
+          // never the design's invented 24 / 128: his counts, or a dash while they are not known
+          const n = [s.x_stats?.posts, s.x_stats?.respectGiven, rows.length].map((x) => (typeof x === 'number' ? String(x) : '—'));
+          v.stats = v.stats.map((/** @type {any} */ st, /** @type {number} */ i) => ({ ...st, n: n[i] ?? st.n }));
+        }
+      }
+      // L620: A14's header and A18's "Held by" (generator copy seams requested from session B: profileName, profileMeta,
+      // roomHolderName). Signed in: his handle and the month he joined (no province: none is collected); the room's real
+      // holder or plainly none. Until the seams land the design's words still show; these values are ready for them.
+      if (host.signedIn() && s.x_me?.handle) {
+        v.profileName = s.x_me.handle;
+        const since = s.x_me.joinedAt ? new Date(s.x_me.joinedAt).toLocaleDateString('en-ZA', { month: 'long', year: 'numeric', timeZone: 'Africa/Johannesburg' }) : '';
+        v.profileMeta = '@' + s.x_me.handle + (since ? ' · here since ' + since : '');
+      }
+      if (s.screen === 'roomSettings' && host.signedIn()) {
+        const rk = s.roomId ?? ROOMS[0].id;
+        askOnce('about:' + rk, () => host.loadRoomAbout(rk));
+        const ab = own(s.x_roomAbout, rk);
+        if (ab?.denied) {
+          // L626: a sensitive room he is not in: the server does not say who holds it, so neither does the screen (never the design's James)
+          v.roomHolderName = ''; v.roomHolderAvatar = ''; v.moderatorTag = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions).roomHolderMembersOnly.value;
+        } else if (ab) {
+          const add = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
+          v.roomHolderName = ab.heldBy || add.roomNoHolder.value;
+          // L428 seam contract (session B): '' drops the picture; never null (null shows the design's James)
+          v.roomHolderAvatar = ab.heldBy ? stockAvatar(ab.heldBy) : '';
+          if (!ab.heldBy) v.moderatorTag = add.roomNoHolderTag.value;
+        }
+      }
+      // A15 (L602, W3): a REAL member (memberId 'u:<handle>', from a real post or a search result) shows only what the phone
+      // holds about him: his handle, his open-room posts already loaded, the rooms they sit in. No invented words.
+      const realMember = typeof s.memberId === 'string' && s.memberId.startsWith('u:') ? s.memberId.slice(2) : null;
+      if (realMember && v.member) {
+        const his = (s.posts ?? []).filter((/** @type {any} */ p) => p.real && p.who === s.memberId && !SEARCH_HIDDEN_ROOMS(p.roomId ?? ''));
+        v.member = {
+          ...v.member, name: realMember, av: own(PEOPLE_BY, s.memberId)?.av ?? stockAvatar(realMember), mood: STYLE.other.bg, meta: '', bio: '',
+          // L607: the rooms he chose to show, from the server (never a sensitive room or a Fireside); none until it answers
+          rooms: (own(s.x_memberRooms, realMember) ?? []).map((/** @type {string} */ id) => ROOMS.find((r) => r.id === id)?.name).filter(Boolean),
+          posts: his.slice(0, 10).map((/** @type {any} */ p) => ({ room: p.room, time: p.time, text: p.text })),
+          message: () => host.openDm(realMember, true)
+        };
+        // U11 (A15): Block is his real block (the same one A20 uses), its label from the server's answer; the rooms say
+        // when they are loading, failed or empty; Give Respect says where respect lives (on a post) instead of doing nothing
+        const add = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
+        const m = /** @type {{ state?: string, blocked?: boolean, said?: string, busy?: boolean } | undefined} */ (own(s.x_member, realMember));
+        const signed = host.signedIn();
+        v.member.blockLabel = m?.blocked ? add.dmUnblock.value : add.dmBlock.value;
+        v.member.block = () => { if (!host.signedIn()) { host.needSignIn(); return; } if (m?.state !== 'ok' || m.busy) return; host.blockDm(realMember, !m.blocked); };
+        v.member.blockReady = !signed || (m?.state === 'ok' && !m.busy);
+        v.member.said = m?.said ?? '';
+        v.member.roomsState = !signed ? 'signin' : m?.state ?? 'loading';
+        v.member.roomsNote = !signed ? add.memberSignIn.value : m?.state === 'error' ? add.memberRoomsError.value : m?.state === 'gone' ? add.memberGone.value
+          : m?.state === 'ok' ? (v.member.rooms.length ? '' : add.memberNoRooms.value) : add.memberRoomsLoading.value;
+        v.member.retry = m?.state === 'error' ? () => host.loadMember(realMember) : null;
+        v.member.retryLabel = add.memberRoomsRetry.value;
+        v.member.postsNote = v.member.posts.length ? '' : add.memberNoPosts.value;
+        v.member.respect = () => host.info(add.memberRespect.value, 'Give Respect');
+        if (signed) askOnce('member:' + realMember, () => host.loadMember(realMember));
+      } else if (v.member) {
+        // a demo person: Block blocks no one and says so; Give Respect still says where respect lives
+        const add = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
+        v.member.blockLabel = add.dmBlock.value;
+        v.member.block = () => host.info(add.memberBlockDemo.value, 'Block');
+        v.member.blockReady = true;
+        v.member.respect = () => host.info(add.memberRespect.value, 'Give Respect');
+      }
+      // A18 (L607, W6): his switches for this room, saved per room. 0 Notify me, 1 colour (off by default: operator 10 Nov),
+      // 2 "Let members message me" (not a setting: DMs follow their own safety design), 3 Show this room on my profile
+      // (never for a sensitive room or a private Fireside).
+      if (s.screen === 'roomSettings' && Array.isArray(v.roomSettings)) {
+        const roomId = s.roomId ?? ROOMS[0].id;
+        const KEYS = /** @type {const} */ (['notify', 'moodRing', null, 'showOnProfile']);
+        const p = own(s.x_roomPrefs, roomId);
+        const hidden = SEARCH_HIDDEN_ROOMS(roomId);
+        const add = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
+        if (host.signedIn()) askOnce('prefs:' + roomId, () => host.loadRoomPrefs(roomId));
+        v.roomSettings = v.roomSettings.map((/** @type {any} */ r, /** @type {number} */ i) => {
+          const key = KEYS[i];
+          // the DM switch keeps the design's own state (its line is true: only men he has talked with can message him)
+          const on = key === null ? r.knobLeft === '23px' : key === 'showOnProfile' && hidden ? false : p ? p[key] : i === 1 ? false : r.knobLeft === '23px';
+          const look = { trackBg: on ? 'var(--t-text)' : 'var(--t-wash)', knobLeft: on ? '23px' : '3px' }; // the design's INK / WASH tokens
+          const toggle = () => {
+            if (!host.signedIn()) { host.needSignIn(); return; }
+            if (key === null) { host.info(add.roomDmSwitch.value); return; }
+            if (key === 'showOnProfile' && hidden) { host.info(add.roomNeverOnProfile.value); return; }
+            if (!p) return; // his switches have not loaded yet: nothing is guessed
+            host.saveRoomPref(roomId, key, !p[key]);
+          };
+          return { ...r, ...look, toggle };
+        });
+      }
+      // the design's own Report buttons (A15, A20): a real member is reported by his HANDLE; a demo person files nothing
+      v.reportMember = () => (realMember ? host.report({ kind: 'member', ref: realMember, roomId: null }) : host.reportDemo());
+      v.reportDm = () => host.report({ kind: 'dm', ref: String(s.dmId ?? ''), roomId: null });
+      // A7 "I'm not safe right now" (operator, 23 Sep): the numbers show at once, exactly as the design
+      // routes them; a signed-in man whose Crisis-features switch (consents[1]) is on ALSO raises a
+      // Tier-1 ticket to the on-call experts, fire-and-forget. Signed out or unconsented: numbers only.
+      // L67: the numbers never wait; the TICKET decision waits for the one start-up question it needs
+      // ("is he signed in, and what are his real switches?"), then reads the switches as they are then.
+      // L133 (N2; operator 24 Oct): signed in WITHOUT the switch, he is asked in the moment, under the numbers; a Yes
+      // sends this one request as his (the server records a single-use consent with the words shown). Signed out: never
+      // asked (nobody could reach him). The numbers are first in every case.
+      v.crisisNotSafe = () => {
+        if (logic.state.screen !== 'help') v.goHelp(); // L305: from HELP itself, no second "help" in the history (Back works once)
+        host.whenSessionKnown(() => {
+          // L309 (operator, 10 Nov): no signal at start-up, but the phone's hint says he was signed in here. His switch is
+          // unknown offline, so he is asked in the moment (L133) before anything is kept as his; the server decides on arrival.
+          if (!host.signedIn()) { if (host.hintedOffline?.()) logic.setState({ x_askNow: 'asking' }); return; }
+          const c = logic.state.consents;
+          if (Array.isArray(c) && c[1]) host.raiseTicket('not_safe');
+          else logic.setState({ x_askNow: 'asking' });
+        });
+      };
+      // L305 (operator, 10 Nov): the same "I'm not safe right now" under the numbers on HELP, so a man who reached help from
+      // Home can ask for a person too. Shown only to a signed-in man (signed out it could tell nobody), and not while a
+      // request is already in flight or the question is being asked. The tap is A7's own; the numbers are already up.
+      // hidden only while a request is sending or kept on the phone; after "sent" or "not sent" he can ask again, as on A7
+      // never stale: only on the help screen, only while he is signed in and the switch is off
+      // L309: known only by the hint (no signal at start-up), his switch is unknown, so the question stands
+      v.askNow = s.x_askNow === 'asking' && s.screen === 'help' && (host.signedIn() ? !(Array.isArray(s.consents) && s.consents[1]) : Boolean(host.hintedOffline?.()));
+      // L309 review: hidden while the question is SHOWN (not merely pending): if signal returns mid-question with his
+      // switch on, the question goes and the button comes back, so HELP is never left with neither
+      v.helpNotSafe = s.screen === 'help' && (host.signedIn() || Boolean(host.hintedOffline?.())) && s.x_ticket !== 'sending' && s.x_ticket !== 'queued' && !v.askNow;
+      v.helpNotSafeTap = () => v.crisisNotSafe();
+      const askCopy = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
+      v.askNowQuestion = askCopy.askNowQuestion.value;
+      v.askNowYesLabel = askCopy.askNowYes.value;
+      v.askNowNoLabel = askCopy.askNowNo.value;
+      v.askNowYes = () => { logic.setState({ x_askNow: '' }); host.raiseTicket('not_safe', { askedNow: true }); };
+      v.askNowNo = () => { logic.setState({ x_askNow: '' }); };
+      // L93 (F-009): one plain line under the numbers on A8 says where his request is. "Sent to the on-call team"
+      // only after the server confirms (canonical 7 Nov). The host writes x_ticket; nothing here sends anything.
+      const TICKET_LINES = /** @type {const} */ ({ sending: 'ticketSending', sent: 'ticketSent', queued: 'ticketQueued', notSaved: 'ticketNotSaved', signedOut: 'ticketSignedOut' });
+      const key = TICKET_LINES[/** @type {keyof typeof TICKET_LINES} */ (s.x_ticket)];
+      v.ticketLine = key ? (askCopy[key]?.value ?? '') : '';
+      v.downloadData = host.downloadData;
+      v.deleteData = host.requestDelete;
+      v.logOut = host.logOut;
+      // J1: the pages this account can open, exactly as /api/me listed them; none when signed out
+      v.doors = host.signedIn() && Array.isArray(s.x_doors) ? s.x_doors : [];
+    }
+
+    if (host && typeof v.share === 'function') {
+      const baseShare = v.share;
+      v.share = () => {
+        const body = (s.text ?? '').trim();
+        const roomId = s.roomPick;
+        // L302: wait for the session check, or a post shared before it answers is silently never saved
+        const rally = !!s.reqRally;
+        if (body && roomId) {
+          // L609 (A5): his visibility pick goes with it (default: the wall, L619); the server decides who sees it
+          const visibility = ({ Room: 'room', Public: 'public', Trusted: 'trusted' })[/** @type {'Room' | 'Public' | 'Trusted'} */ (s.visibility ?? 'Public')] ?? 'public';
+          try { host.whenSessionKnown(() => { if (host.signedIn()) host.savePost({ roomId, body, rally, visibility }); else host.choiceNotSent(); }); } catch { /* the composer still closes */ }
+        }
+        const out = baseShare();
+        logic.setState({ visibility: 'Public' }); // L619: the design resets to Room after Share; his next post starts on the wall again
+        return out;
+      };
+    }
+    return v;
+  };
+
+  if (host) {
+    const baseGo = logic.go;
+    logic.go = (/** @type {string} */ screen, /** @type {Record<string, unknown>} */ extra = {}) => {
+      const from = logic.state.screen;
+      if (screen === 'search' && from !== 'search') extra = { ...extra, x_searchQ: '' }; // L600: a fresh search starts empty
+      if (from === 'consent' && screen === 'avatar' && !host.signedIn()) {
+        host.requestJoin(
+          { role: 'member', acks: [...logic.state.popia], consents: [...logic.state.consents] },
+          () => baseGo(screen, extra)
+        );
+        return;
+      }
+      if (from === 'avatar' && screen === 'home') {
+        // L302: the same wait (reached after sign-up, when the session is already known; guarded the same way regardless)
+        const recipe = { ...logic.state.avSel };
+        try { host.whenSessionKnown(() => { if (host.signedIn()) host.saveAvatar(recipe); else host.choiceNotSent(); }); } catch { /* the screen still moves on */ }
+      }
+      // the PROFESSIONAL path (E1 → E2): the account is created here, as an expert, with the notice
+      // acknowledgements from A2; the four A2b switches are not shown to a professional and stay off
+      if (from === 'pro1' && screen === 'pro2') {
+        const p = logic.state.pro ?? {};
+        const profile = { profession: p.profession ?? '', years: p.years ?? '', registration: p.reg ?? '', languages: [...(p.langs ?? [])] };
+        if (!profile.profession || !profile.years) return baseGo(screen, extra); // the design lets him continue; the wall will say the file is incomplete
+        const go = () => { host.saveExpertProfile(profile); baseGo(screen, extra); };
+        if (!host.signedIn()) { host.requestJoin({ role: 'expert', acks: [...logic.state.popia], consents: [false, false, false, false] }, go); return; }
+        go();
+        return;
+      }
+      // opening a room loads its real posts; it does NOT join it (membership is explicit now)
+      if (screen === 'room' && host.signedIn()) host.openRoom(extra.roomId ?? logic.state.roomId ?? ROOMS[0].id);
+      return baseGo(screen, extra);
+    };
+  }
+  return logic;
+}
+
+/**
+ * L613 (N7): rooms opened from approved Fireside requests join the design's own ROOMS list (as the Better Man Journey room
+ * does), so A11, A10, A18, search and the composer's room picker show them with no new screen. Only community ids (c-…);
+ * never a Fireside id and never a clash with a design room. Names and descriptions only: never a member count.
+ * @param {{ id: string, name: string, desc: string }[]} list
+ */
+export function addCommunityRooms(list) {
+  for (const r of list ?? []) {
+    if (!/^c-[0-9a-f]{10}$/.test(String(r.id)) || ROOMS.some((x) => x.id === r.id)) continue;
+    ROOMS.push({ id: r.id, name: String(r.name), desc: String(r.desc ?? ''), avs: [] });
+  }
+}
+
+/**
+ * Server feed -> the mock-up's own post shape, placed ABOVE the design's seeded (demo) posts.
+ * Browser-only: it registers other men's handles in the design's PEOPLE table, which is
+ * per-tab in the browser but shared across requests on the server.
+ * @param {any} logic
+ * @param {any[]} posts  FeedPost[] from /api/feed
+ * @param {string} myHandle
+ */
+export function applyFeed(logic, posts, myHandle) {
+  if (typeof window === 'undefined') return;
+  const noRing = bubbleStyles(logic).other.bg;
+  const real = posts.map((p) => {
+    const who = p.mine ? 'me' : 'u:' + p.handle;
+    if (!p.mine) PEOPLE[who] = { name: p.handle, av: stockAvatar(p.handle), mood: noRing };
+    const faces = (handles) => handles.filter((h) => h !== myHandle).map(stockAvatar);
+    return {
+      id: 'r:' + p.id, real: true, who, room: p.roomName, roomId: p.roomId, time: shortAgo(p.createdAt), text: p.body,
+      respectN: p.respectN - (p.myRespect ? 1 : 0), solN: p.solidarityN - (p.mySolidarity ? 1 : 0),
+      respectAvs: faces(p.respectBy ?? []), solAvs: faces(p.solidarityBy ?? []),
+      // M5.3: the design's rally fields from the server's state
+      // L625: sticker counts per category (label, n) for the redesign session's A4 card; never who sent them
+      stickers: Array.isArray(p.stickers) ? p.stickers.map((/** @type {{ label: string, n: number }} */ x) => ({ label: String(x.label), n: Number(x.n) })) : [],
+      rally: !!p.rallyOpenedAt, rallyRequested: p.mine && p.myRallyRequest && !p.rallyOpenedAt,
+      requestedBy: p.rallyOpenedAt ? (p.myRallyRequest && p.mine ? 'You asked for this rally' : p.rallyAsked ? `${p.rallyAsked} majita asked for this rally` : 'Opened by a moderator') : ''
+    };
+  });
+  const reacted = { ...logic.state.reacted };
+  const rallyReqs = { ...logic.state.rallyReqs };
+  const savedIds = { ...(logic.state.savedIds ?? {}) };
+  for (const p of posts) {
+    reacted['r:' + p.id] = { respect: p.myRespect, sol: p.mySolidarity };
+    rallyReqs['r:' + p.id] = { n: p.rallyAsked - (p.myRallyRequest ? 1 : 0), mine: p.myRallyRequest };
+    savedIds['r:' + p.id] = !!p.mySaved;
+  }
+  logic.setState({ posts: [...real, ...logic.state.posts.filter((x) => !x.real)], reacted, rallyReqs, savedIds });
+}
+===== END FILE =====
+===== FILE: src/lib/components/EscalationPanel.svelte =====
+<!-- D3 Escalation panel (Δ113 paths, CLINICIAN-UNSIGNED wording, strict two-queue separation).
+     Plain crisis-adjacent layout (data-plain="", phone system fonts, high contrast, zero UI kit). -->
+<script lang="ts">
+  import { ESCALATION_CONFIG, validateEscalation } from '$lib/escalation.js';
+
+  type TrailItem = { time: string; text: string };
+  type EscalationResult = { path: string; reason: string; queue: string };
+
+  let {
+    caseId = 'CASE-DEMO',
+    summary = 'Reported content awaiting escalation review.',
+    trail = [],
+    onRecord
+  }: {
+    caseId?: string;
+    summary?: string;
+    trail?: readonly TrailItem[];
+    onRecord?: (decision: EscalationResult) => void;
+  } = $props();
+
+  const paths = ESCALATION_CONFIG.paths;
+  let picked = $state('');
+  let reason = $state('');
+  let errorText = $state('');
+  let recorded = $state(false);
+
+  function pickPath(id: string) {
+    picked = id;
+    errorText = '';
+  }
+
+  function submitEscalation(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateEscalation({ path: picked, reason });
+    if (!check.ok) {
+      errorText =
+        check.reason === 'reason_required'
+          ? 'Write a brief reason for the audit trail before recording.'
+          : 'Choose where this case goes first.';
+      return;
+    }
+    recorded = true;
+    onRecord?.({ path: check.path, reason: check.reason, queue: check.queue });
+  }
+</script>
+
+<section class="esc-plain" data-plain="" data-screen-code="D3" aria-labelledby="d3-heading">
+  <h2 id="d3-heading">Escalation · {caseId}</h2>
+  <p class="note">Care concerns go to the on-call professional, never to enforcement. Wording is clinician-unsigned.</p>
+
+  <div class="box">
+    <p class="lab">What was reported</p>
+    <p class="quote">{summary}</p>
+  </div>
+
+  {#if recorded}
+    <div class="box" role="status" aria-live="polite">
+      <p><strong>Decision recorded in the audit trail.</strong></p>
+    </div>
+  {:else}
+    <form class="form" onsubmit={submitEscalation} novalidate>
+      <fieldset class="paths">
+        <legend>Where it goes</legend>
+        {#each paths as p (p.id)}
+          <button
+            type="button"
+            class="path-btn"
+            aria-pressed={picked === p.id}
+            data-escalation-path={p.id}
+            onclick={() => pickPath(p.id)}
+          >
+            <strong>{p.title}</strong>
+            <span>{p.sub}</span>
+          </button>
+        {/each}
+      </fieldset>
+
+      <label class="lab" for="d3-reason">Reason for this escalation (logged)</label>
+      <textarea id="d3-reason" name="escalationReason" rows={3} maxlength={300} bind:value={reason}></textarea>
+
+      {#if errorText}
+        <p class="err" role="alert">{errorText}</p>
+      {/if}
+
+      <button type="submit" class="primary-btn" data-action="d3.record">Record decision</button>
+    </form>
+  {/if}
+
+  {#if trail.length > 0}
+    <div class="box">
+      <p class="lab">Trail</p>
+      <ul class="trail">
+        {#each trail as item (item.time + item.text)}
+          <li><span>{item.time}</span> {item.text}</li>
+        {/each}
+      </ul>
+    </div>
+  {/if}
+</section>
+
+<style>
+  .esc-plain { font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; gap: 14px; color: var(--t-text, var(--ink)); }
+  .esc-plain h2 { margin: 0; font-size: calc(20px * var(--access-text, 1)); line-height: 1.25; }
+  .note { margin: 0; font-size: calc(13.5px * var(--access-text, 1)); color: var(--t-muted, var(--muted)); line-height: 1.45; }
+  .box { padding: 14px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 6px; }
+  .lab { margin: 0; font-weight: 700; font-size: calc(14px * var(--access-text, 1)); }
+  .quote { margin: 0; font-size: calc(15px * var(--access-text, 1)); line-height: 1.45; }
+  .form { display: flex; flex-direction: column; gap: 12px; }
+  .paths { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .paths legend { font-weight: 700; font-size: calc(14.5px * var(--access-text, 1)); padding: 0 0 6px; }
+  .path-btn { min-height: 52px; padding: 10px 14px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); text-align: left; display: flex; flex-direction: column; gap: 2px; cursor: pointer; font-family: system-ui, -apple-system, sans-serif; font-size: calc(14.5px * var(--access-text, 1)); }
+  .path-btn[aria-pressed='true'] { border-width: 2.5px; border-color: var(--t-text, var(--ink)); background: var(--t-wash); }
+  textarea { min-height: 84px; padding: 10px 12px; border: 1.5px solid var(--t-line, var(--line)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font: 400 calc(15px * var(--access-text, 1)) / 1.45 system-ui, -apple-system, sans-serif; resize: vertical; }
+  .err { margin: 0; padding: 8px 10px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; font-weight: 700; font-size: calc(14px * var(--access-text, 1)); }
+  .primary-btn { min-height: 52px; padding: 12px 16px; border: 0; border-radius: 3px; background: var(--t-text, var(--ink)); color: var(--t-surface); font-family: system-ui, -apple-system, sans-serif; font-weight: 700; font-size: calc(15px * var(--access-text, 1)); cursor: pointer; width: 100%; }
+  .trail { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: calc(13.5px * var(--access-text, 1)); }
+</style>
+===== END FILE =====
+===== FILE: src/lib/components/PostActionsSheet.svelte =====
+<!-- Batch 06 · MJ-10 (someone else's post) & MJ-11 (your own post) actions sheet (C18).
+     Built with the approved kit Sheet and Icon. -->
+<script lang="ts">
+  import Icon from '$lib/look/Icon.svelte';
+  import { Sheet } from '$lib/look/kit/index.js';
+
+  let {
+    open = $bindable(false),
+    postId,
+    authorHandle,
+    isOwn = false,
+    saved = false,
+    repliesLockedBySafety = false,
+    repliesClosed = false,
+    onToggleSave,
+    onToggleReplies,
+    onOpenReport,
+    onBlockAuthor,
+    onCopyLink
+  }: {
+    open?: boolean;
+    postId: string;
+    authorHandle: string;
+    isOwn?: boolean;
+    saved?: boolean;
+    repliesLockedBySafety?: boolean;
+    repliesClosed?: boolean;
+    onToggleSave?: () => void;
+    onToggleReplies?: () => void;
+    onOpenReport?: () => void;
+    onBlockAuthor?: () => void;
+    onCopyLink?: () => void;
+  } = $props();
+
+  const icon18 = { size: 18 };
+  const sheetProps = $derived({
+    title: isOwn ? 'Your post options' : `Options for @${authorHandle}'s post`,
+    description: isOwn
+      ? 'Edit, delete, or adjust replies on your post.'
+      : 'Save, copy link, block, report a rule break, or let the care team know you are worried.'
+  });
+
+  function closeSheet() {
+    open = false;
+  }
+
+  function handleToggleReplies() {
+    onToggleReplies?.();
+    open = false;
+  }
+
+  function handleToggleSave() {
+    onToggleSave?.();
+    open = false;
+  }
+
+  function handleOpenReport() {
+    open = false;
+    onOpenReport?.();
+  }
+
+  function handleBlockAuthor() {
+    onBlockAuthor?.();
+    open = false;
+  }
+
+  function handleCopyLink() {
+    onCopyLink?.();
+    open = false;
+  }
+</script>
+
+<Sheet bind:open {...sheetProps}>
+  <div class="sheet-acts" data-screen-code={isOwn ? 'MJ-11' : 'MJ-10'}>
+    {#if isOwn}
+      <a class="act" href="/posts/{postId}/edit" data-action="mj11.edit">
+        <Icon name="pencil" {...icon18}/> <span>Edit post</span>
+      </a>
+      <a class="act" href="/posts/{postId}/delete" data-action="mj11.delete">
+        <Icon name="trash-2" {...icon18}/> <span>Delete post</span>
+      </a>
+      {#if repliesLockedBySafety}
+        <p class="note">Replies stay closed on this post by safety rules (gentle stickers and rally remain open).</p>
+      {:else if onToggleReplies}
+        <button type="button" class="act" data-action="mj11.toggleReplies" onclick={handleToggleReplies}>
+          <Icon name="message-square-text" {...icon18}/>
+          <span>{repliesClosed ? 'Open replies again' : 'Turn replies off'}</span>
+        </button>
+      {/if}
+    {:else}
+      {#if onToggleSave}
+        <button type="button" class="act" data-action="mj10.save" onclick={handleToggleSave}>
+          <Icon name="bookmark" {...icon18}/>
+          <span>{saved ? 'Remove from saved' : 'Save post'}</span>
+        </button>
+      {/if}
+
+      <a class="act" href="/worried?handle={encodeURIComponent(authorHandle)}" data-action="mj10.worried">
+        <Icon name="heart-handshake" {...icon18}/>
+        <span>I'm worried about him (care team)</span>
+      </a>
+
+      {#if onOpenReport}
+        <button type="button" class="act" data-action="mj10.report" onclick={handleOpenReport}>
+          <Icon name="flag" {...icon18}/>
+          <span>Report a rule break</span>
+        </button>
+      {:else}
+        <a class="act" href="/posts/report?post={encodeURIComponent(postId)}" data-action="mj10.report">
+          <Icon name="flag" {...icon18}/>
+          <span>Report a rule break</span>
+        </a>
+      {/if}
+
+      {#if onBlockAuthor}
+        <button type="button" class="act" data-action="mj10.block" onclick={handleBlockAuthor}>
+          <Icon name="eye-off" {...icon18}/>
+          <span>Block @{authorHandle} (both ways)</span>
+        </button>
+      {/if}
+    {/if}
+
+    {#if onCopyLink}
+      <button type="button" class="act" data-action="post.copyLink" onclick={handleCopyLink}>
+        <Icon name="copy" {...icon18}/>
+        <span>Copy link</span>
+      </button>
+    {/if}
+
+    <button type="button" class="lk-btn ghost wide" onclick={closeSheet}>Close</button>
+  </div>
+</Sheet>
+
+<style>
+  .sheet-acts { display: flex; flex-direction: column; gap: 8px; }
+  .act { min-height: 50px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(15px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-decoration: none; display: flex; align-items: center; gap: 10px; cursor: pointer; text-align: left; }
+  .note { margin: 4px 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/lib/components/ReportSheet.svelte =====
+<!-- Batch 06 · N9 Report a post/reply sheet [D].
+     Strictly separates abuse/enforcement reports from "I'm worried about him" (routes to /worried, MJ-14). -->
+<script lang="ts">
+  import Icon from '$lib/look/Icon.svelte';
+  import { Sheet, Field, SubmitButton } from '$lib/look/kit/index.js';
+  import { POSTS_RALLY_WINS, validateReportSubmission } from '$lib/posts-rally-wins.js';
+
+  let {
+    open = $bindable(false),
+    targetHandle = 'Member001_demo',
+    onSubmitted
+  }: {
+    open?: boolean;
+    targetHandle?: string;
+    onSubmitted?: (category: string) => void;
+  } = $props();
+
+  const copy = POSTS_RALLY_WINS.n9;
+  const icon16 = { size: 16 };
+  let category = $state('');
+  let value = $state('');
+  let errorText = $state('');

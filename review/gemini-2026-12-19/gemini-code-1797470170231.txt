@@ -1,0 +1,1247 @@
+===== NOTES =====
+17 Dec fix pass, part 3 of 5
+
+Progress against the new total (~75 turns total = 19 completed Batches 00–06 + 5 fix parts + ~51 turns for Batches 07–28):
+- After this reply: **22 / ~75 turns (~29%)**
+- Remaining: **~53 "next"s left** (2 fix parts + ~51 batch turns across Batches 07–28).
+
+Fixed & cleanly resent in Fix part 3 of 5 (13 files — Bookings, Avatar Do-Over, plus unquoted-bind cleanup on 3 Part-2 routes):
+1. `src/routes/bookings/+page.svelte` (Item 5: verified complete `N29` My bookings file with upcoming/past tabs, Δ188 reserved-course note, and quiet Share-how-it-went link).
+2. `src/routes/bookings/confirmation/+page.svelte` (Item 3: fixes all three real type errors — uses `buildNeutralCalendarIcs`, `copy.firstQuestionsCta`, and `copy.pickAnotherSlot` matching `config/bookings-flow.v0.json`).
+3. `src/routes/bookings/first-booking-check/+page.svelte` (Item 1: clean ungarbled `HP-31` skippable first-booking G5/G0 questions, blocked on crisis path).
+4. `src/routes/bookings/reminders/+page.svelte` (Item 1: clean ungarbled `HP-27` push/SMS reminder preferences with neutral lock-screen preview and one-tap remove).
+5. `src/routes/bookings/sessions/+page.svelte` (Item 1: clean ungarbled `HP-24` free sessions & sponsor code with Paid-by credit Δ004 and Δ188 reserved-course note).
+6. `src/routes/bookings/share-details/+page.svelte` (Item 1: clean ungarbled `N28` single-pro revocable detail sharing with Skip).
+7. `src/routes/bookings/share/+page.svelte` (Item 1: clean ungarbled `HP-30` Share how it went with explicit audience disclosure, pro-never-named-publicly rule, and Δ177 crisis guard).
+8. `src/routes/avatar/do-over/+page.svelte` (Item 1: clean ungarbled `ON-21` avatar do-over request with heavy-words pre-sort).
+9. `src/routes/avatar/do-over/vote/+page.svelte` (Item 1: clean ungarbled `ON-22` Yes-only do-over vote card with Report sheet).
+10. `src/routes/avatar/do-over/result/+page.svelte` (Item 1: clean ungarbled `ON-23` warm H7 do-over result).
+11. `src/routes/ask-expert/+page.svelte` (unquoted Svelte 5 `bind:` directives cleanup from Part 2).
+12. `src/routes/ask-expert/mine/+page.svelte` (unquoted Svelte 5 `bind:` directive cleanup from Part 2).
+13. `src/routes/net/+page.svelte` (unquoted Svelte 5 `bind:` / callback cleanup from Part 2).
+
+What should be tested after all 5 fix parts land:
+- `npm run check`
+- `npx vitest run`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: src/routes/bookings/+page.svelte =====
+<!-- Batch 02 · N29 My bookings [P].
+     Built with LookPage and the kit (Tabs, EmptyState, Icon).
+     Shows upcoming/past sessions, Δ188 reserved-course note, and quiet Share-how-it-went link. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Tabs } from '$lib/look/kit/index.js';
+  import { DEMO_BOOKINGS } from '$lib/bookings-flow.js';
+
+  let tab = $state('upcoming');
+  const icon16 = { size: 16 };
+  const tabsProps = {
+    label: 'Filter bookings',
+    items: [
+      { value: 'upcoming', label: 'Upcoming' },
+      { value: 'past', label: 'Past' }
+    ]
+  };
+
+  const upcoming = DEMO_BOOKINGS.filter((b) => b.status === 'confirmed' || b.status === 'requested');
+  const past = DEMO_BOOKINGS.filter((b) => b.status === 'completed' || b.status === 'cancelled');
+  const shown = $derived(tab === 'upcoming' ? upcoming : past);
+</script>
+
+<svelte:head><title>My bookings · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="my-bookings" data-screen-code="N29">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>My bookings</h1>
+    <p class="lede">Sessions are free to you. Once you start sessions, a course is reserved for you in the pool (Δ188).</p>
+
+    <div class="top-acts">
+      <a class="lk-btn wide" href="/?screen=experts">Book a session</a>
+      <a class="lk-btn ghost wide" href="/bookings/sessions">Free sessions &amp; sponsor code</a>
+    </div>
+
+    <Tabs bind:value="{tab}" {...tabsProps}/>
+
+    {#if shown.length === 0}
+      <section class="panel">
+        <EmptyState icon="calendar" text="No sessions under this tab yet."/>
+      </section>
+    {:else}
+      <ul class="list" aria-label="Your booked sessions">
+        {#each shown as b (b.id)}
+          <li class="panel highlight">
+            <p class="who">{b.expertHandle}</p>
+            <p class="meta">{b.mode} · {b.day} at {b.time} · {b.fundedBy}</p>
+            <div class="row-acts">
+              {#if tab === 'upcoming'}
+                <a class="lk-btn sm" href="/bookings/session?id={encodeURIComponent(b.id)}">
+                  <Icon name="video" {...icon16}/> <span>Join session</span>
+                </a>
+                <a class="lk-btn sm ghost" href="/bookings/change?id={encodeURIComponent(b.id)}">
+                  Reschedule or cancel
+                </a>
+                <a class="lk-btn sm ghost" href="/bookings/reminders?id={encodeURIComponent(b.id)}">
+                  Reminders
+                </a>
+              {:else}
+                <a class="lk-btn sm ghost" href="/bookings/feedback?id={encodeURIComponent(b.id)}">
+                  How was it?
+                </a>
+                <a class="lk-btn sm ghost" href="/bookings/share?id={encodeURIComponent(b.id)}">
+                  Share how it went
+                </a>
+                <a class="lk-btn sm ghost" href="/bookings/refer?handle={encodeURIComponent(b.expertHandle)}">
+                  Refer a brother
+                </a>
+              {/if}
+            </div>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <p class="small"><a href="/?screen=help">Back to Help</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .my-bookings { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .top-acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .who { margin: 0; font-weight: 700; font-size: calc(16px * var(--lk-a)); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+  .row-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .row-acts a { display: inline-flex; align-items: center; gap: 6px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/bookings/confirmation/+page.svelte =====
+<!-- Batch 02 · HP-26 Booking confirmation [P].
+     Built with LookPage and the kit (Toaster, toast, Icon).
+     Privacy-safe .ics download (Δ147), Undo (Δ059), and first-booking HP-31 link (Δ218). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { BOOKINGS_FLOW, buildNeutralCalendarIcs } from '$lib/bookings-flow.js';
+
+  const copy = BOOKINGS_FLOW.hp26;
+  const icon18 = { size: 18 };
+
+  type BookingStatus = keyof typeof copy.states;
+  const rawStatus = $derived(page.url.searchParams.get('status') ?? 'confirmed');
+  const initialStatus: BookingStatus = $derived(
+    rawStatus === 'requested' || rawStatus === 'declined' || rawStatus === 'unconfirmed_48h' || rawStatus === 'undone'
+      ? rawStatus
+      : 'confirmed'
+  );
+  const isFirst = $derived(page.url.searchParams.get('first') === '1');
+  const fromCrisis = $derived(page.url.searchParams.get('from') === 'crisis');
+
+  let undone = $state(false);
+  const statusKey: BookingStatus = $derived(undone ? 'undone' : initialStatus);
+  const statusText = $derived(copy.states[statusKey]);
+
+  function downloadCalendar() {
+    const ics = buildNeutralCalendarIcs({ uid: 'mcsa-booking-demo' });
+    if (typeof document === 'undefined' || typeof URL === 'undefined') return;
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const href = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = href;
+    link.download = 'mcsa-appointment.ics';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 5000);
+    toast('Neutral calendar file downloaded.', { kind: 'done' });
+  }
+
+  function handleUndo() {
+    undone = true;
+    toast('Booking cancelled quietly. No penalty.', { kind: 'info' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="bk-conf" data-screen-code="HP-26" data-booking-status={statusKey}>
+    <h1>{copy.title}</h1>
+    <p class="lede" role="status" aria-live="polite">{statusText}</p>
+
+    <section class="panel highlight">
+      <p class="meta">{copy.calendarPrivacyNote}</p>
+
+      {#if statusKey === 'confirmed' || statusKey === 'requested'}
+        <div class="acts">
+          <button type="button" class="lk-btn wide" data-action="hp26.calendar" onclick={downloadCalendar}>
+            <Icon name="calendar" {...icon18}/> <span>{copy.addCalendarLabel}</span>
+          </button>
+          <a class="lk-btn ghost wide" href="/bookings/reminders">{copy.addRemindersLabel}</a>
+          <a class="lk-btn ghost wide" href="/bookings/share-details">Share my details with this pro (optional)</a>
+          <button type="button" class="lk-btn ghost wide" data-action="hp26.undo" onclick={handleUndo}>
+            {copy.undoLabel}
+          </button>
+        </div>
+
+        {#if isFirst && !fromCrisis && statusKey === 'confirmed'}
+          <aside class="first-box">
+            <a class="lk-btn ghost wide" href="/bookings/first-booking-check" data-action="hp26.firstQuestions">
+              {copy.firstQuestionsCta}
+            </a>
+          </aside>
+        {/if}
+      {:else}
+        <div class="acts">
+          <a class="lk-btn wide" href="/?screen=experts">{copy.pickAnotherSlot}</a>
+        </div>
+      {/if}
+    </section>
+
+    <p class="small"><a href="/bookings">{copy.myBookingsLabel}</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .bk-conf { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .acts button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .first-box { padding-top: 8px; border-top: 1px solid var(--lk-hair); }
+  .meta { margin: 0; font-size: calc(14px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/bookings/first-booking-check/+page.svelte =====
+<!-- Batch 02 · HP-31 Two quick questions (after first confirmed booking) [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Skippable in one tap, never shown on crisis path (Δ218), zero Man Power. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { canShowFirstQuestions } from '$lib/bookings-flow.js';
+
+  const fromCrisis = $derived(page.url.searchParams.get('from') === 'crisis');
+  const allowed = $derived(canShowFirstQuestions({ fromCrisis }));
+
+  const firstWayOptions = [
+    'Brotherhood (Majita feed or Firesides)',
+    'A tool or course in Better Man',
+    'Direct from Help or the directory',
+    'A friend or family member'
+  ];
+
+  let firstWay = $state('');
+  let nearlyStopped = $state('');
+  let saved = $state(false);
+
+  const stoppedFieldProps = {
+    name: 'nearlyStopped',
+    label: 'What nearly stopped you from booking? (optional)',
+    hint: 'Used only in anonymous group totals (k >= 10) to make reaching a pro easier.',
+    multiline: true,
+    maxlength: 240
+  };
+  const submitProps = { label: 'Send answers', waiting: 'Sending…', done: 'Sent', state: 'idle' as const };
+
+  function pickWay(opt: string) {
+    firstWay = opt;
+  }
+
+  function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    saved = true;
+    toast('Thank you. Saved anonymously.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Two quick questions · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="first-q" data-screen-code="HP-31">
+    <h1>Two quick questions</h1>
+
+    {#if !allowed}
+      <section class="panel" role="status">
+        <p class="body">Questions are skipped on the help path. Your care comes first.</p>
+        <a class="lk-btn wide" href="/bookings">Go to my bookings</a>
+      </section>
+    {:else if saved}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="body"><strong>Thank you, mfethu.</strong> Your answers help us lower barriers for other men.</p>
+        <a class="lk-btn wide" href="/bookings">Go to my bookings</a>
+      </section>
+    {:else}
+      <p class="lede">Completely optional and skipped in one tap. Skipping changes nothing about your booking.</p>
+
+      <form class="lk-form panel" onsubmit={handleSubmit} novalidate>
+        <fieldset class="opts">
+          <legend>What first brought you into MCSA?</legend>
+          {#each firstWayOptions as opt (opt)}
+            <button
+              type="button"
+              class="opt"
+              aria-pressed={firstWay === opt}
+              onclick={() => pickWay(opt)}
+            >
+              {opt}
+            </button>
+          {/each}
+        </fieldset>
+
+        <Field bind:value="{nearlyStopped}" {...stoppedFieldProps}/>
+
+        <SubmitButton {...submitProps}/>
+        <a class="lk-btn ghost wide" href="/bookings" data-action="hp31.skip">Skip for now</a>
+      </form>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .first-q { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .opts { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .opts legend { font-weight: 700; font-size: calc(15px * var(--lk-a)); padding: 0 0 8px; }
+  .opt { min-height: 48px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
+  .opt[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/bookings/reminders/+page.svelte =====
+<!-- Batch 02 · HP-27 Reminders: push and SMS opt-in [D].
+     Built with LookPage and the kit (Switch, Field, SubmitButton, Toaster, toast).
+     Neutral lock-screen and SMS preview, 22:00-07:00 quiet hours, one-tap remove number. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Switch, Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { validateSmsNumber } from '$lib/bookings-flow.js';
+
+  let pushOn = $state(false);
+  let smsOn = $state(false);
+  let phone = $state('');
+  let savedPhone = $state('');
+  let phoneError = $state('');
+
+  const pushSwitchProps = {
+    label: 'In-app and push reminder',
+    note: 'Neutral lock-screen text only: "You have something waiting in MCSA."'
+  };
+  const smsSwitchProps = {
+    label: 'SMS reminder (opt-in)',
+    note: 'Stored encrypted. Never shown to your professional. Quiet hours 22:00 to 07:00 apply.'
+  };
+  const phoneFieldProps = $derived({
+    name: 'smsPhone',
+    label: 'South African mobile number for SMS reminders',
+    hint: 'Format: 0821234567 or +27821234567. Removed in one tap any time.',
+    error: phoneError || undefined
+  });
+  const saveProps = { label: 'Save reminder preferences', waiting: 'Saving…', done: 'Saved', state: 'idle' as const };
+
+  function handleSave(event: SubmitEvent) {
+    event.preventDefault();
+    phoneError = '';
+    if (smsOn) {
+      const check = validateSmsNumber(phone);
+      if (!check.ok) {
+        phoneError = 'Enter a valid South African mobile number, or turn SMS reminders off.';
+        return;
+      }
+      savedPhone = check.clean;
+    }
+    toast('Reminder preferences saved.', { kind: 'done' });
+  }
+
+  function removeNumber() {
+    phone = '';
+    savedPhone = '';
+    smsOn = false;
+    phoneError = '';
+    toast('Number removed.', { kind: 'info' });
+  }
+</script>
+
+<svelte:head><title>Booking reminders · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="bk-rem" data-screen-code="HP-27">
+    <h1>Booking reminders</h1>
+    <p class="lede">Off by default. Reminders carry neutral wording so nobody near your phone sees private details.</p>
+
+    <aside class="panel highlight" aria-label="Neutral preview">
+      <p class="lk-label">What the reminder says</p>
+      <p class="preview">“You have something waiting in MCSA.”</p>
+    </aside>
+
+    <form class="lk-form panel" onsubmit={handleSave} novalidate>
+      <Switch bind:checked="{pushOn}" {...pushSwitchProps}/>
+      <Switch bind:checked="{smsOn}" {...smsSwitchProps}/>
+
+      {#if smsOn}
+        <Field bind:value="{phone}" {...phoneFieldProps}/>
+      {/if}
+
+      <SubmitButton {...saveProps}/>
+
+      {#if savedPhone}
+        <button type="button" class="lk-btn ghost wide" data-action="hp27.removePhone" onclick={removeNumber}>
+          Remove my number
+        </button>
+      {/if}
+    </form>
+
+    <p class="small"><a href="/bookings">Back to my bookings</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .bk-rem { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .preview { margin: 0; font-weight: 600; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/bookings/sessions/+page.svelte =====
+<!-- Batch 02 · HP-24 Your free sessions and sponsor code [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Shows Paid-by credit (Δ004), Δ188 reserved-course note, and sponsor code entry (Δ186: sponsor codes only). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { validateSponsorCode } from '$lib/bookings-flow.js';
+
+  let codeInput = $state('');
+  let codeError = $state('');
+  let activeSponsor = $state('');
+
+  const codeFieldProps = $derived({
+    name: 'sponsorCode',
+    label: 'Employer or sponsor session code',
+    hint: 'Your sponsor never learns who joined — they receive anonymous group totals only (k >= 10).',
+    maxlength: 24,
+    error: codeError || undefined
+  });
+  const submitProps = { label: 'Apply sponsor code', waiting: 'Checking…', done: 'Applied', state: 'idle' as const };
+
+  function applyCode(event: SubmitEvent) {
+    event.preventDefault();
+    codeError = '';
+    const check = validateSponsorCode(codeInput);
+    if (!check.ok) {
+      codeError = 'Enter a valid 4 to 24 character sponsor code (letters, numbers, or hyphens).';
+      return;
+    }
+    activeSponsor = check.code;
+    codeInput = '';
+    toast('Sponsor code applied. Your sessions are free to you.', { kind: 'done' });
+  }
+
+  function removeSponsor() {
+    activeSponsor = '';
+    toast('Sponsor code removed. General pool stays available.', { kind: 'info' });
+  }
+</script>
+
+<svelte:head><title>Your free sessions · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="bk-sess" data-screen-code="HP-24">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>Your free sessions</h1>
+    <p class="lede">Sessions with verified professionals are free to you. Crisis help is never limited by session pools.</p>
+
+    <section class="panel highlight">
+      <p class="lk-label">Current funding pool (Δ004)</p>
+      <p class="body">
+        <strong>{activeSponsor ? `Sponsor pool (${activeSponsor})` : 'General pool (CSR and grants)'}</strong>
+      </p>
+      <p class="meta">
+        Once you start sessions, a full course is reserved for you so the pool does not run dry mid-way (Δ188).
+      </p>
+      {#if activeSponsor}
+        <button type="button" class="lk-btn ghost wide" onclick={removeSponsor}>Remove sponsor code</button>
+      {/if}
+    </section>
+
+    <form class="lk-form panel" onsubmit={applyCode} novalidate>
+      <Field bind:value="{codeInput}" {...codeFieldProps}/>
+      <SubmitButton {...submitProps}/>
+    </form>
+
+    <div class="acts">
+      <a class="lk-btn wide" href="/?screen=experts">Find a verified pro</a>
+      <a class="lk-btn ghost wide" href="/bookings/waitlist">What if the pool is empty?</a>
+    </div>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .bk-sess { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.45; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/bookings/share-details/+page.svelte =====
+<!-- Batch 02 · N28 Share my details with this professional [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Single-professional scope, revocable C25 consent receipt, always skippable. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { validateShareDetails } from '$lib/bookings-flow.js';
+
+  const proHandle = $derived((page.url.searchParams.get('pro') ?? 'DrNdlovu_demo').trim().slice(0, 24) || 'DrNdlovu_demo');
+
+  let realName = $state('');
+  let area = $state('');
+  let emergencyContact = $state('');
+  let errorText = $state('');
+  let receiptAt = $state('');
+
+  const nameProps = { name: 'realName', label: 'Real name (optional)', maxlength: 80 };
+  const areaProps = { name: 'area', label: 'Area or suburb (optional)', maxlength: 80 };
+  const contactProps = $derived({
+    name: 'emergencyContact',
+    label: 'Emergency contact (optional)',
+    hint: `Shared with ${proHandle} only. You can revoke this any time in Settings.`,
+    maxlength: 120,
+    error: errorText || undefined
+  });
+  const submitProps = $derived({
+    label: `Share with ${proHandle} only`,
+    waiting: 'Saving…',
+    done: 'Shared',
+    state: 'idle' as const
+  });
+
+  function handleShare(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateShareDetails({ realName, area, emergencyContact });
+    if (!check.ok) {
+      errorText = check.reason === 'too_long'
+        ? 'One of the fields is too long. Shorten it and try again.'
+        : 'Enter at least one detail, or tap Skip below.';
+      return;
+    }
+    receiptAt = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    toast(`Shared with ${proHandle} only. Consent receipt recorded.`, { kind: 'done' });
+  }
+
+  function revokeNow() {
+    receiptAt = '';
+    realName = '';
+    area = '';
+    emergencyContact = '';
+    toast(`Stopped sharing with ${proHandle}.`, { kind: 'info' });
+  }
+</script>
+
+<svelte:head><title>Share my details · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="share-det" data-screen-code="N28">
+    <h1>Share my details with {proHandle}</h1>
+    <p class="lede">Optional. Shared only with this one verified professional — never with MCSA rooms or other pros.</p>
+
+    {#if receiptAt}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="lk-label">Consent receipt (C25)</p>
+        <p class="body">Shared with <strong>{proHandle}</strong> on {receiptAt} UTC.</p>
+        <p class="meta">You can revoke this at any time and it disappears from their view.</p>
+        <div class="acts">
+          <button type="button" class="lk-btn ghost wide" data-action="n28.revoke" onclick={revokeNow}>
+            Stop sharing now
+          </button>
+          <a class="lk-btn wide" href="/bookings">Go to my bookings</a>
+        </div>
+      </section>
+    {:else}
+      <form class="lk-form panel" onsubmit={handleShare} novalidate>
+        <Field bind:value="{realName}" {...nameProps}/>
+        <Field bind:value="{area}" {...areaProps}/>
+        <Field bind:value="{emergencyContact}" {...contactProps}/>
+        <SubmitButton {...submitProps}/>
+        <a class="lk-btn ghost wide" href="/bookings" data-action="n28.skip">Skip for now</a>
+      </form>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .share-det { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/bookings/share/+page.svelte =====
+<!-- Batch 02 · HP-30 Share how it went [D].
+     Built with LookPage and the kit (Picker, Field, SubmitButton, Toaster, toast).
+     Never shown after help/crisis/heavy check-in (Δ177); professional is never named publicly;
+     explicit audience disclosure before sharing. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Picker, Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+
+  const from = $derived(page.url.searchParams.get('from') ?? '');
+  const blockedByCrisisGuard = $derived(from === 'crisis' || from === 'help' || from === 'heavy');
+
+  let audience = $state('crew');
+  let note = $state('');
+  let errorText = $state('');
+  let shared = $state(false);
+
+  const audienceItems = [
+    { value: 'crew', label: 'My crew only' },
+    { value: 'wall', label: 'Public Majita wall (members, staff, and checked applicants)' },
+    { value: 'grootman', label: 'My grootman only' }
+  ];
+  const audiencePickerProps = {
+    name: 'audience',
+    label: 'Who will see this?',
+    items: audienceItems,
+    required: true
+  };
+  const noteFieldProps = $derived({
+    name: 'shareNote',
+    label: 'What you want to share (your own words)',
+    hint: 'Do not name the professional publicly — only share your own step or takeaway.',
+    multiline: true,
+    maxlength: 400,
+    required: true,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Share by my tap', waiting: 'Sharing…', done: 'Shared', state: 'idle' as const };
+  const heavyWords = $derived(hasHeavyWordsInText(note));
+
+  function handleShare(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const clean = note.trim();
+    if (!clean) {
+      errorText = 'Write a short line before sharing.';
+      return;
+    }
+    shared = true;
+    toast('Shared by your tap.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Share how it went · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="bk-share" data-screen-code="HP-30">
+    <h1>Share how it went</h1>
+
+    {#if blockedByCrisisGuard}
+      <section class="panel" role="status">
+        <p class="body">Sharing is off after a crisis or heavy check-in path (Δ177). Focus on yourself right now.</p>
+        <a class="lk-btn wide" href="/help" data-sveltekit-reload>Back to Help</a>
+      </section>
+    {:else if shared}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="body"><strong>Shared.</strong> Only what you wrote was posted; your professional's name stays private.</p>
+        <a class="lk-btn wide" href="/bookings">Back to my bookings</a>
+      </section>
+    {:else}
+      <p class="lede">
+        Completely optional and never prompted. Your professional's name is never included in public posts.
+      </p>
+
+      <form class="lk-form panel" onsubmit={handleShare} novalidate>
+        <Picker bind:value="{audience}" {...audiencePickerProps}/>
+        <Field bind:value="{note}" {...noteFieldProps}/>
+
+        {#if heavyWords}
+          <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+            <p>Those words sound heavy. Help is always one tap away.</p>
+            <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+          </aside>
+        {/if}
+
+        <SubmitButton {...submitProps}/>
+        <a class="lk-btn ghost wide" href="/bookings">Cancel</a>
+      </form>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .bk-share { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/avatar/do-over/+page.svelte =====
+<!-- Batch 04 · ON-21 Ask the brothers for a new avatar (do-over) [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Deterministic heavy-words pre-sort (no AI); handles live-generation-off state honestly. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+
+  const genOff = $derived(page.url.searchParams.get('gen') === 'off');
+  let reason = $state('');
+  let errorText = $state('');
+  let sent = $state(false);
+
+  const heavyWords = $derived(hasHeavyWordsInText(reason));
+  const fieldProps = $derived({
+    name: 'doOverReason',
+    label: 'Why do you want a new look? (short line)',
+    hint: 'Keep it light and pseudonymous — brothers vote Yes only, never No.',
+    multiline: true,
+    maxlength: 200,
+    required: true,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Ask the brothers', waiting: 'Sending…', done: 'Sent', state: 'idle' as const };
+
+  function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    if (!reason.trim()) {
+      errorText = 'Write one short line for the brothers before asking.';
+      return;
+    }
+    sent = true;
+    toast('Do-over request sent to the brothers.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Ask for a new avatar · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="do-over" data-screen-code="ON-21">
+    <h1>Ask the brothers for a new avatar</h1>
+    <p class="lede">Used your avatar attempts? Ask the majita for one fresh go. No Man Power required.</p>
+
+    {#if genOff}
+      <section class="panel" role="status">
+        <p class="body">Live avatar generation is paused right now. You can pick from our 40 ready-made portraits any time.</p>
+        <a class="lk-btn wide" href="/avatar/gallery">Browse ready-made avatars</a>
+      </section>
+    {:else if sent}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="body"><strong>Request posted.</strong> Brothers can tap Yes to back your do-over.</p>
+        <div class="acts">
+          <a class="lk-btn wide" href="/avatar/do-over/vote">Preview vote card (ON-22)</a>
+          <a class="lk-btn ghost wide" href="/avatar/do-over/result?outcome=granted">Preview result (ON-23)</a>
+        </div>
+      </section>
+    {:else}
+      <form class="lk-form panel" onsubmit={handleSubmit} novalidate>
+        <Field bind:value="{reason}" {...fieldProps}/>
+
+        {#if heavyWords}
+          <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+            <p>Those words sound heavy. Your request is not blocked — and real human help is one tap away.</p>
+            <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+          </aside>
+        {/if}
+
+        <SubmitButton {...submitProps}/>
+        <a class="lk-btn ghost wide" href="/avatar/gallery">Or pick a ready-made portrait instead</a>
+      </form>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .do-over { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/avatar/do-over/vote/+page.svelte =====
+<!-- Batch 04 · ON-22 Do-over vote card [D].
+     Built with LookPage and the kit (Toaster, toast, Icon) + ReportSheet.
+     Yes-only backing (no downvotes, no Man Power). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import ReportSheet from '$lib/components/ReportSheet.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+
+  const icon18 = { size: 18 };
+  let backed = $state(false);
+  let reportOpen = $state(false);
+
+  function voteYes() {
+    backed = true;
+    toast('Backed! No Man Power attached — just brotherhood.', { kind: 'done' });
+  }
+
+  function openReport() {
+    reportOpen = true;
+  }
+
+  function onReportSubmitted() {
+    toast('Report sent to moderators.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Back a brother's new avatar · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="vote-card" data-screen-code="ON-22" data-backed={backed ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>Back a brother's do-over</h1>
+    <p class="lede">Yes-only backing. No downvotes and no Man Power attached.</p>
+
+    <article class="panel highlight">
+      <p class="who">@Member003_demo</p>
+      <p class="body">“Shaved my beard for a fresh start this month — keen for a new portrait to match.”</p>
+
+      <div class="acts">
+        <button
+          type="button"
+          class="lk-btn wide"
+          data-action="on22.yes"
+          disabled={backed}
+          onclick={voteYes}
+        >
+          <Icon name="check" {...icon18}/> <span>{backed ? 'You backed this do-over' : 'Yes — give him a do-over'}</span>
+        </button>
+
+        <button type="button" class="lk-btn ghost wide" data-action="on22.report" onclick={openReport}>
+          <Icon name="flag" {...icon18}/> <span>Report this request</span>
+        </button>
+      </div>
+    </article>
+
+    <p class="small"><a href="/?screen=home">Back to Majita</a></p>
+  </main>
+</LookPage>
+
+<ReportSheet bind:open="{reportOpen}" onSubmitted="{onReportSubmitted}" targetHandle="Member003_demo"/>
+<Toaster/>
+
+<style>
+  .vote-card { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .who { margin: 0; font-weight: 700; font-size: calc(15px * var(--lk-a)); color: var(--t-muted); }
+  .body { margin: 0; font-size: calc(16px * var(--lk-a)); line-height: 1.5; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .acts button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/avatar/do-over/result/+page.svelte =====
+<!-- Batch 04 · ON-23 Do-over result [P].
+     Built with LookPage. Warm Hospitality H7 wording whether granted or not yet. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+
+  const outcome = $derived(page.url.searchParams.get('outcome') === 'not_yet' ? 'not_yet' : 'granted');
+</script>
+
+<svelte:head><title>Avatar do-over result · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="do-res" data-screen-code="ON-23" data-outcome={outcome}>
+    {#if outcome === 'granted'}
+      <h1>You've got a fresh go, mfethu.</h1>
+      <section class="panel highlight" role="status">
+        <p class="body">The brothers backed your do-over. You have one new avatar attempt ready whenever you want it.</p>
+        <div class="acts">
+          <a class="lk-btn wide" href="/?screen=avatar">Describe my new avatar</a>
+          <a class="lk-btn ghost wide" href="/avatar/gallery">Or browse ready-made avatars</a>
+        </div>
+      </section>
+    {:else}
+      <h1>Not enough votes this time.</h1>
+      <section class="panel" role="status">
+        <p class="body">No stress — your current portrait stays right where it is, and you can switch to any of the 40 ready-made portraits or change your scene any time.</p>
+        <div class="acts">
+          <a class="lk-btn wide" href="/avatar/gallery">Browse ready-made avatars</a>
+          <a class="lk-btn ghost wide" href="/avatar/scene">Change my background scene</a>
+        </div>
+      </section>
+    {/if}
+  </main>
+</LookPage>
+
+<style>
+  .do-res { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/ask-expert/+page.svelte =====
+<!-- Batch 02 · HP-20 Ask an expert: write a question [D].
+     Built with LookPage and the kit (Picker, Field, Switch, SubmitButton, Toaster, toast).
+     Enforces Δ202 (3 open questions max, each to a different pro type), Δ189 (optional prefer-a-man filter),
+     and Δ059 (pre-picks last pro seen). Deterministic heavy-words help offer (no AI). -->
+<script lang="ts">
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Picker, Field, Switch, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+  import {
+    ASK_EXPERT_TYPES,
+    DEMO_EXPERTS,
+    DEMO_OPEN_QUESTIONS,
+    checkQuestionCap,
+    filterExperts,
+    validateExpertQuestion
+  } from '$lib/ask-expert.js';
+
+  let proType = $state(ASK_EXPERT_TYPES[0].id);
+  let preferMan = $state(false);
+  let chosenExpert = $state(DEMO_EXPERTS[0]?.handle ?? 'first_available');
+  let question = $state('');
+  let errorText = $state('');
+
+  const typeItems = ASK_EXPERT_TYPES.map((t) => ({ value: t.id, label: t.label }));
+  const matchingExperts = $derived(filterExperts(DEMO_EXPERTS, { proType, preferMan }));
+  const expertItems = $derived([
+    { value: 'first_available', label: 'First verified pro available' },
+    ...matchingExperts.map((e) => ({ value: e.handle, label: `${e.handle} · ${e.council}` }))
+  ]);
+
+  const cap = $derived(checkQuestionCap(DEMO_OPEN_QUESTIONS, proType));
+  const heavyWords = $derived(hasHeavyWordsInText(question));
+
+  const typePickerProps = { name: 'proType', label: 'Type of professional', items: typeItems, required: true };
+  const expertPickerProps = $derived({
+    name: 'expertHandle',
+    label: 'Who should answer?',
+    items: expertItems,
+    required: true
+  });
+  const preferManProps = {
+    label: "I'd prefer a man (optional)",
+    note: 'Filters the list when you want to talk to a male professional (Δ189).'
+  };
+  const questionFieldProps = $derived({
+    name: 'question',
+    label: 'Your question',
+    hint: 'One clear question. This is not an emergency chat — for urgent help use /help.',
+    multiline: true,
+    maxlength: 1200,
+    required: true,
+    error: errorText || undefined
+  });
+  const submitProps = $derived({
+    label: cap.allowed ? 'Send question' : 'Question limit reached for this type',
+    waiting: 'Sending…',
+    done: 'Sent',
+    state: 'idle' as const,
+    disabled: !cap.allowed
+  });
+
+  async function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    if (!cap.allowed) {
+      errorText = cap.message;
+      return;
+    }
+    const check = validateExpertQuestion({ proType, body: question });
+    if (!check.ok) {
+      errorText = check.reason === 'too_long'
+        ? 'Keep your question under 1200 characters.'
+        : 'Write your question before sending.';
+      return;
+    }
+    toast('Question sent to a verified professional.', { kind: 'done' });
+    await goto(`/ask-expert/sent?type=${encodeURIComponent(proType)}`);
+  }
+</script>
+
+<svelte:head><title>Ask an expert · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="ask-pro" data-screen-code="HP-20">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>Ask an expert</h1>
+    <p class="lede">
+      You can have up to 3 open questions at once, each to a different type of verified professional (Δ202).
+    </p>
+
+    <form class="lk-form panel" onsubmit={handleSubmit} novalidate>
+      <Picker bind:value="{proType}" {...typePickerProps}/>
+      <Switch bind:checked="{preferMan}" {...preferManProps}/>
+      <Picker bind:value="{chosenExpert}" {...expertPickerProps}/>
+
+      {#if !cap.allowed}
+        <p class="notice" role="status">{cap.message}</p>
+      {/if}
+
+      <Field bind:value="{question}" {...questionFieldProps}/>
+
+      {#if heavyWords}
+        <aside class="heavy-offer" data-plain="" aria-label="Immediate help">
+          <p>Those words sound heavy. Ask an expert is not instant — real human help is one tap away right now.</p>
+          <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+        </aside>
+      {/if}
+
+      <SubmitButton {...submitProps}/>
+      <a class="lk-btn ghost wide" href="/ask-expert/mine">See my questions</a>
+    </form>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .ask-pro { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .notice { margin: 0; padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; font-weight: 600; }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/ask-expert/mine/+page.svelte =====
+<!-- Batch 02 · HP-23 My questions [P].
+     Built with LookPage and the kit (Tabs, EmptyState). Shows Δ202 3-open cap clearly. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import { Tabs } from '$lib/look/kit/index.js';
+  import { DEMO_QUESTIONS } from '$lib/ask-expert.js';
+
+  let tab = $state('all');
+  const tabItems = [
+    { value: 'all', label: 'All' },
+    { value: 'waiting', label: 'Waiting' },
+    { value: 'answered', label: 'Answered' }
+  ];
+  const tabsProps = { label: 'Filter my questions', items: tabItems };
+
+  const openCount = $derived(DEMO_QUESTIONS.filter((q) => q.status === 'waiting').length);
+  const shown = $derived(
+    tab === 'all' ? DEMO_QUESTIONS : DEMO_QUESTIONS.filter((q) => q.status === tab)
+  );
+</script>
+
+<svelte:head><title>My questions · Ask an expert</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="my-qs" data-screen-code="HP-23">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>My questions</h1>
+    <p class="lede">
+      {openCount} of 3 open questions used (each to a different professional type). Ask again once one is answered.
+    </p>
+
+    <a class="lk-btn wide" href="/ask-expert">Ask a new question</a>
+
+    <Tabs bind:value="{tab}" {...tabsProps}/>
+
+    {#if shown.length === 0}
+      <section class="panel">
+        <EmptyState icon="message-square-text" text="No questions under this tab yet."/>
+      </section>
+    {:else}
+      <ul class="list">
+        {#each shown as q (q.id)}
+          <li class="panel">
+            <p class="meta">{q.proTypeLabel} · {q.status === 'answered' ? 'Answered' : 'Waiting'}</p>
+            <p class="body">{q.excerpt}</p>
+            <a class="lk-btn ghost sm" href="/ask-expert/{q.id}">
+              {q.status === 'answered' ? 'Read answer' : 'View question'}
+            </a>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </main>
+</LookPage>
+
+<style>
+  .my-qs { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .meta { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 700; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/net/+page.svelte =====
+<!-- Batch 01 · N15 His Net: manage [D].
+     Built with LookPage and the kit (Sheet, ConfirmDialog, Toaster, toast, EmptyState, Icon).
+     Silent remove/leave, preview of the exact Call my net alert, zero shaming copy. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Sheet, ConfirmDialog, Toaster, toast } from '$lib/look/kit/index.js';
+  import { DEMO_NET_MEMBERS, NET_CONFIG, removeNetMember } from '$lib/net.js';
+
+  let members = $state([...DEMO_NET_MEMBERS]);
+  let previewOpen = $state(false);
+  let pendingRemoveHandle = $state('');
+  let confirmOpen = $state(false);
+
+  const icon18 = { size: 18 };
+  const previewSheetProps = {
+    title: 'What your Net receives',
+    description: 'When you tap Call my net, your trusted brothers receive only this neutral alert.'
+  };
+  const confirmProps = $derived({
+    title: pendingRemoveHandle ? `Remove @${pendingRemoveHandle} from your Net?` : 'Remove from your Net?',
+    description: 'Silent removal. He is not told and no alert is sent.',
+    confirm: 'Remove quietly',
+    cancel: 'Keep in my Net',
+    onconfirm: doRemove
+  });
+
+  function askRemove(handle: string) {
+    pendingRemoveHandle = handle;
+    confirmOpen = true;
+  }
+
+  function doRemove() {
+    if (!pendingRemoveHandle) return;
+    members = removeNetMember(members, pendingRemoveHandle);
+    toast(`Removed @${pendingRemoveHandle} quietly.`, { kind: 'done' });
+    pendingRemoveHandle = '';
+  }
+
+  function openPreview() {
+    previewOpen = true;
+  }
+
+  function closePreview() {
+    previewOpen = false;
+  }
+</script>
+
+<svelte:head><title>My Net · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="net-page" data-screen-code="N15">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>My Net</h1>
+    <p class="lede">{NET_CONFIG.lead}</p>
+
+    <div class="acts">
+      <a class="lk-btn wide" href="/net/call">Call my net</a>
+      <a class="lk-btn ghost wide" href="/net/invite">Invite a brother to my Net</a>
+      <button type="button" class="lk-btn ghost wide" onclick={openPreview}>
+        <Icon name="eye" {...icon18}/> <span>Preview the alert they see</span>
+      </button>
+    </div>
+
+    {#if members.length === 0}
+      <section class="panel">
+        <EmptyState icon="users" text="Nobody is in your Net yet. Invite up to 5 brothers you trust."/>
+      </section>
+    {:else}
+      <ul class="list" aria-label="Brothers in your Net">
+        {#each members as m (m.handle)}
+          <li class="panel row">
+            <div>
+              <p class="who">@{m.handle}</p>
+              <p class="meta">{m.status === 'active' ? 'In your Net' : 'Invite waiting'}</p>
+            </div>
+            <button type="button" class="lk-btn sm ghost" onclick={() => askRemove(m.handle)}>
+              Remove
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <p class="small"><a href="/net/leave">Leave someone else's Net quietly</a></p>
+  </main>
+</LookPage>
+
+<Sheet bind:open="{previewOpen}" {...previewSheetProps}>
+  <div class="preview">
+    <p class="quote">“{NET_CONFIG.callPreviewLine}”</p>
+    <p class="meta">No details of what you typed are sent. Help numbers stay first.</p>
+    <button type="button" class="lk-btn wide" onclick={closePreview}>Close preview</button>
+  </div>
+</Sheet>
+
+<ConfirmDialog bind:open="{confirmOpen}" {...confirmProps}/>
+<Toaster/>
+
+<style>
+  .net-page { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .acts button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .who { margin: 0; font-weight: 700; font-size: calc(15.5px * var(--lk-a)); }
+  .meta { margin: 2px 0 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+  .preview { display: flex; flex-direction: column; gap: 12px; }
+  .quote { margin: 0; padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 600; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+</style>
+===== END FILE =====

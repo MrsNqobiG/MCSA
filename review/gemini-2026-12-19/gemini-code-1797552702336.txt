@@ -1,0 +1,1316 @@
+===== NOTES =====
+batch 08, part 1 of 3
+
+Progress against the updated total (~78 turns total = 19 Batches 00–06 + 7 fix parts + 2 Batch 07 + 3 Batch 08 + ~47 Batches 09–28):
+- After this reply: **29 / ~78 turns (~37%)**
+- Remaining: **~49 "next"s left** (2 parts left in Batch 08 + ~47 across Batches 09–28).
+
+Batch 08 (§5 Messages and safety tools — 29 screens) is split into 3 parts:
+- Part 1 of 3 (this reply): `config/messages-safety.v0.json`, `src/lib/messages-safety.js`, `A21` (`/messages/locked`), `MS-01` (`/messages/request`), `MS-02` (`/messages/request/sent`), `MS-03` (`/messages/request/received`), `MS-04` (`/messages/request/outcome`), `MS-05` (`/messages/[id]/info`), `MS-06` (`src/lib/components/MessageActionsSheet.svelte`), `MS-07` (`/messages/[id]/edit`), `MS-08` (`/messages/[id]/delete`), `MS-09` (`/messages/read-receipts`), plus unit tests and Playwright E2E behaviour tests.
+- Part 2 of 3 (next): `MS-11` (`DmHeavyNudge.svelte` + `/messages/heavy-nudge`), `MS-12` (`/messages/mute`), `N10` (`/safety/block`), `MS-13` (`/safety/block/crew-mate`), `N37` (`/settings/blocked`), `MS-14` (`/settings/blocked/unblock`), `MS-15` (`/safety/report-sent`), `MS-16` (`/messages/worried`), `MS-17` (`/messages/worried/sent`), plus unit and E2E tests.
+- Part 3 of 3 (after that): `MS-18`, `MS-19`, `MS-20`, `MS-21`, `MS-23`, `MS-24`, `MS-25`, `MS-26`, `MS-27`, tests, and `config/screens-612.v0.json` updates for all 29 Batch 08 screens.
+
+Built in batch 08, part 1 of 3:
+1. **`config/messages-safety.v0.json` + `src/lib/messages-safety.js`:**
+   - Pure domain rules and copy (`⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers, zero raw hex colours).
+   - `checkCanWeTalkEligibility` (`MS-01`, Δ026, Δ100, Δ105): checks blocked either way (hides button completely), Net/crew/matched-grootman direct bypass (no request needed), prior real Fireside exchange requirement, and confidential crew-guide report reach-out (`reportConfidential: true`).
+   - `validateCanWeTalkRequest` (`MS-01`): optional short line (`<= 200` chars), never reveals Fireside name (`headerLine: 'Met in a Fireside'`, Δ082), deterministic heavy-words check.
+   - `resolveRequestOutcome` (`MS-04`): accepted opens DM; not accepted closes quietly with no stored reason.
+   - `validateDmEdit` (`MS-07`): checks edit-window expiry (keeps text if window expires mid-edit so nothing is lost `[P]`), trims & bounds `1..2000`, marks `edited: true`, notes earlier versions are staff-moderator-only.
+   - `resolveReadReceiptState` (`MS-09`): two-way switch on by default; receipts show ONLY while both men have them on.
+   - `validateMessageDelete` (`MS-08`): requires explicit confirmation (H5).
+2. **`A21` Inbox locked [B] — changed (`src/routes/messages/locked/+page.svelte`):**
+   - Uses updated Fireside wording (`"Inbox opens once you've been in the Firesides a bit…"` / `"Find a Fireside"`, Δ026), shows unlock progress steps honestly (2 posts + 1 Fireside), notes that Net members, crew mates, and matched grootmen bypass `"Can we talk?"` (Δ100), and works offline. (Existing mock-up `DmListScreen.svelte` left untouched to avoid breaking its existing copy tests; noted for final host polish.)
+3. **`MS-01` "Can we talk?" request: send [D] (`src/routes/messages/request/+page.svelte`):**
+   - Shows `"Ask @handle if you can talk privately"`, optional short line `[P]`, preview `"Met in a Fireside"` (never names the room, Δ082), confidential crew-guide mode (`?guide=1`, Δ105), blocked-either-way / not-eligible / already-asked states, heavy-words offer, and `"Send request"` → `/messages/request/sent` (`MS-02`).
+4. **`MS-02` Request sent [D] (`src/routes/messages/request/sent/+page.svelte`):**
+   - `"Request sent. If he says yes, your conversation opens."` with zero nudges to the other man, `"Withdraw"` `[P]`, and queued-offline state.
+5. **`MS-03` "Can we talk?" received [D] (`src/routes/messages/request/received/+page.svelte`):**
+   - Exact Δ103 layout: `"@handle would like to talk. You met in a Fireside."` (room name never shown), primary `"Yes, let's talk"`, `"Not now"` beside it, and ONE `"Block or report"` link opening a kit `Sheet` containing Block (C20 confirm → `/safety/block`) and Report (`ReportSheet` / `N9`).
+6. **`MS-04` Request outcome (sender's view) [D accepted; P otherwise] (`src/routes/messages/request/outcome/+page.svelte`):**
+   - Accepted (`?state=accepted`): `"@handle said yes"` → `"Open the conversation"`; not accepted (`?state=closed`) or expired (`?state=expired`): quietly closes with no reason stored `[P]`.
+7. **`MS-05` Conversation info [P] (`src/routes/messages/[id]/info/+page.svelte`):**
+   - Handle + profile link, `"Met in a Fireside"` (Δ082 — never names sensitive/private room), Mute (`MS-12`), Read receipts (`MS-09`), Block (`N10`), Blocked list (`N37`), Report (`N9`), `"I'm worried about him"` (`MS-16`), Delete conversation (`MS-25`), and demo mount of `MessageActionsSheet` (`MS-06`).
+8. **`MS-06` Message actions sheet [D] (`src/lib/components/MessageActionsSheet.svelte`):**
+   - Reusable kit `Sheet` keeping Report off the scrolling row: own message (`Edit` inside window → `MS-07`, `Delete` → `MS-08`), other man's (`Report` → `N9`, `"I'm worried about him"` → `MS-16`), and `Copy` `[P]`.
+9. **`MS-07` Edit a message [D] (`src/routes/messages/[id]/edit/+page.svelte`):**
+   - Shows time remaining in edit window (window length OPEN), handles window-expired-mid-edit (`?expired=1`) keeping his text as a new message `[P]`, marks `"edited"`, notes earlier versions are staff-moderator-only.
+10. **`MS-08` Delete a message [D] (`src/routes/messages/[id]/delete/+page.svelte`):**
+    - Destructive confirmation via kit `ConfirmDialog` (H5): `"Delete this message for both of you?"` `[P scope]` → `"Message deleted"`.
+11. **`MS-09` Read receipts switch [D] (`src/routes/messages/read-receipts/+page.svelte`):**
+    - Two-way switch on by default, trade-off line, and confirmation bottom sheet (`ST-07` pattern) when turning off so `"Seen"` disappears both ways.
+12. **Tests:**
+    - `tests/unit/batch-08-part1.test.ts`: calls every function in `src/lib/messages-safety.js` + static kit, `HelpLink`-outside-`LookPage`, token, scaled-font, no-raw-HTML, no-typed-numbers, and zero-`any` guards across all 11 Svelte files.
+    - `tests/e2e/messages-batch-08-part1.spec.ts`: Playwright behaviour tests across all 10 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, plus interactive checks on `A21`, `MS-01..MS-09`).
+
+Limitations & open items:
+- **Server persistence:** `"Can we talk?"` request tables, DM edit/delete mutations, and two-way read-receipt flags run on local/synthetic state until their operational migrations and `/api/dm/*` endpoints are extended (existing `/api/dm` currently enforces unlocked + talked-in-a-room + `dm_blocks` directly).
+- **Open items:** `MS-01` rate limit & expiry, `MS-04` whether `"Not now"` can be asked again, `MS-07` edit window length & retention, `MS-08` deletion retention (lawyer).
+
+What should be tested:
+- `npm run check`
+- `npx vitest run tests/unit/batch-08-part1.test.ts`
+- `npx playwright test tests/e2e/messages-batch-08-part1.spec.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: config/messages-safety.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Batch 08 (§5 Messages and safety tools). Zero helpline numbers and zero raw hex colours live here.",
+  "metHeader": "Met in a Fireside",
+  "a21": {
+    "title": "Inbox opens once you've been in the Firesides a bit.",
+    "lead": "This safety gate slows scammers and bots (Δ026). You only message brothers you have already talked with in a Fireside.",
+    "steps": [
+      "Join at least 1 Fireside",
+      "Share 2 posts or replies in the Firesides",
+      "Send a 'Can we talk?' request — he decides before any chat opens"
+    ],
+    "bypassNote": "Crew mates, brothers in your Net (Δ100), and a matched grootman pair can message directly without a 'Can we talk?' request.",
+    "ctaLabel": "Find a Fireside"
+  },
+  "ms01": {
+    "title": "Ask if you can talk privately",
+    "lead": "Nothing goes through until @{handle} says yes. The Fireside's name is never shown in your request.",
+    "guideLead": "Confidential check-in from your crew guide (Δ105). Any crew report stays strictly confidential.",
+    "previewLine": "What he'll see: '@You would like to talk. Met in a Fireside.'",
+    "noteLabel": "Optional short line",
+    "noteHint": "Keep it brief and respectful (up to 200 characters).",
+    "sendLabel": "Send request",
+    "cancelLabel": "Cancel",
+    "notEligible": "You can ask once you've talked in a Fireside together (a reply or reaction between the two of you).",
+    "alreadyAsked": "You already have a 'Can we talk?' request waiting for @{handle}.",
+    "blockedNotice": "This option is not available for this account.",
+    "queuedNotice": "Saved on this phone — your request will send when signal returns."
+  },
+  "ms02": {
+    "title": "Request sent",
+    "body": "Request sent to @{handle}. If he says yes, your conversation opens.",
+    "noNudgeNote": "We never send nudges or follow-up reminders to pressure him.",
+    "withdrawLabel": "Withdraw request",
+    "withdrawnBody": "Request withdrawn. Nothing was sent to @{handle}."
+  },
+  "ms03": {
+    "title": "Can we talk?",
+    "prompt": "@{handle} would like to talk. You met in a Fireside.",
+    "yesLabel": "Yes, let's talk",
+    "notNowLabel": "Not now",
+    "blockOrReportLabel": "Block or report",
+    "acceptedNotice": "Conversation opened for both of you.",
+    "notNowNotice": "Closed quietly. He is not told a reason.",
+    "expiredNotice": "This request has expired."
+  },
+  "ms04": {
+    "acceptedTitle": "@{handle} said yes",
+    "acceptedBody": "Your private conversation is open now.",
+    "openChatLabel": "Open the conversation",
+    "closedTitle": "Not now",
+    "closedBody": "This request quietly closed. No reason is stored.",
+    "expiredTitle": "Request expired",
+    "expiredBody": "This request timed out with no answer."
+  },
+  "ms05": {
+    "title": "Conversation info",
+    "metLine": "Met in a Fireside",
+    "privacyLine": "Nobody else reads your DMs. Boundaries apply everywhere and offline."
+  },
+  "ms07": {
+    "title": "Edit a message",
+    "lead": "Edited messages show a small 'edited' mark. Earlier versions are visible only to staff moderators if reported.",
+    "windowOpenNote": "Edit window: ⟦OPEN-OPERATOR: DM edit window length⟧ (time left shown while active).",
+    "expiredNote": "The edit window ended while you were editing. Your text is kept below — you can send it as a new message instead.",
+    "fieldLabel": "Message text",
+    "saveLabel": "Save",
+    "sendNewLabel": "Send as a new message",
+    "cancelLabel": "Cancel"
+  },
+  "ms08": {
+    "title": "Delete this message?",
+    "lead": "Delete this message for both of you? This cannot be undone (retention period OPEN with our lawyer).",
+    "confirmTitle": "Delete message?",
+    "confirmDesc": "Removes this message from the conversation for both of you.",
+    "deleteLabel": "Delete",
+    "cancelLabel": "Cancel",
+    "deletedNotice": "Message deleted."
+  },
+  "ms09": {
+    "title": "Read receipts",
+    "label": "Show when I've read messages",
+    "tradeoff": "Two-way setting (on by default): shown only while both of you have read receipts turned on.",
+    "sheetTitle": "Turn off read receipts?",
+    "sheetBody": "Brothers won't see when you've read their messages. You won't see when they've read yours.",
+    "turnOffLabel": "Turn off",
+    "keepOnLabel": "Keep on"
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/messages-safety.js =====
+// Batch 08, part 1 (A21, MS-01..MS-09): pure domain logic for "Can we talk?" requests,
+// DM edit/delete bounds, and two-way read receipts. Zero network calls, zero AI.
+import cfg from '../../config/messages-safety.v0.json';
+import { hasHeavyWordsInText } from './onboarding-part2.js';
+
+/**
+ * @typedef {'open' | 'not_eligible' | 'already_asked' | 'blocked' | 'direct_allowed'} TalkEligibility
+ * @typedef {'accepted' | 'closed' | 'expired'} RequestOutcomeState
+ */
+
+export const MESSAGES_SAFETY = cfg;
+export const MAX_DM_LENGTH = 2000;
+export const MAX_REQUEST_NOTE = 200;
+
+/**
+ * MS-01 (Δ026, Δ100, Δ105): determine whether a man can send a "Can we talk?" request.
+ * - Blocked either way -> button absent ('blocked').
+ * - Crew mate, Net member (Δ100), or matched grootman pair -> direct DM allowed without a request.
+ * - Crew guide reaching out about a confidential report (Δ105) -> allowed with reportConfidential: true.
+ * - Otherwise requires a real exchange (reply or reaction) in a Fireside.
+ * @param {{
+ *   blockedEitherWay?: boolean,
+ *   isNetMember?: boolean,
+ *   isCrewMate?: boolean,
+ *   isMatchedGrootman?: boolean,
+ *   isGuideConfidentialReport?: boolean,
+ *   hasRealExchange?: boolean,
+ *   alreadyAsked?: boolean
+ * }} ctx
+ */
+export function checkCanWeTalkEligibility({
+  blockedEitherWay = false,
+  isNetMember = false,
+  isCrewMate = false,
+  isMatchedGrootman = false,
+  isGuideConfidentialReport = false,
+  hasRealExchange = false,
+  alreadyAsked = false
+} = {}) {
+  if (blockedEitherWay) {
+    return { status: /** @type {TalkEligibility} */ ('blocked'), showButton: false, needsRequest: false, reportConfidential: false };
+  }
+  if (isNetMember || isCrewMate || isMatchedGrootman) {
+    return { status: /** @type {TalkEligibility} */ ('direct_allowed'), showButton: true, needsRequest: false, reportConfidential: false };
+  }
+  if (alreadyAsked) {
+    return { status: /** @type {TalkEligibility} */ ('already_asked'), showButton: false, needsRequest: true, reportConfidential: false };
+  }
+  if (isGuideConfidentialReport) {
+    return { status: /** @type {TalkEligibility} */ ('open'), showButton: true, needsRequest: true, reportConfidential: true };
+  }
+  if (!hasRealExchange) {
+    return { status: /** @type {TalkEligibility} */ ('not_eligible'), showButton: false, needsRequest: true, reportConfidential: false };
+  }
+  return { status: /** @type {TalkEligibility} */ ('open'), showButton: true, needsRequest: true, reportConfidential: false };
+}
+
+/**
+ * MS-01: validate a "Can we talk?" request. Never reveals the Fireside's name (Δ082).
+ * @param {{ recipientHandle: unknown, note?: unknown }} input
+ */
+export function validateCanWeTalkRequest({ recipientHandle, note = '' }) {
+  const cleanHandle = typeof recipientHandle === 'string' ? recipientHandle.trim().slice(0, 24) : '';
+  if (!cleanHandle) return { ok: false, reason: 'recipient_required' };
+  const cleanNote = typeof note === 'string' ? note.trim() : '';
+  if (cleanNote.length > MAX_REQUEST_NOTE) return { ok: false, reason: 'note_too_long' };
+  return {
+    ok: true,
+    recipientHandle: cleanHandle,
+    note: cleanNote,
+    headerLine: cfg.metHeader,
+    revealsFiresideName: false,
+    heavyWords: hasHeavyWordsInText(cleanNote)
+  };
+}
+
+/**
+ * MS-04: resolve request outcome for sender's view (no decline reason stored).
+ * @param {string | null | undefined} raw
+ * @returns {{ state: RequestOutcomeState, storesDeclineReason: false }}
+ */
+export function resolveRequestOutcome(raw) {
+  if (raw === 'accepted') return { state: 'accepted', storesDeclineReason: false };
+  if (raw === 'expired') return { state: 'expired', storesDeclineReason: false };
+  return { state: 'closed', storesDeclineReason: false };
+}
+
+/**
+ * MS-07: validate editing a DM within its edit window.
+ * If the window expired mid-edit, keeps the user's text so it can be sent as a new message ([P]).
+ * @param {{ body: unknown, windowExpired?: boolean }} input
+ */
+export function validateDmEdit({ body, windowExpired = false }) {
+  const clean = typeof body === 'string' ? body.trim() : '';
+  if (!clean) return { ok: false, reason: 'empty', keptText: '' };
+  if (clean.length > MAX_DM_LENGTH) return { ok: false, reason: 'too_long', keptText: clean };
+  if (windowExpired) {
+    return {
+      ok: false,
+      reason: 'window_expired',
+      keptText: clean,
+      canSendAsNew: true
+    };
+  }
+  return {
+    ok: true,
+    body: clean,
+    edited: true,
+    historyVisibleTo: 'staff_moderators_only'
+  };
+}
+
+/**
+ * MS-08: destructive delete guard (H5).
+ * @param {{ confirmed: boolean }} input
+ */
+export function validateMessageDelete({ confirmed }) {
+  if (confirmed !== true) return { ok: false, reason: 'confirmation_required' };
+  return { ok: true, deletedForBoth: true, tombstonedText: 'Message deleted' };
+}
+
+/**
+ * MS-09: two-way read receipts — "Seen" shows ONLY when both men have receipts enabled.
+ * @param {{ mineOn: boolean, otherOn: boolean }} state
+ */
+export function resolveReadReceiptState({ mineOn, otherOn }) {
+  const bothOn = mineOn === true && otherOn === true;
+  return {
+    mineOn: Boolean(mineOn),
+    otherOn: Boolean(otherOn),
+    showSeenToMe: bothOn,
+    showSeenToOther: bothOn
+  };
+}
+===== END FILE =====
+===== FILE: src/routes/messages/locked/+page.svelte =====
+<!-- Batch 08 · A21 Inbox locked [B] — changed (Δ026).
+     Built with LookPage and the kit (Icon).
+     Uses Fireside naming ("in the Firesides", "Find a Fireside"); explains safety gate & bypasses (Δ100). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { MESSAGES_SAFETY } from '$lib/messages-safety.js';
+
+  const copy = MESSAGES_SAFETY.a21;
+  const lockIconProps = { name: 'lock', size: 28 };
+</script>
+
+<svelte:head><title>Inbox locked · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="locked" data-screen-code="A21">
+    <section class="panel highlight">
+      <span class="badge" aria-hidden="true"><Icon {...lockIconProps}/></span>
+      <h1>{copy.title}</h1>
+      <p class="body">{copy.lead}</p>
+
+      <ol class="steps">
+        {#each copy.steps as step (step)}
+          <li>{step}</li>
+        {/each}
+      </ol>
+
+      <p class="meta">{copy.bypassNote}</p>
+
+      <a class="lk-btn wide" href="/?screen=rooms" data-action="a21.findFireside">
+        {copy.ctaLabel}
+      </a>
+    </section>
+
+    <p class="small"><a href="/?screen=home">Back to Majita</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .locked { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 20px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .badge { width: 52px; height: 52px; border-radius: 50%; background: var(--t-wash); color: var(--t-accent); display: grid; place-items: center; }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
+  .steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/messages/request/+page.svelte =====
+<!-- Batch 08 · MS-01 "Can we talk?" request: send [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Never names the Fireside ("Met in a Fireside", Δ082); supports confidential crew-guide reach-out (Δ105);
+     blocked/not-eligible/already-asked states handled cleanly. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+  import {
+    checkCanWeTalkEligibility,
+    MAX_REQUEST_NOTE,
+    MESSAGES_SAFETY,
+    validateCanWeTalkRequest
+  } from '$lib/messages-safety.js';
+
+  const copy = MESSAGES_SAFETY.ms01;
+  const handle = $derived(
+    (page.url.searchParams.get('to') ?? 'Member003_demo').trim().slice(0, 24) || 'Member003_demo'
+  );
+  const blockedParam = $derived(page.url.searchParams.get('state') === 'blocked');
+  const notEligibleParam = $derived(page.url.searchParams.get('state') === 'not_eligible');
+  const alreadyAskedParam = $derived(page.url.searchParams.get('state') === 'already_asked');
+  const isGuide = $derived(page.url.searchParams.get('guide') === '1');
+
+  const eligibility = $derived(
+    checkCanWeTalkEligibility({
+      blockedEitherWay: blockedParam,
+      alreadyAsked: alreadyAskedParam,
+      isGuideConfidentialReport: isGuide,
+      hasRealExchange: !notEligibleParam
+    })
+  );
+
+  let value = $state('');
+  let errorText = $state('');
+
+  const heavyWords = $derived(hasHeavyWordsInText(value));
+  const fieldProps = $derived({
+    name: 'requestNote',
+    label: copy.noteLabel,
+    hint: copy.noteHint,
+    multiline: true,
+    maxlength: MAX_REQUEST_NOTE,
+    error: errorText || undefined
+  });
+  const submitProps = { label: copy.sendLabel, waiting: 'Sending…', done: 'Sent', state: 'idle' as const };
+
+  async function handleSend(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateCanWeTalkRequest({ recipientHandle: handle, note: value });
+    if (!check.ok) {
+      errorText = 'Keep your optional line under 200 characters.';
+      return;
+    }
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    toast(offline ? copy.queuedNotice : `Request sent to @${handle}.`, { kind: 'done' });
+    await goto(`/messages/request/sent?to=${encodeURIComponent(handle)}${offline ? '&queued=1' : ''}`);
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="talk-req" data-screen-code="MS-01" data-eligibility={eligibility.status}>
+    <h1>Ask @{handle} if you can talk privately</h1>
+
+    {#if eligibility.status === 'blocked'}
+      <section class="panel" role="status">
+        <p class="body">{copy.blockedNotice}</p>
+        <a class="lk-btn wide" href="/?screen=home">Back to Majita</a>
+      </section>
+    {:else if eligibility.status === 'not_eligible'}
+      <section class="panel" role="status">
+        <p class="body">{copy.notEligible}</p>
+        <a class="lk-btn wide" href="/?screen=rooms">Find a Fireside</a>
+      </section>
+    {:else if eligibility.status === 'already_asked'}
+      <section class="panel" role="status">
+        <p class="body">{copy.alreadyAsked.replace('{handle}', handle)}</p>
+        <a class="lk-btn ghost wide" href="/messages/request/sent?to={encodeURIComponent(handle)}">
+          View pending request
+        </a>
+      </section>
+    {:else}
+      <p class="lede">{isGuide ? copy.guideLead : copy.lead.replace('{handle}', handle)}</p>
+
+      <aside class="panel highlight" aria-label="Preview of what he sees">
+        <p class="lk-label">Privacy preview (Δ082)</p>
+        <p class="body">{copy.previewLine}</p>
+      </aside>
+
+      <form class="lk-form panel" onsubmit={handleSend} novalidate>
+        <Field bind:value {...fieldProps}/>
+
+        {#if heavyWords}
+          <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+            <p>Those words sound heavy. Real human help is one tap away right now.</p>
+            <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+          </aside>
+        {/if}
+
+        <SubmitButton {...submitProps}/>
+        <a class="lk-btn ghost wide" href="/?screen=dms">{copy.cancelLabel}</a>
+      </form>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .talk-req { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/messages/request/sent/+page.svelte =====
+<!-- Batch 08 · MS-02 Request sent [D].
+     Built with LookPage and the kit (Toaster, toast). No nudges to the other man; supports Withdraw [P]. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { MESSAGES_SAFETY } from '$lib/messages-safety.js';
+
+  const copy = MESSAGES_SAFETY.ms02;
+  const handle = $derived(
+    (page.url.searchParams.get('to') ?? 'Member003_demo').trim().slice(0, 24) || 'Member003_demo'
+  );
+  const queued = $derived(page.url.searchParams.get('queued') === '1');
+  let withdrawn = $state(false);
+
+  function withdraw() {
+    withdrawn = true;
+    toast('Request withdrawn.', { kind: 'info' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="req-sent" data-screen-code="MS-02" data-withdrawn={withdrawn ? 'true' : 'false'}>
+    <h1>{withdrawn ? 'Request withdrawn' : copy.title}</h1>
+
+    <section class="panel highlight" role="status" aria-live="polite">
+      {#if withdrawn}
+        <p class="body">{copy.withdrawnBody.replace('{handle}', handle)}</p>
+      {:else}
+        <p class="body">
+          {queued ? 'Saved on this phone — not sent yet. Sends when signal returns.' : copy.body.replace('{handle}', handle)}
+        </p>
+        <p class="meta">{copy.noNudgeNote}</p>
+        <button type="button" class="lk-btn ghost wide" data-action="ms02.withdraw" onclick={withdraw}>
+          {copy.withdrawLabel}
+        </button>
+      {/if}
+      <a class="lk-btn wide" href="/?screen=dms">Back to Inbox</a>
+    </section>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .req-sent { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/messages/request/received/+page.svelte =====
+<!-- Batch 08 · MS-03 "Can we talk?" received [D] — changed (Δ103).
+     Built with LookPage and the kit (Sheet, Toaster, toast, Icon) + ReportSheet (N9).
+     Exact Δ103 layout: "Yes, let's talk", "Not now", and ONE "Block or report" link opening a sheet.
+     Never shows the Fireside's name. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import ReportSheet from '$lib/components/ReportSheet.svelte';
+  import { Sheet, Toaster, toast } from '$lib/look/kit/index.js';
+  import { MESSAGES_SAFETY } from '$lib/messages-safety.js';
+
+  const copy = MESSAGES_SAFETY.ms03;
+  const icon18 = { size: 18 };
+  const handle = $derived(
+    (page.url.searchParams.get('from') ?? 'Member003_demo').trim().slice(0, 24) || 'Member003_demo'
+  );
+  const expired = $derived(page.url.searchParams.get('state') === 'expired');
+
+  let decision: 'pending' | 'accepted' | 'not_now' = $state('pending');
+  let open = $state(false);
+  let activeSheet: 'none' | 'safety' | 'report' = $state('none');
+
+  const safetySheetProps = $derived({
+    title: `Block or report @${handle}`,
+    description: 'Blocking stops all contact both ways (with confirmation). Reporting sends this request to a moderator.'
+  });
+  const reportSheetProps = $derived({
+    targetHandle: handle,
+    onSubmitted: () => toast('Report sent to moderators.', { kind: 'done' })
+  });
+
+  function acceptTalk() {
+    decision = 'accepted';
+    toast(copy.acceptedNotice, { kind: 'done' });
+  }
+
+  function declineQuietly() {
+    decision = 'not_now';
+    toast(copy.notNowNotice, { kind: 'info' });
+  }
+
+  function openSafetySheet() {
+    activeSheet = 'safety';
+    open = true;
+  }
+
+  function switchToReport() {
+    activeSheet = 'report';
+    open = true;
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="req-rec" data-screen-code="MS-03" data-decision={decision}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+
+    {#if expired}
+      <section class="panel" role="status">
+        <p class="body">{copy.expiredNotice}</p>
+        <a class="lk-btn wide" href="/?screen=dms">Back to Inbox</a>
+      </section>
+    {:else if decision === 'accepted'}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="body"><strong>{copy.acceptedNotice}</strong></p>
+        <a class="lk-btn wide" href="/?screen=dms">Open the conversation</a>
+      </section>
+    {:else if decision === 'not_now'}
+      <section class="panel" role="status" aria-live="polite">
+        <p class="body"><strong>{copy.notNowNotice}</strong></p>
+        <a class="lk-btn wide" href="/?screen=dms">Back to Inbox</a>
+      </section>
+    {:else}
+      <section class="panel highlight">
+        <p class="prompt">{copy.prompt.replace('{handle}', handle)}</p>
+        <p class="meta">Optional line: “Appreciate your post on fatherhood earlier — keen to trade notes.”</p>
+
+        <div class="row">
+          <button type="button" class="lk-btn" data-action="ms03.yes" onclick={acceptTalk}>
+            {copy.yesLabel}
+          </button>
+          <button type="button" class="lk-btn ghost" data-action="ms03.notNow" onclick={declineQuietly}>
+            {copy.notNowLabel}
+          </button>
+        </div>
+
+        <button type="button" class="safety-link" data-action="ms03.blockOrReport" onclick={openSafetySheet}>
+          {copy.blockOrReportLabel}
+        </button>
+      </section>
+    {/if}
+  </main>
+</LookPage>
+
+{#if activeSheet === 'safety'}
+  <Sheet bind:open {...safetySheetProps}>
+    <div class="sheet-acts">
+      <a class="lk-btn ghost wide" href="/safety/block?handle={encodeURIComponent(handle)}">
+        <Icon name="eye-off" {...icon18}/> <span>Block @{handle}</span>
+      </a>
+      <button type="button" class="lk-btn ghost wide" onclick={switchToReport}>
+        <Icon name="flag" {...icon18}/> <span>Report this request</span>
+      </button>
+      <button type="button" class="lk-btn ghost wide" onclick={() => (open = false)}>Close</button>
+    </div>
+  </Sheet>
+{/if}
+
+{#if activeSheet === 'report'}
+  <ReportSheet bind:open {...reportSheetProps}/>
+{/if}
+<Toaster/>
+
+<style>
+  .req-rec { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .prompt { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.25 var(--lk-display); }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(14px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .safety-link { align-self: flex-start; min-height: 48px; padding: 0; border: 0; background: transparent; color: var(--t-muted); font: 700 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: underline; cursor: pointer; }
+  .sheet-acts { display: flex; flex-direction: column; gap: 10px; }
+  .sheet-acts a, .sheet-acts button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/messages/request/outcome/+page.svelte =====
+<!-- Batch 08 · MS-04 Request outcome (sender's view) [D accepted; P otherwise].
+     Built with LookPage. Accepted opens DM; closed/expired ends quietly with no reason stored. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { MESSAGES_SAFETY, resolveRequestOutcome } from '$lib/messages-safety.js';
+
+  const copy = MESSAGES_SAFETY.ms04;
+  const handle = $derived(
+    (page.url.searchParams.get('to') ?? 'Member003_demo').trim().slice(0, 24) || 'Member003_demo'
+  );
+  const outcome = $derived(resolveRequestOutcome(page.url.searchParams.get('state')));
+</script>
+
+<svelte:head><title>Request update · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="req-out" data-screen-code="MS-04" data-outcome={outcome.state}>
+    {#if outcome.state === 'accepted'}
+      <h1>{copy.acceptedTitle.replace('{handle}', handle)}</h1>
+      <section class="panel highlight" role="status">
+        <p class="body">{copy.acceptedBody}</p>
+        <a class="lk-btn wide" href="/?screen=dms">{copy.openChatLabel}</a>
+      </section>
+    {:else if outcome.state === 'expired'}
+      <h1>{copy.expiredTitle}</h1>
+      <section class="panel" role="status">
+        <p class="body">{copy.expiredBody}</p>
+        <a class="lk-btn ghost wide" href="/?screen=dms">Back to Inbox</a>
+      </section>
+    {:else}
+      <h1>{copy.closedTitle}</h1>
+      <section class="panel" role="status">
+        <p class="body">{copy.closedBody}</p>
+        <a class="lk-btn ghost wide" href="/?screen=dms">Back to Inbox</a>
+      </section>
+    {/if}
+  </main>
+</LookPage>
+
+<style>
+  .req-out { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
+</style>
+===== END FILE =====
+===== FILE: src/lib/components/MessageActionsSheet.svelte =====
+<!-- Batch 08 · MS-06 Message actions sheet [D].
+     Built with the approved kit Sheet and Icon. Keeps Report off the scrolling row. -->
+<script lang="ts">
+  import Icon from '$lib/look/Icon.svelte';
+  import { Sheet } from '$lib/look/kit/index.js';
+
+  let {
+    open = $bindable(false),
+    threadId = 'dm-demo-1',
+    messageId = 'msg-demo-1',
+    otherHandle = 'Member003_demo',
+    isOwn = false,
+    canEdit = true,
+    onCopy,
+    onOpenReport
+  }: {
+    open?: boolean;
+    threadId?: string;
+    messageId?: string;
+    otherHandle?: string;
+    isOwn?: boolean;
+    canEdit?: boolean;
+    onCopy?: () => void;
+    onOpenReport?: () => void;
+  } = $props();
+
+  const icon18 = { size: 18 };
+  const sheetProps = $derived({
+    title: isOwn ? 'Your message options' : `Options for @${otherHandle}'s message`,
+    description: 'Actions stay off the scrolling row so you never tap them by accident.'
+  });
+
+  function handleCopy() {
+    onCopy?.();
+    open = false;
+  }
+
+  function handleReport() {
+    open = false;
+    onOpenReport?.();
+  }
+</script>
+
+<Sheet bind:open {...sheetProps}>
+  <div class="sheet-acts" data-screen-code="MS-06">
+    {#if isOwn}
+      {#if canEdit}
+        <a class="act" href="/messages/{threadId}/edit?msg={encodeURIComponent(messageId)}" data-action="ms06.edit">
+          <Icon name="pencil" {...icon18}/> <span>Edit message</span>
+        </a>
+      {/if}
+      <a class="act" href="/messages/{threadId}/delete?msg={encodeURIComponent(messageId)}" data-action="ms06.delete">
+        <Icon name="trash-2" {...icon18}/> <span>Delete message</span>
+      </a>
+    {:else}
+      <a class="act" href="/messages/worried?handle={encodeURIComponent(otherHandle)}" data-action="ms06.worried">
+        <Icon name="heart-handshake" {...icon18}/> <span>I'm worried about him</span>
+      </a>
+      {#if onOpenReport}
+        <button type="button" class="act" data-action="ms06.report" onclick={handleReport}>
+          <Icon name="flag" {...icon18}/> <span>Report message</span>
+        </button>
+      {:else}
+        <a class="act" href="/posts/report?handle={encodeURIComponent(otherHandle)}" data-action="ms06.report">
+          <Icon name="flag" {...icon18}/> <span>Report message</span>
+        </a>
+      {/if}
+    {/if}
+
+    {#if onCopy}
+      <button type="button" class="act" data-action="ms06.copy" onclick={handleCopy}>
+        <Icon name="copy" {...icon18}/> <span>Copy text</span>
+      </button>
+    {/if}
+
+    <button type="button" class="lk-btn ghost wide" onclick={() => (open = false)}>Close</button>
+  </div>
+</Sheet>
+
+<style>
+  .sheet-acts { display: flex; flex-direction: column; gap: 8px; }
+  .act { min-height: 50px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(15px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-decoration: none; display: flex; align-items: center; gap: 10px; cursor: pointer; text-align: left; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/messages/[id]/info/+page.svelte =====
+<!-- Batch 08 · MS-05 Conversation info [P] (also mounts MS-06 MessageActionsSheet & N9 ReportSheet).
+     Built with LookPage and the kit (Icon, Toaster, toast).
+     Header always reads "Met in a Fireside" (Δ082 — never names a sensitive or private room). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import MessageActionsSheet from '$lib/components/MessageActionsSheet.svelte';
+  import ReportSheet from '$lib/components/ReportSheet.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { MESSAGES_SAFETY } from '$lib/messages-safety.js';
+
+  const copy = MESSAGES_SAFETY.ms05;
+  const icon18 = { size: 18 };
+  const threadId = $derived(page.params.id ?? 'dm-demo-1');
+  const handle = $derived(
+    (page.url.searchParams.get('handle') ?? 'Member003_demo').trim().slice(0, 24) || 'Member003_demo'
+  );
+
+  let open = $state(false);
+  let activeSheet: 'none' | 'msg' | 'report' = $state('none');
+
+  const msgSheetProps = $derived({
+    threadId,
+    messageId: 'msg-demo-1',
+    otherHandle: handle,
+    isOwn: false,
+    onCopy: () => toast('Message copied.', { kind: 'info' }),
+    onOpenReport: () => {
+      activeSheet = 'report';
+      open = true;
+    }
+  });
+  const reportSheetProps = $derived({
+    targetHandle: handle,
+    onSubmitted: () => toast('Report sent to moderators.', { kind: 'done' })
+  });
+
+  function openMessageActions() {
+    activeSheet = 'msg';
+    open = true;
+  }
+
+  function openReportSheet() {
+    activeSheet = 'report';
+    open = true;
+  }
+</script>
+
+<svelte:head><title>{copy.title} · @{handle}</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="conv-info" data-screen-code="MS-05">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>@{handle}</h1>
+    <p class="lede" data-met-line="true">{copy.metLine}</p>
+    <p class="meta">{copy.privacyLine}</p>
+
+    <nav class="panel" aria-label="Conversation controls">
+      <a class="row-link" href="/?screen=member">
+        <Icon name="user" {...icon18}/> <span>View @{handle}'s profile</span>
+      </a>
+      <a class="row-link" href="/messages/mute?handle={encodeURIComponent(handle)}">
+        <Icon name="bell-off" {...icon18}/> <span>Mute @{handle}</span>
+      </a>
+      <a class="row-link" href="/messages/read-receipts">
+        <Icon name="check" {...icon18}/> <span>Read receipts</span>
+      </a>
+      <a class="row-link" href="/safety/block?handle={encodeURIComponent(handle)}">
+        <Icon name="eye-off" {...icon18}/> <span>Block @{handle}</span>
+      </a>
+      <a class="row-link" href="/settings/blocked">
+        <Icon name="lock" {...icon18}/> <span>Blocked list (N37)</span>
+      </a>
+      <a class="row-link" href="/messages/worried?handle={encodeURIComponent(handle)}">
+        <Icon name="heart-handshake" {...icon18}/> <span>I'm worried about him (care team)</span>
+      </a>
+      <button type="button" class="row-link" data-action="ms05.report" onclick={openReportSheet}>
+        <Icon name="flag" {...icon18}/> <span>Report a rule break</span>
+      </button>
+      <button type="button" class="row-link" data-action="ms05.msgActions" onclick={openMessageActions}>
+        <Icon name="sliders-horizontal" {...icon18}/> <span>Preview message actions sheet (MS-06)</span>
+      </button>
+      <a class="row-link" href="/messages/{encodeURIComponent(threadId)}/delete-thread?handle={encodeURIComponent(handle)}">
+        <Icon name="trash-2" {...icon18}/> <span>Delete conversation</span>
+      </a>
+    </nav>
+
+    <p class="small"><a href="/?screen=dms">Back to Inbox</a></p>
+  </main>
+</LookPage>
+
+{#if activeSheet === 'msg'}
+  <MessageActionsSheet bind:open {...msgSheetProps}/>
+{/if}
+{#if activeSheet === 'report'}
+  <ReportSheet bind:open {...reportSheetProps}/>
+{/if}
+<Toaster/>
+
+<style>
+  .conv-info { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 12px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
+  .row-link { min-height: 50px; padding: 10px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(15px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-decoration: none; display: flex; align-items: center; gap: 10px; cursor: pointer; text-align: left; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/messages/[id]/edit/+page.svelte =====
+<!-- Batch 08 · MS-07 Edit a message [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Handles window-expired-mid-edit keeping his text as a new message [P]; shows "edited" mark. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { MAX_DM_LENGTH, MESSAGES_SAFETY, validateDmEdit } from '$lib/messages-safety.js';
+
+  const copy = MESSAGES_SAFETY.ms07;
+  const windowExpired = $derived(page.url.searchParams.get('expired') === '1');
+
+  let value = $state('See you at Thursday huddle — bringing the notes.');
+  let errorText = $state('');
+  let savedStatus = $state('');
+
+  const fieldProps = $derived({
+    name: 'dmEditBody',
+    label: copy.fieldLabel,
+    multiline: true,
+    maxlength: MAX_DM_LENGTH,
+    required: true,
+    error: errorText || undefined
+  });
+  const submitProps = $derived({
+    label: windowExpired ? copy.sendNewLabel : copy.saveLabel,
+    waiting: 'Saving…',
+    done: 'Saved',
+    state: 'idle' as const
+  });
+
+  function handleSave(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    if (windowExpired) {
+      if (!value.trim()) {
+        errorText = 'Write your message first.';
+        return;
+      }
+      savedStatus = 'Sent as a new message (original text kept intact).';
+      toast(savedStatus, { kind: 'done' });
+      return;
+    }
+    const check = validateDmEdit({ body: value, windowExpired: false });
+    if (!check.ok) {
+      errorText = check.reason === 'too_long' ? 'Keep your message under 2000 characters.' : 'Write your message before saving.';
+      return;
+    }
+    savedStatus = 'Message updated (marked edited).';
+    toast(savedStatus, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="dm-edit" data-screen-code="MS-07" data-expired={windowExpired ? 'true' : 'false'}>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <p class="notice" role="note">{windowExpired ? copy.expiredNote : copy.windowOpenNote}</p>
+
+    <form class="lk-form panel" onsubmit={handleSave} novalidate>
+      <Field bind:value {...fieldProps}/>
+      <SubmitButton {...submitProps}/>
+      <a class="lk-btn ghost wide" href="/?screen=dms">{copy.cancelLabel}</a>
+    </form>
+
+    {#if savedStatus}
+      <p class="status" role="status" aria-live="polite">{savedStatus}</p>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .dm-edit { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .status { margin: 0; font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/messages/[id]/delete/+page.svelte =====
+<!-- Batch 08 · MS-08 Delete a message [D].
+     Built with LookPage and the kit (ConfirmDialog, Toaster, toast). Destructive confirm (H5). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { ConfirmDialog, Toaster, toast } from '$lib/look/kit/index.js';
+  import { MESSAGES_SAFETY, validateMessageDelete } from '$lib/messages-safety.js';
+
+  const copy = MESSAGES_SAFETY.ms08;
+  let open = $state(false);
+  let deleted = $state(false);
+
+  const confirmProps = {
+    title: copy.confirmTitle,
+    description: copy.confirmDesc,
+    confirm: copy.deleteLabel,
+    cancel: copy.cancelLabel,
+    onconfirm: doDelete
+  };
+
+  function doDelete() {
+    const check = validateMessageDelete({ confirmed: true });
+    if (!check.ok) return;
+    deleted = true;
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    toast(offline ? 'Delete queued on this phone — applies when signal returns.' : copy.deletedNotice, {
+      kind: 'done'
+    });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="dm-del" data-screen-code="MS-08" data-deleted={deleted ? 'true' : 'false'}>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    {#if deleted}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="body"><strong>{copy.deletedNotice}</strong></p>
+        <a class="lk-btn wide" href="/?screen=dms">Back to Inbox</a>
+      </section>
+    {:else}
+      <section class="panel">
+        <p class="quote">“See you at Thursday huddle — bringing the notes.”</p>
+        <div class="acts">
+          <button type="button" class="lk-btn wide" data-action="ms08.delete" onclick={() => (open = true)}>
+            {copy.deleteLabel}
+          </button>
+          <a class="lk-btn ghost wide" href="/?screen=dms">{copy.cancelLabel}</a>
+        </div>
+      </section>
+    {/if}
+  </main>
+</LookPage>
+
+<ConfirmDialog bind:open {...confirmProps}/>
+<Toaster/>
+
+<style>
+  .dm-del { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .quote { margin: 0; padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/messages/read-receipts/+page.svelte =====
+<!-- Batch 08 · MS-09 Read receipts switch [D] (includes ST-07 turn-off trade-off sheet).
+     Built with LookPage and the kit (Sheet, Toaster, toast).
+     On by default; two-way: "Seen" shows only while both men have receipts on. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Sheet, Toaster, toast } from '$lib/look/kit/index.js';
+  import { MESSAGES_SAFETY, resolveReadReceiptState } from '$lib/messages-safety.js';
+
+  const copy = MESSAGES_SAFETY.ms09;
+  let receiptsOn = $state(true);
+  let open = $state(false);
+
+  const stateView = $derived(resolveReadReceiptState({ mineOn: receiptsOn, otherOn: true }));
+  const sheetProps = { title: copy.sheetTitle, description: copy.sheetBody };
+
+  function handleToggle() {
+    if (receiptsOn) {
+      open = true;
+    } else {
+      receiptsOn = true;
+      toast('Read receipts turned on (both ways).', { kind: 'done' });
+    }
+  }
+
+  function confirmTurnOff() {
+    receiptsOn = false;
+    open = false;
+    toast('Read receipts turned off both ways.', { kind: 'info' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="receipts" data-screen-code="MS-09" data-receipts-on={receiptsOn ? 'true' : 'false'}>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.tradeoff}</p>
+
+    <section class="panel highlight">
+      <div class="row">
+        <div>
+          <p class="lab">{copy.label}</p>
+          <p class="meta">
+            {stateView.showSeenToMe ? 'Seen marks are shown both ways.' : 'Seen marks are hidden both ways.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="lk-btn sm"
+          role="switch"
+          aria-checked={receiptsOn}
+          data-action="ms09.toggle"
+          onclick={handleToggle}
+        >
+          {receiptsOn ? 'On' : 'Off'}
+        </button>
+      </div>
+    </section>
+
+    <p class="small"><a href="/?screen=dms">Back to Inbox</a></p>
+  </main>
+</LookPage>
+
+<Sheet bind:open {...sheetProps}>
+  <div class="sheet-acts">
+    <button type="button" class="lk-btn wide" data-action="ms09.confirmOff" onclick={confirmTurnOff}>
+      {copy.turnOffLabel}
+    </button>
+    <button type="button" class="lk-btn ghost wide" onclick={() => (open = false)}>
+      {copy.keepOnLabel}
+    </button>
+  </div>
+</Sheet>
+<Toaster/>
+
+<style>
+  .receipts { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .lab { margin: 0; font-weight: 700; font-size: calc(15.5px * var(--lk-a)); }
+  .meta { margin: 4px 0 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .sheet-acts { display: flex; flex-direction: column; gap: 10px; }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-08-part1.test.ts =====
+// Batch 08, part 1: behaviour tests for messages-safety.js + static guards across
+// A21, MS-01..MS-09.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  checkCanWeTalkEligibility,
+  resolveReadReceiptState,
+  resolveRequestOutcome,
+  validateCanWeTalkRequest,
+  validateDmEdit,
+  validateMessageDelete
+} from '../../src/lib/messages-safety.js';
+
+const PART1_FILES = [
+  'src/routes/messages/locked/+page.svelte',
+  'src/routes/messages/request/+page.svelte',
+  'src/routes/messages/request/sent/+page.svelte',
+  'src/routes/messages/request/received/+page.svelte',
+  'src/routes/messages/request/outcome/+page.svelte',
+  'src/routes/messages/[id]/info/+page.svelte',
+  'src/lib/components/MessageActionsSheet.svelte',
+  'src/routes/messages/[id]/edit/+page.svelte',
+  'src/routes/messages/[id]/delete/+page.svelte',
+  'src/routes/messages/read-receipts/+page.svelte'
+] as const;
+
+describe('Batch 08 part 1: Can we talk, DM edit/delete, and read receipts rules', () => {
+  it('enforces MS-01 eligibility (blocked hidden, Net/crew/grootman direct Δ100, confidential guide Δ105, real exchange required)', () => {
+    expect(checkCanWeTalkEligibility({ blockedEitherWay: true })).toMatchObject({
+      status: 'blocked',
+      showButton: false
+    });
+    expect(checkCanWeTalkEligibility({ isNetMember: true })).toMatchObject({
+      status: 'direct_allowed',
+      needsRequest: false
+    });
+    expect(checkCanWeTalkEligibility({ isGuideConfidentialReport: true })).toMatchObject({
+      status: 'open',
+      reportConfidential: true
+    });
+    expect(checkCanWeTalkEligibility({ hasRealExchange: false })).toMatchObject({
+      status: 'not_eligible',
+      showButton: false
+    });
+    expect(checkCanWeTalkEligibility({ hasRealExchange: true })).toMatchObject({
+      status: 'open',
+      showButton: true
+    });
+  });
+
+  it('never reveals Fireside name in MS-01 requests (Δ082) and never stores decline reasons in MS-04', () => {
+    expect(validateCanWeTalkRequest({ recipientHandle: 'Member003_demo', note: 'Keen to chat' })).toMatchObject({
+      ok: true,
+      headerLine: 'Met in a Fireside',
+      revealsFiresideName: false
+    });
+    expect(resolveRequestOutcome('closed')).toEqual({ state: 'closed', storesDeclineReason: false });
+    expect(resolveRequestOutcome('accepted')).toEqual({ state: 'accepted', storesDeclineReason: false });
+  });
+
+  it('keeps text when MS-07 edit window expires, requires confirm on MS-08 delete, and enforces two-way MS-09 receipts', () => {
+    expect(validateDmEdit({ body: 'Updated line', windowExpired: true })).toEqual({
+      ok: false,
+      reason: 'window_expired',
+      keptText: 'Updated line',
+      canSendAsNew: true
+    });
+    expect(validateDmEdit({ body: 'Updated line', windowExpired: false })).toMatchObject({
+      ok: true,
+      edited: true,
+      historyVisibleTo: 'staff_moderators_only'
+    });
+    expect(validateMessageDelete({ confirmed: false })).toEqual({ ok: false, reason: 'confirmation_required' });
+    expect(validateMessageDelete({ confirmed: true }).ok).toBe(true);
+
+    expect(resolveReadReceiptState({ mineOn: true, otherOn: true })).toMatchObject({
+      showSeenToMe: true,
+      showSeenToOther: true
+    });
+    expect(resolveReadReceiptState({ mineOn: false, otherOn: true })).toMatchObject({
+      showSeenToMe: false,
+      showSeenToOther: false
+    });
+  });
+
+  it('keeps HelpLink outside LookPage, enforces kit boundaries, tokens, scaled fonts, and zero typed numbers', () => {
+    for (const file of PART1_FILES) {
+      const src = fs.readFileSync(file, 'utf8');
+      if (file.endsWith('+page.svelte')) {
+        expect(src.indexOf('<HelpLink'), file).toBeGreaterThan(-1);
+        expect(src.indexOf('<HelpLink'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      }
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/messages-batch-08-part1.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Batch 08, part 1: Playwright behaviour tests for A21 and MS-01..MS-09.
+ */
+const ROUTES = [
+  ['/messages/locked', 'A21'],
+  ['/messages/request?to=Member003_demo', 'MS-01'],
+  ['/messages/request/sent?to=Member003_demo', 'MS-02'],
+  ['/messages/request/received?from=Member003_demo', 'MS-03'],
+  ['/messages/request/outcome?to=Member003_demo&state=accepted', 'MS-04'],
+  ['/messages/dm-demo-1/info?handle=Member003_demo', 'MS-05'],
+  ['/messages/dm-demo-1/edit', 'MS-07'],
+  ['/messages/dm-demo-1/delete', 'MS-08'],
+  ['/messages/read-receipts', 'MS-09']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('MS-01..MS-03 Can we talk?: sends request, supports withdraw, and MS-03 shows Δ103 Block-or-report sheet', async ({ page }) => {
+  await page.goto('/messages/request?to=Member003_demo');
+  await page.locator('textarea[name="requestNote"]').fill('Keen to trade notes on fatherhood.');
+  await page.getByRole('button', { name: 'Send request' }).click();
+  await expect(page).toHaveURL(/\/messages\/request\/sent/);
+
+  await page.locator('[data-action="ms02.withdraw"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-withdrawn', 'true');
+
+  await page.goto('/messages/request/received?from=Member003_demo');
+  await page.locator('[data-action="ms03.blockOrReport"]').click();
+  await expect(page.getByRole('heading', { name: /Block or report/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.locator('[data-action="ms03.notNow"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-decision', 'not_now');
+});
+
+test('MS-05..MS-09 Conversation info, delete confirm & two-way read receipts', async ({ page }) => {
+  await page.goto('/messages/dm-demo-1/info?handle=Member003_demo');
+  await expect(page.locator('[data-met-line="true"]')).toHaveText('Met in a Fireside');
+  await page.locator('[data-action="ms05.msgActions"]').click();
+  await expect(page.locator('[data-screen-code="MS-06"]')).toBeVisible();
+
+  await page.goto('/messages/dm-demo-1/delete');
+  await page.locator('[data-action="ms08.delete"]').click();
+  await page.getByRole('button', { name: 'Delete' }).last().click();
+  await expect(page.locator('main')).toHaveAttribute('data-deleted', 'true');
+
+  await page.goto('/messages/read-receipts');
+  await page.locator('[data-action="ms09.toggle"]').click();
+  await page.locator('[data-action="ms09.confirmOff"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-receipts-on', 'false');
+});
+===== END FILE =====

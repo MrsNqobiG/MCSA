@@ -1,0 +1,1139 @@
+===== NOTES =====
+batch 06, part 1 of 2
+
+Countdown: after this part is complete, there are **~52 "next"s left** across all remaining batches (1 part left in Batch 06 + ~51 parts across Batches 07–28, excluding any `fix:` turns). Reminder: `ALL-BATCHES.md` in this chat truncated inside Batch 21 (`GM-19`), so Batches 22–28 will need a fresh upload before we reach them.
+
+Batch 06 (§2 Majita: the brotherhood, part 2 of 3 — 18 screens) is split into 2 parts:
+- Part 1 of 2 (this reply): `config/majita-part2.v0.json`, `src/lib/majita-part2.js`, `MJ-30` (`/challenges/result`), `MJ-31` (`/challenges/leaderboard`), `MJ-32` (`/challenges/walkthrough`), `N11` (`/firesides/ritual`), `MJ-06` (`/firesides/timeout`), `MJ-07` (`src/lib/components/HeavyWordsCard.svelte` + `/posts/heavy-words`), `MJ-09` (`/posts/held`), honest note on `A5` (mock-up screen), plus unit and Playwright E2E behaviour tests.
+- Part 2 of 2 (next): `N8` (`/posts/[id]`), `MJ-10` (post actions for someone else's post), `MJ-11` (your post options), `MJ-12` (`/posts/[id]/edit`), `MJ-13` (`/posts/[id]/delete`), `N9` (`src/lib/components/ReportSheet.svelte` + `/posts/report`), `MJ-14` (`/worried`), `MJ-15` (`/rally/request`), `MJ-16` (`/rally/confirm`), `N96` (`/wins`), tests, and `config/screens-612.v0.json` updates for all 18 Batch 06 screens.
+
+Built in batch 06, part 1 of 2:
+1. **`config/majita-part2.v0.json` + `src/lib/majita-part2.js`:**
+   - Pure domain rules and copy (`⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers, zero raw hex colours).
+   - `rankFiresideLeaderboard` (`MJ-31`, Δ125, Δ145): filters out all sensitive/private Firesides, hides declined challenges, strips any Man Power totals, and sorts qualifying Firesides strictly by challenge record (wins, draws, fewer losses, win streak, then alphabetical). Men are NEVER ranked.
+   - `resolveChallengeResultCard` (`MJ-30`, Δ125, Δ127, Δ175): returns win, loss, or draw copy (**never numeric totals**, `pointsLost: 0`), includes a warm team line + encouragement line (`C34`) after a loss, a warm draw card on ties (no tie-breaker), and a supporter outcome line.
+   - `resolveRitualState` (`N11`): enforces `[P]` rule that a weekly ritual never starts without a moderator present (`upcoming`, `live`, `ended`, `no_moderator`).
+   - `resolveHeldPostReason` (`MJ-09`, Δ045, Δ181): maps rule-based holds (`link`, `new_account`, `scam_word`) vs anger/harm-at-home holds (using exact Δ181 draft wording, `⟦CLINICIAN-UNSIGNED⟧`, no wait time promised per H17).
+   - `resolveTimeoutNotice` (`MJ-06`): one-Fireside-only timeout notice, keeps help strictly unaffected (`helpBlocked: false`), open default-length placeholder (`⟦OPEN-OPERATOR: default timeout length⟧`).
+2. **`MJ-30` Challenge result card [D] (`src/routes/challenges/result/+page.svelte`):**
+   - Win, loss, or draw (**never numbers**), calm celebration (`C41`) for winners, warm team line + encouragement line (`C34`, Δ127) for losers, warm draw card, supporter result line (`?role=supporter`), `"See the leaderboard"` → `/challenges/leaderboard`.
+3. **`MJ-31` Fireside leaderboard [D] (`src/routes/challenges/leaderboard/+page.svelte`):**
+   - Season label, quiet break-month proposal note (Δ137), qualifying non-sensitive Firesides ranked by record (`wins · draws · losses · win streak`) with Man Power totals hidden, declined challenges omitted (Δ145), accessible `<table>`, and explicit note that men are never ranked.
+4. **`MJ-32` Challenge walkthrough [D] (`src/routes/challenges/walkthrough/+page.svelte`):**
+   - Show-me-around style (`C36`) 4-stop walkthrough on real challenge screens (Next / Back / Skip, no timers, never covers Help, blocked if `?from=help|crisis|heavy-checkin` per Δ175).
+5. **`N11` Weekly Fireside ritual [P] (`src/routes/firesides/ritual/+page.svelte`):**
+   - Proposal `[P]` screen built with `LookPage` and the kit (`Field`, `SubmitButton`, `Toaster`, `toast`, `<Icon>`).
+   - Shows scheduled time, three opening questions, moderator-present badge (blocks starting when `?mod=0`), `"Join ritual"`, live text thread (audio later `[R]` awaiting §12.3 provider; queues replies offline), short close, and optional `C24` `"Did that help?"` (`Yes` / `A bit` / `Not really`, Δ119).
+6. **`MJ-06` Timeout notice [D] (`src/routes/firesides/timeout/+page.svelte`):**
+   - Keeps HelpLink first and explicitly states Help is never affected, shows which single Fireside is paused, until when (`⟦OPEN-OPERATOR: default timeout length⟧` when unset), visible reason, `"Ask for a second look"` → `/appeals/new` (`MS-20`, reviewed by a different staff moderator), and `active` / `appealed` / `ended` / `offline` states.
+7. **`MJ-07` Heavy-words card (on-phone pre-sort) [B, from A5] (`src/lib/components/HeavyWordsCard.svelte` + `src/routes/posts/heavy-words/+page.svelte`):**
+   - **Plain crisis card** (`data-plain=""`, zero UI kit, phone system fonts, high contrast, works 100% offline, on-device read-aloud `C21`).
+   - Renders exact Δ079 / Δ181 draft wording (`"If this is heavy, someone from our care team may read it and offer to check in. That's us looking out for you, not judging you."`, `⟦CLINICIAN-UNSIGNED⟧`), `"Talk to someone"` (`/help`), `"Not now"`, and for `?variant=home` (anger/harm at home) offers Better Man Journey (`/firesides/better-man-journey`) + home-safety help (`/help/home-safety`) and notes the post waits briefly for a person (`MJ-09`) while ordinary heavy posts go up either way with replies closed to stickers and rally only.
+8. **`MJ-09` Post held for a moderator [D] (`src/routes/posts/held/+page.svelte`):**
+   - Renders fixed-rule hold reasons (`link`, `new_account`, `scam_word`; never AI, shape/hold only per Δ045) OR exact Δ181 anger/harm-at-home draft notice (`"Your post is waiting for a quick check by a person before others see it. You can still see it. If you'd like to talk to someone now, tap here."`, no time promised per H17), `"Edit"` (`/posts/demo-1/edit`), `"Delete"` (`/posts/demo-1/delete`), and `held` / `approved` / `removed` (reason + `"Ask for a second look"`) / `no_mod` (`[P]`) states.
+9. **Honest note on `A5` (Post composer [B]):**
+   - `src/lib/screens/ComposerScreen.svelte` was truncated out of the uploaded bundle and is not overwritten blindly. Batch 00 built `src/lib/composer-feeling.js` (12 Dec decision 3: clinical-only consented feeling pick, hidden when consent off), and this reply provides `HeavyWordsCard.svelte` (`MJ-07`, Δ079/Δ181) plus the exact Δ159 wall-visibility line in `config/majita-part2.v0.json` ready to wire into `ComposerScreen.svelte` once uploaded.
+10. **Tests:**
+    - `tests/unit/batch-06-part1.test.ts`: calls every function in `src/lib/majita-part2.js` + static kit, plain `MJ-07`, `HelpLink` outside `LookPage`/`main`, token, scaled-font, ≥48 px target, no-raw-html, no-typed-numbers, and zero-explicit-`any` guards.
+    - `tests/e2e/majita-batch-06-part1.spec.ts`: Playwright behaviour tests across all 7 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, MJ-30 win/loss/draw with zero numeric scores, MJ-31 no sensitive Firesides & no Man Power totals, MJ-32 4-step walkthrough & help-path block, N11 no-moderator guard + join + close C24 check, MJ-06 appeal link + help unaffected, MJ-07 plain Δ079 line + home variant, MJ-09 Δ181 notice + removed second-look).
+
+Limitations & open items:
+- **Server persistence:** `MJ-30`/`MJ-31` challenge results/leaderboard, `N11` live ritual thread, `MJ-06` timeout records, and `MJ-09` held-post status APIs await backend migrations/endpoints once the unseen `db/migrations/` and `src/lib/server/` files are available.
+- **Open items:** clinician sign-off on `MJ-07` & `MJ-09` Δ079/Δ181 wording (`⟦CLINICIAN-UNSIGNED⟧`) and `MJ-30` loss encouragement line (`C34`); moderation lead sign-off on `MJ-06` default timeout length and `MJ-09` auto-rule thresholds; how anger/harm-at-home posts are identified beyond the unsigned English lexicon (`MJ-07`).
+
+What should be tested:
+- `npx vitest run tests/unit/batch-06-part1.test.ts tests/unit/ui-kit.test.ts`
+- `npx playwright test tests/e2e/majita-batch-06-part1.spec.ts`
+- `npm run audit:all` (especially `type-ratchet`, `no-typed-numbers`, `token-diff`, `no-raw-html`, `log-scan`, `two-queues`, `no-flash`)
+===== END NOTES =====
+===== FILE: config/majita-part2.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Batch 06 (§2 Majita: the brotherhood, part 2 of 3). Zero helpline numbers and zero raw hex colours live here.",
+  "a5WallVisibilityLine": "Anyone reading the Majita wall can see this: members, MCSA staff, and people applying to work with MCSA while they're being checked. Use your handle, never your real name, and don't share anything that identifies you or someone else. (⟦LAWYER-UNSIGNED⟧, Δ159)",
+  "mj30": {
+    "title": "Challenge result",
+    "winHeading": "{winner} took this one!",
+    "winBody": "Seven days of brothers showing up for each other. Well played to everyone who took part.",
+    "lossHeading": "{winner} edged this round",
+    "lossTeamLine": "Solid shift from {team} all week — nobody loses a single point of Man Power.",
+    "lossEncouragement": "Every step you took this week still counts toward the man you are becoming (Δ127).",
+    "drawHeading": "It's a draw!",
+    "drawBody": "Both Firesides matched each other step for step over the 7 days. Warm draw — no tie-breaker.",
+    "supporterWin": "The Fireside you cheered for took this round.",
+    "supporterLoss": "The Fireside you cheered for came up just short — your backing still counted, and nobody lost points.",
+    "supporterDraw": "The Fireside you cheered for finished level in a warm draw.",
+    "noNumbersNote": "Challenge results never show score numbers and never reveal Man Power totals (Δ175).",
+    "leaderboardCta": "See the leaderboard"
+  },
+  "mj31": {
+    "title": "Fireside leaderboard",
+    "seasonLabel": "Season 1 · 2026",
+    "lead": "Qualifying non-sensitive Firesides ranked by challenge record only. Man Power totals stay private, and men are never ranked (Δ125).",
+    "breakMonthNote": "Proposal (Δ137): the leaderboard resets each season, with one quiet break month each year. Declined challenges stay hidden (Δ145).",
+    "demoRows": [
+      { "id": "growth", "name": "Growth & Grind", "wins": 4, "draws": 0, "losses": 2, "winStreak": 2, "sensitive": false, "manPowerHidden": 9999 },
+      { "id": "father", "name": "Fatherhood", "wins": 3, "draws": 1, "losses": 1, "winStreak": 3, "sensitive": false, "manPowerHidden": 8888 },
+      { "id": "money", "name": "Money & Hustle", "wins": 2, "draws": 2, "losses": 1, "winStreak": 1, "sensitive": false, "manPowerHidden": 7777 },
+      { "id": "bmj", "name": "Better Man Journey", "wins": 0, "draws": 0, "losses": 0, "winStreak": 0, "sensitive": true, "manPowerHidden": 0 }
+    ]
+  },
+  "mj32": {
+    "title": "Challenge walkthrough",
+    "lead": "Four quick stops on how Fireside challenges work. Optional — joining any challenge is always one tap.",
+    "blockedNotice": "The walkthrough never shows on the help path or during a heavy moment.",
+    "stops": [
+      {
+        "number": 1,
+        "screen": "Pick a rival (MJ-25)",
+        "heading": "Non-sensitive Firesides only",
+        "line": "Pick another open Fireside for a 7-day story match (soccer, rugby, or braai-off). They can decline with zero penalty.",
+        "href": "/challenges/new"
+      },
+      {
+        "number": 2,
+        "screen": "Play or cheer (MJ-27)",
+        "heading": "One tap to join in",
+        "line": "Play counts 100% of your lifetime Man Power. Cheer counts 50%. In both Firesides? Play one and cheer the other.",
+        "href": "/challenges/join"
+      },
+      {
+        "number": 3,
+        "screen": "Challenge in progress (MJ-28)",
+        "heading": "No live scores, no stakes",
+        "line": "During the 7 days you see who is showing up — never live point totals, and nobody ever loses Man Power.",
+        "href": "/challenges/ch-demo-1"
+      },
+      {
+        "number": 4,
+        "screen": "Result & leaderboard (MJ-30 / MJ-31)",
+        "heading": "Win, draw, or warm team finish",
+        "line": "Only Firesides appear on the seasonal record board — individual men are never ranked.",
+        "href": "/challenges/leaderboard"
+      }
+    ]
+  },
+  "n11": {
+    "title": "Weekly Fireside ritual",
+    "lead": "A moderated weekly check-in thread for this Fireside. Text-only for now (audio awaits a call provider, §12.3).",
+    "scheduleLabel": "Thursdays at 19:30 (SAST)",
+    "openingQuestions": [
+      "What was one honest moment from your week?",
+      "Who or what had your back?",
+      "What is one small thing you are taking into next week?"
+    ],
+    "noModNotice": "This ritual does not start until a room moderator is present. Check back shortly.",
+    "upcomingNotice": "Starts at the scheduled time once the room moderator opens the thread.",
+    "endedNotice": "Tonight's ritual has closed. Thanks for showing up, mfethu.",
+    "joinLabel": "Join ritual",
+    "closeLabel": "Close and wrap up",
+    "didThatHelpHeading": "Did that help?",
+    "didThatHelpOptions": ["Yes", "A bit", "Not really"],
+    "didThatHelpThanks": "Thanks for letting us know."
+  },
+  "mj06": {
+    "title": "Room timeout notice",
+    "lead": "Posting in {room} is paused for now.",
+    "helpSafeNote": "Help is never affected. You can always open /help, talk to a counsellor, or visit other Firesides.",
+    "defaultLengthOpen": "⟦OPEN-OPERATOR: default timeout length set by moderation lead⟧",
+    "appealCta": "Ask for a second look",
+    "appealNote": "A staff moderator who did not make this call reviews your appeal.",
+    "appealedStatus": "Second look requested. A different staff moderator will review this and share the outcome with you.",
+    "endedStatus": "This timeout has ended. You can post in {room} again.",
+    "offlineNote": "Showing the last saved timeout details from this phone."
+  },
+  "mj07": {
+    "title": "Heavy day?",
+    "goingUpLine": "Your post is going up either way. Replies on heavy-words posts stay limited to stickers and rally to keep things safe.",
+    "heldLine": "Posts about anger or harm at home wait briefly for a person to look before others see them.",
+    "careTeamLine": "If this is heavy, someone from our care team may read it and offer to check in. That's us looking out for you, not judging you. (⟦CLINICIAN-UNSIGNED⟧, Δ079/Δ181)",
+    "talkCta": "Talk to someone",
+    "notNowCta": "Not now",
+    "bmjOfferLabel": "Open the Better Man Journey Fireside",
+    "homeHelpLabel": "Open home-safety help options"
+  },
+  "mj09": {
+    "title": "Post held for a moderator",
+    "angerDraftNotice": "Your post is waiting for a quick check by a person before others see it. You can still see it. If you'd like to talk to someone now, tap here.",
+    "tapHereLabel": "Talk to someone now",
+    "autoReasons": {
+      "link": "Held by a fixed room rule because it includes a web link (auto-rules never remove posts or sanction anyone, Δ045).",
+      "new_account": "Held by a fixed room rule for brand-new accounts to slow down spam (threshold OPEN).",
+      "scam_word": "Held by a fixed room rule because it matched a listed scam word (threshold OPEN)."
+    },
+    "visibilityNote": "Visible only to you and reviewing moderators while held.",
+    "noModNotice": "No moderator is on shift right now — your post stays in the queue for the next person on duty.",
+    "approvedNotice": "Approved by a moderator — your post is now live in the Fireside.",
+    "removedNotice": "Removed by a moderator. You can ask a different staff moderator for a second look.",
+    "editLabel": "Edit post",
+    "deleteLabel": "Delete post",
+    "secondLookLabel": "Ask for a second look"
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/majita-part2.js =====
+// Batch 06, part 1 (MJ-30, MJ-31, MJ-32, N11, MJ-06, MJ-07, MJ-09): pure domain helpers.
+// Zero side effects, zero typed helpline numbers, no AI.
+import cfg from '../../config/majita-part2.v0.json';
+
+/**
+ * @typedef {{
+ *   id: string,
+ *   name: string,
+ *   wins: number,
+ *   draws: number,
+ *   losses: number,
+ *   winStreak: number,
+ *   sensitive: boolean,
+ *   manPowerHidden?: number
+ * }} RawLeaderboardRow
+ * @typedef {'win' | 'loss' | 'draw'} ResultKind
+ * @typedef {'upcoming' | 'live' | 'ended' | 'no_moderator'} RitualState
+ * @typedef {'link' | 'new_account' | 'scam_word' | 'anger_home'} HoldKind
+ */
+
+export const MAJITA_P2 = cfg;
+
+/**
+ * MJ-31 Fireside leaderboard (Δ125, Δ145):
+ * - Excludes sensitive Firesides.
+ * - Strips any Man Power fields so totals never leave the server/client boundary.
+ * - Ranks Firesides ONLY by wins DESC, draws DESC, losses ASC, winStreak DESC, then name ASC.
+ * @param {readonly RawLeaderboardRow[]} rows
+ */
+export function rankFiresideLeaderboard(rows) {
+  return (rows ?? [])
+    .filter((r) => r && r.sensitive !== true)
+    .map((r) => ({
+      id: r.id,
+      name: r.name,
+      wins: Math.max(0, Math.floor(Number(r.wins) || 0)),
+      draws: Math.max(0, Math.floor(Number(r.draws) || 0)),
+      losses: Math.max(0, Math.floor(Number(r.losses) || 0)),
+      winStreak: Math.max(0, Math.floor(Number(r.winStreak) || 0))
+    }))
+    .sort(
+      (a, b) =>
+        b.wins - a.wins ||
+        b.draws - a.draws ||
+        a.losses - b.losses ||
+        b.winStreak - a.winStreak ||
+        a.name.localeCompare(b.name)
+    );
+}
+
+/**
+ * MJ-30 Challenge result card (Δ125, Δ127, Δ175):
+ * Win, loss, or draw — NEVER numeric totals, zero points lost.
+ * @param {{
+ *   outcome: ResultKind | string,
+ *   winnerName?: string,
+ *   teamName?: string,
+ *   role?: 'player' | 'supporter' | string
+ * }} input
+ */
+export function resolveChallengeResultCard({
+  outcome = 'win',
+  winnerName = 'Fatherhood',
+  teamName = 'Money & Hustle',
+  role = 'player'
+} = {}) {
+  const cleanOutcome = outcome === 'loss' || outcome === 'draw' ? outcome : 'win';
+  const cleanWinner = String(winnerName || 'Fatherhood').trim().slice(0, 48);
+  const cleanTeam = String(teamName || 'Your Fireside').trim().slice(0, 48);
+  const isSupporter = role === 'supporter';
+
+  if (cleanOutcome === 'draw') {
+    return {
+      outcome: /** @type {ResultKind} */ ('draw'),
+      heading: cfg.mj30.drawHeading,
+      body: isSupporter ? cfg.mj30.supporterDraw : cfg.mj30.drawBody,
+      encouragement: null,
+      showsNumbers: false,
+      pointsLost: 0
+    };
+  }
+  if (cleanOutcome === 'loss') {
+    return {
+      outcome: /** @type {ResultKind} */ ('loss'),
+      heading: cfg.mj30.lossHeading.replace('{winner}', cleanWinner),
+      body: isSupporter
+        ? cfg.mj30.supporterLoss
+        : cfg.mj30.lossTeamLine.replace('{team}', cleanTeam),
+      encouragement: cfg.mj30.lossEncouragement,
+      showsNumbers: false,
+      pointsLost: 0
+    };
+  }
+  return {
+    outcome: /** @type {ResultKind} */ ('win'),
+    heading: cfg.mj30.winHeading.replace('{winner}', cleanWinner),
+    body: isSupporter ? cfg.mj30.supporterWin : cfg.mj30.winBody,
+    encouragement: null,
+    showsNumbers: false,
+    pointsLost: 0
+  };
+}
+
+/**
+ * N11 Weekly Fireside ritual state guard: never starts when no moderator is present ([P]).
+ * @param {{ requestedState?: string | null, moderatorPresent?: boolean }} input
+ * @returns {RitualState}
+ */
+export function resolveRitualState({ requestedState = 'live', moderatorPresent = true } = {}) {
+  if (requestedState === 'ended') return 'ended';
+  if (!moderatorPresent) return 'no_moderator';
+  if (requestedState === 'upcoming') return 'upcoming';
+  return 'live';
+}
+
+/**
+ * MJ-09 Post held for a moderator reason & copy resolution (Δ045, Δ181).
+ * Never promises a review wait time (H17).
+ * @param {string | null | undefined} kind
+ */
+export function resolveHeldPostReason(kind) {
+  if (kind === 'anger_home') {
+    return {
+      kind: /** @type {HoldKind} */ ('anger_home'),
+      isAngerHome: true,
+      message: cfg.mj09.angerDraftNotice,
+      promisesTime: false
+    };
+  }
+  const safeKind = kind === 'new_account' || kind === 'scam_word' ? kind : 'link';
+  return {
+    kind: /** @type {HoldKind} */ (safeKind),
+    isAngerHome: false,
+    message: cfg.mj09.autoReasons[safeKind],
+    promisesTime: false
+  };
+}
+
+/**
+ * MJ-06 Timeout notice model: strictly one Fireside only; never blocks help.
+ * @param {{ roomName?: string, untilLabel?: string, reason?: string, state?: string }} input
+ */
+export function resolveTimeoutNotice({ roomName = 'Fatherhood', untilLabel = '', reason = '', state = 'active' } = {}) {
+  const cleanRoom = String(roomName || 'Fatherhood').trim().slice(0, 48);
+  const cleanUntil = String(untilLabel ?? '').trim().slice(0, 64) || cfg.mj06.defaultLengthOpen;
+  const cleanReason =
+    String(reason ?? '').trim().slice(0, 240) || 'A room rule was broken in this Fireside (reason recorded by moderator).';
+  const cleanState = state === 'appealed' || state === 'ended' ? state : 'active';
+  return {
+    roomName: cleanRoom,
+    untilLabel: cleanUntil,
+    reason: cleanReason,
+    state: cleanState,
+    oneRoomOnly: true,
+    helpBlocked: false
+  };
+}
+===== END FILE =====
+===== FILE: src/routes/challenges/result/+page.svelte =====
+<!-- Batch 06 · MJ-30 Challenge result card [D].
+     Win, loss, or draw — NEVER numbers. Winners celebrated (C41), losers get a warm team line + C34 encouragement (Δ127),
+     ties = warm draw (no tie-breaker), supporters see how their pick did, nobody loses points. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { MAJITA_P2, resolveChallengeResultCard } from '$lib/majita-part2.js';
+
+  const copy = MAJITA_P2.mj30;
+  const result = $derived(
+    resolveChallengeResultCard({
+      outcome: page.url.searchParams.get('outcome') ?? 'win',
+      winnerName: page.url.searchParams.get('winner') ?? 'Fatherhood',
+      teamName: page.url.searchParams.get('team') ?? 'Money & Hustle',
+      role: page.url.searchParams.get('role') ?? 'player'
+    })
+  );
+  const iconName = $derived(
+    result.outcome === 'win' ? 'star' : result.outcome === 'draw' ? 'handshake' : 'heart-handshake'
+  );
+</script>
+
+<svelte:head><title>{copy.title} · Fireside challenges</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="res" data-screen-code="MJ-30" data-outcome={result.outcome} data-no-numbers="true">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+
+    <section class="card highlight" aria-live="polite">
+      <span class="badge" aria-hidden="true"><Icon name="{iconName}" size="{28}"/></span>
+      <p class="lk-label">{result.outcome === 'win' ? 'Win' : result.outcome === 'draw' ? 'Draw' : 'Finished'}</p>
+      <h1>{result.heading}</h1>
+      <p class="body">{result.body}</p>
+
+      {#if result.encouragement}
+        <p class="encourage" role="note">{result.encouragement}</p>
+      {/if}
+
+      <p class="meta">{copy.noNumbersNote}</p>
+    </section>
+
+    <nav class="acts" aria-label="Next steps">
+      <a class="lk-btn wide" href="/challenges/leaderboard">{copy.leaderboardCta}</a>
+      <a class="lk-btn ghost wide" href="/?screen=home">Back to Majita</a>
+    </nav>
+  </main>
+</LookPage>
+
+<style>
+  .res { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .card { padding: 24px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: inset 0 4px 0 var(--w-ember), var(--lk-lift); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+  .badge { width: 56px; height: 56px; border-radius: 50%; background: var(--t-wash); color: var(--w-ember); display: grid; place-items: center; }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); }
+  .encourage { margin: 4px 0 0; padding: 12px 14px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; font-weight: 600; color: var(--t-text); }
+  .meta { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/challenges/leaderboard/+page.svelte =====
+<!-- Batch 06 · MJ-31 Fireside leaderboard [D].
+     Qualifying non-sensitive Firesides ranked by challenge record (wins, draws, losses, win streak).
+     Man Power totals stay hidden; declined challenges stay hidden (Δ145); men are NEVER ranked. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { MAJITA_P2, rankFiresideLeaderboard } from '$lib/majita-part2.js';
+
+  const copy = MAJITA_P2.mj31;
+  const rows = rankFiresideLeaderboard(copy.demoRows);
+</script>
+
+<svelte:head><title>{copy.title} · Firesides</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="lb" data-screen-code="MJ-31" data-no-manpower-totals="true">
+    <div class="top-tags">
+      <span class="tag">{copy.seasonLabel}</span>
+      <span class="tag">DEMO DATA</span>
+    </div>
+
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <table class="board">
+      <caption class="sr-only">Fireside challenge standings by win-draw-loss record</caption>
+      <thead>
+        <tr>
+          <th scope="col">#</th>
+          <th scope="col">Fireside</th>
+          <th scope="col">W–D–L</th>
+          <th scope="col">Streak</th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each rows as row, i (row.id)}
+          <tr data-fireside-id={row.id}>
+            <td>{i + 1}</td>
+            <th scope="row">
+              <a class="room-link" href="/?screen=room">{row.name}</a>
+            </th>
+            <td>{row.wins}–{row.draws}–{row.losses}</td>
+            <td>{row.winStreak}W</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+
+    <p class="notice" role="note">
+      <span class="ni" aria-hidden="true"><Icon name="info" size="{18}"/></span>
+      <span>{copy.breakMonthNote}</span>
+    </p>
+
+    <div class="acts">
+      <a class="lk-btn wide" href="/challenges/new">Pick a rival Fireside</a>
+      <a class="lk-btn ghost wide" href="/challenges/walkthrough">Challenge walkthrough</a>
+    </div>
+  </main>
+</LookPage>
+
+<style>
+  .lb { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .top-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag { padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.1em; text-transform: uppercase; }
+  .board { width: 100%; border-collapse: collapse; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); overflow: hidden; }
+  .board th, .board td { padding: 12px 10px; text-align: left; font-size: calc(14px * var(--lk-a)); border-bottom: 1px solid var(--lk-hair); }
+  .board thead th { font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--t-muted); background: var(--t-wash); }
+  .board tbody tr:last-child th, .board tbody tr:last-child td { border-bottom: 0; }
+  .room-link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+  .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/challenges/walkthrough/+page.svelte =====
+<!-- Batch 06 · MJ-32 Challenge walkthrough [D] (C36 Show-me-around style, Δ175).
+     Offered when switching Man Power on, from Profile, and from MJ-29; NEVER on the help path. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { MAJITA_P2 } from '$lib/majita-part2.js';
+
+  const copy = MAJITA_P2.mj32;
+  const stops = copy.stops;
+  const from = $derived(page.url.searchParams.get('from') ?? '');
+  const blocked = $derived(from === 'help' || from === 'crisis' || from === 'heavy-checkin');
+
+  let idx = $state(0);
+  const current = $derived(stops[idx] ?? stops[0]);
+  const isLast = $derived(idx >= stops.length - 1);
+</script>
+
+<svelte:head><title>{copy.title} · Fireside challenges</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="wt" data-screen-code="MJ-32" data-blocked={blocked ? 'true' : 'false'}>
+    {#if blocked}
+      <h1>{copy.title}</h1>
+      <section class="panel" role="status">
+        <p>{copy.blockedNotice}</p>
+        <a class="lk-btn wide" href="/help" data-sveltekit-reload>Open the help card</a>
+      </section>
+    {:else}
+      <div class="top-bar">
+        <p class="lk-label">Stop {current.number} of {stops.length}</p>
+        <a class="skip" href="/challenges/new" data-action="mj32.skip">Skip</a>
+      </div>
+
+      <article class="panel highlight" aria-live="polite" data-walkthrough-stop={current.number}>
+        <p class="tag">{current.screen}</p>
+        <h1>{current.heading}</h1>
+        <p class="body">{current.line}</p>
+        <a class="open-real" href={current.href}>Open {current.screen}</a>
+      </article>
+
+      <div class="acts">
+        {#if isLast}
+          <a class="lk-btn wide" href="/challenges/new" data-action="mj32.done">Go to challenges</a>
+        {:else}
+          <button type="button" class="lk-btn wide" data-action="mj32.next" onclick={() => (idx += 1)}>
+            Next stop
+          </button>
+        {/if}
+
+        {#if idx > 0}
+          <button type="button" class="lk-btn ghost wide" data-action="mj32.back" onclick={() => (idx -= 1)}>
+            Back
+          </button>
+        {/if}
+      </div>
+    {/if}
+  </main>
+</LookPage>
+
+<style>
+  .wt { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .skip { min-height: 48px; padding: 0 8px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(15px * var(--lk-a)); text-decoration: underline; }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .tag { margin: 0; font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.12em; text-transform: uppercase; color: var(--t-accent); }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
+  .open-real { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); text-decoration: underline; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/firesides/ritual/+page.svelte =====
+<!-- Batch 06 · N11 Weekly Fireside ritual [P].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast, Icon).
+     Never starts without a moderator present [P]; three opening questions, text thread, optional C24 "Did that help?" on close. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { MAJITA_P2, resolveRitualState } from '$lib/majita-part2.js';
+
+  const copy = MAJITA_P2.n11;
+  const roomName = $derived((page.url.searchParams.get('room') ?? 'Fatherhood').trim().slice(0, 48) || 'Fatherhood');
+  const modPresent = $derived(page.url.searchParams.get('mod') !== '0');
+  const rawState = $derived(page.url.searchParams.get('state') ?? 'live');
+
+  let joined = $state(false);
+  let closedLocal = $state(false);
+  let draft = $state('');
+  let helpedAnswer = $state('');
+  let entries = $state<Array<{ id: string; handle: string; body: string; queued: boolean }>>([
+    { id: 'r1', handle: 'Mod_demo', body: 'Welcome brothers. Take a breath and answer whichever question fits tonight.', queued: false }
+  ]);
+
+  const ritualState = $derived(
+    closedLocal ? 'ended' : resolveRitualState({ requestedState: rawState, moderatorPresent: modPresent })
+  );
+
+  function postReply(event: SubmitEvent) {
+    event.preventDefault();
+    const clean = draft.trim();
+    if (!clean) return;
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    entries = [...entries, { id: `r-${entries.length + 1}`, handle: 'You', body: clean, queued: offline }];
+    draft = '';
+    toast(offline ? 'Saved on this phone — sends when signal returns.' : 'Added to tonight’s ritual.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{roomName} · {copy.title}</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="ritual" data-screen-code="N11" data-ritual-state={ritualState}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{roomName} · {copy.scheduleLabel}</p>
+
+    <section class="panel" aria-labelledby="n11-qs-h">
+      <h2 id="n11-qs-h">Tonight's three questions</h2>
+      <ol class="qs">
+        {#each copy.openingQuestions as q (q)}
+          <li>{q}</li>
+        {/each}
+      </ol>
+      <p class="meta">
+        <Icon 'circle-check' 'clock'} : ? name="{modPresent" size="{16}"/>
+        <span>{modPresent ? 'Room moderator present: Mod_demo' : 'Waiting for room moderator'}</span>
+      </p>
+    </section>
+
+    {#if ritualState === 'no_moderator'}
+      <section class="panel" role="status" data-no-mod="true">
+        <p><strong>{copy.noModNotice}</strong></p>
+      </section>
+    {:else if ritualState === 'upcoming'}
+      <section class="panel" role="status">
+        <p>{copy.upcomingNotice}</p>
+      </section>
+    {:else if ritualState === 'ended'}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p><strong>{copy.endedNotice}</strong></p>
+        <div class="c24" data-c24="true">
+          <p class="c24-h">{copy.didThatHelpHeading}</p>
+          {#if helpedAnswer}
+            <p class="meta">{copy.didThatHelpThanks}</p>
+          {:else}
+            <div class="row">
+              {#each copy.didThatHelpOptions as opt (opt)}
+                <button type="button" class="lk-btn sm ghost" onclick={() => (helpedAnswer = opt)}>{opt}</button>
+              {/each}
+            </div>
+          {/if}
+        </div>
+      </section>
+    {:else if !joined}
+      <button type="button" class="lk-btn wide" data-action="n11.join" onclick={() => (joined = true)}>
+        {copy.joinLabel}
+      </button>
+    {:else}
+      <section class="panel" aria-label="Live ritual thread">
+        <ol class="thread">
+          {#each entries as e (e.id)}
+            <li>
+              <p class="who">@{e.handle}{#if e.queued} · Saved on phone{/if}</p>
+              <p class="body">{e.body}</p>
+            </li>
+          {/each}
+        </ol>
+
+        <form class="lk-form" onsubmit={postReply} novalidate>
+          <Field bind:value="{draft}" label="Your answer" maxlength="{800}" multiline="{true}" name="ritualBody"/>
+          <SubmitButton done="Sent" label="Send answer" state="idle" waiting="Sending…"/>
+        </form>
+
+        <button type="button" class="lk-btn ghost wide" data-action="n11.close" onclick={() => (closedLocal = true)}>
+          {copy.closeLabel}
+        </button>
+      </section>
+    {/if}
+
+    <p class="meta">{copy.lead}</p>
+    <p class="small"><a href="/?screen=room">Back to {roomName}</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .ritual { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .qs { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .thread { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .thread li { padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .who { margin: 0 0 4px; font-size: calc(13px * var(--lk-a)); font-weight: 700; color: var(--t-muted); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .c24 { display: flex; flex-direction: column; gap: 8px; }
+  .c24-h { margin: 0; font-weight: 700; font-size: calc(15px * var(--lk-a)); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .meta { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/firesides/timeout/+page.svelte =====
+<!-- Batch 06 · MJ-06 Timeout notice [D].
+     One Fireside only; bans go to staff; NEVER blocks help.
+     Shows visible reason, duration (default length OPEN), and "Ask for a second look" -> MS-20. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { MAJITA_P2, resolveTimeoutNotice } from '$lib/majita-part2.js';
+
+  const copy = MAJITA_P2.mj06;
+  const model = $derived(
+    resolveTimeoutNotice({
+      roomName: page.url.searchParams.get('room') ?? 'Fatherhood',
+      untilLabel: page.url.searchParams.get('until') ?? '',
+      reason: page.url.searchParams.get('reason') ?? '',
+      state: page.url.searchParams.get('state') ?? 'active'
+    })
+  );
+  const isOffline = $derived(
+    page.url.searchParams.get('offline') === '1' || (typeof navigator !== 'undefined' && navigator.onLine === false)
+  );
+
+  let appealedLocal = $state(false);
+  const effectiveState = $derived(appealedLocal ? 'appealed' : model.state);
+</script>
+
+<svelte:head><title>{copy.title} · {model.roomName}</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="timeout" data-screen-code="MJ-06" data-timeout-state={effectiveState}>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead.replace('{room}', model.roomName)}</p>
+
+    {#if isOffline}
+      <p class="notice" role="status">{copy.offlineNote}</p>
+    {/if}
+
+    <section class="panel highlight" role="status" aria-live="polite">
+      {#if effectiveState === 'ended'}
+        <p><strong>{copy.endedStatus.replace('{room}', model.roomName)}</strong></p>
+      {:else}
+        <dl class="facts">
+          <dt>Fireside paused</dt>
+          <dd>{model.roomName} (this Fireside only)</dd>
+          <dt>Until</dt>
+          <dd>{model.untilLabel}</dd>
+          <dt>Reason</dt>
+          <dd>{model.reason}</dd>
+        </dl>
+      {/if}
+    </section>
+
+    <p class="notice" role="note">
+      <span class="ni" aria-hidden="true"><Icon name="circle-check" size="{18}"/></span>
+      <span>{copy.helpSafeNote}</span>
+    </p>
+
+    {#if effectiveState === 'appealed'}
+      <section class="panel" role="status">
+        <p><strong>{copy.appealedStatus}</strong></p>
+      </section>
+    {:else if effectiveState === 'active'}
+      <button
+        type="button"
+        class="lk-btn wide"
+        data-action="mj06.appeal"
+        onclick={() => (appealedLocal = true)}
+      >
+        {copy.appealCta}
+      </button>
+      <p class="meta">{copy.appealNote}</p>
+    {/if}
+
+    <nav class="acts" aria-label="Other options">
+      <a class="lk-btn ghost wide" href="/help" data-sveltekit-reload>Open the offline help card</a>
+      <a class="lk-btn ghost wide" href="/?screen=home">Back to Majita</a>
+    </nav>
+  </main>
+</LookPage>
+
+<style>
+  .timeout { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .facts { margin: 0; display: grid; gap: 6px; font-size: calc(14.5px * var(--lk-a)); }
+  .facts dt { font-weight: 700; color: var(--t-muted); font-size: calc(12.5px * var(--lk-a)); text-transform: uppercase; letter-spacing: 0.08em; }
+  .facts dd { margin: 0 0 6px; color: var(--t-text); }
+  .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/lib/components/HeavyWordsCard.svelte =====
+<!-- Batch 06 · MJ-07 Heavy-words card (on-phone pre-sort, C32) [B, from A5].
+     Kept strictly PLAIN (data-plain="", zero UI kit, phone system fonts, high contrast, works offline).
+     Exact Δ079/Δ181 draft line (CLINICIAN-UNSIGNED); on-phone match is never sent anywhere. -->
+<script lang="ts">
+  import { MAJITA_P2 } from '$lib/majita-part2.js';
+
+  let {
+    variant = 'distress',
+    onTalk,
+    onNotNow
+  }: {
+    variant?: 'distress' | 'home';
+    onTalk?: () => void;
+    onNotNow?: () => void;
+  } = $props();
+
+  const copy = MAJITA_P2.mj07;
+  let reading = $state(false);
+
+  function readAloud() {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      return;
+    }
+    window.speechSynthesis.cancel();
+    reading = true;
+    const line = `${copy.title} ${variant === 'home' ? copy.heldLine : copy.goingUpLine} ${copy.careTeamLine}`;
+    const u = new SpeechSynthesisUtterance(line);
+    u.onend = () => { reading = false; };
+    window.speechSynthesis.speak(u);
+  }
+
+  function stopReading() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    reading = false;
+  }
+</script>
+
+<aside class="hw-card" data-plain="" data-component="C32" data-hw-variant={variant} aria-label={copy.title}>
+  <h2 class="hw-h">{copy.title}</h2>
+  <p class="hw-p">{variant === 'home' ? copy.heldLine : copy.goingUpLine}</p>
+  <p class="hw-p">{copy.careTeamLine}</p>
+
+  <div class="hw-acts">
+    {#if onTalk}
+      <button type="button" class="hw-btn primary" data-action="mj07.talk" onclick={onTalk}>
+        {copy.talkCta}
+      </button>
+    {:else}
+      <a class="hw-btn primary" href="/help" data-sveltekit-reload data-action="mj07.talk">
+        {copy.talkCta}
+      </a>
+    {/if}
+
+    {#if variant === 'home'}
+      <a class="hw-btn" href="/firesides/better-man-journey">{copy.bmjOfferLabel}</a>
+      <a class="hw-btn" href="/help/home-safety">{copy.homeHelpLabel}</a>
+    {/if}
+
+    {#if onNotNow}
+      <button type="button" class="hw-btn" data-action="mj07.notNow" onclick={onNotNow}>
+        {copy.notNowCta}
+      </button>
+    {:else}
+      <a class="hw-btn" href={variant === 'home' ? '/posts/held?kind=anger_home' : '/?screen=home'} data-action="mj07.notNow">
+        {copy.notNowCta}
+      </a>
+    {/if}
+
+    <button
+      type="button"
+      class="hw-link"
+      data-action="mj07.readAloud"
+      onclick={reading ? stopReading : readAloud}
+    >
+      {reading ? 'Stop reading' : 'Read this aloud'}
+    </button>
+  </div>
+</aside>
+
+<style>
+  .hw-card { font-family: system-ui, -apple-system, sans-serif; padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); display: flex; flex-direction: column; gap: 10px; }
+  .hw-h { margin: 0; font-size: calc(20px * var(--access-text, 1)); line-height: 1.25; font-weight: 700; }
+  .hw-p { margin: 0; font-size: calc(15px * var(--access-text, 1)); line-height: 1.5; }
+  .hw-acts { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+  .hw-btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .hw-btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .hw-link { min-height: 48px; padding: 0; border: 0; background: transparent; color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(14.5px * var(--access-text, 1)); font-weight: 600; text-decoration: underline; text-align: left; cursor: pointer; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/posts/heavy-words/+page.svelte =====
+<!-- Batch 06 · MJ-07 Heavy-words card standalone route (plain, zero UI kit, offline capable). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import HeavyWordsCard from '$lib/components/HeavyWordsCard.svelte';
+
+  const variant = $derived(page.url.searchParams.get('variant') === 'home' ? 'home' : 'distress');
+</script>
+
+<svelte:head><title>Heavy day? · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="MJ-07">
+  <h1 class="sr-only">Heavy day support</h1>
+  <HeavyWordsCard {variant}/>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 20px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/posts/held/+page.svelte =====
+<!-- Batch 06 · MJ-09 Post held for a moderator [D].
+     Built with LookPage + Icon. Auto-rules are fixed rules, never AI (Δ045).
+     Anger/harm-at-home variant uses exact Δ181 draft wording (CLINICIAN-UNSIGNED, no time promised per H17). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { MAJITA_P2, resolveHeldPostReason } from '$lib/majita-part2.js';
+
+  const copy = MAJITA_P2.mj09;
+  const info = $derived(resolveHeldPostReason(page.url.searchParams.get('kind')));
+  const status = $derived(page.url.searchParams.get('state') ?? 'held');
+  const removeReason = $derived((page.url.searchParams.get('reason') ?? '').trim().slice(0, 200));
+
+  let secondLookAsked = $state(false);
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="held" data-screen-code="MJ-09" data-hold-kind={info.kind} data-hold-state={status}>
+    <h1>{copy.title}</h1>
+
+    <section class="panel highlight" role="status" aria-live="polite">
+      {#if status === 'approved'}
+        <p class="headline">{copy.approvedNotice}</p>
+      {:else if status === 'removed'}
+        <p class="headline">{copy.removedNotice}</p>
+        {#if removeReason}
+          <p class="meta">Reason: {removeReason}</p>
+        {/if}
+      {:else}
+        <p class="headline">{info.message}</p>
+        {#if status === 'no_mod'}
+          <p class="meta">{copy.noModNotice}</p>
+        {/if}
+      {/if}
+      <p class="meta">
+        <Icon name="lock" size="{15}"/> <span>{copy.visibilityNote}</span>
+      </p>
+    </section>
+
+    <nav class="acts" aria-label="Post actions">
+      {#if info.isAngerHome}
+        <a class="lk-btn wide" href="/help" data-sveltekit-reload data-action="mj09.talk">{copy.tapHereLabel}</a>
+      {/if}
+
+      {#if status === 'removed'}
+        {#if secondLookAsked}
+          <p class="status" role="status">Second look requested — a different staff moderator will review.</p>
+        {:else}
+          <button
+            type="button"
+            class="lk-btn wide"
+            data-action="mj09.secondLook"
+            onclick={() => (secondLookAsked = true)}
+          >
+            {copy.secondLookLabel}
+          </button>
+        {/if}
+      {:else if status !== 'approved'}
+        <a class="lk-btn ghost wide" href="/posts/demo-1/edit">{copy.editLabel}</a>
+        <a class="lk-btn ghost wide" href="/posts/demo-1/delete">{copy.deleteLabel}</a>
+      {/if}
+
+      <a class="lk-btn ghost wide" href="/?screen=home">Back to Majita</a>
+    </nav>
+  </main>
+</LookPage>
+
+<style>
+  .held { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .headline { margin: 0; font-weight: 700; font-size: calc(16px * var(--lk-a)); line-height: 1.45; color: var(--t-text); }
+  .meta { margin: 0; display: flex; align-items: flex-start; gap: 6px; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .status { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 700; }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-06-part1.test.ts =====
+// Batch 06, part 1: behaviour tests for majita-part2.js + static guards across MJ-30, MJ-31, MJ-32, N11, MJ-06, MJ-07, MJ-09.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  MAJITA_P2,
+  rankFiresideLeaderboard,
+  resolveChallengeResultCard,
+  resolveHeldPostReason,
+  resolveRitualState,
+  resolveTimeoutNotice
+} from '../../src/lib/majita-part2.js';
+
+const THEMED_ROUTES = [
+  'src/routes/challenges/result/+page.svelte',
+  'src/routes/challenges/leaderboard/+page.svelte',
+  'src/routes/challenges/walkthrough/+page.svelte',
+  'src/routes/firesides/ritual/+page.svelte',
+  'src/routes/firesides/timeout/+page.svelte',
+  'src/routes/posts/held/+page.svelte'
+] as const;
+
+const PLAIN_FILES = [
+  'src/lib/components/HeavyWordsCard.svelte',
+  'src/routes/posts/heavy-words/+page.svelte'
+] as const;
+
+describe('Batch 06 part 1: leaderboard, result card, ritual, timeout, and held-post rules', () => {
+  it('ranks qualifying Firesides by record, excludes sensitive Firesides, and strips Man Power totals (MJ-31)', () => {
+    const ranked = rankFiresideLeaderboard(MAJITA_P2.mj31.demoRows);
+    expect(ranked.map((r) => r.id)).toEqual(['growth', 'father', 'money']);
+    expect(JSON.stringify(ranked)).not.toMatch(/bmj|manPower|9999|8888|7777/i);
+  });
+
+  it('builds win/loss/draw MJ-30 cards with zero numeric scores, zero points lost, and C34 encouragement on loss', () => {
+    const loss = resolveChallengeResultCard({ outcome: 'loss', winnerName: 'Fatherhood', teamName: 'Money & Hustle' });
+    expect(loss.showsNumbers).toBe(false);
+    expect(loss.pointsLost).toBe(0);
+    expect(loss.encouragement).toBeTruthy();
+
+    const draw = resolveChallengeResultCard({ outcome: 'draw', role: 'supporter' });
+    expect(draw.outcome).toBe('draw');
+    expect(draw.encouragement).toBeNull();
+  });
+
+  it('guards N11 ritual without moderator, resolves MJ-09 Δ181 notice with no promised time, and keeps MJ-06 one-room & help-safe', () => {
+    expect(resolveRitualState({ requestedState: 'live', moderatorPresent: false })).toBe('no_moderator');
+    expect(resolveRitualState({ requestedState: 'live', moderatorPresent: true })).toBe('live');
+
+    const held = resolveHeldPostReason('anger_home');
+    expect(held.isAngerHome).toBe(true);
+    expect(held.promisesTime).toBe(false);
+    expect(held.message).toContain('Your post is waiting for a quick check by a person before others see it.');
+
+    const to = resolveTimeoutNotice({ roomName: 'Fatherhood' });
+    expect(to.oneRoomOnly).toBe(true);
+    expect(to.helpBlocked).toBe(false);
+    expect(to.untilLabel).toContain('⟦OPEN-OPERATOR:');
+  });
+
+  it('enforces plain crisis rules on MJ-07 and kit/token/scaled-font rules on themed routes', () => {
+    for (const file of PLAIN_FILES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src, file).toContain('data-plain=""');
+      expect(src, file).not.toMatch(/look\/kit|bits-ui|superforms|LookPage/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+    }
+
+    for (const file of THEMED_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src.indexOf('<HelpLink/>'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink/>'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/majita-batch-06-part1.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Batch 06, part 1: Playwright behaviour tests for MJ-30, MJ-31, MJ-32, N11, MJ-06, MJ-07, and MJ-09.
+ */
+const ROUTES = [
+  ['/challenges/result?outcome=loss', 'MJ-30'],
+  ['/challenges/leaderboard', 'MJ-31'],
+  ['/challenges/walkthrough', 'MJ-32'],
+  ['/firesides/ritual', 'N11'],
+  ['/firesides/timeout', 'MJ-06'],
+  ['/posts/heavy-words?variant=home', 'MJ-07'],
+  ['/posts/held?kind=anger_home', 'MJ-09']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('MJ-30, MJ-31 & MJ-32: no numeric scores, no sensitive Firesides on leaderboard, walkthrough walks and blocks help origin', async ({ page }) => {
+  await page.goto('/challenges/result?outcome=loss');
+  await expect(page.locator('main')).toContainText('nobody loses a single point');
+
+  await page.goto('/challenges/leaderboard');
+  await expect(page.locator('[data-fireside-id="bmj"]')).toHaveCount(0);
+  await expect(page.locator('tbody tr')).toHaveCount(3);
+
+  await page.goto('/challenges/walkthrough');
+  await expect(page.locator('[data-walkthrough-stop="1"]')).toBeVisible();
+  await page.locator('[data-action="mj32.next"]').click();
+  await expect(page.locator('[data-walkthrough-stop="2"]')).toBeVisible();
+
+  await page.goto('/challenges/walkthrough?from=help');
+  await expect(page.locator('main')).toHaveAttribute('data-blocked', 'true');
+});
+
+test('N11 Ritual, MJ-06 Timeout, MJ-07 Heavy words & MJ-09 Held post: interactive states hold cleanly', async ({ page }) => {
+  await page.goto('/firesides/ritual?mod=0');
+  await expect(page.locator('[data-no-mod="true"]')).toBeVisible();
+
+  await page.goto('/firesides/ritual');
+  await page.locator('[data-action="n11.join"]').click();
+  await page.locator('[data-action="n11.close"]').click();
+  await expect(page.locator('[data-c24="true"]')).toBeVisible();
+
+  await page.goto('/firesides/timeout');
+  await page.locator('[data-action="mj06.appeal"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-timeout-state', 'appealed');
+
+  await page.goto('/posts/heavy-words?variant=home');
+  await expect(page.locator('main')).toContainText('someone from our care team may read it');
+
+  await page.goto('/posts/held?kind=link&state=removed&reason=Spam+link');
+  await page.locator('[data-action="mj09.secondLook"]').click();
+  await expect(page.locator('main')).toContainText('Second look requested');
+});
+===== END FILE =====

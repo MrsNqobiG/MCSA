@@ -1,0 +1,1588 @@
+===== NOTES =====
+batch 15, part 1 of 2
+
+Progress against the total (~78 turns total = 19 Batches 00–06 + 7 fix parts + 2 Batch 07 + 3 Batch 08 + 2 Batch 09 + 2 Batch 10 + 2 Batch 11 + 2 Batch 12 + 2 Batch 13 + 2 Batch 14 + 2 Batch 15 + ~33 Batches 16–28):
+- After this reply: **44 / ~78 turns (~56%)**
+- Remaining: **~34 "next"s left** (1 part left in Batch 15 + ~33 across Batches 16–28).
+
+Batch 15 (§7 Grootman & Crew Guide workspace — 16 screens) is split into 2 parts:
+- Part 1 of 2 (this reply — 8 screens): `config/grootman-workspace.v0.json`, `src/lib/grootman-workspace.js`, `GM-01` (`/grootman`), `GM-02` (`/grootman/apply`), `GM-03` (`/grootman/training`), `GM-04` (`/grootman/request`), `GM-05` (`/grootman/mentee/[handle]`), `GM-06` (`/grootman/tasks/new`), `GM-07` (`/grootman/availability`), `GM-08` (`/grootman/support`), plus unit and Playwright E2E behaviour tests.
+- Part 2 of 2 (next — 8 screens): Crew Guide workspace (`GM-09`..`GM-16`: Crew Guide hub, Huddle opener rota Δ086, Weekly crew goal setter Δ131, Link-up approval queue `BM-22`, Confidential crew report reach-out Δ105, Move/merge helper `MJ-20`/`MJ-21`, Grootman "Most likely to…" awards received Δ184, and Crew Guide handover/step-down), unit & E2E tests, and `config/screens-612.v0.json` updates for all 16 Batch 15 screens.
+
+Built in batch 15, part 1 of 2:
+1. **`config/grootman-workspace.v0.json` + `src/lib/grootman-workspace.js`:**
+   - Pure domain rules and copy (`⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers, zero raw hex colours, §12.6 design-stop status clearly preserved).
+   - `projectMenteeForGrootman` (`GM-05`, Δ135, NODE A14): strict allowlist projection exposing ONLY handle, shared theme, opted-in Plan ticks, and open non-clinical tasks — explicitly strips `journal`, `checkins`, `bookings`, `crisisTickets`, `safetyPlan`, and `realName`.
+   - `validateGrootmanApplication` (`GM-02`): validates age/experience/motivation/boundaries acknowledgement with deterministic `hasHeavyWordsInText` check and honest `requiresHumanScreening: true`.
+   - `computeTrainingReadiness` (`GM-03`): tracks completion across the 5 mandatory boundary & safety modules (zero Man Power, zero score rankings).
+   - `validateGrootmanMatchRequest` (`GM-04`): rule-based matching on theme & language only (zero profiling), requires explicit acknowledgement that a grootman is peer support — never a counsellor.
+   - `validateNonClinicalTaskOffer` (`GM-06`, Δ014, Δ061): enforces strict non-clinical scope by deterministically rejecting medication, diagnosis, therapy, or fasting/withdrawal instructions (`clinical_boundary_crossed`), bounds task text & personal note, and guarantees `menteeCanDeclineAtZeroCost: true`.
+   - `validateGrootmanCapacity` (`GM-07`): bounds active mentee cap (`1..3`) to prevent burnout, supports pause/break mode and silent protective step-back (C20).
+   - Also exports Part 2 Crew Guide helpers (`validateWeeklyCrewGoalDraft`, `resolveLinkupModerationDecision`, `validateConfidentialGuideReachout`, `resolveGuideHandover`) ready for Batch 15 part 2.
+2. **`GM-01` Grootman home / "Your men" [D] (`src/routes/grootman/+page.svelte`):**
+   - Dual-mode entry: shows his active matched mentees (`?role=grootman`, default), pending co-sign (`N117`) & task confirmation (`BM-32`) queues, capacity pill (`2 of 3 active`), paused status, quick links to Training (`GM-03`), Availability (`GM-07`), Support (`GM-08`), and Crew Guide tools (`GM-09`), plus member-facing `"Ask for a grootman"` (`GM-04`) / `"Apply to become a grootman"` (`GM-02`) view when `?role=member`.
+   - Mounts `GrootmanWorryCard` (NODE A14) and notes the §12.6 design stop honestly.
+3. **`GM-02` Apply to become a grootman [D] (`src/routes/grootman/apply/+page.svelte`):**
+   - Clear peer-role boundaries upfront, life-theme & language picks, honest screening disclosure (`⟦OPEN-OPERATOR: vetting & reference checks⟧`), motivation text with heavy-words pre-sort, required boundary-agreement checkbox, and local draft/submitted status.
+4. **`GM-03` Grootman training & boundaries [D] (`src/routes/grootman/training/+page.svelte`):**
+   - Five mandatory peer-boundary modules (Listening without fixing, Handing off heavy moments to `/help` & `/worried`, Pseudonymity & zero real names, Non-clinical task boundaries, GBV help-first awareness) with on-phone read-aloud (`C21`) and local completion tracker.
+5. **`GM-04` Ask for a grootman [D] (`src/routes/grootman/request/+page.svelte`):**
+   - Member match request by theme & language (zero profiling), mandatory acknowledgement `"I understand a grootman is an older brother, not a counsellor"`, optional note with heavy-words offer, and honest §12.6 design-stop waitlist confirmation.
+6. **`GM-05` Mentee view (strict allowlist) [D] (`src/routes/grootman/mentee/[handle]/+page.ts` + `+page.svelte`):**
+   - Renders ONLY allowlisted data via `projectMenteeForGrootman` (explicitly states journal, check-ins, bookings, and crisis tickets are never visible), shows opted-in Plan ticks (Δ135), links to Direct chat (Δ100), Offer non-clinical task (`GM-06`), Co-sign request (`N117`), Confirm task (`BM-32`), Shoutout (`N102`), and mounts `GrootmanWorryCard` (NODE A14).
+7. **`GM-06` Offer a non-clinical task (setter side) [D] (`src/routes/grootman/tasks/new/+page.svelte`):**
+   - Practical real-life action templates + custom composer validated by `validateNonClinicalTaskOffer` (blocks medical/clinical/medication instructions with a clear boundary warning and link to `/help` / verified pros), reminds that the brother can decline at zero cost (Δ014) and chooses separately whether to notify on completion (Δ061).
+8. **`GM-07` Capacity, pause & step-back [D] (`src/routes/grootman/availability/+page.svelte`):**
+   - Max mentee selector (`1`, `2`, `3`), `"Pause new matches"` `Toggle`, `"Take a short break"` mode, and `"Step back from a pair quietly"` with C20 protective `ConfirmDialog` (zero guilt, brother gently offered another grootman).
+9. **`GM-08` Grootman support & supervision [D] (`src/routes/grootman/support/+page.svelte`):**
+   - Protocol for when a brother shares something heavy (`/worried`, `/help/someone-else`, never counsel alone), boundaries refresher (`GM-03`), `"Talk to a verified pro myself"` (free sponsor-funded care for grootmen too), peer supervision circle link, and `"Pause or take a break"` (`GM-07`).
+10. **Tests:**
+    - `tests/unit/batch-15-part1.test.ts`: tests every pure function in `src/lib/grootman-workspace.js` (including clinical field stripping and clinical task rejection) + static kit, `HelpLink`-outside-`LookPage`, token, scaled-font, no-raw-HTML, no-typed-numbers, and zero-`any` guards across all 8 routes.
+    - `tests/e2e/grootman-batch-15-part1.spec.ts`: Playwright behaviour tests across all 8 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, plus interactive checks on `GM-01`..`GM-08`).
+
+Limitations & open items:
+- **Design stop (§12.6):** Live grootman matching, vetting, and role assignment remain behind the §12.6 operator design stop; all Batch 15 part 1 flows run on local/synthetic state until operator sign-off and DB endpoints (`operational.goal_shares`, `grootman_pairs`, `grootman_applications`) are finalised.
+- **Open items:** Screening/reference-check procedure (`GM-02`, `OPEN-OPERATOR`); supervision cadence for active grootmen (`GM-08`, `OPEN-CLINICAL`).
+
+What should be tested:
+- `npm run check`
+- `npx vitest run tests/unit/batch-15-part1.test.ts`
+- `npx playwright test tests/e2e/grootman-batch-15-part1.spec.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: config/grootman-workspace.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ ⟦DESIGN-STOP: §12.6⟧ Batch 15 (§7 Grootman & Crew Guide workspace). Zero helpline numbers and zero raw hex colours live here.",
+  "designStopNote": "Design stop (§12.6): live grootman pairing and vetting rules await operator and clinical sign-off. Synthetic preview shown below.",
+  "peerBoundaryLine": "A grootman is a trained older brother — peer support only, never a counsellor, therapist, doctor, or financial adviser.",
+  "neverVisibleLine": "Never visible to a grootman: your mentee's private journal, daily check-ins, clinical bookings, crisis tickets, safety plan, or real name.",
+  "themes": ["Fatherhood & relationships", "Money & hustle", "Body & fitness", "Skills & purpose", "Steadier habits"],
+  "languages": ["English", "isiZulu", "isiXhosa", "Setswana", "Afrikaans"],
+  "trainingModules": [
+    {
+      "id": "tr-listen",
+      "title": "1. Listen before fixing",
+      "minutes": 4,
+      "summary": "Walk beside a brother without lecturing, judging, or taking over his decisions. He owns his own Plans."
+    },
+    {
+      "id": "tr-handoff",
+      "title": "2. Handing off heavy moments immediately",
+      "minutes": 5,
+      "summary": "When a brother talks about self-harm, severe distress, or danger at home, never try to counsel him alone — use 'I'm worried about him' (/worried) and share /help right away."
+    },
+    {
+      "id": "tr-privacy",
+      "title": "3. Pseudonymity & zero real-world digging",
+      "minutes": 3,
+      "summary": "Never ask for a brother's real name, address, workplace, or bank details. Keep chats inside MCSA."
+    },
+    {
+      "id": "tr-tasks",
+      "title": "4. Non-clinical tasks only (Δ014)",
+      "minutes": 4,
+      "summary": "Practical everyday steps only (a walk, writing a budget, calling a child). Never give medical, medication, diagnosis, or withdrawal instructions."
+    },
+    {
+      "id": "tr-gbv",
+      "title": "5. Anger at home & help-first boundaries",
+      "minutes": 4,
+      "summary": "Stay calm, never collude with harm or shame, and point straight to home-safety help (/help/home-safety) and trained professionals."
+    }
+  ],
+  "taskTemplates": [
+    { "id": "gt-walk", "label": "Take a 15-minute phone-free walk before supper" },
+    { "id": "gt-child", "label": "Spend 15 phone-free minutes asking my child about their week" },
+    { "id": "gt-bills", "label": "Write down my top 5 fixed monthly expenses on one page" },
+    { "id": "gt-sleep", "label": "Put my phone face down 20 minutes before bed tonight" }
+  ],
+  "demoMentees": [
+    {
+      "handle": "Member001_demo",
+      "theme": "Fatherhood & relationships",
+      "language": "English",
+      "matchedSince": "2 Dec 2026",
+      "optedInCourseCheckin": true,
+      "sharedPlanTitle": "15 phone-free minutes with my boy",
+      "sharedTicksThisWeek": 3,
+      "pendingCosign": true,
+      "pendingTaskConfirm": true,
+      "journal": "PRIVATE — MUST NEVER BE PROJECTED",
+      "checkins": "PRIVATE — MUST NEVER BE PROJECTED",
+      "bookings": "PRIVATE — MUST NEVER BE PROJECTED",
+      "crisisTickets": "PRIVATE — MUST NEVER BE PROJECTED"
+    },
+    {
+      "handle": "Member007_demo",
+      "theme": "Money & hustle",
+      "language": "isiZulu",
+      "matchedSince": "9 Dec 2026",
+      "optedInCourseCheckin": false,
+      "sharedPlanTitle": "Write down every debit order on one page",
+      "sharedTicksThisWeek": 1,
+      "pendingCosign": false,
+      "pendingTaskConfirm": false,
+      "journal": "PRIVATE — MUST NEVER BE PROJECTED",
+      "checkins": "PRIVATE — MUST NEVER BE PROJECTED"
+    }
+  ],
+  "demoCrewLinkupsPending": [
+    {
+      "id": "lp-1",
+      "proposer": "Member005_demo",
+      "crewName": "Thursday Dads (Synthetic)",
+      "venue": "Public coffee spot near Somerset West library",
+      "when": "Saturday 09:30",
+      "publicVenueConfirmed": true,
+      "note": "Quick coffee and catch-up before the weekend rush."
+    }
+  ],
+  "demoGrootmanAwards": [
+    {
+      "id": "ga-1",
+      "period": "December 2026 (Synthetic)",
+      "award": "Most likely to check in quietly when it counts",
+      "note": "Suggested privately by mentees and huddles — every grootman receives one (no winner, no ranking, Δ184)."
+    }
+  ]
+}
+===== END FILE =====
+===== FILE: src/lib/grootman-workspace.js =====
+// Batch 15 (§7 Grootman & Crew Guide workspace): pure domain helpers for GM-01..GM-16.
+// Strict clinical allowlist projection (NODE A14, Δ135), non-clinical task boundary guard (Δ014),
+// capacity/pause controls, and Crew Guide workflow helpers (Δ085, Δ086, Δ105, Δ131).
+// Zero network calls, zero AI, strict boundary validation.
+import cfg from '../../config/grootman-workspace.v0.json';
+import { hasHeavyWordsInText } from './onboarding-part2.js';
+
+/**
+ * @typedef {{
+ *   handle: string,
+ *   theme: string,
+ *   language: string,
+ *   matchedSince: string,
+ *   optedInCourseCheckin: boolean,
+ *   sharedPlanTitle: string,
+ *   sharedTicksThisWeek: number,
+ *   pendingCosign: boolean,
+ *   pendingTaskConfirm: boolean
+ * }} SafeMenteeProjection
+ */
+
+export const GROOTMAN_WORKSPACE = cfg;
+export const GM_TRAINING_KEY = 'mcsa.gm-training.v1';
+export const GM_AVAILABILITY_KEY = 'mcsa.gm-availability.v1';
+export const GM_APPLY_KEY = 'mcsa.gm-apply.v1';
+export const GM_REQUEST_KEY = 'mcsa.gm-request.v1';
+
+const VALID_THEMES = new Set(cfg.themes);
+const VALID_LANGUAGES = new Set(cfg.languages);
+
+// Deterministic non-clinical boundary check: blocks medical, prescription, diagnostic, or withdrawal directives.
+const CLINICAL_TASK_BLOCK_RE =
+  /\b(stop\s+taking|quit\s+your\s+meds|dosage|prescrib\w*|antidepress\w*|diagnos\w*|cold\s+turkey|detox\s+alone|psychiatr\w*|clinical\s+therapy|self-harm\s+contract)\b/i;
+
+/**
+ * GM-05 (NODE A14, Δ135): strict allowlist projection for a mentee viewed by his grootman.
+ * Strips journal, check-ins, bookings, crisis tickets, safety plan, and real name at the boundary.
+ * @param {Record<string, unknown> | null | undefined} raw
+ * @returns {SafeMenteeProjection | null}
+ */
+export function projectMenteeForGrootman(raw) {
+  if (!raw || typeof raw !== 'object' || typeof raw.handle !== 'string' || !raw.handle.trim()) {
+    return null;
+  }
+  return {
+    handle: raw.handle.trim().slice(0, 24),
+    theme: typeof raw.theme === 'string' ? raw.theme : cfg.themes[0],
+    language: typeof raw.language === 'string' ? raw.language : cfg.languages[0],
+    matchedSince: typeof raw.matchedSince === 'string' ? raw.matchedSince : 'Recently',
+    optedInCourseCheckin: raw.optedInCourseCheckin === true,
+    sharedPlanTitle: typeof raw.sharedPlanTitle === 'string' ? raw.sharedPlanTitle.slice(0, 140) : '',
+    sharedTicksThisWeek: Math.max(0, Math.floor(Number(raw.sharedTicksThisWeek) || 0)),
+    pendingCosign: raw.pendingCosign === true,
+    pendingTaskConfirm: raw.pendingTaskConfirm === true
+  };
+}
+
+/**
+ * GM-02: validate an application to become a grootman.
+ * Requires peer-boundary agreement and human screening; never auto-approves.
+ * @param {{
+ *   themes: readonly string[],
+ *   languages: readonly string[],
+ *   motivation: unknown,
+ *   agreesBoundaries: boolean
+ * }} input
+ */
+export function validateGrootmanApplication({ themes, languages, motivation, agreesBoundaries }) {
+  const cleanThemes = [...new Set((themes ?? []).filter((t) => VALID_THEMES.has(t)))];
+  const cleanLangs = [...new Set((languages ?? []).filter((l) => VALID_LANGUAGES.has(l)))];
+  if (cleanThemes.length === 0) return { ok: false, reason: 'theme_required' };
+  if (cleanLangs.length === 0) return { ok: false, reason: 'language_required' };
+  const cleanMotivation = typeof motivation === 'string' ? motivation.trim() : '';
+  if (cleanMotivation.length < 20) return { ok: false, reason: 'motivation_too_short' };
+  if (cleanMotivation.length > 600) return { ok: false, reason: 'motivation_too_long' };
+  if (agreesBoundaries !== true) return { ok: false, reason: 'boundaries_required' };
+
+  return {
+    ok: true,
+    themes: cleanThemes,
+    languages: cleanLangs,
+    motivation: cleanMotivation,
+    requiresHumanScreening: true,
+    isCounsellorRole: false,
+    heavyWords: hasHeavyWordsInText(cleanMotivation)
+  };
+}
+
+/**
+ * GM-03: compute completion across mandatory grootman training & boundary modules.
+ * @param {readonly string[]} completedIds
+ */
+export function computeTrainingReadiness(completedIds) {
+  const validIds = new Set(cfg.trainingModules.map((m) => m.id));
+  const done = [...new Set((completedIds ?? []).filter((id) => validIds.has(id)))];
+  return {
+    doneCount: done.length,
+    totalCount: cfg.trainingModules.length,
+    ready: done.length === cfg.trainingModules.length,
+    awardsManPower: false
+  };
+}
+
+/**
+ * GM-04: validate a member's request for a grootman (rule-based theme + language, zero profiling).
+ * @param {{ theme: unknown, language: unknown, note?: unknown, understandsPeerRole: boolean }} input
+ */
+export function validateGrootmanMatchRequest({ theme, language, note = '', understandsPeerRole }) {
+  const cleanTheme = typeof theme === 'string' && VALID_THEMES.has(theme) ? theme : '';
+  const cleanLang = typeof language === 'string' && VALID_LANGUAGES.has(language) ? language : '';
+  if (!cleanTheme) return { ok: false, reason: 'theme_required' };
+  if (!cleanLang) return { ok: false, reason: 'language_required' };
+  if (understandsPeerRole !== true) return { ok: false, reason: 'peer_ack_required' };
+  const cleanNote = typeof note === 'string' ? note.trim() : '';
+  if (cleanNote.length > 300) return { ok: false, reason: 'note_too_long' };
+  return {
+    ok: true,
+    theme: cleanTheme,
+    language: cleanLang,
+    note: cleanNote,
+    usesProfiling: false,
+    heavyWords: hasHeavyWordsInText(cleanNote)
+  };
+}
+
+/**
+ * GM-06 (Δ014, Δ061): validate a non-clinical task offered by a grootman to his mentee.
+ * Deterministically blocks medical/clinical/medication instructions; mentee may always decline at zero cost.
+ * @param {{ menteeHandle: unknown, taskTitle: unknown, personalNote?: unknown }} input
+ */
+export function validateNonClinicalTaskOffer({ menteeHandle, taskTitle, personalNote = '' }) {
+  const cleanHandle = typeof menteeHandle === 'string' ? menteeHandle.trim().slice(0, 24) : '';
+  if (!cleanHandle) return { ok: false, reason: 'mentee_required' };
+  const cleanTitle = typeof taskTitle === 'string' ? taskTitle.trim() : '';
+  if (cleanTitle.length < 4 || cleanTitle.length > 160) return { ok: false, reason: 'bad_task' };
+  const cleanNote = typeof personalNote === 'string' ? personalNote.trim() : '';
+  if (cleanNote.length > 240) return { ok: false, reason: 'note_too_long' };
+
+  const combined = `${cleanTitle} ${cleanNote}`;
+  if (CLINICAL_TASK_BLOCK_RE.test(combined)) {
+    return { ok: false, reason: 'clinical_boundary_crossed' };
+  }
+  return {
+    ok: true,
+    menteeHandle: cleanHandle,
+    taskTitle: cleanTitle,
+    personalNote: cleanNote,
+    nonClinicalOnly: true,
+    menteeCanDeclineAtZeroCost: true,
+    notifyOnDoneRequiresMenteeOptIn: true,
+    heavyWords: hasHeavyWordsInText(combined)
+  };
+}
+
+/**
+ * GM-07: validate grootman capacity & break settings (max 1..3 mentees to protect wellbeing).
+ * @param {{ maxMentees?: number, pausedNewMatches?: boolean, onShortBreak?: boolean }} input
+ */
+export function validateGrootmanCapacity({
+  maxMentees = 2,
+  pausedNewMatches = false,
+  onShortBreak = false
+} = {}) {
+  const capped = Math.min(3, Math.max(1, Math.floor(Number(maxMentees) || 2)));
+  return {
+    maxMentees: capped,
+    pausedNewMatches: Boolean(pausedNewMatches || onShortBreak),
+    onShortBreak: Boolean(onShortBreak),
+    guiltFreeBreak: true
+  };
+}
+
+/**
+ * GM-11 (Δ131): validate a weekly shared crew goal draft (no winner, no Man Power, done ticks only).
+ * @param {{ title: unknown, note?: unknown }} input
+ */
+export function validateWeeklyCrewGoalDraft({ title, note = '' }) {
+  const cleanTitle = typeof title === 'string' ? title.trim() : '';
+  if (cleanTitle.length < 4 || cleanTitle.length > 140) return { ok: false, reason: 'bad_title' };
+  const cleanNote = typeof note === 'string' ? note.trim().slice(0, 240) : '';
+  if (CLINICAL_TASK_BLOCK_RE.test(`${cleanTitle} ${cleanNote}`)) {
+    return { ok: false, reason: 'clinical_boundary_crossed' };
+  }
+  return {
+    ok: true,
+    title: cleanTitle,
+    note: cleanNote,
+    hasWinner: false,
+    awardsManPower: false,
+    showsDoneTicksOnly: true
+  };
+}
+
+/**
+ * GM-12: resolve a crew guide's review decision on a proposed link-up (BM-22).
+ * @param {{ decision: 'approve' | 'decline', publicVenueConfirmed: boolean, reason?: unknown }} input
+ */
+export function resolveLinkupModerationDecision({ decision, publicVenueConfirmed, reason = '' }) {
+  if (decision === 'approve' && !publicVenueConfirmed) {
+    return { ok: false, reason: 'public_venue_required' };
+  }
+  const cleanReason = typeof reason === 'string' ? reason.trim().slice(0, 200) : '';
+  return {
+    ok: true,
+    approved: decision === 'approve',
+    reason: cleanReason,
+    showsAttendeeCount: false
+  };
+}
+
+/**
+ * GM-13 (Δ105): validate a confidential crew-guide reach-out about a crew report.
+ * Keeps reporter identity confidential and routes distress straight to clinical care instead.
+ * @param {{ targetHandle: unknown, message: unknown, isDistressConcern?: boolean }} input
+ */
+export function validateConfidentialGuideReachout({
+  targetHandle,
+  message,
+  isDistressConcern = false
+}) {
+  if (isDistressConcern) {
+    return { ok: false, reason: 'route_to_clinical_care' };
+  }
+  const cleanHandle = typeof targetHandle === 'string' ? targetHandle.trim().slice(0, 24) : '';
+  if (!cleanHandle) return { ok: false, reason: 'target_required' };
+  const cleanMsg = typeof message === 'string' ? message.trim() : '';
+  if (cleanMsg.length < 8 || cleanMsg.length > 500) return { ok: false, reason: 'bad_message' };
+  return {
+    ok: true,
+    targetHandle: cleanHandle,
+    message: cleanMsg,
+    reporterStaysConfidential: true,
+    heavyWords: hasHeavyWordsInText(cleanMsg)
+  };
+}
+
+/**
+ * GM-16 (Δ085, Δ086): resolve Crew Guide handover or quiet step-down so the crew is never stranded.
+ * @param {{ nextGuideHandle?: unknown, handoverToBackup?: boolean }} input
+ */
+export function resolveGuideHandover({ nextGuideHandle = '', handoverToBackup = false } = {}) {
+  const cleanNext = typeof nextGuideHandle === 'string' ? nextGuideHandle.trim().slice(0, 24) : '';
+  if (!cleanNext && !handoverToBackup) {
+    return { ok: false, reason: 'pick_successor_or_backup' };
+  }
+  return {
+    ok: true,
+    nextHandle: cleanNext || 'GrootmanSipho_demo',
+    usingGrootmanBackup: Boolean(handoverToBackup || !cleanNext),
+    crewKeepsRunning: true
+  };
+}
+===== END FILE =====
+===== FILE: src/routes/grootman/+page.svelte =====
+<!-- Batch 15 · GM-01 Grootman home / "Your men" [D] (§12.6 design stop).
+     Built with LookPage and the kit (Icon) + GrootmanWorryCard (NODE A14).
+     Dual view: ?role=member shows Ask-for-a-grootman / Apply; default shows "Your men" allowlist,
+     pending co-signs (N117) & task confirms (BM-32), capacity status, and Crew Guide hub link. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import GrootmanWorryCard from '$lib/components/GrootmanWorryCard.svelte';
+  import {
+    GROOTMAN_WORKSPACE,
+    projectMenteeForGrootman,
+    type SafeMenteeProjection
+  } from '$lib/grootman-workspace.js';
+
+  const memberMode = $derived(page.url.searchParams.get('role') === 'member');
+  const mentees = GROOTMAN_WORKSPACE.demoMentees
+    .map((m) => projectMenteeForGrootman(m))
+    .filter((m): m is SafeMenteeProjection => m !== null);
+  const arrowProps = { name: 'arrow-right', size: 16 };
+</script>
+
+<svelte:head><title>Grootman · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="gm-home" data-screen-code="GM-01" data-role-view={memberMode ? 'member' : 'grootman'}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA · DESIGN STOP §12.6</p>
+    <h1>{memberMode ? 'Grootmen' : 'Your men'}</h1>
+    <p class="lede">{GROOTMAN_WORKSPACE.peerBoundaryLine}</p>
+
+    <p class="notice" role="note">{GROOTMAN_WORKSPACE.designStopNote}</p>
+
+    {#if memberMode}
+      <section class="panel highlight">
+        <h2>Walk alongside an older brother</h2>
+        <p class="body">
+          A grootman is matched on theme and language — never profiled, never clinical, and you can switch or unmatch quietly at any time.
+        </p>
+        <div class="acts">
+          <a class="lk-btn wide" href="/grootman/request">Ask for a grootman (GM-04)</a>
+          <a class="lk-btn ghost wide" href="/grootman/apply">Apply to become a grootman (GM-02)</a>
+          <a class="lk-btn ghost wide" href="/profile/grootman">View my current grootman (A25)</a>
+        </div>
+      </section>
+    {:else}
+      <section class="panel highlight" aria-labelledby="gm01-men-h">
+        <div class="head-row">
+          <h2 id="gm01-men-h">Active pairs ({mentees.length} of 3 max)</h2>
+          <a class="inline-link" href="/grootman/availability">Capacity &amp; pause</a>
+        </div>
+        <p class="meta">{GROOTMAN_WORKSPACE.neverVisibleLine}</p>
+
+        <ul class="list" aria-label="Brothers paired with you">
+          {#each mentees as m (m.handle)}
+            <li class="mentee-card" data-mentee-handle={m.handle}>
+              <div>
+                <p class="who">@{m.handle}</p>
+                <p class="meta">{m.theme} · {m.language} · Matched {m.matchedSince}</p>
+                <p class="meta">
+                  Shared Plan ticks this week: <strong>{m.sharedTicksThisWeek}</strong>
+                  {#if m.pendingCosign} · Co-sign waiting{/if}
+                  {#if m.pendingTaskConfirm} · Task confirmation waiting{/if}
+                </p>
+              </div>
+              <a class="lk-btn sm" href="/grootman/mentee/{encodeURIComponent(m.handle)}">
+                <span>Open</span> <Icon {...arrowProps}/>
+              </a>
+            </li>
+          {/each}
+        </ul>
+      </section>
+
+      <nav class="panel" aria-label="Grootman & Crew Guide actions">
+        <h2>Workspace tools</h2>
+        <a class="row-link" href="/better-man/plans/cosign/request">
+          <span>Pending co-sign request (N117)</span> <Icon {...arrowProps}/>
+        </a>
+        <a class="row-link" href="/better-man/tasks/confirm">
+          <span>Confirm a finished task (BM-32)</span> <Icon {...arrowProps}/>
+        </a>
+        <a class="row-link" href="/grootman/tasks/new">
+          <span>Offer a non-clinical task (GM-06)</span> <Icon {...arrowProps}/>
+        </a>
+        <a class="row-link" href="/grootman/training">
+          <span>Training &amp; boundaries checklist (GM-03)</span> <Icon {...arrowProps}/>
+        </a>
+        <a class="row-link" href="/grootman/support">
+          <span>Grootman support &amp; debrief (GM-08)</span> <Icon {...arrowProps}/>
+        </a>
+        <a class="row-link" href="/grootman/crew-guide">
+          <span>Crew Guide workspace (GM-09)</span> <Icon {...arrowProps}/>
+        </a>
+      </nav>
+
+      <p class="small"><a href="/grootman?role=member">Switch to member view (Ask or apply)</a></p>
+    {/if}
+
+    <GrootmanWorryCard/>
+  </main>
+</LookPage>
+
+<style>
+  .gm-home { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .head-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .mentee-card { padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .mentee-card a { display: inline-flex; align-items: center; gap: 6px; }
+  .who { margin: 0; font-weight: 700; font-size: calc(15.5px * var(--lk-a)); }
+  .row-link { min-height: 50px; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); text-decoration: none; font-weight: 600; font-size: calc(14.5px * var(--lk-a)); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .inline-link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(14px * var(--lk-a)); text-decoration: underline; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 2px 0 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/grootman/apply/+page.svelte =====
+<!-- Batch 15 · GM-02 Apply to become a grootman [D] (§12.6 design stop).
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Peer-role boundaries upfront, theme/language picks, heavy-words pre-sort, human screening required. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+  import {
+    GM_APPLY_KEY,
+    GROOTMAN_WORKSPACE,
+    validateGrootmanApplication
+  } from '$lib/grootman-workspace.js';
+
+  let themes: string[] = $state([]);
+  let languages: string[] = $state(['English']);
+  let value = $state('');
+  let agreesBoundaries = $state(false);
+  let errorText = $state('');
+  let submitted = $state(false);
+
+  const heavyDraft = $derived(hasHeavyWordsInText(value));
+  const fieldProps = $derived({
+    name: 'motivation',
+    label: 'Why do you want to walk beside younger brothers?',
+    hint: '20 to 600 characters. Keep out real names or private details.',
+    multiline: true,
+    maxlength: 600,
+    required: true,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Submit application', waiting: 'Sending…', done: 'Sent', state: 'idle' as const };
+
+  function toggle(list: string[], item: string): string[] {
+    return list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
+  }
+
+  function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateGrootmanApplication({
+      themes,
+      languages,
+      motivation: value,
+      agreesBoundaries
+    });
+    if (!check.ok) {
+      if (check.reason === 'theme_required') errorText = 'Pick at least one life theme you can walk alongside.';
+      else if (check.reason === 'language_required') errorText = 'Pick at least one language you speak comfortably.';
+      else if (check.reason === 'boundaries_required') errorText = 'Confirm the peer-role boundary commitment before submitting.';
+      else errorText = 'Write 20 to 600 characters about why you want to serve as a grootman.';
+      return;
+    }
+    try {
+      localStorage.setItem(GM_APPLY_KEY, JSON.stringify({ ...check, at: new Date().toISOString() }));
+    } catch {
+      // Ignore blocked storage
+    }
+    submitted = true;
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    toast(
+      offline
+        ? 'Application saved on this phone — will send when signal returns.'
+        : 'Application received for human review. Complete the 5 training modules next.',
+      { kind: 'done' }
+    );
+  }
+</script>
+
+<svelte:head><title>Apply to become a grootman · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="gm-apply" data-screen-code="GM-02" data-submitted={submitted ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">DESIGN STOP §12.6</p>
+    <h1>Apply to become a grootman</h1>
+    <p class="lede">{GROOTMAN_WORKSPACE.peerBoundaryLine}</p>
+    <p class="meta">
+      Screening &amp; reference checks: ⟦OPEN-OPERATOR: grootman vetting requirements⟧. Every applicant completes human review and the 5 boundary modules before matching.
+    </p>
+
+    {#if submitted}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="body"><strong>Application saved for human review.</strong> You can start the 5 training &amp; boundary modules now.</p>
+        <div class="acts">
+          <a class="lk-btn wide" href="/grootman/training">Open Training &amp; boundaries (GM-03)</a>
+          <a class="lk-btn ghost wide" href="/grootman">Back to Grootman home</a>
+        </div>
+      </section>
+    {:else}
+      <form class="lk-form panel highlight" onsubmit={handleSubmit} novalidate>
+        <fieldset class="grp">
+          <legend>Life themes you can walk alongside</legend>
+          <div class="chips">
+            {#each GROOTMAN_WORKSPACE.themes as t (t)}
+              <button
+                type="button"
+                class="chip"
+                data-theme={t}
+                aria-pressed={themes.includes(t)}
+                onclick={() => (themes = toggle(themes, t))}
+              >
+                {t}
+              </button>
+            {/each}
+          </div>
+        </fieldset>
+
+        <fieldset class="grp">
+          <legend>Languages</legend>
+          <div class="chips">
+            {#each GROOTMAN_WORKSPACE.languages as lang (lang)}
+              <button
+                type="button"
+                class="chip"
+                aria-pressed={languages.includes(lang)}
+                onclick={() => (languages = toggle(languages, lang))}
+              >
+                {lang}
+              </button>
+            {/each}
+          </div>
+        </fieldset>
+
+        <Field bind:value {...fieldProps}/>
+
+        {#if heavyDraft}
+          <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+            <p>Those words sound heavy. Support is available for you too — one tap away right now.</p>
+            <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+          </aside>
+        {/if}
+
+        <label class="tick">
+          <input type="checkbox" name="agreesBoundaries" bind:checked={agreesBoundaries}/>
+          <span>I understand a grootman is peer support only — never a counsellor — and I will hand off heavy moments to /help and the care team immediately.</span>
+        </label>
+
+        <SubmitButton {...submitProps}/>
+      </form>
+    {/if}
+
+    <p class="small"><a href="/grootman?role=member">Back to Grootmen</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .gm-apply { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .grp { border: 0; padding: 0; margin: 0; }
+  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 6px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.25 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .tick { display: flex; gap: 10px; align-items: flex-start; min-height: 48px; font-size: calc(14px * var(--lk-a)); line-height: 1.45; cursor: pointer; }
+  .tick input { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: var(--t-text); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/grootman/training/+page.svelte =====
+<!-- Batch 15 · GM-03 Grootman training & boundaries checklist [D].
+     Built with LookPage and the kit (Toaster, toast, Icon).
+     Five mandatory safety & boundary modules with C21 read-aloud; zero Man Power, zero public ranking. -->
+<script lang="ts">
+  import { onDestroy, onMount } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { load as loadAccess, speakLines, stopSpeaking } from '$lib/access-prefs.js';
+  import {
+    computeTrainingReadiness,
+    GM_TRAINING_KEY,
+    GROOTMAN_WORKSPACE
+  } from '$lib/grootman-workspace.js';
+
+  const modules = GROOTMAN_WORKSPACE.trainingModules;
+  const volProps = { name: 'volume-2', size: 16 };
+  const checkProps = { name: 'circle-check', size: 18 };
+
+  let completedIds: string[] = $state([]);
+
+  const status = $derived(computeTrainingReadiness(completedIds));
+
+  onMount(() => {
+    try {
+      const raw = localStorage.getItem(GM_TRAINING_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) completedIds = parsed.map((x) => String(x));
+      }
+    } catch {
+      // Ignore corrupt storage
+    }
+  });
+
+  function toggleModule(id: string) {
+    const has = completedIds.includes(id);
+    completedIds = has ? completedIds.filter((x) => x !== id) : [...completedIds, id];
+    try {
+      localStorage.setItem(GM_TRAINING_KEY, JSON.stringify(completedIds));
+    } catch {
+      // Ignore blocked storage
+    }
+    toast(has ? 'Module unmarked.' : 'Module marked read on this phone.', { kind: has ? 'info' : 'done' });
+  }
+
+  function readAll() {
+    const lines = modules.map((m) => `${m.title}. ${m.summary}`);
+    speakLines(lines, loadAccess(), { lang: 'en', userContent: false });
+  }
+
+  onDestroy(() => stopSpeaking());
+</script>
+
+<svelte:head><title>Grootman training &amp; boundaries · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="gm-train" data-screen-code="GM-03" data-done-count={status.doneCount} data-ready={status.ready ? 'true' : 'false'}>
+    <h1>Training &amp; boundaries</h1>
+    <p class="lede">
+      Five plain-language boundary modules every grootman completes before walking alongside a brother (zero Man Power).
+    </p>
+
+    <section class="panel highlight" role="status">
+      <p class="body">
+        <strong>{status.doneCount} of {status.totalCount} modules completed</strong>
+        {#if status.ready} — ready for human screening sign-off.{/if}
+      </p>
+      <button type="button" class="lk-btn ghost wide" onclick={readAll}>
+        <Icon {...volProps}/> <span>Read all 5 modules aloud</span>
+      </button>
+    </section>
+
+    <ul class="list" aria-label="Mandatory training modules">
+      {#each modules as m (m.id)}
+        {@const done = completedIds.includes(m.id)}
+        <li class="panel">
+          <p class="meta">{m.minutes} min read</p>
+          <h2>{m.title}</h2>
+          <p class="body">{m.summary}</p>
+          <button
+            type="button"
+            class="lk-btn sm"
+            data-module-id={m.id}
+            aria-pressed={done}
+            onclick={() => toggleModule(m.id)}
+          >
+            <Icon {...checkProps}/> <span>{done ? 'Completed' : 'Mark read'}</span>
+          </button>
+        </li>
+      {/each}
+    </ul>
+
+    <p class="small"><a href="/grootman">Back to Grootman home</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .gm-train { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); align-items: stretch; }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
+  .panel button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 700; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/grootman/request/+page.svelte =====
+<!-- Batch 15 · GM-04 Ask for a grootman (member match request) [D] (§12.6 design stop).
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Rule-based matching on theme & language only (zero profiling); explicit peer-not-counsellor ack. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+  import {
+    GM_REQUEST_KEY,
+    GROOTMAN_WORKSPACE,
+    validateGrootmanMatchRequest
+  } from '$lib/grootman-workspace.js';
+
+  let theme = $state(GROOTMAN_WORKSPACE.themes[0]);
+  let language = $state(GROOTMAN_WORKSPACE.languages[0]);
+  let value = $state('');
+  let understandsPeerRole = $state(false);
+  let errorText = $state('');
+  let requested = $state(false);
+
+  const heavyDraft = $derived(hasHeavyWordsInText(value));
+  const fieldProps = $derived({
+    name: 'requestNote',
+    label: 'Optional short line for matching',
+    hint: 'Up to 300 characters. Keep out real names or phone numbers.',
+    multiline: true,
+    maxlength: 300,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Join grootman waitlist', waiting: 'Saving…', done: 'Saved', state: 'idle' as const };
+
+  function handleRequest(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateGrootmanMatchRequest({
+      theme,
+      language,
+      note: value,
+      understandsPeerRole
+    });
+    if (!check.ok) {
+      errorText =
+        check.reason === 'peer_ack_required'
+          ? 'Tick the box confirming a grootman is peer support — not a counsellor — before continuing.'
+          : 'Check your note length (under 300 characters) and selected theme/language.';
+      return;
+    }
+    try {
+      localStorage.setItem(GM_REQUEST_KEY, JSON.stringify({ ...check, at: new Date().toISOString() }));
+    } catch {
+      // Ignore blocked storage
+    }
+    requested = true;
+    toast('Match request saved on the §12.6 waitlist.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Ask for a grootman · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="gm-req" data-screen-code="GM-04" data-requested={requested ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">DESIGN STOP §12.6 · ZERO PROFILING</p>
+    <h1>Ask for a grootman</h1>
+    <p class="lede">
+      Matched only on the theme and language you pick below. If you want professional care right now, book a free verified pro instead.
+    </p>
+
+    {#if requested}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="body">
+          <strong>Request saved ({theme} · {language}).</strong> Live grootman pairing opens after §12.6 sign-off; in the meantime, crews and verified pros are open now.
+        </p>
+        <div class="acts">
+          <a class="lk-btn wide" href="/crews/join">Join a weekly crew (N87)</a>
+          <a class="lk-btn ghost wide" href="/better-man/pros">Talk it through with a verified pro (BM-40)</a>
+        </div>
+      </section>
+    {:else}
+      <form class="lk-form panel highlight" onsubmit={handleRequest} novalidate>
+        <fieldset class="grp">
+          <legend>1. Theme</legend>
+          <div class="chips">
+            {#each GROOTMAN_WORKSPACE.themes as t (t)}
+              <button type="button" class="chip" aria-pressed={theme === t} onclick={() => (theme = t)}>
+                {t}
+              </button>
+            {/each}
+          </div>
+        </fieldset>
+
+        <fieldset class="grp">
+          <legend>2. Language</legend>
+          <div class="chips">
+            {#each GROOTMAN_WORKSPACE.languages as lang (lang)}
+              <button type="button" class="chip" aria-pressed={language === lang} onclick={() => (language = lang)}>
+                {lang}
+              </button>
+            {/each}
+          </div>
+        </fieldset>
+
+        <Field bind:value {...fieldProps}/>
+
+        {#if heavyDraft}
+          <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+            <p>Those words sound heavy. A grootman is not an emergency service — real human help is one tap away right now.</p>
+            <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+          </aside>
+        {/if}
+
+        <label class="tick">
+          <input type="checkbox" name="peerAck" bind:checked={understandsPeerRole}/>
+          <span>I understand a grootman is an older brother (peer support), never a counsellor or health professional.</span>
+        </label>
+
+        <SubmitButton {...submitProps}/>
+      </form>
+    {/if}
+
+    <p class="small"><a href="/grootman?role=member">Back to Grootmen</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .gm-req { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .grp { border: 0; padding: 0; margin: 0; }
+  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 6px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.25 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .tick { display: flex; gap: 10px; align-items: flex-start; min-height: 48px; font-size: calc(14px * var(--lk-a)); line-height: 1.45; cursor: pointer; }
+  .tick input { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: var(--t-text); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/grootman/mentee/[handle]/+page.ts =====
+import { error } from '@sveltejs/kit';
+import { GROOTMAN_WORKSPACE, projectMenteeForGrootman } from '$lib/grootman-workspace.js';
+
+export const load = ({ params }: { params: { handle: string } }) => {
+  const raw = GROOTMAN_WORKSPACE.demoMentees.find((m) => m.handle === params.handle);
+  const mentee = projectMenteeForGrootman(raw);
+  if (!mentee) error(404, 'Mentee not found');
+  return { mentee };
+};
+===== END FILE =====
+===== FILE: src/routes/grootman/mentee/[handle]/+page.svelte =====
+<!-- Batch 15 · GM-05 Mentee view (strict allowlist projection) [D] (NODE A14, Δ135).
+     Built with LookPage and the kit (Icon) + GrootmanWorryCard.
+     NEVER renders private journal, check-ins, bookings, crisis tickets, or safety plan. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import GrootmanWorryCard from '$lib/components/GrootmanWorryCard.svelte';
+  import { GROOTMAN_WORKSPACE } from '$lib/grootman-workspace.js';
+
+  let { data } = $props();
+  const m = $derived(data.mentee);
+  const msgProps = { name: 'message-square-text', size: 18 };
+  const starProps = { name: 'star', size: 18 };
+</script>
+
+<svelte:head><title>@{m.handle} · Your men</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="gm-mentee" data-screen-code="GM-05" data-allowlist-only="true">
+    <p class="lk-label demo-chip" role="note">DEMO DATA · ALLOWLIST VIEW ONLY</p>
+    <h1>@{m.handle}</h1>
+    <p class="lede">{m.theme} · {m.language} · Matched since {m.matchedSince}</p>
+
+    <section class="panel highlight" aria-labelledby="gm05-shared-h">
+      <h2 id="gm05-shared-h">What @{m.handle} chose to share with you</h2>
+      <p class="body"><strong>Shared Plan:</strong> {m.sharedPlanTitle || 'None shared right now'}</p>
+      <p class="meta">
+        Ticks shared this week: <strong>{m.sharedTicksThisWeek}</strong>
+        {#if m.optedInCourseCheckin} · Opted into weekly course check-in (Δ135){/if}
+      </p>
+      <p class="notice" role="note">{GROOTMAN_WORKSPACE.neverVisibleLine}</p>
+    </section>
+
+    <nav class="panel" aria-label="Actions for this brother">
+      <a class="lk-btn wide" href="/?screen=dms">
+        <Icon {...msgProps}/> <span>Direct chat with @{m.handle} (Δ100)</span>
+      </a>
+      <a class="lk-btn ghost wide" href="/grootman/tasks/new?to={encodeURIComponent(m.handle)}">
+        Offer a non-clinical task (GM-06)
+      </a>
+      {#if m.pendingCosign}
+        <a class="lk-btn ghost wide" href="/better-man/plans/cosign/request?from={encodeURIComponent(m.handle)}">
+          Answer pending co-sign request (N117)
+        </a>
+      {/if}
+      {#if m.pendingTaskConfirm}
+        <a class="lk-btn ghost wide" href="/better-man/tasks/confirm?handle={encodeURIComponent(m.handle)}">
+          Confirm finished task (BM-32)
+        </a>
+      {/if}
+      <a class="lk-btn ghost wide" href="/shoutouts/new?to={encodeURIComponent(m.handle)}">
+        <Icon {...starProps}/> <span>Send him a shoutout (N102)</span>
+      </a>
+      <a class="lk-btn ghost wide" href="/worried?handle={encodeURIComponent(m.handle)}">
+        I'm worried about @{m.handle} (care team)
+      </a>
+    </nav>
+
+    <GrootmanWorryCard/>
+
+    <p class="small"><a href="/grootman">Back to Your men</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .gm-mentee { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .panel a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .notice { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/grootman/tasks/new/+page.svelte =====
+<!-- Batch 15 · GM-06 Offer a non-clinical task (grootman setter side for BM-31) [D] (Δ014, Δ061).
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Deterministically rejects medical/clinical/medication instructions; mentee can decline at zero cost. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import {
+    GROOTMAN_WORKSPACE,
+    validateNonClinicalTaskOffer
+  } from '$lib/grootman-workspace.js';
+
+  const menteeHandle = $derived(
+    (page.url.searchParams.get('to') ?? 'Member001_demo').trim().slice(0, 24) || 'Member001_demo'
+  );
+
+  let taskTitle = $state('');
+  let value = $state('');
+  let errorText = $state('');
+  let clinicalBlocked = $state(false);
+  let sent = $state(false);
+
+  const noteProps = $derived({
+    name: 'personalNote',
+    label: 'Optional personal line',
+    hint: 'Warm and brief (up to 240 characters). Practical everyday steps only — never medical or clinical advice.',
+    multiline: true,
+    maxlength: 240,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Send task offer', waiting: 'Sending…', done: 'Sent', state: 'idle' as const };
+
+  function pickTemplate(label: string) {
+    taskTitle = label;
+    errorText = '';
+    clinicalBlocked = false;
+  }
+
+  function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    clinicalBlocked = false;
+    const check = validateNonClinicalTaskOffer({
+      menteeHandle,
+      taskTitle,
+      personalNote: value
+    });
+    if (!check.ok) {
+      if (check.reason === 'clinical_boundary_crossed') {
+        clinicalBlocked = true;
+        errorText = 'A grootman cannot set medical, medication, diagnosis, or clinical tasks. Point him to a verified pro or /help instead.';
+      } else if (check.reason === 'note_too_long') {
+        errorText = 'Keep your optional line under 240 characters.';
+      } else {
+        errorText = 'Write a clear non-clinical action (4 to 160 characters).';
+      }
+      return;
+    }
+    sent = true;
+    toast(`Non-clinical task offered to @${menteeHandle}. He decides whether to accept.`, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Offer a non-clinical task · Grootman</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="gm-task-new" data-screen-code="GM-06" data-clinical-blocked={clinicalBlocked ? 'true' : 'false'} data-sent={sent ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">NON-CLINICAL ONLY (Δ014)</p>
+    <h1>Offer a task to @{menteeHandle}</h1>
+    <p class="lede">
+      Everyday practical steps only. He can accept or decline at zero cost, and chooses separately whether to notify you when done (Δ061).
+    </p>
+
+    {#if sent}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="body"><strong>Offer sent to @{menteeHandle}.</strong> It only becomes active if he taps Accept on BM-31.</p>
+        <div class="acts">
+          <a class="lk-btn wide" href="/grootman/mentee/{encodeURIComponent(menteeHandle)}">Back to @{menteeHandle}</a>
+          <a class="lk-btn ghost wide" href="/grootman">Back to Your men</a>
+        </div>
+      </section>
+    {:else}
+      <form class="lk-form panel highlight" onsubmit={handleSubmit} novalidate>
+        <fieldset class="grp">
+          <legend>Quick non-clinical ideas</legend>
+          <div class="tpls">
+            {#each GROOTMAN_WORKSPACE.taskTemplates as t (t.id)}
+              <button type="button" class="tpl" onclick={() => pickTemplate(t.label)}>
+                {t.label}
+              </button>
+            {/each}
+          </div>
+        </fieldset>
+
+        <label class="lab" for="gm06-task">Practical everyday step</label>
+        <input id="gm06-task" name="taskTitle" maxlength={160} required bind:value={taskTitle}/>
+
+        <Field bind:value {...noteProps}/>
+
+        {#if clinicalBlocked}
+          <aside class="warn" role="alert">
+            <p><strong>Boundary protection:</strong> Medical, medication, or clinical support belongs with a verified professional.</p>
+            <a class="inline-link" href="/worried?handle={encodeURIComponent(menteeHandle)}">Escalate a care worry instead (/worried)</a>
+          </aside>
+        {/if}
+
+        <SubmitButton {...submitProps}/>
+      </form>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .gm-task-new { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .grp { border: 0; padding: 0; margin: 0; }
+  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .tpls { display: flex; flex-direction: column; gap: 6px; }
+  .tpl { min-height: 48px; padding: 8px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  input { min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 500 calc(15px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); }
+  .warn { padding: 12px 14px; border-radius: var(--lk-radius-btn); background: var(--t-wash); box-shadow: inset 3px 0 0 var(--w-ember); display: flex; flex-direction: column; gap: 4px; font-size: calc(14px * var(--lk-a)); }
+  .warn p { margin: 0; }
+  .inline-link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/grootman/availability/+page.svelte =====
+<!-- Batch 15 · GM-07 Capacity, pause & step-back [D].
+     Built with LookPage and the kit (Toggle, ConfirmDialog, Toaster, toast).
+     Max 1..3 mentees cap, Pause new matches, Short break, and guilt-free protective step-back (C20). -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toggle, ConfirmDialog, Toaster, toast } from '$lib/look/kit/index.js';
+  import { GM_AVAILABILITY_KEY, validateGrootmanCapacity } from '$lib/grootman-workspace.js';
+
+  let maxMentees = $state(2);
+  let checked = $state(false);
+  let onBreak = $state(false);
+  let open = $state(false);
+  let steppedBack = $state(false);
+  let hydrated = false;
+
+  const pauseProps = {
+    label: 'Pause new mentee matches',
+    detail: 'Keeps your current pairs active while pausing any new matches.'
+  };
+  const stepBackConfirmProps = {
+    title: 'Step back from @Member007_demo quietly?',
+    description: 'He is told kindly that you had to take a step back and is offered a new grootman immediately. Zero blame on either side.',
+    confirm: 'Step back quietly',
+    cancel: 'Stay paired',
+    onconfirm: () => {
+      steppedBack = true;
+      toast('Stepped back quietly. MCSA will offer @Member007_demo another grootman.', { kind: 'info' });
+    }
+  };
+
+  onMount(() => {
+    try {
+      const raw = localStorage.getItem(GM_AVAILABILITY_KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        const clean = validateGrootmanCapacity(d);
+        maxMentees = clean.maxMentees;
+        checked = clean.pausedNewMatches;
+        onBreak = clean.onShortBreak;
+      }
+    } catch {
+      // Ignore corrupt storage
+    }
+    hydrated = true;
+  });
+
+  function persist(msg = 'Capacity saved.') {
+    const clean = validateGrootmanCapacity({
+      maxMentees,
+      pausedNewMatches: checked,
+      onShortBreak: onBreak
+    });
+    maxMentees = clean.maxMentees;
+    checked = clean.pausedNewMatches;
+    onBreak = clean.onShortBreak;
+    try {
+      localStorage.setItem(GM_AVAILABILITY_KEY, JSON.stringify(clean));
+    } catch {
+      // Ignore
+    }
+    toast(msg, { kind: 'done' });
+  }
+
+  $effect(() => {
+    checked;
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(
+        GM_AVAILABILITY_KEY,
+        JSON.stringify(validateGrootmanCapacity({ maxMentees, pausedNewMatches: checked, onShortBreak: onBreak }))
+      );
+    } catch {
+      // Ignore
+    }
+  });
+</script>
+
+<svelte:head><title>Capacity &amp; pause · Grootman</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="gm-avail" data-screen-code="GM-07" data-max={maxMentees} data-on-break={onBreak ? 'true' : 'false'}>
+    <h1>Capacity &amp; pause</h1>
+    <p class="lede">
+      Looking after your own tank comes first. Pausing or stepping back is always respected and guilt-free.
+    </p>
+
+    <section class="panel highlight">
+      <fieldset class="grp">
+        <legend>Maximum active mentees (capped at 3)</legend>
+        <div class="chips">
+          {#each [1, 2, 3] as n (n)}
+            <button
+              type="button"
+              class="chip"
+              data-cap={n}
+              aria-pressed={maxMentees === n}
+              onclick={() => {
+                maxMentees = n;
+                persist(`Cap set to ${n} active mentee${n === 1 ? '' : 's'}.`);
+              }}
+            >
+              {n} {n === 1 ? 'brother' : 'brothers'}
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+
+      <Toggle bind:checked {...pauseProps}/>
+
+      <label class="sw-row">
+        <span>
+          <strong>Take a short break</strong>
+          <small>Sends a neutral "taking a short break" notice to your pairs and pauses new matches.</small>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          data-action="gm07.break"
+          checked={onBreak}
+          onchange={(e) => {
+            onBreak = e.currentTarget.checked;
+            persist(onBreak ? 'Break mode on. Rest well, mfethu.' : 'Break mode turned off.');
+          }}
+        />
+      </label>
+    </section>
+
+    <section class="panel" aria-labelledby="gm07-step-h">
+      <h2 id="gm07-step-h">Step back from a pair</h2>
+      {#if steppedBack}
+        <p class="body" role="status" data-stepped-back="true">
+          <strong>Done quietly.</strong> @Member007_demo is being offered another grootman with zero blame.
+        </p>
+      {:else}
+        <p class="meta">If a match is no longer a fit or life gets heavy, stepping back early is the right move.</p>
+        <button type="button" class="lk-btn ghost wide" data-action="gm07.stepBack" onclick={() => (open = true)}>
+          Step back from @Member007_demo quietly
+        </button>
+      {/if}
+    </section>
+
+    <p class="small"><a href="/grootman">Back to Your men</a></p>
+  </main>
+</LookPage>
+
+<ConfirmDialog bind:open {...stepBackConfirmProps}/>
+<Toaster/>
+
+<style>
+  .gm-avail { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .grp { border: 0; padding: 0; margin: 0; }
+  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .sw-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; cursor: pointer; }
+  .sw-row span { display: flex; flex-direction: column; gap: 2px; font-size: calc(15px * var(--lk-a)); }
+  .sw-row small { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); line-height: 1.4; }
+  .sw-row input { width: 24px; height: 24px; flex: none; accent-color: var(--t-text); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/grootman/support/+page.svelte =====
+<!-- Batch 15 · GM-08 Grootman support & supervision [D].
+     Built with LookPage + GrootmanWorryCard.
+     Heavy-moment handoff protocol, free pro sessions for grootmen too, boundaries refresher, and pause link. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import GrootmanWorryCard from '$lib/components/GrootmanWorryCard.svelte';
+</script>
+
+<svelte:head><title>Grootman support &amp; supervision · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="gm-sup" data-screen-code="GM-08">
+    <h1>Support for grootmen</h1>
+    <p class="lede">
+      You never carry another man's crisis alone. Free professional care and debrief support are open to you too.
+    </p>
+
+    <GrootmanWorryCard/>
+
+    <section class="panel highlight" aria-labelledby="gm08-heavy-h">
+      <h2 id="gm08-heavy-h">If a brother shares something heavy</h2>
+      <ol class="steps">
+        <li>Stay warm and brief — do not diagnose, promise confidentiality over safety, or try to counsel him alone.</li>
+        <li>Point him straight to <a href="/help" data-sveltekit-reload>/help</a> and the verified crisis numbers.</li>
+        <li>Tap <a href="/worried">I'm worried about him</a> so a trained clinician on the on-call rota checks in.</li>
+        <li>If someone is in immediate danger right now, open <a href="/help/someone-else">Emergency help (N22)</a>.</li>
+      </ol>
+    </section>
+
+    <section class="panel" aria-labelledby="gm08-you-h">
+      <h2 id="gm08-you-h">Looking after yourself</h2>
+      <p class="body">
+        Regular peer debrief &amp; clinical supervision cadence: ⟦OPEN-CLINICAL: grootman supervision schedule⟧.
+      </p>
+      <div class="acts">
+        <a class="lk-btn wide" href="/better-man/pros">Book a free session for yourself (BM-40)</a>
+        <a class="lk-btn ghost wide" href="/grootman/availability">Pause matches or take a break (GM-07)</a>
+        <a class="lk-btn ghost wide" href="/grootman/training">Re-read training &amp; boundaries (GM-03)</a>
+      </div>
+    </section>
+
+    <p class="small"><a href="/grootman">Back to Your men</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .gm-sup { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: calc(14.5px * var(--lk-a)); line-height: 1.5; }
+  .steps a { color: var(--t-text); font-weight: 700; text-decoration: underline; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-15-part1.test.ts =====
+// Batch 15, part 1: behaviour tests for grootman-workspace.js + static guards across
+// GM-01..GM-08.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  GROOTMAN_WORKSPACE,
+  computeTrainingReadiness,
+  projectMenteeForGrootman,
+  resolveGuideHandover,
+  resolveLinkupModerationDecision,
+  validateConfidentialGuideReachout,
+  validateGrootmanApplication,
+  validateGrootmanCapacity,
+  validateGrootmanMatchRequest,
+  validateNonClinicalTaskOffer,
+  validateWeeklyCrewGoalDraft
+} from '../../src/lib/grootman-workspace.js';
+
+const PART1_ROUTES = [
+  'src/routes/grootman/+page.svelte',
+  'src/routes/grootman/apply/+page.svelte',
+  'src/routes/grootman/training/+page.svelte',
+  'src/routes/grootman/request/+page.svelte',
+  'src/routes/grootman/mentee/[handle]/+page.svelte',
+  'src/routes/grootman/tasks/new/+page.svelte',
+  'src/routes/grootman/availability/+page.svelte',
+  'src/routes/grootman/support/+page.svelte'
+] as const;
+
+describe('Batch 15 part 1: Grootman strict allowlist, non-clinical task guard, and capacity rules', () => {
+  it('strips journal, check-ins, bookings, and crisis tickets in GM-05 allowlist projection', () => {
+    const projected = projectMenteeForGrootman(GROOTMAN_WORKSPACE.demoMentees[0]);
+    expect(projected).not.toBeNull();
+    const raw = JSON.stringify(projected);
+    expect(raw).not.toMatch(/journal|checkins|bookings|crisisTickets|PRIVATE/i);
+    expect(projected?.handle).toBe('Member001_demo');
+  });
+
+  it('rejects clinical/medical instructions in GM-06 non-clinical task offers (Δ014)', () => {
+    expect(
+      validateNonClinicalTaskOffer({
+        menteeHandle: 'Member001_demo',
+        taskTitle: 'Stop taking your antidepressants this week'
+      })
+    ).toEqual({ ok: false, reason: 'clinical_boundary_crossed' });
+
+    expect(
+      validateNonClinicalTaskOffer({
+        menteeHandle: 'Member001_demo',
+        taskTitle: 'Walk 15 minutes after supper'
+      })
+    ).toMatchObject({
+      ok: true,
+      nonClinicalOnly: true,
+      menteeCanDeclineAtZeroCost: true,
+      notifyOnDoneRequiresMenteeOptIn: true
+    });
+  });
+
+  it('validates GM-02 apply, GM-03 training, GM-04 match request, GM-07 capacity, and Part 2 crew-guide helpers', () => {
+    expect(
+      validateGrootmanApplication({
+        themes: ['Fatherhood & relationships'],
+        languages: ['English'],
+        motivation: 'I want to listen and walk beside younger fathers steadily.',
+        agreesBoundaries: true
+      })
+    ).toMatchObject({ ok: true, requiresHumanScreening: true, isCounsellorRole: false });
+
+    expect(computeTrainingReadiness(['tr-listen', 'tr-handoff'])).toMatchObject({
+      doneCount: 2,
+      totalCount: 5,
+      ready: false,
+      awardsManPower: false
+    });
+
+    expect(
+      validateGrootmanMatchRequest({
+        theme: 'Money & hustle',
+        language: 'English',
+        understandsPeerRole: false
+      })
+    ).toEqual({ ok: false, reason: 'peer_ack_required' });
+
+    expect(validateGrootmanCapacity({ maxMentees: 9, onShortBreak: true })).toEqual({
+      maxMentees: 3,
+      pausedNewMatches: true,
+      onShortBreak: true,
+      guiltFreeBreak: true
+    });
+
+    expect(validateWeeklyCrewGoalDraft({ title: '15 phone-free minutes with family' })).toMatchObject({
+      ok: true,
+      hasWinner: false,
+      awardsManPower: false
+    });
+    expect(resolveLinkupModerationDecision({ decision: 'approve', publicVenueConfirmed: false })).toEqual({
+      ok: false,
+      reason: 'public_venue_required'
+    });
+    expect(
+      validateConfidentialGuideReachout({ targetHandle: 'Member003_demo', message: 'Checking in', isDistressConcern: true })
+    ).toEqual({ ok: false, reason: 'route_to_clinical_care' });
+    expect(resolveGuideHandover({ handoverToBackup: true })).toMatchObject({ ok: true, crewKeepsRunning: true });
+  });
+
+  it('keeps HelpLink outside LookPage, enforces kit boundaries, tokens, scaled fonts, and zero typed numbers', () => {
+    for (const file of PART1_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src.indexOf('<HelpLink'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/grootman-batch-15-part1.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Batch 15, part 1: Playwright behaviour tests for GM-01..GM-08.
+ */
+const ROUTES = [
+  ['/grootman', 'GM-01'],
+  ['/grootman/apply', 'GM-02'],
+  ['/grootman/training', 'GM-03'],
+  ['/grootman/request', 'GM-04'],
+  ['/grootman/mentee/Member001_demo', 'GM-05'],
+  ['/grootman/tasks/new?to=Member001_demo', 'GM-06'],
+  ['/grootman/availability', 'GM-07'],
+  ['/grootman/support', 'GM-08']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('GM-03 Training toggle, GM-05 Allowlist privacy, GM-06 Clinical boundary block & GM-07 Step back', async ({ page }) => {
+  await page.goto('/grootman/training');
+  await page.locator('[data-module-id="tr-listen"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-done-count', '1');
+
+  await page.goto('/grootman/mentee/Member001_demo');
+  await expect(page.locator('main')).not.toContainText('MUST NEVER BE PROJECTED');
+
+  await page.goto('/grootman/tasks/new?to=Member001_demo');
+  await page.locator('#gm06-task').fill('Stop taking your medication today');
+  await page.getByRole('button', { name: 'Send task offer' }).click();
+  await expect(page.locator('main')).toHaveAttribute('data-clinical-blocked', 'true');
+
+  await page.goto('/grootman/availability');
+  await page.locator('[data-action="gm07.stepBack"]').click();
+  await page.getByRole('button', { name: 'Step back quietly' }).last().click();
+  await expect(page.locator('[data-stepped-back="true"]')).toBeVisible();
+});
+===== END FILE =====

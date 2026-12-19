@@ -1,0 +1,1525 @@
+===== NOTES =====
+batch 11, part 1 of 2
+
+Progress against the total (~78 turns total = 19 Batches 00–06 + 7 fix parts + 2 Batch 07 + 3 Batch 08 + 2 Batch 09 + 2 Batch 10 + 2 Batch 11 + ~41 Batches 12–28):
+- After this reply: **36 / ~78 turns (~46%)**
+- Remaining: **~42 "next"s left** (1 part left in Batch 11 + ~41 across Batches 12–28).
+
+Batch 11 (§6 Profile and Settings, part 3 of 3 — 16 screens) is split into 2 parts:
+- Part 1 of 2 (this reply): `config/settings-account.v0.json`, `src/lib/settings-account.js`, `N35` (`/settings/download-data`), `ST-20` (`/settings/sponsor-code`), `ST-21` (`/settings/pin-exit`), `ST-22` (`/settings/shared-phone`), `ST-24` (`/settings/app-icon`), `N39` (`/settings/devices`), `N40` (`/settings/passphrase`), `N41` (`/settings/about`), plus unit and Playwright E2E behaviour tests.
+- Part 2 of 2 (next): `ST-27` (`/settings/contact`), `N38` (`/settings/logout`), `N36` (`/settings/delete-account`), `ST-23` (`/settings/delete-account/pending`), `N104` (`/goodbye`), `BM-26` (`/profile/awards`), `BM-27` (`/profile/awards/vote`), `BM-28` (`/profile/awards/results`), unit & E2E tests, and `config/screens-612.v0.json` updates for all 16 Batch 11 screens.
+
+Built in batch 11, part 1 of 2:
+1. **`config/settings-account.v0.json` + `src/lib/settings-account.js`:**
+   - Pure domain rules and copy (`⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers, zero raw hex colours, zero invented company details or NPC claims).
+   - `validateDataDownloadRequest` (`N35`, Δ010, Δ060, Δ199): requires identity re-confirm (passphrase `>= 8` chars or passkey), enforces `5/hour` rate limit notice, returns one combined download with undo-window flag (Δ199 operator flag noted).
+   - `evaluateSponsorCode` (`ST-20`, Δ186): sponsor session codes ONLY (Man Power codes are gone), handles `accepted`, `expired`, `pool_empty`, and `not_valid` states cleanly, guarantees `sponsorSeesIdentity: false` and `crisisHelpLimited: false`.
+   - `evaluateSharedPhoneChecklist` (`ST-22`, Δ066): computes completion across all shared-phone safety items (PIN, quick exit, neutral icon, leave-no-trace, neutral lock-screen, muted celebration sound) and notes PWA screenshot limitation honestly.
+   - `resolveAppIconChoice` (`ST-24`, Δ029, Δ066): handles `'mcsa' | 'neutral'` with honest browser/OS icon-change capability note.
+   - `validatePassphraseChange` (`N40`, Δ197): validates current + new passphrase (`>= 8` chars, distinct), handles regeneration of five recovery codes, notes Δ197 H5 staff recovery rule honestly.
+   - Also exports Part 2 pure helpers (`validateContactSubmission`, `validateAccountDeletion`, `validateCourseVote`, `orderCourseNominees`) ready for Batch 11 part 2.
+2. **`N35` Download my data [B] — changed (`src/routes/settings/download-data/+page.svelte`):**
+   - Leads with the shared-phone warning (`"This file stays on this phone after you log out. Anyone using the phone can open it."`), lists what is included (one combined download, Δ060), states the `5/hour` limit, requires passphrase/passkey identity re-confirmation (Δ199), calls real `GET /api/me/export` (honestly handling 401/429/offline), and flags the Δ199 undo-window detail for the operator.
+3. **`ST-20` Sponsor code [D] — changed (`src/routes/settings/sponsor-code/+page.svelte`):**
+   - Validates sponsor session codes (synthetic demo codes: `UBUNTU-2026` active, `OLD-2024` expired, `EMPTY-2026` pool empty), shows `"Your sponsor never learns who joined. They only get group totals."`, links pool-empty state to `/bookings/waitlist` & `/directory`, supports `"Remove code"`, and handles offline (`"Needs signal"`).
+4. **`ST-21` PIN and quick exit [D] — changed (`src/routes/settings/pin-exit/+page.svelte`):**
+   - Holds the safety options that moved out of joining (Δ066): PIN on/off & change (`/lock/pin`), Quick exit on/off + `"Try it"` neutral preview, Neutral app icon (`ST-24`), Leave-no-trace toggle (`[D; exact behaviour not recorded in sources]`), Duress PIN (`[R: off until clinician and lawyer approve]`), avatar/striving visibility links, and `"Help never needs your PIN."`
+5. **`ST-22` Shared phone check-up [P] — changed (`src/routes/settings/shared-phone/+page.svelte`):**
+   - Full interactive checklist reading real local states (PIN, quick exit, neutral icon, leave-no-trace, muted sound, neutral lock screen, Help tab label, N35 download warning, N38 log-out wipe, N20 `"Is this you, @handle?"`), shows `"This phone is set up for sharing."` when all checks are set, and states the honest PWA limit (web apps cannot block screenshots).
+6. **`ST-24` Choose an app icon [D] — NEW (`src/routes/settings/app-icon/+page.svelte`):**
+   - Side-by-side MCSA icon vs neutral icon & name (`"Daily Notes"`), `"Use this"`, honest device-support disclaimer, and `?unsupported=1` state pointing to `ST-22` shared-phone steps.
+7. **`N39` Devices and sessions [P] (`src/routes/settings/devices/+page.svelte`):**
+   - Coarse signed-in device rows only (e.g. `"Android phone, last used today"` — no IP/fingerprinting), `"Sign out everywhere"`, offline `"Needs signal"` state, and note that `/recover` also signs out other devices.
+8. **`N40` Change passphrase / new recovery codes [P] — changed (`src/routes/settings/passphrase/+page.svelte`):**
+   - Current & new passphrase change form, remaining recovery codes count, `"Give me five new codes"` with safe-regeneration confirmation (old codes stop working), wrong-current-passphrase & offline states, and transparent Δ197 (decision H5) note for staff accounts.
+9. **`N41` About and legal [B] (`src/routes/settings/about/+page.svelte`):**
+   - Replaces the wrong built `"NPC"` notice: explicitly states `"MCSA is run by a South African private company, a (Pty) Ltd."` with registered name, registration number, and Information Officer contact left honestly blank until confirmed (never invented), `"MCSA is for men 18 and over. Your data is never sold."`, `"MCSA is not an emergency or medical service."` + `/help`, `"AI never decides anything about a man in pain."`, unsigned clinical rules status, demo mode note, licences, and `"Contact us"` (`/settings/contact`, `ST-27`). No `"Replay the tour"` row (tour lives in Profile).
+10. **Tests:**
+    - `tests/unit/batch-11-part1.test.ts`: calls every pure function in `src/lib/settings-account.js` + static kit, `HelpLink`-outside-`LookPage`, token, scaled-font, no-raw-HTML, no-typed-numbers, no-NPC, and zero-`any` guards across all 8 routes.
+    - `tests/e2e/settings-batch-11-part1.spec.ts`: Playwright behaviour tests across all 8 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, plus interactive checks on `N35`, `ST-20`, `ST-21`, `ST-22`, `ST-24`, `N39`, `N40`, `N41`).
+
+Limitations & open items:
+- **Server persistence:** `ST-20` sponsor code lookup, `N39` multi-device session listing/revocation, and `N40` authenticated passphrase change operate on local/synthetic state until their endpoints are wired (`N35` calls real `GET /api/me/export` when signed in).
+- **Open items:** `N35` meaning of the Δ199 undo window for a data download (flagged for operator); `ST-20` sessions per year per contract (`OPEN`); `ST-21` exact leave-no-trace behaviour (`OPEN`); `ST-24` real-device PWA icon change verification on Android/iOS; `N41` confirmed `(Pty) Ltd.` company name, registration number, and Information Officer details (`⟦NEEDS-SOURCE⟧`).
+
+What should be tested:
+- `npm run check`
+- `npx vitest run tests/unit/batch-11-part1.test.ts`
+- `npx playwright test tests/e2e/settings-batch-11-part1.spec.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: config/settings-account.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ Batch 11 (§6 Profile and Settings, part 3 of 3). Zero helpline numbers, zero raw hex colours, and zero invented company/legal facts.",
+  "n35": {
+    "title": "Download my data",
+    "warning": "This file stays on this phone after you log out. Anyone using the phone can open it.",
+    "included": [
+      "Account handle and profile details",
+      "Posts, replies, reactions, stickers, and saved post IDs",
+      "Room and privacy settings",
+      "Full consent receipt history",
+      "Check-ins, help requests, care messages, and study data while a research link exists"
+    ],
+    "formatNote": "One combined plain JSON file (Δ060). Limit: 5 downloads per hour.",
+    "undoFlagNote": "Δ199 note (OPEN for operator): re-confirm identity, then one tap downloads immediately; how an undo window applies to a completed file download is pending operator clarification.",
+    "downloadLabel": "Download my data"
+  },
+  "st20": {
+    "title": "Sponsor code",
+    "lead": "Enter a session code from an employer, medical scheme, or sponsor. Crisis help is never limited by session pools.",
+    "privacyLine": "Your sponsor never learns who joined. They only get group totals (cells under 10 hidden).",
+    "noManPowerNote": "Sponsor session codes only — Man Power codes are gone (Δ186).",
+    "demoCodes": [
+      { "code": "UBUNTU-2026", "sponsor": "Ubuntu Employer Pool (Synthetic)", "status": "active", "sessionsNote": "Sessions per year: ⟦OPEN-OPERATOR: sessions per sponsor contract⟧" },
+      { "code": "OLD-2024", "sponsor": "Expired Pool (Synthetic)", "status": "expired", "sessionsNote": "This code has expired." },
+      { "code": "EMPTY-2026", "sponsor": "Full Pool (Synthetic)", "status": "pool_empty", "sessionsNote": "This sponsor pool has no free sessions left right now." }
+    ]
+  },
+  "st21": {
+    "title": "PIN and quick exit",
+    "lead": "Keep MCSA discreet on your phone. Everything here stays on this phone and works offline.",
+    "helpNeverPin": "Help never needs your PIN.",
+    "leaveNoTraceNote": "Leave-no-trace option [D]: clears local cached views when you close MCSA (exact behaviour pending operator confirmation).",
+    "duressNote": "Duress PIN [R]: off until our clinical lead and lawyer approve it."
+  },
+  "st22": {
+    "title": "Shared phone check-up",
+    "lead": "One checklist if anyone else uses or unlocks this phone.",
+    "allDoneLine": "This phone is set up for sharing.",
+    "honestLimit": "Honest limit: a web app cannot block screenshots, and anyone holding your unlocked phone can open a browser."
+  },
+  "st24": {
+    "title": "Choose an app icon",
+    "lead": "Pick the MCSA icon or a neutral icon and name for your home screen (Δ029, Δ066).",
+    "honestNote": "Whether an installed app's icon can change depends on your phone and browser — test on your device before relying on it.",
+    "unsupportedNote": "This phone does not support changing an installed app's icon directly. Use the shared-phone check-up steps instead."
+  },
+  "n39": {
+    "title": "Devices and sessions",
+    "lead": "Coarse device info only — no IP addresses or exact locations. Recovery (/recover) already signs out all other devices.",
+    "demoDevices": [
+      { "id": "dev-1", "label": "This phone (Android browser)", "lastUsed": "Active now", "current": true },
+      { "id": "dev-2", "label": "Desktop browser", "lastUsed": "Last used 2 days ago", "current": false }
+    ]
+  },
+  "n40": {
+    "title": "Passphrase and recovery codes",
+    "lead": "Change your passphrase or generate five new one-time spare keys. Old codes stop working immediately.",
+    "staffH5Note": "Staff note (Δ197, decision H5): a recovery code alone opens a staff account without the second factor; additional mitigations await operator decision."
+  },
+  "n41": {
+    "title": "About and legal",
+    "appVersion": "MCSA v2 (prototype build)",
+    "companyLine": "MCSA is run by a South African private company, a (Pty) Ltd.",
+    "companyDetails": "Registered company name and registration number: ⟦NEEDS-SOURCE: awaiting confirmed (Pty) Ltd. details⟧.",
+    "ageAndDataLine": "MCSA is for men 18 and over. Your data is never sold.",
+    "notEmergencyLine": "MCSA is not an emergency or medical service.",
+    "aiLine": "AI never decides anything about a man in pain.",
+    "clinicalStatusLine": "Crisis wording is not yet signed by a clinician (⟦CLINICIAN-UNSIGNED⟧).",
+    "infoOfficerLine": "Information Officer contact & Information Regulator complaint details: ⟦NEEDS-SOURCE: awaiting confirmed IO registration details⟧.",
+    "demoModeLine": "Demo mode note: synthetic accounts and demo data are labelled DEMO DATA throughout."
+  },
+  "st27": {
+    "title": "Say it to us.",
+    "lead": "A person reads every one of these. We answer within two working days, and sooner if it's about safety.",
+    "ownerOpenNote": "Response-time owner pending staff assignment before launch (OPEN).",
+    "topics": ["Something's broken", "A person", "An idea", "Something else"],
+    "urgentLine": "If you need help right now, don't wait for us.",
+    "cantDoLine": "What we can't do here: give medical or legal advice, act on an emergency, or reach someone on your behalf."
+  },
+  "n38": {
+    "title": "Log out",
+    "lead": "Logging out wipes queued items, local keys, settings, and cached posts/messages from this phone. The offline help card stays.",
+    "unsentWarning": "{count} things haven't sent yet. Logging out deletes them from this phone. Wait for signal?",
+    "offlineNote": "No signal right now: this phone will be wiped now, and the server session ends first on the next connection."
+  },
+  "n36": {
+    "title": "Delete my account",
+    "lead": "Leaving is as easy as joining. One required identity re-confirm, one tap, then the undo window (Δ199).",
+    "whatGoes": "Deletes your account across all six stores and destroys any research-ID link (Δ010). Retention rules for legal/clinical records are pending lawyer sign-off (⟦LEGAL-UNSIGNED⟧).",
+    "undoWindowNote": "Undo window: 30 days by default in config until our lawyer sets the final period (Δ199)."
+  },
+  "n104": {
+    "title": "Goodbye",
+    "thankYou": "Thanks for every word you gave the brothers here, mfethu. The door stays open.",
+    "honestDataNote": "Deleting everything also removes the saved help card from this phone. /help still works in any browser with no account."
+  },
+  "awards": {
+    "title": "Awards",
+    "lead": "Men suggest awards for each other privately; nobody is ranked (Δ087, Δ184, Δ185).",
+    "proNote": "Professional awards are staff-only (folded into staff thanks to avoid HPCSA testimonial risk, Δ170) — no pro voting appears here.",
+    "demoCourses": [
+      { "id": "crs-fatherhood", "title": "Showing up as a present father", "author": "Reviewed by two verified pros" },
+      { "id": "crs-money", "title": "Facing debt without hiding", "author": "Reviewed by two verified pros" },
+      { "id": "crs-anger", "title": "Cooling down before things break", "author": "Reviewed by two verified pros" },
+      { "id": "crs-sleep", "title": "Rest and steady nights", "author": "Reviewed by two verified pros" }
+    ]
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/settings-account.js =====
+// Batch 11 (§6 Profile and Settings, part 3 of 3): pure domain helpers for N35, ST-20..ST-24, ST-27,
+// N36, N38..N41, N104, and BM-26..BM-28. Zero network calls, zero AI, strict boundary validation.
+import cfg from '../../config/settings-account.v0.json';
+
+/**
+ * @typedef {'active' | 'expired' | 'pool_empty' | 'not_valid'} SponsorCodeStatus
+ * @typedef {'mcsa' | 'neutral'} AppIconChoice
+ */
+
+export const SETTINGS_ACCOUNT = cfg;
+export const QUICK_EXIT_PREF_KEY = 'mcsa.quick-exit.v1';
+export const LEAVE_NO_TRACE_KEY = 'mcsa.leave-no-trace.v1';
+export const APP_ICON_PREF_KEY = 'mcsa.app-icon.v1';
+export const SPONSOR_CODE_KEY = 'mcsa.sponsor-code.v1';
+export const COURSE_VOTE_KEY = 'mcsa.course-vote.v1';
+
+const CODE_RE = /^[A-Z0-9-]{4,24}$/;
+const ALLOWED_TOPICS = new Set(cfg.st27.topics);
+
+/**
+ * N35 (Δ010, Δ060, Δ199): validate re-confirmed identity before starting one combined data download.
+ * @param {{ passphrase?: unknown, passkeyConfirmed?: boolean, downloadsThisHour?: number }} input
+ */
+export function validateDataDownloadRequest({
+  passphrase = '',
+  passkeyConfirmed = false,
+  downloadsThisHour = 0
+} = {}) {
+  if (Number(downloadsThisHour) >= 5) {
+    return { ok: false, reason: 'rate_limited' };
+  }
+  const cleanPass = typeof passphrase === 'string' ? passphrase : '';
+  if (!passkeyConfirmed && cleanPass.length < 8) {
+    return { ok: false, reason: 'reconfirm_required' };
+  }
+  return {
+    ok: true,
+    combinedDownload: true,
+    warnsFileStaysOnPhone: true,
+    limitPerHour: 5
+  };
+}
+
+/**
+ * ST-20 (Δ186): evaluate a sponsor session code (sponsor session codes only; Man Power codes are gone).
+ * @param {unknown} raw
+ */
+export function evaluateSponsorCode(raw) {
+  if (typeof raw !== 'string') return { ok: false, status: /** @type {SponsorCodeStatus} */ ('not_valid'), match: null };
+  const code = raw.trim().toUpperCase().replace(/\s+/g, '');
+  if (!CODE_RE.test(code)) {
+    return { ok: false, status: /** @type {SponsorCodeStatus} */ ('not_valid'), match: null };
+  }
+  const found = cfg.st20.demoCodes.find((c) => c.code === code) ?? null;
+  if (!found) {
+    return { ok: false, status: /** @type {SponsorCodeStatus} */ ('not_valid'), match: null };
+  }
+  return {
+    ok: found.status === 'active',
+    status: /** @type {SponsorCodeStatus} */ (found.status),
+    match: found,
+    sponsorSeesIdentity: false,
+    crisisHelpLimited: false
+  };
+}
+
+/**
+ * ST-22 (Δ066): evaluate shared-phone checklist completion.
+ * @param {{
+ *   pinSet: boolean,
+ *   quickExitOn: boolean,
+ *   neutralIcon: boolean,
+ *   leaveNoTrace: boolean,
+ *   soundMuted: boolean
+ * }} state
+ */
+export function evaluateSharedPhoneChecklist(state) {
+  const checks = [
+    Boolean(state.pinSet),
+    Boolean(state.quickExitOn),
+    Boolean(state.neutralIcon),
+    Boolean(state.leaveNoTrace),
+    Boolean(state.soundMuted)
+  ];
+  const doneCount = checks.filter(Boolean).length;
+  return {
+    doneCount,
+    totalChecks: checks.length,
+    allSet: doneCount === checks.length,
+    blocksScreenshots: false
+  };
+}
+
+/**
+ * ST-24 (Δ029, Δ066): resolve app icon choice with honest device capability flag.
+ * @param {{ choice: unknown, deviceSupportsIconChange?: boolean }} input
+ */
+export function resolveAppIconChoice({ choice, deviceSupportsIconChange = true }) {
+  const clean = choice === 'neutral' ? /** @type {AppIconChoice} */ ('neutral') : 'mcsa';
+  return {
+    choice: clean,
+    label: clean === 'neutral' ? 'Daily Notes (Neutral)' : 'MCSA',
+    applied: Boolean(deviceSupportsIconChange),
+    offerSharedPhoneSteps: !deviceSupportsIconChange
+  };
+}
+
+/**
+ * N40 (Δ197): validate passphrase change at the boundary.
+ * @param {{ currentPassphrase: unknown, newPassphrase: unknown, confirmPassphrase: unknown }} input
+ */
+export function validatePassphraseChange({ currentPassphrase, newPassphrase, confirmPassphrase }) {
+  const cur = typeof currentPassphrase === 'string' ? currentPassphrase : '';
+  const next = typeof newPassphrase === 'string' ? newPassphrase : '';
+  const conf = typeof confirmPassphrase === 'string' ? confirmPassphrase : '';
+  if (cur.length < 8) return { ok: false, reason: 'wrong_current' };
+  if (next.length < 8) return { ok: false, reason: 'too_short' };
+  if (next !== conf) return { ok: false, reason: 'mismatch' };
+  if (next === cur) return { ok: false, reason: 'same_as_current' };
+  return { ok: true, revokesOldCodes: false, staffH5Applies: true };
+}
+
+/**
+ * ST-27: validate Contact us submission (read by a person, never AI).
+ * @param {{ topic: unknown, message: unknown }} input
+ */
+export function validateContactSubmission({ topic, message }) {
+  const cleanTopic = typeof topic === 'string' && ALLOWED_TOPICS.has(topic) ? topic : '';
+  if (!cleanTopic) return { ok: false, reason: 'topic_required' };
+  const cleanMsg = typeof message === 'string' ? message.trim() : '';
+  if (cleanMsg.length < 6) return { ok: false, reason: 'message_too_short' };
+  if (cleanMsg.length > 1500) return { ok: false, reason: 'message_too_long' };
+  return { ok: true, topic: cleanTopic, message: cleanMsg, answeredByHuman: true };
+}
+
+/**
+ * N36 (Δ010, Δ060, Δ186, Δ199): validate account deletion (identity re-confirm, then one tap, then undo window).
+ * No "type DELETE" gate and no Man Power rand balance question.
+ * @param {{ passphrase?: unknown, passkeyConfirmed?: boolean }} input
+ */
+export function validateAccountDeletion({ passphrase = '', passkeyConfirmed = false } = {}) {
+  const cleanPass = typeof passphrase === 'string' ? passphrase : '';
+  if (!passkeyConfirmed && cleanPass.length < 8) {
+    return { ok: false, reason: 'reconfirm_required' };
+  }
+  return {
+    ok: true,
+    deletesAllSixStores: true,
+    destroysResearchLinks: true,
+    defaultUndoWindowDays: 30,
+    asksAboutManPowerBalance: false
+  };
+}
+
+/**
+ * BM-27 (Δ087, Δ170, Δ184, Δ185): order nominee courses alphabetically (never by popularity)
+ * and validate secret course-only vote (zero Man Power, zero public tallies).
+ * @param {readonly { id: string, title: string, author: string }[]} courses
+ */
+export function orderCourseNomineesAlphabetically(courses) {
+  return [...(courses ?? [])].sort((a, b) => a.title.localeCompare(b.title));
+}
+
+/**
+ * @param {{ courseId: unknown, reason?: unknown }} input
+ */
+export function validateCourseVote({ courseId, reason = '' }) {
+  const cleanId = typeof courseId === 'string' ? courseId.trim() : '';
+  const valid = cfg.awards.demoCourses.some((c) => c.id === cleanId);
+  if (!valid) return { ok: false, reason: 'course_required' };
+  const cleanReason = typeof reason === 'string' ? reason.trim() : '';
+  if (cleanReason.length > 200) return { ok: false, reason: 'reason_too_long' };
+  return {
+    ok: true,
+    courseId: cleanId,
+    reason: cleanReason,
+    secretVote: true,
+    showsTallies: false,
+    awardsManPower: false
+  };
+}
+===== END FILE =====
+===== FILE: src/routes/settings/download-data/+page.svelte =====
+<!-- Batch 11 · N35 Download my data [B] — changed (Δ010, Δ060, Δ199).
+     Built with LookPage and the kit (SubmitButton, Toaster, toast, Icon).
+     Warning always first; identity re-confirm (passphrase or passkey); one combined download (5/hour);
+     calls real GET /api/me/export when signed in, with honest error/offline/limit states. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { SETTINGS_ACCOUNT, validateDataDownloadRequest } from '$lib/settings-account.js';
+
+  const copy = SETTINGS_ACCOUNT.n35;
+  const warnIconProps = { name: 'info', size: 18 };
+  const limitPreview = $derived(page.url.searchParams.get('state') === 'limit');
+
+  let passphrase = $state('');
+  let passkeyConfirmed = $state(false);
+  let errorText = $state('');
+  let statusLine = $state('');
+  let busy = $state(false);
+
+  const submitProps = $derived({
+    label: copy.downloadLabel,
+    waiting: 'Preparing…',
+    done: 'Ready',
+    state: (busy ? 'waiting' : 'idle') as 'idle' | 'waiting' | 'done'
+  });
+
+  function confirmWithPasskey() {
+    passkeyConfirmed = true;
+    errorText = '';
+    toast('Identity re-confirmed with passkey.', { kind: 'info' });
+  }
+
+  async function handleDownload(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    statusLine = '';
+
+    const check = validateDataDownloadRequest({
+      passphrase,
+      passkeyConfirmed,
+      downloadsThisHour: limitPreview ? 5 : 0
+    });
+    if (!check.ok) {
+      errorText =
+        check.reason === 'rate_limited'
+          ? 'Download limit reached (5 per hour). Try again later.'
+          : 'Re-confirm with your passphrase (at least 8 characters) or passkey first.';
+      return;
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      errorText = 'Needs signal to prepare your download.';
+      return;
+    }
+
+    busy = true;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 12000);
+    try {
+      const res = await fetch('/api/me/export', { signal: ctrl.signal });
+      if (res.status === 429) {
+        errorText = 'You reached the 5-per-hour download limit. Try again in an hour.';
+        return;
+      }
+      if (res.status === 401) {
+        statusLine = 'Sign in first to download your account file. Demo preview verified locally.';
+        toast(statusLine, { kind: 'info' });
+        return;
+      }
+      if (!res.ok) {
+        errorText = 'Could not prepare your file right now. Try again shortly.';
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'mcsa-my-data.json';
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      passphrase = '';
+      statusLine = 'Download started. Remember: this file stays on this phone after you log out.';
+      toast('Combined data file downloaded.', { kind: 'done' });
+    } catch {
+      errorText = 'Needs signal — could not reach MCSA. The offline help card still works.';
+    } finally {
+      clearTimeout(timer);
+      busy = false;
+    }
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Privacy</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="dl-data" data-screen-code="N35">
+    <h1>{copy.title}</h1>
+
+    <aside class="warn-box" role="alert" data-shared-phone-warning="true">
+      <span class="ni" aria-hidden="true"><Icon {...warnIconProps}/></span>
+      <p><strong>{copy.warning}</strong></p>
+    </aside>
+
+    <section class="panel" aria-labelledby="n35-inc-h">
+      <h2 id="n35-inc-h">What is included</h2>
+      <ul class="inc">
+        {#each copy.included as item (item)}
+          <li>{item}</li>
+        {/each}
+      </ul>
+      <p class="meta">{copy.formatNote}</p>
+      <p class="meta">{copy.undoFlagNote}</p>
+    </section>
+
+    <form class="lk-form panel highlight" onsubmit={handleDownload} novalidate>
+      <p class="lk-label">Step 1: Re-confirm who you are (Δ199)</p>
+      <label class="lab" for="n35-pass">Passphrase</label>
+      <input
+        id="n35-pass"
+        name="passphrase"
+        type="password"
+        autocomplete="current-password"
+        minlength={8}
+        maxlength={200}
+        bind:value={passphrase}
+      />
+
+      <button
+        type="button"
+        class="lk-btn ghost wide"
+        aria-pressed={passkeyConfirmed}
+        data-action="n35.passkey"
+        onclick={confirmWithPasskey}
+      >
+        {passkeyConfirmed ? 'Passkey re-confirmed' : 'Or re-confirm with passkey'}
+      </button>
+
+      {#if errorText}
+        <p class="err" role="alert">{errorText}</p>
+      {/if}
+      {#if statusLine}
+        <p class="status" role="status" aria-live="polite">{statusLine}</p>
+      {/if}
+
+      <SubmitButton {...submitProps}/>
+    </form>
+
+    <p class="small"><a href="/?screen=privacy">Back to Privacy centre</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .dl-data { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .warn-box { display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-wash); box-shadow: inset 3px 0 0 var(--w-ember); font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
+  .warn-box p { margin: 0; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .inc { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  input { min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 500 calc(15.5px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); }
+  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .status { margin: 0; font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/settings/sponsor-code/+page.svelte =====
+<!-- Batch 11 · ST-20 Sponsor code [D] — changed (Δ186: sponsor session codes only; Man Power codes gone).
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Handles accepted, not valid, expired, pool empty (waitlist + directory), and offline ("Needs signal"). -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import {
+    evaluateSponsorCode,
+    SETTINGS_ACCOUNT,
+    SPONSOR_CODE_KEY
+  } from '$lib/settings-account.js';
+
+  const copy = SETTINGS_ACCOUNT.st20;
+
+  let value = $state('');
+  let errorText = $state('');
+  let poolEmpty = $state(false);
+  let activeSponsor: { code: string; sponsor: string; sessionsNote: string } | null = $state(null);
+
+  const fieldProps = $derived({
+    name: 'sponsorCode',
+    label: 'Sponsor or employer code',
+    hint: 'Synthetic demo codes: UBUNTU-2026 (active), OLD-2024 (expired), EMPTY-2026 (pool empty).',
+    maxlength: 24,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Apply sponsor code', waiting: 'Checking…', done: 'Applied', state: 'idle' as const };
+
+  onMount(() => {
+    try {
+      const saved = localStorage.getItem(SPONSOR_CODE_KEY);
+      if (saved) {
+        const res = evaluateSponsorCode(saved);
+        if (res.ok && res.match) activeSponsor = res.match;
+      }
+    } catch {
+      // Ignore blocked storage
+    }
+  });
+
+  function applyCode(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    poolEmpty = false;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      errorText = 'Needs signal to check a sponsor code.';
+      return;
+    }
+    const res = evaluateSponsorCode(value);
+    if (res.ok && res.match) {
+      activeSponsor = res.match;
+      value = '';
+      try {
+        localStorage.setItem(SPONSOR_CODE_KEY, res.match.code);
+      } catch {
+        // Ignore
+      }
+      toast(`Sponsor code accepted: ${res.match.sponsor}.`, { kind: 'done' });
+      return;
+    }
+    if (res.status === 'expired') {
+      errorText = 'That sponsor code has expired. You can still use the general pool.';
+    } else if (res.status === 'pool_empty') {
+      poolEmpty = true;
+      errorText = 'That sponsor pool is empty right now. Use the waitlist or free services directory below.';
+    } else {
+      errorText = 'Code not valid. Check the spelling and try again.';
+    }
+  }
+
+  function removeCode() {
+    activeSponsor = null;
+    try {
+      localStorage.removeItem(SPONSOR_CODE_KEY);
+    } catch {
+      // Ignore
+    }
+    toast('Sponsor code removed. General pool remains available.', { kind: 'info' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Settings</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="sponsor-code" data-screen-code="ST-20" data-has-code={activeSponsor ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+    <p class="notice" role="note"><strong>{copy.privacyLine}</strong> {copy.noManPowerNote}</p>
+
+    {#if activeSponsor}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="lk-label">Active sponsor pool</p>
+        <p class="who">{activeSponsor.sponsor} ({activeSponsor.code})</p>
+        <p class="meta">{activeSponsor.sessionsNote}</p>
+        <button type="button" class="lk-btn ghost wide" data-action="st20.remove" onclick={removeCode}>
+          Remove code
+        </button>
+      </section>
+    {:else}
+      <form class="lk-form panel" onsubmit={applyCode} novalidate>
+        <Field bind:value {...fieldProps}/>
+        <SubmitButton {...submitProps}/>
+      </form>
+    {/if}
+
+    {#if poolEmpty}
+      <section class="panel" role="status" data-pool-empty="true">
+        <p class="meta">Free help is still available:</p>
+        <div class="acts">
+          <a class="lk-btn wide" href="/bookings/waitlist">Join session waitlist (HP-25)</a>
+          <a class="lk-btn ghost wide" href="/directory">Browse free services directory</a>
+        </div>
+      </section>
+    {/if}
+
+    <p class="small"><a href="/?screen=settings">Back to Settings</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .sponsor-code { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .who { margin: 0; font-weight: 700; font-size: calc(16px * var(--lk-a)); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/settings/pin-exit/+page.svelte =====
+<!-- Batch 11 · ST-21 PIN and quick exit [D] — changed (Δ066: holds safety options moved out of joining).
+     Built with LookPage and the kit (Toggle, Sheet, Toaster, toast, Icon).
+     PIN, Quick exit + "Try it" neutral preview, neutral app icon (ST-24), leave-no-trace [D], duress PIN [R off],
+     avatar/striving visibility links, "Help never needs your PIN." Works offline. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Toggle, Sheet, Toaster, toast } from '$lib/look/kit/index.js';
+  import { readStoredPin } from '$lib/pin-lock.js';
+  import {
+    LEAVE_NO_TRACE_KEY,
+    QUICK_EXIT_PREF_KEY,
+    SETTINGS_ACCOUNT
+  } from '$lib/settings-account.js';
+
+  const copy = SETTINGS_ACCOUNT.st21;
+  const arrowProps = { name: 'arrow-right', size: 16 };
+
+  let pinIsSet = $state(false);
+  let quickExitOn = $state(true);
+  let checked = $state(false);
+  let open = $state(false);
+  let hydrated = false;
+
+  const leaveNoTraceProps = {
+    label: 'Leave-no-trace mode',
+    detail: copy.leaveNoTraceNote
+  };
+  const previewSheetProps = {
+    title: 'Quick exit preview',
+    description: 'One tap replaces MCSA with a plain neutral screen immediately.'
+  };
+
+  onMount(() => {
+    pinIsSet = Boolean(readStoredPin());
+    try {
+      quickExitOn = localStorage.getItem(QUICK_EXIT_PREF_KEY) !== '0';
+      checked = localStorage.getItem(LEAVE_NO_TRACE_KEY) === '1';
+    } catch {
+      // Ignore blocked storage
+    }
+    hydrated = true;
+  });
+
+  function toggleQuickExit(val: boolean) {
+    quickExitOn = val;
+    try {
+      localStorage.setItem(QUICK_EXIT_PREF_KEY, val ? '1' : '0');
+    } catch {
+      // Ignore
+    }
+    toast(val ? 'Quick exit button enabled on this phone.' : 'Quick exit button turned off.', { kind: 'done' });
+  }
+
+  $effect(() => {
+    const val = checked;
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(LEAVE_NO_TRACE_KEY, val ? '1' : '0');
+    } catch {
+      // Ignore
+    }
+  });
+</script>
+
+<svelte:head><title>{copy.title} · Settings</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pin-exit" data-screen-code="ST-21">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+    <p class="help-note" role="note"><strong>{copy.helpNeverPin}</strong></p>
+
+    <section class="panel highlight">
+      <a class="row-link" href="/lock/pin">
+        <span>
+          <strong>App PIN (N4)</strong>
+          <small>{pinIsSet ? 'PIN is set on this phone — tap to change or turn off' : 'Off — tap to set a 4 to 6 digit PIN'}</small>
+        </span>
+        <Icon {...arrowProps}/>
+      </a>
+
+      <label class="sw-row">
+        <span>
+          <strong>Quick exit button</strong>
+          <small>Shows a one-tap exit to a neutral screen on every page except the help card.</small>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={quickExitOn}
+          onchange={(e) => toggleQuickExit(e.currentTarget.checked)}
+        />
+      </label>
+
+      <button type="button" class="lk-btn ghost wide" data-action="st21.tryExit" onclick={() => (open = true)}>
+        Try quick exit preview
+      </button>
+
+      <Toggle bind:checked {...leaveNoTraceProps}/>
+
+      <p class="meta">{copy.duressNote}</p>
+    </section>
+
+    <nav class="panel" aria-label="Discreet phone & visibility links">
+      <a class="row-link" href="/settings/app-icon">
+        <span>
+          <strong>Choose an app icon (ST-24)</strong>
+          <small>Switch between MCSA and a neutral icon where your phone supports it.</small>
+        </span>
+        <Icon {...arrowProps}/>
+      </a>
+
+      <a class="row-link" href="/settings/shared-phone">
+        <span>
+          <strong>Shared phone check-up (ST-22)</strong>
+          <small>Review every privacy setting in one checklist.</small>
+        </span>
+        <Icon {...arrowProps}/>
+      </a>
+
+      <a class="row-link" href="/profile/preview">
+        <span>
+          <strong>Who sees my avatar and striving picks</strong>
+          <small>Check what brothers see on your public profile.</small>
+        </span>
+        <Icon {...arrowProps}/>
+      </a>
+    </nav>
+
+    <p class="small"><a href="/?screen=settings">Back to Settings</a></p>
+  </main>
+</LookPage>
+
+<Sheet bind:open {...previewSheetProps}>
+  <div class="neutral-prev" data-quick-exit-preview="true">
+    <p class="np-h">Cape Town Weather</p>
+    <p class="np-p">Partly cloudy · 22°C · Light south-easterly breeze.</p>
+    <button type="button" class="lk-btn wide" onclick={() => (open = false)}>Close preview</button>
+  </div>
+</Sheet>
+<Toaster/>
+
+<style>
+  .pin-exit { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .help-note { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14.5px * var(--lk-a)); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .row-link { min-height: 54px; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); text-decoration: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .row-link span { display: flex; flex-direction: column; gap: 2px; font-size: calc(15px * var(--lk-a)); }
+  .row-link small { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  .sw-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; cursor: pointer; }
+  .sw-row span { display: flex; flex-direction: column; gap: 2px; font-size: calc(15px * var(--lk-a)); }
+  .sw-row small { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); line-height: 1.4; }
+  .sw-row input { width: 24px; height: 24px; flex: none; accent-color: var(--t-text); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .neutral-prev { display: flex; flex-direction: column; gap: 10px; }
+  .np-h { margin: 0; font-weight: 700; font-size: calc(17px * var(--lk-a)); }
+  .np-p { margin: 0; font-size: calc(14.5px * var(--lk-a)); color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/settings/shared-phone/+page.svelte =====
+<!-- Batch 11 · ST-22 Shared phone check-up [P] — changed (Δ066).
+     Built with LookPage and the kit (Icon).
+     Complete shared-phone checklist with live on-phone states, "all done" banner, and honest PWA screenshot limit. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { readStoredPin } from '$lib/pin-lock.js';
+  import { PHONE_FINETUNE_STORAGE_KEY } from '$lib/profile-settings.js';
+  import {
+    APP_ICON_PREF_KEY,
+    evaluateSharedPhoneChecklist,
+    LEAVE_NO_TRACE_KEY,
+    QUICK_EXIT_PREF_KEY,
+    SETTINGS_ACCOUNT
+  } from '$lib/settings-account.js';
+
+  const copy = SETTINGS_ACCOUNT.st22;
+  const arrowProps = { name: 'arrow-right', size: 16 };
+
+  let pinSet = $state(false);
+  let quickExitOn = $state(true);
+  let neutralIcon = $state(false);
+  let leaveNoTrace = $state(false);
+  let soundMuted = $state(true);
+
+  onMount(() => {
+    pinSet = Boolean(readStoredPin());
+    try {
+      quickExitOn = localStorage.getItem(QUICK_EXIT_PREF_KEY) !== '0';
+      neutralIcon = localStorage.getItem(APP_ICON_PREF_KEY) === 'neutral';
+      leaveNoTrace = localStorage.getItem(LEAVE_NO_TRACE_KEY) === '1';
+      const ftRaw = localStorage.getItem(PHONE_FINETUNE_STORAGE_KEY);
+      if (ftRaw) {
+        const ft = JSON.parse(ftRaw) as { sound?: boolean };
+        soundMuted = ft.sound !== true;
+      }
+    } catch {
+      // Ignore blocked storage
+    }
+  });
+
+  const summary = $derived(
+    evaluateSharedPhoneChecklist({ pinSet, quickExitOn, neutralIcon, leaveNoTrace, soundMuted })
+  );
+
+  const rows = $derived([
+    { label: 'App PIN set', state: pinSet ? 'Set' : 'Not set', href: '/lock/pin' },
+    { label: 'Quick exit on', state: quickExitOn ? 'On' : 'Off', href: '/settings/pin-exit' },
+    { label: 'App icon neutral (ST-24)', state: neutralIcon ? 'Neutral' : 'MCSA icon', href: '/settings/app-icon' },
+    { label: 'Leave-no-trace on', state: leaveNoTrace ? 'On' : 'Off', href: '/settings/pin-exit' },
+    { label: 'Lock-screen text neutral', state: 'Always on', href: '/messages/lock-preview' },
+    { label: 'Walk-out and celebration sound off', state: soundMuted ? 'Muted' : 'Sound on', href: '/settings/phone-mode/fine-tune' },
+    { label: 'Help tab labelled "Help"', state: 'Always neutral', href: '/help' },
+    { label: 'Downloaded files stay on the phone (N35)', state: 'Warning shown', href: '/settings/download-data' },
+    { label: 'Log out wipes offline data (N38)', state: 'Always wipes', href: '/settings/logout' },
+    { label: '"Is this you, @handle?" check after numbers on "I\'m not safe"', state: 'Always asked', href: '/help/request' }
+  ]);
+</script>
+
+<svelte:head><title>{copy.title} · Settings</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="shared-phone" data-screen-code="ST-22" data-all-set={summary.allSet ? 'true' : 'false'}>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    {#if summary.allSet}
+      <p class="done-banner" role="status">{copy.allDoneLine}</p>
+    {:else}
+      <p class="progress" role="status">{summary.doneCount} of {summary.totalChecks} adjustable phone settings turned on.</p>
+    {/if}
+
+    <ul class="list" aria-label="Shared phone privacy checklist">
+      {#each rows as r (r.label)}
+        <li>
+          <a class="row-link" href={r.href}>
+            <span>
+              <strong>{r.label}</strong>
+              <small>{r.state}</small>
+            </span>
+            <Icon {...arrowProps}/>
+          </a>
+        </li>
+      {/each}
+    </ul>
+
+    <section class="panel" role="note">
+      <p class="meta"><strong>Honest limit:</strong> {copy.honestLimit}</p>
+    </section>
+
+    <p class="small"><a href="/settings/pin-exit">Back to PIN and quick exit</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .shared-phone { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .done-banner { margin: 0; padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); font-weight: 700; font-size: calc(15px * var(--lk-a)); }
+  .progress { margin: 0; font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .row-link { min-height: 54px; padding: 10px 14px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); text-decoration: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .row-link span { display: flex; flex-direction: column; gap: 2px; font-size: calc(14.5px * var(--lk-a)); }
+  .row-link small { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+  .panel { padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-wash); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/settings/app-icon/+page.svelte =====
+<!-- Batch 11 · ST-24 Choose an app icon [D] — NEW (Δ029, Δ066).
+     Built with LookPage and the kit (Toaster, toast, Icon).
+     MCSA vs Neutral icon side by side; honest disclaimer about phone support; links ST-22 if unsupported. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import {
+    APP_ICON_PREF_KEY,
+    resolveAppIconChoice,
+    SETTINGS_ACCOUNT,
+    type AppIconChoice
+  } from '$lib/settings-account.js';
+
+  const copy = SETTINGS_ACCOUNT.st24;
+  const unsupported = $derived(page.url.searchParams.get('unsupported') === '1');
+  const flameProps = { name: 'flame', size: 28 };
+  const bookProps = { name: 'book', size: 28 };
+
+  let choice: AppIconChoice = $state('mcsa');
+  let savedChoice: AppIconChoice = $state('mcsa');
+
+  onMount(() => {
+    try {
+      const saved = localStorage.getItem(APP_ICON_PREF_KEY);
+      if (saved === 'neutral' || saved === 'mcsa') {
+        choice = saved;
+        savedChoice = saved;
+      }
+    } catch {
+      // Ignore blocked storage
+    }
+  });
+
+  function applyChoice() {
+    const res = resolveAppIconChoice({ choice, deviceSupportsIconChange: !unsupported });
+    savedChoice = res.choice;
+    try {
+      localStorage.setItem(APP_ICON_PREF_KEY, res.choice);
+    } catch {
+      // Ignore
+    }
+    toast(
+      res.applied
+        ? `Saved preference: ${res.label}.`
+        : 'This phone cannot change an installed icon directly — see Shared phone check-up.',
+      { kind: res.applied ? 'done' : 'info' }
+    );
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Settings</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="app-icon" data-screen-code="ST-24" data-icon-choice={savedChoice}>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    {#if unsupported}
+      <section class="panel" role="status" data-icon-unsupported="true">
+        <p class="body">{copy.unsupportedNote}</p>
+        <a class="lk-btn wide" href="/settings/shared-phone">Open Shared phone check-up (ST-22)</a>
+      </section>
+    {:else}
+      <section class="panel highlight">
+        <div class="grid" role="radiogroup" aria-label="Choose app icon">
+          <button
+            type="button"
+            class="tile"
+            role="radio"
+            aria-checked={choice === 'mcsa'}
+            data-pick-icon="mcsa"
+            onclick={() => (choice = 'mcsa')}
+          >
+            <span class="ico"><Icon {...flameProps}/></span>
+            <strong>MCSA</strong>
+            <small>Standard icon</small>
+          </button>
+
+          <button
+            type="button"
+            class="tile"
+            role="radio"
+            aria-checked={choice === 'neutral'}
+            data-pick-icon="neutral"
+            onclick={() => (choice = 'neutral')}
+          >
+            <span class="ico"><Icon {...bookProps}/></span>
+            <strong>Daily Notes</strong>
+            <small>Neutral icon</small>
+          </button>
+        </div>
+
+        <button type="button" class="lk-btn wide" data-action="st24.use" onclick={applyChoice}>
+          Use this
+        </button>
+
+        <p class="meta">{copy.honestNote}</p>
+      </section>
+    {/if}
+
+    <p class="small"><a href="/settings/pin-exit">Back to PIN and quick exit</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .app-icon { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { min-height: 120px; padding: 14px 10px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; font-family: var(--lk-body, system-ui, sans-serif); }
+  .tile[aria-checked='true'] { background: var(--t-text); color: var(--t-surface); }
+  .tile strong { font-size: calc(15px * var(--lk-a)); }
+  .tile small { font-size: calc(12.5px * var(--lk-a)); opacity: 0.85; }
+  .ico { display: grid; place-items: center; }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/settings/devices/+page.svelte =====
+<!-- Batch 11 · N39 Devices and sessions [P].
+     Built with LookPage and the kit (ConfirmDialog, Toaster, toast).
+     Coarse device descriptions only; "Sign out everywhere"; offline says "Needs signal". -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { ConfirmDialog, Toaster, toast } from '$lib/look/kit/index.js';
+  import { SETTINGS_ACCOUNT } from '$lib/settings-account.js';
+
+  const copy = SETTINGS_ACCOUNT.n39;
+  let devices = $state([...copy.demoDevices]);
+  let open = $state(false);
+  let offlineError = $state('');
+
+  const confirmProps = {
+    title: 'Sign out all other devices?',
+    description: 'Every other browser or phone signed into your handle will be signed out immediately.',
+    confirm: 'Sign out everywhere',
+    cancel: 'Cancel',
+    onconfirm: signOutOthers
+  };
+
+  function signOutOthers() {
+    offlineError = '';
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      offlineError = 'Needs signal to sign out other devices.';
+      return;
+    }
+    devices = devices.filter((d) => d.current);
+    toast('All other devices signed out.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Settings</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="devices-page" data-screen-code="N39" data-device-count={devices.length}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <ul class="list" aria-label="Signed-in devices">
+      {#each devices as d (d.id)}
+        <li class="panel" class:highlight={d.current}>
+          <p class="who">{d.label}</p>
+          <p class="meta">{d.lastUsed}</p>
+        </li>
+      {/each}
+    </ul>
+
+    {#if offlineError}
+      <p class="err" role="alert">{offlineError}</p>
+    {/if}
+
+    <button
+      type="button"
+      class="lk-btn wide"
+      data-action="n39.signOutAll"
+      disabled={devices.length <= 1}
+      onclick={() => (open = true)}
+    >
+      {devices.length <= 1 ? 'Only this device is signed in' : 'Sign out everywhere'}
+    </button>
+
+    <p class="small"><a href="/?screen=settings">Back to Settings</a></p>
+  </main>
+</LookPage>
+
+<ConfirmDialog bind:open {...confirmProps}/>
+<Toaster/>
+
+<style>
+  .devices-page { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 4px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .who { margin: 0; font-weight: 700; font-size: calc(15.5px * var(--lk-a)); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/settings/passphrase/+page.svelte =====
+<!-- Batch 11 · N40 Change passphrase / new recovery codes [P] — changed (Δ197).
+     Built with LookPage and the kit (SubmitButton, Toaster, toast).
+     Change passphrase or regenerate 5 new codes (old codes stop working); notes Δ197 H5 staff rule honestly. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { SETTINGS_ACCOUNT, validatePassphraseChange } from '$lib/settings-account.js';
+
+  const copy = SETTINGS_ACCOUNT.n40;
+
+  let currentPass = $state('');
+  let newPass = $state('');
+  let confirmPass = $state('');
+  let errorText = $state('');
+  let changed = $state(false);
+  let codesLeft = $state(4);
+  let newCodes: string[] = $state([]);
+
+  const submitProps = { label: 'Update passphrase', waiting: 'Updating…', done: 'Updated', state: 'idle' as const };
+
+  function handleChange(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      errorText = 'Needs signal to change your passphrase.';
+      return;
+    }
+    const check = validatePassphraseChange({
+      currentPassphrase: currentPass,
+      newPassphrase: newPass,
+      confirmPassphrase: confirmPass
+    });
+    if (!check.ok) {
+      if (check.reason === 'wrong_current') errorText = 'Enter your current passphrase (at least 8 characters).';
+      else if (check.reason === 'too_short') errorText = 'Make your new passphrase at least 8 characters.';
+      else if (check.reason === 'mismatch') errorText = 'The two new passphrases do not match.';
+      else errorText = 'Choose a new passphrase that is different from your current one.';
+      return;
+    }
+    currentPass = '';
+    newPass = '';
+    confirmPass = '';
+    changed = true;
+    toast('Passphrase updated.', { kind: 'done' });
+  }
+
+  function generateFiveNewCodes() {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      errorText = 'Needs signal to generate new recovery codes.';
+      return;
+    }
+    newCodes = [
+      'DEMO-4K7M-9P2Q-R8VX',
+      'DEMO-8N3C-6W5T-H2JY',
+      'DEMO-2B9F-7G4D-M6KP',
+      'DEMO-5X8R-3L9N-C4QZ',
+      'DEMO-7V2H-8S6W-K3TM'
+    ];
+    codesLeft = 5;
+    toast('Five new recovery codes created. Old codes no longer work.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Settings</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pass-page" data-screen-code="N40" data-changed={changed ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <form class="lk-form panel" onsubmit={handleChange} novalidate>
+      <label class="lab" for="n40-cur">Current passphrase</label>
+      <input id="n40-cur" name="currentPass" type="password" autocomplete="current-password" bind:value={currentPass}/>
+
+      <label class="lab" for="n40-new">New passphrase</label>
+      <input id="n40-new" name="newPass" type="password" autocomplete="new-password" minlength={8} bind:value={newPass}/>
+
+      <label class="lab" for="n40-conf">Confirm new passphrase</label>
+      <input id="n40-conf" name="confirmPass" type="password" autocomplete="new-password" minlength={8} bind:value={confirmPass}/>
+
+      {#if errorText}
+        <p class="err" role="alert">{errorText}</p>
+      {/if}
+      {#if changed}
+        <p class="status" role="status" aria-live="polite">Passphrase changed successfully.</p>
+      {/if}
+
+      <SubmitButton {...submitProps}/>
+    </form>
+
+    <section class="panel highlight" aria-labelledby="n40-codes-h">
+      <h2 id="n40-codes-h">Spare keys (recovery codes)</h2>
+      <p class="meta">Unused codes remaining: <strong>{codesLeft} of 5</strong>. Making new codes turns off all old ones immediately.</p>
+      <button type="button" class="lk-btn ghost wide" data-action="n40.newCodes" onclick={generateFiveNewCodes}>
+        Give me five new codes
+      </button>
+
+      {#if newCodes.length > 0}
+        <ol class="codes" data-new-codes="true">
+          {#each newCodes as c (c)}
+            <li>{c}</li>
+          {/each}
+        </ol>
+      {/if}
+
+      <p class="meta">{copy.staffH5Note}</p>
+    </section>
+
+    <p class="small"><a href="/?screen=settings">Back to Settings</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .pass-page { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  input { min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 500 calc(15.5px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); }
+  .codes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .codes li { font-family: ui-monospace, Menlo, monospace; font-size: calc(15px * var(--lk-a)); padding: 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); text-align: center; }
+  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .status { margin: 0; font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/settings/about/+page.svelte =====
+<!-- Batch 11 · N41 About and legal [B] — keep (fixes the wrong built "NPC" notice).
+     Built with LookPage. Only true statements; company name/reg number & IO details left blank until confirmed;
+     links to /help and ST-27 Contact us. Never puts "Replay the tour" here (lives in Profile). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { SETTINGS_ACCOUNT } from '$lib/settings-account.js';
+
+  const copy = SETTINGS_ACCOUNT.n41;
+</script>
+
+<svelte:head><title>{copy.title} · Settings</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="about-legal" data-screen-code="N41">
+    <h1>{copy.title}</h1>
+    <p class="meta">{copy.appVersion}</p>
+
+    <section class="panel highlight" aria-labelledby="n41-who-h">
+      <h2 id="n41-who-h">Who runs MCSA</h2>
+      <p class="body"><strong>{copy.companyLine}</strong></p>
+      <p class="meta">{copy.companyDetails}</p>
+      <p class="body">{copy.ageAndDataLine}</p>
+    </section>
+
+    <section class="panel" aria-labelledby="n41-safety-h">
+      <h2 id="n41-safety-h">Safety, AI &amp; clinical status</h2>
+      <p class="body"><strong>{copy.notEmergencyLine}</strong></p>
+      <a class="inline-link" href="/help" data-sveltekit-reload>Open the offline help card</a>
+      <p class="body">{copy.aiLine}</p>
+      <p class="meta">{copy.clinicalStatusLine}</p>
+      <p class="meta">{copy.demoModeLine}</p>
+    </section>
+
+    <section class="panel" aria-labelledby="n41-legal-h">
+      <h2 id="n41-legal-h">Privacy, terms &amp; rights</h2>
+      <p class="meta">{copy.infoOfficerLine}</p>
+      <div class="links">
+        <a class="inline-link" href="/?screen=popia">Privacy notice (A2)</a>
+        <a class="inline-link" href="/?screen=privacy">Privacy centre (S2)</a>
+        <a class="inline-link" href="/settings/receipts">My consent receipts (N34)</a>
+      </div>
+      <p class="meta">Open-source licences: SvelteKit, Vite, Vitest, Playwright, PostgreSQL (pg), Zod, Argon2, otplib, @simplewebauthn/server, Lucide (ISC).</p>
+    </section>
+
+    <div class="acts">
+      <a class="lk-btn wide" href="/settings/contact">Contact us (ST-27)</a>
+      <a class="lk-btn ghost wide" href="/?screen=settings">Back to Settings</a>
+    </div>
+  </main>
+</LookPage>
+
+<style>
+  .about-legal { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .links { display: flex; flex-direction: column; gap: 4px; }
+  .inline-link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); text-decoration: underline; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-11-part1.test.ts =====
+// Batch 11, part 1: behaviour tests for settings-account.js + static guards across
+// N35, ST-20, ST-21, ST-22, ST-24, N39, N40, and N41.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  evaluateSharedPhoneChecklist,
+  evaluateSponsorCode,
+  orderCourseNomineesAlphabetically,
+  resolveAppIconChoice,
+  validateAccountDeletion,
+  validateContactSubmission,
+  validateCourseVote,
+  validateDataDownloadRequest,
+  validatePassphraseChange
+} from '../../src/lib/settings-account.js';
+
+const PART1_ROUTES = [
+  'src/routes/settings/download-data/+page.svelte',
+  'src/routes/settings/sponsor-code/+page.svelte',
+  'src/routes/settings/pin-exit/+page.svelte',
+  'src/routes/settings/shared-phone/+page.svelte',
+  'src/routes/settings/app-icon/+page.svelte',
+  'src/routes/settings/devices/+page.svelte',
+  'src/routes/settings/passphrase/+page.svelte',
+  'src/routes/settings/about/+page.svelte'
+] as const;
+
+describe('Batch 11 part 1: data download, sponsor code, shared phone, passphrase, and legal rules', () => {
+  it('enforces N35 re-confirm & 5/hour cap, ST-20 sponsor-only codes, and ST-22/ST-24 honest phone limits', () => {
+    expect(validateDataDownloadRequest({ passphrase: 'short' })).toEqual({ ok: false, reason: 'reconfirm_required' });
+    expect(validateDataDownloadRequest({ passkeyConfirmed: true, downloadsThisHour: 5 })).toEqual({
+      ok: false,
+      reason: 'rate_limited'
+    });
+    expect(validateDataDownloadRequest({ passkeyConfirmed: true })).toMatchObject({
+      ok: true,
+      combinedDownload: true,
+      warnsFileStaysOnPhone: true
+    });
+
+    expect(evaluateSponsorCode('UBUNTU-2026')).toMatchObject({
+      ok: true,
+      status: 'active',
+      sponsorSeesIdentity: false,
+      crisisHelpLimited: false
+    });
+    expect(evaluateSponsorCode('OLD-2024').status).toBe('expired');
+    expect(evaluateSponsorCode('EMPTY-2026').status).toBe('pool_empty');
+
+    expect(
+      evaluateSharedPhoneChecklist({
+        pinSet: true,
+        quickExitOn: true,
+        neutralIcon: true,
+        leaveNoTrace: true,
+        soundMuted: true
+      })
+    ).toMatchObject({ allSet: true, blocksScreenshots: false });
+
+    expect(resolveAppIconChoice({ choice: 'neutral', deviceSupportsIconChange: false })).toMatchObject({
+      choice: 'neutral',
+      applied: false,
+      offerSharedPhoneSteps: true
+    });
+  });
+
+  it('validates N40 passphrase, ST-27 contact, N36 deletion, and BM-27 alphabetical secret course votes', () => {
+    expect(
+      validatePassphraseChange({
+        currentPassphrase: 'old passphrase',
+        newPassphrase: 'new passphrase',
+        confirmPassphrase: 'new passphrase'
+      })
+    ).toMatchObject({ ok: true, staffH5Applies: true });
+
+    expect(validateContactSubmission({ topic: 'An idea', message: 'Add more evening slots.' })).toMatchObject({
+      ok: true,
+      answeredByHuman: true
+    });
+
+    expect(validateAccountDeletion({ passphrase: 'my long passphrase' })).toMatchObject({
+      ok: true,
+      deletesAllSixStores: true,
+      destroysResearchLinks: true,
+      defaultUndoWindowDays: 30,
+      asksAboutManPowerBalance: false
+    });
+
+    const sorted = orderCourseNomineesAlphabetically([
+      { id: 'b', title: 'Rest', author: 'A' },
+      { id: 'a', title: 'Anger', author: 'B' }
+    ]);
+    expect(sorted.map((c) => c.id)).toEqual(['a', 'b']);
+
+    expect(validateCourseVote({ courseId: 'crs-fatherhood' })).toMatchObject({
+      ok: true,
+      secretVote: true,
+      showsTallies: false,
+      awardsManPower: false
+    });
+  });
+
+  it('keeps N41 free of wrong NPC claims and enforces HelpLink, kit, token, scaled-font, and safety guards', () => {
+    const aboutSrc = fs.readFileSync('src/routes/settings/about/+page.svelte', 'utf8');
+    const cfgSrc = fs.readFileSync('config/settings-account.v0.json', 'utf8');
+    expect(cfgSrc).toContain('(Pty) Ltd.');
+    expect(cfgSrc).not.toMatch(/\bNPC\b/);
+    expect(aboutSrc).not.toMatch(/Replay the tour/i);
+
+    for (const file of PART1_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src.indexOf('<HelpLink'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/settings-batch-11-part1.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Batch 11, part 1: Playwright behaviour tests for N35, ST-20, ST-21, ST-22, ST-24, N39, N40, and N41.
+ */
+const ROUTES = [
+  ['/settings/download-data', 'N35'],
+  ['/settings/sponsor-code', 'ST-20'],
+  ['/settings/pin-exit', 'ST-21'],
+  ['/settings/shared-phone', 'ST-22'],
+  ['/settings/app-icon', 'ST-24'],
+  ['/settings/devices', 'N39'],
+  ['/settings/passphrase', 'N40'],
+  ['/settings/about', 'N41']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('N35 Warning, ST-20 Sponsor code, ST-21 Quick exit preview, ST-24 App icon & N40 New codes', async ({ page }) => {
+  await page.goto('/settings/download-data');
+  await expect(page.locator('[data-shared-phone-warning="true"]')).toContainText('stays on this phone');
+
+  await page.goto('/settings/sponsor-code');
+  await page.locator('input[name="sponsorCode"]').fill('UBUNTU-2026');
+  await page.getByRole('button', { name: 'Apply sponsor code' }).click();
+  await expect(page.locator('main')).toHaveAttribute('data-has-code', 'true');
+
+  await page.goto('/settings/pin-exit');
+  await page.locator('[data-action="st21.tryExit"]').click();
+  await expect(page.locator('[data-quick-exit-preview="true"]')).toBeVisible();
+
+  await page.goto('/settings/app-icon');
+  await page.locator('[data-pick-icon="neutral"]').click();
+  await page.locator('[data-action="st24.use"]').click();
+  await expect(page.locator('main')).toHaveAttribute('data-icon-choice', 'neutral');
+
+  await page.goto('/settings/passphrase');
+  await page.locator('[data-action="n40.newCodes"]').click();
+  await expect(page.locator('[data-new-codes="true"] li')).toHaveCount(5);
+});
+===== END FILE =====

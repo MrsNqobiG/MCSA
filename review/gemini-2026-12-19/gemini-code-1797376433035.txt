@@ -1,0 +1,1904 @@
+===== NOTES =====
+batch 02, part 3 of 3
+
+Countdown: after this part is complete, Batch 02 is done and there are **~61 "next"s left** across Batches 03–28 (26 remaining batches, excluding any `fix:` turns). Reminder: `ALL-BATCHES.md` in this chat truncated inside Batch 21 (`GM-19`), so Batches 22–28 will need a refreshed upload before we reach them.
+
+Built in batch 02, part 3 of 3 (remaining 8 entries of Batch 02: `N30`, `HP-29`, `HP-30`, `N110`, `/directory` note, `HP-32`, `N121`, `N122` + `config/screens-612.v0.json`):
+1. **`config/session-post.v0.json` + `src/lib/session-post.js`:**
+   - Pure domain rules and copy (marked `⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧`, zero typed helpline numbers) for `N30`, `HP-29`, `HP-30`, and `N110`.
+   - `validateSessionFeedback` (HP-29): refuses feedback on crisis/help/heavy-check-in/care-thread contexts (Δ005), accepts optional one-tap rating + compliment chips, marks rating `staffOnly: true`, `publicTestimonial: false`, `aggregateMinGroupSize: 10`.
+   - `validateExperienceShare` (HP-30): refuses sharing from crisis/heavy-check-in/care-thread contexts (Δ177), forbids naming a professional on any public destination (`Fireside`, `Crew huddle`, `Majita wall`), allows the optional one-to-one DM pro-name question ONLY for `destination === 'dm'` (flagged `⟦LAWYER-UNSIGNED: HPCSA Rule 3(2)⟧`), and returns explicit audience visibility text before the man taps Share.
+   - `buildProReferralCard` (N110): builds a public-only referral card (name, profession, council-named verified badge, languages) with `includesSessionDetails: false`, `trackingEnabled: false`, `paidPerReferral: false`.
+2. **`N30` Session (member side) (`src/routes/bookings/session/+page.svelte`):**
+   - Built with `LookPage` and the kit (`Toggle`, `Toaster`, `toast`, `<Icon>`).
+   - Audio-first default (especially on weak signal), captions toggle, SASL interpreter request toggle, `"Paid by <sponsor>"` credit (Δ004), honest notice that in-app audio/video calling requires a §12.3 call provider (no calling code exists yet) with a live text-fallback panel (`[P]`), pro-late state (`?state=late`), weak-signal state (`?signal=weak`), Δ063 location & first-session identity check notice (`⟦CLINICIAN-UNSIGNED⟧`), no recording, transcription marked roadmap `[R]`, and `"End session"` → `/bookings/feedback` (HP-29).
+3. **`HP-29` After the session ("How was it?") (`src/routes/bookings/feedback/+page.svelte`):**
+   - Built with `LookPage` and the kit (`Toaster`, `toast`, `<Icon>`).
+   - Merges `N111` (Δ036): optional one-tap `"How was it?"` rating (staff-only, never a public testimonial) + optional compliment chips, `"Book another"` (`/?screen=book`), `"Refer a brother"` (`/bookings/refer`), and a quiet `"Share how it went"` link (`/bookings/share?kind=session`, never prompted per Δ177). Refuses to render rating controls if opened with `?from=crisis` or `?from=care-thread` (Δ005).
+4. **`HP-30` Share how it went (`src/routes/bookings/share/+page.svelte`):**
+   - Built with `LookPage` and the kit (`Field`, `Picker`, `Toggle`, `SubmitButton`, `Toaster`, `toast`, `<Icon>`).
+   - Pre-filled editable line (`"Talking to someone helped me"` for session / `"A 2-minute pause helped me"` for tool), destination picker (`DM`, `Fireside`, `Crew huddle`, `Majita wall`), explicit audience & health-disclosure warning before his tap (including wall-visibility wording when Majita wall is picked), one-to-one DM-only `"Want the name of who I saw?"` toggle (hidden on public destinations; marked `⟦LAWYER-UNSIGNED⟧`), and strict refusal if `?from=crisis|heavy-checkin|care-thread` (Δ177).
+5. **`N110` Refer a brother to this professional (`src/routes/bookings/refer/+page.svelte`):**
+   - Built with `LookPage` and the kit (`Toaster`, `toast`, `<Icon>`).
+   - Displays the professional's public card (`Verified (HPCSA)` / `Verified (SACSSP)`), `"No session details are shared."`, `"Pros are never paid per referral"`, lawyer HPCSA Rule 3(2) touting flag, and `"Send to a brother"` (uses Web Share API when available or copies a clean, tracking-free referral text on his tap).
+6. **`/directory` (note) + `HP-32` Directory entry detail (`src/routes/directory/[id]/+page.ts` + `src/routes/directory/[id]/+page.svelte`):**
+   - **Honest note on `/directory`:** the existing `src/routes/directory/+page.svelte` and `+page.server.ts` were truncated from the initial upload, and existing `tests/e2e/directory.spec.ts` + `tests/unit/directory-filter.test.ts` + `scripts/audit/extraction-accuracy.mjs` currently enforce hiding undialled numbers rather than Δ101 ("shown and labelled 'not yet checked'"). Left `/directory` untouched so existing tests stay green; reconcile Δ101 with Claude when those files are updated together.
+   - Built `HP-32` (`[P]`, proposal from 4 Sep Screens artifact) at `/directory/[id]`: loads real published records from `src/lib/generated/directory.json` (plus one synthetic `?demo=1` preview entry `demo-clinic` so the detail page can be exercised even when `directory.json` has 0 verified rows). Shows check note (dialled date or `"Not yet checked by phone"`), one-tap `"Call"` only for verified dialled numbers, `"What actually happens when you walk in"` (from dial check or honest placeholder), hours only when verified, what to bring, allowlisted `"Directions"` link, and `"Report a problem with this entry"` form (routes to AD-08).
+7. **`N121` Community partners directory + `N122` Partner profile (`config/partners.v0.json`, `src/lib/partners.js`, `src/routes/partners/+page.svelte`, `src/routes/partners/[id]/+page.ts`, `src/routes/partners/[id]/+page.svelte`):**
+   - Built with `LookPage` and the kit (`Picker`, `Field`, `Sheet`, `SubmitButton`, `Toaster`, `toast`, `<Icon>`, `EmptyState`).
+   - Strictly **never on the crisis path** (Δ087, Δ193); every entry carries a clear **`"Not a health professional"`** label (including faith/spiritual leaders and traditional healers, with traditional healers marked as being researched as potential partners per B13); no paid ranking (alphabetical order); 3 filters (`category`, `province`, `language`) + one-tap **`"Clear filters"`** (7 Nov rule); `"Need a health professional?"` links to `/?screen=experts` and `/ask-expert`.
+   - `N122` shows partner details, `"Not a health professional"` badge, their talks & lessons, an in-page `"Report a concern"` sheet (noting discouraging medical/psychological care is a removal offence), roadmap note for bookable sessions (`[R]`), and `?state=removed` → `"No longer listed"` (`[P]`).
+8. **Tests & tracker:**
+   - `tests/unit/batch-02-part3.test.ts`: calls real `session-post.js` and `partners.js` functions + static guards (kit boundaries, `HelpLink` outside `LookPage`, tokens, scaled fonts, ≥48 px targets, zero raw HTML, zero typed helpline numbers).
+   - `tests/e2e/help-batch-02-part3.spec.ts`: Playwright behaviour tests across all 7 new routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, N30 audio-first/text-fallback/End→HP-29, HP-29 staff-only feedback & Δ005 crisis guard, HP-30 pro-never-named-publicly & Δ177 crisis guard, N110 referral card, HP-32 directory detail & report problem, N121 partner filters + Clear filters + "Not a health professional", N122 partner profile + report sheet + removed state).
+   - `config/screens-612.v0.json`: updated with all 24 Batch 02 entries honestly marked `partly` (preserving Batch 00, Batch 01, and the 5 scaffolded `stub` entries).
+
+Limitations & open items:
+- **In-app calling (`N30`):** needs a §12.3 call provider (and TURN relay / live-captions compliance check) before real audio/video calls can run; UI is honest about this and provides the text fallback.
+- **Server persistence:** backend tables/endpoints for HP-29 ratings, HP-30 shared experience cards, HP-32 entry problem reports, and N121/N122 verified partner directory records are not wired yet (existing `db/migrations/` and `src/lib/server/` files were truncated in the upload).
+- **Legal / clinical sign-offs:** HPCSA Rule 3(2) touting check for one-to-one pro naming (`HP-30`) and brother referral (`N110`); clinician sign-off on Δ063 location & identity check notice (`N30`); B13 research on traditional healers as community partners (`N121`/`N122`).
+- **Proposals `[P]`:** `N30` text fallback, `HP-29` layout, `HP-32` whole screen (4 Sep artifact), `N121` "Need a health professional?" pointer, and `N122` "No longer listed" state.
+
+What should be tested:
+- `npx vitest run tests/unit/batch-02-part3.test.ts tests/unit/batch-02-part2.test.ts tests/unit/batch-02-part1.test.ts tests/unit/ui-kit.test.ts`
+- `npx playwright test tests/e2e/help-batch-02-part3.spec.ts`
+- `node tools/screens-612.mjs`
+- `npm run audit:all` (especially `no-typed-numbers`, `token-diff`, `no-raw-html`, `log-scan`, `two-queues`, `type-ratchet`, `no-flash`)
+===== END NOTES =====
+===== FILE: config/session-post.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Batch 02 part 3 (N30, HP-29, HP-30, N110). Zero helpline numbers live here.",
+  "n30": {
+    "title": "Your session",
+    "lead": "Private session with your booked verified professional.",
+    "noRecordingNote": "No recording. Transcription is off until legally cleared (roadmap).",
+    "safetyCheckNote": "Your professional checks where you are at every session, and confirms your identity in full at your first session then briefly after that (Δ063, ⟦CLINICIAN-UNSIGNED⟧).",
+    "providerNotice": "In-app audio and video calling is not live yet (needs an approved call provider, §12.3). Use the plain text fallback below or your confirmed call link.",
+    "audioModeLabel": "Audio only (recommended on weak signal)",
+    "videoModeLabel": "Video + audio",
+    "captionsLabel": "Show live captions",
+    "captionsDetail": "On-device or in-country captions only when calling goes live.",
+    "saslLabel": "Request a South African Sign Language (SASL) interpreter",
+    "saslDetail": "Availability confirmed with our Deaf-led SASL partner when scheduled.",
+    "joinLabel": "Join session",
+    "endLabel": "End session",
+    "weakSignalNotice": "Weak signal detected: switched to audio-first mode to save data and keep the connection steady.",
+    "proLateNotice": "Your professional is a few minutes late. Stay on this screen, switch to text fallback, or reschedule with no penalty.",
+    "textFallbackHeading": "Text fallback",
+    "textFallbackHint": "If a call drops or will not connect, keep talking in plain text here."
+  },
+  "hp29": {
+    "title": "How was your session?",
+    "lead": "Optional and quick. Ratings are seen by MCSA staff only — never published as testimonials.",
+    "ratingOptions": [
+      { "id": "helpful", "label": "Helpful" },
+      { "id": "okay", "label": "Okay" },
+      { "id": "not_for_me", "label": "Not for me" }
+    ],
+    "compliments": [
+      "Listened without judgement",
+      "Explained things clearly",
+      "Gave practical next steps",
+      "Respected my pace"
+    ],
+    "submitLabel": "Send feedback",
+    "skipLabel": "Skip for now",
+    "thanksNote": "Thank you. Your feedback is seen by MCSA staff only and counted in group measures of 10 or more.",
+    "bookAnotherLabel": "Book another session",
+    "referBrotherLabel": "Refer a brother to this professional",
+    "shareQuietLabel": "Share how it went",
+    "blockedContextNote": "Session feedback is never asked after crisis help, a heavy check-in, or a care thread (Δ005)."
+  },
+  "hp30": {
+    "title": "Share how it went",
+    "lead": "Only you decide whether to share your experience. Nothing posts without your tap.",
+    "sessionDefault": "Talking to someone helped me.",
+    "toolDefault": "A 2-minute pause helped me.",
+    "textLabel": "Your words",
+    "destinationLabel": "Where do you want to share this?",
+    "destinations": [
+      {
+        "value": "dm",
+        "label": "A direct message to one brother",
+        "audience": "Only the one brother you message will see this, and it shows him that you sought support."
+      },
+      {
+        "value": "fireside",
+        "label": "My Fireside",
+        "audience": "Members of that Fireside will see this, and it shows them that you sought support. Your professional is never named."
+      },
+      {
+        "value": "crew",
+        "label": "My crew huddle",
+        "audience": "Your crew mates (5–8 brothers) will see this, and it shows them that you sought support. Your professional is never named."
+      },
+      {
+        "value": "wall",
+        "label": "The Majita wall",
+        "audience": "Anyone reading the Majita wall (members, MCSA staff, and screened applicants read-only) will see this, and it shows you sought support. Your professional is never named."
+      }
+    ],
+    "dmNameProLabel": "Add 'Want the name of who I saw?' (one-to-one DM only)",
+    "dmNameProDetail": "Never allowed in public. ⟦LAWYER-UNSIGNED: lawyer must confirm one-to-one naming is not touting under HPCSA Rule 3(2) before enabling live.⟧",
+    "publicProRule": "Your professional is never named in public posts.",
+    "shareLabel": "Share card",
+    "cancelLabel": "Cancel",
+    "sharedToast": "Shared by your tap.",
+    "offlineNote": "Saved on this phone — will share when you have signal.",
+    "blockedContextNote": "Sharing is never offered after crisis help, a heavy check-in, or a care thread (Δ177)."
+  },
+  "n110": {
+    "title": "Refer a brother to this professional",
+    "lead": "Share this verified professional's public card with a brother who might find them useful.",
+    "privacyNote": "No session details are shared. No names of who saw them, no tracking, and professionals are never paid per referral.",
+    "lawyerNote": "⟦LAWYER-UNSIGNED: confirm brother-to-brother referral complies with HPCSA Rule 3(2) on touting.⟧",
+    "sendLabel": "Send to a brother",
+    "sentToast": "Referral card ready to share (no session details included).",
+    "offlineNote": "Card copied on this phone — send it when you have signal."
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/session-post.js =====
+// Batch 02, part 3 (N30, HP-29, HP-30, N110): pure domain rules for post-session feedback,
+// "Share how it went" (Δ177), and brother-to-brother professional referral (N110).
+import cfg from '../../config/session-post.v0.json';
+import { verifiedCouncilBadge } from './ask-expert.js';
+
+/**
+ * @typedef {'helpful' | 'okay' | 'not_for_me'} FeedbackRating
+ * @typedef {'dm' | 'fireside' | 'crew' | 'wall'} ShareDestination
+ * @typedef {'session' | 'tool' | 'crisis' | 'heavy-checkin' | 'care-thread'} ShareOrigin
+ */
+
+export const SESSION_POST_CONFIG = cfg;
+const FORBIDDEN_ORIGINS = new Set(['crisis', 'heavy-checkin', 'care-thread']);
+
+/**
+ * Validate HP-29 "How was it?" feedback.
+ * Never allowed after crisis help, a heavy check-in, or a care thread (Δ005).
+ * Rating is strictly staff-only (no public testimonial).
+ * @param {{
+ *   origin?: ShareOrigin | string,
+ *   rating?: string | null,
+ *   compliments?: readonly string[]
+ * }} input
+ */
+export function validateSessionFeedback({ origin = 'session', rating, compliments = [] }) {
+  if (FORBIDDEN_ORIGINS.has(String(origin))) {
+    return { ok: false, reason: 'forbidden_context' };
+  }
+  const validRatings = cfg.hp29.ratingOptions.map((o) => o.id);
+  const cleanRating = typeof rating === 'string' && validRatings.includes(rating) ? rating : null;
+  const cleanCompliments = (compliments ?? []).filter((c) => cfg.hp29.compliments.includes(c));
+  return {
+    ok: true,
+    rating: cleanRating,
+    compliments: cleanCompliments,
+    staffOnly: true,
+    publicTestimonial: false,
+    aggregateMinGroupSize: 10
+  };
+}
+
+/**
+ * Validate HP-30 "Share how it went".
+ * - Never allowed after crisis help, a heavy check-in, or a care thread (Δ177).
+ * - Professional is NEVER named on any public destination (`fireside`, `crew`, `wall`).
+ * - Optional one-to-one "Want the name of who I saw?" is restricted strictly to `dm`.
+ * @param {{
+ *   origin?: ShareOrigin | string,
+ *   text: unknown,
+ *   destination: unknown,
+ *   offerProNameInDm?: boolean
+ * }} input
+ */
+export function validateExperienceShare({ origin = 'session', text, destination, offerProNameInDm = false }) {
+  if (FORBIDDEN_ORIGINS.has(String(origin))) {
+    return { ok: false, reason: 'forbidden_context' };
+  }
+  const dest = cfg.hp30.destinations.find((d) => d.value === destination);
+  if (!dest) return { ok: false, reason: 'invalid_destination' };
+
+  const cleanText = typeof text === 'string' ? text.trim() : '';
+  if (!cleanText) return { ok: false, reason: 'empty_text' };
+  if (cleanText.length > 280) return { ok: false, reason: 'too_long' };
+
+  const isPublic = dest.value !== 'dm';
+  if (isPublic && offerProNameInDm) {
+    return { ok: false, reason: 'pro_never_named_publicly' };
+  }
+
+  return {
+    ok: true,
+    text: cleanText,
+    destination: /** @type {ShareDestination} */ (dest.value),
+    audienceDisclosure: dest.audience,
+    includesProNameOffer: dest.value === 'dm' && Boolean(offerProNameInDm),
+    namesProInPublic: false
+  };
+}
+
+/**
+ * Build a privacy-safe, tracking-free N110 referral card for a verified professional.
+ * @param {{
+ *   name: string,
+ *   proType: 'GP' | 'Psychologist' | 'Psychiatrist' | 'Social worker',
+ *   council?: 'HPCSA' | 'SACSSP',
+ *   languages?: readonly string[]
+ * }} pro
+ */
+export function buildProReferralCard(pro) {
+  const badge = verifiedCouncilBadge(pro);
+  const langs = (pro.languages ?? ['English']).filter(Boolean).join(', ');
+  const summary = `${pro.name} · ${pro.proType} · ${badge} · Languages: ${langs}. Free sponsor-funded sessions on Men's Conference SA.`;
+  return {
+    name: pro.name,
+    proType: pro.proType,
+    badge,
+    languages: langs,
+    shareText: summary,
+    includesSessionDetails: false,
+    trackingEnabled: false,
+    paidPerReferral: false
+  };
+}
+===== END FILE =====
+===== FILE: config/partners.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ Batch 02 part 3 (N121 & N122 Community partners). Public organisational data only; NEVER on the crisis path (Δ087, Δ193); no paid ranking; every partner labelled 'Not a health professional'. Zero helpline numbers live here.",
+  "notHealthProfessionalLabel": "Not a health professional",
+  "traditionalHealerResearchNote": "Traditional healers are being researched as potential community partners first (B13, Δ193). Listed entries carry the same 'Not a health professional' label.",
+  "removalRuleNote": "Discouraging medical or psychological care is a removal offence. Community partners refer health concerns to verified professionals.",
+  "categories": [
+    { "value": "faith", "label": "Faith & spiritual leaders" },
+    { "value": "traditional", "label": "Traditional healers (being researched)" },
+    { "value": "fitness", "label": "Fitness trainers" },
+    { "value": "coach", "label": "Life coaches" }
+  ],
+  "copy": {
+    "title": "Community partners",
+    "lead": "Trusted community voices — faith and spiritual leaders, fitness trainers, and life coaches. Never on the crisis path and never ranked by payment.",
+    "needProHeading": "Need a health professional?",
+    "needProLead": "Community partners are not clinicians. For medical or psychological care, speak with a verified professional.",
+    "findProLabel": "Find a verified professional",
+    "askExpertLabel": "Ask an expert a free question",
+    "clearFiltersLabel": "Clear filters",
+    "emptyFilterText": "No community partners match those filters right now.",
+    "offlineNote": "Showing saved community partners as of your last visit.",
+    "profileRemovedText": "No longer listed. This community partner is paused or no longer on MCSA.",
+    "bookableRoadmapNote": "Bookable partner sessions are on the roadmap (coming later).",
+    "reportLabel": "Report a concern about this partner",
+    "reportSubmitted": "Report sent to MCSA staff for review."
+  },
+  "demoPartners": [
+    {
+      "id": "partner-fitness-1",
+      "name": "Cape Flats Run Club (Synthetic)",
+      "role": "Fitness trainer",
+      "category": "fitness",
+      "offer": "Free Saturday morning 5 km walking and running group for men.",
+      "cost": "Free",
+      "languages": ["English", "Afrikaans", "isiXhosa"],
+      "province": "Western Cape",
+      "area": "Athlone, Cape Town",
+      "verified": true,
+      "talks": [{ "id": "talk-1", "title": "Moving your body on a heavy week (Synthetic)" }],
+      "courses": [{ "id": "course-1", "title": "Walking together: starting from zero" }]
+    },
+    {
+      "id": "partner-faith-1",
+      "name": "Soweto Men's Fellowship (Synthetic)",
+      "role": "Faith & spiritual leader",
+      "category": "faith",
+      "offer": "Monthly brotherhood breakfast and fatherhood listening circle.",
+      "cost": "Free",
+      "languages": ["English", "isiZulu", "Setswana"],
+      "province": "Gauteng",
+      "area": "Soweto, Johannesburg",
+      "verified": true,
+      "talks": [{ "id": "talk-2", "title": "Showing up at home when work is hard (Synthetic)" }],
+      "courses": []
+    },
+    {
+      "id": "partner-coach-1",
+      "name": "Durban Practical Trade Coaching (Synthetic)",
+      "role": "Life coach",
+      "category": "coach",
+      "offer": "CV checks, small-business budgeting basics, and interview practice.",
+      "cost": "Free for MCSA men",
+      "languages": ["English", "isiZulu"],
+      "province": "KwaZulu-Natal",
+      "area": "Durban Central",
+      "verified": true,
+      "talks": [],
+      "courses": [{ "id": "course-2", "title": "Getting your CV ready in one evening" }]
+    }
+  ]
+}
+===== END FILE =====
+===== FILE: src/lib/partners.js =====
+// Batch 02, part 3 (N121 & N122): pure community-partner filtering and lookup helpers.
+// Boundary validation (<=64 chars, allowlisted options), alphabetical order (never paid ranking),
+// mandatory "Not a health professional" label on every partner (Δ193).
+import cfg from '../../config/partners.v0.json';
+
+const MAX_LEN = 64;
+
+/**
+ * @typedef {{
+ *   id: string,
+ *   name: string,
+ *   role: string,
+ *   category: 'faith' | 'traditional' | 'fitness' | 'coach',
+ *   offer: string,
+ *   cost: string,
+ *   languages: readonly string[],
+ *   province: string,
+ *   area: string,
+ *   verified: boolean,
+ *   talks: readonly { id: string, title: string }[],
+ *   courses: readonly { id: string, title: string }[]
+ * }} CommunityPartner
+ */
+
+export const PARTNERS_CONFIG = cfg;
+/** @type {readonly CommunityPartner[]} */
+export const DEMO_PARTNERS = /** @type {CommunityPartner[]} */ (cfg.demoPartners);
+
+/**
+ * @param {unknown} raw
+ * @param {readonly string[]} allowed
+ * @returns {string}
+ */
+function cleanOpt(raw, allowed) {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > MAX_LEN) return '';
+  return allowed.includes(trimmed) ? trimmed : '';
+}
+
+/**
+ * Filter community partners alphabetically (no paid ranking) with strict boundary validation.
+ * @param {readonly CommunityPartner[]} allPartners
+ * @param {{ category?: string, province?: string, language?: string }} [query]
+ */
+export function filterCommunityPartners(allPartners, query = {}) {
+  const list = [...(allPartners ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+  const categoryValues = cfg.categories.map((c) => c.value);
+  const provinces = [...new Set(list.map((p) => p.province).filter(Boolean))].sort();
+  const languages = [...new Set(list.flatMap((p) => p.languages).filter(Boolean))].sort();
+
+  const category = cleanOpt(query.category, categoryValues);
+  const province = cleanOpt(query.province, provinces);
+  const language = cleanOpt(query.language, languages);
+
+  const partners = list
+    .filter(
+      (p) =>
+        (!category || p.category === category) &&
+        (!province || p.province === province) &&
+        (!language || p.languages.includes(language))
+    )
+    .map((p) => ({
+      ...p,
+      notHealthProfessionalLabel: cfg.notHealthProfessionalLabel
+    }));
+
+  return {
+    total: list.length,
+    category,
+    province,
+    language,
+    hasFilters: Boolean(category || province || language),
+    categories: cfg.categories,
+    provinces,
+    languages,
+    partners
+  };
+}
+
+/**
+ * @param {string} id
+ * @param {readonly CommunityPartner[]} [list]
+ * @returns {(CommunityPartner & { notHealthProfessionalLabel: string }) | null}
+ */
+export function partnerById(id, list = DEMO_PARTNERS) {
+  const found = (list ?? []).find((p) => p.id === id);
+  if (!found) return null;
+  return { ...found, notHealthProfessionalLabel: cfg.notHealthProfessionalLabel };
+}
+===== END FILE =====
+===== FILE: src/routes/bookings/session/+page.svelte =====
+<!-- Batch 02 · N30 Session (member side) [D hybrid; R in-app].
+     Built with LookPage and the kit (Toggle, Toaster, Icon).
+     Audio-first on weak signal, captions, SASL interpreter option, Paid-by credit (Δ004),
+     honest notice that in-app calling awaits §12.3 call provider, text fallback [P], Δ063 safety check notice,
+     no recording, End -> HP-29 (/bookings/feedback). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Toggle, Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { SESSION_POST_CONFIG } from '$lib/session-post.js';
+
+  const copy = SESSION_POST_CONFIG.n30;
+  const sponsor = $derived((page.url.searchParams.get('sponsor') ?? '').trim().slice(0, 64));
+  const weakSignal = $derived(page.url.searchParams.get('signal') === 'weak');
+  const proLate = $derived(page.url.searchParams.get('state') === 'late');
+  const proName = $derived(
+    (page.url.searchParams.get('pro') ?? 'Mr Naidoo_demo').trim().slice(0, 60) || 'Mr Naidoo_demo'
+  );
+
+  let mode = $state<'audio' | 'video'>('audio');
+  let captionsOn = $state(true);
+  let saslRequested = $state(false);
+  let joined = $state(false);
+  let textFallbackDraft = $state('');
+  let fallbackMessages = $state<Array<{ id: string; body: string }>>([]);
+
+  $effect(() => {
+    if (weakSignal) mode = 'audio';
+  });
+
+  function joinSession() {
+    joined = true;
+    toast('Session room ready — use text fallback while in-app calling awaits its provider (§12.3).', {
+      kind: 'info'
+    });
+  }
+
+  function sendFallback(event: SubmitEvent) {
+    event.preventDefault();
+    const clean = textFallbackDraft.trim();
+    if (!clean) return;
+    fallbackMessages = [...fallbackMessages, { id: `fb-${fallbackMessages.length + 1}`, body: clean }];
+    textFallbackDraft = '';
+    toast('Added to text fallback.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="sess" data-screen-code="N30" data-session-mode={mode}>
+    <h1>{copy.title}</h1>
+    <p class="lede">{proName}</p>
+
+    {#if sponsor}
+      <p class="credit" data-paid-by="true">Paid by {sponsor}</p>
+    {/if}
+
+    {#if weakSignal}
+      <p class="notice" role="status">{copy.weakSignalNotice}</p>
+    {/if}
+    {#if proLate}
+      <p class="notice" role="status">{copy.proLateNotice}</p>
+    {/if}
+
+    <section class="panel" aria-labelledby="n30-controls-h">
+      <h2 id="n30-controls-h">Call options</h2>
+      <div class="mode-row" role="group" aria-label="Audio or video">
+        <button
+          type="button"
+          class="chip"
+          aria-pressed={mode === 'audio'}
+          onclick={() => (mode = 'audio')}
+        >
+          {copy.audioModeLabel}
+        </button>
+        <button
+          type="button"
+          class="chip"
+          aria-pressed={mode === 'video'}
+          disabled={weakSignal}
+          onclick={() => (mode = 'video')}
+        >
+          {copy.videoModeLabel}
+        </button>
+      </div>
+
+      <Toggle bind:checked="{captionsOn}" detail="{copy.captionsDetail}" label="{copy.captionsLabel}"/>
+      <Toggle bind:checked="{saslRequested}" detail="{copy.saslDetail}" label="{copy.saslLabel}"/>
+
+      <p class="meta">
+        <Icon name="lock" size="{16}"/> <span>{copy.noRecordingNote}</span>
+      </p>
+      <p class="meta">{copy.safetyCheckNote}</p>
+
+      <div class="acts">
+        {#if !joined}
+          <button type="button" class="lk-btn wide" data-action="n30.join" onclick={joinSession}>
+            {copy.joinLabel}
+          </button>
+        {:else}
+          <p class="notice" role="status">{copy.providerNotice}</p>
+        {/if}
+        <a class="lk-btn ghost wide" href="/bookings/feedback" data-action="n30.end">
+          {copy.endLabel}
+        </a>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="n30-fb-h">
+      <h2 id="n30-fb-h">{copy.textFallbackHeading}</h2>
+      <p class="meta">{copy.textFallbackHint}</p>
+      {#if fallbackMessages.length > 0}
+        <ul class="fb-list">
+          {#each fallbackMessages as m (m.id)}
+            <li>{m.body}</li>
+          {/each}
+        </ul>
+      {/if}
+      <form class="lk-form" onsubmit={sendFallback} novalidate>
+        <Field bind:value="{textFallbackDraft}" label="Message to your professional" maxlength="{1000}" multiline="{true}" name="fallbackBody"/>
+        <SubmitButton done="Sent" label="Send text message" state="idle" waiting="Sending…"/>
+      </form>
+    </section>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .sess { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .credit { margin: 0; align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 700; font-size: calc(13.5px * var(--lk-a)); }
+  .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .mode-row { display: flex; flex-direction: column; gap: 8px; }
+  .chip { min-height: 48px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14.5px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .chip:disabled { opacity: 0.55; cursor: not-allowed; }
+  .meta { margin: 0; display: flex; align-items: flex-start; gap: 6px; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .fb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .fb-list li { padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(14.5px * var(--lk-a)); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/bookings/feedback/+page.svelte =====
+<!-- Batch 02 · HP-29 After the session ("How was it?") [P].
+     Merges N111 (Δ036): optional one-tap staff-only rating (no testimonial), optional compliment chips,
+     Book another, Refer a brother (N110), and a quiet unprompted "Share how it went" (HP-30, Δ177).
+     NEVER shown after crisis help, a heavy check-in, or a care thread (Δ005). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { SESSION_POST_CONFIG, validateSessionFeedback } from '$lib/session-post.js';
+
+  const copy = SESSION_POST_CONFIG.hp29;
+  const origin = $derived(page.url.searchParams.get('from') ?? 'session');
+  const blockedContext = $derived(
+    origin === 'crisis' || origin === 'heavy-checkin' || origin === 'care-thread'
+  );
+
+  let rating = $state('');
+  let selectedCompliments = $state<string[]>([]);
+  let submitted = $state(false);
+  let skipped = $state(false);
+
+  function toggleCompliment(label: string) {
+    selectedCompliments = selectedCompliments.includes(label)
+      ? selectedCompliments.filter((x) => x !== label)
+      : [...selectedCompliments, label];
+  }
+
+  function submitFeedback() {
+    const res = validateSessionFeedback({ origin, rating, compliments: selectedCompliments });
+    if (!res.ok) return;
+    submitted = true;
+    toast('Feedback saved (staff-only).', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="fb" data-screen-code="HP-29" data-blocked={blockedContext ? 'true' : 'false'}>
+    <h1>{copy.title}</h1>
+
+    {#if blockedContext}
+      <section class="panel" role="status">
+        <p>{copy.blockedContextNote}</p>
+        <a class="lk-btn wide" href="/help" data-sveltekit-reload>Open the help card</a>
+      </section>
+    {:else}
+      <p class="lede">{copy.lead}</p>
+
+      {#if submitted}
+        <section class="panel highlight" role="status" aria-live="polite">
+          <p><strong>{copy.thanksNote}</strong></p>
+        </section>
+      {:else if skipped}
+        <section class="panel" role="status" aria-live="polite">
+          <p>Skipped — no problem at all.</p>
+        </section>
+      {:else}
+        <section class="panel" aria-labelledby="hp29-rate-h">
+          <h2 id="hp29-rate-h">How was it?</h2>
+          <div class="rate-row" role="group" aria-label="Session rating (staff only)">
+            {#each copy.ratingOptions as opt (opt.id)}
+              <button
+                type="button"
+                class="chip"
+                aria-pressed={rating === opt.id}
+                onclick={() => (rating = opt.id)}
+              >
+                {opt.label}
+              </button>
+            {/each}
+          </div>
+
+          <fieldset class="grp">
+            <legend>Optional compliments (seen by staff only)</legend>
+            <div class="chips">
+              {#each copy.compliments as item (item)}
+                <button
+                  type="button"
+                  class="chip"
+                  aria-pressed={selectedCompliments.includes(item)}
+                  onclick={() => toggleCompliment(item)}
+                >
+                  {item}
+                </button>
+              {/each}
+            </div>
+          </fieldset>
+
+          <div class="acts">
+            <button type="button" class="lk-btn wide" data-action="hp29.submit" onclick={submitFeedback}>
+              {copy.submitLabel}
+            </button>
+            <button type="button" class="lk-btn ghost wide" data-action="hp29.skip" onclick={() => (skipped = true)}>
+              {copy.skipLabel}
+            </button>
+          </div>
+        </section>
+      {/if}
+
+      <nav class="acts" aria-label="Next options">
+        <a class="lk-btn wide" href="/?screen=book">{copy.bookAnotherLabel}</a>
+        <a class="lk-btn ghost wide" href="/bookings/refer">{copy.referBrotherLabel}</a>
+        <a class="quiet-link" href="/bookings/share?kind=session">{copy.shareQuietLabel}</a>
+      </nav>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .fb { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .rate-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .grp { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .grp legend { font-weight: 600; font-size: calc(14px * var(--lk-a)); color: var(--t-muted); padding: 0 0 6px; }
+  .chips { display: flex; flex-direction: column; gap: 8px; }
+  .chip { min-height: 48px; padding: 10px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
+  .rate-row .chip { text-align: center; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .quiet-link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-muted); font-size: calc(14.5px * var(--lk-a)); font-weight: 600; text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/bookings/share/+page.svelte =====
+<!-- Batch 02 · HP-30 Share how it went [D].
+     Built with LookPage and the kit (Field, Picker, Toggle, SubmitButton, Toaster).
+     Editable pre-filled line, explicit audience & health-disclosure notice, pro NEVER named in public,
+     DM-only optional pro-name question flagged LAWYER-UNSIGNED, never shown after crisis/heavy/care-thread (Δ177). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, Picker, Toggle, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { SESSION_POST_CONFIG, validateExperienceShare } from '$lib/session-post.js';
+
+  const copy = SESSION_POST_CONFIG.hp30;
+  const kind = $derived(page.url.searchParams.get('kind') === 'tool' ? 'tool' : 'session');
+  const origin = $derived(page.url.searchParams.get('from') ?? kind);
+  const blockedContext = $derived(
+    origin === 'crisis' || origin === 'heavy-checkin' || origin === 'care-thread'
+  );
+
+  let text = $state(SESSION_POST_CONFIG.hp30.sessionDefault);
+  let initialisedKind = '';
+  let destination = $state('dm');
+  let offerProNameInDm = $state(false);
+  let errorText = $state('');
+  let submitState = $state<'idle' | 'waiting' | 'done'>('idle');
+  let shared = $state(false);
+
+  $effect(() => {
+    if (kind !== initialisedKind) {
+      initialisedKind = kind;
+      text = kind === 'tool' ? copy.toolDefault : copy.sessionDefault;
+    }
+  });
+
+  $effect(() => {
+    if (destination !== 'dm' && offerProNameInDm) {
+      offerProNameInDm = false;
+    }
+  });
+
+  const destItems = copy.destinations.map((d) => ({ value: d.value, label: d.label }));
+  const currentDest = $derived(copy.destinations.find((d) => d.value === destination) ?? copy.destinations[0]);
+
+  function handleShare(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateExperienceShare({
+      origin,
+      text,
+      destination,
+      offerProNameInDm: destination === 'dm' ? offerProNameInDm : false
+    });
+    if (!check.ok) {
+      errorText =
+        check.reason === 'too_long'
+          ? 'Please keep your note under 280 characters.'
+          : check.reason === 'empty_text'
+            ? 'Write a short line before sharing.'
+            : copy.publicProRule;
+      return;
+    }
+    submitState = 'done';
+    shared = true;
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    toast(offline ? copy.offlineNote : copy.sharedToast, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="share" data-screen-code="HP-30" data-blocked={blockedContext ? 'true' : 'false'}>
+    <h1>{copy.title}</h1>
+
+    {#if blockedContext}
+      <section class="panel" role="status">
+        <p>{copy.blockedContextNote}</p>
+        <a class="lk-btn wide" href="/help" data-sveltekit-reload>Open the help card</a>
+      </section>
+    {:else if shared}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p><strong>{copy.sharedToast}</strong></p>
+        <p class="meta">Destination: {currentDest.label}. {copy.publicProRule}</p>
+        <a class="lk-btn wide" href="/bookings">Back to my bookings</a>
+      </section>
+    {:else}
+      <p class="lede">{copy.lead}</p>
+
+      <form class="lk-form panel" onsubmit={handleShare} novalidate>
+        <Field bind:value="{text}" error="{errorText" hint="Links to Help or the tool. Edit in your own words." label="{copy.textLabel}" maxlength="{280}" multiline="{true}" name="shareText" undefined} ||/>
+
+        <Picker bind:value="{destination}" items="{destItems}" label="{copy.destinationLabel}" name="destination" required="{true}"/>
+
+        <p class="disclosure" role="note" data-audience-disclosure="true">
+          <span class="ni" aria-hidden="true"><Icon name="info" size="{18}"/></span>
+          <span>{currentDest.audience}</span>
+        </p>
+
+        {#if destination === 'dm'}
+          <Toggle bind:checked="{offerProNameInDm}" detail="{copy.dmNameProDetail}" label="{copy.dmNameProLabel}"/>
+        {:else}
+          <p class="meta">{copy.publicProRule}</p>
+        {/if}
+
+        <SubmitButton done="Shared" label="{copy.shareLabel}" state="{submitState}" waiting="Sharing…"/>
+        <a class="lk-btn ghost wide" href="/bookings">{copy.cancelLabel}</a>
+      </form>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .share { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .disclosure { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; align-items: flex-start; gap: 10px; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/bookings/refer/+page.svelte =====
+<!-- Batch 02 · N110 Refer a brother to this professional [D].
+     Built with LookPage and the kit (Toaster, Icon).
+     Public card only; no session details, no names of who was seen, no tracking, never paid per referral. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { DEMO_PROS } from '$lib/ask-expert.js';
+  import { buildProReferralCard, SESSION_POST_CONFIG } from '$lib/session-post.js';
+
+  const copy = SESSION_POST_CONFIG.n110;
+  const proId = $derived((page.url.searchParams.get('pro') ?? DEMO_PROS[0].id).trim());
+  const pro = $derived(DEMO_PROS.find((p) => p.id === proId) ?? DEMO_PROS[0]);
+  const card = $derived(
+    buildProReferralCard({
+      name: pro.name,
+      proType: pro.proType,
+      council: pro.council,
+      languages: ['English', 'isiZulu']
+    })
+  );
+
+  let sent = $state(false);
+
+  async function sendToBrother() {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({ title: `${card.name} · MCSA`, text: card.shareText });
+      } else if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(card.shareText);
+      }
+    } catch {
+      // User cancelled share sheet or clipboard denied — keep card visible cleanly
+    }
+    sent = true;
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    toast(offline ? copy.offlineNote : copy.sentToast, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="refer" data-screen-code="N110">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <section class="panel highlight" aria-labelledby="n110-card-h">
+      <h2 id="n110-card-h">{card.name}</h2>
+      <p class="meta">{card.proType} · <span class="badge">{card.badge}</span></p>
+      <p class="meta">Languages: {card.languages}</p>
+      <p class="preview">{card.shareText}</p>
+    </section>
+
+    <p class="notice" role="note">
+      <span class="ni" aria-hidden="true"><Icon name="lock" size="{18}"/></span>
+      <span>{copy.privacyNote}</span>
+    </p>
+    <p class="meta">{copy.lawyerNote}</p>
+
+    <button type="button" class="lk-btn wide" data-action="n110.send" onclick={sendToBrother}>
+      <Icon name="share-2" size="{18}"/> <span>{copy.sendLabel}</span>
+    </button>
+
+    {#if sent}
+      <p class="status" role="status" aria-live="polite">{copy.sentToast}</p>
+    {/if}
+
+    <p class="small"><a href="/bookings">Back to my bookings</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .refer { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .badge { display: inline-block; padding: 2px 6px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.08em; text-transform: uppercase; }
+  .preview { margin: 4px 0 0; padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .refer button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .status { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 700; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/directory/[id]/+page.ts =====
+import { error } from '@sveltejs/kit';
+import directoryData from '$lib/generated/directory.json';
+import { filterDirectory, type DirRecord } from '$lib/directory-filter.js';
+
+const DEMO_ENTRY = {
+  id: 'demo-service',
+  organisation: 'Synthetic Community Support Centre',
+  serviceType: 'Free counselling & social work',
+  status: 'human-verified' as const,
+  numberState: 'not-dialled' as const,
+  numbers: [] as Array<{ value: string; kind: 'voice' | 'whatsapp'; href: string; dialledOn: string }>,
+  fields: [
+    { label: 'Province', value: 'Western Cape', state: 'human-verified' as const },
+    { label: 'Languages', value: 'English, isiXhosa, Afrikaans', state: 'human-verified' as const },
+    { label: 'Cost', value: 'Free', state: 'human-verified' as const },
+    { label: 'Walk-in or referral', value: 'Walk-in', state: 'human-verified' as const }
+  ],
+  sourceUrl: '[https://example.org/synthetic-service](https://example.org/synthetic-service)',
+  verifiedOn: null as string | null,
+  areaForDirections: 'Bellville, Cape Town',
+  walkInSummary: null as string | null,
+  whatToBring: null as string | null,
+  isDemo: true
+};
+
+export const load = ({ params, url }: { params: { id: string }; url: URL }) => {
+  const shaped = filterDirectory((directoryData.records ?? []) as unknown as DirRecord[]);
+  const found = shaped.records.find((r) => r.id === params.id);
+  if (found) {
+    const provField = found.fields.find((f) => f.label === 'Province')?.value ?? null;
+    return {
+      record: {
+        ...found,
+        areaForDirections: provField,
+        walkInSummary: null as string | null,
+        whatToBring: null as string | null,
+        isDemo: false
+      }
+    };
+  }
+  if (params.id === DEMO_ENTRY.id && url.searchParams.get('demo') === '1') {
+    return { record: DEMO_ENTRY };
+  }
+  error(404, 'Directory entry not found');
+};
+===== END FILE =====
+===== FILE: src/routes/directory/[id]/+page.svelte =====
+<!-- Batch 02 · HP-32 Directory entry detail [P] (4 Sep Screens artifact, proposal).
+     Built with LookPage and the kit (Sheet, Field, SubmitButton, Toaster).
+     Shows dial check status ("Not yet checked by phone" unless verified), callable links ONLY when dialled,
+     hours only once verified, walk-in expectations, allowlisted Directions, and "Report a problem" (AD-08). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Sheet, Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { buildMapsDirectionsHref } from '$lib/bookings-flow.js';
+
+  let { data } = $props();
+  const rec = $derived(data.record);
+  const directionsHref = $derived(buildMapsDirectionsHref(rec.areaForDirections));
+
+  let reportOpen = $state(false);
+  let reportNote = $state('');
+  let reportError = $state('');
+  let reportSent = $state(false);
+
+  function submitProblem(event: SubmitEvent) {
+    event.preventDefault();
+    reportError = '';
+    if (!reportNote.trim()) {
+      reportError = 'Tell us briefly what is wrong (for example, number disconnected or hours changed).';
+      return;
+    }
+    reportSent = true;
+    reportOpen = false;
+    reportNote = '';
+    toast('Problem reported to the MCSA verification list.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{rec.organisation} · Help directory</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="dir-detail" data-screen-code="HP-32">
+    {#if rec.isDemo}
+      <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    {/if}
+
+    <h1>{rec.organisation}</h1>
+    {#if rec.serviceType}
+      <p class="lede">{rec.serviceType}</p>
+    {/if}
+
+    <p class="check-note" role="note">
+      <span class="ni" aria-hidden="true">
+        <Icon 'circle-check' 'clock'} 'dialled' : ? name="{rec.numberState" size="{18}"/>
+      </span>
+      <span>
+        {#if rec.numberState === 'dialled' && rec.verifiedOn}
+          Dialled and confirmed by a person on {rec.verifiedOn}.
+        {:else}
+          Not yet checked by phone. Hours and cost show only once verified by a person.
+        {/if}
+      </span>
+    </p>
+
+    <section class="panel" aria-labelledby="hp32-call-h">
+      <h2 id="hp32-call-h">Contact</h2>
+      {#if rec.numbers.length > 0}
+        <div class="acts">
+          {#each rec.numbers as num (num.href)}
+            <a
+              class="lk-btn wide"
+              href={num.href}
+              rel={num.href.startsWith('https://') ? 'noopener noreferrer' : undefined}
+            >
+              Call {num.value} (checked {num.dialledOn})
+            </a>
+          {/each}
+        </div>
+      {:else}
+        <p class="meta">No dial-verified phone number is published for this entry yet.</p>
+      {/if}
+
+      {#if directionsHref}
+        <a class="lk-btn ghost wide" href={directionsHref} rel="noopener noreferrer">
+          <Icon name="arrow-right" size="{16}"/> <span>Directions in my maps app</span>
+        </a>
+      {/if}
+    </section>
+
+    <section class="panel" aria-labelledby="hp32-walkin-h">
+      <h2 id="hp32-walkin-h">What actually happens when you walk in</h2>
+      <p>{rec.walkInSummary ?? 'Not recorded from a phone check yet.'}</p>
+      <h3>What to bring</h3>
+      <p class="meta">{rec.whatToBring ?? 'Ask when you call — not yet confirmed by phone.'}</p>
+    </section>
+
+    {#if rec.fields.length > 0}
+      <section class="panel" aria-labelledby="hp32-facts-h">
+        <h2 id="hp32-facts-h">Details on file</h2>
+        <dl class="facts">
+          {#each rec.fields as f (f.label)}
+            <dt>{f.label}</dt>
+            <dd>{f.value} <span class="state">({f.state})</span></dd>
+          {/each}
+        </dl>
+        {#if rec.sourceUrl}
+          <p class="meta">
+            Source page: <a href={rec.sourceUrl} rel="noopener noreferrer">{rec.sourceUrl}</a>
+          </p>
+        {/if}
+      </section>
+    {/if}
+
+    <button
+      type="button"
+      class="lk-btn ghost wide"
+      data-action="hp32.report"
+      onclick={() => (reportOpen = true)}
+    >
+      <Icon name="flag" size="{16}"/> <span>Report a problem with this entry</span>
+    </button>
+
+    {#if reportSent}
+      <p class="status" role="status" aria-live="polite">
+        Thank you — flagged for the admins' verified numbers list (AD-08).
+      </p>
+    {/if}
+
+    <p class="small"><a href="/directory">Back to help directory</a></p>
+  </main>
+</LookPage>
+
+<Sheet bind:open="{reportOpen}" description="Tell the MCSA team what needs re-checking (disconnected number, closed office, or wrong details)." title="Report a problem with this entry">
+  <form class="lk-form" onsubmit={submitProblem} novalidate>
+    <Field bind:value="{reportNote}" error="{reportError" label="What needs fixing?" maxlength="{300}" multiline="{true}" name="problemNote" undefined} ||/>
+    <SubmitButton done="Sent" label="Send report" state="idle" waiting="Sending…"/>
+  </form>
+</Sheet>
+<Toaster/>
+
+<style>
+  .dir-detail { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .check-note { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .panel h3 { margin: 6px 0 0; font-size: calc(15.5px * var(--lk-a)); }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .meta { font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); overflow-wrap: anywhere; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .facts { margin: 0; display: grid; gap: 6px; font-size: calc(14.5px * var(--lk-a)); }
+  .facts dt { font-weight: 700; color: var(--t-muted); font-size: calc(12.5px * var(--lk-a)); text-transform: uppercase; letter-spacing: 0.08em; }
+  .facts dd { margin: 0 0 6px; color: var(--t-text); }
+  .state { font-size: calc(12.5px * var(--lk-a)); color: var(--t-muted); }
+  .dir-detail button, .dir-detail a.lk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .status { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 700; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/partners/+page.svelte =====
+<!-- Batch 02 · N121 Community partners directory [D].
+     Built with LookPage and the kit (Picker, EmptyState, Icon).
+     NEVER on the crisis path (Δ087, Δ193); every entry carries "Not a health professional";
+     alphabetical order (no paid ranking); 3 filters + one-tap Clear filters (7 Nov rule). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Picker } from '$lib/look/kit/index.js';
+  import { DEMO_PARTNERS, filterCommunityPartners, PARTNERS_CONFIG } from '$lib/partners.js';
+
+  const copy = PARTNERS_CONFIG.copy;
+  const isOffline = $derived(
+    page.url.searchParams.get('offline') === '1' || (typeof navigator !== 'undefined' && navigator.onLine === false)
+  );
+
+  let category = $state('');
+  let province = $state('');
+  let language = $state('');
+
+  const result = $derived(filterCommunityPartners(DEMO_PARTNERS, { category, province, language }));
+
+  const categoryItems = PARTNERS_CONFIG.categories;
+  const provinceItems = $derived(result.provinces.map((p) => ({ value: p, label: p })));
+  const languageItems = $derived(result.languages.map((l) => ({ value: l, label: l })));
+
+  function clearFilters() {
+    category = '';
+    province = '';
+    language = '';
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="partners" data-screen-code="N121">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    {#if isOffline}
+      <p class="notice" role="status">{copy.offlineNote}</p>
+    {/if}
+
+    <p class="notice" role="note">
+      <span class="ni" aria-hidden="true"><Icon name="info" size="{18}"/></span>
+      <span>{PARTNERS_CONFIG.traditionalHealerResearchNote}</span>
+    </p>
+
+    <section class="panel" aria-label="Filter community partners">
+      <Picker bind:value="{category}" items="{categoryItems}" label="Kind of partner" name="category" placeholder="All kinds"/>
+      <Picker bind:value="{province}" items="{provinceItems}" label="Province" name="province" placeholder="All provinces"/>
+      <Picker bind:value="{language}" items="{languageItems}" label="Language" name="language" placeholder="All languages"/>
+
+      {#if result.hasFilters}
+        <button type="button" class="lk-btn ghost wide" data-action="n121.clear" onclick={clearFilters}>
+          {copy.clearFiltersLabel}
+        </button>
+      {/if}
+    </section>
+
+    {#if result.partners.length === 0}
+      <section class="panel">
+        <EmptyState icon="handshake" text="{copy.emptyFilterText}"/>
+        {#if result.hasFilters}
+          <button type="button" class="lk-btn ghost wide" onclick={clearFilters}>
+            {copy.clearFiltersLabel}
+          </button>
+        {/if}
+      </section>
+    {:else}
+      <ul class="list">
+        {#each result.partners as p (p.id)}
+          <li>
+            <a class="card-link" href="/partners/{p.id}">
+              <span class="top">
+                <span class="name">{p.name}</span>
+                <span class="not-pro" data-not-health-pro="true">{p.notHealthProfessionalLabel}</span>
+              </span>
+              <span class="offer">{p.offer}</span>
+              <span class="meta">
+                {p.role} · {p.cost} · {p.area} · {p.languages.join(', ')}
+                {#if p.verified} · Verified partner{/if}
+              </span>
+            </a>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <aside class="panel highlight" aria-labelledby="n121-pro-h">
+      <h2 id="n121-pro-h">{copy.needProHeading}</h2>
+      <p class="meta">{copy.needProLead}</p>
+      <div class="acts">
+        <a class="lk-btn wide" href="/?screen=experts">{copy.findProLabel}</a>
+        <a class="lk-btn ghost wide" href="/ask-expert">{copy.askExpertLabel}</a>
+      </div>
+    </aside>
+
+    <p class="small"><a href="/?screen=help">Back to Help</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .partners { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .card-link { display: flex; flex-direction: column; gap: 6px; min-height: 64px; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); text-decoration: none; }
+  .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .name { font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); color: var(--t-text); }
+  .not-pro { padding: 3px 8px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.08em; text-transform: uppercase; }
+  .offer { font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; color: var(--t-text); }
+  .meta { margin: 0; font-size: calc(13px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/partners/[id]/+page.ts =====
+import { error } from '@sveltejs/kit';
+import { partnerById } from '$lib/partners.js';
+
+export const load = ({ params }: { params: { id: string } }) => {
+  const partner = partnerById(params.id);
+  if (!partner) error(404, 'Community partner not found');
+  return { partner };
+};
+===== END FILE =====
+===== FILE: src/routes/partners/[id]/+page.svelte =====
+<!-- Batch 02 · N122 Partner profile [D].
+     Built with LookPage and the kit (Sheet, Field, SubmitButton, Toaster, Icon).
+     Prominent "Not a health professional" label (Δ193), talks & lessons, report sheet (discouraging medical/psych care
+     is a removal offence), roadmap bookable note [R], and "No longer listed" state [P]. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Sheet, Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { PARTNERS_CONFIG } from '$lib/partners.js';
+
+  let { data } = $props();
+  const partner = $derived(data.partner);
+  const copy = PARTNERS_CONFIG.copy;
+  const removed = $derived(page.url.searchParams.get('state') === 'removed');
+
+  let reportOpen = $state(false);
+  let reportText = $state('');
+  let reportError = $state('');
+  let reported = $state(false);
+
+  function submitReport(event: SubmitEvent) {
+    event.preventDefault();
+    reportError = '';
+    if (!reportText.trim()) {
+      reportError = 'Tell us briefly what happened so MCSA staff can review.';
+      return;
+    }
+    reportOpen = false;
+    reportText = '';
+    reported = true;
+    toast(copy.reportSubmitted, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{partner.name} · Community partners</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="partner" data-screen-code="N122" data-partner-state={removed ? 'removed' : 'active'}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{partner.name}</h1>
+
+    {#if removed}
+      <section class="panel" role="status">
+        <p><strong>{copy.profileRemovedText}</strong></p>
+        <a class="lk-btn wide" href="/partners">Back to community partners</a>
+      </section>
+    {:else}
+      <div class="role-row">
+        <span class="meta">{partner.role}</span>
+        <span class="not-pro" data-not-health-pro="true">{partner.notHealthProfessionalLabel}</span>
+      </div>
+
+      <section class="panel" aria-labelledby="n122-offer-h">
+        <h2 id="n122-offer-h">What they offer</h2>
+        <p>{partner.offer}</p>
+        <dl class="facts">
+          <dt>Cost</dt>
+          <dd>{partner.cost}</dd>
+          <dt>Languages</dt>
+          <dd>{partner.languages.join(', ')}</dd>
+          <dt>Area</dt>
+          <dd>{partner.area} ({partner.province})</dd>
+        </dl>
+        <p class="meta">{copy.bookableRoadmapNote}</p>
+      </section>
+
+      {#if partner.talks.length > 0 || partner.courses.length > 0}
+        <section class="panel" aria-labelledby="n122-content-h">
+          <h2 id="n122-content-h">Talks and lessons</h2>
+          <ul class="links">
+            {#each partner.talks as t (t.id)}
+              <li>
+                <a class="row-link" href="/?screen=learn">
+                  <Icon name="megaphone" size="{16}"/> <span>Talk: {t.title}</span>
+                </a>
+              </li>
+            {/each}
+            {#each partner.courses as c (c.id)}
+              <li>
+                <a class="row-link" href="/?screen=learn">
+                  <Icon name="graduation-cap" size="{16}"/> <span>Lesson: {c.title}</span>
+                </a>
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
+
+      <p class="notice" role="note">
+        <span class="ni" aria-hidden="true"><Icon name="info" size="{18}"/></span>
+        <span>{PARTNERS_CONFIG.removalRuleNote}</span>
+      </p>
+
+      <button
+        type="button"
+        class="lk-btn ghost wide"
+        data-action="n122.report"
+        onclick={() => (reportOpen = true)}
+      >
+        <Icon name="flag" size="{16}"/> <span>{copy.reportLabel}</span>
+      </button>
+
+      {#if reported}
+        <p class="status" role="status" aria-live="polite">{copy.reportSubmitted}</p>
+      {/if}
+
+      <p class="small"><a href="/partners">Back to community partners</a></p>
+    {/if}
+  </main>
+</LookPage>
+
+<Sheet bind:open="{reportOpen}" description="{PARTNERS_CONFIG.removalRuleNote}" title="Report a concern">
+  <form class="lk-form" onsubmit={submitReport} novalidate>
+    <Field bind:value="{reportText}" error="{reportError" label="What happened?" maxlength="{400}" multiline="{true}" name="partnerReport" undefined} ||/>
+    <SubmitButton done="Sent" label="Send report" state="idle" waiting="Sending…"/>
+  </form>
+</Sheet>
+<Toaster/>
+
+<style>
+  .partner { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .role-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .not-pro { padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 700 calc(11.5px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.08em; text-transform: uppercase; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .facts { margin: 0; display: grid; gap: 6px; font-size: calc(14.5px * var(--lk-a)); }
+  .facts dt { font-weight: 700; color: var(--t-muted); font-size: calc(12.5px * var(--lk-a)); text-transform: uppercase; letter-spacing: 0.08em; }
+  .facts dd { margin: 0 0 6px; }
+  .links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .row-link { min-height: 48px; padding: 8px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font-size: calc(14.5px * var(--lk-a)); font-weight: 600; text-decoration: none; display: flex; align-items: center; gap: 8px; }
+  .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .partner button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .status { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 700; }
+</style>
+===== END FILE =====
+===== FILE: tests/unit/batch-02-part3.test.ts =====
+// Batch 02, part 3: behaviour tests for session-post.js and partners.js, plus kit/token/safety guards
+// across N30, HP-29, HP-30, N110, HP-32, N121, and N122.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  buildProReferralCard,
+  validateExperienceShare,
+  validateSessionFeedback
+} from '../../src/lib/session-post.js';
+import {
+  DEMO_PARTNERS,
+  filterCommunityPartners,
+  partnerById,
+  PARTNERS_CONFIG
+} from '../../src/lib/partners.js';
+
+const PART3_ROUTES = [
+  'src/routes/bookings/session/+page.svelte',
+  'src/routes/bookings/feedback/+page.svelte',
+  'src/routes/bookings/share/+page.svelte',
+  'src/routes/bookings/refer/+page.svelte',
+  'src/routes/directory/[id]/+page.svelte',
+  'src/routes/partners/+page.svelte',
+  'src/routes/partners/[id]/+page.svelte'
+] as const;
+
+describe('Batch 02 part 3: session feedback, share-how-it-went, and brother referral rules', () => {
+  it('allows staff-only HP-29 feedback after a session and blocks it after crisis/heavy/care contexts (Δ005)', () => {
+    expect(validateSessionFeedback({ origin: 'crisis', rating: 'helpful' })).toEqual({
+      ok: false,
+      reason: 'forbidden_context'
+    });
+    expect(validateSessionFeedback({ origin: 'heavy-checkin', rating: 'helpful' })).toEqual({
+      ok: false,
+      reason: 'forbidden_context'
+    });
+    expect(
+      validateSessionFeedback({
+        origin: 'session',
+        rating: 'helpful',
+        compliments: ['Listened without judgement', 'Unknown']
+      })
+    ).toEqual({
+      ok: true,
+      rating: 'helpful',
+      compliments: ['Listened without judgement'],
+      staffOnly: true,
+      publicTestimonial: false,
+      aggregateMinGroupSize: 10
+    });
+  });
+
+  it('forbids naming a pro in public on HP-30 and blocks sharing after crisis/heavy/care contexts (Δ177)', () => {
+    expect(
+      validateExperienceShare({ origin: 'care-thread', text: 'Helped', destination: 'dm' })
+    ).toEqual({ ok: false, reason: 'forbidden_context' });
+
+    expect(
+      validateExperienceShare({
+        origin: 'session',
+        text: 'Talking to someone helped me.',
+        destination: 'wall',
+        offerProNameInDm: true
+      })
+    ).toEqual({ ok: false, reason: 'pro_never_named_publicly' });
+
+    expect(
+      validateExperienceShare({
+        origin: 'session',
+        text: 'Talking to someone helped me.',
+        destination: 'dm',
+        offerProNameInDm: true
+      })
+    ).toMatchObject({
+      ok: true,
+      destination: 'dm',
+      includesProNameOffer: true,
+      namesProInPublic: false
+    });
+  });
+
+  it('builds a clean tracking-free N110 referral card with zero session details', () => {
+    const card = buildProReferralCard({
+      name: 'Mr Khumalo_demo',
+      proType: 'Social worker',
+      council: 'SACSSP',
+      languages: ['English', 'isiZulu']
+    });
+    expect(card.badge).toBe('Verified (SACSSP)');
+    expect(card.includesSessionDetails).toBe(false);
+    expect(card.trackingEnabled).toBe(false);
+    expect(card.paidPerReferral).toBe(false);
+  });
+});
+
+describe('Batch 02 part 3: Community partners (N121 / N122) rules', () => {
+  it('sorts partners alphabetically, validates filter boundaries, and labels every partner "Not a health professional"', () => {
+    const all = filterCommunityPartners(DEMO_PARTNERS);
+    expect(all.total).toBe(3);
+    expect(all.partners.map((p) => p.name)).toEqual([...all.partners.map((p) => p.name)].sort());
+    for (const p of all.partners) {
+      expect(p.notHealthProfessionalLabel).toBe(PARTNERS_CONFIG.notHealthProfessionalLabel);
+    }
+
+    const filtered = filterCommunityPartners(DEMO_PARTNERS, { category: 'fitness', province: 'Western Cape' });
+    expect(filtered.partners.map((p) => p.id)).toEqual(['partner-fitness-1']);
+    expect(filtered.hasFilters).toBe(true);
+
+    // Hostile or >64-char filter values reset to ''
+    const hostile = filterCommunityPartners(DEMO_PARTNERS, {
+      category: 'x'.repeat(65),
+      province: '<script>',
+      language: 'Klingon'
+    });
+    expect(hostile.hasFilters).toBe(false);
+    expect(hostile.partners).toHaveLength(3);
+
+    expect(partnerById('partner-faith-1')?.notHealthProfessionalLabel).toBe('Not a health professional');
+    expect(partnerById('missing')).toBeNull();
+  });
+
+  it('keeps HelpLink outside LookPage, enforces kit boundaries, tokens, scaled fonts, and zero typed numbers', () => {
+    for (const file of PART3_ROUTES) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src.indexOf('<HelpLink/>'), file).toBeGreaterThan(-1);
+      expect(src.indexOf('<HelpLink/>'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/help-batch-02-part3.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+/**
+ * Batch 02, part 3: Playwright behaviour tests for N30, HP-29, HP-30, N110, HP-32, N121, and N122.
+ */
+const ROUTES = [
+  ['/bookings/session?sponsor=Synthetic+Pool', 'N30'],
+  ['/bookings/feedback', 'HP-29'],
+  ['/bookings/share?kind=session', 'HP-30'],
+  ['/bookings/refer', 'N110'],
+  ['/directory/demo-service?demo=1', 'HP-32'],
+  ['/partners', 'N121'],
+  ['/partners/partner-fitness-1', 'N122']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('N30 Session & HP-29 Feedback: audio-first on weak signal, text fallback works, End -> HP-29, and crisis origin blocks feedback', async ({ page }) => {
+  await page.goto('/bookings/session?signal=weak&sponsor=Synthetic+Pool');
+  await expect(page.locator('[data-paid-by="true"]')).toContainText('Paid by Synthetic Pool');
+  await page.locator('textarea[name="fallbackBody"]').fill('Audio dropped, continuing by text.');
+  await page.getByRole('button', { name: 'Send text message' }).click();
+  await expect(page.locator('.fb-list')).toContainText('Audio dropped, continuing by text.');
+
+  await page.locator('[data-action="n30.end"]').click();
+  await expect(page).toHaveURL(/\/bookings\/feedback/);
+  await page.getByRole('button', { name: 'Helpful' }).click();
+  await page.locator('[data-action="hp29.submit"]').click();
+  await expect(page.locator('main')).toContainText('seen by MCSA staff only');
+
+  await page.goto('/bookings/feedback?from=crisis');
+  await expect(page.locator('main')).toHaveAttribute('data-blocked', 'true');
+  await expect(page.locator('[data-action="hp29.submit"]')).toHaveCount(0);
+});
+
+test('HP-30 Share how it went & N110 Refer: DM-only pro-name toggle hides on Majita wall, crisis origin blocks sharing, N110 shares cleanly', async ({ page }) => {
+  await page.goto('/bookings/share?kind=session');
+  await expect(page.getByRole('switch', { name: /Want the name of who I saw/ })).toBeVisible();
+  await page.locator('select[name="destination"]').selectOption('wall');
+  await expect(page.getByRole('switch', { name: /Want the name of who I saw/ })).toHaveCount(0);
+  await expect(page.locator('[data-audience-disclosure="true"]')).toContainText('Your professional is never named');
+
+  await page.goto('/bookings/share?from=heavy-checkin');
+  await expect(page.locator('main')).toHaveAttribute('data-blocked', 'true');
+
+  await page.goto('/bookings/refer');
+  await expect(page.locator('main')).toContainText('No session details are shared');
+  await page.locator('[data-action="n110.send"]').click();
+  await expect(page.getByRole('status').first()).toContainText('Referral card ready');
+});
+
+test('HP-32 Directory detail, N121 Community partners & N122 Profile: check note, filters + Clear filters, Not a health professional, report sheet', async ({ page }) => {
+  await page.goto('/directory/demo-service?demo=1');
+  await expect(page.locator('main')).toContainText('Not yet checked by phone');
+  await page.locator('[data-action="hp32.report"]').click();
+  await page.locator('textarea[name="problemNote"]').fill('Hours changed to 08:00-16:00');
+  await page.getByRole('button', { name: 'Send report' }).click();
+  await expect(page.locator('main')).toContainText('AD-08');
+
+  await page.goto('/partners');
+  await expect(page.locator('[data-not-health-pro="true"]').first()).toHaveText('Not a health professional');
+  await page.locator('select[name="category"]').selectOption('fitness');
+  await expect(page.locator('.card-link')).toHaveCount(1);
+  await page.locator('[data-action="n121.clear"]').click();
+  await expect(page.locator('.card-link')).toHaveCount(3);
+
+  await page.locator('.card-link').first().click();
+  await expect(page.locator('main[data-screen-code="N122"]')).toBeVisible();
+  await expect(page.locator('[data-not-health-pro="true"]')).toHaveText('Not a health professional');
+  await page.goto('/partners/partner-fitness-1?state=removed');
+  await expect(page.locator('main')).toContainText('No longer listed');
+});
+===== END FILE =====
+===== FILE: config/screens-612.v0.json =====
+{
+  "entries": {
+    "ON-05": {
+      "status": "stub",
+      "evidence": "src/routes/welcome/about/ (skeleton, hidden outside demo builds)",
+      "note": "scaffolded; no test yet"
+    },
+    "ON-06": {
+      "status": "stub",
+      "evidence": "src/routes/welcome/someone-else/ (skeleton, hidden outside demo builds)",
+      "note": "scaffolded; no test yet"
+    },
+    "ON-31": {
+      "status": "stub",
+      "evidence": "src/routes/welcome/invite/ (skeleton, hidden outside demo builds)",
+      "note": "scaffolded; no test yet"
+    },
+    "ON-32": {
+      "status": "stub",
+      "evidence": "src/routes/for-family/ (skeleton, hidden outside demo builds)",
+      "note": "scaffolded; no test yet"
+    },
+    "N5": {
+      "status": "stub",
+      "evidence": "src/routes/webinars/ (skeleton, hidden outside demo builds)",
+      "note": "scaffolded; no test yet"
+    },
+    "A13": {
+      "status": "partly",
+      "evidence": "config/brotherhood-map.v0.json, src/lib/brotherhood-map.js, src/lib/components/BrotherhoodMapPanel.svelte, tests/unit/brotherhood-map.test.ts",
+      "note": "province-only aggregation, suppression config (CLINICIAN-UNSIGNED), panel and unit tests built; host/DB route wiring pending truncated files"
+    },
+    "A25": {
+      "status": "partly",
+      "evidence": "config/grootman.v0.json, src/lib/grootman-safety.js, src/lib/components/GrootmanWorryCard.svelte, tests/unit/grootman-safety.test.ts",
+      "note": "clinical allowlist projection, NODE A14 -> A7 Get help now card and unit tests built; BigBroScreen host wiring pending truncated files"
+    },
+    "E5": {
+      "status": "partly",
+      "evidence": "config/session-thread.v0.json, src/lib/session-thread.js, src/lib/components/SessionThreadPanel.svelte, tests/unit/session-thread.test.ts",
+      "note": "participant authz, text-only clinical validation, panel and unit tests built; SessionScreen and DB route wiring pending truncated files"
+    },
+    "D3": {
+      "status": "partly",
+      "evidence": "config/escalation.v0.json, src/lib/escalation.js, src/lib/components/EscalationPanel.svelte, tests/unit/escalation.test.ts",
+      "note": "Δ113 paths, CLINICIAN-UNSIGNED wording, two-queue separation rules, plain panel and unit tests built; EscalationScreen and server action wiring pending truncated files"
+    },
+    "HP-01": {
+      "status": "partly",
+      "evidence": "src/routes/help/numbers/+page.svelte, src/lib/help-lines.js, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain grouped verified numbers page with read-aloud and 5-language switcher; §12.4 human checks and Δ096 recorded audio pending"
+    },
+    "N20": {
+      "status": "partly",
+      "evidence": "src/routes/help/request/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "merged counsellor ask + Is this you? page posting to /api/crisis/tickets; clinician and lawyer copy sign-off pending"
+    },
+    "N21": {
+      "status": "partly",
+      "evidence": "src/routes/help/status/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain request status page with numbers pinned first; live ticket status polling/read endpoint pending"
+    },
+    "HP-03": {
+      "status": "partly",
+      "evidence": "src/routes/help/no-counsellor/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain no-counsellor-free page with numbers first and routes to Net/safety plan; clinician copy sign-off pending"
+    },
+    "HP-04": {
+      "status": "partly",
+      "evidence": "src/routes/help/saved-offline/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain offline-request page with pre-filled SMS route; live IndexedDB retry status binding pending"
+    },
+    "HP-05": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain care thread UI with numbers pinned first and text-only validation; clinical care_messages API wiring pending"
+    },
+    "HP-06": {
+      "status": "partly",
+      "evidence": "src/routes/help/check-in-notice/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain Δ206 yes/no ask-first notice; server acknowledgement endpoint pending"
+    },
+    "HP-07": {
+      "status": "partly",
+      "evidence": "src/routes/help/callback/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain per-request callback page with Δ099 saved-number button and validation; encrypted clinical storage endpoint pending"
+    },
+    "HP-08": {
+      "status": "partly",
+      "evidence": "src/routes/help/location/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain one-time location share request with typed-place fallback; server audit-logged storage and deletion endpoint pending"
+    },
+    "HP-09": {
+      "status": "partly",
+      "evidence": "src/routes/help/location/result/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain location shared / not-shared result page with numbers first; wired to HP-08 flow"
+    },
+    "HP-10": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte (?state=overnight), tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "next-morning follow-up state inside HP-05 care thread; overnight notification trigger pending"
+    },
+    "HP-11": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte (?state=silent), tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "gentle follow-up and door-open state inside HP-05 care thread; follow-up timings OPEN (clinical lead)"
+    },
+    "HP-12": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/close/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain close-conversation confirmation without Did-that-help; server ticket-close action pending"
+    },
+    "N22": {
+      "status": "partly",
+      "evidence": "src/routes/help/someone-else/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain emergency services page with draft guidance; §12.4 source checks and clinician review pending"
+    },
+    "N23": {
+      "status": "partly",
+      "evidence": "src/routes/help/text/+page.svelte, src/lib/help-lines.js, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain text/WhatsApp and pre-filled SMS page; §12.4 verification of numbers pending"
+    },
+    "HP-13": {
+      "status": "partly",
+      "evidence": "src/routes/help/heavy-checkin/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain heavy check-in card in Δ053 order (numbers -> Net -> Breathe); clinician copy sign-off and A9 redirect wiring pending"
+    },
+    "HP-14": {
+      "status": "partly",
+      "evidence": "src/routes/help/home-safety/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain 3-variant GBV help-first card; clinician, GBV-sector and lawyer review pending"
+    },
+    "HP-15": {
+      "status": "partly",
+      "evidence": "src/routes/help/post-waiting/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain held-post waiting notice (Δ181 draft wording); moderator-queue status API and second-look action pending"
+    },
+    "N15": {
+      "status": "partly",
+      "evidence": "src/routes/net/+page.svelte, src/lib/net.js, config/net.v0.json, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "His Net management page using LookPage + kit with silent remove/leave and preview sheet; server Net tables/API pending"
+    },
+    "HP-16": {
+      "status": "partly",
+      "evidence": "src/routes/net/invite/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "Invite to my Net page with A16 block-everywhere handle filtering and Δ100 notice; server invite endpoint and rate limit (OPEN) pending"
+    },
+    "N16": {
+      "status": "partly",
+      "evidence": "src/routes/net/invite/received/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "Net invite received page with Δ100 one-time DM consent and silent decline; server accept/decline API and alert cap (OPEN) pending"
+    },
+    "N17": {
+      "status": "partly",
+      "evidence": "src/routes/net/call/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "plain Call my net crisis screen with numbers first and exact preview; server Net-call delivery endpoint pending"
+    },
+    "HP-17": {
+      "status": "partly",
+      "evidence": "src/routes/net/call/status/+page.svelte, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "plain Net call status screen with numbers first and next-day-only C24 check; live delivery status API pending"
+    },
+    "N18": {
+      "status": "partly",
+      "evidence": "src/routes/net/incoming/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Incoming Net call member page with How to respond card, numbers, direct message (Δ100) and private step-back; live Net alert push pending"
+    },
+    "HP-18": {
+      "status": "partly",
+      "evidence": "src/routes/net/leave/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Silent remove/leave Net page with C20 protective confirmation; server Net endpoint pending"
+    },
+    "N24": {
+      "status": "partly",
+      "evidence": "src/routes/safety-plan/+page.svelte, src/lib/safety-plan.js, src/lib/safety-plan-store.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Own six-step safety plan encrypted in IndexedDB (AES-256-GCM, wiped on log-out) with read-aloud; clinician sign-off on prompts pending"
+    },
+    "HP-19": {
+      "status": "partly",
+      "evidence": "src/routes/safety-plan/[step]/+page.svelte, src/lib/safety-plan-store.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Encrypted on-phone step editor for My safety plan; clinician sign-off on prompts pending"
+    },
+    "HP-20": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/+page.svelte, src/lib/ask-expert.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Ask an expert page with Δ202 3-open distinct-type cap, Δ189 male-pro filter and Δ059 last-pro pre-pick; server question storage API pending"
+    },
+    "HP-21": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/sent/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Plain numbers-first question sent status page; live server status binding pending"
+    },
+    "HP-22": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/[id]/+page.svelte, src/lib/ask-expert.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Expert answer view with Δ027 council-named badge and withdrawn state; live server question/answer records pending"
+    },
+    "HP-23": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/mine/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "My questions list showing Δ202 cap line and Waiting/Answered states; live server query pending"
+    },
+    "HP-24": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/sessions/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Free sessions and sponsor code page with Paid-by credit (Δ004) and Δ188 reserved-course note; live sponsor pool DB/API pending"
+    },
+    "HP-25": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/waitlist/+page.svelte, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Pool-empty waitlist page with directory, Ask an expert and crisis numbers; server waitlist queue pending"
+    },
+    "N28": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/share-details/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Single-professional detail sharing with revocable C25 consent receipt and Skip; server encrypted clinical grant storage pending"
+    },
+    "HP-26": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/confirm/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Booking confirmation page with privacy-safe .ics download (Δ147), Undo (Δ059) and first-booking HP-31 link (Δ218); live booking status API pending"
+    },
+    "HP-31": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/first-questions/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Skippable G5/G0 questions after first confirmed booking (never on crisis path); server aggregate storage pending"
+    },
+    "HP-27": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/reminders/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Booking push/SMS reminder preferences with neutral SMS preview, quiet hours and one-tap delete; §12.3 SMS/push senders pending"
+    },
+    "N29": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "My bookings page with upcoming/past sessions, reserved course note and quiet Share-how-it-went link; live /api/bookings wiring pending"
+    },
+    "HP-28": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/change/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "No-penalty reschedule/cancel page with H5 ConfirmDialog; server cancel mutation pending"
+    },
+    "N30": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/session/+page.svelte, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Member session room with audio-first weak-signal mode, captions/SASL toggles and text fallback; in-app calling awaits §12.3 call provider"
+    },
+    "HP-29": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/feedback/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Staff-only post-session rating (N111 merged) blocked on crisis contexts (Δ005); server aggregate storage pending"
+    },
+    "HP-30": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/share/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Share how it went with explicit audience disclosure, pro-never-named-publicly rule and Δ177 crisis guard; server post/DM wiring and HPCSA lawyer check pending"
+    },
+    "N110": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/refer/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Tracking-free public pro referral card with zero session details; HPCSA Rule 3(2) lawyer check pending"
+    },
+    "HP-32": {
+      "status": "partly",
+      "evidence": "src/routes/directory/[id]/+page.ts, src/routes/directory/[id]/+page.svelte, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Proposal [P] directory entry detail page reading generated directory.json with dial check note, Directions and AD-08 problem report sheet; server report submission pending"
+    },
+    "N121": {
+      "status": "partly",
+      "evidence": "src/routes/partners/+page.svelte, src/lib/partners.js, config/partners.v0.json, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Community partners directory off the crisis path with 3 filters + Clear filters and mandatory Not-a-health-professional badge; live partner DB records pending"
+    },
+    "N122": {
+      "status": "partly",
+      "evidence": "src/routes/partners/[id]/+page.ts, src/routes/partners/[id]/+page.svelte, src/lib/partners.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Community partner profile with Not-a-health-professional label, report sheet and removed state; live partner DB and report submission pending"
+    }
+  }
+}
+===== END FILE =====

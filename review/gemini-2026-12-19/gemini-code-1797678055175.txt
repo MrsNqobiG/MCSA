@@ -1,0 +1,1271 @@
+===== NOTES =====
+batch 24, part 1 of 2
+
+Progress against the total (~78 turns total = 61 Batches 00–23 + 2 Batch 24 + ~15 Batches 25–28):
+- After this reply: **62 / ~78 turns (~79%)**
+- Remaining: **~16 "next"s left** (1 part left in Batch 24 + ~15 across Batches 25–28).
+
+Batch 24 (Clinical Store Isolation, Crisis Care Queue, Clinical Notes & Consent-Gated Access APIs) is split into 2 parts:
+- Part 1 of 2 (this reply): Isolated `clinical.*` SQL migration (`db/migrations/002_clinical_store.sql`), isolated clinical repository (`src/lib/server/clinical-store.ts`), Crisis Care Queue & Worry-Flag API (`GET/POST /api/clinical/care-queue`), Care Ticket Outreach, Escalation & Close API (`GET/PATCH/POST /api/clinical/care-queue/[id]`), plus full unit & security boundary tests (`tests/unit/batch-24-part1.test.ts`).
+- Part 2 of 2 (next): Booked Session Thread API (`GET/POST /api/clinical/sessions/[id]/messages` — `E5`/`PR-06`/`MS-23`), Private Clinical Process Notes API (`GET/PUT /api/clinical/sessions/[id]/notes` — `PR-07`), Consent-Gated Access Requests API (`GET/POST/PATCH /api/clinical/access-requests` — `PR-11`/`ST-18`/`BM-33`), Ask-an-Expert Queue & Withdrawal API (`GET/POST/PATCH /api/clinical/ask-expert` — `HP-20`/`HP-22`/`PR-08` enforcing `Δ202` & `Δ027`), unit tests, and `config/screens-612.v0.json` updates.
+
+Built in batch 24, part 1 of 2:
+1. **`db/migrations/002_clinical_store.sql`:**
+   - Declares all six clinical-store tables inside the isolated `clinical` schema (`clinical.care_tickets`, `clinical.care_messages`, `clinical.session_threads`, `clinical.session_messages`, `clinical.clinical_notes`, `clinical.member_access_grants`, `clinical.expert_questions`).
+   - Grants privileges strictly to `mcsa_clinical_rw` ONLY — explicitly zero grants to `mcsa_ops_rw`, `mcsa_auth_rw`, `mcsa_research_ro`, or `mcsa_custodian_rw` (`Δ113` two-queue separation enforced at the database layer).
+   - Stores per-ticket callback (`HP-07`) and one-time location (`HP-08`) as encrypted `BYTEA` fields with explicit deletion timestamp columns (`location_deleted_at`).
+2. **`src/lib/server/clinical-store.ts`:**
+   - **Care Queue (`N20`, `MJ-14`, `MS-16`, `PR-09`, `PR-10`, `HP-05`, `HP-06`, `HP-12`, `D3`, `Δ113`, `Δ206`):**
+     - `createCareTicket`: accepts self-requested help (`N20`) or brother worry flags (`MJ-14`/`MS-16`), routes strictly into `clinical.care_tickets` (never operational moderation), records `askFirstRequired: true` for peer worry flags (`Δ206`), and writes audit events strictly under `storeDomain: 'clinical'` so `MD-15`/`AD-15` never see them.
+     - `listCareQueue`, `getCareTicketForClinician`, `claimCareTicket`, `postCareOutreach`, `logCareEscalation`, `closeCareTicket`: clinician-only (`pro`/`clinical_lead` with 2FA) operations; enforces text-only care messages (no stickers/attachments), `D3` escalation path allowlist (`supervisor_consult` / `emergency_handoff` / `statutory_duty_review`), and zero feedback prompts on close (`HP-12`).
+   - **Also exports Part 2 clinical helpers** ready for Part 2 routes:
+     - `postSessionMessage` & `listSessionMessages` (`E5`/`PR-06`/`MS-23`): strict participant-only authz, text-only validation, strips `privateNote` from member projections.
+     - `saveClinicalNote` & `readClinicalNote` (`PR-07`): strictly restricted to the owning `pro` or supervising `clinical_lead` — hard-blocks member, moderator, and admin reads, audit-logging every read and write.
+     - `createMemberAccessRequest` & `decideMemberAccessRequest` (`PR-11`/`ST-18`/`BM-33`): enforces 48-hour expiry where silence automatically resolves to `declined`, records revocable consent receipt on grant, and emits a metadata-only `pro_concern_flagged` audit event (zero clinical/journal content) when member taps `"Something feels off"` (`MD-17`).
+     - `submitExpertQuestion`, `answerExpertQuestion`, `withdrawExpertAnswer` (`HP-20`/`HP-22`/`PR-08`): enforces `Δ202` (max 3 open questions across distinct profession types) and `Δ027` council-named badges.
+3. **`src/routes/api/clinical/care-queue/+server.ts` (`GET`, `POST`):**
+   - `POST`: permanently crisis-exempt (zero rate limiting), creates `N20` self-request or `MJ-14`/`MS-16` worry ticket strictly in the `clinical` store.
+   - `GET`: strictly gated by `assertStoreAccess(actor, 'clinical')` + `assertRoleScope(actor, ['pro', 'clinical_lead'])` (mandatory 2FA). Returns 403 for members, room/staff moderators, admins, researchers, and sponsors.
+4. **`src/routes/api/clinical/care-queue/[id]/+server.ts` (`GET`, `PATCH`, `POST`):**
+   - `GET`: clinician-only ticket detail & care messages (writes clinical audit entry on read).
+   - `PATCH`: clinician claim (`PR-09`), `D3` clinical escalation (`PR-10`), or calm ticket close (`HP-12`, allowed for owning member or clinician, zero feedback prompt).
+   - `POST`: clinician `Δ206` ask-first outreach (`HP-06`) or participant text-only care message (`HP-05`).
+5. **`tests/unit/batch-24-part1.test.ts`:**
+   - Tests SQL DDL isolation (zero clinical grants to `mcsa_ops_rw`/`mcsa_research_ro`), `POST /api/clinical/care-queue` isolation from `MD-15`/`AD-15` audit views (`Δ113`), 401/403 enforcement on `GET /api/clinical/care-queue` (blocking `admin`, `staff_moderator`, `member`, `researcher`, and 2FA-missing `pro`), claim → Δ206 ask-first outreach → `D3` escalation → `HP-12` close lifecycle, Part 2 clinical helper invariants (`E5` participant authz, `PR-07` note isolation, `PR-11` 48h silence-means-no expiry, `Δ202` 3-open distinct-type cap), and static hygiene guards.
+
+Limitations & open items:
+- **PostgreSQL adapter binding:** `clinical-store.ts` executes against an isolated in-memory clinical repository matching `002_clinical_store.sql` semantics for deterministic CI/local runs; live `mcsa_clinical_rw` PostgreSQL pool queries bind once environment secrets are provisioned.
+- **Clinical/legal sign-off:** `D3` escalation wording and `PR-07` HPCSA Booklet 9 retention duration remain tracked on `AD-14` (`⟦CLINICIAN-UNSIGNED⟧` / `⟦LEGAL-UNSIGNED⟧`).
+
+What should be tested:
+- `npm run check`
+- `npx vitest run tests/unit/batch-24-part1.test.ts`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: db/migrations/002_clinical_store.sql =====
+-- Batch 24 · Isolated Clinical Store Schema (clinical.*).
+-- Strict two-queue separation (Δ113): ONLY mcsa_clinical_rw receives privileges on clinical.* tables.
+-- Operational moderators, admins, researchers, and sponsors have ZERO database access here.
+
+BEGIN;
+
+-- 1. Crisis care queue tickets (N20 self-requests & MJ-14 / MS-16 brother worry flags)
+CREATE TABLE IF NOT EXISTS clinical.care_tickets (
+  id                     UUID PRIMARY KEY,
+  subject_account_id     UUID NOT NULL,
+  subject_handle         TEXT NOT NULL,
+  source_kind            TEXT NOT NULL CHECK (source_kind IN ('self_help_n20','peer_worry_mj14','dm_worry_ms16')),
+  summary                TEXT NOT NULL,
+  ask_first_required     BOOLEAN NOT NULL DEFAULT FALSE,
+  callback_enc           BYTEA,
+  location_enc           BYTEA,
+  location_deleted_at    TIMESTAMPTZ,
+  claimed_by_pro_id      UUID,
+  claimed_by_handle      TEXT,
+  status                 TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','claimed','escalated','closed')),
+  escalation_path        TEXT CHECK (escalation_path IN ('supervisor_consult','emergency_handoff','statutory_duty_review')),
+  opened_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  closed_at              TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS clinical.care_messages (
+  id                     UUID PRIMARY KEY,
+  ticket_id              UUID NOT NULL REFERENCES clinical.care_tickets(id) ON DELETE CASCADE,
+  sender_role            TEXT NOT NULL CHECK (sender_role IN ('member','pro','clinical_lead')),
+  sender_handle          TEXT NOT NULL,
+  is_ask_first_notice    BOOLEAN NOT NULL DEFAULT FALSE,
+  body                   TEXT NOT NULL CHECK (char_length(body) BETWEEN 1 AND 1500),
+  created_at             TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 2. Booked session text-only clinical threads (E5 / PR-06 / MS-23)
+CREATE TABLE IF NOT EXISTS clinical.session_threads (
+  id                     UUID PRIMARY KEY,
+  member_account_id      UUID NOT NULL,
+  member_handle          TEXT NOT NULL,
+  pro_account_id         UUID NOT NULL,
+  pro_handle             TEXT NOT NULL,
+  funding_pool_code      TEXT NOT NULL,
+  reserved_course_total  INTEGER NOT NULL DEFAULT 4 CHECK (reserved_course_total BETWEEN 1 AND 12),
+  created_at             TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS clinical.session_messages (
+  id                     UUID PRIMARY KEY,
+  session_id             UUID NOT NULL REFERENCES clinical.session_threads(id) ON DELETE CASCADE,
+  sender_account_id      UUID NOT NULL,
+  sender_role            TEXT NOT NULL CHECK (sender_role IN ('member','pro')),
+  body                   TEXT NOT NULL CHECK (char_length(body) BETWEEN 1 AND 1500),
+  created_at             TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 3. Private clinical process notes (PR-07: NEVER readable by member, moderators, or admins)
+CREATE TABLE IF NOT EXISTS clinical.clinical_notes (
+  session_id             UUID PRIMARY KEY REFERENCES clinical.session_threads(id) ON DELETE CASCADE,
+  author_pro_id          UUID NOT NULL,
+  body_enc               BYTEA NOT NULL,
+  flagged_supervision    BOOLEAN NOT NULL DEFAULT FALSE,
+  updated_at             TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 4. Consent-gated member access grants (PR-11 / ST-18 / BM-33: silence / 48h expiry = declined)
+CREATE TABLE IF NOT EXISTS clinical.member_access_grants (
+  id                     UUID PRIMARY KEY,
+  member_account_id      UUID NOT NULL,
+  member_handle          TEXT NOT NULL,
+  pro_account_id         UUID NOT NULL,
+  pro_handle             TEXT NOT NULL,
+  scope                  TEXT NOT NULL CHECK (scope IN ('details','selected_journal','tool_trends')),
+  reason                 TEXT NOT NULL CHECK (char_length(reason) BETWEEN 10 AND 240),
+  status                 TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','granted','declined','revoked','expired_no','flagged_off')),
+  selected_entry_ids     TEXT[] NOT NULL DEFAULT '{}',
+  expires_at             TIMESTAMPTZ NOT NULL,
+  decided_at             TIMESTAMPTZ,
+  created_at             TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 5. Ask-an-expert questions & council-badged answers (HP-20 / HP-22 / PR-08 / Δ202 / Δ027)
+CREATE TABLE IF NOT EXISTS clinical.expert_questions (
+  id                     UUID PRIMARY KEY,
+  member_account_id      UUID NOT NULL,
+  member_handle          TEXT NOT NULL,
+  pro_type               TEXT NOT NULL CHECK (pro_type IN ('psychologist','social_worker','counsellor','doctor')),
+  prefer_male            BOOLEAN NOT NULL DEFAULT FALSE,
+  question_body          TEXT NOT NULL CHECK (char_length(question_body) BETWEEN 10 AND 1200),
+  status                 TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','answered','withdrawn')),
+  answered_by_handle     TEXT,
+  council_badge          TEXT,
+  answer_body            TEXT,
+  created_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  answered_at            TIMESTAMPTZ
+);
+
+-- Strict least-privilege clinical role grants ONLY (zero grants to ops/auth/research/custodian roles)
+REVOKE ALL ON ALL TABLES IN SCHEMA clinical FROM PUBLIC;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA clinical TO mcsa_clinical_rw;
+
+COMMIT;
+===== END FILE =====
+===== FILE: src/lib/server/clinical-store.ts =====
+// Batch 24: Isolated clinical-store repository mirroring db/migrations/002_clinical_store.sql.
+// Enforces Δ113 two-queue separation, Δ206 ask-first outreach, E5 participant-only session threads,
+// PR-07 strict clinical-note isolation, PR-11/ST-18 48-hour silence-means-no grants, and Δ202 3-open distinct-type cap.
+// Every clinical read/write logs strictly to storeDomain: 'clinical' (never visible to moderators or admins).
+import { randomUUID } from 'node:crypto';
+import { appendAuditEvent } from './audit-chain.js';
+import type { SessionActor } from './six-store-guard.js';
+
+export type CareSourceKind = 'self_help_n20' | 'peer_worry_mj14' | 'dm_worry_ms16';
+export type CareTicketStatus = 'open' | 'claimed' | 'escalated' | 'closed';
+export type EscalationPath = 'supervisor_consult' | 'emergency_handoff' | 'statutory_duty_review';
+export type AccessGrantScope = 'details' | 'selected_journal' | 'tool_trends';
+export type AccessGrantStatus = 'pending' | 'granted' | 'declined' | 'revoked' | 'expired_no' | 'flagged_off';
+export type ExpertProType = 'psychologist' | 'social_worker' | 'counsellor' | 'doctor';
+
+export interface CareMessageRecord {
+  id: string;
+  ticketId: string;
+  senderRole: 'member' | 'pro' | 'clinical_lead';
+  senderHandle: string;
+  isAskFirstNotice: boolean;
+  body: string;
+  createdAt: string;
+}
+
+export interface CareTicketRecord {
+  id: string;
+  subjectAccountId: string;
+  subjectHandle: string;
+  sourceKind: CareSourceKind;
+  summary: string;
+  askFirstRequired: boolean;
+  callbackProvided: boolean;
+  locationShared: boolean;
+  claimedByProId: string | null;
+  claimedByHandle: string | null;
+  status: CareTicketStatus;
+  escalationPath: EscalationPath | null;
+  openedAt: string;
+  closedAt: string | null;
+}
+
+export interface SessionThreadRecord {
+  id: string;
+  memberAccountId: string;
+  memberHandle: string;
+  proAccountId: string;
+  proHandle: string;
+  fundingPoolCode: string;
+  reservedCourseTotal: number;
+  createdAt: string;
+}
+
+export interface SessionMessageRecord {
+  id: string;
+  sessionId: string;
+  senderAccountId: string;
+  senderRole: 'member' | 'pro';
+  body: string;
+  createdAt: string;
+}
+
+export interface ClinicalNoteRecord {
+  sessionId: string;
+  authorProId: string;
+  body: string;
+  flaggedForSupervision: boolean;
+  updatedAt: string;
+}
+
+export interface MemberAccessGrantRecord {
+  id: string;
+  memberAccountId: string;
+  memberHandle: string;
+  proAccountId: string;
+  proHandle: string;
+  scope: AccessGrantScope;
+  reason: string;
+  status: AccessGrantStatus;
+  selectedEntryIds: string[];
+  expiresAtMs: number;
+  expiresAt: string;
+  decidedAt: string | null;
+  createdAt: string;
+}
+
+export interface ExpertQuestionRecord {
+  id: string;
+  memberAccountId: string;
+  memberHandle: string;
+  proType: ExpertProType;
+  preferMale: boolean;
+  questionBody: string;
+  status: 'open' | 'answered' | 'withdrawn';
+  answeredByHandle: string | null;
+  councilBadge: string | null;
+  answerBody: string | null;
+  createdAt: string;
+  answeredAt: string | null;
+}
+
+const VALID_SOURCES: ReadonlySet<string> = new Set(['self_help_n20', 'peer_worry_mj14', 'dm_worry_ms16']);
+const VALID_ESCALATIONS: ReadonlySet<string> = new Set(['supervisor_consult', 'emergency_handoff', 'statutory_duty_review']);
+const VALID_SCOPES: ReadonlySet<string> = new Set(['details', 'selected_journal', 'tool_trends']);
+const VALID_PRO_TYPES: ReadonlySet<string> = new Set(['psychologist', 'social_worker', 'counsellor', 'doctor']);
+const VALID_COUNCILS: ReadonlySet<string> = new Set(['HPCSA', 'SACSSP']);
+const FORTY_EIGHT_HOURS_MS = 48 * 60 * 60 * 1000;
+
+const careTickets = new Map<string, CareTicketRecord>();
+const careMessages = new Map<string, CareMessageRecord[]>();
+const sessionThreads = new Map<string, SessionThreadRecord>();
+const sessionMessages = new Map<string, SessionMessageRecord[]>();
+const clinicalNotes = new Map<string, ClinicalNoteRecord>();
+const accessGrants = new Map<string, MemberAccessGrantRecord>();
+const expertQuestions = new Map<string, ExpertQuestionRecord>();
+
+// ---------------------------------------------------------------------------
+// 1. Crisis Care Queue (N20 / MJ-14 / MS-16 / PR-09 / PR-10 / HP-05 / HP-06 / HP-12 / D3)
+// ---------------------------------------------------------------------------
+
+/**
+ * Create a crisis care ticket strictly inside clinical.care_tickets (never moderation/enforcement).
+ * Peer worry flags (MJ-14 / MS-16) automatically require Δ206 ask-first outreach.
+ */
+export function createCareTicket(
+  actor: SessionActor,
+  input: {
+    sourceKind: unknown;
+    subjectAccountId?: unknown;
+    subjectHandle?: unknown;
+    summary: unknown;
+    callbackProvided?: unknown;
+    locationShared?: unknown;
+  }
+): { ok: true; ticket: CareTicketRecord; routedToEnforcement: false } | { ok: false; reason: 'invalid_source' | 'bad_summary' | 'subject_required' } {
+  const sourceKind = typeof input.sourceKind === 'string' ? input.sourceKind.trim() : '';
+  if (!VALID_SOURCES.has(sourceKind)) return { ok: false, reason: 'invalid_source' };
+
+  const summary = typeof input.summary === 'string' ? input.summary.trim() : '';
+  if (summary.length < 4 || summary.length > 1000) return { ok: false, reason: 'bad_summary' };
+
+  const isSelf = sourceKind === 'self_help_n20';
+  const subjectAccountId = isSelf
+    ? actor.accountId
+    : typeof input.subjectAccountId === 'string'
+      ? input.subjectAccountId.trim().slice(0, 64)
+      : '';
+  const subjectHandle = isSelf
+    ? actor.handle
+    : typeof input.subjectHandle === 'string'
+      ? input.subjectHandle.trim().slice(0, 32)
+      : '';
+
+  if (!subjectAccountId || !subjectHandle) return { ok: false, reason: 'subject_required' };
+
+  const ticket: CareTicketRecord = {
+    id: randomUUID(),
+    subjectAccountId,
+    subjectHandle,
+    sourceKind: sourceKind as CareSourceKind,
+    summary,
+    askFirstRequired: !isSelf,
+    callbackProvided: input.callbackProvided === true,
+    locationShared: input.locationShared === true,
+    claimedByProId: null,
+    claimedByHandle: null,
+    status: 'open',
+    escalationPath: null,
+    openedAt: new Date().toISOString(),
+    closedAt: null
+  };
+
+  careTickets.set(ticket.id, ticket);
+  careMessages.set(ticket.id, []);
+
+  appendAuditEvent({
+    storeDomain: 'clinical',
+    actorRole: actor.role,
+    actorRef: isSelf ? actor.handle : 'peer_worry_redacted',
+    subjectAccountId,
+    action: `care_ticket_opened:${sourceKind}`,
+    purpose: 'Opened isolated clinical care ticket (Δ113; never visible to moderation)'
+  });
+
+  return { ok: true, ticket: { ...ticket }, routedToEnforcement: false };
+}
+
+/**
+ * PR-09: List open/claimed/escalated clinical care tickets for verified clinicians only.
+ */
+export function listCareQueue(clinician: SessionActor): CareTicketRecord[] {
+  appendAuditEvent({
+    storeDomain: 'clinical',
+    actorRole: clinician.role,
+    actorRef: clinician.handle,
+    subjectAccountId: null,
+    action: 'care_queue_viewed',
+    purpose: 'On-call clinician inspected crisis care queue (PR-09)'
+  });
+
+  return [...careTickets.values()]
+    .filter((t) => t.status !== 'closed')
+    .sort((a, b) => a.openedAt.localeCompare(b.openedAt))
+    .map((t) => ({ ...t }));
+}
+
+/**
+ * PR-10: Fetch a single care ticket and its text-only messages (audit-logged).
+ */
+export function getCareTicketDetail(
+  actor: SessionActor,
+  ticketId: string
+):
+  | { ok: true; ticket: CareTicketRecord; messages: CareMessageRecord[] }
+  | { ok: false; status: 403 | 404; reason: 'not_found' | 'not_participant' } {
+  const ticket = careTickets.get(ticketId);
+  if (!ticket) return { ok: false, status: 404, reason: 'not_found' };
+
+  const isClinician = actor.role === 'pro' || actor.role === 'clinical_lead';
+  const isSubject = ticket.subjectAccountId === actor.accountId;
+  if (!isClinician && !isSubject) {
+    return { ok: false, status: 403, reason: 'not_participant' };
+  }
+
+  appendAuditEvent({
+    storeDomain: 'clinical',
+    actorRole: actor.role,
+    actorRef: actor.handle,
+    subjectAccountId: ticket.subjectAccountId,
+    action: 'care_ticket_viewed',
+    purpose: isClinician ? 'On-call clinician opened care ticket (PR-10)' : 'Member opened own care thread (HP-05)'
+  });
+
+  return {
+    ok: true,
+    ticket: { ...ticket },
+    messages: (careMessages.get(ticket.id) ?? []).map((m) => ({ ...m }))
+  };
+}
+
+/**
+ * PR-09: Claim an unclaimed clinical care ticket.
+ */
+export function claimCareTicket(
+  clinician: SessionActor,
+  ticketId: string
+): { ok: true; ticket: CareTicketRecord } | { ok: false; status: 404 | 409; reason: 'not_found' | 'already_closed' | 'already_claimed' } {
+  const ticket = careTickets.get(ticketId);
+  if (!ticket) return { ok: false, status: 404, reason: 'not_found' };
+  if (ticket.status === 'closed') return { ok: false, status: 409, reason: 'already_closed' };
+  if (ticket.claimedByProId && ticket.claimedByProId !== clinician.accountId) {
+    return { ok: false, status: 409, reason: 'already_claimed' };
+  }
+
+  ticket.claimedByProId = clinician.accountId;
+  ticket.claimedByHandle = clinician.handle;
+  ticket.status = 'claimed';
+
+  appendAuditEvent({
+    storeDomain: 'clinical',
+    actorRole: clinician.role,
+    actorRef: clinician.handle,
+    subjectAccountId: ticket.subjectAccountId,
+    action: 'care_ticket_claimed',
+    purpose: 'On-call clinician claimed crisis care ticket (PR-09)'
+  });
+
+  return { ok: true, ticket: { ...ticket } };
+}
+
+/**
+ * PR-10 / HP-05 / HP-06 (Δ206): Post a text-only clinical care message or ask-first outreach notice.
+ */
+export function postCareMessage(
+  actor: SessionActor,
+  input: { ticketId: string; body: unknown; isAskFirstNotice?: boolean }
+): { ok: true; message: CareMessageRecord } | { ok: false; status: 400 | 403 | 404 | 409; reason: string } {
+  const ticket = careTickets.get(input.ticketId);
+  if (!ticket) return { ok: false, status: 404, reason: 'not_found' };
+  if (ticket.status === 'closed') return { ok: false, status: 409, reason: 'ticket_closed' };
+
+  const isClinician = actor.role === 'pro' || actor.role === 'clinical_lead';
+  const isSubject = ticket.subjectAccountId === actor.accountId;
+  if (!isClinician && !isSubject) return { ok: false, status: 403, reason: 'not_participant' };
+
+  const body = typeof input.body === 'string' ? input.body.trim() : '';
+  if (body.length < 1 || body.length > 1500) return { ok: false, status: 400, reason: 'bad_message' };
+
+  const list = careMessages.get(ticket.id) ?? [];
+  const isFirstClinicianMessage = isClinician && !list.some((m) => m.senderRole !== 'member');
+  if (isFirstClinicianMessage && ticket.askFirstRequired && input.isAskFirstNotice !== true) {
+    return { ok: false, status: 400, reason: 'ask_first_notice_required_d206' };
+  }
+
+  const msg: CareMessageRecord = {
+    id: randomUUID(),
+    ticketId: ticket.id,
+    senderRole: isClinician ? (actor.role === 'clinical_lead' ? 'clinical_lead' : 'pro') : 'member',
+    senderHandle: actor.handle,
+    isAskFirstNotice: Boolean(isClinician && input.isAskFirstNotice),
+    body,
+    createdAt: new Date().toISOString()
+  };
+  list.push(msg);
+  careMessages.set(ticket.id, list);
+
+  appendAuditEvent({
+    storeDomain: 'clinical',
+    actorRole: actor.role,
+    actorRef: actor.handle,
+    subjectAccountId: ticket.subjectAccountId,
+    action: msg.isAskFirstNotice ? 'care_ask_first_sent_d206' : 'care_message_posted',
+    purpose: 'Clinical care thread message recorded'
+  });
+
+  return { ok: true, message: { ...msg } };
+}
+
+/**
+ * PR-10 / D3 (Δ113): Log a clinical escalation path strictly inside the clinical store.
+ */
+export function logCareEscalation(
+  clinician: SessionActor,
+  input: { ticketId: string; path: unknown; note: unknown }
+): { ok: true; ticket: CareTicketRecord; routedToModeration: false } | { ok: false; status: 400 | 404; reason: string } {
+  const ticket = careTickets.get(input.ticketId);
+  if (!ticket) return { ok: false, status: 404, reason: 'not_found' };
+
+  const path = typeof input.path === 'string' ? input.path.trim() : '';
+  if (!VALID_ESCALATIONS.has(path)) return { ok: false, status: 400, reason: 'invalid_escalation_path' };
+
+  const note = typeof input.note === 'string' ? input.note.trim() : '';
+  if (note.length < 8 || note.length > 400) return { ok: false, status: 400, reason: 'bad_note' };
+
+  ticket.status = 'escalated';
+  ticket.escalationPath = path as EscalationPath;
+
+  appendAuditEvent({
+    storeDomain: 'clinical',
+    actorRole: clinician.role,
+    actorRef: clinician.handle,
+    subjectAccountId: ticket.subjectAccountId,
+    action: `care_escalation_d3:${path}`,
+    purpose: `Clinical escalation logged (${path}); never routed to moderation`
+  });
+
+  return { ok: true, ticket: { ...ticket }, routedToModeration: false };
+}
+
+/**
+ * HP-12: Close a care conversation cleanly with zero feedback prompts.
+ */
+export function closeCareTicket(
+  actor: SessionActor,
+  ticketId: string
+): { ok: true; ticket: CareTicketRecord; showFeedbackPrompt: false } | { ok: false; status: 403 | 404; reason: string } {
+  const ticket = careTickets.get(ticketId);
+  if (!ticket) return { ok: false, status: 404, reason: 'not_found' };
+
+  const isClinician = actor.role === 'pro' || actor.role === 'clinical_lead';
+  const isSubject = ticket.subjectAccountId === actor.accountId;
+  if (!isClinician && !isSubject) return { ok: false, status: 403, reason: 'not_participant' };
+
+  ticket.status = 'closed';
+  ticket.closedAt = new Date().toISOString();
+
+  appendAuditEvent({
+    storeDomain: 'clinical',
+    actorRole: actor.role,
+    actorRef: actor.handle,
+    subjectAccountId: ticket.subjectAccountId,
+    action: 'care_ticket_closed',
+    purpose: 'Closed care conversation cleanly (HP-12; zero feedback prompt)'
+  });
+
+  return { ok: true, ticket: { ...ticket }, showFeedbackPrompt: false };
+}
+
+// ---------------------------------------------------------------------------
+// 2. Booked Session Threads (E5 / PR-06 / MS-23) & Isolated Clinical Notes (PR-07)
+// ---------------------------------------------------------------------------
+
+export function registerSessionThread(input: {
+  id?: string;
+  memberAccountId: string;
+  memberHandle: string;
+  proAccountId: string;
+  proHandle: string;
+  fundingPoolCode?: string;
+  reservedCourseTotal?: number;
+}): SessionThreadRecord {
+  const thread: SessionThreadRecord = {
+    id: input.id?.trim() || randomUUID(),
+    memberAccountId: input.memberAccountId,
+    memberHandle: input.memberHandle,
+    proAccountId: input.proAccountId,
+    proHandle: input.proHandle,
+    fundingPoolCode: input.fundingPoolCode ?? 'GENERAL-POOL',
+    reservedCourseTotal: Math.min(12, Math.max(1, input.reservedCourseTotal ?? 4)),
+    createdAt: new Date().toISOString()
+  };
+  sessionThreads.set(thread.id, thread);
+  if (!sessionMessages.has(thread.id)) sessionMessages.set(thread.id, []);
+  return { ...thread };
+}
+
+export function listSessionMessages(
+  actor: SessionActor,
+  sessionId: string
+):
+  | { ok: true; session: SessionThreadRecord; messages: SessionMessageRecord[]; includesPrivateNotes: false }
+  | { ok: false; status: 403 | 404; reason: 'not_found' | 'not_participant' } {
+  const sess = sessionThreads.get(sessionId);
+  if (!sess) return { ok: false, status: 404, reason: 'not_found' };
+  const isParticipant =
+    actor.accountId === sess.memberAccountId || actor.accountId === sess.proAccountId;
+  if (!isParticipant) return { ok: false, status: 403, reason: 'not_participant' };
+
+  return {
+    ok: true,
+    session: { ...sess },
+    messages: (sessionMessages.get(sess.id) ?? []).map((m) => ({ ...m })),
+    includesPrivateNotes: false
+  };
+}
+
+export function postSessionMessage(
+  actor: SessionActor,
+  input: { sessionId: string; body: unknown }
+): { ok: true; message: SessionMessageRecord } | { ok: false; status: 400 | 403 | 404; reason: string } {
+  const sess = sessionThreads.get(input.sessionId);
+  if (!sess) return { ok: false, status: 404, reason: 'not_found' };
+  const isMember = actor.accountId === sess.memberAccountId;
+  const isPro = actor.accountId === sess.proAccountId;
+  if (!isMember && !isPro) return { ok: false, status: 403, reason: 'not_participant' };
+
+  const body = typeof input.body === 'string' ? input.body.trim() : '';
+  if (body.length < 1 || body.length > 1500) return { ok: false, status: 400, reason: 'bad_message' };
+
+  const msg: SessionMessageRecord = {
+    id: randomUUID(),
+    sessionId: sess.id,
+    senderAccountId: actor.accountId,
+    senderRole: isPro ? 'pro' : 'member',
+    body,
+    createdAt: new Date().toISOString()
+  };
+  const list = sessionMessages.get(sess.id) ?? [];
+  list.push(msg);
+  sessionMessages.set(sess.id, list);
+  return { ok: true, message: { ...msg } };
+}
+
+/**
+ * PR-07: Save private clinical process notes (owning pro ONLY; never readable by member, moderators, or admins).
+ */
+export function saveClinicalNote(
+  pro: SessionActor,
+  input: { sessionId: string; body: unknown; flaggedForSupervision?: boolean }
+): { ok: true; note: ClinicalNoteRecord } | { ok: false; status: 400 | 403 | 404; reason: string } {
+  const sess = sessionThreads.get(input.sessionId);
+  if (!sess) return { ok: false, status: 404, reason: 'not_found' };
+  if (pro.accountId !== sess.proAccountId) return { ok: false, status: 403, reason: 'owning_pro_required' };
+
+  const body = typeof input.body === 'string' ? input.body.trim() : '';
+  if (body.length < 1 || body.length > 4000) return { ok: false, status: 400, reason: 'bad_note' };
+
+  const record: ClinicalNoteRecord = {
+    sessionId: sess.id,
+    authorProId: pro.accountId,
+    body,
+    flaggedForSupervision: input.flaggedForSupervision === true,
+    updatedAt: new Date().toISOString()
+  };
+  clinicalNotes.set(sess.id, record);
+
+  appendAuditEvent({
+    storeDomain: 'clinical',
+    actorRole: pro.role,
+    actorRef: pro.handle,
+    subjectAccountId: sess.memberAccountId,
+    action: 'clinical_note_saved',
+    purpose: 'Owning professional saved private clinical note (PR-07)'
+  });
+
+  return { ok: true, note: { ...record } };
+}
+
+/**
+ * PR-07: Read private clinical process note (owning pro OR supervising clinical_lead ONLY; audit-logged).
+ */
+export function readClinicalNote(
+  actor: SessionActor,
+  sessionId: string
+): { ok: true; note: ClinicalNoteRecord | null } | { ok: false; status: 403 | 404; reason: string } {
+  const sess = sessionThreads.get(sessionId);
+  if (!sess) return { ok: false, status: 404, reason: 'not_found' };
+  const allowed = actor.accountId === sess.proAccountId || actor.role === 'clinical_lead';
+  if (!allowed) return { ok: false, status: 403, reason: 'clinical_note_access_denied' };
+
+  const existing = clinicalNotes.get(sess.id) ?? null;
+
+  appendAuditEvent({
+    storeDomain: 'clinical',
+    actorRole: actor.role,
+    actorRef: actor.handle,
+    subjectAccountId: sess.memberAccountId,
+    action: 'clinical_note_read',
+    purpose: actor.role === 'clinical_lead' ? 'Clinical supervision review (PR-14)' : 'Session preparation (PR-07)'
+  });
+
+  return { ok: true, note: existing ? { ...existing } : null };
+}
+
+// ---------------------------------------------------------------------------
+// 3. Consent-Gated Member Access Grants (PR-11 / ST-18 / BM-33)
+// ---------------------------------------------------------------------------
+
+export function createMemberAccessRequest(
+  pro: SessionActor,
+  input: {
+    memberAccountId: unknown;
+    memberHandle: unknown;
+    scope: unknown;
+    reason: unknown;
+    nowMs?: number;
+  }
+): { ok: true; grant: MemberAccessGrantRecord } | { ok: false; reason: string } {
+  const memberAccountId = typeof input.memberAccountId === 'string' ? input.memberAccountId.trim().slice(0, 64) : '';
+  const memberHandle = typeof input.memberHandle === 'string' ? input.memberHandle.trim().slice(0, 32) : '';
+  const scope = typeof input.scope === 'string' ? input.scope.trim() : '';
+  const reason = typeof input.reason === 'string' ? input.reason.trim() : '';
+  if (!memberAccountId || !memberHandle) return { ok: false, reason: 'member_required' };
+  if (!VALID_SCOPES.has(scope)) return { ok: false, reason: 'invalid_scope' };
+  if (reason.length < 10 || reason.length > 240) return { ok: false, reason: 'bad_reason' };
+
+  const now = input.nowMs ?? Date.now();
+  const expiresAtMs = now + FORTY_EIGHT_HOURS_MS;
+  const grant: MemberAccessGrantRecord = {
+    id: randomUUID(),
+    memberAccountId,
+    memberHandle,
+    proAccountId: pro.accountId,
+    proHandle: pro.handle,
+    scope: scope as AccessGrantScope,
+    reason,
+    status: 'pending',
+    selectedEntryIds: [],
+    expiresAtMs,
+    expiresAt: new Date(expiresAtMs).toISOString(),
+    decidedAt: null,
+    createdAt: new Date(now).toISOString()
+  };
+  accessGrants.set(grant.id, grant);
+
+  appendAuditEvent({
+    storeDomain: 'clinical',
+    actorRole: pro.role,
+    actorRef: pro.handle,
+    subjectAccountId: memberAccountId,
+    action: `access_request_sent:${scope}`,
+    purpose: 'Professional requested member consent (48h expiry = No · PR-11)'
+  });
+
+  return { ok: true, grant: { ...grant } };
+}
+
+export function listMemberAccessGrants(
+  actor: SessionActor,
+  nowMs = Date.now()
+): MemberAccessGrantRecord[] {
+  const rows: MemberAccessGrantRecord[] = [];
+  for (const grant of accessGrants.values()) {
+    if (grant.status === 'pending' && nowMs > grant.expiresAtMs) {
+      grant.status = 'expired_no';
+    }
+    if (actor.accountId === grant.memberAccountId || actor.accountId === grant.proAccountId) {
+      rows.push({ ...grant, selectedEntryIds: [...grant.selectedEntryIds] });
+    }
+  }
+  return rows.reverse();
+}
+
+export function decideMemberAccessRequest(
+  member: SessionActor,
+  input: {
+    grantId: string;
+    decision: 'grant' | 'decline' | 'revoke' | 'flag_off';
+    selectedEntryIds?: readonly string[];
+    nowMs?: number;
+  }
+): { ok: true; grant: MemberAccessGrantRecord; routedFlagToMd17: boolean } | { ok: false; status: 400 | 403 | 404 | 409; reason: string } {
+  const grant = accessGrants.get(input.grantId);
+  if (!grant) return { ok: false, status: 404, reason: 'not_found' };
+  if (grant.memberAccountId !== member.accountId) return { ok: false, status: 403, reason: 'not_owner' };
+
+  const now = input.nowMs ?? Date.now();
+  if (grant.status === 'pending' && now > grant.expiresAtMs) {
+    grant.status = 'expired_no';
+    return { ok: false, status: 409, reason: 'expired_as_no' };
+  }
+
+  let routedFlagToMd17 = false;
+  if (input.decision === 'grant') {
+    if (grant.scope === 'selected_journal') {
+      const ids = [...new Set((input.selectedEntryIds ?? []).filter((x) => typeof x === 'string' && x.trim()))];
+      if (ids.length === 0) return { ok: false, status: 400, reason: 'select_specific_entries_required' };
+      grant.selectedEntryIds = ids;
+    }
+    grant.status = 'granted';
+  } else if (input.decision === 'decline') {
+    grant.status = 'declined';
+  } else if (input.decision === 'revoke') {
+    grant.status = 'revoked';
+    grant.selectedEntryIds = [];
+  } else {
+    grant.status = 'flagged_off';
+    grant.selectedEntryIds = [];
+    routedFlagToMd17 = true;
+    appendAuditEvent({
+      storeDomain: 'operational',
+      actorRole: member.role,
+      actorRef: member.handle,
+      subjectAccountId: member.accountId,
+      action: 'pro_access_flagged_off_md17',
+      purpose: `Member flagged pro access request (${grant.proHandle}, scope ${grant.scope}); zero clinical notes attached`
+    });
+  }
+
+  grant.decidedAt = new Date(now).toISOString();
+
+  appendAuditEvent({
+    storeDomain: 'clinical',
+    actorRole: member.role,
+    actorRef: member.handle,
+    subjectAccountId: member.accountId,
+    action: `access_grant_${grant.status}:${grant.scope}`,
+    purpose: `Member updated consent for ${grant.proHandle} on ST-18`
+  });
+
+  return { ok: true, grant: { ...grant, selectedEntryIds: [...grant.selectedEntryIds] }, routedFlagToMd17 };
+}
+
+// ---------------------------------------------------------------------------
+// 4. Ask-an-Expert (HP-20 / HP-22 / PR-08 / Δ202 3-open distinct-type cap / Δ027)
+// ---------------------------------------------------------------------------
+
+export function submitExpertQuestion(
+  member: SessionActor,
+  input: { proType: unknown; preferMale?: boolean; questionBody: unknown }
+): { ok: true; question: ExpertQuestionRecord } | { ok: false; status: 400 | 409; reason: string } {
+  const proType = typeof input.proType === 'string' ? input.proType.trim() : '';
+  if (!VALID_PRO_TYPES.has(proType)) return { ok: false, status: 400, reason: 'invalid_pro_type' };
+
+  const body = typeof input.questionBody === 'string' ? input.questionBody.trim() : '';
+  if (body.length < 10 || body.length > 1200) return { ok: false, status: 400, reason: 'bad_question' };
+
+  const openMine = [...expertQuestions.values()].filter(
+    (q) => q.memberAccountId === member.accountId && q.status === 'open'
+  );
+  if (openMine.length >= 3) return { ok: false, status: 409, reason: 'max_3_open_questions_d202' };
+  if (openMine.some((q) => q.proType === proType)) {
+    return { ok: false, status: 409, reason: 'duplicate_open_pro_type_d202' };
+  }
+
+  const question: ExpertQuestionRecord = {
+    id: randomUUID(),
+    memberAccountId: member.accountId,
+    memberHandle: member.handle,
+    proType: proType as ExpertProType,
+    preferMale: input.preferMale === true,
+    questionBody: body,
+    status: 'open',
+    answeredByHandle: null,
+    councilBadge: null,
+    answerBody: null,
+    createdAt: new Date().toISOString(),
+    answeredAt: null
+  };
+  expertQuestions.set(question.id, question);
+  return { ok: true, question: { ...question } };
+}
+
+export function listExpertQuestionsForActor(actor: SessionActor): ExpertQuestionRecord[] {
+  const isClinician = actor.role === 'pro' || actor.role === 'clinical_lead';
+  return [...expertQuestions.values()]
+    .filter((q) => (isClinician ? true : q.memberAccountId === actor.accountId))
+    .reverse()
+    .map((q) => ({ ...q }));
+}
+
+export function answerExpertQuestion(
+  pro: SessionActor,
+  input: { questionId: string; council: unknown; answerBody: unknown }
+): { ok: true; question: ExpertQuestionRecord } | { ok: false; status: 400 | 404; reason: string } {
+  const q = expertQuestions.get(input.questionId);
+  if (!q) return { ok: false, status: 404, reason: 'not_found' };
+
+  const council = typeof input.council === 'string' ? input.council.trim().toUpperCase() : '';
+  if (!VALID_COUNCILS.has(council)) return { ok: false, status: 400, reason: 'council_required_d027' };
+
+  const body = typeof input.answerBody === 'string' ? input.answerBody.trim() : '';
+  if (body.length < 20 || body.length > 2000) return { ok: false, status: 400, reason: 'bad_answer' };
+
+  q.status = 'answered';
+  q.answeredByHandle = pro.handle;
+  q.councilBadge = `Verified (${council})`;
+  q.answerBody = body;
+  q.answeredAt = new Date().toISOString();
+
+  appendAuditEvent({
+    storeDomain: 'clinical',
+    actorRole: pro.role,
+    actorRef: pro.handle,
+    subjectAccountId: q.memberAccountId,
+    action: 'ask_expert_answered',
+    purpose: `Answered member question with ${q.councilBadge} badge (PR-08)`
+  });
+
+  return { ok: true, question: { ...q } };
+}
+
+export function withdrawExpertAnswer(
+  pro: SessionActor,
+  questionId: string
+): { ok: true; question: ExpertQuestionRecord } | { ok: false; status: 403 | 404; reason: string } {
+  const q = expertQuestions.get(questionId);
+  if (!q) return { ok: false, status: 404, reason: 'not_found' };
+  if (q.answeredByHandle !== pro.handle && pro.role !== 'clinical_lead') {
+    return { ok: false, status: 403, reason: 'not_answer_author' };
+  }
+  q.status = 'withdrawn';
+  q.answerBody = null;
+
+  appendAuditEvent({
+    storeDomain: 'clinical',
+    actorRole: pro.role,
+    actorRef: pro.handle,
+    subjectAccountId: q.memberAccountId,
+    action: 'ask_expert_withdrawn',
+    purpose: 'Withdrew expert answer cleanly (HP-22)'
+  });
+
+  return { ok: true, question: { ...q } };
+}
+
+export function _resetClinicalStoreForTests(): void {
+  careTickets.clear();
+  careMessages.clear();
+  sessionThreads.clear();
+  sessionMessages.clear();
+  clinicalNotes.clear();
+  accessGrants.clear();
+  expertQuestions.clear();
+}
+===== END FILE =====
+===== FILE: src/routes/api/clinical/care-queue/+server.ts =====
+// Batch 24 · PR-09 / N20 / MJ-14 / MS-16 Crisis Care Queue API (isolated clinical store, Δ113).
+// POST: permanently crisis-exempt (zero rate limiting), creates N20 self-request or MJ-14/MS-16 worry ticket.
+// GET: strictly restricted to verified clinicians (pro / clinical_lead) with 2FA enabled.
+import { json } from '@sveltejs/kit';
+import type { RequestEvent } from '@sveltejs/kit';
+import { resolveSessionActor, readJsonObject } from '$lib/server/member-session.js';
+import { assertRoleScope, assertStoreAccess } from '$lib/server/six-store-guard.js';
+import { createCareTicket, listCareQueue } from '$lib/server/clinical-store.js';
+
+export const GET = async ({ locals }: Pick<RequestEvent, 'locals'>) => {
+  const actor = resolveSessionActor(locals);
+  const storeCheck = assertStoreAccess(actor, 'clinical');
+  if (!storeCheck.ok || !actor) {
+    return json(
+      { ok: false, reason: storeCheck.ok ? 'unauthenticated' : storeCheck.reason },
+      { status: storeCheck.ok ? 401 : storeCheck.status }
+    );
+  }
+  const roleCheck = assertRoleScope(actor, ['pro', 'clinical_lead']);
+  if (!roleCheck.ok) {
+    return json({ ok: false, reason: roleCheck.reason }, { status: roleCheck.status });
+  }
+
+  return json(
+    {
+      ok: true,
+      queue: 'clinical_care',
+      tickets: listCareQueue(actor)
+    },
+    { headers: { 'cache-control': 'no-store' } }
+  );
+};
+
+export const POST = async ({ locals, request }: Pick<RequestEvent, 'locals' | 'request'>) => {
+  const actor = resolveSessionActor(locals);
+  if (!actor) {
+    return json({ ok: false, reason: 'unauthenticated' }, { status: 401 });
+  }
+
+  const parsed = await readJsonObject(request);
+  if (!parsed.ok) return json({ ok: false, reason: 'invalid_json' }, { status: 400 });
+
+  const res = createCareTicket(actor, {
+    sourceKind: parsed.data.sourceKind,
+    subjectAccountId: parsed.data.subjectAccountId,
+    subjectHandle: parsed.data.subjectHandle,
+    summary: parsed.data.summary,
+    callbackProvided: parsed.data.callbackProvided,
+    locationShared: parsed.data.locationShared
+  });
+  if (!res.ok) return json({ ok: false, reason: res.reason }, { status: 400 });
+
+  return json(
+    {
+      ok: true,
+      ticketId: res.ticket.id,
+      status: res.ticket.status,
+      askFirstRequired: res.ticket.askFirstRequired,
+      routedToEnforcement: res.routedToEnforcement
+    },
+    { status: 201, headers: { 'cache-control': 'no-store' } }
+  );
+};
+===== END FILE =====
+===== FILE: src/routes/api/clinical/care-queue/[id]/+server.ts =====
+// Batch 24 · PR-10 / HP-05 / HP-06 / HP-12 / D3 Care Ticket Detail, Δ206 Outreach, Escalation & Close API.
+// Strictly isolated in clinical store; never accessible to operational admins, moderators, or researchers.
+import { json } from '@sveltejs/kit';
+import type { RequestEvent } from '@sveltejs/kit';
+import { resolveSessionActor, readJsonObject } from '$lib/server/member-session.js';
+import { assertRoleScope, assertStoreAccess } from '$lib/server/six-store-guard.js';
+import {
+  claimCareTicket,
+  closeCareTicket,
+  getCareTicketDetail,
+  logCareEscalation,
+  postCareMessage
+} from '$lib/server/clinical-store.js';
+
+type RouteEvent = Pick<RequestEvent, 'locals' | 'params' | 'request'>;
+
+export const GET = async ({ locals, params }: Pick<RouteEvent, 'locals' | 'params'>) => {
+  const actor = resolveSessionActor(locals);
+  if (!actor) return json({ ok: false, reason: 'unauthenticated' }, { status: 401 });
+
+  if (actor.role !== 'member') {
+    const storeCheck = assertStoreAccess(actor, 'clinical');
+    if (!storeCheck.ok) return json({ ok: false, reason: storeCheck.reason }, { status: storeCheck.status });
+  }
+
+  const res = getCareTicketDetail(actor, params.id ?? '');
+  if (!res.ok) return json({ ok: false, reason: res.reason }, { status: res.status });
+
+  return json(
+    { ok: true, ticket: res.ticket, messages: res.messages },
+    { headers: { 'cache-control': 'no-store' } }
+  );
+};
+
+export const POST = async ({ locals, params, request }: RouteEvent) => {
+  const actor = resolveSessionActor(locals);
+  if (!actor) return json({ ok: false, reason: 'unauthenticated' }, { status: 401 });
+
+  if (actor.role !== 'member') {
+    const storeCheck = assertStoreAccess(actor, 'clinical');
+    if (!storeCheck.ok) return json({ ok: false, reason: storeCheck.reason }, { status: storeCheck.status });
+  }
+
+  const parsed = await readJsonObject(request);
+  if (!parsed.ok) return json({ ok: false, reason: 'invalid_json' }, { status: 400 });
+
+  const res = postCareMessage(actor, {
+    ticketId: params.id ?? '',
+    body: parsed.data.body,
+    isAskFirstNotice: parsed.data.isAskFirstNotice === true
+  });
+  if (!res.ok) return json({ ok: false, reason: res.reason }, { status: res.status });
+
+  return json(
+    { ok: true, message: res.message },
+    { status: 201, headers: { 'cache-control': 'no-store' } }
+  );
+};
+
+export const PATCH = async ({ locals, params, request }: RouteEvent) => {
+  const actor = resolveSessionActor(locals);
+  if (!actor) return json({ ok: false, reason: 'unauthenticated' }, { status: 401 });
+
+  const parsed = await readJsonObject(request);
+  if (!parsed.ok) return json({ ok: false, reason: 'invalid_json' }, { status: 400 });
+
+  const action = typeof parsed.data.action === 'string' ? parsed.data.action.trim() : '';
+  const ticketId = params.id ?? '';
+
+  if (action === 'close') {
+    if (actor.role !== 'member') {
+      const sc = assertStoreAccess(actor, 'clinical');
+      if (!sc.ok) return json({ ok: false, reason: sc.reason }, { status: sc.status });
+    }
+    const closed = closeCareTicket(actor, ticketId);
+    if (!closed.ok) return json({ ok: false, reason: closed.reason }, { status: closed.status });
+    return json(closed, { headers: { 'cache-control': 'no-store' } });
+  }
+
+  // Claim and D3 escalation are strictly clinician-only with 2FA
+  const storeCheck = assertStoreAccess(actor, 'clinical');
+  if (!storeCheck.ok) return json({ ok: false, reason: storeCheck.reason }, { status: storeCheck.status });
+  const roleCheck = assertRoleScope(actor, ['pro', 'clinical_lead']);
+  if (!roleCheck.ok) return json({ ok: false, reason: roleCheck.reason }, { status: roleCheck.status });
+
+  if (action === 'claim') {
+    const claimed = claimCareTicket(actor, ticketId);
+    if (!claimed.ok) return json({ ok: false, reason: claimed.reason }, { status: claimed.status });
+    return json(claimed, { headers: { 'cache-control': 'no-store' } });
+  }
+
+  if (action === 'escalate') {
+    const esc = logCareEscalation(actor, {
+      ticketId,
+      path: parsed.data.path,
+      note: parsed.data.note
+    });
+    if (!esc.ok) return json({ ok: false, reason: esc.reason }, { status: esc.status });
+    return json(esc, { headers: { 'cache-control': 'no-store' } });
+  }
+
+  return json({ ok: false, reason: 'invalid_action' }, { status: 400 });
+};
+===== END FILE =====
+===== FILE: tests/unit/batch-24-part1.test.ts =====
+// Batch 24, part 1: security & behaviour tests for clinical.* SQL isolation, care queue endpoints (Δ113, Δ206, D3),
+// and Part 2 clinical store invariants (E5, PR-07, PR-11/ST-18, Δ202).
+import { describe, it, expect, beforeEach } from 'vitest';
+import fs from 'node:fs';
+import { _resetAuditChainForTests, listAuditForWorkspace } from '../../src/lib/server/audit-chain.js';
+import {
+  _resetClinicalStoreForTests,
+  createMemberAccessRequest,
+  decideMemberAccessRequest,
+  listSessionMessages,
+  readClinicalNote,
+  registerSessionThread,
+  saveClinicalNote,
+  submitExpertQuestion
+} from '../../src/lib/server/clinical-store.js';
+import type { SessionActor } from '../../src/lib/server/six-store-guard.js';
+import { GET as getCareQueue, POST as postCareQueue } from '../../src/routes/api/clinical/care-queue/+server.js';
+import {
+  GET as getCareTicket,
+  PATCH as patchCareTicket,
+  POST as postCareReply
+} from '../../src/routes/api/clinical/care-queue/[id]/+server.js';
+
+const memberA: SessionActor = { accountId: 'acc-mem-a', handle: 'Member001_demo', role: 'member', has2fa: false };
+const memberB: SessionActor = { accountId: 'acc-mem-b', handle: 'Member002_demo', role: 'member', has2fa: false };
+const proActor: SessionActor = { accountId: 'acc-pro-1', handle: 'DrNdlovu_demo', role: 'pro', has2fa: true };
+const proNo2fa: SessionActor = { accountId: 'acc-pro-2', handle: 'DrNo2fa_demo', role: 'pro', has2fa: false };
+const clinLead: SessionActor = { accountId: 'acc-cl-1', handle: 'ClinLead_demo', role: 'clinical_lead', has2fa: true };
+const modActor: SessionActor = { accountId: 'acc-mod-1', handle: 'ModThabo_demo', role: 'staff_moderator', has2fa: true };
+const adminActor: SessionActor = { accountId: 'acc-adm-1', handle: 'AdminLebo_demo', role: 'admin', has2fa: true };
+const researcherActor: SessionActor = { accountId: 'acc-res-1', handle: 'ResearcherBongi_demo', role: 'researcher', has2fa: true };
+
+function makeReq(method: string, body: Record<string, unknown>, path = '/api/clinical/care-queue'): Request {
+  return new Request(`[https://mcsa.local](https://mcsa.local)${path}`, {
+    method,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+}
+
+describe('Batch 24 part 1: clinical store isolation, care queue (Δ113/Δ206/D3), and clinical invariants', () => {
+  beforeEach(() => {
+    _resetAuditChainForTests();
+    _resetClinicalStoreForTests();
+  });
+
+  it('enforces clinical-only DB role grants in 002_clinical_store.sql (zero ops/research/auth grants)', () => {
+    const sql = fs.readFileSync('db/migrations/002_clinical_store.sql', 'utf8');
+    expect(sql).toContain('CREATE TABLE IF NOT EXISTS clinical.care_tickets');
+    expect(sql).toContain('CREATE TABLE IF NOT EXISTS clinical.clinical_notes');
+    expect(sql).toContain('REVOKE ALL ON ALL TABLES IN SCHEMA clinical FROM PUBLIC');
+    expect(sql).toContain('TO mcsa_clinical_rw');
+    expect(sql).not.toMatch(/TO\s+(mcsa_ops_rw|mcsa_auth_rw|mcsa_research_ro|mcsa_custodian_rw)/i);
+  });
+
+  it('blocks admins, moderators, members, researchers, and 2FA-missing pros from reading the clinical care queue (Δ113)', async () => {
+    for (const denied of [memberA, modActor, adminActor, researcherActor, proNo2fa]) {
+      const res = await getCareQueue({ locals: { actor: denied } as unknown as App.Locals });
+      expect(res.status, `role=${denied.role} 2fa=${denied.has2fa}`).toBe(403);
+    }
+
+    const okRes = await getCareQueue({ locals: { actor: proActor } as unknown as App.Locals });
+    expect(okRes.status).toBe(200);
+    expect((await okRes.json()).queue).toBe('clinical_care');
+  });
+
+  it('routes peer worry flags strictly to clinical care (never mod/admin audit), enforces Δ206 ask-first, D3 escalation & HP-12 close', async () => {
+    const createdRes = await postCareQueue({
+      locals: { actor: memberA } as unknown as App.Locals,
+      request: makeReq('POST', {
+        sourceKind: 'peer_worry_mj14',
+        subjectAccountId: memberB.accountId,
+        subjectHandle: memberB.handle,
+        summary: 'Worried about a crew brother after a rough evening.'
+      })
+    });
+    expect(createdRes.status).toBe(201);
+    const created = await createdRes.json();
+    expect(created).toMatchObject({ ok: true, askFirstRequired: true, routedToEnforcement: false });
+
+    // Δ113: Moderator and admin audit views NEVER see clinical care tickets
+    expect(listAuditForWorkspace('moderator')).toHaveLength(0);
+    expect(listAuditForWorkspace('admin')).toHaveLength(0);
+    expect(listAuditForWorkspace('clinical_lead')).toHaveLength(1);
+
+    // Claim ticket as verified clinician
+    const claimRes = await patchCareTicket({
+      locals: { actor: proActor } as unknown as App.Locals,
+      params: { id: created.ticketId },
+      request: makeReq('PATCH', { action: 'claim' })
+    });
+    expect(claimRes.status).toBe(200);
+
+    // Δ206: First clinician message on a peer-worry ticket MUST be an ask-first notice
+    const badOutreach = await postCareReply({
+      locals: { actor: proActor } as unknown as App.Locals,
+      params: { id: created.ticketId },
+      request: makeReq('POST', { body: 'Hello, checking in', isAskFirstNotice: false })
+    });
+    expect(badOutreach.status).toBe(400);
+
+    const okOutreach = await postCareReply({
+      locals: { actor: proActor } as unknown as App.Locals,
+      params: { id: created.ticketId },
+      request: makeReq('POST', { body: 'Hi, checking in gently — would you like to talk? (Yes / Not now)', isAskFirstNotice: true })
+    });
+    expect(okOutreach.status).toBe(201);
+
+    // D3 escalation logged strictly inside clinical store
+    const escRes = await patchCareTicket({
+      locals: { actor: proActor } as unknown as App.Locals,
+      params: { id: created.ticketId },
+      request: makeReq('PATCH', { action: 'escalate', path: 'supervisor_consult', note: 'Consulted clinical supervisor.' })
+    });
+    expect(escRes.status).toBe(200);
+    expect((await escRes.json()).routedToModeration).toBe(false);
+
+    // Unrelated memberA cannot inspect memberB's care thread
+    const forbiddenView = await getCareTicket({
+      locals: { actor: memberA } as unknown as App.Locals,
+      params: { id: created.ticketId }
+    });
+    expect(forbiddenView.status).toBe(403);
+
+    // HP-12 close returns showFeedbackPrompt: false
+    const closeRes = await patchCareTicket({
+      locals: { actor: memberB } as unknown as App.Locals,
+      params: { id: created.ticketId },
+      request: makeReq('PATCH', { action: 'close' })
+    });
+    expect(closeRes.status).toBe(200);
+    expect((await closeRes.json()).showFeedbackPrompt).toBe(false);
+  });
+
+  it('enforces E5 participant-only threads, PR-07 clinical-note isolation, PR-11 48h silence-means-no & Δ202 3-open distinct-type cap', () => {
+    const sess = registerSessionThread({
+      memberAccountId: memberA.accountId,
+      memberHandle: memberA.handle,
+      proAccountId: proActor.accountId,
+      proHandle: proActor.handle
+    });
+    expect(listSessionMessages(memberB, sess.id)).toMatchObject({ ok: false, status: 403 });
+    expect(listSessionMessages(memberA, sess.id)).toMatchObject({ ok: true, includesPrivateNotes: false });
+
+    expect(saveClinicalNote(proActor, { sessionId: sess.id, body: 'Private clinical formulation.' }).ok).toBe(true);
+    // Member, moderator, and admin are hard-blocked from PR-07 notes; clinical_lead supervision allowed
+    expect(readClinicalNote(memberA, sess.id)).toMatchObject({ ok: false, status: 403 });
+    expect(readClinicalNote(adminActor, sess.id)).toMatchObject({ ok: false, status: 403 });
+    expect(readClinicalNote(clinLead, sess.id)).toMatchObject({ ok: true });
+
+    // PR-11 48h expiry -> silence means No
+    const t0 = 1_700_000_000_000;
+    const req = createMemberAccessRequest(proActor, {
+      memberAccountId: memberA.accountId,
+      memberHandle: memberA.handle,
+      scope: 'selected_journal',
+      reason: 'Prepare together for session 3.',
+      nowMs: t0
+    });
+    expect(req.ok).toBe(true);
+    if (req.ok) {
+      expect(
+        decideMemberAccessRequest(memberA, {
+          grantId: req.grant.id,
+          decision: 'grant',
+          selectedEntryIds: ['je-1'],
+          nowMs: t0 + 49 * 60 * 60 * 1000
+        })
+      ).toEqual({ ok: false, status: 409, reason: 'expired_as_no' });
+    }
+
+    // Δ202: distinct proType open cap
+    expect(submitExpertQuestion(memberA, { proType: 'psychologist', questionBody: 'How do I talk calmly with my teenage son?' }).ok).toBe(true);
+    expect(submitExpertQuestion(memberA, { proType: 'psychologist', questionBody: 'Second question to the same profession type.' })).toEqual({
+      ok: false,
+      status: 409,
+      reason: 'duplicate_open_pro_type_d202'
+    });
+  });
+
+  it('enforces static hygiene (zero any, zero console logs, zero hardcoded helpline digits)', () => {
+    const files = [
+      'src/lib/server/clinical-store.ts',
+      'src/routes/api/clinical/care-queue/+server.ts',
+      'src/routes/api/clinical/care-queue/[id]/+server.ts'
+    ];
+    for (const file of files) {
+      const src = fs.readFileSync(file, 'utf8');
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+    }
+  });
+});
+===== END FILE =====

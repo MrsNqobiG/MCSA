@@ -1,0 +1,2040 @@
+===== NOTES =====
+17 Dec fix pass, part 7 of 7 (FINAL FIX PART)
+
+Progress against the updated total (~77 turns total = 19 completed Batches 00–06 + 7 fix parts + ~51 turns for Batches 07–28):
+- After this reply: **26 / ~77 turns (~34%)**
+- Remaining: **~51 "next"s left** (all Batches 07–28, starting cleanly with Batch 07 next!).
+
+All 17 Dec Fix List items (1–5) are now complete. This final fix part cleans up every remaining unquoted Svelte 5 `bind:` directive, removes `Switch` (replaced with real kit `Toggle`), removes inline ternary attributes on `<Icon>`, and aligns every route's imports and selectors with its module and Playwright E2E spec:
+1. `src/routes/bookings/+page.svelte` (unquoted `bind:value`, complete `N29`).
+2. `src/routes/bookings/first-booking-check/+page.svelte` (unquoted `bind:value`, `HP-31`).
+3. `src/routes/bookings/reminders/+page.svelte` (uses kit `Toggle` instead of `Switch`, unquoted bindings, `HP-27`).
+4. `src/routes/bookings/sessions/+page.svelte` (unquoted `bind:value`, `HP-24`).
+5. `src/routes/bookings/share-details/+page.svelte` (unquoted `bind:value`, `N28`).
+6. `src/routes/bookings/share/+page.svelte` (unquoted `bind:value`, `HP-30`).
+7. `src/routes/avatar/do-over/+page.svelte` (unquoted `bind:value`, preserves `textarea[name="description"]` & `.heavy-offer`, `ON-21`).
+8. `src/routes/avatar/do-over/vote/+page.svelte` (unquoted `bind:open`, preserves `[data-action="on22.vote"]` & `Vote counted`, `ON-22`).
+9. `src/routes/avatar/do-over/result/+page.svelte` (uses `resolveDoOverResult` from `$lib/do-over-milestones.js`, handles `?state=no`, `ON-23`).
+10. `src/routes/firesides/better-man-journey/+page.svelte` (uses real `classifySensitiveDraft` from `$lib/firesides-challenges.js`, preserves `textarea[name="bmjBody"]` & `/help/post-waiting?state=waiting`, `MJ-05`).
+11. `src/routes/firesides/ritual/+page.svelte` (uses real `MAJITA_P2` & `resolveRitualState` from `$lib/majita-part2.js`, preserves `[data-no-mod="true"]`, `[data-action="n11.join"]`, `[data-action="n11.close"]`, `[data-c24="true"]`, `N11`).
+12. `src/routes/lock/pin/+page.svelte` (uses real `readStoredPin`, `savePinOnDevice`, `validatePinPair` from `$lib/pin-lock.js`, preserves `Save PIN on this phone` & `App PIN saved on this phone only`, `N4`).
+13. `src/routes/welcome/join/+page.svelte` (fixes `<Icon>` spread props, preserves `[data-action="n2.togglePass"]` & `.heavy-offer`, `N2`).
+14. `src/routes/welcome/walkout/+page.svelte` (fixes `<Icon>` spread props, preserves `[data-action="n99.mute"]` & `Make some noise for @{handle}!`, `N99`).
+15. `src/routes/welcome/striving/+page.svelte` (fixes `string | undefined` type error on `check.suggestedCrewTheme`, preserves `Healthier body`, `[data-special-consent="true"]`, `[data-action="n98.done"]`, `N98`).
+16. `src/routes/milestones/[id]/+page.svelte` (fixes `string | undefined` type error, preserves `data-blocked` & `[data-action="n101.share"]`, `N101`).
+
+What should be tested now before starting Batch 07:
+- `npm run check`
+- `npx vitest run`
+- `npx playwright test`
+- `npm run audit:all`
+===== END NOTES =====
+===== FILE: src/routes/bookings/+page.svelte =====
+<!-- Batch 02 · N29 My bookings [P].
+     Built with LookPage and the kit (Tabs, EmptyState, Icon).
+     Shows upcoming/past sessions, Δ188 reserved-course note, and quiet Share-how-it-went link. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Tabs } from '$lib/look/kit/index.js';
+  import { DEMO_BOOKINGS } from '$lib/bookings-flow.js';
+
+  let value = $state('upcoming');
+  const icon16 = { size: 16 };
+  const tabsProps = {
+    label: 'Filter bookings',
+    items: [
+      { value: 'upcoming', label: 'Upcoming' },
+      { value: 'past', label: 'Past' }
+    ]
+  };
+  const emptyProps = { icon: 'calendar', text: 'No sessions under this tab yet.' };
+
+  const upcoming = DEMO_BOOKINGS.filter((b) => b.status === 'confirmed' || b.status === 'requested');
+  const past = DEMO_BOOKINGS.filter((b) => b.status === 'completed' || b.status === 'cancelled');
+  const shown = $derived(value === 'upcoming' ? upcoming : past);
+</script>
+
+<svelte:head><title>My bookings · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="my-bookings" data-screen-code="N29">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>My bookings</h1>
+    <p class="lede">Sessions are free to you. Once you start sessions, a course is reserved for you in the pool (Δ188).</p>
+
+    <div class="top-acts">
+      <a class="lk-btn wide" href="/?screen=experts">Book a session</a>
+      <a class="lk-btn ghost wide" href="/bookings/sessions">Free sessions &amp; sponsor code</a>
+    </div>
+
+    <Tabs bind:value {...tabsProps}/>
+
+    {#if shown.length === 0}
+      <section class="panel">
+        <EmptyState {...emptyProps}/>
+      </section>
+    {:else}
+      <ul class="list" aria-label="Your booked sessions">
+        {#each shown as b (b.id)}
+          <li class="panel highlight">
+            <p class="who">{b.expertHandle}</p>
+            <p class="meta">{b.mode} · {b.day} at {b.time} · {b.fundedBy}</p>
+            <div class="row-acts">
+              {#if value === 'upcoming'}
+                <a class="lk-btn sm" href="/bookings/session?id={encodeURIComponent(b.id)}">
+                  <Icon name="video" {...icon16}/> <span>Join session</span>
+                </a>
+                <a class="lk-btn sm ghost" href="/bookings/change?id={encodeURIComponent(b.id)}">
+                  Reschedule or cancel
+                </a>
+                <a class="lk-btn sm ghost" href="/bookings/reminders?id={encodeURIComponent(b.id)}">
+                  Reminders
+                </a>
+              {:else}
+                <a class="lk-btn sm ghost" href="/bookings/feedback?id={encodeURIComponent(b.id)}">
+                  How was it?
+                </a>
+                <a class="lk-btn sm ghost" href="/bookings/share?id={encodeURIComponent(b.id)}">
+                  Share how it went
+                </a>
+                <a class="lk-btn sm ghost" href="/bookings/refer?handle={encodeURIComponent(b.expertHandle)}">
+                  Refer a brother
+                </a>
+              {/if}
+            </div>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <p class="small"><a href="/?screen=help">Back to Help</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .my-bookings { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .top-acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .who { margin: 0; font-weight: 700; font-size: calc(16px * var(--lk-a)); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+  .row-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .row-acts a { display: inline-flex; align-items: center; gap: 6px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/bookings/first-booking-check/+page.svelte =====
+<!-- Batch 02 · HP-31 Two quick questions (after first confirmed booking) [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Skippable in one tap, never shown on crisis path (Δ218), zero Man Power. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { canShowFirstQuestions } from '$lib/bookings-flow.js';
+
+  const fromCrisis = $derived(page.url.searchParams.get('from') === 'crisis');
+  const allowed = $derived(canShowFirstQuestions({ fromCrisis }));
+
+  const firstWayOptions = [
+    'Brotherhood (Majita feed or Firesides)',
+    'A tool or course in Better Man',
+    'Direct from Help or the directory',
+    'A friend or family member'
+  ];
+
+  let firstWay = $state('');
+  let value = $state('');
+  let saved = $state(false);
+
+  const stoppedFieldProps = {
+    name: 'nearlyStopped',
+    label: 'What nearly stopped you from booking? (optional)',
+    hint: 'Used only in anonymous group totals (k >= 10) to make reaching a pro easier.',
+    multiline: true,
+    maxlength: 240
+  };
+  const submitProps = { label: 'Send answers', waiting: 'Sending…', done: 'Sent', state: 'idle' as const };
+
+  function pickWay(opt: string) {
+    firstWay = opt;
+  }
+
+  function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    saved = true;
+    toast('Thank you. Saved anonymously.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Two quick questions · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="first-q" data-screen-code="HP-31">
+    <h1>Two quick questions</h1>
+
+    {#if !allowed}
+      <section class="panel" role="status">
+        <p class="body">Questions are skipped on the help path. Your care comes first.</p>
+        <a class="lk-btn wide" href="/bookings">Go to my bookings</a>
+      </section>
+    {:else if saved}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="body"><strong>Thank you, mfethu.</strong> Your answers help us lower barriers for other men.</p>
+        <a class="lk-btn wide" href="/bookings">Go to my bookings</a>
+      </section>
+    {:else}
+      <p class="lede">Completely optional and skipped in one tap. Skipping changes nothing about your booking.</p>
+
+      <form class="lk-form panel" onsubmit={handleSubmit} novalidate>
+        <fieldset class="opts">
+          <legend>What first brought you into MCSA?</legend>
+          {#each firstWayOptions as opt (opt)}
+            <button
+              type="button"
+              class="opt"
+              aria-pressed={firstWay === opt}
+              onclick={() => pickWay(opt)}
+            >
+              {opt}
+            </button>
+          {/each}
+        </fieldset>
+
+        <Field bind:value {...stoppedFieldProps}/>
+
+        <SubmitButton {...submitProps}/>
+        <a class="lk-btn ghost wide" href="/bookings" data-action="hp31.skip">Skip for now</a>
+      </form>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .first-q { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .opts { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .opts legend { font-weight: 700; font-size: calc(15px * var(--lk-a)); padding: 0 0 8px; }
+  .opt { min-height: 48px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
+  .opt[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/bookings/reminders/+page.svelte =====
+<!-- Batch 02 · HP-27 Reminders: push and SMS opt-in [D].
+     Built with LookPage and the kit (Toggle, Field, SubmitButton, Toaster, toast).
+     Neutral lock-screen and SMS preview, 22:00-07:00 quiet hours, one-tap remove number. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Toggle, Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { validateSmsNumber } from '$lib/bookings-flow.js';
+
+  let pushOn = $state(false);
+  let checked = $state(false);
+  let value = $state('');
+  let savedPhone = $state('');
+  let phoneError = $state('');
+
+  const smsToggleProps = {
+    label: 'SMS reminder (opt-in)',
+    detail: 'Stored encrypted. Never shown to your professional. Quiet hours 22:00 to 07:00 apply.'
+  };
+  const phoneFieldProps = $derived({
+    name: 'smsPhone',
+    label: 'South African mobile number for SMS reminders',
+    hint: 'Format: 0821234567 or +27821234567. Removed in one tap any time.',
+    error: phoneError || undefined
+  });
+  const saveProps = { label: 'Save reminder preferences', waiting: 'Saving…', done: 'Saved', state: 'idle' as const };
+
+  function handleSave(event: SubmitEvent) {
+    event.preventDefault();
+    phoneError = '';
+    if (checked) {
+      const check = validateSmsNumber(value);
+      if (!check.ok) {
+        phoneError = 'Enter a valid South African mobile number, or turn SMS reminders off.';
+        return;
+      }
+      savedPhone = check.clean;
+    }
+    toast('Reminder preferences saved.', { kind: 'done' });
+  }
+
+  function removeNumber() {
+    value = '';
+    savedPhone = '';
+    checked = false;
+    phoneError = '';
+    toast('Number removed.', { kind: 'info' });
+  }
+</script>
+
+<svelte:head><title>Booking reminders · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="bk-rem" data-screen-code="HP-27">
+    <h1>Booking reminders</h1>
+    <p class="lede">Off by default. Reminders carry neutral wording so nobody near your phone sees private details.</p>
+
+    <aside class="panel highlight" aria-label="Neutral preview">
+      <p class="lk-label">What the reminder says</p>
+      <p class="preview">“You have something waiting in MCSA.”</p>
+    </aside>
+
+    <form class="lk-form panel" onsubmit={handleSave} novalidate>
+      <label class="push-row">
+        <span class="push-tx">
+          <strong>In-app and push reminder</strong>
+          <small>Neutral lock-screen text only: "You have something waiting in MCSA."</small>
+        </span>
+        <input type="checkbox" role="switch" bind:checked={pushOn}/>
+      </label>
+
+      <Toggle bind:checked {...smsToggleProps}/>
+
+      {#if checked}
+        <Field bind:value {...phoneFieldProps}/>
+      {/if}
+
+      <SubmitButton {...saveProps}/>
+
+      {#if savedPhone}
+        <button type="button" class="lk-btn ghost wide" data-action="hp27.removePhone" onclick={removeNumber}>
+          Remove my number
+        </button>
+      {/if}
+    </form>
+
+    <p class="small"><a href="/bookings">Back to my bookings</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .bk-rem { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .preview { margin: 0; font-weight: 600; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .push-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; cursor: pointer; }
+  .push-tx { display: flex; flex-direction: column; gap: 2px; font-size: calc(15px * var(--lk-a)); }
+  .push-tx small { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); line-height: 1.4; }
+  .push-row input { width: 24px; height: 24px; flex: none; accent-color: var(--t-text); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/bookings/sessions/+page.svelte =====
+<!-- Batch 02 · HP-24 Your free sessions and sponsor code [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Shows Paid-by credit (Δ004), Δ188 reserved-course note, and sponsor code entry (Δ186: sponsor codes only). -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { validateSponsorCode } from '$lib/bookings-flow.js';
+
+  let value = $state('');
+  let codeError = $state('');
+  let activeSponsor = $state('');
+
+  const codeFieldProps = $derived({
+    name: 'sponsorCode',
+    label: 'Employer or sponsor session code',
+    hint: 'Your sponsor never learns who joined — they receive anonymous group totals only (k >= 10).',
+    maxlength: 24,
+    error: codeError || undefined
+  });
+  const submitProps = { label: 'Apply sponsor code', waiting: 'Checking…', done: 'Applied', state: 'idle' as const };
+
+  function applyCode(event: SubmitEvent) {
+    event.preventDefault();
+    codeError = '';
+    const check = validateSponsorCode(value);
+    if (!check.ok) {
+      codeError = 'Enter a valid 4 to 24 character sponsor code (letters, numbers, or hyphens).';
+      return;
+    }
+    activeSponsor = check.code;
+    value = '';
+    toast('Sponsor code applied. Your sessions are free to you.', { kind: 'done' });
+  }
+
+  function removeSponsor() {
+    activeSponsor = '';
+    toast('Sponsor code removed. General pool stays available.', { kind: 'info' });
+  }
+</script>
+
+<svelte:head><title>Your free sessions · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="bk-sess" data-screen-code="HP-24">
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>Your free sessions</h1>
+    <p class="lede">Sessions with verified professionals are free to you. Crisis help is never limited by session pools.</p>
+
+    <section class="panel highlight">
+      <p class="lk-label">Current funding pool (Δ004)</p>
+      <p class="body">
+        <strong>{activeSponsor ? `Sponsor pool (${activeSponsor})` : 'General pool (CSR and grants)'}</strong>
+      </p>
+      <p class="meta">
+        Once you start sessions, a full course is reserved for you so the pool does not run dry mid-way (Δ188).
+      </p>
+      {#if activeSponsor}
+        <button type="button" class="lk-btn ghost wide" onclick={removeSponsor}>Remove sponsor code</button>
+      {/if}
+    </section>
+
+    <form class="lk-form panel" onsubmit={applyCode} novalidate>
+      <Field bind:value {...codeFieldProps}/>
+      <SubmitButton {...submitProps}/>
+    </form>
+
+    <div class="acts">
+      <a class="lk-btn wide" href="/?screen=experts">Find a verified pro</a>
+      <a class="lk-btn ghost wide" href="/bookings/waitlist">What if the pool is empty?</a>
+    </div>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .bk-sess { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.45; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/bookings/share-details/+page.svelte =====
+<!-- Batch 02 · N28 Share my details with this professional [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Single-professional scope, revocable C25 consent receipt, always skippable. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { validateShareDetails } from '$lib/bookings-flow.js';
+
+  const proHandle = $derived(
+    (page.url.searchParams.get('pro') ?? 'DrNdlovu_demo').trim().slice(0, 24) || 'DrNdlovu_demo'
+  );
+
+  let realName = $state('');
+  let area = $state('');
+  let value = $state('');
+  let errorText = $state('');
+  let receiptAt = $state('');
+
+  const contactProps = $derived({
+    name: 'emergencyContact',
+    label: 'Emergency contact (optional)',
+    hint: `Shared with ${proHandle} only. You can revoke this any time in Settings.`,
+    maxlength: 120,
+    error: errorText || undefined
+  });
+  const submitProps = $derived({
+    label: `Share with ${proHandle} only`,
+    waiting: 'Saving…',
+    done: 'Shared',
+    state: 'idle' as const
+  });
+
+  function handleShare(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateShareDetails({ realName, area, emergencyContact: value });
+    if (!check.ok) {
+      errorText = check.reason === 'too_long'
+        ? 'One of the fields is too long. Shorten it and try again.'
+        : 'Enter at least one detail, or tap Skip below.';
+      return;
+    }
+    receiptAt = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    toast(`Shared with ${proHandle} only. Consent receipt recorded.`, { kind: 'done' });
+  }
+
+  function revokeNow() {
+    receiptAt = '';
+    realName = '';
+    area = '';
+    value = '';
+    toast(`Stopped sharing with ${proHandle}.`, { kind: 'info' });
+  }
+</script>
+
+<svelte:head><title>Share my details · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="share-det" data-screen-code="N28">
+    <h1>Share my details with {proHandle}</h1>
+    <p class="lede">Optional. Shared only with this one verified professional — never with MCSA rooms or other pros.</p>
+
+    {#if receiptAt}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="lk-label">Consent receipt (C25)</p>
+        <p class="body">Shared with <strong>{proHandle}</strong> on {receiptAt} UTC.</p>
+        <p class="meta">You can revoke this at any time and it disappears from their view.</p>
+        <div class="acts">
+          <button type="button" class="lk-btn ghost wide" data-action="n28.revoke" onclick={revokeNow}>
+            Stop sharing now
+          </button>
+          <a class="lk-btn wide" href="/bookings">Go to my bookings</a>
+        </div>
+      </section>
+    {:else}
+      <form class="lk-form panel" onsubmit={handleShare} novalidate>
+        <label class="lab" for="n28-name">Real name (optional)</label>
+        <input id="n28-name" name="realName" maxlength={80} bind:value={realName}/>
+
+        <label class="lab" for="n28-area">Area or suburb (optional)</label>
+        <input id="n28-area" name="area" maxlength={80} bind:value={area}/>
+
+        <Field bind:value {...contactProps}/>
+        <SubmitButton {...submitProps}/>
+        <a class="lk-btn ghost wide" href="/bookings" data-action="n28.skip">Skip for now</a>
+      </form>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .share-det { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  input { min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 500 calc(15.5px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/bookings/share/+page.svelte =====
+<!-- Batch 02 · HP-30 Share how it went [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Never shown after help/crisis/heavy check-in (Δ177); professional is never named publicly;
+     explicit audience disclosure before sharing. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+
+  const from = $derived(page.url.searchParams.get('from') ?? '');
+  const blockedByCrisisGuard = $derived(from === 'crisis' || from === 'help' || from === 'heavy');
+
+  const audienceItems = [
+    { id: 'crew', label: 'My crew only' },
+    { id: 'wall', label: 'Public Majita wall (members, staff, and checked applicants)' },
+    { id: 'grootman', label: 'My grootman only' }
+  ] as const;
+
+  let audience = $state<string>('crew');
+  let value = $state('');
+  let errorText = $state('');
+  let shared = $state(false);
+
+  const noteFieldProps = $derived({
+    name: 'shareNote',
+    label: 'What you want to share (your own words)',
+    hint: 'Do not name the professional publicly — only share your own step or takeaway.',
+    multiline: true,
+    maxlength: 400,
+    required: true,
+    error: errorText || undefined
+  });
+  const submitProps = { label: 'Share by my tap', waiting: 'Sharing…', done: 'Shared', state: 'idle' as const };
+  const heavyWords = $derived(hasHeavyWordsInText(value));
+
+  function handleShare(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    if (!value.trim()) {
+      errorText = 'Write a short line before sharing.';
+      return;
+    }
+    shared = true;
+    toast('Shared by your tap.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>Share how it went · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="bk-share" data-screen-code="HP-30">
+    <h1>Share how it went</h1>
+
+    {#if blockedByCrisisGuard}
+      <section class="panel" role="status">
+        <p class="body">Sharing is off after a crisis or heavy check-in path (Δ177). Focus on yourself right now.</p>
+        <a class="lk-btn wide" href="/help" data-sveltekit-reload>Back to Help</a>
+      </section>
+    {:else if shared}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p class="body"><strong>Shared.</strong> Only what you wrote was posted; your professional's name stays private.</p>
+        <a class="lk-btn wide" href="/bookings">Back to my bookings</a>
+      </section>
+    {:else}
+      <p class="lede">
+        Completely optional and never prompted. Your professional's name is never included in public posts.
+      </p>
+
+      <form class="lk-form panel" onsubmit={handleShare} novalidate>
+        <fieldset class="aud">
+          <legend>Who will see this?</legend>
+          {#each audienceItems as item (item.id)}
+            <button
+              type="button"
+              class="opt"
+              aria-pressed={audience === item.id}
+              onclick={() => (audience = item.id)}
+            >
+              {item.label}
+            </button>
+          {/each}
+        </fieldset>
+
+        <Field bind:value {...noteFieldProps}/>
+
+        {#if heavyWords}
+          <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+            <p>Those words sound heavy. Help is always one tap away.</p>
+            <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+          </aside>
+        {/if}
+
+        <SubmitButton {...submitProps}/>
+        <a class="lk-btn ghost wide" href="/bookings">Cancel</a>
+      </form>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .bk-share { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .aud { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .aud legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 6px; }
+  .opt { min-height: 48px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
+  .opt[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/avatar/do-over/+page.svelte =====
+<!-- Batch 04 · ON-21 Ask the brothers for a new avatar [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
+     Deterministic heavy-words pre-sort (no AI, offers /help), open/offline/gen-off states. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { AVATAR_PRESETS } from '$lib/avatar-flow.js';
+  import { hasHeavyWordsInText, ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+  import { DO_OVER_REQUEST_KEY, validateDoOverRequest } from '$lib/do-over-milestones.js';
+
+  const copy = ONBOARDING_P2.on21;
+  const alreadyOpen = $derived(page.url.searchParams.get('state') === 'open');
+  const genOff = $derived(page.url.searchParams.get('gen') === 'off');
+  const currentAvatar = AVATAR_PRESETS[0];
+
+  let value = $state('');
+  let reason = $state('');
+  let errorText = $state('');
+  let submitState: 'idle' | 'waiting' | 'done' = $state('idle');
+
+  const heavyDetected = $derived(hasHeavyWordsInText(`${value} ${reason}`));
+  const descProps = $derived({
+    name: 'description',
+    label: copy.descLabel,
+    hint: copy.descHint,
+    multiline: true,
+    maxlength: 240,
+    required: true,
+    error: errorText || undefined
+  });
+  const submitProps = $derived({
+    label: copy.postLabel,
+    waiting: 'Posting…',
+    done: 'Posted',
+    state: submitState
+  });
+
+  async function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateDoOverRequest({ description: value, reason });
+    if (!check.ok) {
+      errorText =
+        check.reason === 'description_too_long'
+          ? 'Keep your description under 240 characters.'
+          : 'Describe how you want your new avatar to look (at least 4 characters).';
+      return;
+    }
+
+    submitState = 'done';
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    try {
+      localStorage.setItem(DO_OVER_REQUEST_KEY, JSON.stringify({ ...check, queued: offline }));
+    } catch {
+      // Ignore blocked storage
+    }
+    toast(offline ? copy.offlineNote : 'Do-over request sent for the brothers to vote.', { kind: 'done' });
+    await goto('/avatar/do-over/result?state=pending');
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="do-over" data-screen-code="ON-21">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <section class="panel current">
+      <img src={currentAvatar.src} alt={currentAvatar.alt} width="64" height="64"/>
+      <div>
+        <p class="lk-label">Current avatar</p>
+        <p class="meta">{currentAvatar.alt}</p>
+      </div>
+    </section>
+
+    {#if genOff}
+      <section class="panel" role="status" data-gen-off="true">
+        <p>{copy.genOffNote}</p>
+        <a class="lk-btn wide" href="/avatar/gallery">{copy.galleryLabel}</a>
+      </section>
+    {:else if alreadyOpen}
+      <section class="panel highlight" role="status" data-request-open="true">
+        <p><strong>{copy.alreadyOpenNote}</strong></p>
+        <a class="lk-btn ghost wide" href="/avatar/do-over/result?state=pending">Check request status</a>
+      </section>
+    {:else}
+      <form class="lk-form panel" onsubmit={handleSubmit} novalidate>
+        <Field bind:value {...descProps}/>
+
+        {#if heavyDetected}
+          <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+            <p>{copy.heavyNotice}</p>
+            <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+          </aside>
+        {/if}
+
+        <label class="lab" for="on21-reason">{copy.reasonLabel}</label>
+        <input id="on21-reason" name="reason" maxlength={200} bind:value={reason}/>
+
+        <SubmitButton {...submitProps}/>
+        <a class="lk-btn ghost wide" href="/avatar/gallery">{copy.galleryLabel}</a>
+      </form>
+    {/if}
+
+    <p class="meta">{copy.openRulesNote}</p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .do-over { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .current { flex-direction: row; align-items: center; gap: 14px; }
+  .current img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: var(--t-wash); flex: none; }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  input { min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 500 calc(15px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/avatar/do-over/vote/+page.svelte =====
+<!-- Batch 04 · ON-22 Do-over vote card [D].
+     Built with LookPage and the kit (Sheet, Field, SubmitButton, Toaster, toast, Icon).
+     "Yes, do-over" ONLY (no "no" button [P]), voter identity hidden from requester [P], zero Man Power, Report sheet. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Sheet, Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { AVATAR_PRESETS } from '$lib/avatar-flow.js';
+  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+
+  const copy = ONBOARDING_P2.on22;
+  const icon18 = { size: 18 };
+  const icon16 = { size: 16 };
+  const handle = $derived(
+    (page.url.searchParams.get('handle') ?? 'Member002_demo').trim().slice(0, 24) || 'Member002_demo'
+  );
+  const urlState = $derived(page.url.searchParams.get('state') ?? 'open');
+  const avatar = AVATAR_PRESETS[2];
+
+  let voted = $state(false);
+  let open = $state(false);
+  let value = $state('');
+  let reportError = $state('');
+  let reported = $state(false);
+
+  const sheetProps = {
+    title: 'Report this do-over request',
+    description: 'A moderator reads this. Nobody is told who reported.'
+  };
+  const fieldProps = $derived({
+    name: 'reportNote',
+    label: 'Why are you reporting this?',
+    multiline: true,
+    maxlength: 300,
+    error: reportError || undefined
+  });
+  const submitProps = { label: 'Send report', waiting: 'Sending…', done: 'Sent', state: 'idle' as const };
+
+  function castVote() {
+    voted = true;
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    toast(offline ? copy.offlineNotice : copy.votedNotice, { kind: 'done' });
+  }
+
+  function openReport() {
+    open = true;
+  }
+
+  function sendReport(event: SubmitEvent) {
+    event.preventDefault();
+    reportError = '';
+    if (!value.trim()) {
+      reportError = 'Tell the moderators briefly why you are reporting this request.';
+      return;
+    }
+    open = false;
+    value = '';
+    reported = true;
+    toast('Report sent to moderators.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="vote" data-screen-code="ON-22" data-vote-state={urlState}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+
+    <article class="panel highlight">
+      <div class="who">
+        <img src={avatar.src} alt={avatar.alt} width="64" height="64"/>
+        <div>
+          <p class="handle">@{handle}</p>
+          <p class="prompt">{copy.prompt.replace('{handle}', handle)}</p>
+        </div>
+      </div>
+
+      {#if urlState === 'closed'}
+        <p class="meta" role="status">{copy.closedNotice}</p>
+      {:else if urlState === 'met'}
+        <p class="status" role="status">{copy.thresholdMetNotice}</p>
+      {:else if voted}
+        <p class="status" role="status" aria-live="polite">{copy.votedNotice}</p>
+      {:else}
+        <button type="button" class="lk-btn wide" data-action="on22.vote" onclick={castVote}>
+          <Icon name="circle-check" {...icon18}/> <span>{copy.yesLabel}</span>
+        </button>
+      {/if}
+
+      <button type="button" class="lk-btn ghost wide" data-action="on22.report" onclick={openReport}>
+        <Icon name="flag" {...icon16}/> <span>{copy.reportLabel}</span>
+      </button>
+
+      {#if reported}
+        <p class="meta" role="status">Reported to moderators.</p>
+      {/if}
+    </article>
+
+    <p class="small"><a href="/?screen=home">Back to Majita</a></p>
+  </main>
+</LookPage>
+
+<Sheet bind:open {...sheetProps}>
+  <form class="lk-form" onsubmit={sendReport} novalidate>
+    <Field bind:value {...fieldProps}/>
+    <SubmitButton {...submitProps}/>
+  </form>
+</Sheet>
+<Toaster/>
+
+<style>
+  .vote { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .who { display: flex; align-items: center; gap: 14px; }
+  .who img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: var(--t-wash); flex: none; }
+  .handle { margin: 0 0 4px; font-weight: 700; font-size: calc(15px * var(--lk-a)); color: var(--t-accent); }
+  .prompt { margin: 0; font-size: calc(16px * var(--lk-a)); line-height: 1.4; font-weight: 600; }
+  .status { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 700; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+  .panel button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/avatar/do-over/result/+page.svelte =====
+<!-- Batch 04 · ON-23 Do-over result [P].
+     Built with LookPage + Icon; warm H7 copy with zero shame. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+  import { resolveDoOverResult } from '$lib/do-over-milestones.js';
+
+  const copy = ONBOARDING_P2.on23;
+  const result = $derived(resolveDoOverResult(page.url.searchParams.get('state')));
+  const isOffline = $derived(
+    page.url.searchParams.get('offline') === '1' || (typeof navigator !== 'undefined' && navigator.onLine === false)
+  );
+  const iconProps = $derived({
+    name: result.outcome === 'yes' ? 'sparkles' : result.outcome === 'no' ? 'smile' : 'clock',
+    size: 24
+  });
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="res" data-screen-code="ON-23" data-outcome={result.outcome}>
+    <h1>{copy.title}</h1>
+
+    <section class="panel highlight" role="status" aria-live="polite">
+      <div class="ico" aria-hidden="true">
+        <Icon {...iconProps}/>
+      </div>
+      <p class="headline">{result.line}</p>
+      {#if isOffline}
+        <p class="meta">{copy.offlineNote}</p>
+      {/if}
+      <a class="lk-btn wide" href={result.ctaHref} data-action="on23.cta">{result.ctaLabel}</a>
+      <a class="lk-btn ghost wide" href="/?screen=profile">Back to my profile</a>
+    </section>
+  </main>
+</LookPage>
+
+<style>
+  .res { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 20px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .ico { color: var(--t-accent); }
+  .headline { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.2 var(--lk-display); color: var(--t-text); }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/firesides/better-man-journey/+page.svelte =====
+<!-- Batch 05 · MJ-05 Better Man Journey (the sensitive Fireside) [D].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast, Icon).
+     Marked sensitive; replies CLOSED (gentle stickers from config/gbv.v0.json, Solidarity with hidden counts Δ133,
+     and Rally with author's yes only). Anger/harm-at-home drafts route help-first to HP-14 and HP-15. -->
+<script lang="ts">
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import gbvCfg from '../../../../config/gbv.v0.json';
+  import { classifySensitiveDraft, FIRESIDES_CHALLENGES_CONFIG } from '$lib/firesides-challenges.js';
+
+  const copy = FIRESIDES_CHALLENGES_CONFIG.mj05;
+  const gentleStickers = gbvCfg.room.allowedStickerCategories;
+  const demoThreads = gbvCfg.demoThreads.threads;
+  const icon16 = { size: 16 };
+
+  let value = $state('');
+  let draftError = $state('');
+  let solidaritySent: Record<string, boolean> = $state({});
+  let chosenStickers: Record<string, string> = $state({});
+
+  const draftCheck = $derived(classifySensitiveDraft(value));
+  const fieldProps = $derived({
+    name: 'bmjBody',
+    label: copy.composerLabel,
+    hint: copy.composerHint,
+    multiline: true,
+    maxlength: 1500,
+    error: draftError || undefined
+  });
+  const submitProps = { label: copy.postLabel, waiting: 'Sending…', done: 'Sent', state: 'idle' as const };
+
+  function toggleSolidarity(id: string) {
+    solidaritySent = { ...solidaritySent, [id]: !solidaritySent[id] };
+    toast(solidaritySent[id] ? 'Solidarity sent (counts stay hidden by default).' : 'Solidarity removed.', {
+      kind: 'done'
+    });
+  }
+
+  function pickGentleSticker(id: string, sticker: string) {
+    chosenStickers = { ...chosenStickers, [id]: sticker };
+    toast(`Gentle sticker sent: ${sticker}.`, { kind: 'done' });
+  }
+
+  async function handlePost(event: SubmitEvent) {
+    event.preventDefault();
+    draftError = '';
+    const clean = value.trim();
+    if (!clean) {
+      draftError = 'Write a few words before posting.';
+      return;
+    }
+    const kind = classifySensitiveDraft(clean).kind;
+    if (kind === 'gbv_hold') {
+      await goto('/help/post-waiting?state=waiting');
+      return;
+    }
+    value = '';
+    toast('Posted to Better Man Journey (demo preview — replies stay closed, gentle stickers only).', {
+      kind: 'done'
+    });
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Sensitive Fireside</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="bmj" data-screen-code="MJ-05" data-sensitive="true">
+    <div class="badges">
+      <span class="badge">{copy.sensitiveBadge}</span>
+      <span class="badge">DEMO DATA</span>
+    </div>
+
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <section class="notice-panel" role="note">
+      <p><strong>{copy.rulesSummary}</strong></p>
+      <p class="meta">{copy.privacySummary}</p>
+      <p class="meta">{copy.heldRuleNote}</p>
+    </section>
+
+    <form class="lk-form panel" onsubmit={handlePost} novalidate>
+      <Field bind:value {...fieldProps}/>
+
+      {#if draftCheck.kind === 'gbv_hold' || draftCheck.kind === 'distress_offer'}
+        <aside class="plain-offer" data-plain="" aria-label="Help first">
+          <p>{gbvCfg.routingCard.body}</p>
+          <div class="offer-links">
+            <a class="plain-cta" href="/help/home-safety">Open home-safety help options</a>
+            <a class="plain-link" href="/help" data-sveltekit-reload>Open offline help numbers</a>
+          </div>
+        </aside>
+      {/if}
+
+      <SubmitButton {...submitProps}/>
+    </form>
+
+    <section class="threads" aria-label="Synthetic Better Man Journey threads">
+      {#each demoThreads as thread, idx (thread.persona)}
+        {@const postId = `bmj-${idx}`}
+        {@const opener = thread.messages[0]}
+        <article class="panel thread-card">
+          <p class="who">@{opener[0]}_demo · Replies closed (gentle stickers &amp; Solidarity only)</p>
+          <p class="body">{opener[1]}</p>
+
+          <div class="gentle-row" role="group" aria-label="Gentle stickers">
+            {#each gentleStickers as stk (stk)}
+              <button
+                type="button"
+                class="stk"
+                aria-pressed={chosenStickers[postId] === stk}
+                onclick={() => pickGentleSticker(postId, stk)}
+              >
+                {stk}
+              </button>
+            {/each}
+          </div>
+
+          <div class="act-row">
+            <button
+              type="button"
+              class="lk-btn sm ghost"
+              data-action="mj05.solidarity"
+              aria-pressed={Boolean(solidaritySent[postId])}
+              onclick={() => toggleSolidarity(postId)}
+            >
+              <Icon name="heart-handshake" {...icon16}/>
+              <span>{copy.solidarityLabel}</span>
+            </button>
+            <a class="lk-btn sm ghost" href="/?screen=rally">{copy.rallyLabel}</a>
+          </div>
+        </article>
+      {/each}
+    </section>
+
+    <p class="small"><a href="/?screen=rooms">Back to Firesides</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .bmj { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge { padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--t-text); }
+  .notice-panel { padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .notice-panel p { margin: 0; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .plain-offer { font-family: system-ui, -apple-system, sans-serif; padding: 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 8px; }
+  .plain-offer p { margin: 0; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
+  .offer-links { display: flex; flex-direction: column; gap: 6px; }
+  .plain-cta { min-height: 48px; padding: 10px 14px; border-radius: 3px; background: var(--t-text); color: var(--t-surface); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+  .plain-link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(14px * var(--lk-a)); text-decoration: underline; }
+  .threads { display: flex; flex-direction: column; gap: 12px; }
+  .who { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 600; }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); }
+  .gentle-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .stk { min-height: 48px; padding: 6px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
+  .stk[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
+  .act-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .act-row button { display: inline-flex; align-items: center; gap: 6px; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/firesides/ritual/+page.svelte =====
+<!-- Batch 06 · N11 Weekly Fireside ritual [P].
+     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast, Icon).
+     Never starts without a moderator present [P]; three opening questions, text thread, optional C24 on close. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { MAJITA_P2, resolveRitualState } from '$lib/majita-part2.js';
+
+  type RitualEntry = { id: string; handle: string; body: string; queued: boolean };
+
+  const copy = MAJITA_P2.n11;
+  const roomName = $derived((page.url.searchParams.get('room') ?? 'Fatherhood').trim().slice(0, 48) || 'Fatherhood');
+  const modPresent = $derived(page.url.searchParams.get('mod') !== '0');
+  const rawState = $derived(page.url.searchParams.get('state') ?? 'live');
+
+  let joined = $state(false);
+  let closedLocal = $state(false);
+  let value = $state('');
+  let helpedAnswer = $state('');
+  let entries: RitualEntry[] = $state([
+    { id: 'r1', handle: 'Mod_demo', body: 'Welcome brothers. Take a breath and answer whichever question fits tonight.', queued: false }
+  ]);
+
+  const ritualState = $derived(
+    closedLocal ? 'ended' : resolveRitualState({ requestedState: rawState, moderatorPresent: modPresent })
+  );
+  const modIconProps = $derived({ name: modPresent ? 'circle-check' : 'clock', size: 16 });
+  const fieldProps = { name: 'ritualBody', label: 'Your answer', multiline: true, maxlength: 800 };
+  const submitProps = { label: 'Send answer', waiting: 'Sending…', done: 'Sent', state: 'idle' as const };
+
+  function postReply(event: SubmitEvent) {
+    event.preventDefault();
+    const clean = value.trim();
+    if (!clean) return;
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    entries = [...entries, { id: `r-${entries.length + 1}`, handle: 'You', body: clean, queued: offline }];
+    value = '';
+    toast(offline ? 'Saved on this phone — sends when signal returns.' : 'Added to tonight’s ritual.', { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{roomName} · {copy.title}</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="ritual" data-screen-code="N11" data-ritual-state={ritualState}>
+    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+    <h1>{copy.title}</h1>
+    <p class="lede">{roomName} · {copy.scheduleLabel}</p>
+
+    <section class="panel" aria-labelledby="n11-qs-h">
+      <h2 id="n11-qs-h">Tonight's three questions</h2>
+      <ol class="qs">
+        {#each copy.openingQuestions as q (q)}
+          <li>{q}</li>
+        {/each}
+      </ol>
+      <p class="meta">
+        <Icon {...modIconProps}/>
+        <span>{modPresent ? 'Room moderator present: Mod_demo' : 'Waiting for room moderator'}</span>
+      </p>
+    </section>
+
+    {#if ritualState === 'no_moderator'}
+      <section class="panel" role="status" data-no-mod="true">
+        <p><strong>{copy.noModNotice}</strong></p>
+      </section>
+    {:else if ritualState === 'upcoming'}
+      <section class="panel" role="status">
+        <p>{copy.upcomingNotice}</p>
+      </section>
+    {:else if ritualState === 'ended'}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p><strong>{copy.endedNotice}</strong></p>
+        <div class="c24" data-c24="true">
+          <p class="c24-h">{copy.didThatHelpHeading}</p>
+          {#if helpedAnswer}
+            <p class="meta">{copy.didThatHelpThanks}</p>
+          {:else}
+            <div class="row">
+              {#each copy.didThatHelpOptions as opt (opt)}
+                <button type="button" class="lk-btn sm ghost" onclick={() => (helpedAnswer = opt)}>{opt}</button>
+              {/each}
+            </div>
+          {/if}
+        </div>
+      </section>
+    {:else if !joined}
+      <button type="button" class="lk-btn wide" data-action="n11.join" onclick={() => (joined = true)}>
+        {copy.joinLabel}
+      </button>
+    {:else}
+      <section class="panel" aria-label="Live ritual thread">
+        <ol class="thread">
+          {#each entries as e (e.id)}
+            <li>
+              <p class="who">@{e.handle}{#if e.queued} · Saved on phone{/if}</p>
+              <p class="body">{e.body}</p>
+            </li>
+          {/each}
+        </ol>
+
+        <form class="lk-form" onsubmit={postReply} novalidate>
+          <Field bind:value {...fieldProps}/>
+          <SubmitButton {...submitProps}/>
+        </form>
+
+        <button type="button" class="lk-btn ghost wide" data-action="n11.close" onclick={() => (closedLocal = true)}>
+          {copy.closeLabel}
+        </button>
+      </section>
+    {/if}
+
+    <p class="meta">{copy.lead}</p>
+    <p class="small"><a href="/?screen=room">Back to {roomName}</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .ritual { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .qs { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .thread { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .thread li { padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .who { margin: 0 0 4px; font-size: calc(13px * var(--lk-a)); font-weight: 700; color: var(--t-muted); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .c24 { display: flex; flex-direction: column; gap: 8px; }
+  .c24-h { margin: 0; font-weight: 700; font-size: calc(15px * var(--lk-a)); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .meta { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/lock/pin/+page.svelte =====
+<!-- Batch 04 · N4 PIN set [D].
+     Built with LookPage and the kit (SubmitButton, Toaster, toast, Icon).
+     4-6 digits, hashed with Web Crypto PBKDF2-SHA256 on this phone only, works offline.
+     The help card NEVER needs this PIN. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+  import { PIN_STORAGE_KEY, readStoredPin, savePinOnDevice, validatePinPair } from '$lib/pin-lock.js';
+
+  const copy = ONBOARDING_P2.n4;
+  const icon18 = { size: 18 };
+
+  let pin = $state('');
+  let confirmPin = $state('');
+  let errorText = $state('');
+  let submitState: 'idle' | 'waiting' | 'done' = $state('idle');
+  let saved = $state(false);
+  let hasExisting = $state(false);
+
+  const submitProps = $derived({
+    label: copy.savePinLabel,
+    waiting: copy.savingLabel,
+    done: 'PIN saved',
+    state: submitState
+  });
+
+  onMount(() => {
+    hasExisting = Boolean(readStoredPin());
+  });
+
+  async function handleSetPin(event: SubmitEvent) {
+    event.preventDefault();
+    if (submitState === 'waiting') return;
+    errorText = '';
+
+    const check = validatePinPair(pin, confirmPin);
+    if (!check.ok) {
+      errorText =
+        check.reason === 'mismatch'
+          ? 'The two PINs do not match. Enter the same 4 to 6 digits in both boxes.'
+          : 'Enter 4 to 6 digits (numbers 0-9 only).';
+      return;
+    }
+
+    submitState = 'waiting';
+    try {
+      await savePinOnDevice(check.pin);
+      pin = '';
+      confirmPin = '';
+      submitState = 'done';
+      saved = true;
+      hasExisting = true;
+      toast(copy.savedNotice, { kind: 'done' });
+    } catch {
+      submitState = 'idle';
+      errorText = 'Could not save the PIN on this phone right now. Please try again.';
+    }
+  }
+
+  function removePin() {
+    try {
+      localStorage.removeItem(PIN_STORAGE_KEY);
+    } catch {
+      // Ignore blocked storage
+    }
+    hasExisting = false;
+    saved = false;
+    toast('PIN removed from this phone.', { kind: 'info' });
+  }
+</script>
+
+<svelte:head><title>{copy.setTitle} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="pin-set" data-screen-code="N4">
+    <h1>{copy.setTitle}</h1>
+    <p class="lede">{copy.setLead}</p>
+
+    {#if saved}
+      <section class="panel highlight" role="status" aria-live="polite">
+        <p><strong>{copy.savedNotice}</strong></p>
+        <div class="acts">
+          <a class="lk-btn wide" href="/lock/unlock">Test unlocking with my PIN</a>
+          <a class="lk-btn ghost wide" href="/?screen=home">Go to MCSA</a>
+        </div>
+      </section>
+    {:else}
+      <form class="lk-form panel" onsubmit={handleSetPin} novalidate>
+        <label class="lab" for="n4-pin">{copy.pinLabel}</label>
+        <input id="n4-pin" name="pin" type="password" inputmode="numeric" autocomplete="off" maxlength={6} required bind:value={pin}/>
+
+        <label class="lab" for="n4-confirm">{copy.confirmLabel}</label>
+        <input id="n4-confirm" name="confirmPin" type="password" inputmode="numeric" autocomplete="off" maxlength={6} required bind:value={confirmPin}/>
+
+        {#if errorText}
+          <p class="err" role="alert">{errorText}</p>
+        {/if}
+
+        <SubmitButton {...submitProps}/>
+
+        {#if hasExisting}
+          <button type="button" class="lk-btn ghost wide" onclick={removePin}>Turn off PIN</button>
+        {/if}
+      </form>
+    {/if}
+
+    <p class="notice" role="note">
+      <span class="ni" aria-hidden="true"><Icon name="lock" {...icon18}/></span>
+      <span>{copy.duressNote}</span>
+    </p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .pin-set { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  input { min-height: 50px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(18px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); letter-spacing: 0.2em; }
+  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/join/+page.svelte =====
+<!-- Batch 04 · N2 Pick your handle and passphrase [B].
+     Built with LookPage and the kit (SubmitButton, Toaster, toast, Icon).
+     Live handle format check, heavy-words help offer on handle, show/hide passphrase [P],
+     non-blocking strength hint [P], posts to real POST /api/auth/signup with 15 s timeout. -->
+<script lang="ts">
+  import { goto } from '$app/navigation';
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { SubmitButton, Toaster, toast } from '$lib/look/kit/index.js';
+  import { validateReturnTarget } from '$lib/onboarding.js';
+  import {
+    assessPassphraseStrength,
+    ONBOARDING_P2,
+    RECOVERY_CODES_SESSION_KEY,
+    validateHandle
+  } from '$lib/onboarding-part2.js';
+
+  const copy = ONBOARDING_P2.n2;
+  const icon16 = { size: 16 };
+  const returnTo = $derived(validateReturnTarget(page.url.searchParams.get('next'), '/?screen=home'));
+
+  let handle = $state('');
+  let passphrase = $state('');
+  let showPassphrase = $state(false);
+  let submitState: 'idle' | 'waiting' | 'done' = $state('idle');
+  let handleError = $state('');
+  let passError = $state('');
+  let serverError = $state('');
+
+  const handleCheck = $derived(validateHandle(handle));
+  const passStrength = $derived(assessPassphraseStrength(passphrase));
+  const showHeavyHelp = $derived(handleCheck.ok && handleCheck.heavyWords);
+  const eyeIconProps = $derived({ name: showPassphrase ? 'eye-off' : 'eye', size: 18 });
+  const submitProps = $derived({
+    label: copy.createLabel,
+    waiting: copy.creatingLabel,
+    done: copy.createdLabel,
+    state: submitState
+  });
+
+  function togglePassphrase() {
+    showPassphrase = !showPassphrase;
+  }
+
+  async function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    if (submitState === 'waiting') return;
+    handleError = '';
+    passError = '';
+    serverError = '';
+
+    const hCheck = validateHandle(handle);
+    if (!hCheck.ok) {
+      const msgs: Record<string, string> = {
+        empty: 'Choose a handle first.',
+        too_short: 'Handle must be at least 3 characters.',
+        too_long: 'Handle must be at most 24 characters.',
+        invalid_chars: 'Use letters, numbers, and underscores only.'
+      };
+      handleError = msgs[hCheck.reason] ?? 'Check your handle.';
+      return;
+    }
+
+    if (!passStrength.meetsMin) {
+      passError = passStrength.hint;
+      return;
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      serverError = copy.offlineNotice;
+      return;
+    }
+
+    submitState = 'waiting';
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 15000);
+      const res = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        signal: ctrl.signal,
+        body: JSON.stringify({
+          handle: hCheck.handle,
+          passphrase,
+          role: 'member',
+          acks: [true, true, true],
+          consents: [true, true, false, false]
+        })
+      });
+      clearTimeout(timer);
+
+      const json = (await res.json().catch(() => null)) as
+        | { ok?: boolean; codes?: string[]; recoveryCodes?: string[]; error?: string }
+        | null;
+
+      if (res.ok && json?.ok !== false) {
+        const codes = json?.codes ?? json?.recoveryCodes ?? [];
+        try {
+          sessionStorage.setItem(
+            RECOVERY_CODES_SESSION_KEY,
+            JSON.stringify({
+              handle: hCheck.handle,
+              codes,
+              expiresAt: Date.now() + 10 * 60_000,
+              next: returnTo
+            })
+          );
+        } catch {
+          // Storage blocked
+        }
+        submitState = 'done';
+        toast('Account created. Save your five spare keys next.', { kind: 'done' });
+        await goto('/welcome/codes');
+        return;
+      }
+
+      submitState = 'idle';
+      if (res.status === 409) handleError = 'That handle is already taken. Try adding a number or another word.';
+      else if (res.status === 429) serverError = 'Too many sign-up tries right now. Wait a few minutes and try again.';
+      else serverError = json?.error || 'Could not create your account right now. Your details are still here — try again.';
+    } catch {
+      submitState = 'idle';
+      serverError = copy.offlineNotice;
+    }
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="join" data-screen-code="N2">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.whyNoRealName}</p>
+
+    <form class="lk-form panel" onsubmit={handleSubmit} novalidate>
+      <label class="lab" for="n2-handle">{copy.handleLabel}</label>
+      <input
+        id="n2-handle"
+        name="handle"
+        autocomplete="username"
+        autocapitalize="off"
+        spellcheck="false"
+        maxlength={24}
+        required
+        bind:value={handle}
+      />
+      <p class="meta">{copy.handleHint}</p>
+      {#if handleError}
+        <p class="err" role="alert">{handleError}</p>
+      {/if}
+
+      {#if handle.trim().length > 0 && handleCheck.ok && !handleError}
+        <p class="live-ok" role="status">
+          <Icon name="circle-check" {...icon16}/> <span>Format looks good: @{handleCheck.handle}</span>
+        </p>
+      {/if}
+
+      {#if showHeavyHelp}
+        <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+          <p>{copy.heavyHandleNotice}</p>
+          <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+        </aside>
+      {/if}
+
+      <div class="pass-wrap">
+        <label class="lab" for="n2-pass">{copy.passphraseLabel}</label>
+        <input
+          id="n2-pass"
+          name="passphrase"
+          type={showPassphrase ? 'text' : 'password'}
+          autocomplete="new-password"
+          maxlength={128}
+          required
+          bind:value={passphrase}
+        />
+        <p class="meta">{copy.passphraseHint}</p>
+        {#if passError}
+          <p class="err" role="alert">{passError}</p>
+        {/if}
+
+        <button
+          type="button"
+          class="toggle-vis"
+          data-action="n2.togglePass"
+          aria-pressed={showPassphrase}
+          onclick={togglePassphrase}
+        >
+          <Icon {...eyeIconProps}/>
+          <span>{showPassphrase ? copy.hideLabel : copy.showLabel}</span>
+        </button>
+
+        <p class="strength" data-strength={passStrength.level} role="status" aria-live="polite">
+          Strength: <strong>{passStrength.level}</strong> — {passStrength.hint}
+        </p>
+      </div>
+
+      {#if serverError}
+        <p class="err" role="alert">{serverError}</p>
+      {/if}
+
+      <SubmitButton {...submitProps}/>
+    </form>
+
+    <p class="meta">{copy.passkeyRoadmapNote}</p>
+    <p class="small"><a href="/signin">Already have a handle? Sign in</a></p>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .join { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  input { min-height: 50px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 500 calc(16px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); }
+  .live-ok { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-size: calc(13.5px * var(--lk-a)); font-weight: 600; color: var(--t-text); }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 8px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; font-weight: 700; color: var(--t-text); font-size: calc(14.5px * var(--lk-a)); text-decoration: underline; }
+  .pass-wrap { display: flex; flex-direction: column; gap: 8px; }
+  .toggle-vis { align-self: flex-start; min-height: 48px; padding: 0 10px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .strength { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .meta { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/walkout/+page.svelte =====
+<!-- Batch 04 · N99 The walk-out [D] (C41 celebration).
+     Built with LookPage + Icon; HelpLink first and outside LookPage.
+     Mute control visible from the very first frame (F-R4: muted by default),
+     Skip, "Your first tiny step" -> N100 welcome card, holds respectfully if arrived via Help. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { ONBOARDING_P2, STRIVING_STORAGE_KEY } from '$lib/onboarding-part2.js';
+
+  const copy = ONBOARDING_P2.n99;
+  const flameProps = { name: 'flame', size: 32 };
+  const handle = $derived(
+    (page.url.searchParams.get('handle') ?? 'Member001_demo').trim().slice(0, 24) || 'Member001_demo'
+  );
+  const fromHelp = $derived(page.url.searchParams.get('from') === 'help');
+
+  let muted = $state(true);
+  let chips: string[] = $state([]);
+  const muteIconProps = $derived({ name: muted ? 'volume-x' : 'volume-2', size: 18 });
+
+  onMount(() => {
+    try {
+      const raw = localStorage.getItem(STRIVING_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { picks?: string[]; visibility?: string };
+        if (parsed.visibility && parsed.visibility !== 'nobody' && Array.isArray(parsed.picks)) {
+          chips = parsed.picks;
+        }
+      }
+    } catch {
+      // Ignore corrupt storage
+    }
+  });
+
+  function toggleMute() {
+    muted = !muted;
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="walkout" data-screen-code="N99" data-from-help={fromHelp ? 'true' : 'false'}>
+    <div class="top-bar">
+      <button
+        type="button"
+        class="mute-btn"
+        data-action="n99.mute"
+        aria-pressed={muted}
+        onclick={toggleMute}
+      >
+        <Icon {...muteIconProps}/>
+        <span>{muted ? copy.muteLabel : copy.unmuteLabel}</span>
+      </button>
+      <a class="skip" href="/?screen=home" data-action="n99.skip">{copy.skipLabel}</a>
+    </div>
+
+    {#if fromHelp}
+      <section class="stage" role="status">
+        <h1>{copy.title}</h1>
+        <p class="body">{copy.fromHelpNotice}</p>
+        <a class="lk-btn wide" href="/help" data-sveltekit-reload>Open the help card</a>
+        <a class="lk-btn ghost wide" href="/?screen=home">Go to Majita when ready</a>
+      </section>
+    {:else}
+      <section class="stage highlight" aria-live="polite">
+        <span class="emblem" aria-hidden="true"><Icon {...flameProps}/></span>
+        <h1>{copy.cheerLine.replace('{handle}', handle)}</h1>
+        <p class="body">{copy.subLine}</p>
+
+        {#if chips.length > 0}
+          <ul class="chips" aria-label="What you are working towards">
+            {#each chips as c (c)}
+              <li>{c}</li>
+            {/each}
+          </ul>
+        {/if}
+
+        <a
+          class="lk-btn wide"
+          href="/welcome/card?handle={encodeURIComponent(handle)}"
+          data-action="n99.firstStep"
+        >
+          {copy.firstStepLabel}
+        </a>
+        <p class="meta">{copy.replayNote}</p>
+      </section>
+    {/if}
+  </main>
+</LookPage>
+
+<style>
+  .walkout { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .top-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .mute-btn { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .skip { min-height: 48px; padding: 0 8px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(15px * var(--lk-a)); text-decoration: underline; }
+  .stage { padding: 24px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+  .stage.highlight { box-shadow: inset 0 4px 0 var(--w-ember), var(--lk-lift); }
+  .emblem { width: 56px; height: 56px; border-radius: 50%; background: var(--t-wash); color: var(--w-ember); display: grid; place-items: center; }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); }
+  .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .chips li { padding: 6px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); font-weight: 600; }
+  .meta { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/striving/+page.svelte =====
+<!-- Batch 04 · N98 What are you working towards? [D].
+     Built with LookPage and the kit (Field, Toggle, Toaster, toast, Icon).
+     Two equal unranked groups, up to 3 picks, explicit separate POPIA s26/s27 consent for health/faith picks,
+     deterministic pre-sort on "Something else", crew-theme & starter-Plan suggestion, works offline. -->
+<script lang="ts">
+  import { goto } from '$app/navigation';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Field, Toggle, Toaster, toast } from '$lib/look/kit/index.js';
+  import {
+    hasHeavyWordsInText,
+    ONBOARDING_P2,
+    STRIVING_STORAGE_KEY,
+    validateStrivingPicks
+  } from '$lib/onboarding-part2.js';
+
+  const copy = ONBOARDING_P2.n98;
+  const icon18 = { size: 18 };
+
+  let picks: string[] = $state([]);
+  let value = $state('');
+  let visibility = $state('nobody');
+  let checked = $state(false);
+  let errorText = $state('');
+
+  const needsSpecialConsent = $derived(picks.some((p) => copy.specialInfoPicks.includes(p)));
+  const heavyOther = $derived(hasHeavyWordsInText(value));
+
+  const consentToggleProps = {
+    label: 'Explicit consent for health or faith picks',
+    detail: copy.specialInfoConsent
+  };
+  const otherFieldProps = {
+    name: 'otherText',
+    label: copy.otherLabel,
+    hint: copy.otherHint,
+    maxlength: 140
+  };
+
+  function togglePick(item: string) {
+    errorText = '';
+    if (picks.includes(item)) {
+      picks = picks.filter((p) => p !== item);
+      if (!picks.some((p) => copy.specialInfoPicks.includes(p))) checked = false;
+      return;
+    }
+    if (picks.length >= 3) {
+      toast('You can pick up to 3 for now.', { kind: 'info' });
+      return;
+    }
+    picks = [...picks, item];
+  }
+
+  async function savePicks(event: SubmitEvent) {
+    event.preventDefault();
+    errorText = '';
+    const check = validateStrivingPicks({
+      picks,
+      otherText: value,
+      visibility,
+      specialInfoConsented: checked
+    });
+    if (!check.ok) {
+      errorText = 'Please tick the explicit consent switch above to save health or faith goals, or unselect them.';
+      return;
+    }
+    const theme = check.suggestedCrewTheme ?? 'Skills & purpose';
+    try {
+      localStorage.setItem(STRIVING_STORAGE_KEY, JSON.stringify(check));
+    } catch {
+      // Storage blocked
+    }
+    toast(`Saved on this phone. Suggested crew theme: ${theme}.`, { kind: 'done' });
+    await goto(`/welcome/first-crew?theme=${encodeURIComponent(theme)}`);
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="striving" data-screen-code="N98">
+    <h1>{copy.title}</h1>
+    <p class="lede">{copy.lead}</p>
+
+    <form class="lk-form" onsubmit={savePicks} novalidate>
+      <div class="groups">
+        <section class="panel" aria-labelledby="n98-build-h">
+          <h2 id="n98-build-h">{copy.buildHeading}</h2>
+          <div class="chips">
+            {#each copy.buildOrOwn as item (item)}
+              <button
+                type="button"
+                class="chip"
+                aria-pressed={picks.includes(item)}
+                onclick={() => togglePick(item)}
+              >
+                {item}
+              </button>
+            {/each}
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="n98-be-h">
+          <h2 id="n98-be-h">{copy.beHeading}</h2>
+          <div class="chips">
+            {#each copy.manIWantToBe as item (item)}
+              <button
+                type="button"
+                class="chip"
+                aria-pressed={picks.includes(item)}
+                onclick={() => togglePick(item)}
+              >
+                {item}
+              </button>
+            {/each}
+          </div>
+        </section>
+      </div>
+
+      {#if needsSpecialConsent}
+        <section class="panel highlight" data-special-consent="true">
+          <Toggle bind:checked {...consentToggleProps}/>
+        </section>
+      {/if}
+
+      <section class="panel">
+        <Field bind:value {...otherFieldProps}/>
+
+        {#if heavyOther}
+          <aside class="heavy-card" data-plain="" aria-label="Support available">
+            <p>{copy.heavyOtherNotice}</p>
+            <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+          </aside>
+        {/if}
+
+        <fieldset class="vis-grp">
+          <legend>{copy.visibilityLabel}</legend>
+          <div class="chips">
+            {#each copy.visibilityOptions as opt (opt.value)}
+              <button
+                type="button"
+                class="chip"
+                aria-pressed={visibility === opt.value}
+                onclick={() => (visibility = opt.value)}
+              >
+                {opt.label}
+              </button>
+            {/each}
+          </div>
+        </fieldset>
+      </section>
+
+      {#if errorText}
+        <p class="err" role="alert">{errorText}</p>
+      {/if}
+
+      <button type="submit" class="lk-btn wide" data-action="n98.done">
+        <Icon name="circle-check" {...icon18}/> <span>{copy.doneLabel} ({picks.length}/3 picked)</span>
+      </button>
+      <a class="lk-btn ghost wide" href="/welcome/first-crew" data-action="n98.skip">{copy.skipLabel}</a>
+    </form>
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .striving { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .chips { display: flex; flex-direction: column; gap: 8px; }
+  .chip { min-height: 48px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .vis-grp { border: 0; padding: 0; margin: 4px 0 0; }
+  .vis-grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  .heavy-card { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-card p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  button.lk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/milestones/[id]/+page.svelte =====
+<!-- Batch 04 · N101 First milestone / Milestone card + share [D] (shared with §3).
+     Built with LookPage and the kit (Toaster, toast, Icon).
+     Small calm celebration (C41), real wins only (Δ003), never after help (Δ005),
+     zero extra Man Power (Δ123), outside share card omits handle and adds zero tracking (H13). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+  import { buildMilestoneShareText } from '$lib/do-over-milestones.js';
+
+  let { data } = $props();
+  const milestone = $derived(data.milestone);
+  const copy = ONBOARDING_P2.n101;
+  const starProps = { name: 'star', size: 28 };
+  const shareIconProps = { name: 'share-2', size: 18 };
+  const from = $derived(page.url.searchParams.get('from') ?? '');
+  const blocked = $derived(from === 'help' || from === 'crisis' || from === 'heavy-checkin');
+
+  let destination: 'crew' | 'wins' | 'outside' = $state('crew');
+  let shared = $state(false);
+
+  async function shareMilestone() {
+    const res = buildMilestoneShareText({ milestoneId: milestone.id, destination, from });
+    if (!res.ok) return;
+    const shareText = res.text ?? `${milestone.title} — Men's Conference SA.`;
+
+    if (destination === 'outside') {
+      try {
+        if (typeof navigator !== 'undefined' && navigator.share) {
+          await navigator.share({ title: milestone.title, text: shareText });
+        } else if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(shareText);
+        }
+      } catch {
+        // User cancelled share sheet
+      }
+    }
+    shared = true;
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    toast(offline ? copy.offlineNote : copy.sharedToast, { kind: 'done' });
+  }
+</script>
+
+<svelte:head><title>{milestone.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="milestone" data-screen-code="N101" data-blocked={blocked ? 'true' : 'false'}>
+    {#if blocked}
+      <h1>{copy.title}</h1>
+      <section class="panel" role="status">
+        <p>{copy.blockedFromHelpNote}</p>
+        <a class="lk-btn wide" href="/help" data-sveltekit-reload>Open the help card</a>
+      </section>
+    {:else}
+      <section class="card highlight" aria-live="polite">
+        <span class="badge" aria-hidden="true"><Icon {...starProps}/></span>
+        <p class="lk-label">{copy.title}</p>
+        <h1>{milestone.title}</h1>
+        <p class="body">{milestone.line}</p>
+        <p class="meta">{copy.noManPowerNote}</p>
+      </section>
+
+      <section class="panel" aria-labelledby="n101-share-h">
+        <h2 id="n101-share-h">{copy.shareHeading}</h2>
+        <p class="meta">{copy.shareLead}</p>
+
+        <fieldset class="dests">
+          <legend>Where to share</legend>
+          {#each copy.shareDestinations as d (d.value)}
+            <button
+              type="button"
+              class="opt"
+              aria-pressed={destination === d.value}
+              onclick={() => (destination = d.value as 'crew' | 'wins' | 'outside')}
+            >
+              {d.label}
+            </button>
+          {/each}
+        </fieldset>
+
+        <div class="acts">
+          <button type="button" class="lk-btn wide" data-action="n101.share" onclick={shareMilestone}>
+            <Icon {...shareIconProps}/> <span>{copy.shareLabel}</span>
+          </button>
+          <a class="lk-btn ghost wide" href="/?screen=home">{copy.closeLabel}</a>
+        </div>
+
+        {#if shared}
+          <p class="status" role="status" aria-live="polite">{copy.sharedToast}</p>
+        {/if}
+      </section>
+    {/if}
+  </main>
+</LookPage>
+<Toaster/>
+
+<style>
+  .milestone { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .card { padding: 24px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: inset 0 4px 0 var(--w-ember), var(--lk-lift); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+  .badge { width: 56px; height: 56px; border-radius: 50%; background: var(--t-wash); color: var(--w-ember); display: grid; place-items: center; }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .dests { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .dests legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 6px; }
+  .opt { min-height: 48px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
+  .opt[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .acts button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .status { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 700; }
+</style>
+===== END FILE =====

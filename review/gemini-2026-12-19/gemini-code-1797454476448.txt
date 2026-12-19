@@ -1,0 +1,1317 @@
+===== NOTES =====
+batch 04, part 3 of 3
+
+Countdown: after this part is complete, Batch 04 is done and there are **~55 "next"s left** across Batches 05–28 (24 remaining batches, excluding any `fix:` turns). Reminder: `ALL-BATCHES.md` in this chat truncated inside Batch 21 (`GM-19`), so Batches 22–28 will need a fresh upload before we reach them.
+
+Built in batch 04, part 3 of 3 (final 4 new screens of Batch 04: `ON-24`, `ON-25`, `N6`, `ON-26` + honest notes on existing `/signin` & `/recover` + `config/screens-612.v0.json`):
+1. **`config/onboarding-part2.v0.json` + `src/lib/welcome-recovery.js`:**
+   - Added copy blocks for `ON-24`, `ON-25`, `N6`, and `ON-26` (zero typed helpline numbers, H17 courteous wording, zero guilt copy).
+   - Pure domain helpers in `src/lib/welcome-recovery.js`:
+     - `buildWelcomeBackSummary` (`ON-24`): computes calm, batched "what's new" lines and offline queue status (`C07`) with **zero guilt copy** even after long absences (`daysAway >= 14`).
+     - `resolveSessionExpiredReason` & `buildSignInReturnHref` (`N6`): distinguishes `expired` vs `elsewhere` sign-out reasons across all roles (Δ036) and uses `validateReturnTarget` to prevent open redirects (OWASP ASVS V5.1.5).
+     - `resolveFirstVisitOfflineState` (`ON-26`): cleanly separates `card_saved` vs `card_not_saved` states so the JS-off `/help` fallback is always surfaced.
+2. **`ON-24` Welcome back [D] (`src/lib/components/WelcomeBackBanner.svelte` + `src/routes/welcome/back/+page.svelte`):**
+   - Reusable top-of-A4 banner (`WelcomeBackBanner.svelte`) plus standalone route `/welcome/back` built with `LookPage` and `<Icon>`, `<HelpLink/>` first and outside.
+   - Displays `"Welcome back, @handle"`, batched new items (`[P]`, e.g. replies, crew huddle updates, bookings), honest `C07` offline/queued status line (queued items sync once signal returns), warm zero-guilt message after a long absence (`?days=30` — never `"we missed you"` pressure), and `"Continue to Majita"` → `/?screen=home`.
+3. **`ON-25` Can't get back in [P] (`src/routes/recover/cant-get-in/+page.svelte`):**
+   - Built with `LookPage` and `<Icon>`, `<HelpLink/>` first and outside.
+   - Honest privacy line: `"We don't know who you are, so we can't look you up. That's how we keep you safe."`
+   - Never asks for any personal detail (email, phone, ID, or real name), never a dead end (H1): primary `"Start fresh"` → `/welcome/age` (`ON-27`), secondary `"Help is still here"` → `/help` (works offline), and `"Try a recovery code instead"` → `/recover`.
+4. **`N6` Signed out (session expired or elsewhere) [P] (`src/routes/session-expired/+page.svelte`):**
+   - One shared session-expired screen for all roles (Δ036, shared with §11). Built with `LookPage` and `<Icon>`, `<HelpLink/>` first and outside.
+   - Explains plainly why he was signed out (`?reason=expired` or `?reason=elsewhere`), reassures that nothing kept on the phone was silently thrown away, provides primary `"Sign in again"` (`/signin` with safe allowlisted `?next=...`), `"Use a recovery code"` (`/recover`), and `"Help stays open without signing in"` (`/help`).
+5. **`ON-26` First visit, no signal [P] (`src/routes/welcome/no-signal/+page.svelte`):**
+   - **Plain crisis-safe screen** (`data-plain=""`, zero UI kit, `<HelpLink/>` first and outside `<main>`, phone system fonts, high contrast, works offline and with JavaScript disabled).
+   - Follows the C29 visual-first rule: **verified numbers come FIRST** (`PlainNumbersBlock`), then `"MCSA isn't fully saved on this phone yet."`, token-only placeholder art (`C27` inline SVG, zero raw hex), `"Try again when you have signal"` reload button + JS-off link, and direct `/help` fallback link if the card was not cached (`?card=missing`). Notes that returning men open on Majita with encrypted last-seen data while the help card stays the fallback (Δ116).
+6. **Honest notes on existing `/signin` & `/recover` (in Batch 04):**
+   - Both `src/routes/signin/+page.svelte` and `src/routes/recover/+page.svelte` already exist in the repo and were truncated out of `code-1-app-a.txt`. Per `CLAUDE.md` and `tools/gemini/unpack.mjs` safety rules, they were NOT overwritten blindly here. Note for Claude/operator: verify `/signin` links to `/recover/cant-get-in` (`ON-25`) and `/welcome/age` (`ON-27`), and verify `/recover` reflects the 31 Oct §12.5 staff-recovery decision H5 (Δ197) with single-use codes, admin alert, and logged reason once those files are reviewed together.
+7. **Tracker & tests:**
+   - `config/screens-612.v0.json`: added all 18 new/updated Batch 04 screens (`N2`, `N3`, `N98`, `ON-15`, `N99`, `N100`, `ON-18`, `ON-19`, `ON-20`, `N4`, `N101`, `ON-21`, `ON-22`, `ON-23`, `ON-24`, `ON-25`, `N6`, `ON-26`) as `partly` with exact file + test evidence, preserving Batch 00–03 entries.
+   - `tests/unit/batch-04-part3.test.ts`: calls every function in `src/lib/welcome-recovery.js` + static guards (`HelpLink` outside `LookPage`/`main`, plain `ON-26`, kit boundaries, tokens, scaled fonts, ≥48 px targets, zero raw HTML, zero typed helpline numbers, zero explicit `any`, zero guilt copy on `ON-24`, zero personal-detail lookup inputs on `ON-25`).
+   - `tests/e2e/onboarding-batch-04-part3.spec.ts`: Playwright behaviour tests across all 4 routes at 320 px (axe + `target-size`, zero overflow, `HelpLink` first Tab, ON-24 batched items + offline status + zero guilt copy after 30 days, ON-25 zero form inputs + Start fresh & `/help`, N6 expired & elsewhere states + open-redirect protection on `?next=//evil.example`, ON-26 numbers-above-notice & JS-off rendering).
+
+Limitations & open items:
+- **Existing `/signin` and `/recover`:** left untouched because their full source files were truncated out of the uploaded bundle.
+- **Proposals `[P]`:** `ON-24` batched "what's new" layout, `ON-25` layout, `N6` shared session-expired layout, and `ON-26` layout.
+- **Returning-man encrypted cache (`ON-26`, Δ116):** last-seen encrypted feed/room cache for returning men is tracked under `A2-P4-U7` / Phase 4 and not wired into `service-worker.ts` here.
+
+What should be tested:
+- `npx vitest run tests/unit/batch-04-part3.test.ts tests/unit/batch-04-part2.test.ts tests/unit/batch-04-part1.test.ts tests/unit/ui-kit.test.ts`
+- `npx playwright test tests/e2e/onboarding-batch-04-part3.spec.ts`
+- `node tools/screens-612.mjs`
+- `npm run audit:all` (especially `type-ratchet`, `no-typed-numbers`, `token-diff`, `no-raw-html`, `log-scan`, `two-queues`, `no-flash`)
+===== END NOTES =====
+===== FILE: config/onboarding-part2.v0.json =====
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Batch 04 (§1 First visit, part 2 of 2). Zero helpline numbers live here.",
+  "n2": {
+    "title": "Pick your handle and passphrase",
+    "whyNoRealName": "No real name, no phone number, and no email address. Pick a handle the brothers will know you by so you can speak straight safely.",
+    "handleLabel": "Handle",
+    "handleHint": "3 to 24 characters: letters, numbers, and underscores only.",
+    "passphraseLabel": "Passphrase",
+    "passphraseHint": "At least 12 characters. Three or four ordinary words work well.",
+    "showLabel": "Show passphrase",
+    "hideLabel": "Hide passphrase",
+    "createLabel": "Create my account",
+    "creatingLabel": "Creating account…",
+    "createdLabel": "Account created",
+    "heavyHandleNotice": "Those words sound heavy. You can still pick any handle you like — and if tonight is rough, you can talk to a person right now on the help card.",
+    "offlineNotice": "Creating your account needs signal. Everything you chose is kept on this phone.",
+    "passkeyRoadmapNote": "Passkeys for members are on the roadmap."
+  },
+  "n3": {
+    "title": "Your spare keys",
+    "lead": "Screenshot or write these five one-time recovery codes down somewhere safe.",
+    "honestLine": "Without these or your passphrase, we can't get you back in. Never send these codes to anyone — not even a grootman.",
+    "copyAllLabel": "Copy all five codes",
+    "copiedToast": "All five recovery codes copied. Store them safely.",
+    "readAloudLabel": "Read codes aloud",
+    "stopReadingLabel": "Stop reading",
+    "savedCheckLabel": "I have written down or saved these five codes",
+    "continueLabel": "I've saved them",
+    "emptyWindowNote": "No freshly generated codes are waiting on this screen. If you lost your reply within the last 10 minutes, return to account creation or use Settings once signed in."
+  },
+  "n98": {
+    "title": "What are you working towards?",
+    "lead": "Pick up to 3 things that matter to you right now. Both groups are equal and never ranked.",
+    "buildHeading": "Things I want to build or own",
+    "beHeading": "The man I want to be",
+    "buildOrOwn": [
+      "Steady income or side hustle",
+      "Sorting out debt and money",
+      "Learning a trade or skill",
+      "A stable home for my family"
+    ],
+    "manIWantToBe": [
+      "Being a more present father",
+      "Handling anger calmly",
+      "Healthier body",
+      "Closer to my faith or values"
+    ],
+    "specialInfoPicks": ["Healthier body", "Closer to my faith or values"],
+    "specialInfoConsent": "Health and faith goals count as special personal information under POPIA. Tick here to explicitly allow MCSA to keep those picks for your personal suggestions (⟦LAWYER-UNSIGNED⟧).",
+    "otherLabel": "Something else (optional)",
+    "otherHint": "Never public unless you choose below.",
+    "visibilityLabel": "Who can see my picks?",
+    "visibilityOptions": [
+      { "value": "nobody", "label": "Nobody (only me)" },
+      { "value": "crews", "label": "My crews only" },
+      { "value": "everyone", "label": "Everyone on my profile" }
+    ],
+    "doneLabel": "Done",
+    "skipLabel": "Skip",
+    "heavyOtherNotice": "It sounds like things are heavy right now. Your words stay private — and the help card is one tap away."
+  },
+  "on15": {
+    "title": "Your first crew",
+    "lead": "A crew is 5 to 8 brothers sharing one theme and a weekly huddle. No therapy, no rankings — just men showing up.",
+    "privacyNote": "Small-group privacy: no crew-level figures leave your crew (groups under 10 are never reported), and sensitive-theme crews never show on your profile unless you choose.",
+    "matchCta": "Match me",
+    "browseCta": "Browse open crews",
+    "codeCta": "I have an invite code",
+    "laterCta": "Later",
+    "noMatchLine": "We'll start a crew when enough men pick this. You have been noted for the waitlist — or browse open crews or start one below.",
+    "startOneLabel": "Start a crew",
+    "offlineNote": "Saved on this phone — not sent yet. We will match you as soon as you have signal.",
+    "demoCrews": [
+      {
+        "id": "crew-dad-gp",
+        "name": "Morning Dads (Synthetic)",
+        "theme": "Fatherhood & relationships",
+        "language": "English",
+        "time": "Wednesdays 19:30",
+        "province": "Gauteng",
+        "sensitive": false
+      },
+      {
+        "id": "crew-money-wc",
+        "name": "Hustle & Budget (Synthetic)",
+        "theme": "Money & hustle",
+        "language": "English",
+        "time": "Thursdays 19:00",
+        "province": "Western Cape",
+        "sensitive": false
+      },
+      {
+        "id": "crew-body-kzn",
+        "name": "Walk & Steady (Synthetic)",
+        "theme": "Body & fitness",
+        "language": "isiZulu",
+        "time": "Saturdays 07:30",
+        "province": "KwaZulu-Natal",
+        "sensitive": false
+      }
+    ]
+  },
+  "n99": {
+    "title": "Welcome to the brotherhood",
+    "cheerLine": "Make some noise for @{handle}!",
+    "subLine": "You showed up. That is already the hardest part.",
+    "muteLabel": "Sound muted (shared-phone safe)",
+    "unmuteLabel": "Mute sound",
+    "skipLabel": "Skip",
+    "firstStepLabel": "Your first tiny step",
+    "fromHelpNotice": "You came here from Help — no fanfare right now. Your entrance waits until you are ready, and the help card stays one tap away.",
+    "replayNote": "You can replay your walk-out any time from Profile."
+  },
+  "n100": {
+    "title": "Your welcome card",
+    "lead": "See your card first. Nothing posts in your name unless you tap 'Share it' (Δ067).",
+    "cardTitle": "New Bruuuuu!! 🔥🔥🔥",
+    "spokenCardTitle": "New brother welcome card",
+    "shareLabel": "Share it",
+    "notNowLabel": "Not now",
+    "shareOutsideLabel": "Share privacy-safe card outside MCSA",
+    "sharedNotice": "Shared to the New majita strip and your crew.",
+    "notSharedNotice": "Kept private. Nothing was posted.",
+    "offlineNotice": "Saved on this phone — will post when you have signal."
+  },
+  "on18": {
+    "title": "Checked in",
+    "countLine": "You're one of about {n} majita who checked in today.",
+    "fewMenLine": "A handful of brothers have checked in across South Africa today (small province totals stay hidden to protect privacy).",
+    "optedOutLine": "Your check-in is saved. Because you opted out of the map, it is not counted in today's totals.",
+    "offlineLine": "Saved on this phone. Today's map needs signal.",
+    "seeMapLabel": "See the map",
+    "talkHeading": "Want to talk about it?",
+    "talkNote": "Picking any option opens a draft only — nothing posts without your tap (Δ030).",
+    "primaryOptions": [
+      { "id": "journal", "label": "Write in my journal", "href": "/journal", "desc": "Private and encrypted on this phone." },
+      { "id": "crew", "label": "Share in my crew huddle", "href": "/?screen=rooms", "desc": "5–8 brothers on your theme." },
+      { "id": "pro", "label": "Talk to a verified pro", "href": "/ask-expert", "desc": "Ask a free question or book a session." }
+    ],
+    "moreOptions": [
+      { "id": "fireside", "label": "Post in a Fireside", "href": "/?screen=rooms" },
+      { "id": "feed", "label": "Share on the Majita feed", "href": "/?screen=composer" },
+      { "id": "grootman", "label": "Message my grootman", "href": "/?screen=bigbro" }
+    ],
+    "moreLabel": "More options",
+    "notNowLabel": "Not now"
+  },
+  "on19": {
+    "title": "Can we let you know?",
+    "lead": "Only for things you asked for: crew huddles, bookings, and alerts from your Net.",
+    "lockScreenHeading": "What shows on your lock screen",
+    "lockScreenLine": "You have something waiting in MCSA.",
+    "lockScreenNote": "Never names a room, a brother, a booking, or a topic.",
+    "quietHeading": "Quiet hours (pre-picked 22:00–07:00, Δ069)",
+    "quietStartLabel": "Quiet hours start",
+    "quietEndLabel": "Quiet hours end",
+    "yesLabel": "Yes, let me know",
+    "notNowLabel": "Not now",
+    "pushNotBuiltNote": "In-app notifications work today; background push delivery is not live yet (§12.3 sender approval pending). SMS reminders stay a separate opt-in in Settings.",
+    "deniedNote": "Your browser blocked notifications for this site. In-app notifications still work whenever you open MCSA.",
+    "iosNote": "On iPhone, web notifications need MCSA added to your home screen first.",
+    "iosLinkLabel": "See the 3 iPhone steps",
+    "savedYesToast": "Notification preferences saved (in-app active now).",
+    "savedNoToast": "In-app notifications only. You can change this any time in Settings."
+  },
+  "on20": {
+    "title": "Lock MCSA with a PIN?",
+    "lead": "Share this phone? Add a PIN so only you open MCSA. Help never needs it.",
+    "setPinLabel": "Set a PIN",
+    "noThanksLabel": "No thanks",
+    "alreadyHandledNote": "The PIN offer is shown once only (Δ066). You can set or change a PIN any time in Settings.",
+    "dismissedNote": "No problem — we will not ask again. You can add a PIN later in Settings."
+  },
+  "n4": {
+    "setTitle": "Set an app PIN",
+    "setLead": "Choose 4 to 6 digits. Checked on this phone only — the help card never needs your PIN.",
+    "pinLabel": "New PIN (4 to 6 digits)",
+    "confirmLabel": "Enter PIN again",
+    "savePinLabel": "Save PIN on this phone",
+    "savingLabel": "Saving PIN…",
+    "savedNotice": "App PIN saved on this phone only. Help never needs your PIN.",
+    "duressNote": "Duress PIN lives in Settings and stays off until a clinician and lawyer approve it (Δ066).",
+    "unlockTitle": "Enter your PIN",
+    "unlockLead": "MCSA is locked on this phone. Help never needs your PIN.",
+    "helpAboveLabel": "I need help now",
+    "unlockButtonLabel": "Unlock MCSA",
+    "quickExitLabel": "Quick exit",
+    "forgotPinLabel": "Forgot PIN?",
+    "wrongPinError": "That PIN did not match. Take your time and try again (lock-out rule: ⟦OPEN-OPERATOR: wrong-PIN lockout rule⟧).",
+    "noPinSetNote": "No PIN is set on this phone yet."
+  },
+  "n101": {
+    "title": "Milestone reached",
+    "noManPowerNote": "Milestones mark real moments only and award no extra Man Power of their own (Δ123).",
+    "shareHeading": "Share this milestone (optional)",
+    "shareLead": "Only shared if you tap Share. Outside cards omit your handle by default and carry zero tracking (H13).",
+    "shareDestinations": [
+      { "value": "crew", "label": "My crew" },
+      { "value": "wins", "label": "Wins wall" },
+      { "value": "outside", "label": "Share card outside MCSA (no handle)" }
+    ],
+    "shareLabel": "Share milestone",
+    "closeLabel": "Close",
+    "sharedToast": "Milestone shared by your tap.",
+    "offlineNote": "Saved on this phone — will share when you have signal.",
+    "blockedFromHelpNote": "Milestones are never shown right after crisis help (Δ005).",
+    "milestones": [
+      { "id": "first-crew", "title": "Joined your first crew", "line": "You stepped into a crew of brothers who show up every week." },
+      { "id": "first-plan-step", "title": "First Plan step done", "line": "One concrete step taken in real life — at your own pace." },
+      { "id": "first-fireside", "title": "Joined your first Fireside", "line": "You pulled up a chair where South African men talk straight." },
+      { "id": "ten-days", "title": "10 days showing up", "line": "Ten days on your no-loss total. Nothing ever resets what you did." },
+      { "id": "helped-brother", "title": "Backed a brother", "line": "You showed up for another man when it mattered." }
+    ]
+  },
+  "on21": {
+    "title": "Ask the brothers for a new avatar",
+    "lead": "Used your avatar attempts? Ask the brothers to vote you one fresh try.",
+    "descLabel": "Describe your new look",
+    "descHint": "Same rules as before — plain words, no real names or personal details.",
+    "reasonLabel": "Optional short reason",
+    "postLabel": "Post my do-over request",
+    "galleryLabel": "Pick a ready-made one instead",
+    "heavyNotice": "Those words sound heavy. Your request is not blocked — and real human help is one tap away right now.",
+    "alreadyOpenNote": "You already have a do-over request waiting for the brothers.",
+    "genOffNote": "Live avatar generation is currently off. Pick any of the 40 ready-made portraits in the gallery right now.",
+    "openRulesNote": "Vote threshold, window, frequency, and reviewer: ⟦OPEN-OPERATOR: do-over vote parameters⟧.",
+    "offlineNote": "Saved on this phone — your do-over request will post when you have signal."
+  },
+  "on22": {
+    "title": "Avatar do-over vote",
+    "prompt": "@{handle} wants a new look. Give him a do-over?",
+    "yesLabel": "Yes, do-over",
+    "reportLabel": "Report",
+    "votedNotice": "Vote counted. Who voted is never shown to him, and voting earns no Man Power.",
+    "closedNotice": "Voting on this do-over request has closed.",
+    "thresholdMetNotice": "Enough brothers said yes — he gets one fresh go.",
+    "offlineNotice": "Your vote is saved on this phone and will send when you have signal."
+  },
+  "on23": {
+    "title": "Do-over result",
+    "yesLine": "The brothers said yes. One more go.",
+    "yesCta": "Make my new avatar",
+    "noLine": "Not this time. The ready-made gallery is always open.",
+    "noCta": "Open the gallery",
+    "pendingLine": "Waiting for the brothers to finish voting. Check back once you have signal.",
+    "offlineNote": "Latest result shows as soon as this phone syncs."
+  },
+  "on24": {
+    "title": "Welcome back",
+    "greeting": "Welcome back, @{handle}",
+    "longAbsenceLine": "Good to see you here. Pick up whenever it suits you — nothing was lost.",
+    "quietLine": "All quiet while you were away.",
+    "offlineLine": "Offline — working from this phone. Any queued items will send once you have signal.",
+    "queuedLine": "{n} item(s) saved on this phone — sending when signal returns.",
+    "allSentLine": "All caught up and connected.",
+    "continueLabel": "Go to Majita",
+    "wipeNote": "Your offline sign-in state stays encrypted on this phone and is wiped when you log out."
+  },
+  "on25": {
+    "title": "Can't get back in?",
+    "honestLine": "We don't know who you are, so we can't look you up. That's how we keep you safe.",
+    "detail": "Because MCSA never collects your real name, email address, or phone number for sign-in, nobody here can reset or recover an account without a passphrase or one of your five spare keys.",
+    "startFreshLabel": "Start fresh",
+    "helpStillHereLabel": "Help is still here",
+    "tryRecoveryLabel": "I found one of my spare keys"
+  },
+  "n6": {
+    "title": "You're signed out",
+    "expiredReason": "Your session timed out to keep your account safe on this phone.",
+    "elsewhereReason": "You were signed out because your account was signed out on another device or your passphrase was changed.",
+    "safeDataNote": "Sign in again to pick up right where you were. Help stays open without signing in.",
+    "signInLabel": "Sign in again",
+    "recoverLabel": "Use a recovery code",
+    "helpLabel": "Open the offline help card"
+  },
+  "on26": {
+    "title": "No signal on your first visit",
+    "headline": "MCSA isn't fully saved on this phone yet.",
+    "detail": "Your first visit was cut off before the app finished saving itself for offline use. Once you open MCSA once with signal, your core screens open even with no signal.",
+    "cardSavedNote": "The verified help numbers above are ready right now — phone calls work without mobile data.",
+    "cardMissingNote": "If the help card did not finish saving yet, tap the button below to try opening the plain no-JavaScript help card.",
+    "retryLabel": "Try again when you have signal",
+    "offlineHelpLabel": "Open the plain help card (/help)"
+  }
+}
+===== END FILE =====
+===== FILE: src/lib/welcome-recovery.js =====
+// Batch 04, part 3 (ON-24, ON-25, N6, ON-26): pure helpers for welcome-back batching,
+// shared session-expired routing (Δ036), and first-visit offline state.
+import cfg from '../../config/onboarding-part2.v0.json';
+import { validateReturnTarget } from './onboarding.js';
+
+/**
+ * @typedef {'expired' | 'elsewhere'} SessionExpiredReason
+ * @typedef {'card_saved' | 'card_not_saved'} FirstVisitOfflineState
+ */
+
+/**
+ * Build a calm, zero-guilt ON-24 welcome-back summary with batched items and C07 status line.
+ * Never uses guilt or "we missed you" pressure, even after long absences.
+ * @param {{
+ *   handle?: string | null,
+ *   daysAway?: number,
+ *   repliesCount?: number,
+ *   crewUpdatesCount?: number,
+ *   bookingsCount?: number,
+ *   queuedCount?: number,
+ *   offline?: boolean
+ * }} input
+ */
+export function buildWelcomeBackSummary({
+  handle = 'Member001_demo',
+  daysAway = 0,
+  repliesCount = 0,
+  crewUpdatesCount = 0,
+  bookingsCount = 0,
+  queuedCount = 0,
+  offline = false
+} = {}) {
+  const cleanHandle = String(handle || 'Member001_demo').trim().slice(0, 24) || 'Member001_demo';
+  /** @type {string[]} */
+  const batched = [];
+  if (repliesCount > 0) {
+    batched.push(`${repliesCount} new ${repliesCount === 1 ? 'reply' : 'replies'} in your Firesides`);
+  }
+  if (crewUpdatesCount > 0) {
+    batched.push(`${crewUpdatesCount} crew ${crewUpdatesCount === 1 ? 'update' : 'updates'}`);
+  }
+  if (bookingsCount > 0) {
+    batched.push(`${bookingsCount} upcoming ${bookingsCount === 1 ? 'session' : 'sessions'}`);
+  }
+
+  const longAbsence = Number(daysAway) >= 14;
+  const qCount = Math.max(0, Math.floor(Number(queuedCount) || 0));
+  const statusLine = offline
+    ? cfg.on24.offlineLine
+    : qCount > 0
+      ? cfg.on24.queuedLine.replace('{n}', String(qCount))
+      : cfg.on24.allSentLine;
+
+  return {
+    greeting: cfg.on24.greeting.replace('{handle}', cleanHandle),
+    longAbsence,
+    longAbsenceLine: longAbsence ? cfg.on24.longAbsenceLine : null,
+    batched,
+    statusLine
+  };
+}
+
+/**
+ * Resolve N6 session-expired reason cleanly.
+ * @param {string | null | undefined} raw
+ * @returns {{ reason: SessionExpiredReason, message: string }}
+ */
+export function resolveSessionExpiredReason(raw) {
+  if (raw === 'elsewhere') {
+    return { reason: 'elsewhere', message: cfg.n6.elsewhereReason };
+  }
+  return { reason: 'expired', message: cfg.n6.expiredReason };
+}
+
+/**
+ * Build a safe `/signin` return URL for N6 without allowing open redirects (ASVS V5.1.5).
+ * @param {unknown} rawNext
+ * @returns {string}
+ */
+export function buildSignInReturnHref(rawNext) {
+  const safe = validateReturnTarget(rawNext, '/?screen=home');
+  return `/signin?next=${encodeURIComponent(safe)}`;
+}
+
+/**
+ * Resolve ON-26 first-visit offline card availability state.
+ * @param {string | null | undefined} raw
+ * @returns {FirstVisitOfflineState}
+ */
+export function resolveFirstVisitOfflineState(raw) {
+  return raw === 'missing' ? 'card_not_saved' : 'card_saved';
+}
+===== END FILE =====
+===== FILE: src/lib/components/WelcomeBackBanner.svelte =====
+<!-- Batch 04 · ON-24 Welcome back [D] (short banner on top of A4 Majita, Δ055).
+     Calm, batched "what's new" [P] + C07 status line. Zero guilt copy, zero "we missed you" pressure. -->
+<script lang="ts">
+  import Icon from '$lib/look/Icon.svelte';
+  import { buildWelcomeBackSummary } from '$lib/welcome-recovery.js';
+  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+
+  let {
+    handle = 'Member001_demo',
+    daysAway = 0,
+    repliesCount = 0,
+    crewUpdatesCount = 0,
+    bookingsCount = 0,
+    queuedCount = 0,
+    offline = false
+  }: {
+    handle?: string;
+    daysAway?: number;
+    repliesCount?: number;
+    crewUpdatesCount?: number;
+    bookingsCount?: number;
+    queuedCount?: number;
+    offline?: boolean;
+  } = $props();
+
+  const summary = $derived(
+    buildWelcomeBackSummary({
+      handle,
+      daysAway,
+      repliesCount,
+      crewUpdatesCount,
+      bookingsCount,
+      queuedCount,
+      offline
+    })
+  );
+</script>
+
+<section class="wb-banner" aria-labelledby="on24-wb-h" data-welcome-back="true">
+  <h2 id="on24-wb-h">{summary.greeting}</h2>
+
+  {#if summary.longAbsenceLine}
+    <p class="calm">{summary.longAbsenceLine}</p>
+  {/if}
+
+  {#if summary.batched.length > 0}
+    <ul class="batched" aria-label="What is new">
+      {#each summary.batched as line (line)}
+        <li>{line}</li>
+      {/each}
+    </ul>
+  {:else}
+    <p class="meta">{ONBOARDING_P2.on24.quietLine}</p>
+  {/if}
+
+  <p class="status" role="status" aria-live="polite">
+    <span class="ico" aria-hidden="true">
+      <Icon name="{offline" queuedCount ||> 0 ? 'clock' : 'circle-check'} size={16} />
+    </span>
+    <span>{summary.statusLine}</span>
+  </p>
+</section>
+
+<style>
+  .wb-banner { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); display: flex; flex-direction: column; gap: 10px; color: var(--t-text); }
+  h2 { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .calm { margin: 0; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; color: var(--t-text); }
+  .batched { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
+  .meta { margin: 0; font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
+  .status { margin: 0; padding-top: 8px; border-top: 1px solid var(--lk-hair); display: flex; align-items: flex-start; gap: 8px; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.4; }
+  .ico { flex: none; margin-top: 2px; color: var(--t-accent); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/back/+page.svelte =====
+<!-- Batch 04 · ON-24 Welcome back [D] standalone route (wraps WelcomeBackBanner for direct navigation & E2E). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import WelcomeBackBanner from '$lib/components/WelcomeBackBanner.svelte';
+  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+
+  const copy = ONBOARDING_P2.on24;
+  const handle = $derived((page.url.searchParams.get('handle') ?? 'Member001_demo').trim().slice(0, 24) || 'Member001_demo');
+  const daysAway = $derived(Number(page.url.searchParams.get('days') ?? '0'));
+  const repliesCount = $derived(Number(page.url.searchParams.get('replies') ?? '0'));
+  const crewUpdatesCount = $derived(Number(page.url.searchParams.get('crew') ?? '0'));
+  const bookingsCount = $derived(Number(page.url.searchParams.get('bookings') ?? '0'));
+  const queuedCount = $derived(Number(page.url.searchParams.get('queued') ?? '0'));
+  const offline = $derived(
+    page.url.searchParams.get('offline') === '1' || (typeof navigator !== 'undefined' && navigator.onLine === false)
+  );
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="wb-page" data-screen-code="ON-24">
+    <h1>{copy.title}</h1>
+
+    <WelcomeBackBanner {bookingsCount} {crewUpdatesCount} {daysAway} {handle} {offline} {queuedCount} {repliesCount}/>
+
+    <p class="notice" role="note">
+      <span class="ni" aria-hidden="true"><Icon name="lock" size="{16}"/></span>
+      <span>{copy.wipeNote}</span>
+    </p>
+
+    <a class="lk-btn wide" href="/?screen=home">{copy.continueLabel}</a>
+  </main>
+</LookPage>
+
+<style>
+  .wb-page { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .notice { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
+  .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/recover/cant-get-in/+page.svelte =====
+<!-- Batch 04 · ON-25 Can't get back in [P].
+     Built with LookPage + Icon; HelpLink first and outside LookPage.
+     No lookup by any personal detail (zero form fields); never a dead end (H1): Start fresh (ON-27) or /help. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+
+  const copy = ONBOARDING_P2.on25;
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="cant-in" data-screen-code="ON-25">
+    <h1>{copy.title}</h1>
+
+    <section class="panel highlight" role="note">
+      <div class="ico" aria-hidden="true"><Icon name="lock" size="{24}"/></div>
+      <p class="honest">{copy.honestLine}</p>
+      <p class="detail">{copy.detail}</p>
+    </section>
+
+    <nav class="acts" aria-label="Next steps">
+      <a class="lk-btn wide" href="/welcome/age" data-action="on25.startFresh">
+        {copy.startFreshLabel}
+      </a>
+      <a class="lk-btn ghost wide" href="/help" data-sveltekit-reload data-action="on25.help">
+        {copy.helpStillHereLabel}
+      </a>
+      <a class="back-link" href="/recover">{copy.tryRecoveryLabel}</a>
+    </nav>
+  </main>
+</LookPage>
+
+<style>
+  .cant-in { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .ico { color: var(--t-accent); }
+  .honest { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.25 var(--lk-display); color: var(--t-text); }
+  .detail { margin: 0; font-size: calc(14.5px * var(--lk-a)); line-height: 1.5; color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .back-link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 600; font-size: calc(14.5px * var(--lk-a)); text-decoration: underline; }
+</style>
+===== END FILE =====
+===== FILE: src/routes/session-expired/+page.svelte =====
+<!-- Batch 04 · N6 Signed out (session expired or elsewhere) [P] (shared across all roles, Δ036; also §11 N6).
+     Built with LookPage + Icon; HelpLink first and outside LookPage.
+     Safe return URL validated via buildSignInReturnHref (prevents open redirects). -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+  import { buildSignInReturnHref, resolveSessionExpiredReason } from '$lib/welcome-recovery.js';
+
+  const copy = ONBOARDING_P2.n6;
+  const info = $derived(resolveSessionExpiredReason(page.url.searchParams.get('reason')));
+  const signInHref = $derived(buildSignInReturnHref(page.url.searchParams.get('next')));
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<LookPage>
+  <main class="expired" data-screen-code="N6" data-reason={info.reason}>
+    <h1>{copy.title}</h1>
+
+    <section class="panel highlight" role="status" aria-live="polite">
+      <div class="ico" aria-hidden="true"><Icon name="clock" size="{24}"/></div>
+      <p class="reason">{info.message}</p>
+      <p class="meta">{copy.safeDataNote}</p>
+    </section>
+
+    <nav class="acts" aria-label="Sign in or get help">
+      <a class="lk-btn wide" href={signInHref} data-action="n6.signin">{copy.signInLabel}</a>
+      <a class="lk-btn ghost wide" href="/recover">{copy.recoverLabel}</a>
+      <a class="lk-btn ghost wide" href="/help" data-sveltekit-reload>{copy.helpLabel}</a>
+    </nav>
+  </main>
+</LookPage>
+
+<style>
+  .expired { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .ico { color: var(--t-accent); }
+  .reason { margin: 0; font-weight: 700; font-size: calc(16px * var(--lk-a)); line-height: 1.45; color: var(--t-text); }
+  .meta { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+</style>
+===== END FILE =====
+===== FILE: src/routes/welcome/no-signal/+page.svelte =====
+<!-- Batch 04 · ON-26 First visit, no signal [P].
+     Plain crisis-safe screen (data-plain="", zero UI kit, HelpLink first and outside main, C29 rule:
+     verified numbers come FIRST visually). Includes C27 token-only placeholder art and JS-off /help route.
+     Works offline and with JavaScript disabled; stores nothing. -->
+<script lang="ts">
+  import { page } from '$app/state';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+  import { resolveFirstVisitOfflineState } from '$lib/welcome-recovery.js';
+
+  const copy = ONBOARDING_P2.on26;
+  const cardState = $derived(resolveFirstVisitOfflineState(page.url.searchParams.get('card')));
+
+  function retryLoad() {
+    if (typeof window !== 'undefined') window.location.reload();
+  }
+</script>
+
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+<HelpLink/>
+<main class="help-plain" data-plain="" data-screen-code="ON-26" data-card-state={cardState}>
+  <h1>{copy.title}</h1>
+
+  {#if cardState === 'card_saved'}
+    <PlainNumbersBlock heading="Talk or text right now" showCopy="{true}"/>
+  {/if}
+
+  <section class="offline-box" role="status" aria-live="polite">
+    <div class="art" aria-hidden="true">
+      <svg width="56" height="56" viewBox="0 0 64 64" focusable="false">
+        <circle cx="32" cy="32" r="28" fill="var(--t-wash, var(--wash))" stroke="var(--t-line, var(--line))" stroke-width="2" />
+        <circle cx="32" cy="32" r="14" fill="none" stroke="var(--t-text, var(--ink))" stroke-width="3" />
+      </svg>
+    </div>
+    <p class="headline">{copy.headline}</p>
+    <p class="note">{copy.detail}</p>
+    <p class="note">{cardState === 'card_saved' ? copy.cardSavedNote : copy.cardMissingNote}</p>
+  </section>
+
+  <nav class="acts" aria-label="Offline options">
+    <button type="button" class="btn primary" data-action="on26.retry" onclick={retryLoad}>
+      {copy.retryLabel}
+    </button>
+    <a class="btn" href="/help" data-sveltekit-reload>{copy.offlineHelpLabel}</a>
+    <noscript>
+      <a class="link" href="/">Reload MCSA when signal returns</a>
+    </noscript>
+  </nav>
+</main>
+
+<style>
+  .help-plain { font-family: system-ui, -apple-system, sans-serif; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; color: var(--t-text, var(--ink)); background: var(--t-page, var(--paper)); display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 8px 0 0; font-size: calc(26px * var(--access-text, 1)); line-height: 1.15; }
+  .offline-box { padding: 16px; border: 2px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); display: flex; flex-direction: column; gap: 10px; }
+  .art { display: flex; }
+  .headline { margin: 0; font-size: calc(17px * var(--access-text, 1)); font-weight: 700; line-height: 1.35; }
+  .note { margin: 0; font-size: calc(14.5px * var(--access-text, 1)); line-height: 1.45; color: var(--t-muted, var(--muted)); }
+  .acts { display: flex; flex-direction: column; gap: 10px; }
+  .btn { min-height: 52px; padding: 12px 16px; border: 1.5px solid var(--t-text, var(--ink)); border-radius: 3px; background: var(--t-surface); color: var(--t-text, var(--ink)); font-family: system-ui, -apple-system, sans-serif; font-size: calc(15.5px * var(--access-text, 1)); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .btn.primary { background: var(--t-text, var(--ink)); color: var(--t-surface); }
+  .link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text, var(--ink)); font-size: calc(15px * var(--access-text, 1)); font-weight: 600; }
+</style>
+===== END FILE =====
+===== FILE: config/screens-612.v0.json =====
+{
+  "entries": {
+    "ON-01": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/install/+page.svelte, src/lib/welcome-flow.js, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "shared install prompt (X-32 merged, Δ036) with beforeinstallprompt, iOS link and neutral icon link; re-ask interval OPEN"
+    },
+    "ON-02": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/install/iphone/+page.svelte, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "proposal [P] 3-step iPhone Add-to-Home-Screen guide with read-aloud and zero storage writes"
+    },
+    "ON-03": {
+      "status": "partly",
+      "evidence": "src/lib/components/OfflineReadyBanner.svelte, src/routes/welcome/ready/+page.svelte, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "proposal [P] non-blocking offline-ready banner with always-live Help link; A0 host banner hook pending"
+    },
+    "N1": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/start/+page.svelte, src/lib/welcome-flow.js, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "proposal [P] splash/start router (PIN -> N4, signedIn -> A4 Δ055, else A0) with offline mark and update notice"
+    },
+    "ON-27": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/age/+page.svelte, src/lib/onboarding.js, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "18+ legal gate with Help before gate and zero-storage under-18 handoff; inline A0 landing hook pending host wiring"
+    },
+    "ON-28": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/story/+page.svelte, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "skippable 4-panel welcome story with read-aloud and zero storage writes"
+    },
+    "ON-31": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/invite/+page.svelte, src/routes/welcome/invite/+page.server.ts, src/routes/welcome/invite/schema.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with zod-validated kitForm founding-cohort invite entry (proposal [P]); server cohort-code table pending"
+    },
+    "ON-05": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/about/+page.svelte, src/routes/welcome/about/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with audio-first explainer, data warning on video, transcript and read-aloud; studio audio/video and SASL clips pending"
+    },
+    "N5": {
+      "status": "partly",
+      "evidence": "src/routes/webinars/+page.svelte, src/routes/webinars/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with inline 18+ gate, audio-first webinar player, video data warning and transcript; real webinar media/SASL pending"
+    },
+    "ON-06": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/someone-else/+page.svelte, src/routes/welcome/someone-else/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with verified numbers, draft guidance, read-aloud and ON-32/directory links; clinician copy review pending"
+    },
+    "ON-32": {
+      "status": "partly",
+      "evidence": "src/routes/for-family/+page.svelte, src/routes/for-family/+page.server.ts, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "stub replaced with public page for partners/family, verified numbers, read-aloud and zero-tracking share; clinician copy review pending"
+    },
+    "ON-29": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/customise/+page.svelte, src/lib/welcome-flow.js, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "5-step optional on-phone customisation (never guesses condition, Δ126) with reset and zero network calls"
+    },
+    "ON-30": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/tour/+page.svelte, src/lib/welcome-flow.js, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "Show me around offer + 5 user-paced stops + single-stop replay (Δ183); blocked for moderators and crisis contexts (Δ173)"
+    },
+    "ON-07": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/under-18/+page.svelte, tests/unit/batch-03-part1.test.ts, tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "plain zero-storage under-18 help page with verified crisis lines; dedicated verified SA youth helpline pending §12.4 dial"
+    },
+    "ON-08": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/access/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "onboarding accessibility step named by function (Δ040) with on-phone quick sets and link to full /access (N31); zero server writes"
+    },
+    "ON-09": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/phone-safety/+page.svelte, tests/unit/batch-03-part2.test.ts, tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "reduced per Δ066 to Quick exit (with live neutral preview) and one-time PIN offer wired to /lock/pin"
+    },
+    "ON-10": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/making/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "proposal [P] avatar generation waiting/slow/failed/offline/spend-cap screen; live generator awaits §12.3 provider & s72 check"
+    },
+    "ON-11": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/pick/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "side-by-side avatar attempts with 3-size preview [P] and 2-attempt cap; live generation output awaits §12.3 provider"
+    },
+    "ON-12": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/gallery/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "40 ready-made house-style portraits with alt text, tone filter, C27 offline fallback and scene handoff"
+    },
+    "ON-13": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/scene/+page.svelte, src/lib/avatar-flow.js, tests/unit/batch-03-part3.test.ts, tests/e2e/onboarding-batch-03-part3.spec.ts",
+      "note": "10 offline token-based background scenes with mood-tint privacy notice (Δ200); operational.profiles scene column pending"
+    },
+    "N2": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/join/+page.svelte, src/lib/onboarding-part2.js, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "handle & passphrase screen with show/hide, strength hint, heavy-words help offer and real POST /api/auth/signup; just-in-time trigger hook pending"
+    },
+    "N3": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/codes/+page.svelte, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "five one-time spare keys page with Copy all, read-aloud, 10-minute session window and save confirmation"
+    },
+    "N98": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/striving/+page.svelte, src/lib/onboarding-part2.js, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "two equal unranked striving groups with POPIA special-info consent gate for health/faith picks and heavy-word pre-sort; server sync pending"
+    },
+    "ON-15": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/first-crew/+page.svelte, src/lib/onboarding-part2.js, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "rules-based first-crew match with N87 waitlist fallback, invite code entry and privacy note; server crew tables pending"
+    },
+    "N99": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/walkout/+page.svelte, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "walk-out celebration muted by default (F-R4) with Skip and from-help hold state"
+    },
+    "N100": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/card/+page.svelte, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "New Bruuuuu!! welcome card shown first with equal Share it / Not now (Δ067) and privacy-safe outside share; server strip post pending"
+    },
+    "ON-18": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/first-checkin/+page.svelte, src/lib/onboarding-part2.js, tests/unit/batch-04-part1.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "note": "combined first-map reveal (rounded >=10, Δ068) and MJ-22 Want to talk about it? options; live aggregate count API pending"
+    },
+    "ON-19": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/notifications/+page.svelte, src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "just-in-time notification ask with neutral lock-screen line and 22:00-07:00 quiet hours (Δ069); §12.3 push sender pending"
+    },
+    "ON-20": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/pin-offer/+page.svelte, src/lib/pin-lock.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "one-time PIN offer (Δ066) storing only offered flag on-device"
+    },
+    "N4": {
+      "status": "partly",
+      "evidence": "src/routes/lock/pin/+page.svelte, src/routes/lock/unlock/+page.svelte, src/lib/pin-lock.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "on-phone PBKDF2-SHA256 PIN set & unlock with Help above keypad and Quick exit; wrong-PIN lockout rule OPEN"
+    },
+    "N101": {
+      "status": "partly",
+      "evidence": "src/routes/milestones/[id]/+page.ts, src/routes/milestones/[id]/+page.svelte, src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "shared milestone card (zero Man Power, blocked after help Δ005, handle-free outside share H13); server crew/wall share pending"
+    },
+    "ON-21": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/do-over/+page.svelte, src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "avatar do-over request with heavy-words pre-sort and gen-off/open states; vote parameters OPEN and server persistence pending"
+    },
+    "ON-22": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/do-over/vote/+page.svelte, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "do-over vote card (Yes only, no Man Power, Report sheet); server vote tally pending"
+    },
+    "ON-23": {
+      "status": "partly",
+      "evidence": "src/routes/avatar/do-over/result/+page.svelte, src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts, tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "warm H7 do-over result page linking to avatar retry or gallery; server result fetch pending"
+    },
+    "ON-24": {
+      "status": "partly",
+      "evidence": "src/lib/components/WelcomeBackBanner.svelte, src/routes/welcome/back/+page.svelte, src/lib/welcome-recovery.js, tests/unit/batch-04-part3.test.ts, tests/e2e/onboarding-batch-04-part3.spec.ts",
+      "note": "batched zero-guilt welcome-back banner and C07 status line; A4 host mount pending"
+    },
+    "ON-25": {
+      "status": "partly",
+      "evidence": "src/routes/recover/cant-get-in/+page.svelte, tests/unit/batch-04-part3.test.ts, tests/e2e/onboarding-batch-04-part3.spec.ts",
+      "note": "proposal [P] zero-lookup Can't get back in page with Start fresh (ON-27) and /help routes"
+    },
+    "N6": {
+      "status": "partly",
+      "evidence": "src/routes/session-expired/+page.svelte, src/lib/welcome-recovery.js, tests/unit/batch-04-part3.test.ts, tests/e2e/onboarding-batch-04-part3.spec.ts",
+      "note": "shared session-expired screen (Δ036) with open-redirect-safe return link to /signin"
+    },
+    "ON-26": {
+      "status": "partly",
+      "evidence": "src/routes/welcome/no-signal/+page.svelte, src/lib/welcome-recovery.js, tests/unit/batch-04-part3.test.ts, tests/e2e/onboarding-batch-04-part3.spec.ts",
+      "note": "plain first-visit no-signal screen with C29 numbers first, C27 placeholder art and JS-off /help fallback"
+    },
+    "A13": {
+      "status": "partly",
+      "evidence": "config/brotherhood-map.v0.json, src/lib/brotherhood-map.js, src/lib/components/BrotherhoodMapPanel.svelte, tests/unit/brotherhood-map.test.ts",
+      "note": "province-only aggregation, suppression config (CLINICIAN-UNSIGNED), panel and unit tests built; host/DB route wiring pending truncated files"
+    },
+    "A25": {
+      "status": "partly",
+      "evidence": "config/grootman.v0.json, src/lib/grootman-safety.js, src/lib/components/GrootmanWorryCard.svelte, tests/unit/grootman-safety.test.ts",
+      "note": "clinical allowlist projection, NODE A14 -> A7 Get help now card and unit tests built; BigBroScreen host wiring pending truncated files"
+    },
+    "E5": {
+      "status": "partly",
+      "evidence": "config/session-thread.v0.json, src/lib/session-thread.js, src/lib/components/SessionThreadPanel.svelte, tests/unit/session-thread.test.ts",
+      "note": "participant authz, text-only clinical validation, panel and unit tests built; SessionScreen and DB route wiring pending truncated files"
+    },
+    "D3": {
+      "status": "partly",
+      "evidence": "config/escalation.v0.json, src/lib/escalation.js, src/lib/components/EscalationPanel.svelte, tests/unit/escalation.test.ts",
+      "note": "Δ113 paths, CLINICIAN-UNSIGNED wording, two-queue separation rules, plain panel and unit tests built; EscalationScreen and server action wiring pending truncated files"
+    },
+    "HP-01": {
+      "status": "partly",
+      "evidence": "src/routes/help/numbers/+page.svelte, src/lib/help-lines.js, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain grouped verified numbers page with read-aloud and 5-language switcher; §12.4 human checks and Δ096 recorded audio pending"
+    },
+    "N20": {
+      "status": "partly",
+      "evidence": "src/routes/help/request/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "merged counsellor ask + Is this you? page posting to /api/crisis/tickets; clinician and lawyer copy sign-off pending"
+    },
+    "N21": {
+      "status": "partly",
+      "evidence": "src/routes/help/status/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain request status page with numbers pinned first; live ticket status polling/read endpoint pending"
+    },
+    "HP-03": {
+      "status": "partly",
+      "evidence": "src/routes/help/no-counsellor/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain no-counsellor-free page with numbers first and routes to Net/safety plan; clinician copy sign-off pending"
+    },
+    "HP-04": {
+      "status": "partly",
+      "evidence": "src/routes/help/saved-offline/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain offline-request page with pre-filled SMS route; live IndexedDB retry status binding pending"
+    },
+    "HP-05": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain care thread UI with numbers pinned first and text-only validation; clinical care_messages API wiring pending"
+    },
+    "HP-06": {
+      "status": "partly",
+      "evidence": "src/routes/help/check-in-notice/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain Δ206 yes/no ask-first notice; server acknowledgement endpoint pending"
+    },
+    "HP-07": {
+      "status": "partly",
+      "evidence": "src/routes/help/callback/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain per-request callback page with Δ099 saved-number button and validation; encrypted clinical storage endpoint pending"
+    },
+    "HP-08": {
+      "status": "partly",
+      "evidence": "src/routes/help/location/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain one-time location share request with typed-place fallback; server audit-logged storage and deletion endpoint pending"
+    },
+    "HP-09": {
+      "status": "partly",
+      "evidence": "src/routes/help/location/result/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain location shared / not-shared result page with numbers first; wired to HP-08 flow"
+    },
+    "HP-10": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte (?state=overnight), tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "next-morning follow-up state inside HP-05 care thread; overnight notification trigger pending"
+    },
+    "HP-11": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/+page.svelte (?state=silent), tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "gentle follow-up and door-open state inside HP-05 care thread; follow-up timings OPEN (clinical lead)"
+    },
+    "HP-12": {
+      "status": "partly",
+      "evidence": "src/routes/help/care/close/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain close-conversation confirmation without Did-that-help; server ticket-close action pending"
+    },
+    "N22": {
+      "status": "partly",
+      "evidence": "src/routes/help/someone-else/+page.svelte, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain emergency services page with draft guidance; §12.4 source checks and clinician review pending"
+    },
+    "N23": {
+      "status": "partly",
+      "evidence": "src/routes/help/text/+page.svelte, src/lib/help-lines.js, tests/unit/help-lines.test.ts, tests/e2e/help-batch-01-part1.spec.ts",
+      "note": "plain text/WhatsApp and pre-filled SMS page; §12.4 verification of numbers pending"
+    },
+    "HP-13": {
+      "status": "partly",
+      "evidence": "src/routes/help/heavy-checkin/+page.svelte, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain heavy check-in card in Δ053 order (numbers -> Net -> Breathe); clinician copy sign-off and A9 redirect wiring pending"
+    },
+    "HP-14": {
+      "status": "partly",
+      "evidence": "src/routes/help/home-safety/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain 3-variant GBV help-first card; clinician, GBV-sector and lawyer review pending"
+    },
+    "HP-15": {
+      "status": "partly",
+      "evidence": "src/routes/help/post-waiting/+page.svelte, src/lib/help-care.js, tests/unit/help-care.test.ts, tests/e2e/help-batch-01-part2.spec.ts",
+      "note": "plain held-post waiting notice (Δ181 draft wording); moderator-queue status API and second-look action pending"
+    },
+    "N15": {
+      "status": "partly",
+      "evidence": "src/routes/net/+page.svelte, src/lib/net.js, config/net.v0.json, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "His Net management page using LookPage + kit with silent remove/leave and preview sheet; server Net tables/API pending"
+    },
+    "HP-16": {
+      "status": "partly",
+      "evidence": "src/routes/net/invite/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "Invite to my Net page with A16 block-everywhere handle filtering and Δ100 notice; server invite endpoint and rate limit (OPEN) pending"
+    },
+    "N16": {
+      "status": "partly",
+      "evidence": "src/routes/net/invite/received/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "Net invite received page with Δ100 one-time DM consent and silent decline; server accept/decline API and alert cap (OPEN) pending"
+    },
+    "N17": {
+      "status": "partly",
+      "evidence": "src/routes/net/call/+page.svelte, src/lib/net.js, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "plain Call my net crisis screen with numbers first and exact preview; server Net-call delivery endpoint pending"
+    },
+    "HP-17": {
+      "status": "partly",
+      "evidence": "src/routes/net/call/status/+page.svelte, tests/unit/net.test.ts, tests/e2e/help-batch-01-part3.spec.ts",
+      "note": "plain Net call status screen with numbers first and next-day-only C24 check; live delivery status API pending"
+    },
+    "N18": {
+      "status": "partly",
+      "evidence": "src/routes/net/incoming/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Incoming Net call member page with How to respond card, numbers, direct message (Δ100) and private step-back; live Net alert push pending"
+    },
+    "HP-18": {
+      "status": "partly",
+      "evidence": "src/routes/net/leave/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Silent remove/leave Net page with C20 protective confirmation; server Net endpoint pending"
+    },
+    "N24": {
+      "status": "partly",
+      "evidence": "src/routes/safety-plan/+page.svelte, src/lib/safety-plan.js, src/lib/safety-plan-store.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Own six-step safety plan encrypted in IndexedDB (AES-256-GCM, wiped on log-out) with read-aloud; clinician sign-off on prompts pending"
+    },
+    "HP-19": {
+      "status": "partly",
+      "evidence": "src/routes/safety-plan/[step]/+page.svelte, src/lib/safety-plan-store.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Encrypted on-phone step editor for My safety plan; clinician sign-off on prompts pending"
+    },
+    "HP-20": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/+page.svelte, src/lib/ask-expert.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Ask an expert page with Δ202 3-open distinct-type cap, Δ189 male-pro filter and Δ059 last-pro pre-pick; server question storage API pending"
+    },
+    "HP-21": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/sent/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Plain numbers-first question sent status page; live server status binding pending"
+    },
+    "HP-22": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/[id]/+page.svelte, src/lib/ask-expert.js, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "Expert answer view with Δ027 council-named badge and withdrawn state; live server question/answer records pending"
+    },
+    "HP-23": {
+      "status": "partly",
+      "evidence": "src/routes/ask-expert/mine/+page.svelte, tests/unit/batch-02-part1.test.ts, tests/e2e/help-batch-02-part1.spec.ts",
+      "note": "My questions list showing Δ202 cap line and Waiting/Answered states; live server query pending"
+    },
+    "HP-24": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/sessions/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Free sessions and sponsor code page with Paid-by credit (Δ004) and Δ188 reserved-course note; live sponsor pool DB/API pending"
+    },
+    "HP-25": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/waitlist/+page.svelte, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Pool-empty waitlist page with directory, Ask an expert and crisis numbers; server waitlist queue pending"
+    },
+    "N28": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/share-details/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Single-professional detail sharing with revocable C25 consent receipt and Skip; server encrypted clinical grant storage pending"
+    },
+    "HP-26": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/confirm/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Booking confirmation page with privacy-safe .ics download (Δ147), Undo (Δ059) and first-booking HP-31 link (Δ218); live booking status API pending"
+    },
+    "HP-31": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/first-questions/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Skippable G5/G0 questions after first confirmed booking (never on crisis path); server aggregate storage pending"
+    },
+    "HP-27": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/reminders/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "Booking push/SMS reminder preferences with neutral SMS preview, quiet hours and one-tap delete; §12.3 SMS/push senders pending"
+    },
+    "N29": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "My bookings page with upcoming/past sessions, reserved course note and quiet Share-how-it-went link; live /api/bookings wiring pending"
+    },
+    "HP-28": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/change/+page.svelte, src/lib/bookings-flow.js, tests/unit/batch-02-part2.test.ts, tests/e2e/help-batch-02-part2.spec.ts",
+      "note": "No-penalty reschedule/cancel page with H5 ConfirmDialog; server cancel mutation pending"
+    },
+    "N30": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/session/+page.svelte, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Member session room with audio-first weak-signal mode, captions/SASL toggles and text fallback; in-app calling awaits §12.3 call provider"
+    },
+    "HP-29": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/feedback/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Staff-only post-session rating (N111 merged) blocked on crisis contexts (Δ005); server aggregate storage pending"
+    },
+    "HP-30": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/share/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Share how it went with explicit audience disclosure, pro-never-named-publicly rule and Δ177 crisis guard; server post/DM wiring and HPCSA lawyer check pending"
+    },
+    "N110": {
+      "status": "partly",
+      "evidence": "src/routes/bookings/refer/+page.svelte, src/lib/session-post.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Tracking-free public pro referral card with zero session details; HPCSA Rule 3(2) lawyer check pending"
+    },
+    "HP-32": {
+      "status": "partly",
+      "evidence": "src/routes/directory/[id]/+page.ts, src/routes/directory/[id]/+page.svelte, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Proposal [P] directory entry detail page reading generated directory.json with dial check note, Directions and AD-08 problem report sheet; server report submission pending"
+    },
+    "N121": {
+      "status": "partly",
+      "evidence": "src/routes/partners/+page.svelte, src/lib/partners.js, config/partners.v0.json, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Community partners directory off the crisis path with 3 filters + Clear filters and mandatory Not-a-health-professional badge; live partner DB records pending"
+    },
+    "N122": {
+      "status": "partly",
+      "evidence": "src/routes/partners/[id]/+page.ts, src/routes/partners/[id]/+page.svelte, src/lib/partners.js, tests/unit/batch-02-part3.test.ts, tests/e2e/help-batch-02-part3.spec.ts",
+      "note": "Community partner profile with Not-a-health-professional label, report sheet and removed state; live partner DB and report submission pending"
+    }
+  }
+}
+===== END FILE =====
+===== FILE: tests/unit/batch-04-part3.test.ts =====
+// Batch 04, part 3: behaviour tests for welcome-recovery.js + static guards across ON-24, ON-25, N6, and ON-26.
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import {
+  buildSignInReturnHref,
+  buildWelcomeBackSummary,
+  resolveFirstVisitOfflineState,
+  resolveSessionExpiredReason
+} from '../../src/lib/welcome-recovery.js';
+
+const THEMED_FILES = [
+  'src/lib/components/WelcomeBackBanner.svelte',
+  'src/routes/welcome/back/+page.svelte',
+  'src/routes/recover/cant-get-in/+page.svelte',
+  'src/routes/session-expired/+page.svelte'
+] as const;
+
+describe('Batch 04 part 3: ON-24, ON-25, N6, ON-26 domain rules', () => {
+  it('builds calm batched ON-24 summaries with zero guilt wording even after a long absence', () => {
+    const out = buildWelcomeBackSummary({
+      handle: 'Sipho_demo',
+      daysAway: 30,
+      repliesCount: 2,
+      crewUpdatesCount: 1,
+      bookingsCount: 1,
+      queuedCount: 2,
+      offline: false
+    });
+    expect(out.greeting).toBe('Welcome back, @Sipho_demo');
+    expect(out.longAbsence).toBe(true);
+    expect(out.longAbsenceLine).toBeTruthy();
+    expect(out.longAbsenceLine).not.toMatch(/missed you|where have you been|broken|lost your streak/i);
+    expect(out.batched).toEqual([
+      '2 new replies in your Firesides',
+      '1 crew update',
+      '1 upcoming session'
+    ]);
+    expect(out.statusLine).toContain('2 item(s) saved on this phone');
+
+    const off = buildWelcomeBackSummary({ handle: 'Sipho_demo', offline: true });
+    expect(off.statusLine).toMatch(/Offline/);
+  });
+
+  it('resolves N6 session-expired reasons and blocks open redirects in /signin?next=...', () => {
+    expect(resolveSessionExpiredReason('expired').reason).toBe('expired');
+    expect(resolveSessionExpiredReason('elsewhere').reason).toBe('elsewhere');
+    expect(resolveSessionExpiredReason('bogus').reason).toBe('expired');
+
+    expect(buildSignInReturnHref('/bookings')).toBe('/signin?next=%2Fbookings');
+    expect(buildSignInReturnHref('//evil.example/steal')).toBe('/signin?next=%2F%3Fscreen%3Dhome');
+    expect(buildSignInReturnHref('[https://evil.example](https://evil.example)')).toBe('/signin?next=%2F%3Fscreen%3Dhome');
+  });
+
+  it('resolves ON-26 first-visit offline states cleanly', () => {
+    expect(resolveFirstVisitOfflineState('saved')).toBe('card_saved');
+    expect(resolveFirstVisitOfflineState('missing')).toBe('card_not_saved');
+    expect(resolveFirstVisitOfflineState(null)).toBe('card_saved');
+  });
+
+  it('keeps ON-25 lookup-free, ON-26 plain & numbers-first, and enforces kit/token/safety guards on all files', () => {
+    const on25 = fs.readFileSync('src/routes/recover/cant-get-in/+page.svelte', 'utf8');
+    expect(on25).not.toMatch(/<input|<form/);
+
+    const on26 = fs.readFileSync('src/routes/welcome/no-signal/+page.svelte', 'utf8');
+    expect(on26).toContain('data-plain=""');
+    expect(on26).not.toMatch(/look\/kit|bits-ui|superforms|LookPage/);
+    expect(on26.indexOf('<HelpLink/>')).toBeGreaterThan(-1);
+    expect(on26.indexOf('<HelpLink/>')).toBeLessThan(on26.indexOf('<main'));
+    expect(on26).not.toContain('{@html');
+    expect(on26).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(on26).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+
+    for (const file of THEMED_FILES) {
+      const src = fs.readFileSync(file, 'utf8');
+      if (file.endsWith('+page.svelte')) {
+        expect(src.indexOf('<HelpLink/>'), file).toBeGreaterThan(-1);
+        expect(src.indexOf('<HelpLink/>'), file).toBeLessThan(src.indexOf('<LookPage>'));
+      }
+      expect(src, file).not.toMatch(/from\s+['"](bits-ui|sveltekit-superforms|lucide-static)['"]/);
+      expect(src, file).not.toContain('{@html');
+      expect(src, file).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(src, file).not.toMatch(/backdrop-filter|blur\(/);
+      expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
+      expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
+      expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
+
+      const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
+      for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {
+        if (/\d+(\.\d+)?px/.test(m[1])) expect(m[1], `${file}: ${m[0]}`).toMatch(/calc\([^)]*px \* var\(--lk-a\)/);
+      }
+    }
+  });
+});
+===== END FILE =====
+===== FILE: tests/e2e/onboarding-batch-04-part3.spec.ts =====
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { NUMBERS } from './lines';
+
+/**
+ * Batch 04, part 3: Playwright behaviour tests for ON-24, ON-25, N6, and ON-26.
+ */
+const ROUTES = [
+  ['/welcome/back?handle=Member001_demo&days=20&replies=2&queued=1', 'ON-24'],
+  ['/recover/cant-get-in', 'ON-25'],
+  ['/session-expired?reason=elsewhere&next=/bookings', 'N6'],
+  ['/welcome/no-signal', 'ON-26']
+] as const;
+
+for (const [url, code] of ROUTES) {
+  test(`${code} (${url}): HelpLink first, fits 320 px with zero overflow, passes axe + target-size`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(url);
+    await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow, `${code} overflows at 320 px`).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+  });
+}
+
+test('ON-24 Welcome back: shows batched items, queued status, and calm long-absence line with zero guilt', async ({ page }) => {
+  await page.goto('/welcome/back?handle=Member001_demo&days=30&replies=3&crew=1&queued=2');
+  await expect(page.locator('main')).toContainText('Welcome back, @Member001_demo');
+  await expect(page.locator('main')).toContainText('3 new replies in your Firesides');
+  await expect(page.locator('main')).toContainText('2 item(s) saved on this phone');
+  await expect(page.locator('body')).not.toContainText(/we missed you/i);
+});
+
+test('ON-25 Can\'t get back in & N6 Session expired: zero personal lookup, safe Start fresh, and N6 blocks open redirects', async ({ page }) => {
+  await page.goto('/recover/cant-get-in');
+  await expect(page.locator('input')).toHaveCount(0);
+  await expect(page.locator('[data-action="on25.startFresh"]')).toHaveAttribute('href', '/welcome/age');
+  await expect(page.locator('[data-action="on25.help"]')).toHaveAttribute('href', '/help');
+
+  await page.goto('/session-expired?reason=elsewhere&next=//evil.example/phish');
+  await expect(page.locator('main')).toContainText('signed out on another device');
+  await expect(page.locator('[data-action="n6.signin"]')).toHaveAttribute('href', '/signin?next=%2F%3Fscreen%3Dhome');
+});
+
+test('ON-26 First visit, no signal: numbers sit ABOVE the offline notice and render with JavaScript disabled', async ({ page, browser }) => {
+  await page.goto('/welcome/no-signal');
+  const numBox = await page.locator(NUMBERS).first().boundingBox();
+  const box = await page.locator('.offline-box').boundingBox();
+  expect(numBox && box && numBox.y < box.y, 'verified numbers come above offline notice').toBe(true);
+
+  const nojs = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const p = await nojs.newPage();
+    await p.goto('/welcome/no-signal');
+    await expect(p.locator(NUMBERS).first()).toBeVisible();
+    await expect(p.locator('a[href="/help"]').first()).toBeVisible();
+  } finally {
+    await nojs.close();
+  }
+});
+===== END FILE =====

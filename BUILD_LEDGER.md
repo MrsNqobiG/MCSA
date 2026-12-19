@@ -5701,3 +5701,15 @@ Dropped: all public/legal pages (no sourced content), the other system pages, de
 - "Operator decisions" were cited (12 Dec) that have no record in the repo.
 - A map disclosure rule had no secondary suppression.
 GUARD: `tests/unit/batch-20-part1.test.ts` `tests/unit/batch-00-panels.test.ts` `tests/unit/brotherhood-map.test.ts` + `tests/e2e/system-batch-20-part1.spec.ts`. chromium pass 19 Dec.
+
+### G6 — Gemini Better Man screens reviewed (group E, batches 12–14; 19 Dec)
+Kept, 23 routes: N114, BM-01, L1, BM-02, L2, BM-03, BM-04, BM-05, N115, BM-10, BM-32 (stub), BM-35..39, N93, N94, N95, BM-13, BM-40, BM-45 (stub), BM-24.
+- N115 makes a real Plan through `newGoal` + `addGoal` (encrypted goals store).
+- N93 writes to the encrypted journal.
+Dropped (reasons in `review/screens-build/review-group-E.md`): `config/better-man.v0.json`, ToolEvidenceSheet, the better-man/journal pages (the real /journal exists), downloads, tools/patterns, plans/starters, resources, talks, brothers-fund/status.
+**DEFECTS FOUND (Gemini's code):**
+- Invented lesson text and evidence levels: courses are now labelled DEMO, and tool steps are CLINICIAN-UNSIGNED.
+- Man Power was promised everywhere but is not connected.
+- An `EVENT_RSVP_KEY` export was left unused (found by the dead-code audit). Removed.
+Stubbed: BM-38 answers are not kept (there is no third encrypted store; operator item). BM-05 is "coming soon". BM-32 and BM-45 are not connected.
+GUARD: `tests/unit/better-man.test.ts` `tests/unit/batch-12-part1.test.ts` `tests/unit/batch-13-part1.test.ts` `tests/unit/batch-14-part1.test.ts` + `tests/e2e/better-man.spec.ts` (23 routes: help first, 320 px, axe; lesson → real Plan with a Done tick; look-back in the encrypted journal; no server writes) + `scripts/audit/dead-code.mjs`. chromium pass 19 Dec.

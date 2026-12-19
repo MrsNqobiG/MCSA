@@ -1,0 +1,92 @@
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ Batch 14 (§3 Better Man, part 3 of 3), reviewed 19 Dec 2026. Events and link-ups are SYNTHETIC demo data (no real event, venue, person or recording). Man Power terms: wording UNSIGNED, ⟦LEGAL-UNSIGNED⟧ (Screens List BM-24; CPA s35 question in MCSA_CANONICAL_DECISIONS.md). Removed on review: demo professionals list, course catalogue duplicate, starter Plans (goals.v0.json has the starters), the resources list, and the recorded talks (no talk page kept: overlapped /webinars, and its downloads did nothing) (invented guide titles pointing at real organisations' sites).",
+  "manPowerTerms": {
+    "title": "Man Power terms",
+    "lead": "Plain rules for Man Power. It is optional and free.",
+    "legalStatus": "With no rand value and nothing to redeem, Man Power may fall outside the Consumer Protection Act s35 loyalty rules. A lawyer has not confirmed this yet. ⟦LEGAL-UNSIGNED⟧",
+    "clauses": [
+      "Opt-in: Man Power starts switched off, and you never need it to use the app or to reach help.",
+      "How it is earned: four kinds of action, each counted once a day: a confirmed real-life action (10), showing up (5), backing a brother (5) and learning (5). At most 25 a day.",
+      "Its only use: your share of your Fireside's challenge score.",
+      "It never expires. It can't be bought, spent or transferred.",
+      "Help actions never earn Man Power."
+    ],
+    "runBy": "Run by ⟦NEEDS-SOURCE: company name and registration number (Screens List BM-24: blank until set)⟧.",
+    "wording": "Wording version v0 · 19 Dec 2026 · UNSIGNED"
+  },
+  "brothersFund": {
+    "title": "Ask the brother's fund",
+    "lead": "The brother's fund is paid for by sponsors. People on the MCSA staff decide how it is shared out. Basic lessons, help and the Firesides are always free.",
+    "privacyNote": "Only staff see who asked.",
+    "items": [
+      {
+        "id": "bf-ticket",
+        "label": "A conference or event ticket"
+      },
+      {
+        "id": "bf-course",
+        "label": "An optional extra course, once there are any"
+      }
+    ],
+    "notConnected": "Asking isn't connected yet in this build: nothing can be sent from this page, so nothing was sent."
+  },
+  "events": [
+    {
+      "id": "evt-indaba-cpt",
+      "title": "Cape Flats Fathers Indaba (Synthetic)",
+      "kind": "In-person indaba",
+      "province": "Western Cape",
+      "area": "Cape Town",
+      "date": "Sat 26 Dec · 09:00–12:00",
+      "cost": "Free (sponsor-funded)",
+      "venueNote": "Public community hall — full address shared after RSVP.",
+      "checkinCode": "INDABA-CPT",
+      "summary": "Straight talk on fatherhood, money pressure, and backing brothers locally."
+    },
+    {
+      "id": "evt-webinar-money",
+      "title": "Live audio workshop: Facing January debt calmly (Synthetic)",
+      "kind": "Online audio workshop",
+      "province": "National (Online)",
+      "area": "Online",
+      "date": "Tue 29 Dec · 19:00–20:00",
+      "cost": "Free",
+      "venueNote": "Low-data audio room inside MCSA (captions & transcript included).",
+      "checkinCode": "DEBT-2026",
+      "summary": "Practical budgeting steps with a verified social worker (not financial advice)."
+    },
+    {
+      "id": "evt-walk-gp",
+      "title": "Soweto Saturday Morning Walk & Talk (Synthetic)",
+      "kind": "Community walk",
+      "province": "Gauteng",
+      "area": "Johannesburg",
+      "date": "Sat 2 Jan · 07:30–09:00",
+      "cost": "Free",
+      "venueNote": "Public park entrance — bring water and comfortable shoes.",
+      "checkinCode": "WALK-GP26",
+      "summary": "Easy 3 km walk with brothers and grootmen — zero fitness pressure."
+    }
+  ],
+  "linkups": [
+    {
+      "id": "lu-1",
+      "crewName": "Thursday Dads (Synthetic)",
+      "province": "Western Cape",
+      "venue": "Public coffee spot near Somerset West library",
+      "when": "Saturday 09:30",
+      "hostHandle": "GrootmanSipho_demo",
+      "rule": "Public venue only, zero alcohol pressure, optional RSVP."
+    },
+    {
+      "id": "lu-2",
+      "crewName": "Hustle & Budget (Synthetic)",
+      "province": "Gauteng",
+      "venue": "Public community park pavilion, Pretoria",
+      "when": "Sunday 15:00",
+      "hostHandle": "Member003_demo",
+      "rule": "Public venue only, bring your own notebook if you like."
+    }
+  ]
+}

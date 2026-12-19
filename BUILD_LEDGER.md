@@ -5659,3 +5659,12 @@ RED first: tests/tier1/gc1-help-adversarial.test.ts "RED (finding F-03)" (tester
 Fix: tools/gen-crisis-card.mjs writes src/error.html from the same rows as the card (zero JS, under 50 KB, only %sveltekit.status%; the error message is left out because it can carry internal detail). scripts/audit/no-typed-numbers.mjs skips src/error.html only while it is byte-identical to a fresh generation into a temp dir; a hand edit fails (proven: one appended comment → FAIL).
 Re-derived: 7 rows on the page = the 7 rows in src/lib/generated/crisis-lines.ts (6 from docs/extracted/crisis-lines.json with the Cipla relabel, + the GBV row); all still unverified pending the §12.4 re-dial.
 GUARD: `tests/unit/error-page-generated.test.ts` (generated, plain, audit passes) + `scripts/audit/no-typed-numbers.mjs` (hand edits fail) + `tests/tier1/gc1-help-adversarial.test.ts` (every href present).
+
+### GCF-02 — F-02: the enforcement queue (/moderate) counts every open report and pages through all of them (19 Dec)
+SPEC: review/findings-crisis.md F-02. Store: operational (reports). Done-check: past 50 open, every report reachable page by page, oldest first, no gap or repeat; the line counts them all; works with plain links.
+Root cause: `openReportsWithSubjects(limit = 50)` was `ORDER BY created_at LIMIT 50` with no offset or cursor, and /moderate had no page parameter: report 51+ could not be reached.
+RED first: tests/tier1/reports-paging.test.ts 3/3 red (no total, no cursor, a bad cursor accepted); tests/e2e/moderate-paging.spec.ts red on the build without the page change (no count line).
+Fix: src/lib/server/reports.ts — keyset paging on (created_at, id) with microsecond cursors, `total` from a count, `next` cursor (null on the last page); a malformed cursor throws. src/routes/moderate/+page.server.ts reads `?after=`, refuses a malformed one with 400; +page.svelte shows "N reports waiting", First page / Next page links (plain anchors, 48 px), keeps the page on a decision, and marks each report `data-report`.
+Two-queue separation unchanged (two-queues PASS); this is the abuse queue only.
+GUARD: `tests/tier1/reports-paging.test.ts` + `tests/e2e/moderate-paging.spec.ts` (needs a throwaway DB, like expert-queue-paging).
+Listed for corrector B (not changed): tests/tier1/reports.test.ts:84/:89 look for a new report in `openReports()` page 1, so they still fail on a database holding 50+ older open reports.

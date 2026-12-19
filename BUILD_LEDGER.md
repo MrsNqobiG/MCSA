@@ -5675,3 +5675,15 @@ Root cause: each AI `<section>` was named by "AI suggestion for:" + the report h
 RED first: tests/e2e/moderate-landmarks.spec.ts (two synthetic post reports queued first; headings not unique).
 Fix: src/routes/moderate/+page.svelte — the heading carries the report's number on the page ("Report 2: about a post").
 GUARD: `tests/e2e/moderate-landmarks.spec.ts` (deterministic; no longer depends on how many reports other specs left) + the existing staff a11y sweep.
+
+### GCF-03b — near-miss in GCF-03: token-diff read the generated src/error.html as hand-written colours (19 Dec)
+Defect: GCF-03's generated page carries the card's token colours as literals; scripts/audit/token-diff.mjs walked src/ and failed it (8 "hand-written colour" lines). Caught by running the audit, before push.
+Fix: token-diff skips src/error.html in the hand-written walk and checks it like the card instead (every colour ⊆ tokens, no superseded colour). Proven: a forced #123456 in the file → FAIL.
+GUARD: `tests/unit/error-page-generated.test.ts` (token-diff passes with the page in place) + `scripts/audit/token-diff.mjs` step 4b.
+
+### GCF-06 — F-06: one "Copied" and one status line for every number block on a page (19 Dec)
+SPEC: review/findings-crisis.md F-06. Stores: none (client state only; nothing is sent). Done-check: on /help/numbers, copying in Talk then in Text leaves exactly one "Copied" button and one status line, naming the second.
+Root cause: src/lib/components/PlainNumbersBlock.svelte kept `copiedHref` / `copyMessage` per block, and /help/numbers renders three blocks, each with its own `role="status"`.
+RED first: tests/e2e/help-numbers-copy.spec.ts (two "Copied" buttons).
+Fix: src/lib/components/copy-state.svelte.ts — one shared copy state (href, message, owning block, tap id); only the owning block shows the status line; a slow clipboard answer never overwrites a later tap; the state clears when a block leaves the page. Written only in a click handler, so the server never shares it between requests.
+GUARD: `tests/e2e/help-numbers-copy.spec.ts` (+ the tester's gc1-help-adversarial and help-numbers specs still green: 15/15 chromium).

@@ -32,6 +32,11 @@ describe('src/error.html is generated, plain and passes the typed-number audit (
     expect([...html.matchAll(/%sveltekit\.[a-z.]+%/g)].map((m) => m[0])).toEqual(['%sveltekit.status%']);
   });
 
+  it('token-diff passes with it in place (its colours are the tokens, checked like the card)', () => {
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'audit', 'token-diff.mjs')], { env: env(), encoding: 'utf8' });
+    expect(r.status, r.stderr).toBe(0);
+  });
+
   it('no-typed-numbers passes with it in place (it is recognised as generated, not skipped blindly)', () => {
     const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'audit', 'no-typed-numbers.mjs')], { env: env(), encoding: 'utf8' });
     expect(r.status, r.stderr).toBe(0);

@@ -54,6 +54,8 @@ for (const f of walk(path.join(ROOT, 'src'))) {
   // transpiled, never hand-typed. (Not re-checked here: the converter copies values verbatim.)
   if (f.includes(path.join('lib', 'mockup') + path.sep)) continue;
   if (!/\.(svelte|ts|css|html)$/.test(f)) continue;
+  // F-03: src/error.html is written by tools/gen-crisis-card.mjs from the tokens (as the card is); checked in step 4
+  if (path.relative(ROOT, f).replace(/\\/g, '/') === 'src/error.html') continue;
   const text = fs.readFileSync(f, 'utf8');
   for (const hex of text.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []) {
     const h = hex.toLowerCase();
@@ -81,6 +83,14 @@ if (fs.existsSync(card)) {
     if (!allowed.has(hex.toLowerCase())) failures.push(`crisis card has non-token colour ${hex}`);
   }
 } else failures.push('src/lib/generated/crisis-card.html missing — run npm run gen');
+// 4b. F-03: the last-resort error page carries the card's rows and the same token colours, nothing else
+const errPage = path.join(ROOT, 'src', 'error.html');
+if (fs.existsSync(errPage)) {
+  for (const hex of fs.readFileSync(errPage, 'utf8').match(/#[0-9a-fA-F]{3,8}\b/g) ?? []) {
+    if (!allowed.has(hex.toLowerCase())) failures.push(`src/error.html has non-token colour ${hex}`);
+    if (superseded.includes(hex.toLowerCase())) failures.push(`src/error.html has a superseded colour ${hex} — re-run npm run gen`);
+  }
+}
 
 if (failures.length) {
   console.error('token-diff FAIL:\n  ' + failures.join('\n  '));

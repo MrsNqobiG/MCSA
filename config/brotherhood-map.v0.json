@@ -1,0 +1,29 @@
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Gemini batch 00, reviewed 19 Dec 2026. Rule source: docs/plan/roles-walkthrough-2026-11-10.md line 69 and docs/plan/v2-worklist.md #247: A13 map shows counts per province only, no pins, rows under the threshold hidden, counts rounded, secondary suppression, only men who opted in are counted. ⟦OPEN-OPERATOR⟧ the threshold and step need sign-off.",
+  "allowPins": false,
+  "optInOnly": true,
+  "minProvinceCount": 10,
+  "minProvinceCountStatus": "⟦CLINICIAN-UNSIGNED⟧ Cells below this count are suppressed so no small group can be identified.",
+  "roundTo": 5,
+  "roundToStatus": "⟦CLINICIAN-UNSIGNED⟧ Visible counts are rounded to this step (docs/plan/roles-walkthrough-2026-11-10.md line 69).",
+  "provinces": [
+    "Eastern Cape",
+    "Free State",
+    "Gauteng",
+    "KwaZulu-Natal",
+    "Limpopo",
+    "Mpumalanga",
+    "Northern Cape",
+    "North West",
+    "Western Cape"
+  ],
+  "copy": {
+    "title": "Brotherhood map",
+    "subtitle": "Province-level counts only. Never closer, never pins.",
+    "optInNote": "Only men who opted in are counted. Small province totals are hidden to protect privacy.",
+    "suppressedLabel": "Too few to show safely",
+    "emptyNational": "Not enough opted-in men to show totals yet.",
+    "helpPrompt": "Heavy day? Help is one tap away."
+  }
+}

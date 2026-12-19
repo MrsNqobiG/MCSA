@@ -1,0 +1,27 @@
+{
+  "version": "v0",
+  "source": "Gemini batch 20, reviewed 19 Dec 2026. Screens N82 (Update available), N83 (Storage cleared by the phone) and N84 (Maintenance) from docs/plan/screens-612-tracker.json §11. Rewritten so every line says only what the app does today.",
+  "status": "⟦COPY-UNREVIEWED⟧ English only; no translation written. Zero helpline numbers live here: the numbers come only from /help.",
+  "n83": {
+    "title": "Your phone cleared this app's saved files",
+    "lead": "When a phone runs low on space, its browser can delete what a web app kept on it. Your account is on our server, so signing in still works.",
+    "goneTitle": "What may be gone",
+    "gone": [
+      "Anything you kept only on this phone, like your journal and goals. They were never sent to us, so we can't bring them back.",
+      "The help numbers saved for no-signal use, until you open them again with signal."
+    ],
+    "saveAgain": "While you have signal, open the help numbers once so this phone saves them again."
+  },
+  "maintenance": {
+    "title": "The app is being updated",
+    "lead": "Some parts of the app may not work for a short while. Try again in a few minutes.",
+    "helpLine": "The help numbers still open from /help, even without the rest of the app."
+  },
+  "update": {
+    "readyTitle": "A new version of the app is ready",
+    "readyBody": "Reload to start using it. Words you have not sent yet may be lost if they are still in a box on screen, so send or copy them first.",
+    "heldTitle": "The update can wait",
+    "heldHelp": "You are on a help screen. Nothing reloads here.",
+    "heldTyping": "You are still writing. Nothing reloads until you are done."
+  }
+}

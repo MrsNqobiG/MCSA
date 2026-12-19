@@ -5651,3 +5651,11 @@ Fix: src/lib/server/alert-outbox.ts — one set-based INSERT … SELECT over the
 Checks: alert-outbox-backlog 2/2, alert-outbox 15/15, monitor/run-once related 8/8.
 GUARD: `tests/tier1/alert-outbox-backlog.test.ts` (lock-held race made deterministic with ALERT_FAKE_DELAY_MS; tick time bounded with a 1,500-ticket synthetic backlog).
 Not changed (listed): a newly rostered expert still inherits a day's open backlog in one grouped message (L110 design).
+
+### GCF-03 — F-03: src/error.html, SvelteKit's last-resort page, carries every number, generated (19 Dec)
+SPEC: review/findings-crisis.md F-03. Stores: none. Done-check: the tester's red test "RED (finding F-03)" goes green; the file is generated from docs/extracted/crisis-lines.json (+ overrides, + the GBV row), never typed.
+Root cause: GC1's "numbers on every error page" lived in src/routes/+error.svelte, which renders inside the root layout; when that layout throws, SvelteKit serves src/error.html, and there was none (its built-in text has no numbers).
+RED first: tests/tier1/gc1-help-adversarial.test.ts "RED (finding F-03)" (tester's, red on the base) + tests/unit/error-page-generated.test.ts (the audit test red until the audit knew the file).
+Fix: tools/gen-crisis-card.mjs writes src/error.html from the same rows as the card (zero JS, under 50 KB, only %sveltekit.status%; the error message is left out because it can carry internal detail). scripts/audit/no-typed-numbers.mjs skips src/error.html only while it is byte-identical to a fresh generation into a temp dir; a hand edit fails (proven: one appended comment → FAIL).
+Re-derived: 7 rows on the page = the 7 rows in src/lib/generated/crisis-lines.ts (6 from docs/extracted/crisis-lines.json with the Cipla relabel, + the GBV row); all still unverified pending the §12.4 re-dial.
+GUARD: `tests/unit/error-page-generated.test.ts` (generated, plain, audit passes) + `scripts/audit/no-typed-numbers.mjs` (hand edits fail) + `tests/tier1/gc1-help-adversarial.test.ts` (every href present).

@@ -4,11 +4,14 @@
  * Crisis and phone numbers live only in docs/extracted/crisis-lines.json (and the GBV row's programmatic copy);
  * code, tests and config read them from there. Fails on a phone-shaped literal in hand-written source:
  *   tel: followed by 5+ digits · wa.me/ followed by 8+ digits · SA-style digit groups ("0xx xxx xxxx", "0xxx xxx xxx")
- * Generated files (src/lib/generated, src/lib/mockup, static/help-card.html) are produced from the source and skipped.
+ * Generated files (src/lib/generated, src/lib/mockup, static/help-card.html) are produced from the source and skipped;
+ * src/error.html is skipped only while it matches a fresh run of tools/gen-crisis-card.mjs (F-03).
  * ALLOW lists the deliberate exceptions, each with its reason. Static: it catches the shapes it greps for.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
+import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const DIRS = ['src', 'tests', 'scripts', 'tools', 'config', 'static', 'db'];
@@ -24,6 +27,24 @@ const ALLOW = {
 
 const fails = [];
 let files = 0;
+// F-03: src/error.html (SvelteKit's last-resort error page) carries the numbers, written by tools/gen-crisis-card.mjs.
+// It is skipped only while it is byte-identical to a fresh generation; a hand edit fails here.
+const GENERATED_CHECKED = new Set();
+{
+  const rel = 'src/error.html';
+  if (fs.existsSync(path.join(ROOT, rel))) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ntn-'));
+    try {
+      const env = { ...process.env, CRISIS_OUT_DIR: dir };
+      const r = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'gen-crisis-card.mjs')], { env, encoding: 'utf8' });
+      const fresh = r.status === 0 ? fs.readFileSync(path.join(dir, rel), 'utf8') : null;
+      if (fresh !== null && fresh === fs.readFileSync(path.join(ROOT, rel), 'utf8')) GENERATED_CHECKED.add(rel);
+      else fails.push(`${rel}: not identical to tools/gen-crisis-card.mjs output — run npm run gen; never edit it by hand`);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+}
 const walk = (rel) => {
   const abs = path.join(ROOT, rel);
   if (!fs.existsSync(abs)) return;
@@ -33,7 +54,8 @@ const walk = (rel) => {
     if (e.isDirectory()) { walk(r); continue; }
     if (!EXT.test(e.name)) continue;
     const key = r.replace(/\\/g, '/');
-    if (ALLOW[key]) continue;
+    if (ALLOW[key] || GENERATED_CHECKED.has(key)) continue;
+    if (key === 'src/error.html') continue; // already failed above as not generated
     files++;
     const lines = fs.readFileSync(path.join(ROOT, r), 'utf8').split('\n');
     lines.forEach((line, i) => {

@@ -13,21 +13,29 @@ import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const ledger = fs.readFileSync(path.join(ROOT, 'BUILD_LEDGER.md'), 'utf8');
-const entries = ledger.split(/^(?=## L\d+)/m).filter((e) => /^## L\d+/.test(e));
+// CI-F11/F12 (corrector A, 19 Dec 2026): an entry is any `##` or `###` heading (a `### K5` sub-entry, or a defect
+// written under a `###` before the first `## L`, is judged too); an unbolded "DEFECT:" line counts; a GUARD inside a
+// code fence does not; and "none possible —" needs a reason after the dash.
+const entries = ledger.split(/^(?=#{2,3} \S)/m).filter((e) => /^#{2,3} \S/.test(e));
 const LABEL = /\*\*[^*\n]*\b(DEFECT|FINDING)S?\b[^*\n]*\*\*/i;
+const PLAIN_LABEL = /^\s*(?:[-*]\s*)?(?:DEFECT|FINDING)S?\b[^\n:]{0,80}:/im; // "DEFECT:", "- DEFECT (product):"
 const GUARD = /^\s*(?:[-*]\s*)?(?:\*\*)?GUARD(?:\s*\([^)\n]*\))?:(?:\*\*)?\s*(.*)$/gim; // "GUARD:" or "GUARD (note):"
+const unfenced = (t) => t.replace(/^(\s*)(```|~~~)[^\n]*\n[\s\S]*?^\1\2[^\n]*$/gm, '');
 
 const fails = [];
 let withDefect = 0, guarded = 0, nonePossible = 0;
 for (const e of entries) {
-  const id = e.match(/^## (L\d+)/)[1];
-  if (!LABEL.test(e)) continue;
+  const id = e.match(/^#{2,3} (\S+(?: [^\n]{0,40})?)/)[1].trim();
+  if (!LABEL.test(e) && !PLAIN_LABEL.test(e)) continue;
   withDefect++;
-  const guards = [...e.matchAll(GUARD)].map((m) => m[1].trim());
+  const guards = [...unfenced(e).matchAll(GUARD)].map((m) => m[1].trim());
   if (!guards.length) { fails.push(`${id}: records a DEFECT/FINDING but has no GUARD: line`); continue; }
   let ok = true;
   for (const g of guards) {
-    if (/^none possible\s*—/i.test(g)) { nonePossible++; continue; }
+    if (/^none possible\s*—/i.test(g)) {
+      if (!/^none possible\s*—\s*\S.{2,}/i.test(g)) { fails.push(`${id}: "GUARD: none possible —" gives no reason`); ok = false; continue; }
+      nonePossible++; continue;
+    }
     const paths = [...g.matchAll(/`([^`]+)`/g)].map((m) => m[1]).filter((p) => /[\/.]/.test(p) && !/\s/.test(p));
     if (!paths.length) { fails.push(`${id}: GUARD line names no file (backtick a test/audit/detector path, or write "none possible — <reason>")`); ok = false; continue; }
     for (const p of paths) if (!fs.existsSync(path.join(ROOT, p.replace(/:\d+$/, '')))) { fails.push(`${id}: GUARD points at a file that does not exist: ${p}`); ok = false; }

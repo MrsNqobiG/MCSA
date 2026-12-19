@@ -2,6 +2,7 @@
 
 Tester: Crisis and security, branch `gemini/crisis-tests`, cut from `origin/gemini/crisis-build` at **c72c7d3** (GC0–GC2).
 Base compared against: `origin/build/quality-tools` (6679c7e).
+Re-checked 19 Dec: the builder's head moved to **926dbfb** (GC3). That commit changes only `BUILD_LEDGER.md` and `review/crisis-triage.md` (operator, 20 Dec: keep the six-store layer out), so no code or test result above changes. 926dbfb is merged into this branch.
 I wrote tests and this file only. I fixed none of the builder's code.
 
 ## Limitations first

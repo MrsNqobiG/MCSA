@@ -1,4 +1,9 @@
-# SESSION_STATE — START HERE (updated 10 Nov 2026 ~01:10 SAST by session 1; everything below the first rule is older)
+# SESSION_STATE — START HERE (updated 19 Dec 2026 by the Crisis corrector A session; everything below the first rule is older)
+
+**Crisis corrector A, branch `gemini/crisis-fix-build` (pushed):** F-01, F-02, F-03, F-04 and F-06 from `review/findings-crisis.md` fixed test-first (GCF-01…06 in the ledger). Results and the notes for corrector B are in `review/corrections-crisis-build.md`. Open for corrector B: `reports.test.ts:89` assumes page 1; the `firesides.test.ts:87` regex matches UUIDs; `expert-refresh` interferes with other specs in full runs. Not run: firefox, webkit, mobile-safari.
+
+---
+
 
 **Newest first. The demo is today, 10 Nov, and runs on the NEW-LOOK link** (operator, ~00:09, recorded on `build/ui-refresh` `0b7d418`): session 2 owns the demo build, the link start and DEMO_SCRIPT sections 1c (No signal) and 1d (Security). Before the show: reset the demo database and restart the link (runbook; the passphrases change on reset).
 

@@ -16,7 +16,7 @@
   const DECISION: Record<string, string> = { removed: 'remove the post', kept: 'keep the post' };
   // L621 (operator walkthrough, 11 Nov): a decision kept the queue's logged reason only on ?/suggest; every form now keeps it, so
   // the queue and its confirmation come back instead of asking "why" again
-  const act = (name: string) => `?why=${encodeURIComponent(data.why)}&/${name}`;
+  const act = (name: string) => `?why=${encodeURIComponent(data.why)}${data.after ? `&after=${encodeURIComponent(data.after)}` : ''}&/${name}`; // F-02: a decision keeps him on his page
 </script>
 
 <svelte:head><title>Reports queue</title></svelte:head>
@@ -134,10 +134,13 @@
       </article>
     {/each}
     <h2 class="section">Reports</h2>
-    {#if data.items.length === 0}<p class="empty">Nothing waiting.</p>{/if}
-    {#each data.items as item (item.id)}
-      <article class="item">
-        <h2 id="report-{item.id}">Report about {what(item.kind)}{item.isDemo ? ' (demo content)' : ''}</h2>
+    <!-- F-02: every open report is counted and reachable, one page of 50 at a time, oldest first -->
+    {#if data.total > 0}<p class="meta" data-report-count>{data.total} {data.total === 1 ? 'report' : 'reports'} waiting{data.after ? ' (a later page; the oldest are on the first)' : ''}.</p>{/if}
+    {#if data.items.length === 0}<p class="empty">Nothing waiting{data.after ? ' on this page' : ''}.</p>{/if}
+    {#each data.items as item, i (item.id)}
+      <article class="item" data-report={item.id}>
+        <!-- F-04: the number on this page makes every heading (and so every AI section's name) its own -->
+        <h2 id="report-{item.id}">Report {i + 1}: about {what(item.kind)}{item.isDemo ? ' (demo content)' : ''}</h2>
         <p class="meta">Filed {new Date(item.createdAt).toLocaleString()}{item.roomId ? ` · room ${item.roomId}` : ''}</p>
         {#if item.target}
           <p class="body">{item.target.body}</p>
@@ -151,7 +154,7 @@
         {#if data.ai && item.kind === 'post'}
           {@const s = data.suggestions[item.id]}
           <!-- L75: advice from an AI model, labelled as such; the decision below is the moderator's -->
-          <section class="ai" aria-labelledby="ai-{item.id} report-{item.id}"><!-- J6/J7: each landmark named by its own visible words ("AI suggestion" + the report's heading), so two are never alike -->
+          <section class="ai" aria-labelledby="ai-{item.id} report-{item.id}"><!-- J6/J7: each landmark named by its own visible words ("AI suggestion" + the report's numbered heading, F-04), so two are never alike -->
             <span id="ai-{item.id}" class="sr-only">AI suggestion for:</span>
             {#if !s}
               <!-- keeps his logged reason in the address, so the queue comes back after the request -->
@@ -182,6 +185,12 @@
         </form>
       </article>
     {/each}
+    {#if data.next || data.after}
+      <nav class="row pages" aria-label="Report pages">
+        {#if data.after}<a href={`?why=${encodeURIComponent(data.why)}`}>First page of reports</a>{/if}
+        {#if data.next}<a href={`?why=${encodeURIComponent(data.why)}&after=${encodeURIComponent(data.next)}`} data-reports-next>Next page of reports (newer)</a>{/if}
+      </nav>
+    {/if}
   {/if}
   <AppLink />
 </main>
@@ -208,4 +217,5 @@
   .ai { padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-page); box-shadow: inset 0 0 0 1px var(--lk-hair); display: grid; gap: 6px; }
   .ai p { margin: 0; font-size: calc(14px * var(--lk-a)); }
   .ai-label { color: var(--t-text); }
+  .pages a { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
 </style>

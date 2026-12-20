@@ -68,7 +68,17 @@ async function send(d: Delivery): Promise<boolean> {
   return false; // 'none': kept pending and counted
 }
 
-export async function outboxTick(now: Date = new Date()): Promise<{ planned: number; cancelled: number; sent: number }> {
+/** F-01: ticks in THIS process run one after another. A tick asked for while another is running waits for it and then
+ * runs with its own clock, instead of finding the run-once lock taken and returning with nothing planned. Ticks on
+ * other servers still skip each other (L96): the next tick there plans what this one could not. */
+let inFlight: Promise<unknown> = Promise.resolve();
+export function outboxTick(now: Date = new Date()): Promise<{ planned: number; cancelled: number; sent: number }> {
+  const next = inFlight.catch(() => {}).then(() => tickNow(now));
+  inFlight = next;
+  return next;
+}
+
+async function tickNow(now: Date): Promise<{ planned: number; cancelled: number; sent: number }> {
   if (!storeConfigured('clinical') || !storeConfigured('operational')) return { planned: 0, cancelled: 0, sent: 0 };
   ticksStarted++;
   const op = getPool('operational');
@@ -89,20 +99,24 @@ export async function outboxTick(now: Date = new Date()): Promise<{ planned: num
         WHERE severity_tier = 1 AND status IN ('broadcast', 'fallback')
           AND COALESCE(round_started_at, created_at) > $1::timestamptz - make_interval(hours => $2)`,
       [now, cfg.lookbackHours])).rows as { id: string; status: string; round: number; age: number }[];
-    let planned = 0;
-    const add = async (ticketId: string, round: number, recipients: string[], step: Step) => {
-      if (!recipients.length) return;
-      const r = await cl.query(
-        `INSERT INTO clinical.alert_outbox (ticket_id, round, recipient, step) SELECT $1, $2, unnest($3::uuid[]), $4 ON CONFLICT DO NOTHING`,
-        [ticketId, round, recipients, step]);
-      planned += r.rowCount ?? 0;
-    };
-    for (const t of tickets) {
-      await add(t.id, t.round, primaries, 'push');
-      if (t.age >= cfg.smsAfterSeconds) await add(t.id, t.round, primaries, 'sms');
-      if (t.age >= cfg.escalateAfterSeconds) await add(t.id, t.round, escalation, 'escalate');
-      if (t.status === 'fallback') await add(t.id, t.round, backups, 'backup');
-    }
+    // F-01 (crisis review, 19 Dec): ONE set-based statement plans every due alert for every waiting ticket. It used to be
+    // up to four INSERTs per open ticket, one by one (~2 s with ~1,500 open), which held the lock long enough for ticks
+    // to skip one another. Same rules, same (ticket, round, recipient, step) key, same ON CONFLICT DO NOTHING.
+    const planned = tickets.length ? ((await cl.query(
+      `INSERT INTO clinical.alert_outbox (ticket_id, round, recipient, step)
+       SELECT t.id, t.round, r.recipient, r.step
+         FROM unnest($1::uuid[], $2::int[], $3::int[], $4::text[]) AS t(id, round, age, status)
+         JOIN (SELECT unnest($5::uuid[]) AS recipient, 'push' AS step
+               UNION ALL SELECT unnest($5::uuid[]), 'sms'
+               UNION ALL SELECT unnest($6::uuid[]), 'escalate'
+               UNION ALL SELECT unnest($7::uuid[]), 'backup') r
+           ON r.step = 'push'
+           OR (r.step = 'sms' AND t.age >= $8)
+           OR (r.step = 'escalate' AND t.age >= $9)
+           OR (r.step = 'backup' AND t.status = 'fallback')
+       ON CONFLICT DO NOTHING`,
+      [tickets.map((t) => t.id), tickets.map((t) => t.round), tickets.map((t) => t.age), tickets.map((t) => t.status),
+        primaries, escalation, backups, cfg.smsAfterSeconds, cfg.escalateAfterSeconds])).rowCount ?? 0) : 0;
     const cancelled = (await cl.query(
       `UPDATE clinical.alert_outbox o SET status = 'cancelled' FROM clinical.crisis_tickets t
         WHERE o.ticket_id = t.id AND o.status = 'pending' AND t.status NOT IN ('broadcast', 'fallback')`)).rowCount ?? 0;

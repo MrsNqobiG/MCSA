@@ -44,30 +44,52 @@ export type OpenReport = {
   target: { body: string; handle: string } | null; // the reported post, read from the operational store
 };
 
-/** Open reports, oldest first, with the reported post's text where the target is a post. Reporter ids are never returned. */
-export async function openReports(limit = 50): Promise<OpenReport[]> {
-  return (await openReportsWithSubjects(limit)).items;
+/** Open reports, oldest first, with the reported post's text where the target is a post. Reporter ids are never returned.
+ * One page (F-02); use openReportsWithSubjects for the total and the cursor to the next page. */
+export async function openReports(limit = 50, after: string | null = null): Promise<OpenReport[]> {
+  return (await openReportsWithSubjects(limit, after)).items;
 }
 
-/** L350: the same list, plus the account ids of the men whose post or profile is shown (for his access log only; never sent to a page). */
-export async function openReportsWithSubjects(limit = 50): Promise<{ items: OpenReport[]; subjects: string[]; reporters: string[] }> {
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3,6}Z$/;
+/** F-02: the page cursor is "<created_at ISO>|<report id>" of the last report shown. Anything else is refused. */
+function parseCursor(after: string): { at: string; id: string } {
+  const [at, id, extra] = after.split('|');
+  if (extra !== undefined || !ISO.test(at ?? '') || Number.isNaN(Date.parse(at)) || !UUID.test(id ?? '')) throw new Error('bad report cursor');
+  return { at, id };
+}
+
+/** L350: the same list, plus the account ids of the men whose post or profile is shown (for his access log only; never sent to a page).
+ * F-02 (crisis review, 19 Dec): it was the oldest 50 and nothing more — report 51 could not be reached. Now one page of
+ * up to `limit`, oldest first by (created_at, id), after the cursor `after`; `total` counts every open report and `next`
+ * is the cursor to the following page (null on the last). */
+export async function openReportsWithSubjects(limit = 50, after: string | null = null): Promise<{ items: OpenReport[]; subjects: string[]; reporters: string[]; total: number; next: string | null }> {
   const op = getPool('operational');
+  const cur = after ? parseCursor(after) : null;
+  const size = Math.max(1, Math.min(limit, 200));
   const { rows } = await op.query(
     `SELECT r.id, r.created_at, r.target_kind, r.target_ref, r.room_id, r.reason, r.is_demo_target,
+            to_char(r.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_at,
             p.body AS post_body, a.handle AS post_handle, COALESCE(p.account_id, m.id)::text AS subject, r.reporter_account_id::text AS reporter
        FROM operational.reports r
        LEFT JOIN operational.posts p ON r.target_kind = 'post' AND p.id::text = r.target_ref
        LEFT JOIN operational.accounts a ON a.id = p.account_id
        LEFT JOIN operational.accounts m ON r.target_kind = 'member' AND lower(m.handle) = lower(r.target_ref) AND m.created_at <= r.created_at -- never a later account that took the same handle
-      WHERE r.status = 'open' ORDER BY r.created_at LIMIT $1`,
-    [Math.min(limit, 200)]
+      WHERE r.status = 'open' AND ($2::timestamptz IS NULL OR (r.created_at, r.id) > ($2::timestamptz, $3::uuid))
+      ORDER BY r.created_at, r.id LIMIT $1`,
+    [size + 1, cur?.at ?? null, cur?.id ?? null]
   );
-  const items = rows.map((r: Record<string, any>) => ({
+  const more = rows.length > size;
+  const page = more ? rows.slice(0, size) : rows;
+  const total = (await op.query(`SELECT count(*)::int AS n FROM operational.reports WHERE status = 'open'`)).rows[0].n as number;
+  const items = page.map((r: Record<string, any>) => ({
     id: r.id, createdAt: (r.created_at as Date).toISOString(), kind: r.target_kind, ref: r.target_ref, roomId: r.room_id,
     reason: r.reason, isDemo: r.is_demo_target, target: r.post_body != null ? { body: r.post_body, handle: r.post_handle } : null
   }));
-  const ids = (k: string) => rows.map((r: Record<string, any>) => r[k] as string | null).filter((x): x is string => !!x);
-  return { items, subjects: ids('subject'), reporters: ids('reporter') }; // the reporter's own words (the reason) are on the screen too
+  const ids = (k: string) => page.map((r: Record<string, any>) => r[k] as string | null).filter((x): x is string => !!x);
+  const last = page[page.length - 1] as Record<string, any> | undefined;
+  // the cursor keeps the database's microseconds: a millisecond JavaScript Date would skip or repeat reports filed in the same ms
+  const next = more && last ? `${last.cursor_at}|${last.id}` : null;
+  return { items, subjects: ids('subject'), reporters: ids('reporter'), total, next }; // the reporter's own words (the reason) are on the screen too
 }
 
 /** A moderator's decision. 'removed' on a post hides it from every feed and room — the ONLY writer of posts.hidden. */

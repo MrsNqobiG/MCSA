@@ -5,6 +5,8 @@
 <script lang="ts">
   import { crisisLines } from '$lib/generated/crisis-lines';
   import { checkNoteForLine, HELP_SAFETY, type CrisisLineItem } from '$lib/help-lines.js';
+  import { onDestroy } from 'svelte';
+  import { copyState, clearCopyState, newBlockId } from './copy-state.svelte';
 
   let {
     lines = crisisLines as readonly CrisisLineItem[],
@@ -18,23 +20,30 @@
     showAudioNote?: boolean;
   } = $props();
 
-  let copiedHref = $state('');
-  let copyMessage = $state('');
+  // F-06: the copy state is shared by every block on the page (copy-state.svelte.ts): one "Copied", one status line,
+  // shown in the block that holds the line he tapped last
+  const me = newBlockId();
+  onDestroy(clearCopyState);
 
   async function copyNumber(line: CrisisLineItem) {
-    copyMessage = '';
+    clearCopyState();
+    const tap = newBlockId();
+    copyState.owner = me;
+    copyState.tap = tap;
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(line.number);
-        copiedHref = line.href;
-        copyMessage = `${line.name}: ${HELP_SAFETY.hp01.copiedLabel}.`;
+        if (copyState.tap !== tap) return; // a later tap won: its number is the one on the clipboard
+        copyState.href = line.href;
+        copyState.message = `${line.name}: ${HELP_SAFETY.hp01.copiedLabel}.`;
       } else {
-        copyMessage = HELP_SAFETY.hp01.copyFailedLabel;
+        copyState.message = HELP_SAFETY.hp01.copyFailedLabel;
       }
     } catch {
-      copyMessage = HELP_SAFETY.hp01.copyFailedLabel;
+      if (copyState.tap === tap) copyState.message = HELP_SAFETY.hp01.copyFailedLabel;
     }
   }
+
 </script>
 
 <section class="plain-numbers" data-plain="" aria-label={heading}>
@@ -60,7 +69,7 @@
         {#if showCopy}
           <div class="pn-tools">
             <button type="button" class="pn-copy" onclick={() => copyNumber(line)}>
-              {copiedHref === line.href ? HELP_SAFETY.hp01.copiedLabel : HELP_SAFETY.hp01.copyLabel}
+              {copyState.href === line.href ? HELP_SAFETY.hp01.copiedLabel : HELP_SAFETY.hp01.copyLabel}
             </button>
           </div>
         {/if}
@@ -68,8 +77,8 @@
     {/each}
   </ul>
 
-  {#if copyMessage}
-    <p class="pn-status" role="status" aria-live="polite">{copyMessage}</p>
+  {#if copyState.owner === me && copyState.message}
+    <p class="pn-status" role="status" aria-live="polite">{copyState.message}</p>
   {/if}
 
   {#if showAudioNote}

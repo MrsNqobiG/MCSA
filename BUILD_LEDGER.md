@@ -5655,3 +5655,52 @@ DEFECT (test): a Tier-1 suite could skip and report green in CI (PG_URL_AUDIT un
 GUARD: `tests/tier1/no-silent-skip.test.ts` (in CI every skip precondition must hold and every DB URL answer).
 RED on purpose (code, for corrector A): F-03 (no src/error.html — confirmed by running a failing root layout: 500, built-in page, 0 tel: links) and F-06 (HP-01 shows "Copied" twice). F-02 (moderation queue oldest-50, no paging) confirmed in code.
 Checks: vitest 1839 pass + 1 red on purpose (fresh DB); filled DB: alert-outbox 15/15, reports F-02 fails (code); audit:all 26/26; e2e gc1 specs chromium + mobile-chrome 22 pass + F-06 red ×2. Not run: firefox, webkit, mobile-safari, the full e2e suite.
+
+### GCF-01 — F-01: the alert outbox plans in one statement, and a tick in this process never silently skips (19 Dec)
+SPEC: review/findings-crisis.md F-01. Store: clinical (alert_outbox, crisis_tickets read). Done-check: a tick asked for while another holds the lock still plans the new ticket; one tick with 1,500 open Tier-1 tickets under 400 ms.
+Root cause: `outboxTick` planned with up to four INSERTs per open Tier-1 ticket, one round trip each (~0.8–2.5 s with ~1,500 open), all under the run-once lock. A second tick in the same process (the debounced background tick from `raiseTicket`, then the caller's own) found the lock taken and returned zeros: "skipped" looked like "no alert".
+RED first: tests/tier1/alert-outbox-backlog.test.ts, 2/2 red (the caller's tick planned nothing; a tick took 796 ms).
+Fix: src/lib/server/alert-outbox.ts — one set-based INSERT … SELECT over the waiting tickets × roster, same rules and the same unique key with ON CONFLICT DO NOTHING; ticks in one process are chained (each waits for the last, then runs with its own clock). Cross-server ticks still skip by design (L96).
+Checks: alert-outbox-backlog 2/2, alert-outbox 15/15, monitor/run-once related 8/8.
+GUARD: `tests/tier1/alert-outbox-backlog.test.ts` (lock-held race made deterministic with ALERT_FAKE_DELAY_MS; tick time bounded with a 1,500-ticket synthetic backlog).
+Not changed (listed): a newly rostered expert still inherits a day's open backlog in one grouped message (L110 design).
+
+### GCF-03 — F-03: src/error.html, SvelteKit's last-resort page, carries every number, generated (19 Dec)
+SPEC: review/findings-crisis.md F-03. Stores: none. Done-check: the tester's red test "RED (finding F-03)" goes green; the file is generated from docs/extracted/crisis-lines.json (+ overrides, + the GBV row), never typed.
+Root cause: GC1's "numbers on every error page" lived in src/routes/+error.svelte, which renders inside the root layout; when that layout throws, SvelteKit serves src/error.html, and there was none (its built-in text has no numbers).
+RED first: tests/tier1/gc1-help-adversarial.test.ts "RED (finding F-03)" (tester's, red on the base) + tests/unit/error-page-generated.test.ts (the audit test red until the audit knew the file).
+Fix: tools/gen-crisis-card.mjs writes src/error.html from the same rows as the card (zero JS, under 50 KB, only %sveltekit.status%; the error message is left out because it can carry internal detail). scripts/audit/no-typed-numbers.mjs skips src/error.html only while it is byte-identical to a fresh generation into a temp dir; a hand edit fails (proven: one appended comment → FAIL).
+Re-derived: 7 rows on the page = the 7 rows in src/lib/generated/crisis-lines.ts (6 from docs/extracted/crisis-lines.json with the Cipla relabel, + the GBV row); all still unverified pending the §12.4 re-dial.
+GUARD: `tests/unit/error-page-generated.test.ts` (generated, plain, audit passes) + `scripts/audit/no-typed-numbers.mjs` (hand edits fail) + `tests/tier1/gc1-help-adversarial.test.ts` (every href present).
+
+### GCF-02 — F-02: the enforcement queue (/moderate) counts every open report and pages through all of them (19 Dec)
+SPEC: review/findings-crisis.md F-02. Store: operational (reports). Done-check: past 50 open, every report reachable page by page, oldest first, no gap or repeat; the line counts them all; works with plain links.
+Root cause: `openReportsWithSubjects(limit = 50)` was `ORDER BY created_at LIMIT 50` with no offset or cursor, and /moderate had no page parameter: report 51+ could not be reached.
+RED first: tests/tier1/reports-paging.test.ts 3/3 red (no total, no cursor, a bad cursor accepted); tests/e2e/moderate-paging.spec.ts red on the build without the page change (no count line).
+Fix: src/lib/server/reports.ts — keyset paging on (created_at, id) with microsecond cursors, `total` from a count, `next` cursor (null on the last page); a malformed cursor throws. src/routes/moderate/+page.server.ts reads `?after=`, refuses a malformed one with 400; +page.svelte shows "N reports waiting", First page / Next page links (plain anchors, 48 px), keeps the page on a decision, and marks each report `data-report`.
+Two-queue separation unchanged (two-queues PASS); this is the abuse queue only.
+GUARD: `tests/tier1/reports-paging.test.ts` + `tests/e2e/moderate-paging.spec.ts` (needs a throwaway DB, like expert-queue-paging).
+Listed for corrector B (not changed): tests/tier1/reports.test.ts:84/:89 look for a new report in `openReports()` page 1, so they still fail on a database holding 50+ older open reports.
+
+### GCF-04 — F-04: every report heading on /moderate is its own, so the AI sections' names never repeat (19 Dec)
+SPEC: review/findings-crisis.md F-04. Stores: none (markup). Done-check: two open post reports on one page pass axe landmark-unique and have distinct headings.
+Root cause: each AI `<section>` was named by "AI suggestion for:" + the report heading, and the heading ("Report about a post") is the same for every post report; the comment's "so two are never alike" did not hold.
+RED first: tests/e2e/moderate-landmarks.spec.ts (two synthetic post reports queued first; headings not unique).
+Fix: src/routes/moderate/+page.svelte — the heading carries the report's number on the page ("Report 2: about a post").
+GUARD: `tests/e2e/moderate-landmarks.spec.ts` (deterministic; no longer depends on how many reports other specs left) + the existing staff a11y sweep.
+
+### GCF-03b — near-miss in GCF-03: token-diff read the generated src/error.html as hand-written colours (19 Dec)
+Defect: GCF-03's generated page carries the card's token colours as literals; scripts/audit/token-diff.mjs walked src/ and failed it (8 "hand-written colour" lines). Caught by running the audit, before push.
+Fix: token-diff skips src/error.html in the hand-written walk and checks it like the card instead (every colour ⊆ tokens, no superseded colour). Proven: a forced #123456 in the file → FAIL.
+GUARD: `tests/unit/error-page-generated.test.ts` (token-diff passes with the page in place) + `scripts/audit/token-diff.mjs` step 4b.
+
+### GCF-06 — F-06: one "Copied" and one status line for every number block on a page (19 Dec)
+SPEC: review/findings-crisis.md F-06. Stores: none (client state only; nothing is sent). Done-check: on /help/numbers, copying in Talk then in Text leaves exactly one "Copied" button and one status line, naming the second.
+Root cause: src/lib/components/PlainNumbersBlock.svelte kept `copiedHref` / `copyMessage` per block, and /help/numbers renders three blocks, each with its own `role="status"`.
+RED first: tests/e2e/help-numbers-copy.spec.ts (two "Copied" buttons).
+Fix: src/lib/components/copy-state.svelte.ts — one shared copy state (href, message, owning block, tap id); only the owning block shows the status line; a slow clipboard answer never overwrites a later tap; the state clears when a block leaves the page. Written only in a click handler, so the server never shares it between requests.
+GUARD: `tests/e2e/help-numbers-copy.spec.ts` (+ the tester's gc1-help-adversarial and help-numbers specs still green: 15/15 chromium).
+
+### GCF-R — crisis corrector A: full regression after GCF-01…06 (19 Dec)
+Fresh seeded DB, CI env, production build. vitest 153 files / 1843 pass (2 skipped, 1 todo); second run on the filled DB: the 5 F-01 alert-outbox tests pass, 2 test-side failures listed for corrector B (reports.test.ts:89 page-1 assumption; firesides.test.ts:87 regex matching "deaf" inside a UUID). audit:all 26/26 with the database. crisis-path e2e 51/51 chromium. Full e2e chromium 548 pass / 1 fail (expert-refresh: another spec closed tickets mid-count, 21→10; 3/3 alone); mobile-chrome 533/533. Firefox/WebKit/mobile-safari not run (download blocked). Record: review/corrections-crisis-build.md.
+GUARD: none possible — a regression record, not a defect; each fix's guard is on its own GCF entry.

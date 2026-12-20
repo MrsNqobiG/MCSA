@@ -5786,3 +5786,10 @@ GUARD: `scripts/audit/bundle-budget.mjs` + `tests/unit/bundle-budget.test.ts`. T
 `tests/e2e/bookings-native.spec.ts` covers two cases. Signed out, N29 says so and sends only the read. With the database, a member's real booking shows on N29, opens on HP-26 (status "requested"), and is cancelled from HP-28 through the real POST /api/bookings; the API then reports it "cancelled". Every page passes help-first, 320 px and axe. The tracker moves the three rows from "unchecked" to partly.
 Not tested: the HP-26 calendar download. Changing a booking means cancelling and booking again; there is no reschedule endpoint.
 GUARD: `tests/e2e/bookings-native.spec.ts`. chromium 2/2 pass 20 Dec on a freshly seeded database; `tests/e2e/bookings.spec.ts` still passes.
+
+### G15 — DEFECT: `npm ci` failed in CI on every branch based on build/quality-tools; lock file re-recorded by npm 10 (20 Dec)
+**DEFECT:** CI runs Node 22 with npm 10. The lock file had been written by npm 11, which leaves out the optional peer `joi` (and 7 `@hapi/*` packages) of `@nuxt/ui`, inside the `@unlighthouse` dev tool. npm 10 wants those entries, so `npm ci` stopped with "Missing: joi@18.3.2 from lock file" and every CI step after it failed. `build/quality-tools` is red the same way (e.g. 6679c7e).
+- **Fix:** `npm install --package-lock-only --ignore-scripts` under npm 10.9. It adds the 8 lock entries and drops 52 `libc` fields, which are npm-11-only metadata. No direct dependency changes; package.json is untouched.
+- **Shown:** `npm ci --dry-run` fails with EUSAGE before the change and passes after it.
+- **Note:** a contributor on npm 11 who runs `npm install` will add the `libc` fields back, which is harmless.
+GUARD: `.github/workflows/ci.yml` (its `npm ci` step is the check that caught it; a lock written by the wrong npm turns it red again).

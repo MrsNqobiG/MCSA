@@ -11,7 +11,8 @@
 <Sheet bind:open description="Optional detail — joining any challenge is still one tap." title={ch.scoringTitle}>
   <p class="rule" data-screen-code="MJ-29">{ch.scoringRule}</p>
   <a class="lk-btn wide" href="/challenges/scoring">{ch.walkthroughLabel}</a>
-  <button type="button" class="lk-btn ghost wide" onclick={() => (open = false)}>Close</button>
+<!-- F8 (screens fix, 20 Dec): one Close per sheet. The kit Sheet already has a 48 px Close (and Escape); a second
+     button with the same name was a duplicate control for a screen reader and made the locator ambiguous. -->
 </Sheet>
 
 <style>

@@ -5840,3 +5840,13 @@ GUARD: `tests/unit/no-remote-functions.test.ts` (kit must stay past 3.1.0, and t
 GUARD: `scripts/audit/secret-scan.mjs` (no private-env read reaches client code through the new module names).
 GUARD: `tests/tier1/shared-limits.test.ts` (with the other env-mocking suites, fails if the env module stops carrying the real environment, as the first kit 3 run showed).
 GUARD: `tests/e2e/csp.spec.ts` (caught the inline onerror attribute on its first kit 3 run).
+
+### G18 — DEFECT: five e2e failures on this branch that predate kit 3 (failed in CI on 474cd9a) (21 Dec)
+**Operator (20 Dec): "Fix the five failures".**
+- **N100 (`majita-batch-05-part1`):** the "Demo only: nothing was sent" toast renders in the kit's Toaster (role=status), outside `<main>`. The spec looked inside `<main>`. It now reads the toaster region.
+- **MJ-25 and N8/MJ-10 sheets (`majita-batch-05-part2`, `majita-batch-06-part2`):** each sheet has the dialog's icon Close and a footer Close, so `getByRole('button', { name: 'Close' })` matched two and Playwright's strict mode refused. The specs now press the footer Close inside the dialog and check that the sheet really closed (they didn't before).
+- **N8 `/posts/demo-1` contrast:** the rally link chip lost to the global `.lk-page a:not(…)` link colour, ember on wash at 4.34:1, the same cause as G16a. It is now `:global(.lk-page) a.chip { color: var(--t-text) }`.
+- **text-spacing (`/better-man/challenges`, `/better-man/tools`, `/better-man/tools/is-this-normal`):** the "clipped" text was `.vh`, visually-hidden screen-reader text in a 1px clipped box. The test skipped `.sr-only` but not this class. It now skips any element that is visually hidden by computed style (absolute, ≤1px, clipped to nothing), whatever its class. Real clipping still fails.
+- **Shown:** these 4 spec files plus `tests/e2e/a11y.spec.ts`, 171/171 on a fresh build and reseeded database.
+GUARD: `tests/e2e/text-spacing.spec.ts` (the visually-hidden rule is by style, so a new hidden-text class cannot be reported as clipped, and visible clipped text still fails).
+GUARD: `tests/e2e/majita-batch-06-part2.spec.ts` (axe on N8 at 320 px; the sheet-close steps now prove the sheet closed).

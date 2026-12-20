@@ -39,7 +39,9 @@ test('N8 Post detail, MJ-10/MJ-11 sheets, MJ-12 Edit & MJ-13 Delete: replies, lo
 
   await page.locator('[data-action="n8.more"]').click();
   await expect(page.locator('[data-screen-code="MJ-10"]')).toBeVisible();
-  await page.getByRole('button', { name: 'Close' }).click();
+  // the sheet has the dialog's icon Close and a footer Close; use the footer one, then prove it closed
+  await page.getByRole('dialog').getByText('Close', { exact: true }).click();
+  await expect(page.locator('[data-screen-code="MJ-10"]')).toHaveCount(0);
 
   await page.goto('/posts/demo-heavy');
   await expect(page.locator('[data-replies-locked="true"]')).toBeVisible();

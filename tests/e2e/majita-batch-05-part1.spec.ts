@@ -33,7 +33,8 @@ test('N100 strip and A13 map reveal: interactive states hold with zero API write
   await page.locator('[data-action="n100.welcome"]').first().click();
   await expect(page.locator('[data-action="n100.welcome"]').first()).toHaveAttribute('aria-pressed', 'true');
 
-  await expect(page.locator('main')).toContainText('Demo only: nothing was sent');
+  // the toast lives in the kit's Toaster (role=status), outside <main>
+  await expect(page.locator('[data-kit="toaster"]')).toContainText('Demo only: nothing was sent');
 
   await page.goto('/majita/map');
   await expect(page.locator('main')).toHaveAttribute('data-revealed', 'false');

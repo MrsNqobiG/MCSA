@@ -47,7 +47,9 @@ test('MJ-25..MJ-29 Fireside challenges: excludes sensitive Firesides, opens scor
   await expect(page.locator('[data-rival-id="bmj"]')).toHaveCount(0);
   await page.locator('[data-action="mj25.scoring"]').click();
   await expect(page.getByRole('heading', { name: 'How scoring works' })).toBeVisible();
-  await page.getByRole('button', { name: 'Close' }).click();
+  // the sheet has the dialog's icon Close and a footer Close; use the footer one, then prove it closed
+  await page.getByRole('dialog').getByText('Close', { exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'How scoring works' })).toHaveCount(0);
 
   await page.goto('/challenges/invite');
   const accBox = await page.locator('[data-action="mj26.accept"]').boundingBox();

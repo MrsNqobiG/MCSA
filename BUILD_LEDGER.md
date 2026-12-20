@@ -5860,3 +5860,12 @@ GUARD: `tests/e2e/majita-batch-06-part2.spec.ts` (axe on N8 at 320 px; the sheet
   - Checked that kit 3's second client entry, `payload.js`, is loaded on a first visit (the built home page references it), so counting it is right.
 - **Measured on kit 3's own data:** first-load JS 131.06 kB gz. The limit is 132 kB, correcting G17's 131 kB, which rested on the stale reading; it is still below the 142 kB before kit 3. CSS 17.4 kB, card 5.95 kB. bundle-budget: heaviest first load "/" 128.3 KB of 300.
 GUARD: `tests/unit/first-load.test.ts` (a build with only a kit 2-path dictionary must throw, never be measured).
+
+### G20 — trivy (image): drop the base image's unused npm from the runtime stage; Debian findings left for the operator (21 Dec)
+- **CI on 28aff7e, `trivy image`:**
+  - 35 Node findings (HIGH 34, CRITICAL 1): brace-expansion, cross-spawn and tar, all inside `/usr/local/lib/node_modules/npm`, the npm that `node:22-bookworm-slim` bundles. The app's own packages have 0 findings (`trivy fs` reports 0 too, now that kit 3 is in).
+  - 10 Debian package findings (HIGH 9, CRITICAL 1). Debian reports no fix for any of them yet (fix_deferred, will_not_fix or affected).
+- **Fix (Node part):** the runtime stage runs only `node build/index.js`, and no runbook, compose file or script runs npm inside the container. The runtime stage now deletes npm, npx, corepack and the yarn/pnpm shims. The build stage keeps npm.
+- **Not verified here:** this session has no Docker daemon. The next CI run's `docker build` and `trivy image` are the check.
+- **Open, operator decision:** the 10 Debian findings have no fix to install. The options are a different base image (e.g. distroless), `--ignore-unfixed`, or accepting them with reasons and expiries in `.trivyignore.yaml`.
+GUARD: `.github/workflows/ci.yml` (its `trivy image` step scans the built image on every run; any Node finding back in the runtime image turns it red).

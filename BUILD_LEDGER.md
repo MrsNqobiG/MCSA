@@ -5695,3 +5695,8 @@ Operator, 20 Dec 2026, relayed by the supervisor session, word for word: "Keep i
 - NOT fixed, reported: sw-proxy-errors needs route interception of worker requests, which Playwright offers in Chromium only — on Firefox/WebKit the test fails loudly by design (hits = 0). Skipping it there is a ratchet decision for the operator, not taken here. crisis-ask-now (Firefox, 120 s timeout) to re-read after this run.
 - Unverifiable locally (Firefox/WebKit downloads blocked by the proxy): CI on this push is the check. Chromium: help-csp + csp 9/9, gc1/offline-pages/crisis-path green; unit + Tier-1 17/17; audit:all 26/26.
 - GUARD: tests/unit/help-csp.test.ts (img-src 'self', no image in the card); tests/e2e/offline.ts proof of offline; CI e2e-browsers (firefox, webkit, mobile-safari).
+
+## GC10 — G2 GBV card, intermittent on mobile-safari (reported by the CI builder via the supervisor, PR #3, 20 Dec 2026)
+- Cause (by reading; WebKit cannot run here): `box.fill` straight after `goto` can land before hydration wires the textarea, so the text is never read and the GBV card never shows. Not an app fault: a man types after the page is ready.
+- Fix: the first fill + check retry with `toPass` (15 s): a timing gap passes on a later attempt, a real fault fails every attempt. No sleep, no skip. Chromium: 5/5 with --repeat-each. WebKit/mobile-safari: proven only by CI.
+- GUARD: tests/e2e/gbv.spec.ts G2 (still asserts the card, the wording rules and "Talk to someone").

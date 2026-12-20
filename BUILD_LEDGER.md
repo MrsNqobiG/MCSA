@@ -5682,3 +5682,8 @@ Operator, 20 Dec 2026, relayed by the supervisor session, word for word: "Keep i
 - Operator (relayed by the supervisor, 20 Dec): all client JS 240 → 250 kB, CSS 33 → 34 kB, in `.size-limit.cjs`. The crisis card's 50 kB stays LOCKED and untouched. Measured: JS 241.85, CSS 33.46, card 5.95 kB — all within.
 - Operator: SvelteKit 3 (four HIGH advisories) goes in its own PR by the Integration & CI builder, not in PR #1; `depaudit` stays red here until that lands.
 - GUARD: CI `quality` step (size-limit) with the new limits; the file header records that a budget rises only by a written operator decision.
+
+## GC8 — "Relationships" still broke at 320 px on CI after GC6 (20 Dec 2026)
+- Cause: the name's size follows the grid width (7.2cqi → 20.7 px at 320 px), above GC6's new 17 px floor, so the floor never applied; CI's font metrics leave the 13-letter word ~5.4 em of card. Fix: 6.4cqi (≈6.1 em of room at 320 px, 6.3 at 375 px). Local chromium: no-mid-word-breaks + screen a11y 42/42.
+- Not this branch's to fix, reported on PR #1: Trivy's IMAGE scan (reached now that the fs scan passes) flags 10 Debian packages in `node:22-bookworm-slim` (zlib1g CRITICAL will_not_fix; dpkg, perl-base, libsystemd0, … HIGH, mostly no fix) → Integration & CI builder (base image or a reviewed `.trivyignore.yaml`).
+- GUARD: tests/e2e/no-mid-word-breaks.spec.ts (320 px, CI fonts).

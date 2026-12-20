@@ -231,6 +231,17 @@ jobs:
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with: { name: ci-main, path: '${{ runner.temp }}/ci-out', retention-days: 14 }
+      # L717: THIS job's own gate. build-audit-test is the required check on main, so it must fail when any of
+      # its steps fails. Steps keep continue-on-error so every check still runs and the evidence uploads; this
+      # last step, not continue-on-error, turns any outcome but success into a red job.
+      - name: gate
+        if: always()
+        run: |
+          bad=0
+          for o in "install=${{ steps.install.outcome }}" "depaudit=${{ steps.depaudit.outcome }}" "sbom=${{ steps.sbom.outcome }}" "migrate=${{ steps.migrate.outcome }}" "provision=${{ steps.provision.outcome }}" "seed=${{ steps.seed.outcome }}" "fault=${{ steps.fault.outcome }}" "image=${{ steps.image.outcome }}" "build=${{ steps.build.outcome }}" "audits=${{ steps.audits.outcome }}" "formal=${{ steps.formal.outcome }}" "quality=${{ steps.quality.outcome }}" "trivy=${{ steps.trivy.outcome }}" "tier1=${{ steps.tier1.outcome }}" "reseed=${{ steps.reseed.outcome }}" "e2e=${{ steps.e2e.outcome }}" "load=${{ steps.load.outcome }}" "gameday=${{ steps.gameday.outcome }}"; do
+            [ "${o#*=}" = success ] || { echo "step did not succeed: $o"; bad=1; }
+          done
+          exit $bad
 
   # L79 (operator, 1 Oct: every test on every browser): one job per browser project, each with its OWN
   # database and server — the app's limiters (sign-ups per IP, failed MFA codes) are real and are never
@@ -285,6 +296,17 @@ jobs:
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with: { name: 'ci-${{ matrix.project }}', path: '${{ runner.temp }}/ci-out', retention-days: 14 }
+      # L717: THIS job's own gate. build-audit-test is the required check on main, so it must fail when any of
+      # its steps fails. Steps keep continue-on-error so every check still runs and the evidence uploads; this
+      # last step, not continue-on-error, turns any outcome but success into a red job.
+      - name: gate
+        if: always()
+        run: |
+          bad=0
+          for o in "install=${{ steps.install.outcome }}" "setup=${{ steps.setup.outcome }}" "e2e=${{ steps.e2e.outcome }}"; do
+            [ "${o#*=}" = success ] || { echo "step did not succeed: $o"; bad=1; }
+          done
+          exit $bad
 
   # L86: OpenSSF Scorecard on every push. The repository is PRIVATE, so results are not published to
   # scorecard.dev and not uploaded as SARIF (code scanning needs GitHub Advanced Security on private repos): the JSON

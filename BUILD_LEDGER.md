@@ -5664,3 +5664,8 @@ Operator, 20 Dec 2026, relayed by the supervisor session, word for word: "Keep i
 - G-01: `DECIDED_CURSOR` takes at most 18 digits, so an out-of-range cursor is the honest "could not be found" page, not a 503.
 - Checks (fresh DB): audit:all 26/26; vitest 1852 pass; e2e gc1/gh adversarial, moderate-decisions, help-numbers 19/19.
 - GUARD: tests/tier1/gc1-help-adversarial.test.ts (error.html exists with every line's href), tests/tier1/gh-harvest-adversarial.test.ts + tests/e2e/gh-harvest-adversarial.spec.ts (cursor past bigint), scripts/audit/token-diff.mjs (error.html missing or off-token fails).
+
+## GC5 — CI install fixed on PR #1: lockfile back in step with npm 10 (20 Dec 2026)
+- Defect: CI (`actions/setup-node` Node 22, npm 10) ran `npm ci` and refused the lockfile inherited from `build/quality-tools`: "Missing: joi@18.3.2 …" (the nested joi that `unlighthouse` → `@nuxt/ui` needs; the lock was last written by npm 11). Every later step failed; `report` failed.
+- Fix: `npm install --package-lock-only` with npm 10.9.9. Adds the nested joi@18 / @hapi entries; drops npm 11's `libc` hints. No package version changed, no new dependency. `npm ci --dry-run` on the new lock: pass.
+- GUARD: .github/workflows/ci.yml `npm ci` step (Node 22 / npm 10), aggregated by the `report` job — the same check that caught it fails on any future drift.

@@ -8,12 +8,14 @@ Live Crisis session: its newest ledger work is L399 on `wip/ticket-lookup-glitch
 
 ---
 
-## OPERATOR ITEM (§12.5) — the six-store schema: REJECTED, decision needed
+## DECIDED (operator, 20 Dec 2026) — the six-store schema: REJECTED, kept out
+
+Operator, 20 Dec 2026, relayed by the supervisor session, word for word: "Keep it out". The LOCKED four-stores-plus-one design stays. No research or custodian store is being designed now.
 
 Batches 23–28 replace the LOCKED **four stores + one** design (CLAUDE.md §2: operational, clinical, analytics, hash-chained audit, plus channel; DB-role separation; `store-isolation` and `db-grants` audits) with a **six-store** design: schemas `auth`, `operational`, `clinical`, `research`, `custodian` and `audit`, with new roles (`mcsa_auth_rw`, `mcsa_ops_rw`, `mcsa_clinical_rw`, `mcsa_research_ro`, `mcsa_custodian_rw`, `mcsa_audit_append`).
 - It has no analytics or channel store and adds research and custodian stores. It also adds a second audit chain (`src/lib/server/audit-chain.ts`) beside the existing one (`src/lib/server/audit.ts`, `chain-check.ts`), and a store guard (`six-store-guard.ts`) that every Gemini API route imports.
 - **None of it was brought in.** The existing stores, roles, migrations, `/api/checkin` and audit chain are unchanged on this branch, and `store-isolation` and `db-grants` ran green against a real database.
-- **Decision for the operator:** does the product want any research or custodian store (pseudonymous research release, a custodian holding the re-identification key)? If yes, that is a new design under the four-plus-one rule (CLAUDE.md §2) with Data-Lifecycle sourcing, a lawyer for s72/s13 retention, and its own Tier-1 tests. It is not a port of Gemini's schema. Until you decide, every file below marked **6S** stays out.
+- **Decided:** kept out. Every file below marked **6S** stays out. A research or custodian store, if ever wanted, would be a new design under the four-plus-one rule (CLAUDE.md §2) with Data-Lifecycle sourcing, a lawyer, and its own Tier-1 tests. It is not being designed now.
 
 ## OPERATOR ITEM — Gemini's `/api/checkin`: REJECTED
 

@@ -83,3 +83,7 @@ Nothing in these fixes touches `db/`, `src/routes/api/`, `src/hooks.server.ts` o
 ## Round 2 (20 Dec): F-08 from corrector B
 
 **Fixed (GCF-08).** A room now sends its newest posts, newest first, and pages to older ones with the same cursor as /moderate (shared in `src/lib/server/page-cursor.ts`); a bad cursor is a 400. The room screens still read oldest at the top; /firesides has "Show older posts". Tests: corrector B's `room-posts-newest` (green), plus `tests/tier1/room-posts-paging.test.ts`, `tests/e2e/room-posts-paging.spec.ts` and one added test in `tests/e2e/firesides.spec.ts`. Checks: the affected Tier-1 tests 53/53, audit:all 26/26, related e2e on chromium. **Left:** the MockupApp room has no "show older" control (it shows the newest 100). The full e2e was not re-run (operator, 20 Dec: save tokens).
+
+## Round 3 (20 Dec): G-01
+
+**Fixed (GCF-G01).** A decisions-log cursor past the bigint range is now refused before any SQL, as a "bad cursor" (400), not a 503. The tester's two red tests are green, and the affected tests pass: Tier-1 5/5, e2e 5/5 on chromium.

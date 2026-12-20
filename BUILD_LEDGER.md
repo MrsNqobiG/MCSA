@@ -5741,3 +5741,8 @@ Operator, 20 Dec 2026, relayed by the supervisor session, word for word: "Keep i
 - Checks (fresh DB): audit:all PASS (store-isolation, db-grants, consent-gate, staff-authz, two-queues); vitest full PASS; Tier-1 3/3 (RED first); e2e 2/2; staff a11y sweep: new pages clean, only F-04 remains.
 - GUARD: tests/tier1/report-decisions.test.ts (member/expert refused, open reports absent, no ids, bad cursor), scripts/audit/two-queues.mjs (new route files can never name the clinical side), tests/e2e/moderate-decisions.spec.ts (403 for members, reporter never in page or data).
 - Waits on the operator (listed in review/six-store-harvest.md, not built): anything needing a new store, DB role, staff role (researcher/sponsor/custodian), migration or dependency.
+
+### GCF-G01 — G-01: a decisions-log cursor past the bigint range is a "bad cursor" 400, not a 503 (20 Dec)
+Root cause: DECIDED_CURSOR (src/lib/server/reports.ts) accepts 19 digits, but bigint tops out at 9223372036854775807; a larger cursor failed inside Postgres, and /moderate/decisions turned that into a 503.
+RED first: the tester's two tests (tests/tier1/gh-harvest-adversarial.test.ts, tests/e2e/gh-harvest-adversarial.spec.ts). Fix: refuse the cursor when its number exceeds the bigint maximum, before any SQL. Checks: that Tier-1 file 5/5; e2e gh-harvest-adversarial + moderate-decisions 5/5 (chromium, production build).
+GUARD: `tests/tier1/gh-harvest-adversarial.test.ts` + `tests/e2e/gh-harvest-adversarial.spec.ts`.

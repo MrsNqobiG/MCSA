@@ -55,5 +55,4 @@
   .stat dt { font-size: calc(15px * var(--lk-a)); font-weight: 600; color: var(--t-text); }
   .stat dd { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1 var(--lk-display); color: var(--t-accent); }
   .note { margin: 0; padding: 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
 </style>

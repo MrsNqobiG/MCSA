@@ -80,7 +80,6 @@
 <Toaster/>
 
 <style>
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
   .rally-req { display: flex; flex-direction: column; gap: var(--rel-md); }
   .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
   .ni { flex: none; margin-top: 2px; color: var(--t-accent); }

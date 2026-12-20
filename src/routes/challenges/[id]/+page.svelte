@@ -86,7 +86,6 @@
 
 <style>
   .live-ch { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
   .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); }
   .story-art { padding: 20px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: inset 0 4px 0 var(--w-ember), var(--lk-lift); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
   .emblem { width: 52px; height: 52px; border-radius: 50%; background: var(--t-wash); color: var(--w-ember); display: grid; place-items: center; }

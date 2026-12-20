@@ -51,7 +51,6 @@
 </LookPage>
 
 <style>
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
   .lk-seg { display: flex; flex-wrap: wrap; gap: 8px; }
   .lk-seg button[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }

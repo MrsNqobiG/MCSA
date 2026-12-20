@@ -5781,3 +5781,8 @@ Operator, 20 Dec 2026, relayed by the supervisor session: "Measure first load". 
 - **Note:** Gate 0.1 C2 also names a 150 KB initial-route figure. The old script only mentioned it and never enforced it, and it is not enforced now either. "/" is at 138.8 KB, under it today.
 **FINDING:** the old audit added up every lazily loaded screen, so adding screens failed a budget meant for what a phone downloads on first visit. It also did not look at whether a lazy route's code had leaked into the first load.
 GUARD: `scripts/audit/bundle-budget.mjs` + `tests/unit/bundle-budget.test.ts`. The tests use a fake build and show each rule failing on its own: a route over 300; the shell pulling in a page; one page pulling in another; a dynamic import not counted; 300 and the two 50 KB card limits pinned.
+
+### G14 — bookings screens get a spec of their own: N29, HP-26, HP-28 (20 Dec)
+`tests/e2e/bookings-native.spec.ts` covers two cases. Signed out, N29 says so and sends only the read. With the database, a member's real booking shows on N29, opens on HP-26 (status "requested"), and is cancelled from HP-28 through the real POST /api/bookings; the API then reports it "cancelled". Every page passes help-first, 320 px and axe. The tracker moves the three rows from "unchecked" to partly.
+Not tested: the HP-26 calendar download. Changing a booking means cancelling and booking again; there is no reschedule endpoint.
+GUARD: `tests/e2e/bookings-native.spec.ts`. chromium 2/2 pass 20 Dec on a freshly seeded database; `tests/e2e/bookings.spec.ts` still passes.

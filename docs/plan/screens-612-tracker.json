@@ -2,10 +2,10 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 33,
-    "partly": 60,
+    "partly": 63,
     "demo": 50,
     "listed-built": 18,
-    "code+test": 17,
+    "code+test": 14,
     "code-only": 27,
     "test-only": 16,
     "not-found": 346,
@@ -2310,10 +2310,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/lib/bookings-flow.js, src/routes/bookings/confirmation/+page.svelte, tests/unit/batch-02-part2.test.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/bookings/confirmation?id= — tests/e2e/bookings-native.spec.ts (chromium pass 20 Dec 2026, Postgres 16)",
+      "note": "real booking read; calendar download untested"
     },
     {
       "code": "HP-31",
@@ -2343,10 +2343,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/lib/bookings-flow.js, src/routes/bookings/+page.svelte, tests/unit/batch-02-part2.test.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/bookings — tests/e2e/bookings-native.spec.ts (chromium pass 20 Dec 2026, Postgres 16)",
+      "note": "real GET /api/bookings; signed-out line; lists his bookings"
     },
     {
       "code": "HP-28",
@@ -2354,10 +2354,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§4 Help: the human safety net",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/lib/bookings-flow.js, src/routes/bookings/change/+page.svelte, tests/unit/batch-02-part2.test.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/bookings/change?id= — tests/e2e/bookings-native.spec.ts (chromium pass 20 Dec 2026, Postgres 16)",
+      "note": "real cancel via POST /api/bookings; change = cancel and rebook"
     },
     {
       "code": "N30",

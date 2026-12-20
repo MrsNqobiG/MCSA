@@ -9,10 +9,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 33 |
-| partly works | 60 |
+| partly works | 63 |
 | demo only | 50 |
 | built per the list on 1 Nov (unchecked since) | 18 |
-| named in code and tests (unchecked) | 17 |
+| named in code and tests (unchecked) | 14 |
 | named in code, no test (unchecked) | 27 |
 | named in a test only | 16 |
 | not found in code | 346 |
@@ -28,7 +28,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §1 A man's first visit: install, welcome and onboarding | 4 | 17 | 0 | 2 | 4 | 3 | 10 | 3 | 1 | 0 | 5 |
 | §2 Majita: the brotherhood | 7 | 7 | 37 | 1 | 2 | 1 | 0 | 3 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 3 | 22 | 3 | 0 | 0 | 8 | 0 | 12 | 4 | 0 | 6 |
-| §4 Help: the human safety net | 5 | 0 | 0 | 0 | 9 | 4 | 1 | 34 | 0 | 0 | 2 |
+| §4 Help: the human safety net | 5 | 3 | 0 | 0 | 6 | 4 | 1 | 34 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 4 | 2 | 4 | 3 | 1 | 0 | 2 | 16 | 1 | 0 | 2 |
 | §6 Profile and Settings | 5 | 5 | 6 | 3 | 0 | 4 | 3 | 29 | 0 | 2 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 52 | 0 | 1 | 0 |
@@ -265,11 +265,11 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | HP-25 | No sessions left: waitlist | [D] changed | not found in code | text search |  |
 | A24 | Book a session (slots) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N28 | Share my details with this professional | [D] keep | not found in code | text search |  |
-| HP-26 | Booking confirmation | [P] changed | named in code and tests (unchecked) | text search | src/lib/bookings-flow.js, src/routes/bookings/confirmation/+page.svelte, tests/unit/batch-02-part2.test.ts |
+| HP-26 | Booking confirmation | [P] changed | partly works | set by hand | /bookings/confirmation?id= — tests/e2e/bookings-native.spec.ts (chromium pass 20 Dec 2026, Postgres 16) — real booking read; calendar download untested |
 | HP-31 | Two quick questions (after the first booking) | [D] NEW | not found in code | text search |  |
 | HP-27 | Reminders: push and SMS opt-in | [D] changed | not found in code | text search |  |
-| N29 | My bookings | [P] changed | named in code and tests (unchecked) | text search | src/lib/bookings-flow.js, src/routes/bookings/+page.svelte, tests/unit/batch-02-part2.test.ts |
-| HP-28 | Reschedule or cancel | [P] keep | named in code and tests (unchecked) | text search | src/lib/bookings-flow.js, src/routes/bookings/change/+page.svelte, tests/unit/batch-02-part2.test.ts |
+| N29 | My bookings | [P] changed | partly works | set by hand | /bookings — tests/e2e/bookings-native.spec.ts (chromium pass 20 Dec 2026, Postgres 16) — real GET /api/bookings; signed-out line; lists his bookings |
+| HP-28 | Reschedule or cancel | [P] keep | partly works | set by hand | /bookings/change?id= — tests/e2e/bookings-native.spec.ts (chromium pass 20 Dec 2026, Postgres 16) — real cancel via POST /api/bookings; change = cancel and rebook |
 | N30 | Session (member side) [D hybrid; R in-app] | [-] changed | not found in code | text search |  |
 | HP-29 | After the session ("How was it?") | [P] changed | not found in code | text search |  |
 | HP-30 | Share how it went | [D] NEW | named in code, no test (unchecked) | text search | src/routes/better-man/tools/[id]/+page.svelte |

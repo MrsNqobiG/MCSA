@@ -218,3 +218,8 @@ Asks from gate 8 (need people, not code):
 - Clinician: the busy page ("The app is busy right now. If you were sending something, it was not sent… Need help now?"). Should the help link come first? Also: what should a man with no signal at all, in danger now, be told (W1/W2 on /works-offline.html)?
 - Lawyer: the browser keeping which province or language he filtered a help directory by. Now never kept; is disclosure needed for the hour before gate 8 on any test browser? (Nothing is deployed.)
 - Real device: open the app once with signal, close it, airplane mode, open again. Does it open (or is a second open needed, as the runbook says)?
+
+### 20 Dec 09:25 — L327 gate 8 fixes committed locally (e1529d6 + ledger)
+- Full vitest 2139 passed; 26/26 audits; semgrep 0; type-ratchet + ratchet PASS; e2e subset 4 browsers green (busy-server new).
+- Mutation re-run l327-14 in progress (survivors from l327-13 each got a test). Gate 9 follows when every file is ≥91.
+- L402 (deletion): g10-30/g10-32 mutation re-runs still running.

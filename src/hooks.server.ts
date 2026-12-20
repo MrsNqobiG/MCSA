@@ -71,7 +71,7 @@ function initOnce() {
 
 /**
  * Security headers on every response (CLAUDE.md §4). CSP script-src comes from
- * svelte.config.js (nonce-based, no unsafe-inline). Permissions-Policy denies
+ * vite.config.ts (nonce-based, no unsafe-inline). Permissions-Policy denies
  * camera/mic/geolocation outright — the app never asks for them.
  */
 /** L359: one place for the headers every answer carries, so the early answers below (busy, cross-origin) get them too. */

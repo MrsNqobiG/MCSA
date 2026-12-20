@@ -1,6 +1,10 @@
 /// <reference types="@sveltejs/kit" />
 /// <reference lib="webworker" />
-import { build, files, version } from '$service-worker';
+// L718 (SvelteKit 3): $service-worker was removed. Its build/files lists come from $app/manifest as { path } objects
+// relative to the base path, and version from $app/env; base() turns each into the same absolute URL as before.
+import { immutable, assets } from '$app/manifest';
+import { version } from '$app/env';
+import { asset, resolve } from '$app/paths';
 import { crisisLines } from '$lib/generated/crisis-lines';
 import { offlineFallbackText } from '$lib/offline-fallback';
 import { palette } from '$lib/generated/tokens';
@@ -62,6 +66,8 @@ const STAFF_UNAVAILABLE = staffPage('Server not answering', 'The server is busy 
 const failedAnswer = (status: number) => status >= 500 || status === 429 || status === 408;
 
 // R5: Best experience photographs (/look/) are never precached: Offline-ready and Battery saver never pay for them.
+const build = immutable.map(({ path }) => resolve(`/${path.replace(/^\//, '')}` as Parameters<typeof resolve>[0]));
+const files = assets.map(({ path }) => asset(path));
 const shellAssets = [...build, ...files.filter((f) => !f.startsWith('/avatars/') && !f.startsWith('/look/'))];
 const ART = 'mcsa-art-v1';
 

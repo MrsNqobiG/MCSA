@@ -1,0 +1,150 @@
+{
+  "version": "v0",
+  "_about": "Human, clinical, legal and organisational sign-offs that must exist before any real man uses MCSA. Folded 19 Dec 2026 (L713) from Gemini batch 28's config/prelaunch-gates.v0.json + tools/release-readiness.mjs; every gate is re-sourced: `source.quote` must appear word for word in `source.file` (scripts/audit/prelaunch-gates.mjs checks it). A gate is signed only by a person: set signedOff true AND fill signoff {by, on, evidence}. The build never signs a gate. `npm run prelaunch:production` fails while any blocking gate is open.",
+  "gates": [
+    {
+      "id": "information-officer",
+      "title": "Information Officer named and registered with the Information Regulator",
+      "owner": "Operator",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/converted/MCSA_Data-Lifecycle.md", "quote": "An Information Officer registered with the Regulator" }
+    },
+    {
+      "id": "s22-procedure",
+      "title": "POPIA s22 breach-notification procedure via the eServices portal",
+      "owner": "Information Officer",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/converted/MCSA_Data-Lifecycle.md", "quote": "breach-notification procedures (POPIA s22) via the eServices portal" }
+    },
+    {
+      "id": "operator-agreements",
+      "title": "Operator agreements with every processor (the host, at minimum)",
+      "owner": "Operator + lawyer",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/converted/MCSA_Data-Lifecycle.md", "quote": "operator agreements with any processor" }
+    },
+    {
+      "id": "pia",
+      "title": "Personal Information Impact Assessment",
+      "owner": "Information Officer + lawyer",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/converted/MCSA_Data-Lifecycle.md", "quote": "A mandatory Personal Information Impact Assessment under POPIA is the umbrella accountability step" }
+    },
+    {
+      "id": "incident-runbook-rehearsed",
+      "title": "One-page incident runbook rehearsed (docs/runbooks/breach.md; tabletop in docs/runbooks/game-day.md)",
+      "owner": "Operator + Information Officer",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/converted/MCSA_Data-Lifecycle.md", "quote": "A one-page incident runbook — who calls whom, and the eServices-portal breach-notification steps, rehearsed before they're needed." }
+    },
+    {
+      "id": "backup-restore-drill",
+      "title": "A backup restored at least once (then quarterly)",
+      "owner": "Operator",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/converted/MCSA_Data-Lifecycle.md", "quote": "Quarterly backup-restore drills — a backup that has never been restored is a hope, not a control." }
+    },
+    {
+      "id": "crisis-number-redial",
+      "title": "Crisis numbers re-verified by a person: the five helplines dialled, police and ambulance checked against their official published source; each then marked verified with its source and date",
+      "owner": "Operator (a human dials)",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "CLAUDE.md", "quote": "a person dials the five helplines, and police and ambulance are checked against their official published source" }
+    },
+    {
+      "id": "pentest",
+      "title": "Independent security audit and penetration test",
+      "owner": "Operator (external tester)",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/submission/HONESTY_REPORT.md", "quote": "independent security audit and penetration test of the recommended-baseline controls" }
+    },
+    {
+      "id": "clinician-signoff",
+      "title": "A clinician's signature on every ⟦CLINICIAN-UNSIGNED⟧ config (lexicon, thresholds, check-in scale, crisis wording)",
+      "owner": "Clinical lead",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/submission/HONESTY_REPORT.md", "quote": "a clinician's signature on every unsigned config" }
+    },
+    {
+      "id": "retention-durations",
+      "title": "Retention durations for clinical, crisis, DM and recording data",
+      "owner": "Clinician + lawyer",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "CLAUDE.md", "quote": "Retention durations for clinical/crisis/DM/recording data are **OPEN (clinician + lawyer)**" }
+    },
+    {
+      "id": "s72-cross-border",
+      "title": "POPIA s72 cross-border opinion for the chosen hosting region",
+      "owner": "Lawyer",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "CLAUDE.md", "quote": "s72 cross-border analysis is a lawyer item" }
+    },
+    {
+      "id": "on-call-roster",
+      "title": "A real on-call roster (the demo roster is synthetic)",
+      "owner": "Operator + clinical lead",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/submission/HONESTY_REPORT.md", "quote": "a real on-call roster" }
+    },
+    {
+      "id": "gbv-review",
+      "title": "GBV-sector review of the GBV lexicon, routing copy and handling",
+      "owner": "GBV-sector reviewer",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/submission/HONESTY_REPORT.md", "quote": "a GBV-sector review" }
+    },
+    {
+      "id": "native-speaker-review",
+      "title": "Native-speaker review of every non-English string",
+      "owner": "Native speakers, one per language",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/submission/HONESTY_REPORT.md", "quote": "a native-speaker review" }
+    },
+    {
+      "id": "talkback-pass",
+      "title": "A TalkBack pass on the key flows, on a real phone",
+      "owner": "Operator (a person with the phone)",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/submission/HONESTY_REPORT.md", "quote": "a TalkBack pass on the key flows" }
+    },
+    {
+      "id": "regulatory-adviser",
+      "title": "Regulatory adviser on pro trend-monitoring and condition programmes (MHRA flag; SAHPRA)",
+      "owner": "Regulatory adviser + clinician",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "operator/OPERATOR_DECISIONS_2026-10-19.md", "quote": "A clinician and the regulatory adviser (MHRA flag) sign off before real users" }
+    },
+    {
+      "id": "hpcsa-rule-3-2",
+      "title": "Lawyer check of pro cards and referrals against HPCSA Rule 3(2) (canvassing and touting)",
+      "owner": "Lawyer",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "operator/OPERATOR_DECISIONS_2026-10-19.md", "quote": "No testimonial rule was found in the text read; the lawyer checks." }
+    },
+    {
+      "id": "cpa-s35-man-power",
+      "title": "Lawyer confirms whether Consumer Protection Act s35 applies to Man Power",
+      "owner": "Lawyer",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "operator/OPERATOR_DECISIONS_2026-10-19.md", "quote": "the Running Costs doc flagged the Consumer Protection Act s35 rules for loyalty credits that can be redeemed" }
+    }
+  ]
+}

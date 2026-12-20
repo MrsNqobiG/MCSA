@@ -48,6 +48,8 @@ fly secrets set ORIGIN=https://mcsa.fly.dev
 
 ## 4. Deploy
 
+A demo on synthetic data may deploy with gates open. **Before any real man uses it**, `npm run prelaunch:production` must pass: every blocking gate in `config/prelaunch-gates.v0.json` signed by a named person with evidence (the build never signs one; L713).
+
 ```bash
 fly deploy
 ```

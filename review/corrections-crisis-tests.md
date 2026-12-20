@@ -104,3 +104,46 @@ F-03 (`src/error.html`, numbers **generated** from `docs/extracted/crisis-lines.
 
 - changed: `tests/tier1/gc1-help-adversarial.test.ts`, `tests/tier1/alert-outbox.test.ts`, `tests/tier1/run-once.test.ts`, `tests/tier1/firesides.test.ts`, `tests/e2e/gc1-help-adversarial.spec.ts`, `tools/mutation-run.mjs`, `config/mutation-baseline.v0.json`, `BUILD_LEDGER.md`
 - new: `tests/tier1/gc1-error-fallback.test.ts`, `tests/tier1/gc1-rejected-gemini.test.ts`, `tests/tier1/no-silent-skip.test.ts`, `tests/rejected-gemini.ts`, this file
+
+---
+
+## Round 2 — after corrector A's fixes (20 Dec 2026)
+
+Merged `origin/gemini/crisis-fix-build` (abf3a9e: GCF-01…06) into 8030881. The only conflict was the ledger tail, and I kept both sides. Corrector A changed **none** of my test files: `git diff 8030881 HEAD` over `gc1-error-fallback`, `gc1-help-adversarial` (both) and `gc1-rejected-gemini` is empty. The tests are as strict as I left them. Same limitations as round 1: chromium and mobile-chrome only, and no full e2e run.
+
+### The red tests are now green, unweakened
+- **F-03.** `tests/tier1/gc1-error-fallback.test.ts` passes on the generated `src/error.html`. End to end I repeated the round-1 proof on the fixed code, with the root layout made to throw (temporarily). This time the 500 page carries all 7 lines (6 `tel:` and 1 `wa.me`), where it had 0 before.
+- **F-06.** `RED (finding F-06)` in `tests/e2e/gc1-help-adversarial.spec.ts` passes on chromium and mobile-chrome. With GC1 + help-numbers, corrector A's `help-numbers-copy` and `expert-refresh`: 36/36.
+
+### R2-1 — My debounce assertion assumed a synchronous tick start; GCF-01 changed that (test)
+- GCF-01 queues a process's ticks one after another, so a tick now starts a microtask later. My "exactly 1, counted at once" read 0. The code was right; the assumption was stale.
+- The case now awaits a tick of its own, which runs after any tick the burst queued, and requires exactly 2 started. It is still red if `requestTick` is a no-op, and red if the 2-second debounce is removed. It is green on the real code, and 15/15 for the file.
+
+### R2-2 — `reports.test.ts` looked only at page 1 (corrector A's note 1)
+- All three lookups now read **every** page through `openReportsWithSubjects(200, after)`, and check that the pages account for the whole `total` with nothing repeated.
+- Page 1 alone was worse than a false red. The check that a decided report is no longer open (`:97`) passed for a report that was still open but sat on page 2.
+- Proof on a DB with 62 open reports: the new file passes 4/4, and the old file fails 2 (`:81`, `:105`). I then made "removed" leave the report open (temporarily, in `decideReport`): the new file goes RED at `:97`. Restored.
+
+### R2-3 — `expert-refresh.spec.ts` counted a live queue (corrector A's note 3)
+- The oracle was the queue's total, which other specs change by closing their own tickets (21 → 10). The fault it guards (L147: the tap fetched nothing) is now caught directly. The tap must bring back a 200 GET of `/expert` (a new document) or its `__data.json`, and the new ticket must then be reachable by id. The fixed 500 ms hydration sleep is now `networkidle`.
+- Proof: green 3/3 (`--repeat-each 3`). With the L147 fault put back (`data-sveltekit-reload` removed from the refresh form, rebuilt): **RED** ("waitForResponse: Timeout"). The old spec is red too. Restored and rebuilt.
+
+### Note 2 (firesides "deaf")
+Already fixed in round 1 (C-07). It passed both full runs today.
+
+### F-08 (NEW, code) — a room shows its OLDEST 100 posts; a new post is on no screen once a room holds 100
+- Found on the second full run. `reports.test.ts` "kept leaves the post visible" then failed at `:108`, `feed.roomPosts(…, 'father')`, with 181 posts in that room. `roomPosts` (`src/lib/server/feed.ts:97`) is `ORDER BY created_at ASC LIMIT 100` with no paging. Both callers use the default: `/api/rooms/[id]/posts`, used by `MockupApp` and `/firesides`. This is the same shape as F-02.
+- New RED test `tests/tier1/room-posts-newest.test.ts`. It writes 120 older synthetic posts and then a new one, and requires the new one in `roomPosts`. It is RED now. It was GREEN with a temporary `ORDER BY … DESC` (reverted). That only proves the test can pass: how the room should page and order is corrector A's and the screen's call.
+- Until F-08 is fixed, the second suite run on a filled DB also fails `reports.test.ts:108`. That is a symptom of F-08, so I did not soften it.
+
+### Results (round 2)
+
+| Check | Result |
+|---|---|
+| `npx vitest run`, 1st run (DB seeded today, my round-2 proofs only) | 156 files, **1850 passed**, 2 skipped (`tests/unit`), 1 todo, 0 failed |
+| Same suite, 2nd run (1,121 open Tier-1 tickets, 97 open reports) | 1 failed: `reports.test.ts:108` = F-08 (code). Alert-outbox, reports paging and firesides pass. F-08's own red test was added after these two runs |
+| `npm run audit:all` | **26/26 PASS** |
+| e2e chromium + mobile-chrome: `gc1-help-adversarial`, `help-numbers`, `help-numbers-copy`, `expert-refresh` | **36/36** |
+| Not run | firefox, webkit, mobile-safari; the full e2e suite |
+
+My new skip guard (`no-silent-skip`) also earned its place today. The container's Postgres had stopped overnight, and the first run went red on "database URL does not answer" instead of skipping 17 Tier-1 tests green.

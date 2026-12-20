@@ -5704,3 +5704,15 @@ GUARD: `tests/e2e/help-numbers-copy.spec.ts` (+ the tester's gc1-help-adversaria
 ### GCF-R — crisis corrector A: full regression after GCF-01…06 (19 Dec)
 Fresh seeded DB, CI env, production build. vitest 153 files / 1843 pass (2 skipped, 1 todo); second run on the filled DB: the 5 F-01 alert-outbox tests pass, 2 test-side failures listed for corrector B (reports.test.ts:89 page-1 assumption; firesides.test.ts:87 regex matching "deaf" inside a UUID). audit:all 26/26 with the database. crisis-path e2e 51/51 chromium. Full e2e chromium 548 pass / 1 fail (expert-refresh: another spec closed tickets mid-count, 21→10; 3/3 alone); mobile-chrome 533/533. Firefox/WebKit/mobile-safari not run (download blocked). Record: review/corrections-crisis-build.md.
 GUARD: none possible — a regression record, not a defect; each fix's guard is on its own GCF entry.
+
+### GC1-T2 — corrector B round 2: corrector A's fixes merged; red tests green unweakened; notes 1 and 3 handled (20 Dec)
+Merged origin/gemini/crisis-fix-build (GCF-01..06) into 8030881; my test files untouched by it. F-03 (gc1-error-fallback, plus a live root-layout failure now showing all 7 lines) and F-06 (gc1-help-adversarial e2e) are GREEN with no test changed. Record: review/corrections-crisis-tests.md, Round 2.
+DEFECT (test): my debounce case counted a tick start synchronously; GCF-01 made ticks queue, so it read 0.
+GUARD: `tests/tier1/alert-outbox.test.ts` (awaits its own tick, exactly 2 started; red with requestTick a no-op or the debounce removed).
+DEFECT (test): reports.test.ts read only page 1 of the paged queue: false red with 50+ open, and a false GREEN for "decided report no longer open".
+GUARD: `tests/tier1/reports.test.ts` (walks every page and checks the total; red at :97 when "removed" leaves the report open).
+DEFECT (test): expert-refresh.spec.ts used the live queue count as its oracle; other specs' closes failed it.
+GUARD: `tests/e2e/expert-refresh.spec.ts` (the tap must fetch /expert again; red with the L147 fault restored).
+DEFECT (code, open, for corrector A): F-08 — roomPosts returns the oldest 100 posts with no paging; a new post is on no screen in a busy room.
+GUARD: `tests/tier1/room-posts-newest.test.ts` (RED on purpose until fixed).
+Checks: vitest 1850 pass on the 1st run, 2nd run only reports:108 (F-08); audit:all 26/26; e2e chromium + mobile-chrome 36/36 (gc1, help-numbers, help-numbers-copy, expert-refresh). Not run: firefox, webkit, mobile-safari, the full e2e suite.

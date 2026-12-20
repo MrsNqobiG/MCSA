@@ -165,9 +165,11 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
     const before = outbox._ticksStarted();
     for (let i = 0; i < 50; i++) outbox.requestTick();
     // corrector B: EXACTLY one. "<= 1" passed when requestTick started nothing at all (a new request would then wait
-    // for the timer). The tick starts synchronously, so no wait is needed to count it — and none to count no second.
-    expect(outbox._ticksStarted() - before).toBe(1);
-    await outboxIdle(); // the started tick finishes inside this case, never in the next one
+    // for the timer). Since GCF-01 the ticks of one process run one after another, so a tick asked for now runs after
+    // every tick already queued: awaiting our own tick means the burst's tick (if any) has run. Ours is the +1.
+    await outbox.outboxTick(new Date());
+    expect(outbox._ticksStarted() - before, 'the burst started exactly one tick (plus the one awaited here)').toBe(2);
+    await outboxIdle(); // nothing started here finishes in the next case
   });
 
   it('not Tier 1: no alert (the human queue handles it)', async () => {

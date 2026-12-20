@@ -24,6 +24,25 @@ describe.skipIf(!HAVE_DB)('report control + enforcement queue (Tier 1)', () => {
     return { ...res, handle };
   };
 
+  // corrector B (gemini/crisis-fix-tests, 20 Dec): every OPEN report, through every page (GCF-02 paging). Page 1
+  // alone made the lookups below fail once 50 older reports were open — and made "decided → no longer open" pass for a
+  // report that was never closed (it was simply on a later page). The walk must also account for the whole total.
+  const allOpen = async () => {
+    const out: Awaited<ReturnType<typeof reports.openReports>> = [];
+    let after: string | null = null;
+    let total = -1;
+    for (let i = 0; i < 1000; i++) {
+      const page = await reports.openReportsWithSubjects(200, after);
+      total = page.total;
+      out.push(...page.items);
+      if (!page.next) break;
+      after = page.next;
+    }
+    expect(new Set(out.map((r) => r.id)).size, 'every page read once, nothing repeated').toBe(out.length);
+    expect(out.length, 'the pages hold every open report').toBe(total);
+    return out;
+  };
+
   beforeAll(async () => {
     id = await import('../../src/lib/server/identity');
     posts = await import('../../src/lib/server/posts');
@@ -59,7 +78,7 @@ describe.skipIf(!HAVE_DB)('report control + enforcement queue (Tier 1)', () => {
     const p = await posts.createPost({ accountId: author.accountId, roomId: 'father', body: 'synthetic post that will be removed' });
     if (!p.ok) throw new Error('post failed');
     await reports.fileReport(reporter.accountId, { kind: 'post', ref: p.postId, roomId: 'father' });
-    const open = await reports.openReports();
+    const open = await allOpen();
     const item = open.find((r) => r.ref === p.postId)!;
     expect(item).toBeTruthy();
     expect(item.target?.body).toBe('synthetic post that will be removed');
@@ -75,7 +94,7 @@ describe.skipIf(!HAVE_DB)('report control + enforcement queue (Tier 1)', () => {
     expect((await feed.feedFor(viewer.accountId, { limit: 200 })).find((x) => x.id === p.postId)).toBeUndefined();
     expect((await feed.roomPosts(viewer.accountId, 'father')).find((x) => x.id === p.postId)).toBeUndefined();
     expect((await op.query('SELECT hidden FROM operational.posts WHERE id = $1', [p.postId])).rows[0].hidden).toBe(true);
-    expect((await reports.openReports()).find((r) => r.id === item.id)).toBeUndefined();
+    expect((await allOpen()).find((r) => r.id === item.id)).toBeUndefined();
   });
 
   it('"kept" leaves the post visible; reporting a demo target is recorded as such; reporting nothing fails', async () => {
@@ -83,7 +102,7 @@ describe.skipIf(!HAVE_DB)('report control + enforcement queue (Tier 1)', () => {
     const p = await posts.createPost({ accountId: author.accountId, roomId: 'father', body: 'synthetic post that stays' });
     if (!p.ok) throw new Error('post failed');
     await reports.fileReport(reporter.accountId, { kind: 'post', ref: p.postId });
-    const item = (await reports.openReports()).find((r) => r.ref === p.postId)!;
+    const item = (await allOpen()).find((r) => r.ref === p.postId)!;
     const mod = (await op.query(`SELECT id FROM operational.accounts WHERE role = 'moderator' LIMIT 1`)).rows[0];
     expect(await reports.decideReport({ accountId: mod.id, role: 'moderator' }, item.id, 'kept', 'fine')).toEqual({ ok: true });
     expect((await feed.roomPosts(author.accountId, 'father')).find((x) => x.id === p.postId)).toBeTruthy();

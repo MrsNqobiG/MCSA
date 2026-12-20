@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { signInAsSyntheticExpert } from './targets';
-import { findOpenTicket, openTotal } from './expert-queue';
+import { findOpenTicket } from './expert-queue';
 
 /**
  * L147 — found by the spoken-path rehearsal (L145): "Check for new tickets" did nothing with JavaScript on. SvelteKit
@@ -14,7 +14,9 @@ test('an on-call expert taps Check for new tickets and the waiting ticket appear
   test.skip(!(await signInAsSyntheticExpert(ex)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
   await ex.goto('/expert');
   await expect(ex.locator('form.refresh button')).toBeVisible();
-  await ex.waitForTimeout(500); // hydrated: the fault exists only once the client router is running
+  // corrector B (20 Dec): was a fixed 500 ms sleep. The fault exists only once the client router is running, i.e. once
+  // the page's code has loaded and run: wait for the network to go quiet after the load instead of guessing a time.
+  await ex.waitForLoadState('networkidle');
 
   const raise = async () => {
     const mCtx = await browser.newContext();
@@ -33,21 +35,30 @@ test('an on-call expert taps Check for new tickets and the waiting ticket appear
   };
 
   // L320: the queue is paged (L301), and CI's database holds hundreds of open tickets, so the rows on page 1 do not
-  // change when one more arrives. The whole queue's count line does, and the new ticket must be reachable by its id.
-  // The count is a live queue's, not this spec's: a ticket another spec claimed comes back when its lease runs out
-  // (ST5), so it can rise by more than one. The fault this guards (L147: the tap fetched nothing) leaves it EXACTLY as
-  // it was, so "it went up" catches it (mutation-checked in L320), and "reachable by id" proves the new one is there.
-  const before = await openTotal(ex);
+  // change when one more arrives. Corrector B (20 Dec, note 3 of review/corrections-crisis-build.md): the count line
+  // was the oracle, but it is a LIVE queue's — another spec closing its own tickets mid-test took it from 21 to 10 and
+  // failed this case with nothing wrong. The fault this guards (L147: the tap fetched nothing) is now caught directly:
+  // the tap must fetch the expert queue from the server again (a new document, or SvelteKit's data request for
+  // /expert), and the new ticket must then be reachable by its id. Neither depends on what other specs do.
+  const tapFetches = async () => {
+    const fetched = ex.waitForResponse((r) => {
+      const u = new URL(r.url());
+      return r.request().method() === 'GET' && (u.pathname === '/expert' || u.pathname === '/expert/__data.json') && r.status() === 200;
+    }, { timeout: 15_000 });
+    await ex.locator('form.refresh button').click();
+    await fetched;
+    await ex.waitForLoadState('domcontentloaded');
+  };
+
+  const before = (await ex.locator('.status-line').textContent()) ?? '';
   const first = await raise();
-  expect(await openTotal(ex), 'it does not update by itself').toBe(before);
-  await ex.locator('form.refresh button').click();
-  await expect.poll(() => openTotal(ex)).toBeGreaterThan(before);
+  expect((await ex.locator('.status-line').textContent()) ?? '', 'it does not update by itself').toBe(before);
+  await tapFetches();
   await findOpenTicket(ex, first);
 
-  const second = await raise(); // the second tap is on a page whose address already carries "?page=" or ends in "?"
-  const shown = await openTotal(ex); // what this page says now: a tap that fetches nothing leaves exactly this
-  await ex.locator('form.refresh button').click();
-  await expect.poll(() => openTotal(ex)).toBeGreaterThan(shown);
+  // the second tap is on a page whose address already carries "?page=" or ends in "?"
+  const second = await raise();
+  await tapFetches();
   await findOpenTicket(ex, second);
   await exCtx.close();
 });

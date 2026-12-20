@@ -37,6 +37,19 @@
     if (!brokenNums.includes(n)) brokenNums = [...brokenNums, n];
   }
 
+  // F4 (screens fix, 20 Dec): no handler on the <img> itself. Svelte renders an image's onerror, and even a use: action on
+  // it, into the server HTML as inline onload/onerror attributes, which the CSP (script-src 'self', no inline) blocks:
+  // 40 violations, and an image that failed before hydration never showed its placeholder. The grid listens instead
+  // (an image's error does not bubble, so it listens in the capture phase) and, once the page's code runs, also marks
+  // any image that had already failed.
+  function imageFallbacks(grid: HTMLElement) {
+    const numOf = (img: HTMLImageElement) => Number(img.closest('[data-preset-n]')?.getAttribute('data-preset-n'));
+    const onError = (e: Event) => { if (e.target instanceof HTMLImageElement) markBroken(numOf(e.target)); };
+    grid.addEventListener('error', onError, true);
+    for (const img of grid.querySelectorAll('img')) if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) markBroken(numOf(img));
+    return { destroy: () => grid.removeEventListener('error', onError, true) };
+  }
+
   let saving = $state(false);
   let outcome = $state<'' | 'signed_out' | 'failed'>('');
 
@@ -92,7 +105,7 @@
         <button type="button" class="lk-btn ghost wide" onclick={clearFilters}>{copy.clearLabel}</button>
       </section>
     {:else}
-      <div class="grid" role="radiogroup" aria-label="Ready-made portraits">
+      <div class="grid" role="radiogroup" aria-label="Ready-made portraits" use:imageFallbacks>
         {#each filtered as p (p.n)}
           <button
             type="button"
@@ -111,7 +124,6 @@
                 width="76"
                 height="76"
                 loading="lazy"
-                onerror={() => markBroken(p.n)}
               />
             {/if}
             <span class="num">
@@ -142,7 +154,6 @@
 
 <style>
   .gallery { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
   .tones { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); cursor: pointer; }

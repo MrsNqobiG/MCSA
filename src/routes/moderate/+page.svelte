@@ -45,6 +45,7 @@
       <button>Open queue</button>
     </form>
   {:else}
+    <p><a href="/moderate/decisions">Decisions on reports (the log)</a></p>
     <!-- L613 (N7): "Start a Fireside" requests. A person decides; an approval names the moderator who holds the room (Δ077).
          Names are life-and-interest words, never diagnosis (Δ138): that is your call, not the app's. -->
     <h2 class="section">Fireside requests</h2>

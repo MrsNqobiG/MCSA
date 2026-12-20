@@ -36,6 +36,7 @@ export const TARGETS: Target[] = [
   { name: '/journal', url: '/journal', group: 'native' }, // L430: Better Man journal (N119)
   { name: '/goals', url: '/goals', group: 'native' }, // L431: Better Man goals (N91/N92)
   { name: '/privacy/access (signed out)', url: '/privacy/access', group: 'native' }, // L350 N33
+  { name: '/privacy/receipts (signed out)', url: '/privacy/receipts', group: 'native' }, // GH1 N34
   { name: '/expert (signed out → 403 page)', url: '/expert', group: 'native' },
   { name: '/review (signed out → 403 page)', url: '/review', group: 'native' }
 ];
@@ -51,6 +52,8 @@ export const STAFF_TARGETS: Target[] = [
 export const MODERATOR_TARGETS: Target[] = [
   { name: '/moderate (asks why, signed in)', url: '/moderate', group: 'staff' },
   { name: '/moderate (queue, signed in)', url: '/moderate?why=accessibility%20audit', group: 'staff' },
+  { name: '/moderate/decisions (asks why, signed in)', url: '/moderate/decisions', group: 'staff' }, // GH2
+  { name: '/moderate/decisions (log, signed in)', url: '/moderate/decisions?why=accessibility%20audit', group: 'staff' }, // GH2
   { name: '/verify (asks why, signed in)', url: '/verify', group: 'staff' },
   { name: '/verify (queue, signed in)', url: '/verify?why=accessibility%20audit', group: 'staff' }
 ];

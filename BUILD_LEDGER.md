@@ -5725,3 +5725,18 @@ Fix: `roomPostsPage` — keyset (created_at, id) DESC, `next` cursor to the olde
 Checks: 8 affected Tier-1 files 53/53; audit:all 26/26; e2e firesides 5/5, room/moderate specs 15/15 (chromium).
 GUARD: `tests/tier1/room-posts-newest.test.ts` + `tests/tier1/room-posts-paging.test.ts` + `tests/e2e/room-posts-paging.spec.ts` + the F-08 test in `tests/e2e/firesides.spec.ts`.
 Not wired (listed): the MockupApp room (the design's thread) has no "show older" control yet; it shows the newest 100.
+### GC3 — six-store decision recorded (20 Dec)
+Operator, 20 Dec 2026, relayed by the supervisor session, word for word: "Keep it out". review/crisis-triage.md now heads the item DECIDED: the LOCKED four stores + one stays; no research or custodian store is designed now; every 6S file stays out. Record only; no code changed.
+
+## GH1 — consent receipts (s11 burden of proof / s23), harvested from Gemini, rebuilt on our operational store (20 Dec 2026)
+- Files: `src/lib/server/receipts.ts`, `src/routes/privacy/receipts/*`, `tests/tier1/consent-receipts.test.ts`, `tests/e2e/consent-receipts.spec.ts`, `tests/e2e/targets.ts`, `review/six-store-harvest.md`.
+- Reads `operational.consent_records` + `consent_wordings` only: no new store, role, table or dependency. Newest first, the words he saw, withdrawals on top, one-off marked; no account id returned; keyset cursor, bad cursor refused.
+- Checks: Tier-1 6/6 (RED first: module missing); e2e 3/3 + sweeps (a11y/help-first/scan-steps/csp/early-tap/text-spacing) 122 pass, 1 fail = pre-existing /moderate landmark-unique (tester F-04).
+- GUARD: tests/tier1/consent-receipts.test.ts (another man's rows / account id / bad cursor), tests/e2e/consent-receipts.spec.ts (no-store, help first, JS off).
+
+## GH2 — moderators' decision log `/moderate/decisions`, harvested from Gemini's moderation log, rebuilt on `operational.reports` (20 Dec 2026)
+- Files: `src/lib/server/reports.ts` (`decidedReports`), `src/routes/moderate/decisions/*`, link from `/moderate`, `tests/tier1/report-decisions.test.ts`, `tests/e2e/moderate-decisions.spec.ts`, `scripts/audit/two-queues.mjs`, `tests/e2e/targets.ts`.
+- `requireStaff` moderator/admin; `?why=` required and audited (`moderate.decisions_viewed`); staff reads recorded for the men named (N33). Decided only, newest first; never the reporter or any account id; enforcement queue only.
+- Checks (fresh DB): audit:all PASS (store-isolation, db-grants, consent-gate, staff-authz, two-queues); vitest full PASS; Tier-1 3/3 (RED first); e2e 2/2; staff a11y sweep: new pages clean, only F-04 remains.
+- GUARD: tests/tier1/report-decisions.test.ts (member/expert refused, open reports absent, no ids, bad cursor), scripts/audit/two-queues.mjs (new route files can never name the clinical side), tests/e2e/moderate-decisions.spec.ts (403 for members, reporter never in page or data).
+- Waits on the operator (listed in review/six-store-harvest.md, not built): anything needing a new store, DB role, staff role (researcher/sponsor/custodian), migration or dependency.

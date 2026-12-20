@@ -57,4 +57,29 @@ describe.skipIf(!HAVE_DB)('a dropped database connection never takes the server 
     expect(alerts).toHaveLength(1);
     expect(alerts[0].summary.dbConnectionsDropped).toBeGreaterThanOrEqual(1);
   });
+
+  it('GC6 (CI gameday, 20 Dec): a connection killed while CHECKED OUT, mid-transaction, never takes the process down', async () => {
+    const fatal: unknown[] = [];
+    const onFatal = (e: unknown) => fatal.push(e);
+    process.on('uncaughtException', onFatal);
+    try {
+      for (const store of ['operational', 'clinical', 'audit'] as const) {
+        if (!db.storeConfigured(store)) continue;
+        const client = await db.getPool(store).connect(); // held, as decideReport, a claim or a sweep holds it
+        try {
+          await client.query('BEGIN');
+          const pid = (await client.query('SELECT pg_backend_pid() AS pid')).rows[0].pid as number;
+          expect((await owner.query('SELECT pg_terminate_backend($1) AS ok', [pid])).rows[0].ok).toBe(true);
+          await new Promise((r) => setTimeout(r, 500)); // the socket closes; the client emits 'error' while held
+          await expect(client.query('SELECT 1')).rejects.toBeTruthy(); // the caller is told by the rejected query
+        } finally {
+          client.release(true); // a broken client is destroyed, never returned to the pool
+        }
+        expect((await db.getPool(store).query('SELECT 1 AS one')).rows[0].one, store).toBe(1); // a fresh connection answers
+      }
+      expect(fatal, 'no unhandled error event').toEqual([]);
+    } finally {
+      process.off('uncaughtException', onFatal);
+    }
+  });
 });

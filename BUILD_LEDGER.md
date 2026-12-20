@@ -5669,3 +5669,11 @@ Operator, 20 Dec 2026, relayed by the supervisor session, word for word: "Keep i
 - Defect: CI (`actions/setup-node` Node 22, npm 10) ran `npm ci` and refused the lockfile inherited from `build/quality-tools`: "Missing: joi@18.3.2 …" (the nested joi that `unlighthouse` → `@nuxt/ui` needs; the lock was last written by npm 11). Every later step failed; `report` failed.
 - Fix: `npm install --package-lock-only` with npm 10.9.9. Adds the nested joi@18 / @hapi entries; drops npm 11's `libc` hints. No package version changed, no new dependency. `npm ci --dry-run` on the new lock: pass.
 - GUARD: .github/workflows/ci.yml `npm ci` step (Node 22 / npm 10), aggregated by the `report` job — the same check that caught it fails on any future drift.
+
+## GC6 — PR #1 CI round 2: crash on a held DB connection, vite critical, a hyphenated room name (20 Dec 2026)
+- Gameday (CI): a connection dropped while CHECKED OUT crashed the server ("Unhandled 'error' event" on a pg Client) → help without numbers, the sweep stopped. L62 heard only idle clients. Fix: `src/lib/server/db.ts` and `ratelimit.ts` attach the drop listener to every client the pool opens (`pool.on('connect')`). RED first, then green.
+- Dependencies (patch releases of core packages, no new dependency): vite 8.3.6 → 8.3.7 (critical RCE advisory, also the Trivy finding); @sveltejs/kit 2.70.3 → 2.70.4. `npm audit --omit=dev` still reports HIGH on @sveltejs/kit (four advisories fixed only in Kit 3, a major upgrade) — OPERATOR decision, not done.
+- e2e U1 (CI only): "Relationships" hyphenated at 320 px. `RoomsScreen.svelte` room names no longer hyphenate; minimum size 19 → 17 px.
+- Still over budget (`size-limit`): all client JS 241.85 / 240 kB, CSS 33.46 / 33 kB (this branch's new pages add ~2.8 kB JS). Raising a budget weakens a guard → OPERATOR decision, not done.
+- Checks: audit:all 26/26; Tier-1 (db-pool-drop, report-decisions, consent-receipts, alert-outbox) 27/27; e2e no-mid-word-breaks, moderate-decisions, consent-receipts 7/7.
+- GUARD: tests/tier1/db-pool-drop.test.ts "GC6 … CHECKED OUT" (terminates a held backend on three stores, fails on any uncaught error); CI gameday step; tests/e2e/no-mid-word-breaks.spec.ts; CI depaudit + Trivy steps.

@@ -27,3 +27,9 @@ Branch `gemini/screens-fix-tests`. Tests only: no app code changed. `review/corr
 ## Also checked
 - No typed helpline numbers (`no-typed-numbers` PASS). No real-looking personal data: handles are `P_<random hex>`, text is marked Synthetic. secret-scan, log-scan, no-raw-html and ratchet PASS.
 - Tracker: all 107 hand-set rows in `config/screens-612.v0.json` cite a spec that exists. 20 cite a wildcard route (`/challenges/*`, `/better-man/*`), so none of those can be traced to one screen. That is for corrector A with F9.
+
+## Re-check after corrector A's fixes (gemini/screens-fix-build 6512378, merged fast-forward, 20 Dec)
+- No existing test, `a11y-known`, `e2e-skips`, type-baseline or Playwright config was changed. Corrector A only added test files.
+- The 16 spec files that held the 144 failures, plus the corrector specs, ran on chromium: **560 passed, 0 failed**. `e2e-skips` PASS: none skipped or flaky.
+- New guards, run against the old code (26d0dcc): `no-img-handlers.test.ts` red, `screens-612-evidence.test.ts` red, `bundle-budget.test.ts` red (6 of 6), `avatar-gallery-fallback.spec.ts` red. All four are green on the new code.
+- For the operator: `scripts/audit/bundle-budget.mjs` now measures first load per route plus "lazy stays lazy", instead of the whole app. It cites an operator decision of 20 Dec 2026 that this session has not seen. The 300 KB budget is unchanged.

@@ -39,7 +39,11 @@ test('N8 Post detail, MJ-10/MJ-11 sheets, MJ-12 Edit & MJ-13 Delete: replies, lo
 
   await page.locator('[data-action="n8.more"]').click();
   await expect(page.locator('[data-screen-code="MJ-10"]')).toBeVisible();
-  await page.getByRole('button', { name: 'Close' }).click();
+  // Corrector B (20 Dec): two controls are named Close in this sheet (the sheet's own text button and the kit's icon
+  // close, which has no text). Close it with the icon close and prove the sheet really went away, instead of a
+  // page-wide click that strict mode refused. The text button is exercised in majita-batch-05-part2.spec.ts.
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).filter({ hasNotText: 'Close' }).click();
+  await expect(page.locator('[data-screen-code="MJ-10"]')).toBeHidden();
 
   await page.goto('/posts/demo-heavy');
   await expect(page.locator('[data-replies-locked="true"]')).toBeVisible();

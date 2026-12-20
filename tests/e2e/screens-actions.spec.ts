@@ -1,4 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
+import fs from 'node:fs';
+
+const askExpert: { notConnected: string; hp20: { sameTypeNotice: string } } = JSON.parse(fs.readFileSync(new URL('../../config/ask-expert.v0.json', import.meta.url), 'utf8'));
 
 /**
  * Screens tester (gemini/screens-tests, 19 Dec 2026): a primary-action test for every route the screens builder added
@@ -27,9 +30,12 @@ async function acts(page: Page, url: string, action: (p: Page) => Promise<void>)
   const before = await snapshot(page);
   await action(page);
   await page.waitForLoadState('networkidle').catch(() => {});
-  await page.waitForTimeout(300);
-  const after = await snapshot(page);
-  expect(after.url !== before.url || after.text !== before.text || after.state !== before.state, `${url}: the primary action changes something he can see`).toBe(true);
+  // Corrector B (20 Dec): was a fixed 300 ms sleep then one look. Now it waits on the real state: the page must change
+  // within the expect timeout, and the test does not pass early or flake late on a slow machine.
+  await expect.poll(async () => {
+    const after = await snapshot(page);
+    return after.url !== before.url || after.text !== before.text || after.state !== before.state;
+  }, { message: `${url}: the primary action changes something he can see` }).toBe(true);
   expect(errors, `${url}: no uncaught page error`).toEqual([]);
   await expect(page.locator('a[href="/help"], [data-action="goHelp"]').first(), `${url}: help route still on the page`).toHaveCount(1);
 }
@@ -46,10 +52,26 @@ test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 320, h
 // ask an expert (group F)
 test('/ask-expert: pick a professional type, write a question, send', async ({ page }) => {
   await acts(page, '/ask-expert', async (p) => {
-    await p.getByRole('button', { name: 'GP', exact: true }).click();
+    // Corrector B (20 Dec): was GP, which already has an open demo question, so the send was refused and the test
+    // still passed. Social worker has no open question (src/lib/ask-expert.js DEMO_QUESTIONS), so the send can go through.
+    await p.getByRole('button', { name: 'Social worker', exact: true }).click();
     await p.locator('textarea[name="question"]').fill('Synthetic test question: I have not slept well for two weeks. Who should I see?');
     await p.getByRole('button', { name: 'Send question' }).click();
   });
+  // Corrector B (20 Dec): "something changed" also passes when the send is REFUSED (empty, duplicate type, cap). The
+  // send must reach the honest not-connected line, and his words must still be in the box, as that line promises.
+  await expect(page.getByRole('status')).toHaveText(askExpert.notConnected);
+  await expect(page.locator('textarea[name="question"]')).toHaveValue(/Synthetic test question/);
+});
+test('/ask-expert: a second question to a type that already has one open is refused, and nothing claims it was sent', async ({ page }) => {
+  // Corrector B (20 Dec): the refusal the old test was passing on, now tested as what it is.
+  await page.goto('/ask-expert');
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await page.getByRole('button', { name: 'GP', exact: true }).click();
+  await page.locator('textarea[name="question"]').fill('Synthetic test question: a second one for the GP.');
+  await page.getByRole('button', { name: 'Send question' }).click();
+  await expect(page.getByRole('alert')).toHaveText(askExpert.hp20.sameTypeNotice);
+  await expect(page.getByRole('status')).toHaveText('');
 });
 test('/ask-expert/mine: filter to answered questions, then open an answer', async ({ page }) => {
   await acts(page, '/ask-expert/mine', async (p) => { await p.getByRole('button', { name: 'Answered' }).click(); });
@@ -79,6 +101,9 @@ test('/events/linkups: count me in', async ({ page }) => {
 });
 test('/events/linkups/new: an empty proposal is refused, a filled one is sent for approval', async ({ page }) => {
   await acts(page, '/events/linkups/new', async (p) => { await p.getByRole('button', { name: /Send to crew guide/ }).click(); });
+  // Corrector B (20 Dec): the empty send must be REFUSED, not merely change the page: still not submitted, a reason shown.
+  await expect(page.locator('main')).toHaveAttribute('data-submitted', 'false');
+  await expect(page.locator('main')).toContainText('Confirm that the meeting spot is a safe public venue first.');
   await acts(page, '/events/linkups/new', async (p) => {
     await p.locator('input[name="venue"]').fill('Synthetic community hall');
     await p.locator('input[name="when"]').fill('Saturday 10:00');
@@ -86,6 +111,8 @@ test('/events/linkups/new: an empty proposal is refused, a filled one is sent fo
     await p.locator('textarea[name="linkupNote"]').fill('Synthetic note for a test.');
     await p.getByRole('button', { name: /Send to crew guide/ }).click();
   });
+  await expect(page.locator('main')).toHaveAttribute('data-submitted', 'true');
+  await expect(page.getByRole('status').filter({ hasText: 'Demo only: not sent.' })).toBeVisible();
 });
 
 // partners (group F)
@@ -116,14 +143,30 @@ test('/lock/pin: different PINs are refused; a matching PIN is saved hashed, nev
     await p.locator('input[name="confirmPin"]').fill('2468');
     await p.getByRole('button', { name: /Save PIN/ }).click();
   });
+  // Corrector B (20 Dec): the mismatch must be REFUSED: the reason is shown and nothing at all is kept on the phone.
+  await expect(page.locator('main')).toContainText('The two PINs do not match.');
+  expect(await page.evaluate(() => localStorage.getItem('mcsa.pin.v1')), 'a mismatched pair stores nothing').toBeNull();
   await acts(page, '/lock/pin', async (p) => {
     await p.locator('input[name="pin"]').fill('8642');
     await p.locator('input[name="confirmPin"]').fill('8642');
     await p.getByRole('button', { name: /Save PIN/ }).click();
   });
+  await expect(page.getByRole('status').first()).toBeVisible();
   const stored = await page.evaluate(() => Object.keys(localStorage).map((k) => `${k}=${localStorage.getItem(k)}`).join('\n'));
   expect(stored, 'something was stored for the PIN').toContain('mcsa.pin.v1');
   expect(stored, 'the PIN itself is never stored').not.toContain('8642');
+  // ...and what is stored really is PBKDF2-SHA256 of THIS PIN with its own salt (re-derived here), so a record of random
+  // bytes, a hash of the wrong PIN, or a plain SHA-256 cannot pass.
+  const check = await page.evaluate(async (pin) => {
+    const rec = JSON.parse(localStorage.getItem('mcsa.pin.v1') ?? 'null');
+    if (!rec?.salt || !rec?.hash || !rec?.iterations) return { ok: false, why: 'record shape', rec };
+    const salt = Uint8Array.from(atob(rec.salt), (c) => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
+    const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: rec.iterations, hash: 'SHA-256' }, key, 256));
+    const b64 = btoa(String.fromCharCode(...bits));
+    return { ok: b64 === rec.hash && salt.length === 16, why: 'derived hash', iterations: rec.iterations };
+  }, '8642');
+  expect(check, 'the stored record is PBKDF2-SHA256 of the PIN with a 16-byte salt').toMatchObject({ ok: true });
 });
 test('/lock/unlock: with no PIN set, it offers to set one', async ({ page }) => { await goesTo(page, '/lock/unlock', /Set a PIN/, /\/lock\/pin$/); });
 test('/recover/cant-get-in: I found a spare key goes to recovery', async ({ page }) => { await goesTo(page, '/recover/cant-get-in', /spare keys/, /\/recover$/); });
@@ -140,7 +183,10 @@ test('/welcome/card: share the privacy-safe card', async ({ page }) => {
 test('/welcome/install: not now', async ({ page }) => {
   await acts(page, '/welcome/install', async (p) => { await p.getByRole('button', { name: 'Not now' }).click(); });
 });
-test('/welcome/install/iphone: got it', async ({ page }) => { await goesTo(page, '/welcome/install/iphone', /Got it/, /\/$/); });
+// Corrector B (20 Dec): was /\/$/, which any URL ending in a slash matches; now it must be the home page itself.
+test('/welcome/install/iphone: got it', async ({ page }) => {
+  await goesTo(page, '/welcome/install/iphone', /Got it/, /^https?:\/\/[^/]+\/$/);
+});
 test('/welcome/no-signal: try again reloads the page (with signal it simply comes back)', async ({ page }) => {
   await page.goto('/welcome/no-signal');
   await page.waitForLoadState('networkidle').catch(() => {});

@@ -33,7 +33,9 @@ test('N100 strip and A13 map reveal: interactive states hold with zero API write
   await page.locator('[data-action="n100.welcome"]').first().click();
   await expect(page.locator('[data-action="n100.welcome"]').first()).toHaveAttribute('aria-pressed', 'true');
 
-  await expect(page.locator('main')).toContainText('Demo only: nothing was sent');
+  // Corrector B (20 Dec): the honest "demo only" line is a toast, which the Toaster renders outside main. Look for it
+  // where it shows, naming the brother he welcomed, so the assertion is no weaker than before.
+  await expect(page.getByText('Demo only: nothing was sent to @Member011_demo.')).toBeVisible();
 
   await page.goto('/majita/map');
   await expect(page.locator('main')).toHaveAttribute('data-revealed', 'false');

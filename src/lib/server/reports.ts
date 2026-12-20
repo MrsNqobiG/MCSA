@@ -1,4 +1,5 @@
 import { getPool } from './db';
+import { parseCursor, cursorAtSql, makeCursor } from './page-cursor';
 import { auditEvent } from './audit';
 
 /**
@@ -50,25 +51,17 @@ export async function openReports(limit = 50, after: string | null = null): Prom
   return (await openReportsWithSubjects(limit, after)).items;
 }
 
-const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3,6}Z$/;
-/** F-02: the page cursor is "<created_at ISO>|<report id>" of the last report shown. Anything else is refused. */
-function parseCursor(after: string): { at: string; id: string } {
-  const [at, id, extra] = after.split('|');
-  if (extra !== undefined || !ISO.test(at ?? '') || Number.isNaN(Date.parse(at)) || !UUID.test(id ?? '')) throw new Error('bad report cursor');
-  return { at, id };
-}
-
 /** L350: the same list, plus the account ids of the men whose post or profile is shown (for his access log only; never sent to a page).
  * F-02 (crisis review, 19 Dec): it was the oldest 50 and nothing more — report 51 could not be reached. Now one page of
  * up to `limit`, oldest first by (created_at, id), after the cursor `after`; `total` counts every open report and `next`
  * is the cursor to the following page (null on the last). */
 export async function openReportsWithSubjects(limit = 50, after: string | null = null): Promise<{ items: OpenReport[]; subjects: string[]; reporters: string[]; total: number; next: string | null }> {
   const op = getPool('operational');
-  const cur = after ? parseCursor(after) : null;
+  const cur = after ? parseCursor(after, 'report') : null;
   const size = Math.max(1, Math.min(limit, 200));
   const { rows } = await op.query(
     `SELECT r.id, r.created_at, r.target_kind, r.target_ref, r.room_id, r.reason, r.is_demo_target,
-            to_char(r.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_at,
+            ${cursorAtSql('r.created_at')} AS cursor_at,
             p.body AS post_body, a.handle AS post_handle, COALESCE(p.account_id, m.id)::text AS subject, r.reporter_account_id::text AS reporter
        FROM operational.reports r
        LEFT JOIN operational.posts p ON r.target_kind = 'post' AND p.id::text = r.target_ref
@@ -88,7 +81,7 @@ export async function openReportsWithSubjects(limit = 50, after: string | null =
   const ids = (k: string) => page.map((r: Record<string, any>) => r[k] as string | null).filter((x): x is string => !!x);
   const last = page[page.length - 1] as Record<string, any> | undefined;
   // the cursor keeps the database's microseconds: a millisecond JavaScript Date would skip or repeat reports filed in the same ms
-  const next = more && last ? `${last.cursor_at}|${last.id}` : null;
+  const next = more && last ? makeCursor(last.cursor_at, last.id) : null;
   return { items, subjects: ids('subject'), reporters: ids('reporter'), total, next }; // the reporter's own words (the reason) are on the screen too
 }
 

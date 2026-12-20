@@ -3,6 +3,7 @@ import { requireStaff } from '$lib/server/authz';
 import type { Actions, PageServerLoad } from './$types';
 import { openReportsWithSubjects, decideReport, MODERATORS } from '$lib/server/reports';
 import { recordStaffRead } from '$lib/server/staff-read';
+import { looksLikeCursor } from '$lib/server/page-cursor';
 import { openRallyRequests, decideRally, wordsInReview, reviewWord } from '$lib/server/rally';
 import { auditEvent } from '$lib/server/audit';
 import { aiAssistOn, latestSuggestions, recordDecision, requestSuggestion } from '$lib/server/ai/moderation-assist';
@@ -29,7 +30,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   if (!why) return { needsWhy: true, why: '', ai: false, suggestions: {} as Awaited<ReturnType<typeof latestSuggestions>>, items: [] as Awaited<ReturnType<typeof openReportsWithSubjects>>['items'], total: 0, next: null as string | null, after: null as string | null, rallies: [] as Awaited<ReturnType<typeof openRallyRequests>>, words: [] as Awaited<ReturnType<typeof wordsInReview>>, requests: [] as Omit<Awaited<ReturnType<typeof openRequests>>[number], 'author'>[], held: [] as Awaited<ReturnType<typeof heldRooms>> };
   // F-02: one page of reports at a time, oldest first; the cursor comes back in plain links (no JavaScript needed)
   const after = url.searchParams.get('after') || null;
-  if (after !== null && (after.length > 100 || !/^[0-9TZ:.-]+\|[0-9a-f-]{36}$/i.test(after))) error(400, 'That page link is not valid. Open the queue again.');
+  if (after !== null && !looksLikeCursor(after)) error(400, 'That page link is not valid. Open the queue again.');
   await auditEvent(me.accountId, 'moderate.queue_viewed', { reason: why.slice(0, 200) });
   // M5.3: rally requests and peers' words in review sit beside the reports — a person decides each
   const [reports, rallies, words, requests, held] = await Promise.all([openReportsWithSubjects(50, after).catch(() => error(400, 'That page link is not valid. Open the queue again.')), openRallyRequests(), wordsInReview(), openRequests(me), heldRooms(me)]);

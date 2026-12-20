@@ -57,6 +57,11 @@ for (const f of files) {
 // L717: a job whose steps may fail without stopping it (continue-on-error) must end with its own `gate` step that is
 // not continue-on-error and reads every such step's outcome. Without it the job is green on red code — and
 // build-audit-test is the REQUIRED check on main. The scorecard job is advisory (its outcome is gated in report).
+// L719 (operator, 20 Dec 2026): ADVISORY steps of build-audit-test. They still run and report (OUTCOMES.txt), but the
+// job's gate does not read them, so they cannot fail the required check. This list is the ONLY exemption: a step
+// leaves the gate by being named here, in review, never by silently dropping it from the gate. Each must exist in the
+// job and stay continue-on-error. Remove an entry once its findings are cleared (Kit 3 upgrade; base-image PR).
+const ADVISORY_STEPS = { 'build-audit-test': ['depaudit', 'trivy-image'] };
 {
   const ci = path.join(DIR, 'ci.yml');
   if (fs.existsSync(ci)) {
@@ -72,7 +77,9 @@ for (const f of files) {
       if (!gate) { fails.push(`ci.yml: job "${name}" lets steps fail (continue-on-error) but has no gate step of its own (L717)`); continue; }
       if (/continue-on-error:\s*true/.test(gate)) fails.push(`ci.yml: job "${name}" gate step is itself continue-on-error (L717)`);
       if (!/if:\s*always\(\)/.test(gate)) fails.push(`ci.yml: job "${name}" gate step does not run if: always() (L717)`);
-      for (const id of soft) if (!gate.includes(`steps.${id}.outcome`)) fails.push(`ci.yml: job "${name}" gate does not check step "${id}" (L717)`);
+      const advisory = ADVISORY_STEPS[name] ?? [];
+      for (const id of advisory) if (!soft.includes(id)) fails.push(`ci.yml: job "${name}" advisory step "${id}" (ADVISORY_STEPS) is missing or not continue-on-error (L719)`);
+      for (const id of soft) if (!advisory.includes(id) && !gate.includes(`steps.${id}.outcome`)) fails.push(`ci.yml: job "${name}" gate does not check step "${id}" (L717)`);
     }
   }
 }

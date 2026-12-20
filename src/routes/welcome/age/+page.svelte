@@ -50,5 +50,5 @@
   .help-note { display: flex; gap: 10px; align-items: flex-start; padding: 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; color: var(--t-text); }
   .help-note p { margin: 0 0 6px; }
   .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
-  .help-cta { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+  .help-note .help-cta { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
 </style>

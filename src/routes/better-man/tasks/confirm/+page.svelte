@@ -32,7 +32,7 @@
 <style>
   .confirm { display: flex; flex-direction: column; gap: var(--rel-md); }
   h1 { margin: 0; }
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
   .task { margin: 0; font-weight: 700; font-size: calc(17px * var(--lk-a)); }
   .row { display: flex; flex-wrap: wrap; gap: 8px; }

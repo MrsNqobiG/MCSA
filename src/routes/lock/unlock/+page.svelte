@@ -109,7 +109,7 @@
 
 <style>
   .unlock { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .help-top { min-height: 52px; padding: 10px 16px; border-radius: var(--lk-radius-btn); background: var(--t-text); color: var(--t-surface); font-family: system-ui, -apple-system, sans-serif; font-weight: 700; font-size: calc(15.5px * var(--lk-a)); text-decoration: none; display: flex; align-items: center; justify-content: center; text-align: center; }
+  :global(.lk-page) a.help-top { min-height: 52px; padding: 10px 16px; border-radius: var(--lk-radius-btn); background: var(--t-text); color: var(--t-surface); font-family: system-ui, -apple-system, sans-serif; font-weight: 700; font-size: calc(15.5px * var(--lk-a)); text-decoration: none; display: flex; align-items: center; justify-content: center; text-align: center; }
   .not-on { margin: 0; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: var(--lk-radius-card); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }

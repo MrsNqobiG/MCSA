@@ -24,7 +24,7 @@
 
 <style>
   .extra { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
   .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
 </style>

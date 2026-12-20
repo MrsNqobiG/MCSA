@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { createRequire } from 'node:module';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const clientDir = process.env.BUNDLE_CLIENT_DIR || path.join(ROOT, '.svelte-kit', 'output', 'client');
@@ -38,24 +39,11 @@ if (!fs.existsSync(clientDir) || !fs.existsSync(manifestPath) || !fs.existsSync(
   process.exit(failures.length ? 1 : 2);
 }
 
-// ---- the build's import graph -----------------------------------------------------------------------------
-const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-const nodeKey = (n) => Object.keys(manifest).find((k) => new RegExp(`(^|/)nodes/${n}\\.js$`).test(k));
-const entryKeys = Object.keys(manifest).filter((k) => manifest[k].isEntry && !/(^|\/)nodes\/\d+\.js$/.test(k));
+// ---- the build's import graph (shared with .size-limit.cjs through scripts/audit/first-load.cjs) ----------
+const { loadGraph } = createRequire(import.meta.url)('./first-load.cjs');
+const g = loadGraph(clientDir, appJs);
+const { manifest, nodeKey, entryKeys, routes } = g;
 if (entryKeys.length === 0) { console.error('bundle-budget FAIL: no client entry in the manifest'); process.exit(1); }
-
-/** Every manifest key reachable from `keys` through STATIC imports only (dynamic imports stay lazy). */
-function closure(keys) {
-  const seen = new Set();
-  const stack = [...keys];
-  while (stack.length) {
-    const k = stack.pop();
-    if (!k || seen.has(k) || !manifest[k]) continue;
-    seen.add(k);
-    for (const i of manifest[k].imports ?? []) stack.push(i);
-  }
-  return seen;
-}
 const gzCache = new Map();
 function gz(file) {
   if (!gzCache.has(file)) gzCache.set(file, zlib.gzipSync(fs.readFileSync(path.join(clientDir, file))).length);
@@ -63,22 +51,11 @@ function gz(file) {
 }
 const kb = (keys) => [...keys].map((k) => manifest[k].file).filter((f) => f.endsWith('.js')).reduce((s, f) => s + gz(f), 0) / 1024;
 
-// route → [page node, layout nodes] from the generated client app (`~n` marks a server load; n is ~value).
-const src = fs.readFileSync(appJs, 'utf8');
-const dictSrc = src.match(/export const dictionary = (\{[\s\S]*?\n\t?\});/)?.[1];
-if (!dictSrc) { console.error('bundle-budget FAIL: could not read the route dictionary in ' + path.relative(ROOT, appJs)); process.exit(1); }
-const dictionary = Function(`"use strict"; return (${dictSrc});`)();
-const unmark = (n) => (n < 0 ? ~n : n);
-const routes = Object.entries(dictionary).map(([route, v]) => {
-  const page = unmark(v[0]);
-  const layouts = (Array.isArray(v[1]) ? v[1] : [0]).filter((n) => n !== undefined && n !== null).map(unmark);
-  return { route, page, layouts: [...new Set([0, ...layouts])] };
-});
 const pageNodes = new Set(routes.map((r) => r.page));
 const nestedLayouts = new Set(routes.flatMap((r) => r.layouts).filter((n) => n !== 0));
 
 // ---- shell: must pull in no page and no nested layout -----------------------------------------------------
-const shell = closure([...entryKeys, nodeKey(0), nodeKey(1)]);
+const shell = g.shell;
 for (const n of [...pageNodes, ...nestedLayouts]) {
   const k = nodeKey(n);
   if (k && shell.has(k)) failures.push(`lazy route code in the first load: node ${n} (${manifest[k].file}) is statically imported by the shell`);
@@ -88,7 +65,7 @@ for (const n of [...pageNodes, ...nestedLayouts]) {
 let worst = { route: '', kb: 0 };
 let home = null;
 for (const r of routes) {
-  const own = closure([...shell, ...r.layouts.map(nodeKey), nodeKey(r.page)]);
+  const own = g.routeLoad(r);
   for (const n of pageNodes) {
     if (n === r.page) continue;
     const k = nodeKey(n);

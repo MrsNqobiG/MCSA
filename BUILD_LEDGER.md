@@ -5793,3 +5793,16 @@ GUARD: `tests/e2e/bookings-native.spec.ts`. chromium 2/2 pass 20 Dec on a freshl
 - **Shown:** `npm ci --dry-run` fails with EUSAGE before the change and passes after it.
 - **Note:** a contributor on npm 11 who runs `npm install` will add the `libc` fields back, which is harmless.
 GUARD: `.github/workflows/ci.yml` (its `npm ci` step is the check that caught it; a lock written by the wrong npm turns it red again).
+
+### G16 — @sveltejs/kit 2.70.3 → 2.70.4, vite 8.3.6 → 8.4.4; size-limit measures the first load; DEFECT: contrast on 47 screens from G-series styles (20 Dec)
+**Operator yes (20 Dec): "yes to both, upgrade kit and vite"** — both the patch upgrades, and size-limit measuring the first load instead of the whole build.
+- **Upgrade:** package.json pins the new versions; the lock was re-recorded with npm 10. `npm audit` no longer reports the critical vite advisory. One high advisory remains: kit GHSA-3r8g-jcqq-3p5j, in remote functions `form`, fixed only in kit 3.x. This app has no remote functions; the finding is already accepted in `.trivyignore.yaml`, guarded by `tests/unit/no-remote-functions.test.ts`. `npm audit` has no ignore list, so CI's depaudit step stays red until the operator decides on kit 3.0 or on how depaudit reads accepted findings.
+- **size-limit:** `.size-limit.cjs` now measures the first load of "/" (JS and CSS) through the new shared `scripts/audit/first-load.cjs`, which `scripts/audit/bundle-budget.mjs` uses too (one reader of the build, not two). Before, it measured whole-build totals: all JS 478.76 kB against a 240 kB limit, all CSS 86.56 kB against 33 kB, entry 9.65 kB against 5 kB — red since those totals stopped being the first load. After: first-load JS 141.63 kB against 142 kB, CSS 17.4 kB against 18 kB, crisis card 5.95 kB against 50 kB. These limits only ever go down. `first-load.cjs` now throws on a missing build or an unknown route, so size-limit can never measure nothing and pass.
+- **DEFECT (mine, found by the e2e a11y sweep after the rebuild, not caused by the upgrade):** 47 native screens added or reviewed in G1–G14 failed axe color-contrast at 4.34:1 (or 3:1 on `/lock/unlock`):
+  - (a) "Demo data" chips drew `.lk-label`'s ember colour on the wash background (58 files now set `color: var(--t-text)`);
+  - (b) four page link styles lost to the global `.lk-page a:not(…)` rule (specificity 0,2,1 beats a scoped 0,2,0), so they painted ember text on wash or dark. They are now written `:global(.lk-page) a.<class>` (partners, firesides/rules, lock/unlock) or `.help-note .help-cta` (welcome/age);
+  - (c) the `/webinars` inline help link now carries an underline and the text colour (link-in-text-block).
+- **Shown:** axe found 44 failing tests before the fix. After a rebuild and reseed, the e2e set passes 316/316.
+- **Still open:** in CI, depaudit (above), trivy and gameday (crisis sweep, not this branch's code).
+GUARD: `tests/e2e/a11y.spec.ts` (axe on every screen at 320 px caught all 47; no screen is added to `config/a11y-known.v0.json` for this).
+GUARD: `tests/unit/first-load.test.ts` (what the first load includes and leaves out; it throws rather than measuring nothing).

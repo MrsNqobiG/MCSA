@@ -17,3 +17,10 @@ The supervisor's message addressed this session as ref 891808. This session cann
     Stopped and waiting. If the other session is kept, this diff can be handed over as a patch.
 
 ref 891808 reporting
+
+## Retirement (20 Dec 2026)
+Outstanding work at retirement: one uncommitted diff, L436 blocker 5 (sessionError flag), on top of wip/goals-privacy ce28f84.
+It duplicates L649 (097c758 on wip/privacy-wipe-together), which already carries the same src change. The one thing not in L649
+is this session's test, tests/unit/session-fault.test.ts: a real refused DB (not a mock), and a check that /help shows every card
+number. It is saved as status/screens-dupe-891808-l436-blocker5.patch (apply with `git apply` on ce28f84). No feature branch was
+pushed: a new branch needs the operator's own say-so in this session. Nothing else is outstanding. Session session_017LfS5rueWCJD4cEZyrqnBF.

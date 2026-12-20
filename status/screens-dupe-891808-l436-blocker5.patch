@@ -1,0 +1,134 @@
+diff --git a/src/app.d.ts b/src/app.d.ts
+index 1726659..79deeae 100644
+--- a/src/app.d.ts
++++ b/src/app.d.ts
+@@ -3,6 +3,8 @@ declare global {
+   namespace App {
+     interface Locals {
+       session: { id: string; accountId: string; handle: string; role: 'member' | 'expert' | 'moderator' | 'admin'; expertStatus: 'none' | 'pending' | 'verified' | 'declined'; mfaEnrolled: boolean } | null;
++      /** L436 blocker 5: true only when the session lookup itself failed (database fault); session is then null. */
++      sessionError?: true;
+     }
+   }
+ }
+diff --git a/src/hooks.server.ts b/src/hooks.server.ts
+index 6353033..22c87dd 100644
+--- a/src/hooks.server.ts
++++ b/src/hooks.server.ts
+@@ -118,7 +118,10 @@ export const handle: Handle = async ({ event, resolve }) => {
+   try {
+     event.locals.session = await getSession(event.cookies.get('mcsa_session'));
+   } catch {
+-    event.locals.session = null; // a DB hiccup never blocks a page — least of all /crisis or /help
++    // a DB hiccup never blocks a page — least of all /crisis or /help. L436 blocker 5: it is marked, so a route can say
++    // "can't check right now" (503) instead of telling a signed-in man he is signed out (401). Nothing else reads it.
++    event.locals.session = null;
++    event.locals.sessionError = true;
+   }
+ 
+   const response = await resolve(event);
+diff --git a/src/routes/api/goals/shares/+server.ts b/src/routes/api/goals/shares/+server.ts
+index 4c229a4..9743ca2 100644
+--- a/src/routes/api/goals/shares/+server.ts
++++ b/src/routes/api/goals/shares/+server.ts
+@@ -10,6 +10,8 @@ import { mySharesForPage } from '$lib/server/grootman';
+ const NO_STORE = { 'cache-control': 'no-store' };
+ 
+ export const GET: RequestHandler = async ({ locals }) => {
++  // L436 blocker 5: a failed session lookup is "can't check right now", not "signed out" — the page keeps him signed in
++  if (locals.sessionError) return json({ ok: false, reason: 'unavailable' }, { status: 503, headers: NO_STORE });
+   if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401, headers: NO_STORE });
+   try {
+     return json({ ok: true, ...(await mySharesForPage(locals.session.accountId)) }, { headers: NO_STORE });
+diff --git a/tests/unit/session-fault.test.ts b/tests/unit/session-fault.test.ts
+new file mode 100644
+index 0000000..5a1cbcc
+--- /dev/null
++++ b/tests/unit/session-fault.test.ts
+@@ -0,0 +1,86 @@
++import { describe, it, expect, beforeAll, vi } from 'vitest';
++
++/**
++ * L436 blocker 5 (supervisor conditions, 28 Nov): a fault in the hook's session lookup used to read as "signed out", so a
++ * signed-in man whose database had a hiccup was told to sign in, and GET /api/goals/shares answered 401. Now the hook
++ * marks the fault (`locals.sessionError = true`, session stays null) and the shares route answers 503 'unavailable'.
++ * The crisis path is the first thing checked: with the database DOWN (a real refused connection, not a mock) and a
++ * session cookie present, /help still answers 200 with every number on the card.
++ *
++ * The database is made unreachable for this file only: port 1 on loopback refuses at once. Vitest isolates modules per
++ * file, so no other suite sees this.
++ */
++// SvelteKit's $env/dynamic/private is fixed when the test runner starts, so the dead URLs go in through it.
++vi.mock('$env/dynamic/private', () => {
++  const DEAD = 'postgres://nobody:nothing@127.0.0.1:1/none';
++  const env: Record<string, string> = {
++    AGE_POLICY: '18_PLUS',
++    SESSION_SECRET: 'unit-session-secret-32-chars-minimum-x',
++    CLINICAL_FIELD_KEY: '6a09e667f3bcc908b2fb1366ea957d3e3adec17512775099da2f590b0667322a',
++    CLINICAL_RULES_MODE: 'demo',
++    AI_MODE: 'synthetic',
++    AI_PROVIDER: 'fake'
++  };
++  for (const k of ['OPERATIONAL', 'CLINICAL', 'ANALYTICS', 'AUDIT', 'CHANNEL', 'MONITOR']) env[`PG_URL_${k}`] = DEAD;
++  return { env };
++});
++
++type Locals = { session: unknown; sessionError?: boolean };
++function eventFor(path: string, cookie?: string) {
++  const url = new URL('https://localhost' + path);
++  const locals: Locals = { session: undefined };
++  return {
++    url,
++    locals,
++    request: new Request(url, { method: 'GET' }),
++    cookies: { get: (n: string) => (n === 'mcsa_session' ? cookie : undefined) }
++  };
++}
++
++describe('a session-lookup fault is not "signed out", and never touches /help', () => {
++  let handle: (a: { event: any; resolve: (e: any) => Promise<Response> }) => Promise<Response>;
++  let helpGET: (e: any) => Response;
++  let sharesGET: (e: any) => Promise<Response>;
++  let lines: { href: string; number: string }[];
++
++  beforeAll(async () => {
++    ({ handle } = (await import('../../src/hooks.server')) as any);
++    ({ GET: helpGET } = (await import('../../src/routes/help/+server')) as any);
++    ({ GET: sharesGET } = (await import('../../src/routes/api/goals/shares/+server')) as any);
++    ({ crisisLines: lines } = (await import('../../src/lib/generated/crisis-lines')) as any);
++  });
++
++  it('database down + a session cookie: /help answers 200 with every number on the card', async () => {
++    const event = eventFor('/help', 'a-session-id-the-dead-db-cannot-check');
++    const res = await handle({ event, resolve: async (e) => helpGET(e) });
++    expect(res.status).toBe(200);
++    const html = await res.text();
++    expect(lines.length).toBeGreaterThan(0);
++    for (const l of lines) expect(html, `card shows ${l.number}`).toContain(l.href);
++  });
++
++  it('the fault is marked: session null, sessionError true (not "signed out")', async () => {
++    const event = eventFor('/goals', 'a-session-id-the-dead-db-cannot-check');
++    await handle({ event, resolve: async () => new Response('ok') });
++    expect(event.locals.session).toBeNull();
++    expect(event.locals.sessionError).toBe(true);
++  });
++
++  it('no cookie is plain "signed out": no fault flag (the lookup never ran)', async () => {
++    const event = eventFor('/goals');
++    await handle({ event, resolve: async () => new Response('ok') });
++    expect(event.locals.session).toBeNull();
++    expect(event.locals.sessionError).not.toBe(true);
++  });
++
++  it('GET /api/goals/shares: 503 unavailable on a lookup fault, 401 signed_out with no session; never stored', async () => {
++    const faulted = await sharesGET({ locals: { session: null, sessionError: true } });
++    expect(faulted.status).toBe(503);
++    expect((await faulted.json()).reason).toBe('unavailable');
++    expect(faulted.headers.get('cache-control')).toBe('no-store');
++    const out = await sharesGET({ locals: { session: null } });
++    expect(out.status).toBe(401);
++    expect((await out.json()).reason).toBe('signed_out');
++    expect(out.headers.get('cache-control')).toBe('no-store');
++  });
++});

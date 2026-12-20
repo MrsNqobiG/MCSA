@@ -134,7 +134,8 @@ export async function decidedReports(
   let at: string | null = null, rid: string | null = null;
   if (opts.before !== undefined) {
     const m = DECIDED_CURSOR.exec(opts.before);
-    if (!m) throw new Error('bad cursor');
+    // G-01 (crisis tester, 20 Dec): 19 digits can exceed bigint; such a cursor failed inside Postgres (a 503), not here
+    if (!m || BigInt(m[1]) > 9223372036854775807n) throw new Error('bad cursor');
     at = m[1]; rid = m[2];
   }
   const limit = Math.max(1, Math.min(200, Math.floor(opts.limit ?? 50)));

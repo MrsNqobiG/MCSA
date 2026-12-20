@@ -5700,3 +5700,8 @@ Operator, 20 Dec 2026, relayed by the supervisor session, word for word: "Keep i
 - Cause (by reading; WebKit cannot run here): `box.fill` straight after `goto` can land before hydration wires the textarea, so the text is never read and the GBV card never shows. Not an app fault: a man types after the page is ready.
 - Fix: the first fill + check retry with `toPass` (15 s): a timing gap passes on a later attempt, a real fault fails every attempt. No sleep, no skip. Chromium: 5/5 with --repeat-each. WebKit/mobile-safari: proven only by CI.
 - GUARD: tests/e2e/gbv.spec.ts G2 (still asserts the card, the wording rules and "Talk to someone").
+
+## GC11 — sw-proxy-errors skipped in Firefox and listed for operator review (user, 20 Dec 2026: "Skip and list them")
+- Playwright routes a service worker's own requests in Chromium only; in Firefox the route never fired (0 hits, CI on 15863eb), so the spec could not test anything there. The spec already skipped WebKit for the same reason; it now runs in Chromium only. The worker code is shared and passes there.
+- Listed in config/e2e-skips.v0.json (project firefox) with the reason and what would let it run (a server-side fault switch for test builds instead of route interception). Awaiting operator review.
+- GUARD: scripts/audit/e2e-skips.mjs (any skip not on the reviewed list fails CI); the spec still runs in full in Chromium.

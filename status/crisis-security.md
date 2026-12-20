@@ -200,3 +200,21 @@ Two questions from gate 5 that are the operator's/clinician's to decide (not cop
 - (#24b) A signed-in man's "I'm not safe" request kept on the phone, whose session ends while he has no signal and the phone never used the offline hint: when signal returns the server answers "signed out", the phone keeps retrying it and shows no line. Should it be sent without his name, or dropped with a plain line? (Today: retried, no line.)
 - (#13) Should switching Crisis features off while offline cancel a request already kept on the phone? (Today: it does not; the page now says so under "Not checked by a test yet".)
 Also: /api/experts is no longer publicly cacheable (#78 lists only /help, /directory and static). Say if the expert list should be on that list.
+
+## 20 Dec 07:00 — L327 gate 8: BLOCK (33 findings: 8 blockers); all fixed in the worktree, pre-gate checks running, then gate 9
+Fixed (safe side where nobody has ruled yet; each is a question below):
+- A heavy check-in raises a crisis ticket, so POST /api/checkin is never shed. The "staff status strip" was never built: the docs no longer say it is protected. /staff is exempt ahead of it. Staff exemptions need a session cookie. Look-alikes (/helpx, //help) now shed.
+- A post the server refused (busy) is taken back out of the room, his words go back in the box, and he is told "Not posted". A busy server is no longer reported to him as "no connection".
+- Every page is now "do not keep" in the browser, signed out too. A filtered directory answer (his province or language) is never kept.
+- Busy-page wording is on the clinician sheet (B1–B6). The works-offline page now pins every sentence to a test.
+Asks from gate 8 (need people, not code):
+- Operator (AD2): does "proven by the LD load test before it is described anywhere" cover the honesty report, STPA and config note? Until a load run sheds with staff requests in it, the submission no longer describes the staff-side exemptions.
+- Operator (AD2): is POST /api/checkin (heavy mood raises the ticket) part of the never-shed "ticket API"? Built as never-shed, safe side.
+- Operator (AD2): may posting be shed under strain (it is where the distress pre-sort runs)? Room posts shed at the second tier, other posts at the third. Today the phone takes the post back and says so.
+- Operator: should an on-call expert's on/off switch (POST /api/expert/oncall) be never-shed? Should sign-in and second-factor steps for experts and moderators be?
+- Operator: is "the staff status strip" in AD2 the ST4 strip (not built), or the in-phone staff counts (/api/staff/summary)? Both are exempt now, with a session cookie.
+- Operator: plain or kasi voice for the busy page and /works-offline.html?
+- Operator: should the ratchet match each defect to its own GUARD line (it counts per entry today)?
+- Clinician: the busy page ("The app is busy right now. If you were sending something, it was not sent… Need help now?"). Should the help link come first? Also: what should a man with no signal at all, in danger now, be told (W1/W2 on /works-offline.html)?
+- Lawyer: the browser keeping which province or language he filtered a help directory by. Now never kept; is disclosure needed for the hour before gate 8 on any test browser? (Nothing is deployed.)
+- Real device: open the app once with signal, close it, airplane mode, open again. Does it open (or is a second open needed, as the runbook says)?

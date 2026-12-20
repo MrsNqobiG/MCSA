@@ -31,7 +31,7 @@ function fakeRoot(withBuild = true) {
     '_lazy.js': { file: 'chunks/lazy.js' },
     '_big.js': { file: 'chunks/big.js' }
   }));
-  const gen = path.join(root, '.svelte-kit', 'generated', 'client-optimized');
+  const gen = path.join(root, '.svelte-kit', 'generated', 'build', 'client-optimized');
   fs.mkdirSync(gen, { recursive: true });
   fs.writeFileSync(path.join(gen, 'app.js'), `export const nodes = [];\nexport const dictionary = {\n\t\t"/": [~2],\n\t\t"/heavy": [3]\n\t};\n\nexport const hooks = {};\n`);
   return root;
@@ -51,6 +51,15 @@ describe('first-load.cjs (size-limit and bundle-budget share it)', () => {
     const f = firstLoadFiles(root, '/');
     const all = rel(root, [...f.js, ...f.css]);
     for (const lazy of ['chunks/lazy.js', 'chunks/big.js', 'nodes/3.js', 'assets/heavy.css']) expect(all).not.toContain(lazy);
+  });
+
+  it('never reads a stale kit 2 route dictionary (generated/client-optimized) in place of kit 3\'s', () => {
+    const root = fakeRoot();
+    const kit3 = path.join(root, '.svelte-kit', 'generated', 'build', 'client-optimized');
+    const kit2 = path.join(root, '.svelte-kit', 'generated', 'client-optimized');
+    fs.mkdirSync(kit2, { recursive: true });
+    fs.renameSync(path.join(kit3, 'app.js'), path.join(kit2, 'app.js'));
+    expect(() => firstLoadFiles(root, '/')).toThrow(/no client build/);
   });
 
   it('fails loudly on an unknown route or a missing build, so size-limit never measures nothing', () => {

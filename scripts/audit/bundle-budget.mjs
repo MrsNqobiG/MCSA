@@ -18,7 +18,8 @@ import { createRequire } from 'node:module';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const clientDir = process.env.BUNDLE_CLIENT_DIR || path.join(ROOT, '.svelte-kit', 'output', 'client');
-const appJs = process.env.BUNDLE_APP_JS || path.join(ROOT, '.svelte-kit', 'generated', 'client-optimized', 'app.js');
+const { loadGraph, appJsPath } = createRequire(import.meta.url)('./first-load.cjs');
+const appJs = process.env.BUNDLE_APP_JS || appJsPath(ROOT);
 const BUDGET_KB = 300; // never raised (operator, 20 Dec 2026)
 const CARD_MAX = 50 * 1024;
 const failures = [];
@@ -40,7 +41,6 @@ if (!fs.existsSync(clientDir) || !fs.existsSync(manifestPath) || !fs.existsSync(
 }
 
 // ---- the build's import graph (shared with .size-limit.cjs through scripts/audit/first-load.cjs) ----------
-const { loadGraph } = createRequire(import.meta.url)('./first-load.cjs');
 const g = loadGraph(clientDir, appJs);
 const { manifest, nodeKey, entryKeys, routes } = g;
 if (entryKeys.length === 0) { console.error('bundle-budget FAIL: no client entry in the manifest'); process.exit(1); }

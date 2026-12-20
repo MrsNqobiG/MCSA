@@ -5850,3 +5850,13 @@ GUARD: `tests/e2e/csp.spec.ts` (caught the inline onerror attribute on its first
 - **Shown:** these 4 spec files plus `tests/e2e/a11y.spec.ts`, 171/171 on a fresh build and reseeded database.
 GUARD: `tests/e2e/text-spacing.spec.ts` (the visually-hidden rule is by style, so a new hidden-text class cannot be reported as clipped, and visible clipped text still fails).
 GUARD: `tests/e2e/majita-batch-06-part2.spec.ts` (axe on N8 at 320 px; the sheet-close steps now prove the sheet closed).
+
+### G19 — DEFECT (mine, from G17): the first-load reader read a stale kit 2 file; CI's size-limit failed and bundle-budget skipped (21 Dec)
+- **What happened:** kit 3 writes the build's route list to `.svelte-kit/generated/build/client-optimized/app.js`. `scripts/audit/first-load.cjs` and `bundle-budget.mjs` still read kit 2's `.svelte-kit/generated/client-optimized/app.js`.
+  - Locally, a leftover kit 2 copy was still on disk, so both checks passed, but on old route data.
+  - In CI (28aff7e) the file did not exist, so size-limit threw "no client build" and bundle-budget skipped (run-all treats a skip as not green).
+  - The G17 figure (130.53 kB) and its 131 kB limit therefore came from stale data.
+- **Fix:** one `appJsPath()` in `scripts/audit/first-load.cjs` names kit 3's path, and both readers use it. Kit 2's path is never read, so a stale file cannot be measured instead.
+  - Checked that kit 3's second client entry, `payload.js`, is loaded on a first visit (the built home page references it), so counting it is right.
+- **Measured on kit 3's own data:** first-load JS 131.06 kB gz. The limit is 132 kB, correcting G17's 131 kB, which rested on the stale reading; it is still below the 142 kB before kit 3. CSS 17.4 kB, card 5.95 kB. bundle-budget: heaviest first load "/" 128.3 KB of 300.
+GUARD: `tests/unit/first-load.test.ts` (a build with only a kit 2-path dictionary must throw, never be measured).

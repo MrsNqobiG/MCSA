@@ -6,7 +6,7 @@
 const { firstLoadFiles } = require('./scripts/audit/first-load.cjs');
 const first = firstLoadFiles(__dirname, '/');
 module.exports = [
-  { name: 'First load of "/" — JS', path: first.js, gzip: true, limit: '131 kB' },
+  { name: 'First load of "/" — JS', path: first.js, gzip: true, limit: '132 kB' },
   { name: 'First load of "/" — CSS', path: first.css, gzip: true, limit: '18 kB' },
   { name: 'Crisis card (raw, LOCKED ≤50 KB)', path: 'src/lib/generated/crisis-card.html', gzip: false, brotli: false, limit: '50 kB' }
 ];

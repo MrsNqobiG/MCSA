@@ -6,6 +6,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+/** G19 (kit 3): the build's route dictionary. Kit 2 wrote .svelte-kit/generated/client-optimized/app.js; kit 3 writes
+ *  it under generated/build/. Only the kit 3 path is read, so a stale kit 2 file can never be measured instead. */
+const appJsPath = (root) => path.join(root, '.svelte-kit', 'generated', 'build', 'client-optimized', 'app.js');
+
 function loadGraph(clientDir, appJs) {
   const manifestPath = path.join(clientDir, '.vite', 'manifest.json');
   if (!fs.existsSync(manifestPath) || !fs.existsSync(appJs)) return null;
@@ -51,7 +55,7 @@ function loadGraph(clientDir, appJs) {
 /** Absolute paths of the JS and CSS a first visit to `route` downloads (for size-limit). Empty lists if no build. */
 function firstLoadFiles(root, route = '/') {
   const clientDir = path.join(root, '.svelte-kit', 'output', 'client');
-  const g = loadGraph(clientDir, path.join(root, '.svelte-kit', 'generated', 'client-optimized', 'app.js'));
+  const g = loadGraph(clientDir, appJsPath(root));
   if (!g) throw new Error('first-load: no client build found — run npm run build first');
   const r = g.routes.find((x) => x.route === route);
   if (!r) throw new Error(`first-load: no route ${route} in the build`);
@@ -59,4 +63,4 @@ function firstLoadFiles(root, route = '/') {
   return { js: f.js.map((p) => path.join(clientDir, p)), css: f.css.map((p) => path.join(clientDir, p)) };
 }
 
-module.exports = { loadGraph, firstLoadFiles };
+module.exports = { loadGraph, firstLoadFiles, appJsPath };

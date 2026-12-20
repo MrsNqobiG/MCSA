@@ -5791,3 +5791,9 @@ Audits on this change: type-ratchet, dead-code, no-typed-numbers, secret-scan, l
 ### T2 — screens corrector B on gemini/screens-tests 6f2dfd3 (gemini/screens-fix-tests, 20 Dec 2026)
 Tests only. Fixed the three builder specs from F8 (`majita-batch-05-part1/05-part2/06-part2`). Strengthened `screens-actions.spec.ts`: the ask-expert test was green on a refusal; the linkup, PIN and iPhone tests were green on broken code; a fixed sleep is now a poll. Added `screens-plans-signed-in.spec.ts` for the three routes the tester left open. Red/green proof for each is in `review/corrections-screens-tests.md`. Full chromium: 1052 passed, 144 failed (all app defects F1–F7), 0 skipped.
 GUARD: `tests/e2e/screens-actions.spec.ts`, `tests/e2e/screens-plans-signed-in.spec.ts` and the three fixed majita specs (each shown red against a mutated build).
+
+### C-A1 — screens corrector A on gemini/screens-build (gemini/screens-fix-build, 20 Dec 2026)
+Fixes F1–F9 from `review/findings-screens.md`; details, runs and what was NOT run in `review/corrections-screens-build.md`.
+- F1/F2/F6: kit link rule lowered to one class of specificity; in-text links underlined. F3: DEMO DATA chip is one kit rule (text on wash), 58 page copies removed; no token changed. F5: `overflow-wrap: anywhere` on `.lk-page main` and h1. F4: no handler on `<img>` (Svelte inlines it; CSP blocks). F7: shared `.sr-only`. F8: corrector B's specs; demo notice inline on /majita/new-brothers. F9: 24 wildcard rows made concrete; no row failed its specs, none downgraded.
+- Runs: build ok; type-ratchet PASS; vitest PASS; audit:all 26/26; chromium full 1194 passed 0 failed. NOT RUN here: firefox, webkit, mobile-safari, mobile-chrome.
+GUARD: `tests/e2e/a11y.spec.ts`, `tests/e2e/screens-claims.spec.ts`, `tests/e2e/text-spacing.spec.ts`, `tests/e2e/csp.spec.ts`, `tests/e2e/avatar-gallery-fallback.spec.ts`, `tests/unit/no-img-handlers.test.ts`, `tests/unit/screens-612-evidence.test.ts`.

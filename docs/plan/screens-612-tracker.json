@@ -24,7 +24,7 @@
       "section": "§1 A man's first visit: install, welcome and onboarding",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/welcome/install — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/welcome/install — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -35,7 +35,7 @@
       "section": "§1 A man's first visit: install, welcome and onboarding",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/welcome/install/iphone — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/welcome/install/iphone — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -79,7 +79,7 @@
       "section": "§1 A man's first visit: install, welcome and onboarding",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/welcome/age — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/welcome/age — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "18+ gate page; help first, 320 px, axe"
     },
     {
@@ -90,7 +90,7 @@
       "section": "§1 A man's first visit: install, welcome and onboarding",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/welcome/story — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/welcome/story — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -123,7 +123,7 @@
       "section": "§1 A man's first visit: install, welcome and onboarding",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/welcome/about — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/welcome/about — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "no audio/video; read-aloud uses the phone voice"
     },
     {
@@ -156,7 +156,7 @@
       "section": "§1 A man's first visit: install, welcome and onboarding",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/welcome/someone-else — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/welcome/someone-else — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "guidance copy CLINICIAN-UNSIGNED"
     },
     {
@@ -167,7 +167,7 @@
       "section": "§1 A man's first visit: install, welcome and onboarding",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/for-family — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/for-family — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "family guidance removed until a clinician signs it"
     },
     {
@@ -200,7 +200,7 @@
       "section": "§1 A man's first visit: install, welcome and onboarding",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/welcome/tour — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/welcome/tour — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "stop 3 copy CLINICIAN-UNSIGNED"
     },
     {
@@ -211,7 +211,7 @@
       "section": "§1 A man's first visit: install, welcome and onboarding",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/welcome/under-18 — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/welcome/under-18 — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "plain help page; no form, no storage, works with JS off"
     },
     {
@@ -233,7 +233,7 @@
       "section": "§1 A man's first visit: install, welcome and onboarding",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/welcome/access — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/welcome/access — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "reuses AccessSettings"
     },
     {
@@ -288,7 +288,7 @@
       "section": "§1 A man's first visit: install, welcome and onboarding",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/avatar/gallery — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/avatar/gallery — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "real save via /api/profile/avatar (e2e mocks 401/500); placeholder art"
     },
     {
@@ -299,7 +299,7 @@
       "section": "§1 A man's first visit: install, welcome and onboarding",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/avatar/scene — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/avatar/scene — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "scene kept on the phone only; no server field"
     },
     {
@@ -365,7 +365,7 @@
       "section": "§1 A man's first visit: install, welcome and onboarding",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/welcome/walkout — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/welcome/walkout — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -376,7 +376,7 @@
       "section": "§1 A man's first visit: install, welcome and onboarding",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/welcome/card + /majita/new-brothers — tests/e2e/onboarding-batch-04-part1..3.spec.ts + tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/welcome/card + /majita/new-brothers — tests/e2e/onboarding-batch-04-part1..3.spec.ts + tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "strip posting not connected; strip data is demo"
     },
     {
@@ -442,7 +442,7 @@
       "section": "§1 A man's first visit: install, welcome and onboarding",
       "status": "stub",
       "how": "set by hand",
-      "evidence": "/lock/pin, /lock/unlock — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/lock/pin, /lock/unlock — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "PIN lock NOT switched on (operator item)"
     },
     {
@@ -530,7 +530,7 @@
       "section": "§1 A man's first visit: install, welcome and onboarding",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/recover/cant-get-in — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/recover/cant-get-in — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -541,7 +541,7 @@
       "section": "§1 A man's first visit: install, welcome and onboarding",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/session-expired — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/session-expired — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "nothing links to it yet"
     },
     {
@@ -552,7 +552,7 @@
       "section": "§1 A man's first visit: install, welcome and onboarding",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/welcome/no-signal — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/welcome/no-signal — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -574,7 +574,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/welcome/card + /majita/new-brothers — tests/e2e/onboarding-batch-04-part1..3.spec.ts + tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/welcome/card + /majita/new-brothers — tests/e2e/onboarding-batch-04-part1..3.spec.ts + tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "strip posting not connected; strip data is demo"
     },
     {
@@ -651,7 +651,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/majita/week — tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/majita/week — tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -684,7 +684,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/majita/map — tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/majita/map — tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "synthetic aggregates; mood layer is the open mood-ring question"
     },
     {
@@ -706,7 +706,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/firesides/request — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/firesides/request — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "real requestFireside action; e2e covers the signed-out state only"
     },
     {
@@ -728,7 +728,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/firesides/rules — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/firesides/rules — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -761,7 +761,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/challenges/new — tests/e2e/majita-batch-05-part2.spec.ts + tests/e2e/screens-claims.spec.ts + tests/e2e/a11y.spec.ts (via targets.ts) (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": ""
     },
     {
@@ -772,7 +772,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/challenges/invite — tests/e2e/majita-batch-05-part2.spec.ts + tests/e2e/screens-claims.spec.ts + tests/e2e/a11y.spec.ts (via targets.ts) (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": ""
     },
     {
@@ -783,7 +783,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/challenges/join — tests/e2e/screens-claims.spec.ts + tests/e2e/a11y.spec.ts (via targets.ts) (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": ""
     },
     {
@@ -794,7 +794,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/challenges/[id] (demo id: /challenges/demo-1) — tests/e2e/screens-claims.spec.ts + tests/e2e/a11y.spec.ts (via targets.ts) (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": ""
     },
     {
@@ -805,7 +805,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/challenges/scoring (+ scoring sheet on /challenges/new) — tests/e2e/majita-batch-05-part2.spec.ts + tests/e2e/screens-claims.spec.ts + tests/e2e/a11y.spec.ts (via targets.ts) (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": ""
     },
     {
@@ -816,7 +816,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/challenges/result, leaderboard, walkthrough — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/challenges/result, leaderboard, walkthrough — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -827,7 +827,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/challenges/result, leaderboard, walkthrough — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/challenges/result, leaderboard, walkthrough — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -838,7 +838,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/challenges/result, leaderboard, walkthrough — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/challenges/result, leaderboard, walkthrough — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -849,7 +849,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/firesides/ritual — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/firesides/ritual — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "ritual time NEEDS-SOURCE"
     },
     {
@@ -860,7 +860,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/firesides/timeout — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/firesides/timeout — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -915,7 +915,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/posts/held — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/posts/held — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "copy CLINICIAN-UNSIGNED"
     },
     {
@@ -926,7 +926,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/posts/[id] (+ actions sheet) — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/posts/[id] (+ actions sheet) — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "demo post; Report and Block go to the real endpoints"
     },
     {
@@ -937,7 +937,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/posts/[id] (+ actions sheet) — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/posts/[id] (+ actions sheet) — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "demo post; Report and Block go to the real endpoints"
     },
     {
@@ -948,7 +948,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/posts/[id] (+ actions sheet) — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/posts/[id] (+ actions sheet) — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "demo post; Report and Block go to the real endpoints"
     },
     {
@@ -959,7 +959,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/posts/[id]/edit, delete — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/posts/[id]/edit, delete — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "no author edit/delete API exists"
     },
     {
@@ -970,7 +970,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/posts/[id]/edit, delete — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/posts/[id]/edit, delete — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "no author edit/delete API exists"
     },
     {
@@ -981,7 +981,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/posts/report — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/posts/report — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "real POST /api/reports with timeout; e2e covers the no-post panel"
     },
     {
@@ -992,7 +992,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "stub",
       "how": "set by hand",
-      "evidence": "/worried — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/worried — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "plain page; sending a worry is NOT connected"
     },
     {
@@ -1003,7 +1003,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/rally/request, confirm — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/rally/request, confirm — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -1014,7 +1014,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/rally/request, confirm — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/rally/request, confirm — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -1036,7 +1036,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/wins — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/wins — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -1047,7 +1047,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -1058,7 +1058,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -1069,7 +1069,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -1080,7 +1080,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -1091,7 +1091,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -1102,7 +1102,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -1113,7 +1113,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -1124,7 +1124,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -1135,7 +1135,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "crew chat has no per-message report control"
     },
     {
@@ -1146,7 +1146,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "crew chat has no per-message report control"
     },
     {
@@ -1157,7 +1157,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "crew chat has no per-message report control"
     },
     {
@@ -1168,7 +1168,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "crew chat has no per-message report control"
     },
     {
@@ -1179,7 +1179,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "crew chat has no per-message report control"
     },
     {
@@ -1190,7 +1190,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "crew chat has no per-message report control"
     },
     {
@@ -1201,7 +1201,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "crew chat has no per-message report control"
     },
     {
@@ -1212,7 +1212,7 @@
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "crew chat has no per-message report control"
     },
     {
@@ -1223,7 +1223,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man — tests/e2e/better-man.spec.ts + tests/e2e/plans-batch-12-part2.spec.ts + tests/e2e/screens-claims.spec.ts + tests/e2e/screens-plans-signed-in.spec.ts + tests/e2e/a11y.spec.ts (via targets.ts) (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
@@ -1234,7 +1234,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/welcome — tests/e2e/better-man.spec.ts + tests/e2e/screens-claims.spec.ts + tests/e2e/a11y.spec.ts (via targets.ts) (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
@@ -1256,7 +1256,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/better-man/courses/[id], complete, finished — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/courses/[id], complete, finished — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "demo course; Man Power not connected"
     },
     {
@@ -1278,7 +1278,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/better-man/courses/[id], complete, finished — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/courses/[id], complete, finished — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "demo course; Man Power not connected"
     },
     {
@@ -1289,7 +1289,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/better-man/courses/[id], complete, finished — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/courses/[id], complete, finished — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "demo course; Man Power not connected"
     },
     {
@@ -1300,7 +1300,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "stub",
       "how": "set by hand",
-      "evidence": "/better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "\"coming soon\" / not connected"
     },
     {
@@ -1322,7 +1322,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/plans/from-lesson — tests/e2e/screens-claims.spec.ts + tests/e2e/a11y.spec.ts (via targets.ts) (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
@@ -1333,7 +1333,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/plans/cosign/* + /grootman/[id]/cosign/[shareId] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (DB co-sign loop) (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/plans/cosign/choose — tests/e2e/plans-batch-12-part2.spec.ts + tests/e2e/screens-claims.spec.ts + tests/e2e/a11y.spec.ts (via targets.ts) (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": "only a grootman can co-sign; no Seen / decline / change co-signer"
     },
     {
@@ -1344,7 +1344,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/plans/cosign/* + /grootman/[id]/cosign/[shareId] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (DB co-sign loop) (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/plans/cosign/sent — tests/e2e/plans-batch-12-part2.spec.ts + tests/e2e/screens-actions.spec.ts + tests/e2e/screens-claims.spec.ts + tests/e2e/screens-plans-signed-in.spec.ts + tests/e2e/a11y.spec.ts (via targets.ts) (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": "only a grootman can co-sign; no Seen / decline / change co-signer"
     },
     {
@@ -1355,7 +1355,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/plans/cosign/* + /grootman/[id]/cosign/[shareId] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (DB co-sign loop) (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/grootman/[id]/cosign/[shareId] — tests/e2e/screens-plans-signed-in.spec.ts (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": "only a grootman can co-sign; no Seen / decline / change co-signer"
     },
     {
@@ -1366,7 +1366,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/plans/cosign/* + /grootman/[id]/cosign/[shareId] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (DB co-sign loop) (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/plans/cosign/answer — tests/e2e/plans-batch-12-part2.spec.ts + tests/e2e/screens-claims.spec.ts + tests/e2e/a11y.spec.ts (via targets.ts) (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": "only a grootman can co-sign; no Seen / decline / change co-signer"
     },
     {
@@ -1377,7 +1377,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "reminders, Stuck?, share-to-crew not built"
     },
     {
@@ -1388,7 +1388,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "reminders, Stuck?, share-to-crew not built"
     },
     {
@@ -1399,7 +1399,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "reminders, Stuck?, share-to-crew not built"
     },
     {
@@ -1410,7 +1410,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/plans/[id]/journal — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/plans/[id]/journal — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "saved encrypted on the phone; prompts PRO-UNREVIEWED"
     },
     {
@@ -1421,7 +1421,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "stub",
       "how": "set by hand",
-      "evidence": "/better-man/tasks/offer — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/tasks/offer — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "no source of offers: empty state; demo build shows a synthetic offer"
     },
     {
@@ -1432,7 +1432,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "stub",
       "how": "set by hand",
-      "evidence": "/better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "\"coming soon\" / not connected"
     },
     {
@@ -1443,7 +1443,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/tools — tests/e2e/better-man.spec.ts + tests/e2e/screens-claims.spec.ts + tests/e2e/a11y.spec.ts (via targets.ts) (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
@@ -1454,7 +1454,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/tools/[id] (demo id: /better-man/tools/grounding) — tests/e2e/better-man.spec.ts + tests/e2e/screens-claims.spec.ts + tests/e2e/a11y.spec.ts (via targets.ts) (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
@@ -1465,7 +1465,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/tools/[id]/evidence (demo id: /better-man/tools/grounding/evidence) — tests/e2e/better-man.spec.ts + tests/e2e/screens-claims.spec.ts + tests/e2e/a11y.spec.ts (via targets.ts) (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
@@ -1476,7 +1476,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/tools/[id]/after (demo id: /better-man/tools/grounding/after) — tests/e2e/better-man.spec.ts + tests/e2e/screens-claims.spec.ts + tests/e2e/a11y.spec.ts (via targets.ts) (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
@@ -1487,7 +1487,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/tools/is-this-normal — tests/e2e/better-man.spec.ts + tests/e2e/screens-claims.spec.ts + tests/e2e/a11y.spec.ts (via targets.ts) (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
@@ -1520,7 +1520,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/plans/done — tests/e2e/better-man.spec.ts + tests/e2e/screens-claims.spec.ts + tests/e2e/a11y.spec.ts (via targets.ts) (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
@@ -1531,7 +1531,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/lookback — tests/e2e/better-man.spec.ts + tests/e2e/screens-claims.spec.ts + tests/e2e/a11y.spec.ts (via targets.ts) (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
@@ -1542,7 +1542,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/challenges — tests/e2e/better-man.spec.ts + tests/e2e/screens-claims.spec.ts + tests/e2e/a11y.spec.ts (via targets.ts) (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
@@ -1553,7 +1553,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/challenges/[id] (demo id: /better-man/challenges/ch-walk) — tests/e2e/better-man.spec.ts + tests/e2e/screens-claims.spec.ts + tests/e2e/a11y.spec.ts (via targets.ts) (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
@@ -1597,7 +1597,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/journal/privacy — tests/e2e/better-man.spec.ts + tests/e2e/screens-claims.spec.ts + tests/e2e/a11y.spec.ts (via targets.ts) (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
@@ -1718,7 +1718,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/pros — tests/e2e/better-man.spec.ts + tests/e2e/screens-claims.spec.ts + tests/e2e/a11y.spec.ts (via targets.ts) (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
@@ -1740,7 +1740,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "stub",
       "how": "set by hand",
-      "evidence": "/better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "\"coming soon\" / not connected"
     },
     {
@@ -1817,7 +1817,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/better-man/man-power/terms — tests/e2e/better-man.spec.ts + tests/e2e/screens-claims.spec.ts + tests/e2e/a11y.spec.ts (via targets.ts) (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     {
@@ -2642,7 +2642,7 @@
       "section": "§5 Messages and safety tools",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/safety/block — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/safety/block — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "real POST /api/dm block; e2e mocks 200/401/500/abort; not run against the DB"
     },
     {
@@ -2686,7 +2686,7 @@
       "section": "§5 Messages and safety tools",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/posts/report — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/posts/report — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "real POST /api/reports with timeout; e2e covers the no-post panel"
     },
     {
@@ -2730,7 +2730,7 @@
       "section": "§5 Messages and safety tools",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/messages/notices, /notices/decision, /why — tests/e2e/messages-batch-08-part3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/messages/notices, /notices/decision, /why — tests/e2e/messages-batch-08-part3.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -2741,7 +2741,7 @@
       "section": "§5 Messages and safety tools",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/messages/notices, /notices/decision, /why — tests/e2e/messages-batch-08-part3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/messages/notices, /notices/decision, /why — tests/e2e/messages-batch-08-part3.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -2752,7 +2752,7 @@
       "section": "§5 Messages and safety tools",
       "status": "stub",
       "how": "set by hand",
-      "evidence": "/appeals/new — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/appeals/new — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "no appeals API; Send always disabled"
     },
     {
@@ -2763,7 +2763,7 @@
       "section": "§5 Messages and safety tools",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/appeals/outcome — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/appeals/outcome — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -2796,7 +2796,7 @@
       "section": "§5 Messages and safety tools",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/messages/notices, /notices/decision, /why — tests/e2e/messages-batch-08-part3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/messages/notices, /notices/decision, /why — tests/e2e/messages-batch-08-part3.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -2862,7 +2862,7 @@
       "section": "§6 Profile and Settings",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -2873,7 +2873,7 @@
       "section": "§6 Profile and Settings",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -2906,7 +2906,7 @@
       "section": "§6 Profile and Settings",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -2950,7 +2950,7 @@
       "section": "§6 Profile and Settings",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -2961,7 +2961,7 @@
       "section": "§6 Profile and Settings",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -3016,7 +3016,7 @@
       "section": "§6 Profile and Settings",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/settings/phone-mode — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/settings/phone-mode — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "uses $lib/phone-mode.js; offline/saver behaviours \"Coming\""
     },
     {
@@ -3060,7 +3060,7 @@
       "section": "§6 Profile and Settings",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/settings/language — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/settings/language — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "translations unreviewed; Setswana/Afrikaans show English"
     },
     {
@@ -3324,7 +3324,7 @@
       "section": "§6 Profile and Settings",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/settings/download-data — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/settings/download-data — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "real /api/me/export; no re-confirm step"
     },
     {
@@ -3401,7 +3401,7 @@
       "section": "§6 Profile and Settings",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/settings/about — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/settings/about — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "company and IO details NEEDS-SOURCE"
     },
     {
@@ -3456,7 +3456,7 @@
       "section": "§6 Profile and Settings",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/goodbye — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/goodbye — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": ""
     },
     {
@@ -3764,7 +3764,7 @@
       "section": "§7 Grootman (mentor) journey",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/plans/cosign/* + /grootman/[id]/cosign/[shareId] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (DB co-sign loop) (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/grootman/[id]/cosign/[shareId] — tests/e2e/screens-plans-signed-in.spec.ts (chromium pass 20 Dec 2026, production build, gemini/screens-fix-build)",
       "note": "only a grootman can co-sign; no Seen / decline / change co-signer"
     },
     {
@@ -6151,7 +6151,7 @@
       "section": "§11 Screens and states that cut across every journey",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "pages work; nothing detects the condition yet"
     },
     {
@@ -6162,7 +6162,7 @@
       "section": "§11 Screens and states that cut across every journey",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "pages work; nothing detects the condition yet"
     },
     {
@@ -6195,7 +6195,7 @@
       "section": "§11 Screens and states that cut across every journey",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/session-expired — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/session-expired — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "nothing links to it yet"
     },
     {
@@ -6261,7 +6261,7 @@
       "section": "§11 Screens and states that cut across every journey",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026; re-run green 20 Dec 2026 on gemini/screens-fix-build, production build)",
       "note": "pages work; nothing detects the condition yet"
     },
     {

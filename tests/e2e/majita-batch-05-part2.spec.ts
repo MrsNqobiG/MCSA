@@ -47,7 +47,11 @@ test('MJ-25..MJ-29 Fireside challenges: excludes sensitive Firesides, opens scor
   await expect(page.locator('[data-rival-id="bmj"]')).toHaveCount(0);
   await page.locator('[data-action="mj25.scoring"]').click();
   await expect(page.getByRole('heading', { name: 'How scoring works' })).toBeVisible();
-  await page.getByRole('button', { name: 'Close' }).click();
+  // Corrector B (20 Dec): the sheet has two controls named Close (the kit's icon close and the sheet's own ghost
+  // button), so a page-wide getByRole was ambiguous. Close it with the sheet's own button and prove it really closed.
+  const scoring = page.getByRole('dialog', { name: 'How scoring works' });
+  await scoring.getByRole('button', { name: 'Close', exact: true }).filter({ hasText: 'Close' }).click();
+  await expect(scoring).toBeHidden();
 
   await page.goto('/challenges/invite');
   const accBox = await page.locator('[data-action="mj26.accept"]').boundingBox();

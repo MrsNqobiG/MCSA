@@ -47,16 +47,35 @@
   let posts = $state<P[]>([]);
   let threadPhase = $state<'loading' | 'ready' | 'error'>('loading');
   let draft = $state('');
-  async function openThread(f: F) {
-    open = f.id; threadPhase = 'loading';
+  // F-08: the server sends one page of the newest posts, newest first, and a cursor to older ones. Shown as a
+  // conversation (oldest at the top); "Show older posts" puts the next page above.
+  let older = $state<string | null>(null);
+  let olderPhase = $state<'idle' | 'loading' | 'error'>('idle');
+  async function fetchPage(roomId: string, before: string | null): Promise<{ posts: P[]; next: string | null }> {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 8000);
     try {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 8000);
-      const r = await fetch(`/api/rooms/${encodeURIComponent(f.id)}/posts`, { signal: ctrl.signal });
-      clearTimeout(t);
+      const r = await fetch(`/api/rooms/${encodeURIComponent(roomId)}/posts${before ? `?before=${encodeURIComponent(before)}` : ''}`, { signal: ctrl.signal });
       if (!r.ok) throw new Error(String(r.status));
-      posts = (await r.json()).posts; threadPhase = 'ready';
+      const j = await r.json();
+      return { posts: [...j.posts].reverse(), next: j.next ?? null };
+    } finally { clearTimeout(t); }
+  }
+  async function openThread(f: F) {
+    open = f.id; threadPhase = 'loading'; olderPhase = 'idle';
+    try {
+      const page = await fetchPage(f.id, null);
+      posts = page.posts; older = page.next; threadPhase = 'ready';
     } catch { threadPhase = 'error'; }
+  }
+  async function showOlder(f: F) {
+    if (!older) return;
+    olderPhase = 'loading';
+    try {
+      const page = await fetchPage(f.id, older);
+      const have = new Set(posts.map((p) => p.id));
+      posts = [...page.posts.filter((p) => !have.has(p.id)), ...posts]; older = page.next; olderPhase = 'idle';
+    } catch { olderPhase = 'error'; }
   }
   async function send(f: F) {
     const body = draft.trim();
@@ -111,6 +130,10 @@
                 {:else if threadPhase === 'error'}<p role="alert">No connection, so the conversation can't load. <button type="button" onclick={() => openThread(f)}>Try again</button></p>
                 {:else}
                   {#if posts.length === 0}<p class="empty">{f.welcome} Be the first to say howzit.</p>{/if}
+                  {#if older}
+                    <button type="button" class="secondary" data-older-posts disabled={olderPhase === 'loading'} onclick={() => showOlder(f)}>{olderPhase === 'loading' ? 'Loading older posts…' : 'Show older posts'}</button>
+                    {#if olderPhase === 'error'}<p role="alert">No connection, so older posts can't load. Tap Show older posts to try again.</p>{/if}
+                  {/if}
                   <ol class="posts">
                     {#each posts as p (p.id)}
                       <li>

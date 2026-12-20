@@ -142,3 +142,40 @@ test('L415: members talk in the Fireside; a non-member sees nothing and cannot p
     for (const m of [a, b, c]) await m.ctx.close();
   }
 });
+
+// F-08 (corrector B, 20 Dec; fixed by crisis corrector A): the conversation showed a room's OLDEST 100 posts, so past 100
+// his new words were on no screen. Now: the newest page, read oldest-at-top, and "Show older posts" brings the rest.
+test('F-08: past 100 posts the conversation ends with the newest, and Show older posts brings the earlier ones above', async ({ browser }) => {
+  const a = await newMan(browser);
+  const tag = 'f08_' + Math.random().toString(36).slice(2, 8);
+  try {
+    await call(a.page, '/api/firesides');
+    await hold(['fs-lgbtq'], a.handle);
+    expect((await call(a.page, '/api/firesides/join', { roomId: 'fs-lgbtq', consented: true })).json.ok).toBe(true);
+    const db = new pg.Client({ connectionString: process.env.PG_URL_OPERATIONAL });
+    await db.connect();
+    try {
+      const acct = (await db.query(`SELECT id FROM operational.accounts WHERE lower(handle) = lower($1)`, [a.handle])).rows[0].id;
+      // 120 synthetic posts, a millisecond apart, ending now: newer than what the room held, never in the future
+      await db.query(
+        `INSERT INTO operational.posts (account_id, room_id, body, created_at)
+         SELECT $1, 'fs-lgbtq', $2 || ' ' || lpad(g::text, 3, '0'), now() - (121 - g) * interval '1 millisecond' FROM generate_series(1, 120) g`, [acct, tag]);
+    } finally { await db.end(); }
+    await a.page.reload();
+    await a.page.getByRole('listitem').filter({ hasText: 'LGBTQ+ men' }).getByRole('button', { name: 'Open the conversation' }).click();
+    const bodies = () => a.page.locator('ol.posts > li .body').allInnerTexts();
+    await expect(a.page.locator('ol.posts > li').last()).toContainText(`${tag} 120`); // the newest at the bottom
+    expect(await bodies()).not.toContain(`${tag} 001`);
+    await a.page.getByRole('button', { name: 'Show older posts' }).click();
+    await expect(a.page.locator('ol.posts > li .body').filter({ hasText: `${tag} 001` })).toHaveCount(1); // the earlier page sits above (older posts from other tests may sit above it too)
+    const mine = (await bodies()).filter((b) => b.startsWith(tag));
+    expect(mine, 'all 120, in conversation order, none twice').toEqual(Array.from({ length: 120 }, (_, i) => `${tag} ${String(i + 1).padStart(3, '0')}`));
+  } finally {
+    await hold(['fs-lgbtq'], null);
+    // the 120 posts go again, so later tests see the room as it was
+    const db = new pg.Client({ connectionString: process.env.PG_URL_OPERATIONAL });
+    await db.connect();
+    try { await db.query(`DELETE FROM operational.posts WHERE room_id = 'fs-lgbtq' AND body LIKE $1`, [tag + ' %']); } finally { await db.end(); }
+    await a.ctx.close();
+  }
+});

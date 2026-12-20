@@ -1,4 +1,5 @@
 import { getPool } from './db';
+import { parseCursor, cursorAtSql, makeCursor } from './page-cursor';
 import { knownRoom } from './posts';
 import { trustedSees } from './post-access';
 
@@ -93,19 +94,37 @@ export async function feedFor(accountId: string, opts: { limit?: number; before?
   return rows.map(shape);
 }
 
-/** A room's own posts, oldest first (it reads as a conversation). A sensitive room is readable only by its members. */
-export async function roomPosts(accountId: string, roomId: string, limit = 100): Promise<FeedPost[]> {
+/**
+ * A room's posts, ONE page of the newest, newest first. A sensitive room is readable only by its members.
+ * F-08 (corrector B, 20 Dec): this was the OLDEST 100 (ORDER BY created_at ASC LIMIT 100) with no paging, so once a room
+ * held 100 posts a new one, his own included, was on no screen. Now keyset paging on (created_at, id), the same cursor
+ * as /moderate (page-cursor.ts): `next` is the cursor to the next OLDER page, null on the last. The room screens turn a
+ * page back into conversation order (oldest at the top) themselves.
+ */
+export async function roomPostsPage(accountId: string, roomId: string, opts: { limit?: number; before?: string | null } = {}): Promise<{ posts: FeedPost[]; next: string | null }> {
+  const cur = opts.before ? parseCursor(opts.before, 'room post') : null;
   const cfg = await knownRoom(roomId);
-  if (!cfg) return [];
+  if (!cfg) return { posts: [], next: null };
+  const size = Math.min(Math.max(opts.limit ?? 100, 1), 200);
   const { rows } = await getPool('operational').query(
     `SELECT p.id, p.body, p.room_id, r.name AS room_name, p.created_at, a.handle, (p.account_id = $1) AS mine,
+            ${cursorAtSql('p.created_at')} AS cursor_at,
             ${REACTIONS}
      ${BASE}
        AND p.room_id = $2
        AND (NOT r.sensitive OR m.account_id IS NOT NULL)
-     ORDER BY p.created_at ASC
+       AND ($4::timestamptz IS NULL OR (p.created_at, p.id) < ($4::timestamptz, $5::uuid))
+     ORDER BY p.created_at DESC, p.id DESC
      LIMIT $3`,
-    [accountId, roomId, Math.min(limit, 200)]
+    [accountId, roomId, size + 1, cur?.at ?? null, cur?.id ?? null]
   );
-  return rows.map(shape);
+  const more = rows.length > size;
+  const page = more ? rows.slice(0, size) : rows;
+  const last = page[page.length - 1] as Record<string, any> | undefined;
+  return { posts: page.map(shape), next: more && last ? makeCursor(last.cursor_at as string, last.id as string) : null };
+}
+
+/** The first page of a room's posts (the newest `limit`, newest first). */
+export async function roomPosts(accountId: string, roomId: string, limit = 100): Promise<FeedPost[]> {
+  return (await roomPostsPage(accountId, roomId, { limit })).posts;
 }

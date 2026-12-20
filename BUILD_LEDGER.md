@@ -5716,3 +5716,12 @@ GUARD: `tests/e2e/expert-refresh.spec.ts` (the tap must fetch /expert again; red
 DEFECT (code, open, for corrector A): F-08 — roomPosts returns the oldest 100 posts with no paging; a new post is on no screen in a busy room.
 GUARD: `tests/tier1/room-posts-newest.test.ts` (RED on purpose until fixed).
 Checks: vitest 1850 pass on the 1st run, 2nd run only reports:108 (F-08); audit:all 26/26; e2e chromium + mobile-chrome 36/36 (gc1, help-numbers, help-numbers-copy, expert-refresh). Not run: firefox, webkit, mobile-safari, the full e2e suite.
+
+### GCF-08 — F-08: a room sends its newest posts, newest first, and pages to older ones like /moderate (20 Dec)
+SPEC: corrector B's F-08 (gemini/crisis-fix-tests 61b8767). Store: operational (posts read). Done-check: tests/tier1/room-posts-newest.test.ts green; every post reachable page by page; the room screens still read oldest at the top.
+Root cause: `roomPosts` (src/lib/server/feed.ts) was `ORDER BY created_at ASC LIMIT 100` with no paging, so past 100 posts a new one (his own included) was on no screen.
+RED first: room-posts-newest (corrector B's) red; tests/tier1/room-posts-paging.test.ts 3/3 red; tests/e2e/room-posts-paging.spec.ts red on a build of the old code.
+Fix: `roomPostsPage` — keyset (created_at, id) DESC, `next` cursor to the older page, malformed cursor refused; `roomPosts` = its first page. One cursor module, src/lib/server/page-cursor.ts, now shared by /moderate (GCF-02) and rooms. /api/rooms/[id]/posts takes `?before=`, answers a bad cursor with 400, returns `next`. MockupApp and /firesides flip the page back to conversation order; /firesides has "Show older posts". The visibility rules are untouched (same query base).
+Checks: 8 affected Tier-1 files 53/53; audit:all 26/26; e2e firesides 5/5, room/moderate specs 15/15 (chromium).
+GUARD: `tests/tier1/room-posts-newest.test.ts` + `tests/tier1/room-posts-paging.test.ts` + `tests/e2e/room-posts-paging.spec.ts` + the F-08 test in `tests/e2e/firesides.spec.ts`.
+Not wired (listed): the MockupApp room (the design's thread) has no "show older" control yet; it shows the newest 100.

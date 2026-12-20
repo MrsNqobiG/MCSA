@@ -538,7 +538,8 @@
   async function loadRoom(roomId) {
     try {
       const res = await api('/api/rooms/' + encodeURIComponent(roomId) + '/posts');
-      if (res?.ok) logic.setState({ x_roomPosts: { ...(logic.state.x_roomPosts ?? {}), [roomId]: res.posts } });
+      // F-08: the server sends the newest page, newest first; the room reads as a conversation, oldest at the top
+      if (res?.ok) logic.setState({ x_roomPosts: { ...(logic.state.x_roomPosts ?? {}), [roomId]: [...res.posts].reverse() } });
     } catch { /* the design's own thread still shows; nothing else to do */ }
   }
 

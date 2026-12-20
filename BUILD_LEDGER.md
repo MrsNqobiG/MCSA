@@ -5869,3 +5869,16 @@ GUARD: `tests/unit/first-load.test.ts` (a build with only a kit 2-path dictionar
 - **Not verified here:** this session has no Docker daemon. The next CI run's `docker build` and `trivy image` are the check.
 - **Open, operator decision:** the 10 Debian findings have no fix to install. The options are a different base image (e.g. distroless), `--ignore-unfixed`, or accepting them with reasons and expiries in `.trivyignore.yaml`.
 GUARD: `.github/workflows/ci.yml` (its `trivy image` step scans the built image on every run; any Node finding back in the runtime image turns it red).
+
+### G21 — runtime image on distroless (operator, 20 Dec: "Switch to distroless") (21 Dec)
+- **Why:** the `node:22-bookworm-slim` runtime carried 10 HIGH/CRITICAL Debian findings with no fix available (dpkg, perl, ncurses, systemd libs, acl, gzip, zlib), plus the bundled npm's 35 (G20).
+- **Image:** the runtime stage is now `gcr.io/distroless/nodejs22-debian12:nonroot`, pinned by digest `sha256:13593b75…4f8e` (read from gcr.io on 20 Dec; bump it deliberately).
+  - It has no shell, no package manager and no npm. It runs as the image's own non-root user 65532.
+  - Debian 12 is the same Debian as the build stage, so argon2's glibc prebuild runs against the C library it was built for.
+  - `/data` (the AD1 audit-queue volume) is created in the build stage and copied over with its owner, because there is no `RUN` in the runtime.
+  - `ENTRYPOINT []` and `CMD ["/nodejs/bin/node", "build/index.js"]`: node is named by its absolute path, so commands run inside the image do exactly what they say. G20's npm removal is no longer needed.
+- **Deploy commands that ran inside the image:**
+  - `fly.toml`'s `release_command` chained two scripts with `&&`, which needs a shell. It is now `/nodejs/bin/node tools/release.mjs`. The new `tools/release.mjs` runs migrate, then provision-db, without a shell and stops at the first failure. Shown here: both steps ran on a fresh database (exit 0); with `PG_URL_OWNER` unset it exited 1.
+  - `docs/DEPLOY.md`'s seed step over `fly ssh` now names `/nodejs/bin/node`.
+- **Not verified in this session:** there is no Docker daemon here, so the image build, its start and its trivy scan are checked by CI's `docker build` and `trivy image` on the next run. How Fly runs a release command against a cleared entrypoint has not been run for real; deploying is a §12.2 stop point. Distroless Debian 12 still ships glibc, OpenSSL and zlib, so trivy may still report findings in those; CI's scan will say.
+GUARD: `tests/unit/distroless-image.test.ts` (pinned distroless base, no RUN in the runtime, absolute node path in CMD, release_command and the ssh step, each script present, no shell operators).

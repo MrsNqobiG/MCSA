@@ -7,23 +7,29 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 # gen-tokens / gen-i18n / gen-crisis-card run inside `npm run build`
 RUN npm run build && npm prune --omit=dev
+# G21: distroless has no shell, so the runtime's writable /data dir is made here and copied over with its owner
+RUN mkdir -p /data-empty
 
-FROM node:22-bookworm-slim
+# G21 (operator, 20 Dec 2026: "Switch to distroless"): the runtime is Google's distroless Node 22 on Debian 12 — the
+# same Debian as the build stage, so argon2's glibc prebuild runs against the C library it was built for. No shell, no
+# package manager, no npm/corepack: the bookworm-slim runtime carried 10 unfixable Debian findings and the bundled npm's
+# 35. Pinned by digest (tag nonroot, read from gcr.io 20 Dec 2026); bump the digest deliberately, never float the tag.
+# ENTRYPOINT is cleared and node named by its absolute path, so a release or ssh command (fly.toml, docs/DEPLOY.md)
+# runs exactly what it says. Runs as the image's built-in non-root user 65532.
+FROM gcr.io/distroless/nodejs22-debian12:nonroot@sha256:13593b7570658e8477de39e2f4a1dd25db2f836d68a0ba771251572d23bb4f8e
 ENV NODE_ENV=production PORT=8080 HOST=0.0.0.0 BODY_SIZE_LIMIT=1048576
 WORKDIR /app
-RUN groupadd -r mcsa && useradd -r -g mcsa mcsa && mkdir -p /data && chown mcsa:mcsa /data
-# G20: the runtime only runs `node build/index.js`. The npm, npx and corepack the base image bundles are never used here
-# and carried every Node finding trivy reported in the image (brace-expansion, cross-spawn, tar), so they are removed.
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/pnpm /usr/local/bin/pnpx
-COPY --from=build --chown=mcsa:mcsa /app/build ./build
-COPY --from=build --chown=mcsa:mcsa /app/node_modules ./node_modules
-COPY --from=build --chown=mcsa:mcsa /app/package.json ./package.json
-COPY --from=build --chown=mcsa:mcsa /app/db ./db
-COPY --from=build --chown=mcsa:mcsa /app/tools ./tools
-COPY --from=build --chown=mcsa:mcsa /app/config ./config
-COPY --from=build --chown=mcsa:mcsa /app/docs/extracted ./docs/extracted
+COPY --from=build --chown=65532:65532 /data-empty /data
+COPY --from=build --chown=65532:65532 /app/build ./build
+COPY --from=build --chown=65532:65532 /app/node_modules ./node_modules
+COPY --from=build --chown=65532:65532 /app/package.json ./package.json
+COPY --from=build --chown=65532:65532 /app/db ./db
+COPY --from=build --chown=65532:65532 /app/tools ./tools
+COPY --from=build --chown=65532:65532 /app/config ./config
+COPY --from=build --chown=65532:65532 /app/docs/extracted ./docs/extracted
 # AD1: the durable audit-write queue lives on a mounted volume, not in the container's ephemeral disk
 ENV AUDIT_QUEUE_PATH=/data/audit-queue.jsonl
-USER mcsa
+USER 65532:65532
 EXPOSE 8080
-CMD ["node", "build/index.js"]
+ENTRYPOINT []
+CMD ["/nodejs/bin/node", "build/index.js"]

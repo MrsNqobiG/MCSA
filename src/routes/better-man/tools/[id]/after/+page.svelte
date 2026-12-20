@@ -53,7 +53,7 @@
   {:else if step === 3}
     <section class="panel" aria-labelledby="q3">
       <h2 id="q3">Anything you want to note? (optional)</h2>
-      <label class="vh" for="after-note">Your note</label>
+      <label class="sr-only" for="after-note">Your note</label>
       <textarea id="after-note" rows="3" maxlength="240" bind:value={note}></textarea>
       <button type="button" class="lk-btn wide" onclick={() => (step = 4)}>Next</button>
       <button type="button" class="lk-btn ghost wide" onclick={() => { note = ''; step = 4; }}>Skip</button>
@@ -88,6 +88,8 @@
   .row { display: flex; flex-wrap: wrap; gap: 8px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 10px; border: 1.5px solid var(--t-line); border-radius: var(--lk-radius-btn); background: var(--t-surface); color: var(--t-text); }
-  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* F7 (screens fix, 20 Dec): the codebase's one visually-hidden class (was a private ".vh"), so the 1.4.12 text-spacing
+     check knows this text is meant to be off-screen */
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
 </style>

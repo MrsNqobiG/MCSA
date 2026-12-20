@@ -22,7 +22,7 @@
         <p class="meta">{ch.theme} · {ch.weeks} weeks</p>
         <h2>{ch.title}</h2>
         <p>{ch.dailyAction}</p>
-        <a class="lk-btn sm" href="/better-man/challenges/{encodeURIComponent(ch.id)}">Start<span class="vh"> {ch.title}</span></a>
+        <a class="lk-btn sm" href="/better-man/challenges/{encodeURIComponent(ch.id)}">Start<span class="sr-only"> {ch.title}</span></a>
       </li>
     {/each}
   </ul>
@@ -38,7 +38,9 @@
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
   .panel p { margin: 0; }
   .panel a { align-self: flex-start; }
-  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* F7 (screens fix, 20 Dec): the codebase's one visually-hidden class (was a private ".vh"), so the 1.4.12 text-spacing
+     check knows this text is meant to be off-screen */
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .meta { font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
   .links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; }
   .links a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); }

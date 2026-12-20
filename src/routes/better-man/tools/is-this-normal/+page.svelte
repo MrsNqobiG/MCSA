@@ -25,7 +25,7 @@
       <li class="panel">
         <h2>{c.title}</h2>
         <p>{c.body}</p>
-        <button type="button" class="lk-btn sm ghost" onclick={() => speakLines([c.title, c.body], loadAccess(), { lang: 'en', userContent: false })}>Read aloud<span class="vh">: {c.title}</span></button>
+        <button type="button" class="lk-btn sm ghost" onclick={() => speakLines([c.title, c.body], loadAccess(), { lang: 'en', userContent: false })}>Read aloud<span class="sr-only">: {c.title}</span></button>
         <div class="row">
           <a class="lk-btn sm" href="/better-man/pros">Talk it through with a pro</a>
           <a class="lk-btn sm ghost" href="/?screen=rooms">Talk to a brother</a>
@@ -46,7 +46,9 @@
   .panel p { margin: 0; line-height: 1.5; }
   .panel > button { align-self: flex-start; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; }
-  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* F7 (screens fix, 20 Dec): the codebase's one visually-hidden class (was a private ".vh"), so the 1.4.12 text-spacing
+     check knows this text is meant to be off-screen */
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
   .links { margin: 0; }
   .links a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); }

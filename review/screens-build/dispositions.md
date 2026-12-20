@@ -3,7 +3,7 @@
 Generated from the unpacked Gemini replies (review/gemini-2026-12-19 on origin/inbox/gemini-batches-00-28) against this branch's tree. The reason for each file is in the review-group report named on its row.
 
 - not taken — CI topic: 8
-- dropped: 334 (one of them cut off mid-file: N116, rebuilt in G12)
+- dropped: 334 (one of them cut off mid-file: N116, rebuilt in G12; 56 of them are being rebuilt by Crisis on gemini/crisis-build, operator 20 Dec 2026)
 - in branch (reviewed, fixed): 234
 - rejected overwrite — git version kept: 6
 - not taken — Crisis topic: 102
@@ -19,7 +19,7 @@ Generated from the unpacked Gemini replies (review/gemini-2026-12-19 on origin/i
 | `src/lib/prelaunch-gates.js` | not taken — CI topic | handed to the CI team; six-store files also a §12.5 STOP item |
 | `tools/release-readiness.mjs` | not taken — CI topic | handed to the CI team; six-store files also a §12.5 STOP item |
 | `tools/verify-six-stores.mjs` | not taken — CI topic | handed to the CI team; six-store files also a §12.5 STOP item |
-| `config/admin-workspace.v0.json` | dropped | group G — see review-group-G.md |
+| `config/admin-workspace.v0.json` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
 | `config/ask-expert.v0.json` | in branch (reviewed, fixed) | group F — see review-group-F.md |
 | `config/avatar-flow.v0.json` | in branch (reviewed, fixed) | group A — see review-group-A.md |
 | `config/better-man-core.v0.json` | in branch (reviewed, fixed) | group E — see review-group-E.md |
@@ -36,7 +36,7 @@ Generated from the unpacked Gemini replies (review/gemini-2026-12-19 on origin/i
 | `config/majita-part2.v0.json` | in branch (reviewed, fixed) | group B — see review-group-B.md |
 | `config/majita.v0.json` | in branch (reviewed, fixed) | group B — see review-group-B.md |
 | `config/messages-safety.v0.json` | in branch (reviewed, fixed) | group C — see review-group-C.md |
-| `config/mod-workspace.v0.json` | dropped | group G — see review-group-G.md |
+| `config/mod-workspace.v0.json` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
 | `config/net.v0.json` | dropped | group C — see review-group-C.md |
 | `config/onboarding-part2.v0.json` | in branch (reviewed, fixed) | group A — see review-group-A.md |
 | `config/onboarding.v0.json` | in branch (reviewed, fixed) | group A — see review-group-A.md |
@@ -52,7 +52,7 @@ Generated from the unpacked Gemini replies (review/gemini-2026-12-19 on origin/i
 | `config/settings-account.v0.json` | in branch (reviewed, fixed) | group D — see review-group-D.md |
 | `config/settings-privacy.v0.json` | in branch (reviewed, fixed) | group D — see review-group-D.md |
 | `config/system-resilience.v0.json` | in branch (reviewed, fixed) | group H — see review-group-H.md |
-| `src/lib/admin-workspace.js` | dropped | group G — see review-group-G.md |
+| `src/lib/admin-workspace.js` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
 | `src/lib/ask-expert.js` | in branch (reviewed, fixed) | group F — see review-group-F.md |
 | `src/lib/avatar-flow.js` | in branch (reviewed, fixed) | group A — see review-group-A.md |
 | `src/lib/better-man-core.js` | in branch (reviewed, fixed) | group E — see review-group-E.md |
@@ -95,7 +95,7 @@ Generated from the unpacked Gemini replies (review/gemini-2026-12-19 on origin/i
 | `src/lib/messages-notices.js` | in branch (reviewed, fixed) | group C — see review-group-C.md |
 | `src/lib/messages-safety.js` | dropped | group C — see review-group-C.md |
 | `src/lib/mockup-runtime/wire.js` | rejected overwrite — git version kept | group H — see review-group-H.md (§ overwrites) |
-| `src/lib/mod-workspace.js` | dropped | group G — see review-group-G.md |
+| `src/lib/mod-workspace.js` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
 | `src/lib/net.js` | dropped | group C — see review-group-C.md |
 | `src/lib/offline-queue-store.js` | dropped | group H — see review-group-H.md |
 | `src/lib/onboarding-part2.js` | in branch (reviewed, fixed) | group A — see review-group-A.md |
@@ -117,21 +117,21 @@ Generated from the unpacked Gemini replies (review/gemini-2026-12-19 on origin/i
 | `src/lib/welcome-flow.js` | in branch (reviewed, fixed) | group A — see review-group-A.md |
 | `src/lib/welcome-recovery.js` | in branch (reviewed, fixed) | group A — see review-group-A.md |
 | `src/routes/+error.svelte` | rejected overwrite — git version kept | group H — see review-group-H.md (§ overwrites) |
-| `src/routes/admin/+page.svelte` | rejected overwrite — git version kept | group H — see review-group-H.md (§ overwrites) |
-| `src/routes/admin/audit/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/admin/brothers-fund/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/admin/contact/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/admin/content/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/admin/directory/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/admin/events/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/admin/grootman-vetting/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/admin/kill-switches/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/admin/languages/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/admin/legal-gates/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/admin/partners/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/admin/roles/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/admin/sponsors/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/admin/verifiers/+page.svelte` | dropped | group G — see review-group-G.md |
+| `src/routes/admin/+page.svelte` | rejected overwrite — git version kept; staff pages being rebuilt by Crisis (gemini/crisis-build) | group H — see review-group-H.md (§ overwrites) |
+| `src/routes/admin/audit/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/admin/brothers-fund/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/admin/contact/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/admin/content/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/admin/directory/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/admin/events/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/admin/grootman-vetting/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/admin/kill-switches/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/admin/languages/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/admin/legal-gates/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/admin/partners/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/admin/roles/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/admin/sponsors/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/admin/verifiers/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
 | `src/routes/appeals/new/+page.svelte` | in branch (reviewed, fixed) | group H — see review-group-H.md |
 | `src/routes/appeals/outcome/+page.svelte` | in branch (reviewed, fixed) | group H — see review-group-H.md |
 | `src/routes/ask-expert/+page.svelte` | in branch (reviewed, fixed) | group F — see review-group-F.md |
@@ -284,25 +284,25 @@ Generated from the unpacked Gemini replies (review/gemini-2026-12-19 on origin/i
 | `src/routes/messages/worried/sent/+page.svelte` | dropped | group C — see review-group-C.md |
 | `src/routes/milestones/[id]/+page.svelte` | in branch (reviewed, fixed) | group B — see review-group-B.md |
 | `src/routes/milestones/[id]/+page.ts` | in branch (reviewed, fixed) | group B — see review-group-B.md |
-| `src/routes/mod/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/mod/appeals/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/mod/appeals/[id]/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/mod/appeals/[id]/+page.ts` | dropped | group G — see review-group-G.md |
-| `src/routes/mod/audit/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/mod/crews/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/mod/dm-history/[id]/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/mod/dm-history/[id]/+page.ts` | dropped | group G — see review-group-G.md |
-| `src/routes/mod/held/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/mod/pro-concerns/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/mod/reports/+page.svelte` | dropped | see README |
-| `src/routes/mod/reports/[id]/+page.svelte` | dropped | see README |
-| `src/routes/mod/reports/[id]/+page.ts` | dropped | see README |
-| `src/routes/mod/rituals/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/mod/rooms/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/mod/scams/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/mod/timeouts/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/mod/wellbeing/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/mod/words/+page.svelte` | dropped | group G — see review-group-G.md |
+| `src/routes/mod/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/mod/appeals/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/mod/appeals/[id]/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/mod/appeals/[id]/+page.ts` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/mod/audit/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/mod/crews/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/mod/dm-history/[id]/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/mod/dm-history/[id]/+page.ts` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/mod/held/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/mod/pro-concerns/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/mod/reports/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | see README |
+| `src/routes/mod/reports/[id]/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | see README |
+| `src/routes/mod/reports/[id]/+page.ts` | dropped — being rebuilt by Crisis (gemini/crisis-build) | see README |
+| `src/routes/mod/rituals/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/mod/rooms/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/mod/scams/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/mod/timeouts/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/mod/wellbeing/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/mod/words/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
 | `src/routes/net/+page.svelte` | dropped | group C — see review-group-C.md |
 | `src/routes/net/call/+page.svelte` | dropped | group C — see review-group-C.md |
 | `src/routes/net/call/status/+page.svelte` | dropped | group C — see review-group-C.md |
@@ -373,25 +373,25 @@ Generated from the unpacked Gemini replies (review/gemini-2026-12-19 on origin/i
 | `src/routes/rally/confirm/+page.svelte` | in branch (reviewed, fixed) | group B — see review-group-B.md |
 | `src/routes/rally/request/+page.svelte` | in branch (reviewed, fixed) | group B — see review-group-B.md |
 | `src/routes/recover/cant-get-in/+page.svelte` | in branch (reviewed, fixed) | group A — see review-group-A.md |
-| `src/routes/research/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/research/ai-gate/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/research/custodian-keys/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/research/exports/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/research/impact/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/research/micro-surveys/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/research/mood-ab-lock/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/research/releases/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/research/studies/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/research/studies/new/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/research/tier-a/+page.svelte` | dropped | group G — see review-group-G.md |
-| `src/routes/research/unlink/+page.svelte` | dropped | group G — see review-group-G.md |
+| `src/routes/research/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/research/ai-gate/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/research/custodian-keys/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/research/exports/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/research/impact/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/research/micro-surveys/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/research/mood-ab-lock/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/research/releases/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/research/studies/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/research/studies/new/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/research/tier-a/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
+| `src/routes/research/unlink/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group G — see review-group-G.md |
 | `src/routes/safety/block/+page.svelte` | in branch (reviewed, fixed) | group C — see review-group-C.md |
 | `src/routes/safety/block/crew-mate/+page.svelte` | dropped | group C — see review-group-C.md |
 | `src/routes/safety/report-sent/+page.svelte` | dropped | group C — see review-group-C.md |
 | `src/routes/session-expired/+page.svelte` | in branch (reviewed, fixed) | group A — see review-group-A.md |
 | `src/routes/settings/about/+page.svelte` | in branch (reviewed, fixed) | group D — see review-group-D.md |
-| `src/routes/settings/access-log/+page.server.ts` | dropped | group D — see review-group-D.md |
-| `src/routes/settings/access-log/+page.svelte` | dropped | group D — see review-group-D.md |
+| `src/routes/settings/access-log/+page.server.ts` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group D — see review-group-D.md |
+| `src/routes/settings/access-log/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group D — see review-group-D.md |
 | `src/routes/settings/accessibility/+page.svelte` | dropped | group D — see review-group-D.md |
 | `src/routes/settings/app-icon/+page.svelte` | dropped | group D — see review-group-D.md |
 | `src/routes/settings/area/+page.svelte` | dropped | group D — see review-group-D.md |
@@ -400,8 +400,8 @@ Generated from the unpacked Gemini replies (review/gemini-2026-12-19 on origin/i
 | `src/routes/settings/blocked/unblock/+page.svelte` | dropped | group D — see review-group-D.md |
 | `src/routes/settings/contact/+page.svelte` | dropped | group D — see review-group-D.md |
 | `src/routes/settings/dead-zone/+page.svelte` | dropped | group D — see review-group-D.md |
-| `src/routes/settings/delete-account/+page.svelte` | dropped | group D — see review-group-D.md |
-| `src/routes/settings/delete-account/pending/+page.svelte` | dropped | group D — see review-group-D.md |
+| `src/routes/settings/delete-account/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group D — see review-group-D.md |
+| `src/routes/settings/delete-account/pending/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group D — see review-group-D.md |
 | `src/routes/settings/devices/+page.svelte` | dropped | group D — see review-group-D.md |
 | `src/routes/settings/download-data/+page.svelte` | in branch (reviewed, fixed) | group D — see review-group-D.md |
 | `src/routes/settings/language/+page.svelte` | in branch (reviewed, fixed) | group D — see review-group-D.md |
@@ -415,9 +415,9 @@ Generated from the unpacked Gemini replies (review/gemini-2026-12-19 on origin/i
 | `src/routes/settings/phone-mode/+page.svelte` | in branch (reviewed, fixed) | group D — see review-group-D.md |
 | `src/routes/settings/phone-mode/fine-tune/+page.svelte` | dropped | group D — see review-group-D.md |
 | `src/routes/settings/pin-exit/+page.svelte` | dropped | group D — see review-group-D.md |
-| `src/routes/settings/receipts/+page.svelte` | dropped | group D — see review-group-D.md |
-| `src/routes/settings/receipts/[id]/+page.svelte` | dropped | group D — see review-group-D.md |
-| `src/routes/settings/receipts/[id]/+page.ts` | dropped | group D — see review-group-D.md |
+| `src/routes/settings/receipts/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group D — see review-group-D.md |
+| `src/routes/settings/receipts/[id]/+page.svelte` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group D — see review-group-D.md |
+| `src/routes/settings/receipts/[id]/+page.ts` | dropped — being rebuilt by Crisis (gemini/crisis-build) | group D — see review-group-D.md |
 | `src/routes/settings/research/+page.svelte` | dropped | group D — see review-group-D.md |
 | `src/routes/settings/research/impact/+page.svelte` | dropped | group D — see review-group-D.md |
 | `src/routes/settings/research/leave/+page.svelte` | dropped | group D — see review-group-D.md |

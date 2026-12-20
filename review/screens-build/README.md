@@ -30,5 +30,13 @@ Dropped or not taken because they carry or depend on the six-store layer (detail
 - **CI topic, not taken:** `docs/DEPLOYMENT_SIX_STORES.md`, `tools/verify-six-stores.mjs`, `tools/release-readiness.mjs`, `config/prelaunch-gates.v0.json`, `src/lib/prelaunch-gates.js`.
 - **Crisis topic, not taken:** the batch 23–28 migrations, server modules and the rewritten `/api/checkin`, with their tests (`tests/unit/batch-23-part1.test.ts` … `batch-28-part2.test.ts`).
 
+### Operator decision, 20 Dec 2026: adapt what is useful
+"can we rather, just adapt what is useful about what gemini did to our exisiting system?" (relayed by the supervisor session). The Crisis builder is rebuilding the useful parts inside the four-plus-one design, on `gemini/crisis-build`:
+- the staff pages (`/mod`, `/admin/*`, `/research/*`);
+- account deletion: N36 `settings/delete-account` and ST-23 `settings/delete-account/pending`;
+- the access log (`settings/access-log`) and consent receipts (`settings/receipts`, `settings/receipts/[id]`).
+
+None of them is rebuilt on this branch. They stay dropped here, and their rows in `dispositions.md` now say "being rebuilt by Crisis (gemini/crisis-build)".
+
 ## How the 612 tracker counts these screens
 `config/screens-612.v0.json` sets a status by hand only for a screen that has a route AND a spec of its own that passed in the run above. Each row's evidence names both. "works" is set only where the behaviour itself is tested (BM-30). Screens covered only by the a11y/early-tap sweep are not set by hand (bookings, ask-expert, partners, webinars, events, milestones, directory/[id]). They keep the generator's own "unchecked" label.

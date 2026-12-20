@@ -5658,3 +5658,9 @@ Operator, 20 Dec 2026, relayed by the supervisor session, word for word: "Keep i
 - Checks (fresh DB): audit:all PASS (store-isolation, db-grants, consent-gate, staff-authz, two-queues); vitest full PASS; Tier-1 3/3 (RED first); e2e 2/2; staff a11y sweep: new pages clean, only F-04 remains.
 - GUARD: tests/tier1/report-decisions.test.ts (member/expert refused, open reports absent, no ids, bad cursor), scripts/audit/two-queues.mjs (new route files can never name the clinical side), tests/e2e/moderate-decisions.spec.ts (403 for members, reporter never in page or data).
 - Waits on the operator (listed in review/six-store-harvest.md, not built): anything needing a new store, DB role, staff role (researcher/sponsor/custodian), migration or dependency.
+
+## GC4 — tester findings F-03 and G-01 fixed (20 Dec 2026)
+- F-03: `src/error.html` (SvelteKit's last-resort page when the root layout fails) is now written by `tools/gen-crisis-card.mjs` from the same generated card, plus one plain line; never the error message. `token-diff` checks its colours ⊆ tokens; `no-typed-numbers` skips it as generated.
+- G-01: `DECIDED_CURSOR` takes at most 18 digits, so an out-of-range cursor is the honest "could not be found" page, not a 503.
+- Checks (fresh DB): audit:all 26/26; vitest 1852 pass; e2e gc1/gh adversarial, moderate-decisions, help-numbers 19/19.
+- GUARD: tests/tier1/gc1-help-adversarial.test.ts (error.html exists with every line's href), tests/tier1/gh-harvest-adversarial.test.ts + tests/e2e/gh-harvest-adversarial.spec.ts (cursor past bigint), scripts/audit/token-diff.mjs (error.html missing or off-token fails).

@@ -104,7 +104,7 @@ export type DecidedReport = {
   id: string; filedAt: string; kind: TargetKind; ref: string; reason: string | null; isDemo: boolean;
   decision: Decision; decidedAt: string; decidedBy: string | null; note: string;
 };
-const DECIDED_CURSOR = /^d([1-9]\d{0,18})\.([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+const DECIDED_CURSOR = /^d([1-9]\d{0,17})\.([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 
 /**
  * GH2: the moderators' decision log — decided reports only, newest decision first, who (his handle),

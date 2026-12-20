@@ -20,7 +20,7 @@ const CSP = [
   "default-src 'none'",
   "script-src 'none'",
   `style-src ${styleHashes.join(' ') || "'none'"}`,
-  "img-src 'none'",
+  "img-src 'self'", // GC9: Firefox requests /favicon.ico on its own; the card holds no image (tests/unit/help-csp.test.ts)
   // the card runs no script at all (script-src 'none'), so this lets nothing a man meets connect anywhere; it keeps
   // same-origin requests working for code that is not the card's own (the test suite drives the API from this page)
   "connect-src 'self'",

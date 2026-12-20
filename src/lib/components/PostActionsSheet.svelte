@@ -42,6 +42,10 @@
       : 'Save, copy link, block, or report a rule break.'
   });
 
+  function closeSheet() {
+    open = false;
+  }
+
   function handleToggleReplies() {
     onToggleReplies?.();
     open = false;
@@ -125,7 +129,7 @@
       </button>
     {/if}
 
-    <!-- F8 (screens fix, 20 Dec): no second "Close" here: the kit Sheet already has one (48 px, and Escape). -->
+    <button type="button" class="lk-btn ghost wide" onclick={closeSheet}>Close</button>
   </div>
 </Sheet>
 

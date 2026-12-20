@@ -65,7 +65,8 @@ jobs:
 
       - id: install
         continue-on-error: true
-        run: npm ci 2>&1 | tee "$RUNNER_TEMP/ci-out/01-npm-ci.log"
+        # L716: npm 10 (Node 22's own) refuses this lockfile (joi/@hapi peers); npm 11 resolves it. Pinned, not "latest".
+        run: (npm install -g npm@11.21.3 && npm ci) 2>&1 | tee "$RUNNER_TEMP/ci-out/01-npm-ci.log"
       - id: depaudit
         continue-on-error: true
         # L64: the dependencies that ship (runtime only). Fails at moderate or worse; lows are logged
@@ -258,7 +259,8 @@ jobs:
       - run: mkdir -p "$RUNNER_TEMP/ci-out"
       - id: install
         continue-on-error: true
-        run: npm ci 2>&1 | tee "$RUNNER_TEMP/ci-out/01-npm-ci.log"
+        # L716: npm 10 (Node 22's own) refuses this lockfile (joi/@hapi peers); npm 11 resolves it. Pinned, not "latest".
+        run: (npm install -g npm@11.21.3 && npm ci) 2>&1 | tee "$RUNNER_TEMP/ci-out/01-npm-ci.log"
       - id: setup
         continue-on-error: true
         run: (npm run migrate && npm run provision:db && node tools/seed-demo.mjs && node tools/seed-gbv-demo.mjs && npm run build) 2>&1 | tee "$RUNNER_TEMP/ci-out/02-setup.log"

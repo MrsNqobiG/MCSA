@@ -3,7 +3,8 @@
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+# L716: npm 10 (this image's own) refuses the lockfile; npm 11 resolves it. Pinned.
+RUN npm install -g npm@11.21.3 --no-audit --no-fund && npm ci --no-audit --no-fund
 COPY . .
 # gen-tokens / gen-i18n / gen-crisis-card run inside `npm run build`
 RUN npm run build && npm prune --omit=dev

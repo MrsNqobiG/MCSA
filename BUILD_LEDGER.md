@@ -5643,3 +5643,9 @@ GUARD: none possible — whether prose matches its sources is a reading task; `s
 
 ## L715 — operator decision recorded: six-store layer kept out (20 Dec 2026)
 Operator, 20 Dec 2026: "Keep it out" (relayed by the MCSA supervisor session). The LOCKED four-stores-plus-one design stays; `tools/verify-six-stores.mjs` and `docs/DEPLOYMENT_SIX_STORES.md` stay rejected. `review/ci-triage.md` now records it as decided, not pending. No code change.
+
+## L716 — every install uses a pinned npm 11, so CI's first step can pass (20 Dec 2026)
+Operator flow, 20 Dec (relayed by the supervisor session; operator "go" in this session): land work as a PR into `main`; `build-audit-test` is the required check and must install with npm 11.
+**DEFECT:** `npm ci` with npm 10.9 (the npm inside `node:22` and setup-node's Node 22) refuses this lockfile ("Missing: joi@18.3.2 from lock file", @hapi peers): 2 of 2 real installs failed in a clean copy; npm 11.21.3: 2 of 2 passed. ci.yml (both jobs), mutation.yml and the Dockerfile ran plain `npm ci`, so `build-audit-test` would have failed at install on its first GitHub run. Fix: `npm install -g npm@11.21.3` (exact, engines `^20.17.0 || >=22.9.0`) before every `npm ci`. (A first probe read "npm 10 passed": `$(npm -v)` had reset `$?` in the echo; repeated without it.)
+GUARD: `scripts/audit/ci-pins.mjs` rule 6 — any `npm ci` in a workflow or the Dockerfile without `npm install -g npm@<x.y.z>` before it on the same line fails; a non-exact version (npm@latest) fails. Seeded 20 Dec: Dockerfile with plain `RUN npm ci` → FAIL; mutation.yml with npm@latest → FAIL; clean → PASS.
+LISTED: the Docker image build was not run here (no Docker in this container); CI's docker step is its first test. Pinning the Node base image by digest is the next infra unit.

@@ -9,6 +9,7 @@
  *   4. drops the e2e skip gate (L77: scripts/audit/e2e-skips.mjs after the browser tests);
  *   5. (L79) grants write to any job but `report`, or drops a browser from the e2e matrix — every one of the five
  *      projects in playwright.config.ts must run in CI.
+ *   6. (L716) runs `npm ci` (workflows and the Dockerfile) without first installing an exact npm version.
  * Static: it checks the YAML text, so it catches what it greps for.
  */
 import fs from 'node:fs';
@@ -52,6 +53,22 @@ for (const f of files) {
   if (f === 'ci.yml' && !text.includes('node scripts/audit/e2e-skips.mjs')) fails.push(`${f}: the e2e skip gate (node scripts/audit/e2e-skips.mjs) is missing (L77)`);
 }
 
+// L716: npm 10 (the npm inside Node 22) refuses this lockfile (joi/@hapi peers) and npm 11 installs it, so every
+// `npm ci` in a workflow or the Dockerfile must run after `npm install -g npm@<exact x.y.z>` on the same line.
+// An install that falls back to whatever npm the image ships fails red at its first step, or drifts silently.
+{
+  const targets = [...files.map((f) => [f, path.join(DIR, f)]), ['Dockerfile', path.join(ROOT, 'Dockerfile')]];
+  for (const [name, p] of targets) {
+    if (!fs.existsSync(p)) continue;
+    for (const [i, line] of fs.readFileSync(p, 'utf8').split('\n').entries()) {
+      if (/^\s*#/.test(line) || !/\bnpm ci\b/.test(line)) continue;
+      const pin = line.match(/npm install -g npm@(\S+)/);
+      if (!pin || line.indexOf(pin[0]) > line.search(/\bnpm ci\b/)) fails.push(`${name}:${i + 1}: "npm ci" without "npm install -g npm@<x.y.z>" before it on the same line (L716: npm 10 refuses the lockfile)`);
+      else if (!/^\d+\.\d+\.\d+$/.test(pin[1])) fails.push(`${name}:${i + 1}: npm@${pin[1]} is not an exact version (L716)`);
+    }
+  }
+}
+
 // L124: every run: block must be valid shell. A step that cannot parse fails in a way nobody reads: the CI report gate
 // was broken this way from 2 Oct (e3942a1) until 8 Nov — "$'" in a JavaScript replacement STRING means "the text after
 // the match", and it spliced a later line into a grep pattern. Each block (GitHub ${{ }} expressions replaced by a
@@ -83,4 +100,4 @@ for (const f of files) {
 }
 
 if (fails.length) { console.error('FAIL ci-pins\n  ' + fails.join('\n  ')); process.exit(1); }
-console.log(`PASS ci-pins — ${files.length} workflow file(s): every action pinned to a commit, read-only by default, dependency audit, SBOM and the e2e skip gate present; every run: block parses as shell`);
+console.log(`PASS ci-pins — ${files.length} workflow file(s): every action pinned to a commit, read-only by default, dependency audit, SBOM and the e2e skip gate present; npm pinned before every npm ci; every run: block parses as shell`);

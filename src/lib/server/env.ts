@@ -1,4 +1,4 @@
-import { env as raw } from '$env/dynamic/private';
+import { env as raw } from '$lib/server/process-env';
 import { z } from 'zod';
 import { checkClinicalRules, CLINICAL_FILES } from '../clinical-signature.js';
 import { checkAiGate } from '../ai-governance.js';

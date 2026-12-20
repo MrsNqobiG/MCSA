@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { env } from '$env/dynamic/private';
+import { env } from '$lib/server/process-env';
 import { showcaseOn } from '$lib/server/showcase';
 import cfg from '../../../config/showcase.v0.json';
 

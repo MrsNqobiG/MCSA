@@ -6,7 +6,6 @@ import { hasConsent } from './identity';
 import { auditEvent } from './audit';
 import { notify, lines, roomForLine } from './notifications';
 import { FIRESIDES, isFireside, firesideRoomsOnce } from './firesides';
-// @ts-expect-error generated JS module without types
 import { ROOMS } from '../mockup/logic.js';
 import { notifyAllowed } from './room-prefs';
 import { trustedSees } from './post-access';

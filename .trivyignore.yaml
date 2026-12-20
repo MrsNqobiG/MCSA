@@ -1,9 +1,4 @@
 # K2 — accepted findings, each with a reason, an expiry and a guard. An entry past its expiry stops being ignored.
-vulnerabilities:
-  - id: CVE-2026-128120
-    paths: ["package-lock.json"]
-    statement: >-
-      SvelteKit DoS in remote functions' `form` parsing. The app uses no remote functions (no *.remote.* file,
-      no $app/server import; guard tests/unit/no-remote-functions.test.ts). Fixed only in @sveltejs/kit 3.x,
-      which waits on the operator's SvelteKit 3.0 decision (§12.3).
-    expired_at: 2027-01-31
+# G17 (20 Dec 2026): CVE-2026-128120 (SvelteKit remote functions `form` DoS) is gone with @sveltejs/kit 3.x, so
+# its acceptance is removed; tests/unit/no-remote-functions.test.ts keeps it from coming back unannounced.
+vulnerabilities: []

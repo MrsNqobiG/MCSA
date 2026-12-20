@@ -3,7 +3,6 @@ import { runOnce } from './run-once';
 import { getPool, storeConfigured } from './db';
 import { log } from './log';
 import { snapshotAndReset } from './metrics';
-// @ts-expect-error plain JS core shared with tools/fault-inject.mjs
 import { runDetectors } from './monitor-core.js';
 
 /**

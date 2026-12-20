@@ -1,4 +1,4 @@
-import type { Handle } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
 import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
 import { storeConfigured } from './lib/server/db';
@@ -11,7 +11,6 @@ import { outboxTick } from './lib/server/alert-outbox';
 import { monitorTick, monitorTickSeconds } from './lib/server/monitor';
 import { recordTicketEndpoint, recordFailOpen, recordShed, setLagGauge } from './lib/server/metrics';
 import { drainAuditQueue } from './lib/server/audit-queue';
-// @ts-expect-error plain JS module (unit-tested without the runtime)
 import { decide, loadShedConfig, startLagSampler } from './lib/server/load-shed.js';
 import shedCfgRaw from '../config/load-shed.v0.json';
 
@@ -71,7 +70,7 @@ function initOnce() {
 
 /**
  * Security headers on every response (CLAUDE.md §4). CSP script-src comes from
- * svelte.config.js (nonce-based, no unsafe-inline). Permissions-Policy denies
+ * vite.config.ts (the sveltekit() options) (nonce-based, no unsafe-inline). Permissions-Policy denies
  * camera/mic/geolocation outright — the app never asks for them.
  */
 /** L359: one place for the headers every answer carries, so the early answers below (busy, cross-origin) get them too. */

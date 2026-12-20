@@ -5806,3 +5806,37 @@ GUARD: `.github/workflows/ci.yml` (its `npm ci` step is the check that caught it
 - **Still open:** in CI, depaudit (above), trivy and gameday (crisis sweep, not this branch's code).
 GUARD: `tests/e2e/a11y.spec.ts` (axe on every screen at 320 px caught all 47; no screen is added to `config/a11y-known.v0.json` for this).
 GUARD: `tests/unit/first-load.test.ts` (what the first load includes and leaves out; it throws rather than measuring nothing).
+
+### G17 — SvelteKit 3 (kit 3.5.3, adapter-node 6.0.7, Svelte 5.63.0, vite-plugin-svelte 7.3.3) (20 Dec)
+**Operator yes (20 Dec): "Upgrade to kit 3"**, given instead of teaching CI's depaudit step to skip accepted findings.
+- **Why:** kit 3 fixes CVE-2026-128120 / GHSA-3r8g-jcqq-3p5j (remote functions `form` DoS, affected kit ≤ 3.1.0), which kept CI's `npm audit --audit-level=high` red. Its acceptance in `.trivyignore.yaml` is removed (list now empty).
+  - `bits-ui` reaches kit through `runed`, which declares kit 2 as an optional peer. npm nested a second copy of kit 2.70.4 for it, and that copy kept the advisory alive. A `package.json` override points `runed` at the root kit. It is safe because only runed's `use-search-params` helper imports kit, and neither bits-ui nor svelte-toolbelt uses that helper.
+  - Both CI audit steps now pass: no high, and no moderate in production dependencies.
+- **Migration (from kit 3's own errors and source, and its changelog; the svelte.dev migration guide was not reachable from this session):**
+  - `svelte.config.js` is no longer read. The adapter and the L63 CSP move unchanged into `sveltekit({...})` in `vite.config.ts`. `vite.config.ts` takes `defineConfig` from `vitest/config` so its `test:` block type-checks.
+  - `$lib` is renamed `#lib`. It is kept through kit's documented `alias: { $lib: 'src/lib' }`, which kit now marks deprecated; renaming the 300+ imports is a separate unit.
+  - `tsconfig.json` extends `$app/tsconfig` (kit 3 no longer writes `.svelte-kit/tsconfig.json`).
+  - `Handle` is imported from `@sveltejs/kit/hooks`.
+  - 5 `@ts-expect-error` lines went stale (kit 3's tsconfig types the JS modules they guarded) and are removed. svelte-check errors fall from 274 to 269.
+  - **Service worker (crisis path):** `$service-worker` is removed. File lists now come from `$app/manifest` and `version` from `$app/env`. `$app/manifest` paths come without the leading `/` (e.g. `_app/immutable/...`), so every path is normalised to `/…` once. Without that, the `/avatars/` and `/look/` exclusions would silently stop matching and Battery saver would precache Best-experience photographs.
+  - **Env (CLAUDE.md §4):** kit 3's `$env/dynamic/private` exposes only variables declared with `defineEnvVars`; it is no longer a view of the environment. Under kit 3 it came back empty, and 206 tests failed with "REFUSING TO START: AGE_POLICY is not set". The same would have happened in production.
+    - New server-only `src/lib/server/process-env.ts` exports `process.env`. Kit 2's dynamic private env on the Node adapter was the same minus `PUBLIC_` names, and the startup schema reads none of those, so behaviour is unchanged.
+    - The 4 importers, the 6 test mocks and `tools/gemini/scaffold.mjs` point at it.
+    - `scripts/audit/secret-scan.mjs` now also refuses `$lib/server/process-env`, `$app/env/private` and raw `process.env` in client code. Shown: it failed on a planted client import, which was then removed.
+    - Moving to kit 3's declared env vars is listed as a follow-up.
+  - **adapter-node 6** still reads `ORIGIN` from the environment when `paths.origin` is unset (read in its `src/handler.js`), so the demo link and deploy setup keep working unchanged.
+  - The other breaking changes were checked by grep and are not used here: `$app/stores`, `$app/paths` base/assets, `invalidateAll`, `goto` noScroll/keepFocus, `preload="off"`, `error(status, {…})`, `checkOrigin`, external redirects, `Server`/`SSRManifest`. Every `cookies.set` names its path.
+  - `engines.node` is `>=22.17`, kit 3's floor; CI's Node 22 resolves to the latest 22.x.
+- **Size:** first-load JS fell from 141.63 kB to 130.53 kB gz. The size-limit JS limit is lowered to 131 kB (limits only go down). CSS 17.4 kB, crisis card 5.95 kB.
+- **CSP regression caught and fixed:** Svelte 5.63 server-renders `onerror={…}` on `<img>` as an inline `onerror="…"` attribute. The CSP refuses inline handlers, so `/avatar/gallery` showed 40 `script-src-attr` violations. The page now attaches the listener in the browser (`{@attach}`), which also catches an image that failed before hydration. No other media element in `src` carries `onerror`/`onload`. csp, help-csp and gallery specs pass (14/14).
+- **Full chromium e2e:** 853 passed, 8 failed.
+  - CSP: fixed above.
+  - Two expert specs refuse a database not named `*test*` outside GitHub Actions; they passed in CI on 474cd9a.
+  - Five (majita batch 05/06 specs, text-spacing on better-man screens) already failed in CI on 474cd9a, before the upgrade. Open, for the next unit.
+- **Production server:** `node build` started under kit 3. `/api/health` 200, `/help` 200, a cross-site JSON write 403, CSP header present.
+- **Svelte 5.63 deprecation warnings** (84 `class:`, 16 `{@const}`, 12 actions) are warnings only, listed for a later unit.
+- **Shown:** build OK; vitest 180 files / 2168 tests pass; `audit:all` 26/26; type-ratchet PASS at 269; bundle-budget OK.
+GUARD: `tests/unit/no-remote-functions.test.ts` (kit must stay past 3.1.0, and the CVE must not be re-accepted).
+GUARD: `scripts/audit/secret-scan.mjs` (no private-env read reaches client code through the new module names).
+GUARD: `tests/tier1/shared-limits.test.ts` (with the other env-mocking suites, fails if the env module stops carrying the real environment, as the first kit 3 run showed).
+GUARD: `tests/e2e/csp.spec.ts` (caught the inline onerror attribute on its first kit 3 run).

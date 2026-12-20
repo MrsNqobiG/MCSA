@@ -1,5 +1,5 @@
 import type { PageServerLoad } from './$types';
-import { env } from '$env/dynamic/private';
+import { env } from '$lib/server/process-env';
 import { showcaseOn } from '$lib/server/showcase';
 
 /**

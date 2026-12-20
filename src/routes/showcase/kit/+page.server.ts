@@ -1,5 +1,5 @@
 import { error, fail } from '@sveltejs/kit';
-import { env } from '$env/dynamic/private';
+import { env } from '$lib/server/process-env';
 import { showcaseOn } from '$lib/server/showcase';
 import { readForm } from '$lib/server/forms';
 import { schema } from './schema';

@@ -1,6 +1,7 @@
 /// <reference types="@sveltejs/kit" />
 /// <reference lib="webworker" />
-import { build, files, version } from '$service-worker';
+import { immutable, assets } from '$app/manifest';
+import { version } from '$app/env';
 import { crisisLines } from '$lib/generated/crisis-lines';
 import { offlineFallbackText } from '$lib/offline-fallback';
 import { palette } from '$lib/generated/tokens';
@@ -62,6 +63,11 @@ const STAFF_UNAVAILABLE = staffPage('Server not answering', 'The server is busy 
 const failedAnswer = (status: number) => status >= 500 || status === 429 || status === 408;
 
 // R5: Best experience photographs (/look/) are never precached: Offline-ready and Battery saver never pay for them.
+// G17 (kit 3): $service-worker is gone; $app/manifest gives { path } objects whose paths may lack the leading
+// '/'. Normalise once, so the /avatars/ and /look/ filters below can never silently stop matching.
+const rooted = (p: string) => (p.startsWith('/') ? p : `/${p}`);
+const build = immutable.map((f) => rooted(f.path));
+const files = assets.map((f) => rooted(f.path));
 const shellAssets = [...build, ...files.filter((f) => !f.startsWith('/avatars/') && !f.startsWith('/look/'))];
 const ART = 'mcsa-art-v1';
 

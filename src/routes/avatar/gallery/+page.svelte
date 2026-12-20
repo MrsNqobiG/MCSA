@@ -33,6 +33,16 @@
     query = '';
   }
 
+  // G17: Svelte 5.63 server-renders an `onerror={…}` on <img> as an inline onerror="…" attribute, which the CSP
+  // (script-src 'self' + nonce, no unsafe-inline) refuses. Attach the listener in the browser instead, and catch an
+  // image that already failed before hydration.
+  const onBroken = (n: number) => (img: HTMLImageElement) => {
+    const fail = () => markBroken(n);
+    if (img.complete && img.naturalWidth === 0) fail();
+    img.addEventListener('error', fail);
+    return () => img.removeEventListener('error', fail);
+  };
+
   function markBroken(n: number) {
     if (!brokenNums.includes(n)) brokenNums = [...brokenNums, n];
   }
@@ -111,7 +121,7 @@
                 width="76"
                 height="76"
                 loading="lazy"
-                onerror={() => markBroken(p.n)}
+                {@attach onBroken(p.n)}
               />
             {/if}
             <span class="num">

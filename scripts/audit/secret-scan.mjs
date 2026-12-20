@@ -33,7 +33,9 @@ for (const f of tracked.filter((f) => CODE_DIRS.some((d) => f.startsWith(d)))) {
 // client code must never read a secret: no PUBLIC_-exposed secret names
 for (const f of tracked.filter((f) => f.startsWith('src/') && !f.includes('lib/server'))) {
   const text = fs.readFileSync(path.join(ROOT, f), 'utf8');
-  if (/\$env\/(static|dynamic)\/private/.test(text) && !f.endsWith('.server.ts') && !f.includes('service-worker'))
+  // G17 (kit 3): the environment now reaches the server through $lib/server/process-env (or kit 3's
+  // $app/env/private); a raw process.env read in client code is refused the same way.
+  if (/\$env\/(static|dynamic)\/private|\$app\/env\/private|\$lib\/server\/process-env|\bprocess\.env\b/.test(text) && !f.endsWith('.server.ts') && !f.includes('service-worker'))
     failures.push(`${f}: imports private env outside lib/server or *.server.ts`);
 }
 

@@ -5677,3 +5677,8 @@ Operator, 20 Dec 2026, relayed by the supervisor session, word for word: "Keep i
 - Still over budget (`size-limit`): all client JS 241.85 / 240 kB, CSS 33.46 / 33 kB (this branch's new pages add ~2.8 kB JS). Raising a budget weakens a guard → OPERATOR decision, not done.
 - Checks: audit:all 26/26; Tier-1 (db-pool-drop, report-decisions, consent-receipts, alert-outbox) 27/27; e2e no-mid-word-breaks, moderate-decisions, consent-receipts 7/7.
 - GUARD: tests/tier1/db-pool-drop.test.ts "GC6 … CHECKED OUT" (terminates a held backend on three stores, fails on any uncaught error); CI gameday step; tests/e2e/no-mid-word-breaks.spec.ts; CI depaudit + Trivy steps.
+
+## GC7 — size budget raised by operator decision (20 Dec 2026)
+- Operator (relayed by the supervisor, 20 Dec): all client JS 240 → 250 kB, CSS 33 → 34 kB, in `.size-limit.cjs`. The crisis card's 50 kB stays LOCKED and untouched. Measured: JS 241.85, CSS 33.46, card 5.95 kB — all within.
+- Operator: SvelteKit 3 (four HIGH advisories) goes in its own PR by the Integration & CI builder, not in PR #1; `depaudit` stays red here until that lands.
+- GUARD: CI `quality` step (size-limit) with the new limits; the file header records that a budget rises only by a written operator decision.

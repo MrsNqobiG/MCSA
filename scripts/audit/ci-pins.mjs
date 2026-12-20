@@ -15,6 +15,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const DIR = path.join(ROOT, '.github', 'workflows');
@@ -80,6 +81,29 @@ const ADVISORY_STEPS = { 'build-audit-test': ['depaudit', 'trivy-image'] };
       const advisory = ADVISORY_STEPS[name] ?? [];
       for (const id of advisory) if (!soft.includes(id)) fails.push(`ci.yml: job "${name}" advisory step "${id}" (ADVISORY_STEPS) is missing or not continue-on-error (L719)`);
       for (const id of soft) if (!advisory.includes(id) && !gate.includes(`steps.${id}.outcome`)) fails.push(`ci.yml: job "${name}" gate does not check step "${id}" (L717)`);
+    }
+  }
+}
+
+// L720 (operator, 20 Dec 2026): Lighthouse budgets. The ONLY advisory budget is home's largest-contentful-paint, while the
+// Screens lane fixes it. Every collected page must be judged by exactly one assertMatrix entry; every budget on every page
+// is 'error' (SEO excepted: advisory since K2), except LCP on '/' alone. /help's LCP can never be relaxed this way.
+const LH_ADVISORY = { '/': ['largest-contentful-paint'] };
+{
+  const rc = path.join(ROOT, 'lighthouserc.cjs');
+  if (fs.existsSync(rc)) {
+    const lh = createRequire(import.meta.url)(rc).ci;
+    const matrix = lh.assert?.assertMatrix ?? [{ matchingUrlPattern: '.*', assertions: lh.assert?.assertions ?? {} }];
+    const HARD = ['categories:performance', 'categories:accessibility', 'categories:best-practices', 'largest-contentful-paint', 'cumulative-layout-shift', 'total-blocking-time'];
+    for (const url of lh.collect.url) {
+      const page = new URL(url).pathname;
+      const hits = matrix.filter((m) => new RegExp(m.matchingUrlPattern).test(url));
+      if (hits.length !== 1) { fails.push(`lighthouserc.cjs: ${page} is judged by ${hits.length} assertMatrix entries, not exactly 1 (L720)`); continue; }
+      for (const id of HARD) {
+        const level = hits[0].assertions[id]?.[0];
+        const allowed = (LH_ADVISORY[page] ?? []).includes(id) ? ['error', 'warn'] : ['error'];
+        if (!allowed.includes(level)) fails.push(`lighthouserc.cjs: ${page} ${id} is "${level ?? 'missing'}", must be error (L720: the only advisory budget is LCP on /)`);
+      }
     }
   }
 }

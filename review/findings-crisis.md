@@ -107,3 +107,21 @@ All in the new files below; green on chromium and mobile-chrome:
 
 - `tests/tier1/gc1-help-adversarial.test.ts`: 16 tests; **15 pass, 1 red on purpose (F-03)**.
 - `tests/e2e/gc1-help-adversarial.spec.ts`: 10 tests; all pass on chromium and mobile-chrome.
+
+---
+
+# Round 2 (20 Dec): GH1 `/privacy/receipts` and GH2 `/moderate/decisions` (crisis-build a84e215)
+
+Scope as asked: server-side authorisation, reporter never shown, distress queue unreadable, his own receipts only, axe at 320 px. Chromium only. My tests: `tests/tier1/gh-harvest-adversarial.test.ts` (5) and `tests/e2e/gh-harvest-adversarial.spec.ts` (3). The builder's 4 Tier-1 files and 2 e2e specs pass.
+
+| ID | Severity | Code or test gap | Finding |
+|---|---|---|---|
+| G-01 | Low | code | `src/lib/server/reports.ts` (`DECIDED_CURSOR`, `[1-9]\d{0,18}`) accepts 19 digits, which can be beyond bigint. Reproduce: as a moderator, open `/moderate/decisions?why=x&before=d9999999999999999999.00000000-0000-4000-8000-000000000000` → **503** (Postgres "value … is out of range for type bigint"), not the page's honest "bad cursor" state. Red tests: Tier 1 "decisions: a cursor past the bigint range…" and e2e "…an out-of-range cursor is an honest page". The receipts cursor (18 digits) is safe. |
+
+Passed:
+- A verified expert opening `/moderate/decisions` directly gets 403 on the page and no `decidedAt` in `__data.json`. Members and signed-out visitors are refused too (builder's spec).
+- `decidedReports` refuses every role but `moderator`/`admin` (case and space variants included).
+- The reporter's handle and id never appear in the log. The reported man is the access-log subject, never the reporter.
+- The log reads `operational.reports` only, and `two-queues` covers both new files.
+- Receipts: a cursor taken from another man's record id, or a `?handle=`/`?account=` parameter, never shows his rows. No account id or handle is on the page.
+- axe and 320 px: clean on signed-in receipts and on a populated decision log.

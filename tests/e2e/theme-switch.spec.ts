@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { goTrulyOffline } from './offline';
 import { BASE } from './base';
+import { watchPage } from './targets';
 
 /** L423 / R1 (operator, 11 Nov: light by default, dark ready): switch, reload, offline, and the help screens stay plain in both. */
 const tokens = (page: import('@playwright/test').Page) => page.evaluate(() => {
@@ -9,6 +10,7 @@ const tokens = (page: import('@playwright/test').Page) => page.evaluate(() => {
 });
 
 test('light by default; dark from /access, kept after a reload, applied before the app draws', async ({ page }) => {
+  const explain = watchPage(page);
   await page.goto('/?screen=home');
   expect(await page.locator('html').getAttribute('data-theme')).toBeNull();
   expect(await tokens(page)).toBe('#f7f0e6');
@@ -27,7 +29,7 @@ test('light by default; dark from /access, kept after a reload, applied before t
   // L711 (CI, WebKit + mobile Safari only): the server cannot know the choice kept on the phone, so the page arrives with
   // "Light" checked and shows "Dark" once it has started. On a slow runner the tap on "Light" landed first: a no-op on an
   // already-checked radio, so dark was never cleared. Wait until the page shows his kept choice, then tap.
-  await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked({ timeout: 15_000 });
+  await explain(() => expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked({ timeout: 15_000 }));
   await expect(async () => { await page.getByRole('radio', { name: 'Light' }).check(); await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark', { timeout: 500 }); }).toPass({ timeout: 10_000 });
   await page.goto('/?screen=home');
   expect(await tokens(page)).toBe('#f7f0e6');

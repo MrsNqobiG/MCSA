@@ -95,6 +95,23 @@ export async function exportEvidenceFile(page: Page): Promise<string> {
 }
 
 /**
+ * GC15 (CI, WebKit: /access shows the defaults on its second load, cause unknown, no WebKit here): run a check and, if it
+ * fails, say what the page itself reported. Changes nothing about what must hold.
+ */
+export function watchPage(page: Page): (check: () => Promise<void>) => Promise<void> {
+  const seen: string[] = [];
+  page.on('pageerror', (e) => seen.push(`page error: ${e.message} ${(e.stack ?? '').split('\n')[0]}`));
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') seen.push(`console ${m.type()}: ${m.text()}`); });
+  page.on('requestfailed', (r) => seen.push(`request failed: ${r.url()} ${r.failure()?.errorText}`));
+  return async (check) => {
+    try { await check(); } catch (e) {
+      const state = await page.evaluate(() => ({ kept: Object.keys(localStorage).filter((k) => k.startsWith('mcsa.')).map((k) => `${k}=${localStorage.getItem(k)}`), html: document.documentElement.cloneNode(false) instanceof HTMLElement ? (document.documentElement.cloneNode(false) as HTMLElement).outerHTML : '', scripts: performance.getEntriesByType('resource').filter((r) => r.name.includes('/_app/')).length })).catch((x) => String(x));
+      throw new Error(`${(e as Error).message}\nTHE PAGE: ${JSON.stringify(state)}\nSEEN: ${seen.slice(-15).join('\n') || 'nothing logged'}`);
+    }
+  };
+}
+
+/**
  * L77: the 30-second step each TOTP secret last spent, in this worker. The server refuses a code from a step
  * it already accepted (replay protection) and COUNTS the refusal toward the account's lockout (6 in 5 min) —
  * so typing a known-spent code is not a harmless retry: in a run that signs the demo moderator in many times

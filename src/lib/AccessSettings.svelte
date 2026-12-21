@@ -45,12 +45,17 @@
   onMount(() => {
     theme = readTheme();
     prefs = load();
-    loadVoices();
-    const synth = globalThis.speechSynthesis;
-    // Chrome lists its voices only after 'voiceschanged'; until then "no voice" would be untrue
-    synth?.addEventListener?.('voiceschanged', loadVoices);
+    /** @type {SpeechSynthesis | undefined} */
+    let synth;
+    // GC15: his settings are already applied above; nothing the voice engine does may undo that, reading it included
+    try {
+      synth = globalThis.speechSynthesis;
+      loadVoices();
+      // Chrome lists its voices only after 'voiceschanged'; until then "no voice" would be untrue
+      synth?.addEventListener?.('voiceschanged', loadVoices);
+    } catch { speech = 'none'; }
     const t = setTimeout(() => { if (speech === 'unknown') speech = voices.length ? 'ready' : 'none'; }, 2500);
-    return () => { synth?.removeEventListener?.('voiceschanged', loadVoices); clearTimeout(t); stopSpeaking(); };
+    return () => { clearTimeout(t); try { synth?.removeEventListener?.('voiceschanged', loadVoices); stopSpeaking(); } catch { /* no voice engine to stop */ } };
   });
 
   /** @param {Partial<import('./access-prefs.js').AccessPrefs>} change @param {string} what */

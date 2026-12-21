@@ -1,0 +1,30 @@
+{
+  "generatedBy": "tools/gen-wall-faces.mjs",
+  "format": "webp q82, at most 102 px",
+  "sources": {
+    "/avatars/a1.png": "53e0d264283c84a04ac08ce1ac46c2bb7f3bc5015372fac8e205fb981a3eeda7",
+    "/avatars/parts/k-hair-9.png": "0ec26825ac30cdadf40851659af3b8b2990d0cecce1084128d3024ef65f68c86",
+    "/avatars/a2.png": "66cb627517bdd1d3cbfa967ef30c6b1e1270cfe899a874631fbcf946133ad9e9",
+    "/avatars/parts/k-beard-6.png": "e303ccc0e8f5dd9774631b22993b113286bc824a6c5ee349bf76f2bdd4fdc800",
+    "/avatars/a3.png": "68df3670d42bc1a9af5607db3e0f12dea401e350bb3d5d95ccd0bc5ac1dbfdec",
+    "/avatars/parts/k-hair-22.png": "f73b00d569cf91f088674ac48181dff8b6055c269777f13370c4ada1bea84459",
+    "/avatars/a4.png": "d84bf4510ec652bac646c02a24f7a420661fd497206fe857205ade9fd8131869",
+    "/avatars/parts/k-hat-3.png": "1b8d71d1031f38af78053e22383b48499395a3c53af03fef06bb2d866d6e5863",
+    "/avatars/a5.png": "8575a52ee812770d7e3c245fc29d7fb53afe32dcb5237cee818cf7903c2529b4",
+    "/avatars/parts/k-hair-14.png": "d874e6b5e09cd98dc752091b8540ee53c3991d54210205273b85aa5fdb93f1b8",
+    "/avatars/a6.png": "5c98f077caa6b3bc6d54635042b2263ed42aa83c7f8cd45f924f51b47e861c89",
+    "/avatars/parts/k-beard-11.png": "6693a6ddfca5b59b0da3d9a02f7dd1b410dc7ce5fb44af64a5b52d547fd69670",
+    "/avatars/parts/k-hair-2.png": "8f5766acc06e0f5522ef5c0cf4d5d2696743b48b531f71c227136085fda3b62f",
+    "/avatars/a7.png": "1e9fa4998fb03ae5b8a0882161560f1b8cbbd00f1e99b87cc812649a96ef75d5",
+    "/avatars/parts/k-age-4.png": "e1599b3fb7eb43111710145245f714822d5a45c1f7f9954b870e1158fd5d658a",
+    "/avatars/a8.png": "0e8cb6f732de4e70bb408ee3166973a424e4f351ec668f0cd1c2f29a0a4e354f",
+    "/avatars/parts/k-hair-27.png": "5711829988c31a71d52da4466af22bdb082048faeebfe35385917899d811d8c3",
+    "/avatars/a9.png": "1c6133bfc729ed7d1d00aa5b0c426c223e137e8506ac04dd8590006ae1a62bea",
+    "/avatars/parts/k-hat-6.png": "3af1368f33711d8db9ad5eecca8e7acb8bc251d7895834c83d6ff03248a4c0a5",
+    "/avatars/a10.png": "a78b4d40896e08d0c6ee48bba6d71e5c260616a0015b04e4396911631c2045a4",
+    "/avatars/parts/k-hair-17.png": "86c04d317ff2d4ba8cb6da006b092108eb7823fc44e133f05466cab745cb9239",
+    "/avatars/parts/k-beard-2.png": "c76cf3fc6079e6a93427d0bd58c69dcef01558136dd8ff504a07210465980dbe",
+    "/avatars/parts/k-hair-31.png": "c03525ed316fda2b97587f9c7680ed3bc34ac4060ac2e2685b1085cc0c95ae94",
+    "/avatars/parts/k-hat-0.png": "28d6d546abb019307d23a21a3764d154010dfbcce16b24df33a54dc3730592f0"
+  }
+}

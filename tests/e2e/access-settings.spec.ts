@@ -1,5 +1,6 @@
 import { test, expect, type Page, type BrowserContext } from '@playwright/test';
 import { goTrulyOffline } from './offline';
+import { watchPage } from './targets';
 
 /**
  * L401–L402 (post-demo workstream 2 item 5): his accessibility settings, kept on this phone only, take effect on every
@@ -185,6 +186,7 @@ test.describe('the settings screen (/access)', () => {
   });
 
   test('a choice applies at once, is announced, says it stays on the phone, and survives a reload', async ({ page }) => {
+    const explain = watchPage(page);
     await page.goto('/access');
     await page.getByRole('radio', { name: 'Biggest (double)' }).check();
     await expect(page.locator('html')).toHaveAttribute('data-access-text', '2');
@@ -193,7 +195,7 @@ test.describe('the settings screen (/access)', () => {
     await sw.check();
     await expect(sw).toBeChecked();
     await page.reload();
-    await expect(page.locator('html')).toHaveAttribute('data-access-contrast', 'high');
+    await explain(() => expect(page.locator('html')).toHaveAttribute('data-access-contrast', 'high'));
     await expect(page.getByRole('switch', { name: /High contrast/ })).toBeChecked();
     await expect(page.getByRole('radio', { name: 'Biggest (double)' })).toBeChecked();
     // native page: zoomed, and nothing scrolls sideways at 320 px

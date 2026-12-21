@@ -5802,3 +5802,8 @@ LISTED: PR #1 picks this up by merging `gemini/ci-build` again (or cherry-pickin
 - **Fix:** small WebP copies of those 24 faces (48 KB together) in `static/avatars/wall/`, made by `tools/gen-wall-faces.mjs` with ImageMagick (no new dependency; `convert` is listed in `knip.json` beside `java` and `openssl`), loaded at low priority. The full-size art and every other screen are unchanged.
 - **Measured locally, 3 runs:** performance 0.99, 0.99, 0.99; LCP 1.9 s; TBT 70 to 100 ms; CLS 0; page 336 KB. CI's own Lighthouse step is the deciding check.
 GUARD: `tests/unit/wall-faces.test.ts` (24 small copies, under 80 KB together, and the first screen draws only those); `lighthouserc.cjs` holds the score and LCP in CI.
+
+### G25 — /access and same-id voices; words typed before the app starts (21 Dec; from the Screens branch at the operator's word)
+- **Real bug, fixed:** `/access` drew the voice list keyed by voice id, so two voices with one id (or none) crashed the whole page into a "500". Reproduced in Chromium with synthetic voices. It is the likely cause of WebKit's `access-settings` and `theme-switch` failures; not proven until CI's WebKit jobs run.
+- **Real bug, fixed:** the composer is on screen before the app has started. On a slow connection, words typed in that time were wiped and the "Heavy day?" card never showed. They are now kept and checked. Not checked: direct messages, room replies, search.
+GUARD: `tests/e2e/access-settings.spec.ts` (voices that share an id), `tests/e2e/composer-early-words.spec.ts`.

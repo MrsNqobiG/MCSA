@@ -13,14 +13,11 @@ import type { BrowserContext, Page } from '@playwright/test';
  * Then a request for an address no cache holds must fail, from the page and through the worker, or this throws.
  */
 export async function goTrulyOffline(context: BrowserContext, page: Page, browserName: string): Promise<void> {
-  // GC9 (CI, 20 Dec): Playwright's route no longer reaches the worker's own fetches in Firefox (the proxy-page tests saw
-  // 0 hits), so the abort alone left the worker online and every offline leg met the real page. Firefox now takes
-  // setOffline alone (measured 8 Nov to block page and worker requests; the two TOGETHER refuse the navigation).
-  if (browserName === 'firefox') await context.setOffline(true);
-  else {
-    await context.setOffline(true);
-    await context.route('**/*', (r) => r.abort('internetdisconnected'));
-  }
+  // GC9 tried setOffline alone in Firefox (CI on 59ca0c7): six offline-session-hint legs broke and the worker STILL reached
+  // the server (/admin/chain answered 403 from the server, not the worker's 503). Reverted: in this Firefox/Playwright
+  // pairing neither mode takes the service worker's own fetches offline (GC12, ledger).
+  if (browserName !== 'firefox') await context.setOffline(true);
+  await context.route('**/*', (r) => r.abort('internetdisconnected'));
   const reached = await page.evaluate(async () => {
     try { const r = await fetch('/api/health?offline-proof=' + Date.now(), { cache: 'no-store' }); return r.status; } catch { return null; }
   });

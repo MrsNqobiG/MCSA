@@ -5911,3 +5911,11 @@ GUARD: `tests/e2e/access-settings.spec.ts` (a throwing voice engine), `tests/e2e
 - **Fix:** small WebP copies of those 24 faces (48 KB together) in `static/avatars/wall/`, made by `tools/gen-wall-faces.mjs` with ImageMagick (no new dependency; `convert` is listed in `knip.json` beside `java` and `openssl`), loaded at low priority. The full-size art and every other screen are unchanged.
 - **Measured locally, 3 runs:** performance 0.99, 0.99, 0.99; LCP 1.9 s; TBT 70 to 100 ms; CLS 0; page 336 KB. CI's own Lighthouse step is the deciding check.
 GUARD: `tests/unit/wall-faces.test.ts` (24 small copies, under 80 KB together, and the first screen draws only those); `lighthouserc.cjs` holds the score and LCP in CI.
+
+### G25 — /access and same-id voices; words typed before the app starts (21 Dec)
+- **Real bug, fixed:** `/access` drew the voice list keyed by voice id, so two voices with one id (or none) crashed the whole page into a "500". Reproduced in Chromium with synthetic voices. CI on 6bf1651 showed WebKit still failing after G23's fix, so G23's cause was real but not WebKit's; this one is the better candidate. Not proven until CI's WebKit jobs run.
+- **Real bug, fixed:** the composer is on screen before the app has started. On a slow connection, words typed in that time were wiped and the "Heavy day?" card never showed. They are now kept and checked. This also explains WebKit's `gbv` failure, and probably `rally`.
+  - Not checked: other boxes a man can type in before the app starts (direct messages, room replies, search).
+- **Test:** `help-csp`'s offline leg now cuts a real connection (G23's gate) instead of `setOffline`, under which WebKit fails every navigation.
+- **Still open:** WebKit never delivers the evidence download (`admin-evidence-ui`, `lockdown`); the Crisis team added diagnostics for it on their branch.
+GUARD: `tests/e2e/access-settings.spec.ts` (voices that share an id), `tests/e2e/composer-early-words.spec.ts`.

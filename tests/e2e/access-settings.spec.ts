@@ -242,6 +242,16 @@ test.describe('the settings screen (/access)', () => {
     await page.goto('/access');
     await expect(page.getByText(/has no voice for this language yet/)).toBeVisible();
   });
+  test('voices that share an id, or have none, never take the settings away (G25)', async ({ page }) => {
+    await page.addInitScript(() => {
+      const v = (name: string, voiceURI: string) => ({ name, voiceURI, lang: 'en-GB', localService: true });
+      Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => [v('one', 'x'), v('two', 'x'), v('three', ''), v('four', '')], cancel() {}, speak() {} } });
+    });
+    await page.goto('/access');
+    await page.getByRole('radio', { name: 'Biggest (double)' }).check();
+    await expect(page.locator('html')).toHaveAttribute('data-access-text', '2');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accessibility and read-aloud');
+  });
   test('a voice engine that throws never takes the settings away (G23)', async ({ page }) => {
     await page.addInitScript(() => {
       const broken = () => { throw new Error('synthetic: no voice backend'); };

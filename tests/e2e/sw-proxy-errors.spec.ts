@@ -64,7 +64,7 @@ test('/help with no kept card and a proxy error: the numbers as plain text, neve
   const page = await installWorker(context);
   await page.evaluate(async () => { for (const k of await caches.keys()) if (k.startsWith('mcsa-help')) await caches.delete(k); });
   const hits = answer(gate, '/help', PROXY(502));
-  await open(page, '/help');
+  await open(page, '/help?proxy=1'); // G25: an address Firefox's own HTTP cache does not hold, or it answers and the proxy is never met
   expect(hits()).toBeGreaterThan(0);
   await expect(page.locator('body')).not.toContainText('PROXY-ERROR-PAGE');
   const firstNumber = crisisLines.find((l) => l.href.startsWith('tel:'))?.number ?? '';

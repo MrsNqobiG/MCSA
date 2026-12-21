@@ -2,8 +2,13 @@
      and every handler (v). The distress routing card is crisis wording (class A): its words and handlers are unchanged,
      it stays marked data-plain (the phone's own fonts, high contrast); only its button grows to the 48px target. -->
 <script>
+  import { onMount } from 'svelte';
   import '$lib/look/look.css';
   let { v } = $props();
+  // G25: the server's page shows this box before the app has started. On a slow connection he can already be typing: keep
+  // his words (starting the app used to wipe them) and let the help card see them. Read here, before the box is redrawn.
+  const early = typeof document === 'undefined' ? '' : (/** @type {HTMLTextAreaElement | null} */ (document.querySelector('[data-screen-label="A5 Composer + routing"] textarea'))?.value ?? '');
+  onMount(() => { if (early && early !== v.text) v.onText({ target: { value: early } }); });
   const on = (/** @type {{ border?: string, bg?: string }} */ x) => x.border === 'var(--t-text)' || x.bg === 'var(--t-text)';
 </script>
 

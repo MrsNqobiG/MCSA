@@ -33,7 +33,10 @@
     try {
       const synth = globalThis.speechSynthesis;
       if (!synth) { speech = 'none'; return; }
-      voices = pickVoices(synth.getVoices?.() ?? [], lang, { userContent: false });
+      // G25: engines may give two voices one id, or none. His choice is kept by id, so such voices are one choice; as two
+      // list rows with one key they crashed this whole page.
+      const ids = new Set();
+      voices = pickVoices(synth.getVoices?.() ?? [], lang, { userContent: false }).filter((v) => !ids.has(v.voiceURI) && ids.add(v.voiceURI));
       speech = voices.length ? 'ready' : 'unknown';
     } catch { voices = []; speech = 'none'; }
   }

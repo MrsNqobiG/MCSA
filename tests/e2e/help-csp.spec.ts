@@ -1,4 +1,6 @@
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './gate';
+import { goTrulyOffline } from './offline';
 
 /**
  * L359 (workstream 6 item 5): /help sends a Content-Security-Policy, and the browser applying it changes nothing a man
@@ -60,7 +62,7 @@ test('the cross-origin refusal from the hook carries every security header and a
 
 test.describe('offline, from the worker', () => {
   test.use({ serviceWorkers: 'allow' });
-  test('the worker\'s kept copy holds the policy and serves the styled card; its own staff answer has a policy too', async ({ page, context }) => {
+  test('the worker\'s kept copy holds the policy and serves the styled card; its own staff answer has a policy too', async ({ page, context, browserName }) => {
     await watchViolations(page);
     await page.goto('/');
     const ready = await page.evaluate(async () => { try { return Boolean(await Promise.race([navigator.serviceWorker.ready, new Promise((_, r) => setTimeout(r, 8000))])); } catch { return false; } });
@@ -72,7 +74,7 @@ test.describe('offline, from the worker', () => {
       for (const n of await caches.keys()) if (n.startsWith('mcsa-help')) { const r = await (await caches.open(n)).match('/help'); if (r) return r.headers.get('content-security-policy') ?? ''; }
       return '';
     }), { timeout: 10_000 }).toContain("script-src 'none'");
-    await context.setOffline(true);
+    await goTrulyOffline(context, page, browserName); // G25: a cut connection; WebKit fails every navigation under setOffline
     try {
       const res = await page.goto('/help');
       expect(res?.headers()['content-security-policy'] ?? '', 'the kept copy carries the policy').toContain("script-src 'none'");

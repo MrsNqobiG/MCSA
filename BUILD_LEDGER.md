@@ -5774,3 +5774,9 @@ LISTED: remove each entry, and its line in the gate exemption, once its findings
 - Tests corrected, no assertion loosened: font names compared without quote marks (Firefox and WebKit print none); crisis-ask-now listens for /api/me before opening the page; look-modes waits for the 180 ms fade before axe measures contrast.
 - STILL OPEN: the evidence download never arrives in WebKit (admin-evidence-ui, lockdown); cause unknown. The wait is now 30 s and the failure reports the server's answer, the page and the form. Also open: `/` LCP about 4 s against 2.5 s (Screens lane). WebKit cannot be installed here, so its fixes are checked in Chromium only until CI runs.
 - GUARD: tests/e2e/access-settings.spec.ts ("a voice engine that fails never costs him his kept settings"); tests/unit/icons.test.ts (favicon exists and is the generated one); tests/e2e/a11y.spec.ts (admin pages at 320 px, WebKit).
+
+### G24 — the first screen's faces no longer cost 777 KB (21 Dec)
+- **Problem:** `/` scored 0.86 for performance in Lighthouse, with LCP at 4.2 s (one local run). It drew 24 faces at 34 px from full-size PNGs: 777 KB of a 1,060 KB page, loaded at high priority against the hero photo.
+- **Fix:** small WebP copies of those 24 faces (48 KB together) in `static/avatars/wall/`, made by `tools/gen-wall-faces.mjs` with ImageMagick (no new dependency; `convert` is listed in `knip.json` beside `java` and `openssl`), loaded at low priority. The full-size art and every other screen are unchanged.
+- **Measured locally, 3 runs:** performance 0.99, 0.99, 0.99; LCP 1.9 s; TBT 70 to 100 ms; CLS 0; page 336 KB. CI's own Lighthouse step is the deciding check.
+GUARD: `tests/unit/wall-faces.test.ts` (24 small copies, under 80 KB together, and the first screen draws only those); `lighthouserc.cjs` holds the score and LCP in CI.

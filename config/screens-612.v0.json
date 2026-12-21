@@ -550,6 +550,26 @@
       "status": "partly",
       "evidence": "/bookings/change?id= — tests/e2e/bookings-native.spec.ts (chromium pass 20 Dec 2026, Postgres 16)",
       "note": "real cancel via POST /api/bookings; change = cancel and rebook"
+    },
+    "N37": {
+      "status": "partly",
+      "evidence": "/settings/blocked — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
+      "note": "his real list; no offline queue; blocks cover posts and DMs"
+    },
+    "MS-14": {
+      "status": "partly",
+      "evidence": "/settings/blocked/unblock?handle= — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
+      "note": "real unblock; the old conversation DOES come back today, the list says it should not (operator decision)"
+    },
+    "ST-25": {
+      "status": "partly",
+      "evidence": "/settings/area — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
+      "note": "province only, kept on the phone; only /events reads it"
+    },
+    "PF-07": {
+      "status": "partly",
+      "evidence": "/profile/pros — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
+      "note": "bookings real; Ask an expert is demo; sponsor code, refer, How was it? and ratings not built"
     }
   }
 }

@@ -69,6 +69,17 @@ describe.skipIf(!HAVE_DB)('direct messages with the safety design (Tier 1)', () 
     expect(JSON.stringify(ev)).not.toMatch(new RegExp(ex.handle + '|' + SECRET));
   });
 
+  it('N37: a man lists only the men HE blocked, by handle; the blocked man never learns it from his own list; unblock clears it', async () => {
+    const a = await account(), b = await account(), c = await account();
+    await dm.setBlock(a.accountId, b.handle, true);
+    await dm.setBlock(c.accountId, a.handle, true);
+    expect(await dm.listBlocked(a.accountId)).toEqual([b.handle]); // not c: he is never told who blocked him
+    expect(await dm.listBlocked(b.accountId)).toEqual([]);
+    await dm.setBlock(a.accountId, b.handle, false);
+    expect(await dm.listBlocked(a.accountId)).toEqual([]);
+    expect(await dm.listBlocked(c.accountId)).toEqual([a.handle]); // his unblock does not lift another man's block
+  });
+
   it('member ↔ member: locked until earned, then only with a man he talked with in a room; block cuts both ways', async () => {
     const a = await account();
     const b = await account();

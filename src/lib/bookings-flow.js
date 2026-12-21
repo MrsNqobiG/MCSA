@@ -140,3 +140,20 @@ export function buildCalendarIcs(opts, now = new Date()) {
     ''
   ].join('\r\n');
 }
+
+/**
+ * PF-07: his bookings as "coming up" and "past", and the professionals whose sessions with him were confirmed.
+ * A past slot does not prove the session happened, so nothing here says it did. A booking with no exact start time
+ * stays in "coming up" while it is open.
+ * @param {readonly Booking[]} bookings
+ * @param {number} now
+ */
+export function groupBookings(bookings, now) {
+  /** @param {Booking} b */
+  const upcoming = (b) => canCancel(b) && !(b.startsAt && Date.parse(b.startsAt) < now);
+  return {
+    coming: bookings.filter(upcoming),
+    past: bookings.filter((b) => !upcoming(b)),
+    pros: [...new Set(bookings.filter((b) => b.status === 'confirmed').map((b) => b.expertHandle))]
+  };
+}

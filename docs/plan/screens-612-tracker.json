@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 33,
-    "partly": 63,
+    "partly": 68,
     "demo": 50,
-    "listed-built": 18,
+    "listed-built": 16,
     "code+test": 14,
-    "code-only": 27,
-    "test-only": 16,
-    "not-found": 346,
+    "code-only": 26,
+    "test-only": 15,
+    "not-found": 345,
     "stub": 7,
     "not-started": 0,
     "blocked": 0,
@@ -2662,10 +2662,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/blocked — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
+      "note": "his real list; no offline queue; blocks cover posts and DMs"
     },
     {
       "code": "MS-14",
@@ -2673,10 +2673,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/blocked/unblock?handle= — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
+      "note": "real unblock; the old conversation DOES come back today, the list says it should not (operator decision)"
     },
     {
       "code": "N9",
@@ -2970,10 +2970,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "test-only",
-      "how": "text search",
-      "evidence": "tests/e2e/profile-batch-09-part1.spec.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/profile/pros — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
+      "note": "bookings real; Ask an expert is demo; sponsor code, refer, How was it? and ratings not built"
     },
     {
       "code": "A17",
@@ -3069,10 +3069,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§6 Profile and Settings",
-      "status": "code-only",
-      "how": "text search",
-      "evidence": "src/routes/events/+page.svelte",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/area — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
+      "note": "province only, kept on the phone; only /events reads it"
     },
     {
       "code": "N31",
@@ -3311,10 +3311,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/blocked — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
+      "note": "his real list; no offline queue; blocks cover posts and DMs"
     },
     {
       "code": "N35",

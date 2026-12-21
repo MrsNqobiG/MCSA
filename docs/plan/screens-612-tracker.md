@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 33 |
-| partly works | 63 |
+| partly works | 68 |
 | demo only | 50 |
-| built per the list on 1 Nov (unchecked since) | 18 |
+| built per the list on 1 Nov (unchecked since) | 16 |
 | named in code and tests (unchecked) | 14 |
-| named in code, no test (unchecked) | 27 |
-| named in a test only | 16 |
-| not found in code | 346 |
+| named in code, no test (unchecked) | 26 |
+| named in a test only | 15 |
+| not found in code | 345 |
 | skeleton only: hidden, not built (still to do) | 7 |
 | roadmap, not in scope now | 11 |
 | removed or merged | 27 |
@@ -29,8 +29,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §2 Majita: the brotherhood | 7 | 7 | 37 | 1 | 2 | 1 | 0 | 3 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 3 | 22 | 3 | 0 | 0 | 8 | 0 | 12 | 4 | 0 | 6 |
 | §4 Help: the human safety net | 5 | 3 | 0 | 0 | 6 | 4 | 1 | 34 | 0 | 0 | 2 |
-| §5 Messages and safety tools | 4 | 2 | 4 | 3 | 1 | 0 | 2 | 16 | 1 | 0 | 2 |
-| §6 Profile and Settings | 5 | 5 | 6 | 3 | 0 | 4 | 3 | 29 | 0 | 2 | 2 |
+| §5 Messages and safety tools | 4 | 4 | 4 | 2 | 1 | 0 | 2 | 15 | 1 | 0 | 2 |
+| §6 Profile and Settings | 5 | 8 | 6 | 2 | 0 | 3 | 2 | 29 | 0 | 2 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 52 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 2 | 2 |
 | §9 Moderators | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 34 | 0 | 0 | 3 |
@@ -302,8 +302,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MS-12 | Mute | [D] keep | not found in code | text search |  |
 | N10 | Block confirm [B in A15] | [-] changed | partly works | set by hand | /safety/block — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build) — real POST /api/dm block; e2e mocks 200/401/500/abort; not run against the DB |
 | MS-13 | Blocked a crew mate | [D] keep | not found in code | text search |  |
-| N37 | Blocked list | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
-| MS-14 | Unblock confirm | [P] changed | not found in code | text search |  |
+| N37 | Blocked list | [B] changed | partly works | set by hand | /settings/blocked — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16) — his real list; no offline queue; blocks cover posts and DMs |
+| MS-14 | Unblock confirm | [P] changed | partly works | set by hand | /settings/blocked/unblock?handle= — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16) — real unblock; the old conversation DOES come back today, the list says it should not (operator decision) |
 | N9 | Report sheet [B text; flow P] | [-] keep | partly works | set by hand | /posts/report — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) — real POST /api/reports with timeout; e2e covers the no-post panel |
 | MS-15 | Report sent | [D] keep | named in code and tests (unchecked) | text search | src/lib/components/ReportSheet.svelte, tests/unit/batch-08-part2.test.ts |
 | MS-16 | "I'm worried about him" | [D] keep | not found in code | text search |  |
@@ -335,7 +335,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PF-05 | How Man Power works | [D] changed | named in a test only | text search | tests/e2e/profile-batch-09-part1.spec.ts |
 | PF-06 | My milestones | [D] changed | demo only | set by hand | /profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
 | N103 | Shoutouts received | [D] keep | demo only | set by hand | /wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
-| PF-07 | My pros and bookings | [D] keep | named in a test only | text search | tests/e2e/profile-batch-09-part1.spec.ts |
+| PF-07 | My pros and bookings | [D] keep | partly works | set by hand | /profile/pros — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16) — bookings real; Ask an expert is demo; sponsor code, refer, How was it? and ratings not built |
 | A17 | Saved | [B] NEW (in the mock-up; no Inventory v2 entry) | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | A25 | My grootman | [B] NEW (in the mock-up; no Inventory v2 entry) | demo only | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | S1 | Settings | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
@@ -344,7 +344,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-02 | Fine-tune my mode | [P] keep | not found in code | text search |  |
 | ST-03 | Low battery: switch to saver? | [P] keep | not found in code | text search |  |
 | ST-04 | Language | [D] changed | partly works | set by hand | /settings/language — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — translations unreviewed; Setswana/Afrikaans show English |
-| ST-25 | Pick your area ("Near you") | [D] NEW | named in code, no test (unchecked) | text search | src/routes/events/+page.svelte |
+| ST-25 | Pick your area ("Near you") | [D] NEW | partly works | set by hand | /settings/area — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16) — province only, kept on the phone; only /events reads it |
 | N31 | Accessibility and read-aloud | [D] changed | named in code, no test (unchecked) | text search | src/lib/access-prefs.js |
 | ST-05 | Voice input: first-time notice | [-] MERGED into X-18 | removed or merged | list disposition | MERGED into X-18 |
 | ST-06 | Messages and privacy | [D] changed | not found in code | text search |  |
@@ -366,7 +366,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N33 | Access log | [P] changed | not found in code | text search |  |
 | N34 | Consent receipts | [P] keep | not found in code | text search |  |
 | ST-19 | Receipt detail | [P] keep | not found in code | text search |  |
-| N37 | Blocked list | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
+| N37 | Blocked list | [B] changed | partly works | set by hand | /settings/blocked — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16) — his real list; no offline queue; blocks cover posts and DMs |
 | N35 | Download my data | [B] changed | partly works | set by hand | /settings/download-data — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — real /api/me/export; no re-confirm step |
 | ST-20 | Sponsor code | [D] changed | not found in code | text search |  |
 | ST-21 | PIN and quick exit | [D] changed | not found in code | text search |  |

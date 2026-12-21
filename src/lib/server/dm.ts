@@ -154,3 +154,11 @@ export async function setBlock(meId: string, otherHandle: string, on: boolean): 
   await auditEvent(meId, on ? 'dm.blocked' : 'dm.unblocked', { accountId: other.id });
   return { ok: true, blocked: on };
 }
+
+/** N37 — the men HE blocked, newest first: handles only, for him only. Never who blocked him. */
+export async function listBlocked(meId: string): Promise<string[]> {
+  const { rows } = await getPool('operational').query(
+    `SELECT a.handle FROM operational.dm_blocks b JOIN operational.accounts a ON a.id = b.blocked_id
+      WHERE b.blocker_id = $1 ORDER BY b.created_at DESC, a.handle LIMIT 500`, [meId]);
+  return rows.map((r) => r.handle as string);
+}

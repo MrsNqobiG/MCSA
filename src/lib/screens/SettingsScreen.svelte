@@ -71,6 +71,7 @@
       <div class="lk-row wrap"><span class="lead"><Icon name="globe" /></span><span class="tx"><b>Language</b><small>Help page always shows all three</small></span>
         <div class="lk-seg langs">{#each v.langs as l}<button data-action="l.pick" onclick={l.pick} aria-pressed={l.bg === 'var(--t-text)'}>{l.short}</button>{/each}</div></div>
       <a class="lk-row" href="/access#appearance" data-access-link="appearance"><span class="lead"><Icon name="sun" /></span><span class="tx"><b>Appearance</b><small>Dark or light: your choice</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
+      <a class="lk-row" href="/settings/area" data-area-link><span class="lead"><Icon name="map" /></span><span class="tx"><b>Your area</b><small>Your province, for events near you</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
     </div>
     <div class="lk-card lk-rows">
       <div class="lk-row"><span class="lead"><Icon name="info" /></span><span class="tx"><b>About</b><small>Version 1.0.0 · Men's Conference SA</small></span></div>

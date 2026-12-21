@@ -1,6 +1,8 @@
 # Second look at the dropped Gemini pages (21 Dec 2026)
 
-Every page marked "dropped" in `dispositions.md`, except those Crisis is rebuilding. This is a plan, not a record of built work: nothing below is recovered until its own commit and spec say so.
+**Recovered so far (batch 1, G28):** `settings/blocked`, `settings/blocked/unblock`, `settings/area`, `profile/pros`.
+
+Every page marked "dropped" in `dispositions.md`, except those Crisis is rebuilding. The tables below are the plan; only the pages named above are built.
 
 It was sorted from the review-group reports, the pages' headings, stored keys and network calls, the 612 list and the current routes and endpoints. Not every page was re-read in full; each is read again before it is rebuilt.
 

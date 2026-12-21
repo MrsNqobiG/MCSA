@@ -11,6 +11,17 @@ import cfg from '../../config/profile-settings.v0.json';
 
 export const PROFILE_SETTINGS = cfg;
 export const AREA_STORAGE_KEY = 'mcsa.area-near-you.v1';
+export const PROVINCES = ['Eastern Cape', 'Free State', 'Gauteng', 'KwaZulu-Natal', 'Limpopo', 'Mpumalanga', 'North West', 'Northern Cape', 'Western Cape'];
+
+/** ST-25: the province he picked, from what this phone kept; '' for nothing, junk or an unknown name. @param {string | null} raw */
+export function areaFromStorage(raw) {
+  try {
+    const p = JSON.parse(raw ?? '')?.province;
+    return PROVINCES.includes(p) ? p : '';
+  } catch {
+    return '';
+  }
+}
 
 /**
  * N27: a no-loss "days you showed up" summary. Gaps are never marked as failures; the total only grows.

@@ -5935,3 +5935,13 @@ GUARD: none possible — a sorting decision, not a defect; each recovered page b
 - **Mutation-checked:** with `data-sveltekit-reload` removed from the form (the L147 fault), the spec fails; restored, it passes.
 - **Still open:** `expert-queue-paging` failed once on 4a7b057 because another spec's ticket arrived during its walk. BM-09 delete failed once in WebKit on da3cdc2, cause not found.
 GUARD: `tests/e2e/expert-refresh.spec.ts`.
+
+### G28 — recovered Gemini pages, batch 1: blocked list, unblock, your area, my pros and bookings (21 Dec 2026)
+- **Limitation first:** checked in Chromium only; WebKit and Firefox run in CI. The block list has no offline queue. PF-07 leaves out sponsor codes, refer a brother, "How was it?" and ratings (not built); its Ask an expert part is demo and says so.
+- **Recovered** (Gemini's layout and wording, our stores): N37 `/settings/blocked`, MS-14 `/settings/blocked/unblock`, ST-25 `/settings/area`, PF-07 `/profile/pros`.
+- **Store:** operational only. New read `GET /api/dm/blocks` gives a man the handles HE blocked and never who blocked him. The province stays on the phone.
+- **Wording changed to match the code:** Gemini and the 612 list say old conversations stay closed after an unblock. In `dm.ts` they come back for both men, so the page says that. OPEN-OPERATOR: which is wanted.
+- **Dropped from the drafts:** the town box (nothing uses a town), demo handles, a second confirm dialog.
+- **Links:** the Privacy centre's "Blocked" row did nothing when tapped; it now opens the list. Profile and Settings link to the other two.
+- **Checks:** vitest 183 files, 2190 passed (2 skipped, 1 todo); 26 of 26 audits; 415 Chromium e2e (new pages, a11y, early-tap, scan-steps, settings, profile, bookings, DMs).
+GUARD: `tests/e2e/recovered-batch-1.spec.ts` (the Blocked row opens the list; a failed unblock never says "unblocked"), `tests/tier1/dm.test.ts` (N37), `tests/unit/recovered-batch-1.test.ts`.

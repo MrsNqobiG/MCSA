@@ -3,16 +3,16 @@
      Uses user-picked province from ST-25 (zero GPS tracking); Clear filters.
      Reviewed 19 Dec: code relabelled N12; the link to the missing /events/checkin (BM-19) removed; the unsourced
      "Core events are free" claim removed; links to routes not in this branch (/settings/area, /better-man/talks,
-     /better-man/resources) removed. -->
+     /better-man/resources) removed. 21 Dec (G28): /settings/area is back, so its link is too. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import EmptyState from '$lib/look/EmptyState.svelte';
-  import { AREA_STORAGE_KEY } from '$lib/profile-settings.js';
+  import { AREA_STORAGE_KEY, PROVINCES, areaFromStorage } from '$lib/profile-settings.js';
   import { BETTER_MAN_MORE, filterEventsCatalogue } from '$lib/better-man-more.js';
 
-  const provinces = ['All', 'Western Cape', 'Gauteng', 'KwaZulu-Natal', 'Eastern Cape', 'Free State', 'Limpopo', 'Mpumalanga', 'North West', 'Northern Cape'];
+  const provinces = ['All', ...PROVINCES];
   const kinds = ['All', 'In-person indaba', 'Online audio workshop', 'Community walk'];
 
   let province = $state('All');
@@ -26,16 +26,13 @@
 
   onMount(() => {
     try {
-      const raw = localStorage.getItem(AREA_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as { province?: string };
-        if (parsed.province && provinces.includes(parsed.province)) {
-          province = parsed.province;
-          areaOrigin = `Pre-filtered to ${parsed.province} (picked by you in Settings, no GPS).`;
-        }
+      const picked = areaFromStorage(localStorage.getItem(AREA_STORAGE_KEY));
+      if (picked) {
+        province = picked;
+        areaOrigin = `Showing ${picked} first, because you picked it. No GPS.`;
       }
     } catch {
-      // Ignore corrupt storage
+      // storage blocked: the national view
     }
   });
 
@@ -63,6 +60,7 @@
 
     <div class="top-acts">
       <a class="lk-btn wide" href="/events/linkups">Crew link-ups near you</a>
+      <a class="lk-btn ghost wide" href="/settings/area">Pick your area</a>
     </div>
 
     <section class="panel" aria-label="Filter events">

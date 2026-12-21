@@ -5945,3 +5945,9 @@ GUARD: `tests/e2e/expert-refresh.spec.ts`.
 - **Links:** the Privacy centre's "Blocked" row did nothing when tapped; it now opens the list. Profile and Settings link to the other two.
 - **Checks:** vitest 183 files, 2190 passed (2 skipped, 1 todo); 26 of 26 audits; 415 Chromium e2e (new pages, a11y, early-tap, scan-steps, settings, profile, bookings, DMs).
 GUARD: `tests/e2e/recovered-batch-1.spec.ts` (the Blocked row opens the list; a failed unblock never says "unblocked"), `tests/tier1/dm.test.ts` (N37), `tests/unit/recovered-batch-1.test.ts`.
+
+### G29 — a stricter wait in the "not his ticket" expert test (22 Dec 2026)
+- **Limitation first:** the cause is NOT proven. WebKit failed `expert-view-claimed.spec.ts:54` once on `1aff96d`; my next push cancelled that run before the error printed. The same test passed in the eight WebKit runs before it and in mobile Safari on the same commit.
+- **Suspected:** after the Claim tap the test waited for "page loaded", which the page he is leaving already meets. Slowing the claim by 1.5 s did not reproduce it in Chromium; WebKit is not installed here.
+- **Changed:** it now waits until the ticket is in his claimed list. Every status, wording and audit-log check is unchanged. Chromium: 2 of 2 pass on a throwaway database.
+GUARD: `tests/e2e/expert-view-claimed.spec.ts` (waits for the claimed ticket itself). If WebKit fails here again, read the printed error first.

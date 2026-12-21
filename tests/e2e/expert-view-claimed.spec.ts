@@ -70,7 +70,8 @@ test('the server refuses a verified expert his own words only rule: not his tick
   expect(refused.text).not.toContain(words);
 
   await (await findOpenTicket(ex, mine)).locator('form[action="?/claim"] button').click();
-  await ex.waitForLoadState('domcontentloaded');
+  // G29: "loaded" is already true of the page he is leaving, so wait for the ticket to be his on the new one
+  await expect(ex.locator('li.ticket.mine').filter({ has: ex.locator(`input[name="ticketId"][value="${mine}"]`) }).first()).toBeVisible();
   expect((await postView(ex, mine, '   ')).status, 'no reason, no reading').toBe(400);
   expect((await postView(ex, 'not-a-ticket-id', 'reason')).status, 'a malformed id is a 400, not a server error').toBe(400);
   const ok = await postView(ex, mine, 'first contact: reading what he wrote');

@@ -5760,3 +5760,8 @@ LISTED: remove each entry, and its line in the gate exemption, once its findings
 - WebKit/mobile-safari on 59ca0c7: help-csp offline (GC9 cache proof) and gbv G2 now pass. mobile-chrome 540/540.
 - Open, NOT skipped: the four Firefox offline legs (needs the user's decision: skip and list, or find another offline mechanism), crisis-ask-now on Firefox (timeout), lockdown and expert-view-claimed on WebKit.
 - GUARD: tests/e2e/offline.ts proof of offline (unchanged); CI e2e-browsers.
+
+## GC13 — Firefox offline help legs skipped and listed for operator review (user, 21 Dec 2026: "Skip and list them")
+- Four legs, Firefox only: gc1-help-adversarial offline, help-csp offline-from-the-worker, offline-pages Firesides and staff-page legs. Reason as in GC12: Playwright cannot take the worker's own fetches offline in Firefox. Each listed in config/e2e-skips.v0.json (project firefox) with what would let it run.
+- Still covered: the same legs in Chromium (22/22 here), WebKit and mobile-safari; /help offline in Firefox (crisis-path).
+- GUARD: scripts/audit/e2e-skips.mjs (only listed project+title skips pass; Chromium never listed).

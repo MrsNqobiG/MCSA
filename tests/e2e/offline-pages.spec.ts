@@ -66,6 +66,7 @@ test('with no signal: a tool page opens after one visit, and the tool works', as
 });
 
 test('the Firesides page is never kept on the phone (a shared phone must not show he opened it)', async ({ context, browserName }) => {
+  test.skip(browserName === 'firefox', "Firefox: in this Firefox/Playwright pairing neither setOffline nor route-abort takes the service worker's own fetches offline (GC12), so this offline leg cannot run there — listed for operator review"); // GC13, user 21 Dec: "Skip and list them"
   const page = await installWorker(context);
   test.skip(!page, 'NO SERVICE WORKER: the offline leg DID NOT RUN');
   await page!.goto('/firesides');
@@ -81,6 +82,7 @@ test('the Firesides page is never kept on the phone (a shared phone must not sho
 });
 
 test('with no signal: a staff page is still never kept, and /help still answers', async ({ context, browserName }) => {
+  test.skip(browserName === 'firefox', "Firefox: in this Firefox/Playwright pairing neither setOffline nor route-abort takes the service worker's own fetches offline (GC12), so this offline leg cannot run there — listed for operator review"); // GC13, user 21 Dec: "Skip and list them"
   const page = await installWorker(context);
   test.skip(!page, 'NO SERVICE WORKER: the offline leg DID NOT RUN');
   await goTrulyOffline(context, page!, browserName);

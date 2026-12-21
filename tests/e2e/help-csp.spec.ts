@@ -60,6 +60,7 @@ test('the cross-origin refusal from the hook carries every security header and a
 test.describe('offline, from the worker', () => {
   test.use({ serviceWorkers: 'allow' });
   test('the worker\'s kept copy holds the policy and serves the styled card; its own staff answer has a policy too', async ({ page, context, browserName }) => {
+    test.skip(browserName === 'firefox', "Firefox: in this Firefox/Playwright pairing neither setOffline nor route-abort takes the service worker's own fetches offline (GC12), so this offline leg cannot run there — listed for operator review"); // GC13, user 21 Dec: "Skip and list them"
     await watchViolations(page);
     await page.goto('/');
     const ready = await page.evaluate(async () => { try { return Boolean(await Promise.race([navigator.serviceWorker.ready, new Promise((_, r) => setTimeout(r, 8000))])); } catch { return false; } });

@@ -128,6 +128,7 @@ test('the new help pages are never rate limited: 40 quick loads all answer 200 w
 test.describe('offline', () => {
   test.use({ serviceWorkers: 'allow' });
   test('with no signal, opening /help/numbers or /help/someone-else gives the offline card (every number)', async ({ page, context, browserName }) => {
+    test.skip(browserName === 'firefox', "Firefox: in this Firefox/Playwright pairing neither setOffline nor route-abort takes the service worker's own fetches offline (GC12), so this offline leg cannot run there — listed for operator review"); // GC13, user 21 Dec: "Skip and list them"
     await page.goto('/');
     const swReady = await page.evaluate(async () => {
       if (!('serviceWorker' in navigator)) return false;

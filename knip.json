@@ -15,6 +15,7 @@
     "src/lib/generated/**"
   ],
   "ignoreBinaries": [
+    "convert",
     "java",
     "openssl"
   ],

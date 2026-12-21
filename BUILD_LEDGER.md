@@ -5775,14 +5775,13 @@ LISTED: remove each entry, and its line in the gate exemption, once its findings
 - STILL OPEN: the evidence download never arrives in WebKit (admin-evidence-ui, lockdown); cause unknown. The wait is now 30 s and the failure reports the server's answer, the page and the form. Also open: `/` LCP about 4 s against 2.5 s (Screens lane). WebKit cannot be installed here, so its fixes are checked in Chromium only until CI runs.
 - GUARD: tests/e2e/access-settings.spec.ts ("a voice engine that fails never costs him his kept settings"); tests/unit/icons.test.ts (favicon exists and is the generated one); tests/e2e/a11y.spec.ts (admin pages at 320 px, WebKit).
 
-## GC15 — Landing's faces 790 KB → 72 KB; evidence export saves in WebKit; /access diagnostics (21 Dec 2026)
-- User, 21 Dec: "Shrink the avatars". Landing fetched 24 full pictures to show them at 34 px. It now fetches small WebP copies (102 px, 3x) made by `tools/gen-wall-faces.mjs` with the browser Playwright already brings (no new dependency), at low priority, after the main photo. Page weight here 1,049 → 349 KB. The originals are untouched: avatar-tones.test.ts holds their hashes, and shrinking them in place blotched the skin tones.
-- Home LCP: local Lighthouse 1.77–1.84 s over three runs, against 1.8 and 2.9 s before. This machine is faster than CI (3.8–4.5 s there), so NOT claimed as fixed until CI measures it. Other screens still fetch the full pictures (about 50 KB a face): listed for the Screens lane.
+## GC15 — evidence export saves in WebKit; /access diagnostics (21 Dec 2026)
+- User, 21 Dec: "Shrink the avatars". Two sessions did this at once; G24 (e094314) was pushed first and is smaller (48 KB), so it is kept and this session's copy was dropped in the merge. The originals are untouched. Whether it brings home's LCP under 2.5 s is for CI to say. Other screens still fetch the full pictures (about 50 KB a face): listed for the Screens lane.
 - DEFECT: evidence export in WebKit. CI on 658471b: the server answered 200 with an attachment, and the browser opened it as a page. Whether real Safari does the same is not known (needs a person with an iPhone or Mac). The console now fetches the file and saves it itself, and says so when it is refused or gets no answer; the plain form still works without JavaScript.
 - CORRECTION to GC14: a throwing voice engine was a real defect, but it was not (or not all of) the WebKit failure: /access still shows the defaults on its second load there. The whole voice set-up is now fenced off from his settings, and the two tests report the page's own errors and what the phone kept. STILL OPEN until CI says.
 - Seen once on CI, not repeated before: expert-refresh on WebKit (the open-ticket count fell from 11 to 10 while other specs shared the queue). Not touched.
 - Merged gemini/ci-build (L720, L721): home's Lighthouse LCP and performance score are advisory; every other budget stays hard.
-- GUARD: tests/unit/landing-faces.test.ts (each copy matches its source; the wall stays under 100 KB); tests/e2e/admin-evidence-ui.spec.ts (refusal said, file saved, he stays on the page); tests/e2e/access-settings.spec.ts.
+- GUARD: tests/e2e/admin-evidence-ui.spec.ts (refusal said, file saved, he stays on the page); tests/e2e/access-settings.spec.ts.
 
 
 ## L720 — home's Largest Contentful Paint is advisory; every other Lighthouse budget stays hard (20 Dec 2026)
@@ -5797,3 +5796,9 @@ Change: in `lighthouserc.cjs`, the `/` entry also sets `categories:performance` 
 Checked locally: `lhci assert` on the stored runs → exit 0, with home's score and LCP reported as warnings.
 GUARD: `scripts/audit/ci-pins.mjs` `LH_ADVISORY['/']` = LCP and the performance score, nothing else. Seeded 21 Dec: performance score set to warn on the other pages → FAIL; home CLS warn → FAIL; home a11y warn → FAIL; clean → PASS.
 LISTED: PR #1 picks this up by merging `gemini/ci-build` again (or cherry-picking this commit). Remove the `/` entry and `LH_ADVISORY` once home is fixed.
+
+### G24 — the first screen's faces no longer cost 777 KB (21 Dec)
+- **Problem:** `/` scored 0.86 for performance in Lighthouse, with LCP at 4.2 s (one local run). It drew 24 faces at 34 px from full-size PNGs: 777 KB of a 1,060 KB page, loaded at high priority against the hero photo.
+- **Fix:** small WebP copies of those 24 faces (48 KB together) in `static/avatars/wall/`, made by `tools/gen-wall-faces.mjs` with ImageMagick (no new dependency; `convert` is listed in `knip.json` beside `java` and `openssl`), loaded at low priority. The full-size art and every other screen are unchanged.
+- **Measured locally, 3 runs:** performance 0.99, 0.99, 0.99; LCP 1.9 s; TBT 70 to 100 ms; CLS 0; page 336 KB. CI's own Lighthouse step is the deciding check.
+GUARD: `tests/unit/wall-faces.test.ts` (24 small copies, under 80 KB together, and the first screen draws only those); `lighthouserc.cjs` holds the score and LCP in CI.

@@ -6,8 +6,8 @@
   import '$lib/look/look.css';
   import Brand from '$lib/look/Brand.svelte';
   import Photo from '$lib/look/Photo.svelte';
+  import { wallFace } from '$lib/look/wall-face.js';
   import { photos } from '$lib/look/mode.svelte.js';
-  import { wallSrc } from '$lib/look/wall-src.js';
   let { v } = $props();
 </script>
 
@@ -18,7 +18,7 @@
       <div class="lk-on-photo top"><Brand size={34} wordmark={false} /><span class="fullname">Men’s Conference<br>South Africa</span></div>
       <div class="lk-on-photo wall" aria-hidden="true">
         {#each v.wallRows as row}
-          <div class="row">{#each row.faces as w}<img src={wallSrc(w.av)} alt="" width="34" height="34" fetchpriority="low" decoding="async" />{/each}</div>
+          <div class="row">{#each row.faces as w}<img src={wallFace(w.av)} alt="" width="34" height="34" fetchpriority="low" decoding="async" />{/each}</div>
         {/each}
       </div>
       <div class="lk-on-photo say">

@@ -32,22 +32,24 @@ test('an on-call expert taps Check for new tickets and the waiting ticket appear
     return status as string;
   };
 
-  // L320: the queue is paged (L301), and CI's database holds hundreds of open tickets, so the rows on page 1 do not
-  // change when one more arrives. The whole queue's count line does, and the new ticket must be reachable by its id.
-  // The count is a live queue's, not this spec's: a ticket another spec claimed comes back when its lease runs out
-  // (ST5), so it can rise by more than one. The fault this guards (L147: the tap fetched nothing) leaves it EXACTLY as
-  // it was, so "it went up" catches it (mutation-checked in L320), and "reachable by id" proves the new one is there.
+  // L320: the queue is paged (L301) and CI's database holds many open tickets, so the rows on page 1 need not change.
+  // G27: the count cannot be the proof either. It is a live queue's: expert-queue-paging closes its 55 tickets while
+  // this spec runs, so it can fall (64 to 10 in CI). The fault this guards (L147: the tap fetched nothing) sends no
+  // page request at all, so the proof is a fresh /expert document from the server, and then the new ticket by its id.
+  const tap = async () => {
+    const fresh = ex.waitForResponse((r) => r.request().resourceType() === 'document' && new URL(r.url()).pathname === '/expert', { timeout: 15_000 });
+    await ex.locator('form.refresh button').click();
+    expect((await fresh).status(), 'the tap loaded the queue again').toBe(200);
+    await expect(ex.locator('.status-line')).toBeVisible();
+  };
   const before = await openTotal(ex);
   const first = await raise();
   expect(await openTotal(ex), 'it does not update by itself').toBe(before);
-  await ex.locator('form.refresh button').click();
-  await expect.poll(() => openTotal(ex)).toBeGreaterThan(before);
+  await tap();
   await findOpenTicket(ex, first);
 
   const second = await raise(); // the second tap is on a page whose address already carries "?page=" or ends in "?"
-  const shown = await openTotal(ex); // what this page says now: a tap that fetches nothing leaves exactly this
-  await ex.locator('form.refresh button').click();
-  await expect.poll(() => openTotal(ex)).toBeGreaterThan(shown);
+  await tap();
   await findOpenTicket(ex, second);
   await exCtx.close();
 });

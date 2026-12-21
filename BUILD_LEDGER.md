@@ -5927,3 +5927,11 @@ GUARD: `tests/e2e/access-settings.spec.ts` (voices that share an id), `tests/e2e
 - The other dropped files are 56 being rebuilt by Crisis and 113 supporting files, which come back only where a recovered page needs them. Total 334.
 - **Checked by script:** every dropped page appears exactly once, and every 612 code used exists in the tracker.
 GUARD: none possible — a sorting decision, not a defect; each recovered page brings its own spec.
+
+### G27 — expert-refresh no longer reads another spec's tickets as a failure (21 Dec 2026)
+- **Limitation first:** a test fix, run here in Chromium only; WebKit and Firefox run in CI. The app did not change.
+- **Found in CI, WebKit:** the queue count fell from 64 to 10 (da3cdc2) and from 65 to 11 (4a7b057). `expert-queue-paging` closes its own 55 tickets while `expert-refresh` waits for the count to rise.
+- **Fixed:** the spec now requires a fresh `/expert` page from the server after each tap, then finds the new ticket by its id.
+- **Mutation-checked:** with `data-sveltekit-reload` removed from the form (the L147 fault), the spec fails; restored, it passes.
+- **Still open:** `expert-queue-paging` failed once on 4a7b057 because another spec's ticket arrived during its walk. BM-09 delete failed once in WebKit on da3cdc2, cause not found.
+GUARD: `tests/e2e/expert-refresh.spec.ts`.

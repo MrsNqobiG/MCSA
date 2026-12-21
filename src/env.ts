@@ -1,7 +1,7 @@
 import { defineEnvVars } from '@sveltejs/kit/env';
 
 /**
- * L720 (SvelteKit 3): Kit 3 exposes ONLY the variables declared here, through `$app/env/private`; an undeclared
+ * L722 (SvelteKit 3): Kit 3 exposes ONLY the variables declared here, through `$app/env/private`; an undeclared
  * variable reads as absent. Every one is private (never sent to a browser) and dynamic (read when the server
  * starts, never inlined into the build, so no secret lands in a bundle).
  *

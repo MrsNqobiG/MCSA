@@ -5682,3 +5682,28 @@ Change: in `lighthouserc.cjs`, the `/` entry also sets `categories:performance` 
 Checked locally: `lhci assert` on the stored runs → exit 0, with home's score and LCP reported as warnings.
 GUARD: `scripts/audit/ci-pins.mjs` `LH_ADVISORY['/']` = LCP and the performance score, nothing else. Seeded 21 Dec: performance score set to warn on the other pages → FAIL; home CLS warn → FAIL; home a11y warn → FAIL; clean → PASS.
 LISTED: PR #1 picks this up by merging `gemini/ci-build` again (or cherry-picking this commit). Remove the `/` entry and `LH_ADVISORY` once home is fixed.
+
+## L722 — SvelteKit 3.5.3 (Svelte 5.63, adapter-node 6): the upgrade, with the help path re-proved (21 Dec 2026)
+Operator, 20 Dec 2026, typed in this session: "Upgrade SvelteKit", as its own PR. The supervisor relayed the approval and the size budgets: JS 250 kB, CSS 34 kB, not edited here.
+Versions: `@sveltejs/kit` 2.70.3 → 3.5.3; `svelte` 5.57.0 → 5.63.0; `@sveltejs/adapter-node` 5.5.7 → 6.0.7 (now built on `@sveltejs/adapter-server`, with no rollup); `@sveltejs/vite-plugin-svelte` 7.3.3 is now listed directly, because Kit 3 makes it a peer. `overrides.runed` is 0.38.0: bits-ui pins runed ^0.35.1, which peers on Kit 2. The six runed APIs bits-ui uses have the same signatures in 0.35.1 and 0.38.0. Net lockfile change: 45 packages fewer (the rollup family).
+Kit 3 breaking changes, each handled:
+- `svelte.config.js` is no longer read. Its two settings (the adapter, and the 12 CSP directives unchanged) move into `sveltekit({...})` in `vite.config.ts`.
+- `$lib` is removed (the new default is `#lib`). It is kept with `alias`, which Kit 3 accepts but marks deprecated, so this upgrade changes no import. FOLLOW-UP: migrate to `#lib` subpath imports.
+- `$service-worker` is removed. The worker builds its cache lists from `$app/manifest` (`immutable`, `assets`) with `asset()`, and gets `version` from `$app/env`. It does not use `resolve()`, which treats its input as a route ID; the safety reviewer found that.
+- Only variables declared in the new `src/env.ts` are exposed. All 19 are declared there, private and dynamic, with pass-through schemas; checking stays in `src/lib/server/env.ts`. Server code reads them through one seam, `src/lib/server/private-env.ts`, and 6 test files now mock that seam instead of `$env/dynamic/private` (29 call sites).
+- `Handle` moves to `@sveltejs/kit/hooks`.
+- `tsconfig.json` extends `$app/tsconfig`.
+**DEFECT (found in this upgrade):** under Kit 3, a variable the server validates but does not declare reads as absent. The first test run had 206 failures with "REFUSING TO START: AGE_POLICY is not set". Unnoticed, this would have stopped production from starting (required variables) or quietly turned off a protection (optional ones).
+GUARD: `tests/unit/env-declared.test.ts`: every key of the startup schema, and every variable read through the seam, is declared; none is public or static. Seeded 21 Dec: AI_MODE, CI and SHOWCASE removed one at a time → FAIL; SESSION_SECRET made public → FAIL; clean → PASS.
+**FINDING (tests review):** a mock that silently missed the module the app imports would let the refusal tests run against the real environment.
+GUARD: `tests/unit/private-env-seam.test.ts`: both import paths see a sentinel mock, and the validator refuses an AGE_POLICY that exists only in the mock. `scripts/audit/secret-scan.mjs`: only `src/lib/server/private-env.ts` may import Kit's private env, and the client-file rule now knows the Kit 3 names. `tools/gemini/scaffold.mjs` stub template updated to the seam.
+Checks (local, Postgres 16; a fresh database, because three Tier-1 files also failed on Kit 2 against a database left over from earlier runs):
+- vitest: 1822 passed, 2 skipped, 1 todo (with the two new guard tests);
+- `npm run build`: exit 0;
+- `audit:all`: all pass, type-ratchet back at baseline (src 212);
+- Playwright on Chromium, crisis-path, help-csp, offline ×5 and sw-proxy-errors: 106 passed (offline card, JS disabled, card weight).
+Review (class A, two read-only agents, operator's Ultracode policy):
+- crisis safety and correctness: nothing blocking. It rebuilt the worker's precache list (102 URLs: 83 immutable plus 19 static, all well-formed, /avatars/ and /look/ still left out) and confirmed the 12 CSP directives carried over, no secret in any client bundle, and AGE_POLICY still refusing to start.
+- tests: nothing blocking. Its four should-fix items are fixed above.
+LISTED: `$lib` → `#lib` migration; Kit 3 deprecation warnings (`config.alias`); the service worker is still not type-checked (as under Kit 2).
+Chromium full suite (local): 523 passed, 4 failed. Two (expert-queue-paging, expert-view-claimed) refuse to run outside GitHub Actions on a database not named as a throwaway, as designed. Two (a11y /moderate landmark-unique on the 16th queue item; lockdown timeline) depend on data the run itself piles up. None touches the upgrade; CI on a fresh database is the judge. Secret-scan's new seam rule, seeded 21 Dec: a client file importing the seam → FAIL; a server file importing `$app/env/private` directly → FAIL; clean → PASS.

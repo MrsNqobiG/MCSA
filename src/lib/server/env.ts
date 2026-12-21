@@ -1,4 +1,4 @@
-import * as raw from '$app/env/private'; // L720: Kit 3 (declared in src/env.ts); was $env/dynamic/private
+import { env as raw } from './private-env.js'; // L722: Kit 3 ($app/env/private, declared in src/env.ts)
 import { z } from 'zod';
 import { checkClinicalRules, CLINICAL_FILES } from '../clinical-signature.js';
 import { checkAiGate } from '../ai-governance.js';

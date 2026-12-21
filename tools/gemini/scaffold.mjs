@@ -51,7 +51,7 @@ export function check(code, route, existing = (p) => fs.existsSync(p)) {
 
 /** @param {string} code */
 const server = (code) => `import { error } from '@sveltejs/kit';
-import { env } from '$env/dynamic/private';
+import { env } from '$lib/server/private-env.js';
 import { showcaseOn } from '$lib/server/showcase';
 
 // STUB ${code} — written by tools/gemini/scaffold.mjs. Hidden: a plain 404 except in a demo build, so a skeleton is

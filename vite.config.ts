@@ -12,10 +12,10 @@ const https = tlsDir
 
 export default defineConfig({
   plugins: [
-    // SvelteKit 3 (L718): svelte.config.js is gone; its settings are passed to the plugin, with no `kit` wrapper.
+    // SvelteKit 3 (L722): svelte.config.js is gone; its settings are passed to the plugin, with no `kit` wrapper.
     sveltekit({
       adapter: adapter(),
-      // L718: SvelteKit 3 removed the $lib shortcut (new default: #lib). Kept by alias so this upgrade touches no import;
+      // L722: SvelteKit 3 removed the $lib shortcut (new default: #lib). Kept by alias so this upgrade touches no import;
       // moving 138 files to #lib is its own change.
       alias: { $lib: 'src/lib' },
       // L63: a default of 'self' for every resource type, each named. Scripts stay 'self' + SvelteKit's

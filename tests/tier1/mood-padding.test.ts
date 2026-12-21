@@ -13,7 +13,7 @@ const MOODS: string[] = new Component({}).renderVals().moods.map((m: { id: strin
 
 async function load() {
   vi.resetModules();
-  vi.doMock('$env/dynamic/private', () => ({ env: { AGE_POLICY: '18_PLUS', SESSION_SECRET: 'unit-test-session-secret-32-chars-min-x', CLINICAL_FIELD_KEY: KEY } }));
+  vi.doMock('$lib/server/private-env.js', () => ({ env: { AGE_POLICY: '18_PLUS', SESSION_SECRET: 'unit-test-session-secret-32-chars-min-x', CLINICAL_FIELD_KEY: KEY } }));
   return import('../../src/lib/server/mood-cipher');
 }
 /** A row as it was stored before this change: iv || tag || the bare word. */
@@ -25,7 +25,7 @@ function oldRow(word: string) {
 }
 
 describe('the stored mood gives nothing away by its size (Tier 1)', () => {
-  beforeEach(() => vi.doUnmock('$env/dynamic/private'));
+  beforeEach(() => vi.doUnmock('$lib/server/private-env.js'));
 
   it('the app still has its moods, and they differ in length (so the test means something)', () => {
     expect(MOODS.length).toBeGreaterThan(1);

@@ -79,6 +79,22 @@ export async function submitForm(page: Page, button: Locator): Promise<void> {
 }
 
 /**
+ * GC14 (CI, WebKit + mobile Safari): the evidence export never gave a download event, and an unlimited wait hid why until the
+ * whole test timed out. Bounded, and a failure says what the browser saw: the server's answer, the page, the form.
+ */
+export async function exportEvidenceFile(page: Page): Promise<string> {
+  const seen: string[] = [];
+  page.on('response', (r) => { if (r.url().includes('/evidence')) seen.push(`${r.status()} ${r.headers()['content-disposition'] ?? 'no content-disposition'}`); });
+  page.on('requestfailed', (r) => { if (r.url().includes('/evidence')) seen.push(`request failed: ${r.failure()?.errorText}`); });
+  const valid = await page.locator('form[action="/admin/security/evidence"]').evaluate((f) => (f as HTMLFormElement).checkValidity());
+  const dl = page.waitForEvent('download', { timeout: 30_000 }).catch(() => null);
+  await page.getByRole('button', { name: 'Export the evidence file' }).click();
+  const got = await dl;
+  if (!got) throw new Error(`no download in 30 s. form valid: ${valid}; server: ${seen.join(' | ') || 'no answer seen'}; page: ${page.url()}`);
+  return (await got.path())!;
+}
+
+/**
  * L77: the 30-second step each TOTP secret last spent, in this worker. The server refuses a code from a step
  * it already accepted (replay protection) and COUNTS the refusal toward the account's lockout (6 in 5 min) —
  * so typing a known-spent code is not a harmless retry: in a run that signs the demo moderator in many times

@@ -7,7 +7,7 @@
   import { onMount } from 'svelte';
   import {
     DEFAULTS, PRESETS, TEXT_SIZES, RATES, load, save, applyPreset, applyToDocument, signal,
-    pickVoices, speak, speakLines, stopSpeaking, helpLinesScript
+    pickVoices, voicesOf, speak, speakLines, stopSpeaking, helpLinesScript
   } from './access-prefs.js';
   import { crisisLines } from './generated/crisis-lines';
   import { readTheme, setTheme } from './theme.js';
@@ -30,7 +30,7 @@
   function loadVoices() {
     const synth = globalThis.speechSynthesis;
     if (!synth) { speech = 'none'; return; }
-    voices = pickVoices(synth.getVoices?.() ?? [], lang, { userContent: false });
+    voices = pickVoices(voicesOf(synth), lang, { userContent: false });
     speech = voices.length ? 'ready' : 'unknown';
   }
 

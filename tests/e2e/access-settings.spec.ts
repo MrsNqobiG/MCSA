@@ -203,6 +203,20 @@ test.describe('the settings screen (/access)', () => {
     await expect(page.locator('html')).not.toHaveAttribute('data-access-text', /.*/);
   });
 
+  // GC14 (CI, WebKit: on the second load of /access his kept settings did not come back). Whatever the phone's voice engine
+  // does, his own settings must still be applied: they are read from storage and need no voice.
+  test('a voice engine that fails never costs him his kept settings', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('mcsa.access.v1', JSON.stringify({ textScale: 2, contrast: 'high' }));
+      localStorage.setItem('mcsa.theme.v1', 'dark');
+      Object.defineProperty(globalThis, 'speechSynthesis', { configurable: true, value: { getVoices() { throw new Error('synthetic voice failure'); }, cancel() {}, speak() {} } });
+    });
+    await page.goto('/access');
+    await expect(page.locator('html')).toHaveAttribute('data-access-contrast', 'high');
+    await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked();
+    await expect(page.getByRole('switch', { name: /High contrast/ })).toBeChecked();
+  });
+
   test('a change in one tab reaches the other', async ({ context }) => {
     const a = await context.newPage();
     const b = await context.newPage();

@@ -2,7 +2,7 @@ import { test, expect, type APIRequestContext } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import pg from 'pg';
-import { signInAsDemoModerator, signInAsSyntheticAdmin, signInAsSyntheticExpert, submitForm } from './targets';
+import { exportEvidenceFile, signInAsDemoModerator, signInAsSyntheticAdmin, signInAsSyntheticExpert, submitForm } from './targets';
 
 /**
  * S5 + S6 (Amendment 01 §4b, approved 10 Nov; L358/L357), as people meet them. An admin locks down from the security
@@ -141,11 +141,9 @@ test('lockdown: reading stops for staff, the help path keeps working, two admins
     const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
     await a2.locator('#ev-to').fill(tomorrow);
     await a2.locator('#ev-reason').fill('synthetic police report drill');
-    const dl = a2.waitForEvent('download');
-    await a2.getByRole('button', { name: 'Export the evidence file' }).click();
-    const file = await (await dl).path();
-    expect(fs.statSync(file!).size).toBeGreaterThan(0);
-    expect(execFileSync(process.execPath, ['tools/verify-evidence.mjs', file!], { encoding: 'utf8' })).toMatch(/^VERIFIED \d+ entries/);
+    const file = await exportEvidenceFile(a2);
+    expect(fs.statSync(file).size).toBeGreaterThan(0);
+    expect(execFileSync(process.execPath, ['tools/verify-evidence.mjs', file], { encoding: 'utf8' })).toMatch(/^VERIFIED \d+ entries/);
   } finally {
     if (backlog.length) await ownerQuery(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = ANY($1::uuid[])`, [backlog]);
     await Promise.all([exCtx.close(), a1Ctx.close(), a2Ctx.close(), manCtx.close()]);

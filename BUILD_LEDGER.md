@@ -5905,3 +5905,9 @@ GUARD: `tests/unit/distroless-image.test.ts` (Debian 13 runtime pinned by digest
 - **Correction to G22:** 28 of the 29 Firefox failures were already there before kit 3 (compared test by test with 474cd9a). The kit 3 service worker was not the cause.
 - **Open, not explained:** WebKit `gbv`, `rally`, `expert-refresh`, `lockdown`, `admin-evidence-ui`; mobile-Safari ON-08 focus.
 GUARD: `tests/e2e/access-settings.spec.ts` (a throwing voice engine), `tests/e2e/gate.ts` with `tests/e2e/sw-proxy-errors.spec.ts` (every test counts the requests that reached the gate), `tests/e2e/no-mid-word-breaks.spec.ts`.
+
+### G24 — the first screen's faces no longer cost 777 KB (21 Dec)
+- **Problem:** `/` scored 0.86 for performance in Lighthouse, with LCP at 4.2 s (one local run). It drew 24 faces at 34 px from full-size PNGs: 777 KB of a 1,060 KB page, loaded at high priority against the hero photo.
+- **Fix:** small WebP copies of those 24 faces (48 KB together) in `static/avatars/wall/`, made by `tools/gen-wall-faces.mjs` with ImageMagick (no new dependency; `convert` is listed in `knip.json` beside `java` and `openssl`), loaded at low priority. The full-size art and every other screen are unchanged.
+- **Measured locally, 3 runs:** performance 0.99, 0.99, 0.99; LCP 1.9 s; TBT 70 to 100 ms; CLS 0; page 336 KB. CI's own Lighthouse step is the deciding check.
+GUARD: `tests/unit/wall-faces.test.ts` (24 small copies, under 80 KB together, and the first screen draws only those); `lighthouserc.cjs` holds the score and LCP in CI.

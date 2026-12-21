@@ -25,12 +25,13 @@ module.exports = {
       // One set of hard budgets for every page (K3: the home hero now paints from the server's HTML, so home is held
       // to the same bar again). LHCI's default aggregation judges each number by the best of the runs; the ledger
       // records every run's values, so a slow first (cold) run is reported, not hidden.
-      // L720 (operator, 20 Dec 2026): ONE exception — home's largest-contentful-paint is advisory ('warn': reported,
-      // never failing) while the Screens lane fixes it (measured 3.1 s on CI against 2.5 s). Every other budget, and
-      // LCP on every other page (/help first of all), stays an error. scripts/audit/ci-pins.mjs holds this to exactly
-      // that one exception; when home is fixed, delete the home entry and the matching line there.
+      // L720 (operator, 20 Dec 2026): home's largest-contentful-paint is advisory ('warn': reported, never failing) while
+      // the Screens lane fixes it (measured 3.1 to 4.1 s on CI against 2.5 s). L721 (operator, 21 Dec): home's performance
+      // SCORE too (0.87 to 0.89 against 0.9), driven by that same LCP. Every other budget on home, and every budget on
+      // every other page (/help first of all), stays an error. scripts/audit/ci-pins.mjs holds it to exactly these two;
+      // when home is fixed, delete the home entry and LH_ADVISORY there.
       assertMatrix: [
-        { matchingUrlPattern: '^[^?#]*://[^/]+/$', assertions: { ...budgets(), 'largest-contentful-paint': ['warn', { maxNumericValue: 2500 }] } },
+        { matchingUrlPattern: '^[^?#]*://[^/]+/$', assertions: { ...budgets(), 'largest-contentful-paint': ['warn', { maxNumericValue: 2500 }], 'categories:performance': ['warn', { minScore: 0.9 }] } },
         { matchingUrlPattern: '^[^?#]*://[^/]+/.+', assertions: budgets() }
       ]
     },

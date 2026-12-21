@@ -88,7 +88,7 @@ const ADVISORY_STEPS = { 'build-audit-test': ['depaudit', 'trivy-image'] };
 // L720 (operator, 20 Dec 2026): Lighthouse budgets. The ONLY advisory budget is home's largest-contentful-paint, while the
 // Screens lane fixes it. Every collected page must be judged by exactly one assertMatrix entry; every budget on every page
 // is 'error' (SEO excepted: advisory since K2), except LCP on '/' alone. /help's LCP can never be relaxed this way.
-const LH_ADVISORY = { '/': ['largest-contentful-paint'] };
+const LH_ADVISORY = { '/': ['largest-contentful-paint', 'categories:performance'] }; // L721: + home's performance score (same LCP defect)
 {
   const rc = path.join(ROOT, 'lighthouserc.cjs');
   if (fs.existsSync(rc)) {
@@ -102,7 +102,7 @@ const LH_ADVISORY = { '/': ['largest-contentful-paint'] };
       for (const id of HARD) {
         const level = hits[0].assertions[id]?.[0];
         const allowed = (LH_ADVISORY[page] ?? []).includes(id) ? ['error', 'warn'] : ['error'];
-        if (!allowed.includes(level)) fails.push(`lighthouserc.cjs: ${page} ${id} is "${level ?? 'missing'}", must be error (L720: the only advisory budget is LCP on /)`);
+        if (!allowed.includes(level)) fails.push(`lighthouserc.cjs: ${page} ${id} is "${level ?? 'missing'}", must be error (L720/L721: the only advisory budgets are LCP and the performance score on /)`);
       }
     }
   }

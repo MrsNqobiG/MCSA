@@ -55,13 +55,13 @@
       "file": "tests/e2e/offline-pages.spec.ts",
       "title": "the Firesides page is never kept on the phone",
       "project": "firefox",
-      "reason": "GC13, user 21 Dec 2026 ('Skip and list them'): in this Firefox/Playwright pairing neither setOffline nor route-abort takes the service worker's own fetches offline (CI on 59ca0c7: /admin/chain answered 403 from the server, not the worker's 503), so offline legs for pages the worker does not keep cannot run in Firefox. /help itself passes offline in Firefox (crisis-path); these legs pass in Chromium, WebKit and mobile-safari. What would let them run: a Playwright release that routes worker requests in Firefox, or a test-build switch that makes the worker treat the network as down. Awaiting operator review."
+      "reason": "GC13, user 21 Dec 2026 ('Skip and list them'): in this Firefox/Playwright pairing neither setOffline nor route-abort takes the service worker's own fetches offline (CI on 59ca0c7: /admin/chain answered 403 from the server, not the worker's 503), so offline legs for pages the worker does not keep cannot run in Firefox. /help itself passes offline in Firefox (crisis-path); this leg passes in Chromium and mobile-chrome; it does not run in WebKit or mobile-safari either (corrected GC16). What would let them run: a Playwright release that routes worker requests in Firefox, or a test-build switch that makes the worker treat the network as down. Awaiting operator review."
     },
     {
       "file": "tests/e2e/offline-pages.spec.ts",
       "title": "a staff page is still never kept, and /help still answers",
       "project": "firefox",
-      "reason": "GC13, user 21 Dec 2026 ('Skip and list them'): in this Firefox/Playwright pairing neither setOffline nor route-abort takes the service worker's own fetches offline (CI on 59ca0c7: /admin/chain answered 403 from the server, not the worker's 503), so offline legs for pages the worker does not keep cannot run in Firefox. /help itself passes offline in Firefox (crisis-path); these legs pass in Chromium, WebKit and mobile-safari. What would let them run: a Playwright release that routes worker requests in Firefox, or a test-build switch that makes the worker treat the network as down. Awaiting operator review."
+      "reason": "GC13, user 21 Dec 2026 ('Skip and list them'): in this Firefox/Playwright pairing neither setOffline nor route-abort takes the service worker's own fetches offline (CI on 59ca0c7: /admin/chain answered 403 from the server, not the worker's 503), so offline legs for pages the worker does not keep cannot run in Firefox. /help itself passes offline in Firefox (crisis-path); this leg passes in Chromium and mobile-chrome; it does not run in WebKit or mobile-safari either (corrected GC16). What would let them run: a Playwright release that routes worker requests in Firefox, or a test-build switch that makes the worker treat the network as down. Awaiting operator review."
     }
   ]
 }

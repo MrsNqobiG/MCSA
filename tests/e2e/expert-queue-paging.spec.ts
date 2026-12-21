@@ -9,7 +9,9 @@ import { signInAsSyntheticExpert } from './targets';
  * could not be reached from the queue at all, and the count was wrong. Now: the line counts every open ticket from the
  * database, plain links (no JavaScript needed) page through the rest, Tier 1 first, then oldest first, and on a later
  * page he is told when Tier 1 tickets are on page 1.
- * Serial, one file: a ticket raised or claimed by another spec mid-walk would shift the pages (a false failure).
+ * Serial within this file, but other spec files run beside it (GC16): a ticket they raise or claim mid-walk shifts the
+ * pages. So the open queue is read from the database before and after each walk: a failed walk is tried again ONLY when
+ * the queue really changed during it. On a queue that stood still, every check is exact and a failure is a failure.
  */
 test.describe.configure({ mode: 'serial' });
 const LINE = '.status-line';
@@ -37,6 +39,14 @@ async function closeOwnTickets(ids: string[]) {
   finally { await db.end(); }
 }
 
+/** The open queue as the database has it now (ids and tiers), read-only. */
+async function openInDb(): Promise<{ id: string; tier: number | null }[]> {
+  const db = new pg.Client({ connectionString: process.env.PG_URL_CLINICAL });
+  await db.connect();
+  try { return (await db.query(`SELECT id, severity_tier AS tier FROM clinical.crisis_tickets WHERE status IN ('open','broadcast','fallback') ORDER BY id`)).rows; }
+  finally { await db.end(); }
+}
+
 async function totals(page: Page) {
   const text = (await page.locator(LINE).innerText()).trim();
   if (/^No open tickets/.test(text)) return { total: 0, tier1: 0 };
@@ -56,8 +66,6 @@ test('past 50 open tickets: the line counts them all, in order, and every one is
   const exCtx = await browser.newContext();
   const ex = await exCtx.newPage();
   test.skip(!(await signInAsSyntheticExpert(ex)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
-  await ex.goto('/expert');
-  const before = await totals(ex);
 
   const ids: string[] = [];
   try {
@@ -75,54 +83,65 @@ test('past 50 open tickets: the line counts them all, in order, and every one is
     }
     await mCtx.close();
 
-    await ex.goto('/expert');
-    const after = await totals(ex);
-    expect(after.total, 'the line counts every open ticket, not only the 50 on screen').toBe(before.total + 55);
-    expect(after.tier1, 'and every Tier 1 ticket').toBe(before.tier1 + 55);
-    expect(after.total).toBeGreaterThan(50);
-    await expect(ex.locator('a.prev-page')).toHaveCount(0); // page 1 has no Previous
+    const walk = async (db: { id: string; tier: number | null }[]) => {
+      await ex.goto('/expert');
+      const after = await totals(ex);
+      expect(after.total, 'the line counts every open ticket, not only the 50 on screen').toBe(db.length);
+      expect(after.tier1, 'and every Tier 1 ticket').toBe(db.filter((t) => t.tier === 1).length);
+      expect(after.total).toBeGreaterThan(50);
+      await expect(ex.locator('a.prev-page')).toHaveCount(0); // page 1 has no Previous
 
-    // walk forward: at most 50 a page, never twice, Tier 1 before the rest, oldest first
-    const order: { id: string; tier: number }[] = [];
-    const pageIds: string[][] = [];
-    let pages = 0;
-    for (;;) {
-      pages++;
-      const onPage = await rowsOn(ex);
-      expect(onPage.length, `page ${pages}`).toBeLessThanOrEqual(50);
-      expect(onPage.length, `page ${pages} is not empty`).toBeGreaterThan(0);
-      pageIds.push(onPage.map((r) => r.id));
-      order.push(...onPage);
-      if (pages > 1) {
-        await expect(ex.locator('.showing')).toContainText(`Page ${pages} of `);
-        await expect(ex.locator('.tier1-elsewhere a'), 'on a later page he is told the Tier 1 tickets are on page 1').toHaveAttribute('href', '/expert');
+      // walk forward: at most 50 a page, never twice, Tier 1 before the rest, oldest first
+      const order: { id: string; tier: number }[] = [];
+      const pageIds: string[][] = [];
+      let pages = 0;
+      for (;;) {
+        pages++;
+        const onPage = await rowsOn(ex);
+        expect(onPage.length, `page ${pages}`).toBeLessThanOrEqual(50);
+        expect(onPage.length, `page ${pages} is not empty`).toBeGreaterThan(0);
+        pageIds.push(onPage.map((r) => r.id));
+        order.push(...onPage);
+        if (pages > 1) {
+          await expect(ex.locator('.showing')).toContainText(`Page ${pages} of `);
+          await expect(ex.locator('.tier1-elsewhere a'), 'on a later page he is told the Tier 1 tickets are on page 1').toHaveAttribute('href', '/expert');
+        }
+        const next = ex.locator('a.next-page');
+        if ((await next.count()) === 0) break;
+        expect(pages, 'paging ends').toBeLessThan(100);
+        await next.click();
+        await ex.waitForLoadState('domcontentloaded');
+        expect((await totals(ex)).total, 'the line is the same on every page').toBe(after.total);
       }
-      const next = ex.locator('a.next-page');
-      if ((await next.count()) === 0) break;
-      expect(pages, 'paging ends').toBeLessThan(100);
-      await next.click();
+      const seen = new Set(order.map((r) => r.id));
+      expect(seen.size, 'no ticket shown twice').toBe(order.length);
+      expect(seen.size, 'every open ticket can be reached').toBe(after.total);
+      expect(pages).toBe(Math.ceil(after.total / 50));
+      for (let i = 1; i < order.length; i++) expect(order[i].tier, `ticket ${i + 1} is not ahead of a higher-priority one`).toBeGreaterThanOrEqual(order[i - 1].tier);
+      const pos = ids.map((id) => order.findIndex((r) => r.id === id));
+      expect(pos.every((p) => p >= 0), 'each ticket this test raised was on a page').toBe(true);
+      for (let i = 1; i < pos.length; i++) expect(pos[i], 'the older ticket comes first').toBeGreaterThan(pos[i - 1]);
+
+      // walk back one page: Previous shows exactly the page before
+      const last = pages;
+      await ex.locator('a.prev-page').click();
       await ex.waitForLoadState('domcontentloaded');
-      expect((await totals(ex)).total, 'the line is the same on every page').toBe(after.total);
+      expect((await rowsOn(ex)).map((r) => r.id)).toEqual(pageIds[last - 2]);
+
+      // a page number past the end shows the last page, the same tickets
+      await ex.goto('/expert?page=999');
+      expect((await rowsOn(ex)).map((r) => r.id)).toEqual(pageIds[last - 1]);
+      await expect(ex.locator('.showing')).toContainText(`Page ${last} of ${last}: tickets ${(last - 1) * 50 + 1} to ${after.total} of ${after.total}`);
+    };
+    for (let attempt = 1; ; attempt++) {
+      const queue = await openInDb();
+      try { await walk(queue); break; }
+      catch (e) {
+        const changed = JSON.stringify(await openInDb()) !== JSON.stringify(queue);
+        if (!changed || attempt === 6) throw e;
+        console.log(`queue walk ${attempt}: another spec changed the queue mid-walk; walking again`);
+      }
     }
-    const seen = new Set(order.map((r) => r.id));
-    expect(seen.size, 'no ticket shown twice').toBe(order.length);
-    expect(seen.size, 'every open ticket can be reached').toBe(after.total);
-    expect(pages).toBe(Math.ceil(after.total / 50));
-    for (let i = 1; i < order.length; i++) expect(order[i].tier, `ticket ${i + 1} is not ahead of a higher-priority one`).toBeGreaterThanOrEqual(order[i - 1].tier);
-    const pos = ids.map((id) => order.findIndex((r) => r.id === id));
-    expect(pos.every((p) => p >= 0), 'each ticket this test raised was on a page').toBe(true);
-    for (let i = 1; i < pos.length; i++) expect(pos[i], 'the older ticket comes first').toBeGreaterThan(pos[i - 1]);
-
-    // walk back one page: Previous shows exactly the page before
-    const last = pages;
-    await ex.locator('a.prev-page').click();
-    await ex.waitForLoadState('domcontentloaded');
-    expect((await rowsOn(ex)).map((r) => r.id)).toEqual(pageIds[last - 2]);
-
-    // a page number past the end shows the last page, the same tickets
-    await ex.goto('/expert?page=999');
-    expect((await rowsOn(ex)).map((r) => r.id)).toEqual(pageIds[last - 1]);
-    await expect(ex.locator('.showing')).toContainText(`Page ${last} of ${last}: tickets ${(last - 1) * 50 + 1} to ${after.total} of ${after.total}`);
   } finally {
     await closeOwnTickets(ids); // runs on failure too
   }

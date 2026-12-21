@@ -5919,3 +5919,11 @@ GUARD: `tests/unit/wall-faces.test.ts` (24 small copies, under 80 KB together, a
 - **Test:** `help-csp`'s offline leg now cuts a real connection (G23's gate) instead of `setOffline`, under which WebKit fails every navigation.
 - **Still open:** WebKit never delivers the evidence download (`admin-evidence-ui`, `lockdown`); the Crisis team added diagnostics for it on their branch.
 GUARD: `tests/e2e/access-settings.spec.ts` (voices that share an id), `tests/e2e/composer-early-words.spec.ts`.
+
+### G26 — second look at the dropped Gemini pages: the sorted list (21 Dec 2026)
+- **Limitation first:** this is a plan only. No page is recovered yet, and not every page was re-read in full; each is read again before it is rebuilt.
+- **Asked for** by the supervisor session, which says the operator approved it: keep and edit what is useful, discard the rest. No merge is approved.
+- **Result** (`review/screens-build/second-look.md`), 165 pages: 68 recover, 31 duplicates, 32 stay out, 18 wait for the Crisis builder, 16 mentor pages wait for a §12.6 proposal.
+- The other dropped files are 56 being rebuilt by Crisis and 113 supporting files, which come back only where a recovered page needs them. Total 334.
+- **Checked by script:** every dropped page appears exactly once, and every 612 code used exists in the tracker.
+GUARD: none possible — a sorting decision, not a defect; each recovered page brings its own spec.

@@ -28,10 +28,14 @@
   const sizeWords = ['Normal', 'A bit bigger', 'Bigger', 'Big', 'Very big', 'Biggest (double)'];
 
   function loadVoices() {
-    const synth = globalThis.speechSynthesis;
-    if (!synth) { speech = 'none'; return; }
-    voices = pickVoices(synth.getVoices?.() ?? [], lang, { userContent: false });
-    speech = voices.length ? 'ready' : 'unknown';
+    // G23: a phone's voice engine can throw. Uncaught here, that replaced this whole page, text size and light/dark
+    // included, with an error page. No working voice is said plainly; the settings always stay usable.
+    try {
+      const synth = globalThis.speechSynthesis;
+      if (!synth) { speech = 'none'; return; }
+      voices = pickVoices(synth.getVoices?.() ?? [], lang, { userContent: false });
+      speech = voices.length ? 'ready' : 'unknown';
+    } catch { voices = []; speech = 'none'; }
   }
 
   let theme = $state('light'); // R1: light is the default (operator, 11 Nov)
@@ -46,11 +50,12 @@
     theme = readTheme();
     prefs = load();
     loadVoices();
-    const synth = globalThis.speechSynthesis;
+    /** @type {SpeechSynthesis | undefined} */
+    let synth;
     // Chrome lists its voices only after 'voiceschanged'; until then "no voice" would be untrue
-    synth?.addEventListener?.('voiceschanged', loadVoices);
+    try { synth = globalThis.speechSynthesis; synth?.addEventListener?.('voiceschanged', loadVoices); } catch { /* no voice engine: said on screen */ }
     const t = setTimeout(() => { if (speech === 'unknown') speech = voices.length ? 'ready' : 'none'; }, 2500);
-    return () => { synth?.removeEventListener?.('voiceschanged', loadVoices); clearTimeout(t); stopSpeaking(); };
+    return () => { clearTimeout(t); stopSpeaking(); try { synth?.removeEventListener?.('voiceschanged', loadVoices); } catch { /* nothing to remove */ } };
   });
 
   /** @param {Partial<import('./access-prefs.js').AccessPrefs>} change @param {string} what */

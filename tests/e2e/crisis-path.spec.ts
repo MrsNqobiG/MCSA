@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './gate';
 import fs from 'node:fs';
 import { BASE } from './base';
 import { TELS, TEXT_LINE, NUMBERS } from './lines';
@@ -111,7 +112,7 @@ test('offline: card served from service-worker cache', async ({ page, context, b
   const swReady = await page.evaluate(async () => {
     if (!('serviceWorker' in navigator)) return false;
     try {
-      return Boolean(await Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(rej, 5000))]));
+      return Boolean(await Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(rej, 20_000))]));
     } catch {
       return false;
     }

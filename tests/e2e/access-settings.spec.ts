@@ -242,6 +242,17 @@ test.describe('the settings screen (/access)', () => {
     await page.goto('/access');
     await expect(page.getByText(/has no voice for this language yet/)).toBeVisible();
   });
+  test('a voice engine that throws never takes the settings away (G23)', async ({ page }) => {
+    await page.addInitScript(() => {
+      const broken = () => { throw new Error('synthetic: no voice backend'); };
+      Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: broken, addEventListener: broken, removeEventListener: broken, cancel: broken, speak: broken } });
+    });
+    await page.goto('/access');
+    await expect(page.getByText(/has no voice for this language yet/)).toBeVisible();
+    await page.getByRole('radio', { name: 'Biggest (double)' }).check();
+    await expect(page.locator('html')).toHaveAttribute('data-access-text', '2');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accessibility and read-aloud');
+  });
 });
 
 test.describe('L411: the way in from the app', () => {

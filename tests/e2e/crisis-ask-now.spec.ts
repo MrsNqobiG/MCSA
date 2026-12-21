@@ -87,8 +87,10 @@ test('the phone thought the switch was on, the server says off: he is asked, not
 });
 
 test('signed out: never asked; numbers only', async ({ page }) => {
+  // G23: listen BEFORE opening the page; the answer can arrive before goto returns, and a wait begun after it never ends
+  const me = page.waitForResponse((r) => r.url().endsWith('/api/me'));
   await page.goto('/?screen=crisis');
-  await page.waitForResponse((r) => r.url().endsWith('/api/me')).catch(() => null);
+  await me;
   await page.locator('[data-action="crisisNotSafe"]').click();
   await expect(page.locator(NUMBERS).first()).toBeVisible();
   await page.waitForTimeout(800);

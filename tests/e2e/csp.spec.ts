@@ -12,7 +12,8 @@ test('every page carries default-src, and no screen triggers a CSP violation', a
   test.setTimeout(240_000);
   await page.addInitScript(() => {
     (window as unknown as { __csp: string[] }).__csp = [];
-    document.addEventListener('securitypolicyviolation', (e) => (window as unknown as { __csp: string[] }).__csp.push(`${e.violatedDirective} ${e.blockedURI}`));
+    // G23: Firefox asks for /favicon.ico by itself; the policy refusing it saves his data and is not the page's doing
+    document.addEventListener('securitypolicyviolation', (e) => e.blockedURI !== `${location.origin}/favicon.ico` && (window as unknown as { __csp: string[] }).__csp.push(`${e.violatedDirective} ${e.blockedURI}`));
   });
   const res = await page.goto('/');
   const csp = res?.headers()['content-security-policy'] ?? '';

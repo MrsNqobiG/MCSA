@@ -58,6 +58,7 @@
 </main>
 
 <style>
+  #ev-file { max-width: 100%; box-sizing: border-box; } /* G23: WebKit's file picker is wider than a 320 px screen */
   .hash { overflow-wrap: anywhere; }
   dd { margin: 0 0 8px 0; }
 </style>

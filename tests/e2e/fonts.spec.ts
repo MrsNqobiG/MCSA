@@ -5,6 +5,7 @@ import { test, expect, type Page } from '@playwright/test';
  * (CLAUDE.md §2; operator 6 Nov and 9 Nov). Read from the browser's computed style, after the fonts have loaded.
  */
 const family = (page: Page, sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).fontFamily);
+// G23: Firefox and WebKit write a family name without quotes; the name and its first place are what is checked
 const SYSTEM = /^system-ui/;
 
 test('Home: DM Sans body, Cormorant Garamond title, and the font files really load from the app', async ({ page }) => {
@@ -12,11 +13,11 @@ test('Home: DM Sans body, Cormorant Garamond title, and the font files really lo
   page.on('response', (r) => { if (r.url().includes('/fonts/')) fonts.push(`${r.status()} ${new URL(r.url()).pathname}`); });
   await page.goto('/?screen=home');
   await page.evaluate(() => document.fonts.ready);
-  expect(await family(page, '.phone')).toMatch(/^"DM Sans"/);
+  expect(await family(page, '.phone')).toMatch(/^"?DM Sans"?,/);
   expect(await page.evaluate(() => document.fonts.check('16px "DM Sans"'))).toBe(true);
   await page.goto('/?screen=role');
   await page.evaluate(() => document.fonts.ready);
-  expect(await family(page, '[data-screen-label="A1 Role fork"] [role="heading"][aria-level="1"]')).toMatch(/^"Cormorant Garamond"/);
+  expect(await family(page, '[data-screen-label="A1 Role fork"] [role="heading"][aria-level="1"]')).toMatch(/^"?Cormorant Garamond"?,/);
   expect(await page.evaluate(() => document.fonts.check('28px "Cormorant Garamond"'))).toBe(true);
   for (const f of fonts) expect(f, 'served by the app').toMatch(/^200 \/fonts\//);
 });
@@ -37,5 +38,5 @@ test('the heavy-day card in the composer keeps the phone\'s own fonts while the 
   await expect(card).toContainText('Heavy day?');
   expect(await card.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(SYSTEM);
   expect(await card.locator('button').first().evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(SYSTEM);
-  expect(await family(page, '.phone')).toMatch(/^"DM Sans"/);
+  expect(await family(page, '.phone')).toMatch(/^"?DM Sans"?,/);
 });

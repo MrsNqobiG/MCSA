@@ -5894,3 +5894,14 @@ GUARD: `tests/unit/distroless-image.test.ts` (pinned distroless base, no RUN in 
   - Lighthouse `/` score (task: home-page perf).
   - gameday (Crisis team's area).
 GUARD: `tests/unit/distroless-image.test.ts` (Debian 13 runtime pinned by digest, built on the same Debian).
+
+### G23 — browser failures: one real app bug, and "no signal" made real in every browser (21 Dec)
+- **Real bug, fixed:** on `/access`, a phone voice engine that throws replaced the whole page (text size, light/dark) with a "500". Reproduced in Chromium with a throwing engine; the settings now stay and the page says there is no voice. This is the likely cause of WebKit's `access-settings` and `theme-switch` failures. Not proven: WebKit cannot run in this session, so CI's WebKit jobs are the check.
+- **"Relationships" broke mid-word** on Find your room at 320 px while the fallback font showed. The room name is now a little smaller there and never splits.
+- **`/admin/security/verify`:** the file picker may no longer be wider than a 320 px screen.
+- **Offline and proxy tests:** Firefox's service worker went past Playwright's fake network to the live server, so Firefox "no signal" tests could pass or fail without being offline. `tests/e2e/gate.ts` is a real local gateway whose connection is cut. It is used by `sw-proxy-errors`, `offline-pages`, `offline-cold-open` and `crisis-path`; the WebKit skip on `sw-proxy-errors` is gone.
+  - Still on the old method: `offline-session-hint`, `offline-what-works`, `demo-rehearsal`, `access-settings`, `journal`, `theme-switch`. Their Firefox offline results are weaker proof than they look.
+- **Test-only:** `crisis-ask-now` listened for an answer after it could have arrived; `fonts` accepts an unquoted family name; the CSP specs ignore only Firefox's own `/favicon.ico` request, which the policy refuses.
+- **Correction to G22:** 28 of the 29 Firefox failures were already there before kit 3 (compared test by test with 474cd9a). The kit 3 service worker was not the cause.
+- **Open, not explained:** WebKit `gbv`, `rally`, `expert-refresh`, `lockdown`, `admin-evidence-ui`; mobile-Safari ON-08 focus.
+GUARD: `tests/e2e/access-settings.spec.ts` (a throwing voice engine), `tests/e2e/gate.ts` with `tests/e2e/sw-proxy-errors.spec.ts` (every test counts the requests that reached the gate), `tests/e2e/no-mid-word-breaks.spec.ts`.

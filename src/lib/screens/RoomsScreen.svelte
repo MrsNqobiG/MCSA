@@ -47,7 +47,7 @@
   .faces img { width: 28px; height: 28px; border-radius: 50%; margin-right: -8px; box-shadow: 0 0 0 2px var(--t-surface); }
   .room.lk-dark-zone .faces img { box-shadow: 0 0 0 2px var(--z-ink); }
   .text { display: flex; flex-direction: column; gap: 4px; }
-  .name { font: 500 clamp(calc(19px * var(--lk-a)), 7.2cqi, calc(23px * var(--lk-a))) / 1.02 var(--lk-display); color: var(--t-text); overflow-wrap: anywhere; hyphens: auto; }
+  .name { font: 500 clamp(calc(17px * var(--lk-a)), 6cqi, calc(23px * var(--lk-a))) / 1.02 var(--lk-display); color: var(--t-text); overflow-wrap: break-word; hyphens: manual; } /* G23: 6cqi, so "Relationships" also fits in the fallback serif shown until the web font arrives */
   .desc { font-size: calc(12.5px * var(--lk-a)); line-height: 1.38; color: var(--t-muted); }
   .start-card { margin-top: 12px; padding: 14px 18px 16px; }
   .start { display: flex; align-items: center; gap: var(--rel-md); width: 100%; min-height: 52px; padding: 0; border: 0; background: transparent; color: var(--t-text); }

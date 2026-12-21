@@ -1,4 +1,5 @@
-import { test, expect, type Page, type BrowserContext } from '@playwright/test';
+import { expect, type Page, type BrowserContext } from '@playwright/test';
+import { test } from './gate';
 import { NUMBERS } from './lines';
 import { goTrulyOffline } from './offline';
 import { INDEX } from '../../src/lib/mockup/logic.js';

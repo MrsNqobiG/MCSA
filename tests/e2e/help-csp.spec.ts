@@ -10,7 +10,8 @@ import { test, expect, type Page } from '@playwright/test';
  * the policy, so the offline leg cannot pass on the HTTP cache.
  */
 async function watchViolations(page: Page) {
-  await page.addInitScript(() => document.addEventListener('securitypolicyviolation', (e) => { ((window as any).__v ??= []).push(e.violatedDirective); }));
+  // G23: Firefox asks for /favicon.ico by itself; the policy refusing it saves his data and is not the card's doing
+  await page.addInitScript(() => document.addEventListener('securitypolicyviolation', (e) => { if (e.blockedURI !== `${location.origin}/favicon.ico`) ((window as any).__v ??= []).push(e.violatedDirective); }));
 }
 const violations = (page: Page) => page.evaluate(() => (window as any).__v ?? []);
 const rulesApplied = (page: Page) => page.evaluate(() => {

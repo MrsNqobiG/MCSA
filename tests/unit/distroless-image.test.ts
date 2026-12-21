@@ -10,8 +10,9 @@ const docker = fs.readFileSync('Dockerfile', 'utf8');
 const runtime = docker.slice(docker.lastIndexOf('\nFROM '));
 
 describe('distroless runtime image (G21)', () => {
-  it('the runtime stage is distroless Node 22, pinned by digest', () => {
-    expect(runtime).toMatch(/^\nFROM gcr\.io\/distroless\/nodejs22-debian12:nonroot@sha256:[0-9a-f]{64}\n/);
+  it('the runtime stage is distroless Node 22 on Debian 13, pinned by digest, built on the same Debian', () => {
+    expect(runtime).toMatch(/^\nFROM gcr\.io\/distroless\/nodejs22-debian13:nonroot@sha256:[0-9a-f]{64}\n/);
+    expect(docker).toMatch(/^FROM node:22-trixie-slim AS build$/m);
   });
   it('has no RUN step (there is no shell to run it) and runs as the non-root user', () => {
     expect(runtime).not.toMatch(/^RUN /m);

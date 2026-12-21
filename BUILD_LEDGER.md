@@ -5882,3 +5882,15 @@ GUARD: `.github/workflows/ci.yml` (its `trivy image` step scans the built image 
   - `docs/DEPLOY.md`'s seed step over `fly ssh` now names `/nodejs/bin/node`.
 - **Not verified in this session:** there is no Docker daemon here, so the image build, its start and its trivy scan are checked by CI's `docker build` and `trivy image` on the next run. How Fly runs a release command against a cleared entrypoint has not been run for real; deploying is a §12.2 stop point. Distroless Debian 12 still ships glibc, OpenSSL and zlib, so trivy may still report findings in those; CI's scan will say.
 GUARD: `tests/unit/distroless-image.test.ts` (pinned distroless base, no RUN in the runtime, absolute node path in CMD, release_command and the ssh step, each script present, no shell operators).
+
+### G22 — WIP at the operator's pause: build and runtime images on Debian 13 (21 Dec)
+- **Why:** CI on f25e44e showed `trivy image` still finding 8 HIGH/CRITICAL in distroless Debian 12. All 8 are in glibc and OpenSSL builds older than Debian's own fixes.
+- **Shown:** a remote trivy 0.77.0 scan of `gcr.io/distroless/nodejs22-debian13:nonroot` found 0 HIGH/CRITICAL.
+- **Change:** the runtime is pinned to that image by digest. The build stage moves to `node:22-trixie-slim` so both stages use the same Debian. Not yet built by CI.
+- **Open at the pause:**
+  - Firefox e2e on f25e44e: 29 failures, mostly the offline service worker (`sw-proxy-errors` ×21, `help-csp`, `offline-pages`, `crisis-ask-now`, `csp`, `fonts`). These are crisis-path tests and must be investigated first; G17's service-worker change is the first suspect.
+  - WebKit/mobile-Safari failure counts are unchanged from before kit 3.
+  - Chromium: `no-mid-word-breaks`.
+  - Lighthouse `/` score (task: home-page perf).
+  - gameday (Crisis team's area).
+GUARD: `tests/unit/distroless-image.test.ts` (Debian 13 runtime pinned by digest, built on the same Debian).

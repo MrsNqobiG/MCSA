@@ -5973,3 +5973,9 @@ GUARD: `tests/e2e/crisis-ask-now.spec.ts`, `tests/e2e/look-modes.spec.ts`.
 - **Changed:** the test waits up to 5 s for the right screen. A screen that never opens still fails (checked with an address the app does not know).
 - **Same CI run:** Firefox 861 passed, 0 failed; both G31 tests passed everywhere. Still red until PR #1 lands: evidence download (Safari engines) and the "connections dropped" drill.
 GUARD: `tests/e2e/offline-cold-open.spec.ts`.
+
+### G33 — after an unblock, the old conversation comes back (operator decision, 22 Dec 2026)
+- **Decision:** asked whether an old conversation should come back or stay closed after an unblock, the operator chose "Let old chats come back". This closes the open item in G28 and replaces the 612 list's MS-14 line "Old conversations don't reopen".
+- **Changed:** nothing in the app; `dm.ts` and the unblock page already did and said this. The tracker note and the page comment now carry the decision.
+- **Not done:** `handoff/docs/claude/MCSA_Screens_List_v1.md` keeps its old wording, and `operator/OPERATOR_DECISIONS_2026-10-19.md` has no entry yet.
+GUARD: `tests/tier1/dm.test.ts` (after an unblock both men have the thread and its messages again).

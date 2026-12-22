@@ -104,6 +104,10 @@ describe.skipIf(!HAVE_DB)('direct messages with the safety design (Tier 1)', () 
     expect(await dm.openThread(a.accountId, b.handle)).toEqual({ ok: false, reason: 'blocked' });
     expect(await dm.threads(a.accountId)).toEqual([]);
     expect(await dm.setBlock(b.accountId, a.handle, false)).toEqual({ ok: true, blocked: false });
+    // G33 (operator, 22 Dec 2026): after an unblock the old conversation comes back, for both men, with its messages
+    for (const man of [a, b]) expect((await dm.threads(man.accountId)).map((t) => t.id)).toContain(threadId);
+    expect((await dm.messages(a.accountId, threadId))!.blocked).toBe(false);
+    expect((await dm.messages(a.accountId, threadId))!.messages.length).toBeGreaterThan(0);
     expect(await dm.send(a.accountId, threadId, 'back')).toMatchObject({ ok: true });
     // c posted in a different room only → not met
     await posts.createPost({ accountId: c.accountId, roomId: 'mind', body: 'c elsewhere' });

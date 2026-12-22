@@ -559,7 +559,7 @@
     "MS-14": {
       "status": "partly",
       "evidence": "/settings/blocked/unblock?handle= — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
-      "note": "real unblock; the old conversation DOES come back today, the list says it should not (operator decision)"
+      "note": "real unblock; the old conversation comes back for both men (operator, 22 Dec 2026; replaces the list's 'don't reopen'); no offline queue"
     },
     "ST-25": {
       "status": "partly",

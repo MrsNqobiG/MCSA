@@ -1,6 +1,6 @@
 <!-- MS-14 Unblock confirm (layout and wording first drafted by Gemini, batch 08; recovered 21 Dec 2026, G28). The page IS the
-     confirmation (Δ104), so there is no second dialog. It says "unblocked" only when the server did it. Gemini's and the
-     612 list's "old conversations don't reopen" is not what dm.ts does today, so the page says what does happen. -->
+     confirmation (Δ104), so there is no second dialog. It says "unblocked" only when the server did it. Old conversations
+     come back for both men (operator, 22 Dec 2026), which replaces the 612 list's "don't reopen". -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { page } from '$app/state';

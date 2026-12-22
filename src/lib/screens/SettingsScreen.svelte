@@ -57,6 +57,7 @@
       <a class="lk-row" href="/settings/notifications" data-notifications-link><span class="lead"><Icon name="bell" /></span><span class="tx"><b>Notifications</b><small>Which rooms can reach you</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
       <a class="lk-row" href="/welcome/ready" data-ready-link><span class="lead"><Icon name="cloud" /></span><span class="tx"><b>Ready without signal</b><small>What is saved on this phone</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
       <a class="lk-row" href="/settings/shared-phone" data-shared-link><span class="lead"><Icon name="users" /></span><span class="tx"><b>Shared phone check-up</b><small>If someone else uses this phone</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
+      <a class="lk-row" href="/settings/devices"><span class="lead"><Icon name="shield" /></span><span class="tx"><b>Where you are signed in</b><small>Sign out a phone you lost</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
       <button class="lk-row" data-action="goHelp" onclick={v.goHelp}><span class="lead"><Icon name="buoy" /></span><span class="tx"><b>Help &amp; safety</b><small>Crisis numbers, guidelines</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
     </div>
     <!-- J1: the pages this account can open, listed by the server (/api/me doors). Links only: each page checks the

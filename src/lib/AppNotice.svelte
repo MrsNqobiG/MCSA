@@ -38,5 +38,7 @@
   .go { font-weight: 700; }
   :global(body:has(.phone:is([data-screen="help"], [data-screen="crisis"], [data-screen="landing"], [data-screen="popia"], [data-screen="consent"], [data-host="codes"]))) .app-notice, :global(body:has([data-plain], ol.codes)) .app-notice { display: none; }
   /* F29: the home-screen offer shows on Home only, and never over an open sheet or a message */
-  :global(body:is(:not(:has(.phone[data-screen="home"])), :has(.phone :is([aria-modal="true"], [data-host-screen])))) .app-notice[data-notice='install'] { display: none; }
+  :global(body:not(:has(.phone[data-screen="home"]))) .app-notice[data-notice='install'] { display: none; }
+  :global(body:has(.phone [aria-modal="true"])) .app-notice[data-notice='install'] { display: none; } /* rules of their own: Firefox missed the change when they were one nested rule */
+  :global(body:has(.phone [data-host-screen])) .app-notice[data-notice='install'] { display: none; }
 </style>

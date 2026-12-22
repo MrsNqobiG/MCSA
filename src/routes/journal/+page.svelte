@@ -52,17 +52,23 @@
   let kept = { prompt: null as string | null, text: '' };
   async function keepNow() {
     clearTimeout(timer);
-    if (saving || (text === kept.text && prompt === kept.prompt)) return;
-    kept = { prompt, text };
+    const his = onlyStart() ? '' : text; // erased back to the start: what he took out goes too
+    if (saving || (his === kept.text && (!his || prompt === kept.prompt))) return;
+    kept = { prompt, text: his };
     await keepDraft(kept).catch(() => {}); // storage refused: the box still has his words, and Save says so
   }
   $effect(() => { void text; void prompt; if (!mounted) return; clearTimeout(timer); timer = setTimeout(keepNow, 300); });
+  // F40: from "Want to talk about it?" the box has a start. On its own it is not his words: never kept, never saved, and not there again on Back or a reload.
+  const START = 'What is on my mind today: ', onlyStart = () => text.trim() === START.trim();
   onMount(() => {
+    const started = new URLSearchParams(location.search).has('start');
+    if (started) history.replaceState(history.state, '', location.pathname);
     void (async () => {
       await load();
       const d = view === 'ready' ? await loadDraft().catch(() => null) : null;
       if (d) { kept = d; prompt ??= d.prompt; text = text ? `${d.text}\n${text}` : d.text; // what he typed while it opened goes after it
         await say('Your unsaved words are still here.'); }
+      else if (view === 'ready' && !text && started) text = START;
       mounted = true;
     })();
     const away = () => { if (document.visibilityState === 'hidden') void keepNow(); };
@@ -78,7 +84,7 @@
   async function save(e: SubmitEvent) {
     e.preventDefault();
     if (saving) return;
-    if (!text.trim()) { empty = true; await say('Write something first. Even one line is fine.'); box?.focus(); return; }
+    if (!text.trim() || onlyStart()) { empty = true; await say('Write something first. Even one line is fine.'); box?.focus(); return; }
     empty = false;
     saving = true;
     const words = text;

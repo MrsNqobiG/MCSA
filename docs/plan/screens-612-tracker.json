@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 134,
-    "partly": 60,
+    "works": 138,
+    "partly": 66,
     "demo": 7,
-    "listed-built": 14,
-    "code+test": 14,
-    "code-only": 23,
+    "listed-built": 9,
+    "code+test": 13,
+    "code-only": 22,
     "test-only": 10,
-    "not-found": 307,
+    "not-found": 304,
     "stub": 5,
     "not-started": 0,
     "blocked": 0,
@@ -308,10 +308,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "tests/e2e/onboarding-batch-04-part1.spec.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "the join panel — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
+      "note": "asked when he joins, not at his first post, booking or crew"
     },
     {
       "code": "N3",
@@ -319,10 +319,10 @@
       "tag": "B",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "tests/e2e/onboarding-batch-04-part1.spec.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "the codes panel — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
+      "note": "the codes are shown once and can be confirmed; Copy all and read-aloud not checked"
     },
     {
       "code": "ON-14",
@@ -627,10 +627,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "Home, after a check-in — tests/e2e/after-checkin.spec.ts, tests/tier1/checkin-today.test.ts (22 Dec 2026)",
+      "note": "F40: rounded down to 5, nothing under 10, only for a man who checked in. The link to today's map waits for the map (A13)"
     },
     {
       "code": "MJ-22",
@@ -638,10 +638,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "Home, after a check-in — tests/e2e/after-checkin.spec.ts (22 Dec 2026)",
+      "note": "F40: journal, crew, professional, Fireside and majita work. The grootman choice waits for the operator to approve that design; the majita box opens empty"
     },
     {
       "code": "MJ-23",
@@ -2695,10 +2695,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/lib/components/ReportSheet.svelte, tests/e2e/own-post.spec.ts",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "the report sheet and /posts/report — tests/e2e/own-post.spec.ts, tests/e2e/protect-offline.spec.ts (chromium, 22 Dec 2026)",
+      "note": "sent, or kept with no signal; Also block"
     },
     {
       "code": "MS-16",
@@ -3080,10 +3080,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "code-only",
-      "how": "text search",
-      "evidence": "src/lib/access-prefs.js",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/access — tests/e2e/access-settings.spec.ts (chromium, 22 Dec 2026)",
+      "note": "size, contrast, calm screen and read-aloud work; focus mode, captions, SASL and voice input are not there"
     },
     {
       "code": "ST-05",
@@ -3377,10 +3377,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "Settings, Where you are signed in — tests/e2e/devices.spec.ts, tests/tier1/my-sessions.test.ts (22 Dec 2026)",
+      "note": "F41: signing out everywhere else works. The kind of phone and when it was last used need a change to sessions (docs/plan/needs-crisis.md)"
     },
     {
       "code": "N40",
@@ -6006,10 +6006,10 @@
       "tag": "B",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "every screen — tests/e2e/crisis-path.spec.ts, tests/e2e/help-first.spec.ts (chromium, 22 Dec 2026)",
+      "note": "the help route is first in focus order and within three taps"
     },
     {
       "code": "X-02",
@@ -6017,10 +6017,10 @@
       "tag": "B",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "the phone app — tests/e2e/post-offline.spec.ts (chromium, 22 Dec 2026)",
+      "note": "an unfinished post and journal words are kept; other boxes are not"
     },
     {
       "code": "X-03",
@@ -6545,10 +6545,10 @@
       "tag": "B",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/help — tests/e2e/crisis-path.spec.ts (chromium, 22 Dec 2026)",
+      "note": "both JavaScript-off tests"
     },
     {
       "code": "X-35",

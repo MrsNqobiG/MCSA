@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { currentConsents } from '$lib/server/identity';
+import { checkedInToday } from '$lib/server/checkin-today';
 import { getPool } from '$lib/server/db';
 import { myRooms } from '$lib/server/posts';
 import { myCard } from '$lib/server/welcome';
@@ -14,8 +15,7 @@ export const GET: RequestHandler = async ({ locals }) => {
     `SELECT a.deletion_requested_at, a.created_at, p.avatar_recipe, p.scene FROM operational.accounts a
        LEFT JOIN operational.profiles p ON p.account_id = a.id WHERE a.id = $1`, [id])).rows[0];
   // only WHETHER he checked in today — the value stays encrypted and is not read here
-  const checkedInToday = ((await getPool('clinical').query(
-    `SELECT 1 FROM clinical.checkins WHERE account_ref = $1 AND at >= date_trunc('day', now()) LIMIT 1`, [id])).rowCount ?? 0) > 0;
+  const mine = await checkedInToday(id);
   // L601 (W2): his own counts for A14 — posts he wrote (not deleted, not demo) and Respect he gave. Counts only, no content.
   // review (L606): posts in a private Fireside or the sensitive room are not counted (the profile never names them), and a
   // failed count never takes down the session answer (the client would read him as signed out)
@@ -43,7 +43,7 @@ export const GET: RequestHandler = async ({ locals }) => {
     avatarRecipe: acc?.avatar_recipe ?? {},
     scene: acc?.scene ?? null, // F26: the backdrop behind his avatar
     rooms: await myRooms(id),
-    checkedInToday,
+    checkedInToday: mine,
     joinedAt: acc?.created_at ?? null, // L620: A14's "here since"
     deletionRequestedAt: acc?.deletion_requested_at ?? null
   });

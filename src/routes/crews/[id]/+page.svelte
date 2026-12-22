@@ -23,6 +23,7 @@
   onMount(async () => {
     // F23: a milestone he chose to share; nothing goes until he sends it, and Back never fills it in again
     if (page.state.crewText) { value = page.state.crewText.slice(0, 1000); void goto('', { shallow: true, replace: true, state: {} }); }
+    else if (page.url.searchParams.has('start')) { value = "I'd like to talk today, if someone has time."; history.replaceState(history.state, '', location.pathname); } // F40: never that he checked in; nothing goes until he sends it, and it is not there again on Back or a reload
     await load();
     if (crew?.me.suggest) void setMine(fetch, id, { suggestionDone: true }); // decisions, 24 Oct: a suggestion appears once
   });

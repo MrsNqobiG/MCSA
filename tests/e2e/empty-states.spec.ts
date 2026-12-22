@@ -43,9 +43,9 @@ test('A20: Report and Block share their own row as equal 48px buttons; the conve
   await page.setViewportSize({ width: 375, height: 760 });
   await page.goto('/?screen=dm');
   const screen = page.locator('[data-screen-label="A20 DM conversation"]');
-  const report = await screen.locator('[data-action="reportDm"]').boundingBox();
-  const block = await screen.locator('[data-action="blockDm"]').boundingBox();
-  const name = await screen.locator('.nm').boundingBox();
+  await expect(screen.locator('[data-action="reportDm"]')).toBeVisible();
+  // measured in one moment: between two readings a page still settling can move by a pixel
+  const [report, block, name] = await screen.evaluate((el) => ['[data-action="reportDm"]', '[data-action="blockDm"]', '.nm'].map((q) => { const r = el.querySelector(q)?.getBoundingClientRect(); return r ? { y: r.y, width: r.width, height: r.height } : null; }));
   expect(report && block && name).toBeTruthy();
   expect(report!.height).toBeGreaterThanOrEqual(47.5); // 48 CSS px; sub-pixel layout can read 47.99
   expect(Math.abs(report!.y - block!.y)).toBeLessThan(1); // one row

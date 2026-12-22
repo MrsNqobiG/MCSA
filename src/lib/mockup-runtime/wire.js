@@ -642,7 +642,7 @@ export function wire(logic, host) {
             // never let the save stop the tap itself (or, on the heaviest face, the numbers) from happening
             try { host.whenSessionKnown(() => { if (host.signedIn()) host.saveCheckin(m.id); else host.checkinNotSent(); }); } catch { /* the tap still closes */ }
             m.pickAndClose();
-            logic.setState({ x_mood: true });
+            logic.setState({ x_mood: triage.checkinEscalates.includes(m.id) ? 'heavy' : 'light' });
             // #30: on the faces the (unsigned) config lists, the help card comes straight away; it waits for nothing above
             if (triage.checkinEscalates.includes(m.id)) v.goHelp();
           }
@@ -678,6 +678,12 @@ export function wire(logic, host) {
       // F25: a signed-in man's Home holds only what men wrote (and his own post while it saves), never the design's sample
       // men; `feed` says what is still missing. The faces on a room are men whose posts he can already read there.
       v.his = Boolean(host.signedIn()); // F31: the Today card is his own
+      const day = new Date(Date.now() + 7_200_000).toISOString().slice(0, 10); // South Africa is UTC+2 all year
+      logic.x_day = s.checkedIn ? logic.x_day || day : '';
+      v.after = v.his && s.checkedIn && logic.x_day === day; // F40: "Want to talk about it?"
+      if (s.checkedIn && !v.after && v.his) queueMicrotask(() => v.newDay()); // left open overnight: yesterday's is not today's
+      v.fresh = s.x_mood === 'light';
+      v.newDay = () => logic.setState({ checkedIn: false, x_mood: false });
       v.feed = his ? (s.x_feed ?? 'waiting') : '';
       v.keptWhen = s.x_keptAt ? shortAgo(new Date(s.x_keptAt).toISOString()) : '';
       v.loadFeed = () => host.loadFeed();

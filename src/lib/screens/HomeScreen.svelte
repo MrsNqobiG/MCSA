@@ -13,6 +13,7 @@
   import { photos } from '$lib/look/mode.svelte.js';
   let { v } = $props();
   const Today = () => import('$lib/look/TodayCard.svelte');
+  const After = () => import('$lib/look/AfterCheckin.svelte');
 </script>
 
 <div class="lk" data-screen-label="A4 Home feed" data-motion>
@@ -41,6 +42,7 @@
         {#if v.mood.label}<span class="mood"><Face id={v.mood.id} color={v.mood.color} />{v.mood.label}</span>{/if}
       </span>
     </button>
+    {#if v.after}{#await After() then A}<A.default fresh={v.fresh} pros={v.goExperts} rooms={v.goRooms} write={v.goComposer} newDay={v.newDay} />{:catch}{/await}{/if}
 
     <button class="lk-card learn" data-action="goLearn" onclick={v.goLearn}>
       <span class="bk"><Icon name="book" /></span>

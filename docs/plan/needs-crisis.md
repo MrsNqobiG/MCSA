@@ -30,3 +30,13 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 - **The words kept are the server's words of that moment, not always the ones on his phone** (an old page, or a change that waited). Send the wording version with each answer and store that one if it is known.
 - **The same answer can be kept twice** when the reply is lost. A reference per answer with a unique index, as 0030 does, stops it.
 - `keptByPath` counts every man's kept items on a shared phone. A count for the signed-in man only would let the receipts page say whose change is waiting.
+
+## From F40 and F41 (22 Dec 2026): after a check-in, and where he is signed in
+- **`src/lib/server/checkin-today.ts` reads check-in times in the clinical store, never the feeling.** Please review it. `/api/me` now uses it too: "today" was counted from midnight UTC, so until 02:00 South African time yesterday's check-in counted as today's.
+- **`clinical.checkins` has no index on the man or the time.** Recommended: `(account_ref, at)` and `(at)`. The question is asked every time the app opens.
+- **How long a check-in waited on a phone is kept as text in `derived_from`.** A date column of its own would be safer than reading it back from the words.
+- **A man who takes back his yes to health data still counts in that day's rounded number.** Taking him out needs his consent, in one store, compared with his check-in, in another. He is told no number himself.
+- **A session holds no device name and no last use** (N39 asks for "Android phone, last used today"). Recommended: one word from a fixed list, set at sign-in, and the day it was last used. Never the browser's long line, an address or a place. The page tells him to go by the sign-in time until then.
+- `src/lib/server/my-sessions.ts` ends a man's other sessions. Please review it with the rest of sign-in.
+- **Please do this one first: a check-in can be lost on a phone that was signed out from elsewhere, or after the 12-hour session end.** `saveOrQueue` in `src/lib/MockupApp.svelte` treats a 401 as saved. Nothing is kept, the card says he checked in, and after the heaviest face no ticket reaches a person. The help numbers still show. The same goes for a consent change, a withdrawal included. The gap is older than F41, but signing out other phones makes it more likely.
+  - Recommended: treat 401 like no answer, keep it under his handle as `/not-safe` already does, and say "You are signed out. Kept on this phone; it goes when you sign in again."

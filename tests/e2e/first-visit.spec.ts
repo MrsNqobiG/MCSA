@@ -57,3 +57,11 @@ test('ON-01: offered on Home on a later visit, once; Not now is kept, and he is 
   await expect(page.getByText("You can find this in Settings any time.")).toBeVisible();
   expect(await page.evaluate(() => Date.now() - Number(localStorage.getItem('mcsa.install.v1')))).toBeLessThan(60_000);
 });
+
+test('ON-01 on an iPhone: the steps, and "Not now" that stays once the page is ready', async ({ page }) => {
+  await page.goto('/welcome/install?platform=ios'); await page.waitForLoadState('networkidle');
+  await expect(page.locator('[data-install-state="ios"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Not now' }).click();
+  await expect(page.getByText('You can find this in Settings any time.')).toBeVisible();
+  expect(await page.evaluate(() => Date.now() - Number(localStorage.getItem('mcsa.install.v1')))).toBeLessThan(60_000);
+});

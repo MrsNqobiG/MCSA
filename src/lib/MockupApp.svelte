@@ -11,7 +11,7 @@
   import { wire, applyFeed, putBack, addCommunityRooms } from './mockup-runtime/wire.js';
   import { SEARCH_HIDDEN_ROOMS } from './mockup-runtime/search.js';
   import { roomsNeverNamed } from '../../config/notifications.v0.json';
-  import { matchAvatars, presetSrc, stockAvatar, PRESET_KEY } from './avatar-describe.js';
+  import { presetSrc, stockAvatar, PRESET_KEY } from './avatar-describe.js';
   import Icon from '$lib/look/Icon.svelte';
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath } from './offline-queue.js';
@@ -209,9 +209,11 @@
   let describeResult = $state(null);
   /** @type {number | null} */
   let describeChoice = $state(null);
-  function findAvatar(/** @type {SubmitEvent} */ e) {
+  async function findAvatar(/** @type {SubmitEvent} */ e) {
     e.preventDefault();
-    describeResult = matchAvatars(describeText);
+    const m = await import('./avatar-match.js').catch(() => null);
+    if (!m) { infoTitle = 'Your avatar'; infoNotice = "Couldn't look just now. Your words are still here. Try again when you have signal."; return; }
+    describeResult = m.matchAvatars(describeText);
     describeChoice = describeResult.picks[0].n;
   }
   function chooseAvatar() {

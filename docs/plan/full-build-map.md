@@ -1,19 +1,19 @@
 # Full build map (22 Dec 2026)
 
-**Limits first.** 48 of 296 in-scope men's entries are marked `works`; most of the others open a page but save nothing. The counts come from `docs/plan/screens-612-tracker.json`. Many `works` rows rest on the November inventory and are re-tested here before they are trusted. "Not found" is a text search, not proof that nothing exists.
+**Limits first.** 126 of 296 in-scope men's entries are marked `works`; most of the others open a page but save nothing. The counts come from `docs/plan/screens-612-tracker.json`. Many `works` rows rest on the November inventory and are re-tested here before they are trusted. "Not found" is a text search, not proof that nothing exists.
 
 Order (operator, 22 Dec 2026, relayed by the supervisor): "make sure every app feature (planned and built) is fully fucntional starting with all the men's screens, then grootman, then professionals, then moderators then admin". A role is finished before the next starts. A staff piece that a men's feature needs is built with that feature.
 
 | Role | 612 sections | Works | In scope |
 |---|---|---|---|
-| 1. Men | §1–§6 | 48 | 296 |
+| 1. Men | §1–§6 | 126 | 296 |
 | 2. Grootman | §7 | 0 | 53 |
 | 3. Professionals | §8 | 4 | 72 |
 | 4. Moderators | §9 | 2 | 37 |
-| 5. Admin, partners, sponsors, research | §10 | 0 | 50 |
-| Shared states, built with the role that needs them | §11 | 0 | 49 |
+| 5. Admin, partners, sponsors, research | §10 | 1 | 50 |
+| Shared states, built with the role that needs them | §11 | 5 | 49 |
 | WhatsApp and USSD, last | §12 | 0 | 17 |
-| **All** | | **54** | **574** |
+| **All** | | **138** | **574** |
 
 612 entries, less 27 removed or merged and 11 roadmap. An entry becomes `works` only when a named test does its main action and checks the saved result.
 
@@ -30,11 +30,11 @@ Stores: **Op** operational, **Cl** clinical, **Phone** on his phone only. No new
 | M4 | Wins, pass it down, shoutouts | N96, MJ-17, N97, N102, N103 | built (F2, crew parts F7) | Op | – |
 | M5 | Ask an expert (with the expert's inbox) | HP-20 to HP-23, PR-20, PR-21 | demo | Cl | answers need a verified expert on duty |
 | M6 | Rally: ask, and the author's yes | MJ-15, MJ-16 | built (F6) | Op | – |
-| M7 | Crews: browse, join, start, page, huddle, goal, awards, leave, merge | N86 to N90, MJ-18 to MJ-21, MJ-33 to MJ-35, ON-15 | built (F7, F8) | Op | crew guide rules wait for grootman approval |
+| M7 | Crews: browse, join, start, page, huddle, goal, awards, leave, merge | N86 to N90, MJ-18 to MJ-21, MJ-33 to MJ-35, ON-15 | built (F7, F8) | Op | crew guide rules come with the grootman screens |
 | M8 | Man Power and Fireside challenges | MJ-25 to MJ-32, PF-03, PF-05, BM-24, BM-25 | built (F9) | Op | – |
 | M9 | Firesides: request, rules, weekly ritual | N7, MJ-04, N11 | built (F10) | Op | – |
 | M10 | New brothers strip and welcome card | N100 (ON-18 moves to M11: it needs the check-in counts) | card and strip built (F11); profile link and offline queue open | Op | – |
-| M11 | Majita map | A13, ST-15, ON-18 | blocked: needs a daily count written on the check-in path (Crisis builder; see docs/plan/needs-crisis.md) | Cl to Analytics | totals of 10 or more only; opt in or opt out is for the operator (the "12 Dec" answer cited here before has no record) |
+| M11 | Majita map | A13, ST-15, ON-18 | blocked: needs a daily count written on the check-in path (Crisis builder; see docs/plan/needs-crisis.md) | Cl to Analytics | totals of 10 or more only; counts per province only, no pins, small counts hidden, opt-in men only (operator, 12 Dec 2026: `status/operator-answers.md` on `kb/vault`) |
 | M12 | Plans and co-signing, goals and journal in the current look | N91, N92, N115 to N117, BM-07 to BM-10, N119, BM-11 to BM-15, ST-16 | partly: a brother or grootman can co-sign (F12), goals and journal in the current look (F13); left: reminders, voice, backup | Phone, Op when shared | backup needs a design decision |
 | M13 | Courses, tools, look-back, solo challenges | N114, BM-01 to BM-05, BM-35 to BM-41, N93 to N95 | partly; courses are demo copy | Op, Phone | course content and clinician sign-off |
 | M14 | Tasks | BM-31, BM-32 | stub | Op | needs a setter: grootman or professional |
@@ -54,7 +54,7 @@ Across every unit: builder notes ("OPEN-OPERATOR", "Δ125") come off member page
 
 ## After the men
 
-2. **Grootman:** proposal in `docs/proposals/grootman-design.md`. Building waits for the operator (CLAUDE.md §12.6).
+2. **Grootman:** proposal in `docs/proposals/grootman-design.md`. Approved on the 12 Dec terms (operator, 23 Dec 2026). Built after the men's screens, synthetic data only.
 3. **Professionals:** profile, availability, questions, bookings, notes, referrals, pay view, supervision. The on-call desk and care thread stay with the Crisis session.
 4. **Moderators:** shift hub, room tools, reports, appeals, second review, handover, wellbeing.
 5. **Admin:** staff and roles, two-person approvals, audit views, content sign-off, sponsors, research console on synthetic totals.
@@ -68,4 +68,4 @@ Across every unit: builder notes ("OPEN-OPERATOR", "Δ125") come off member page
 ## Needs from others
 
 - Crisis: M19, M20 and M21 above; which posts are held before others see them (GBV rule, 19 Oct).
-- Operator: PIN lock on or off; the grootman proposal.
+- Operator: PIN lock on or off; the grootman details beyond the approved terms.

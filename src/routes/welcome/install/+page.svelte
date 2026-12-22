@@ -119,6 +119,7 @@
             {copy.iosGuideLabel}
           </a>
         </section>
+        <button type="button" class="lk-btn ghost wide" data-action="on01.notNow" onclick={dismissPrompt}>{copy.notNowLabel}</button>
       {:else}
         <div class="acts">
           <button type="button" class="lk-btn wide" data-action="on01.install" onclick={runInstall}>

@@ -1,8 +1,8 @@
 # Grootman design: proposal for the operator
 
-**Status: PROPOSAL. Nothing here is built.** CLAUDE.md §12.6 needs the operator's yes. No clinician, lawyer or safeguarding reviewer has seen this.
+**Status: APPROVED ON THREE TERMS by the operator in the build session, 23 Dec 2026 ("Build grootman on terms"). Nothing here is built yet; it follows the men's screens.** The terms: the mentor sees nothing clinical, never handles a crisis alone, and every worried message carries "Get help now" (NODE A14 → A7). Everything beyond them (cap of 3 men, two references, who coordinates, when a supervisor reads) is a setting marked ⟦OPERATOR TO CONFIRM⟧; screening and safeguarding rules are for the professionals. Synthetic data only. No clinician, lawyer or safeguarding reviewer has seen this.
 
-**Already on record:** on 12 Dec 2026 the operator answered "Yes, all six" to a list that included "A25 grootman (§12.6 approved on these terms): mentor sees nothing clinical, never handles a crisis alone, 'Get help now' on every worried message (NODE A14 → A7)". The 22 Dec build brief still lists the design as a stop, so this session asks again rather than assume.
+**Already on record:** on 12 Dec 2026 the operator answered "Yes, all six" to a list that included "A25 grootman (§12.6 approved on these terms): mentor sees nothing clinical, never handles a crisis alone, 'Get help now' on every worried message (NODE A14 → A7)". The 22 Dec build brief still listed the design as a stop, so this session asked again, and the answer is above.
 
 ## What a grootman is
 
@@ -33,6 +33,6 @@ A screened, trained older brother matched with a man by the coordinator. Being a
 
 ## Decisions needed
 
-1. **Build it on these terms?** Recommended: yes, with made-up data only until screening and safeguarding advice is in place.
+1. ~~Build it on these terms?~~ Yes (23 Dec 2026), with made-up data only until screening and safeguarding advice is in place.
 2. **References:** recommended two, checked by the coordinator. The screening checks allowed in law are for the lawyer.
 3. **Who is coordinator:** the founders for now (operator, 19 Oct). Recommended: keep that.

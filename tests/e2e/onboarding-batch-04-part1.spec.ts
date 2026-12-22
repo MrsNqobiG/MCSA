@@ -142,7 +142,7 @@ test('F22: the walk-out shows the avatar he picked', async ({ page }) => {
   await toCodes(page);
   await page.locator('[data-host-screen="codes"] input[type="checkbox"]').check(); await page.locator('[data-host-screen="codes"] button.primary').click();
   await page.fill('#describe-text', 'grey hair and glasses'); await page.getByRole('button', { name: 'Find my avatar' }).click();
-  const saved = page.waitForRequest('**/api/profile/avatar'); await page.locator('[data-host-screen="describe"] button.primary').last().click();
+  const saved = page.waitForRequest('**/api/profile/avatar'); await page.getByRole('button', { name: "That's me" }).click(); // it comes with the pictures
   const n = Object.values((await saved).postDataJSON().recipe)[0];
   await expect(page).toHaveURL(/\/welcome\/walkout$/); await expect(page.locator('main img.face')).toHaveAttribute('src', new RegExp(`${n}\\.png$`));
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();

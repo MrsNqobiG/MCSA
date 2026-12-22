@@ -121,6 +121,7 @@ export const TARGETS: Target[] = [
   { name: '/privacy/receipts', url: '/privacy/receipts', group: 'native' }, // F35
   { name: '/privacy/receipts/1', url: '/privacy/receipts/1', group: 'native' }, // F35
   { name: '/settings/contact', url: '/settings/contact', group: 'native' }, // F38
+  { name: '/settings/devices', url: '/settings/devices', group: 'native' }, // F41
   { name: '/settings/keep-account', url: '/settings/keep-account', group: 'native' }, // F34
   { name: '/settings/shared-phone', url: '/settings/shared-phone', group: 'native' }, // G36
   { name: '/settings/low-battery', url: '/settings/low-battery', group: 'native' }, // G36

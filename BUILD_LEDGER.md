@@ -6403,3 +6403,20 @@ GUARD: `tests/e2e/contact.spec.ts`, `tests/tier1/contact.test.ts`
 - **Home page size:** every new page adds a little to the first load. Three jobs that only run on a press (his data file, a professional's papers, opening a session) now load when pressed. Home is 131.67 kB against the limit of 132, down from 132.1; the limit was not touched.
 - **Checks:** the same run as F36 above.
 GUARD: `tests/e2e/not-found.spec.ts`, `scripts/audit/bundle-budget.mjs`
+
+### F40 — After a check-in: how many men, and "Want to talk about it?" (MJ-02, MJ-22) (22 Dec 2026)
+- **Limitation first:** the grootman choice waits for the operator to approve that design, and today's map link waits for the map. A man who takes back his yes to health data still counts in that day's rounded number. The crew starter line is always the same, so a brother could learn to recognise it: a wording choice for the operator.
+- **What works:** after an ordinary face a row opens once with his journal, his crews, a professional, a Fireside or the majita. "Not now" closes it. After the heaviest face, help comes first and the row stays closed. He is told how many men checked in today only if he did: rounded down to 5, nothing under 10, and changing on the quarter-hour only. Nothing is sent for him.
+- **Fixed on the way:** "today" was counted from midnight UTC, so until 02:00 South African time yesterday's check-in counted as today's. An app left open overnight no longer shows yesterday's either.
+- **Review:** two rounds, 13 findings. 12 fixed; the crew wording is above.
+- **Checks:** full Chromium on a frozen copy 1,102 passed, 2 failed, 1 skipped: both failures were older onboarding tests that expected what F29 and F41 changed (`mcsa.kept.v1` may be stored; the avatar button comes with the pictures); corrected and passing, the full run not repeated. Unit and database tests 2,618 passed, 2 skipped, 1 todo. Audits 26 of 26. Home page 130.2 of 132 kB. Not run: mutation, coverage, Semgrep, local Firefox and WebKit. Also: seven tracker rows set from tests that already prove them (X-01, X-34, MS-15 work; N31, N2, N3, X-02 partly).
+GUARD: `tests/e2e/after-checkin.spec.ts`, `tests/tier1/checkin-today.test.ts`
+
+### F41 — Where you are signed in (N39), and faults that CI showed (22 Dec 2026)
+- **Limitation first:** the list goes by sign-in time only. The kind of phone and its last use need a change to sessions, which the Crisis builder owns. A phone signed out from here can still show its last inbox until it has signal, and the page says so.
+- **What works:** from Settings he sees each place he is signed in and signs out everywhere else in one press. A lost answer is never called done.
+- **For the Crisis builder, first in line:** on a phone signed out from elsewhere, a check-in or consent change is lost and shown as saved (`docs/plan/needs-crisis.md`). The fault is older; signing out other phones makes it likelier.
+- **Fixed from CI:** on iPhone, "Not now" on the home-screen page disappeared once the page was ready. In Firefox the home-screen offer could stay over an open check-in. Four tests were corrected without changing what they ask: one measured two buttons at different moments, two leaned on how Safari keeps things, and one read 48 as 47.99997.
+- **Home page size:** the avatar pictures' describing words load when he asks for a match. Home is 130.2 kB of 132, down from 131.95.
+- **Checks:** the same run as F40 above.
+GUARD: `tests/e2e/devices.spec.ts`, `tests/tier1/my-sessions.test.ts`, `tests/e2e/first-visit.spec.ts`, `tests/unit/avatar-describe.test.ts`

@@ -5914,3 +5914,10 @@ Checks: Chromium, the three specs `--repeat-each=3`: 24 passed. WebKit isn't ins
 - **Test fix:** it waits up to 10 s for the screen he asked for, then names whatever is shown. An app that never moves still fails: with the L131 line removed, "every member screen" fails and names the wrong screens. "Reopens on the SAME screen" still passes then, so it does not guard L131.
 - **For a man:** offline, Landing can flash before his screen. Unchanged; listed for the Screens lane.
 GUARD: `tests/e2e/offline-cold-open.spec.ts`.
+
+### SG1 — a help request nobody claims keeps alerting people, however long it waits (23 Dec 2026)
+**Limits first:** the sender is still the test one, so no alert reaches a real phone (a section 12.3 stop). The reminder period, one hour, is a proposal waiting on the operator and the clinical lead.
+- **DEFECT:** a Tier-1 request got its last alert about two minutes after it was raised. After 24 hours the planner no longer looked at it at all, so an alert that fell due later was never made. If nobody claimed it, nobody was told again.
+- **Fix:** no age limit. While it still waits, everyone told so far (on-call experts, the escalation role, and the backup once it has fallen back) gets a push every `remindEverySeconds`. Only a claim or a close ends it. Periods are clock periods, so many old requests are still one message per person.
+- Store: clinical, migration 0048. One reminder row per request, round and person, however long the wait. No new content: the alert text is unchanged.
+GUARD: `tests/tier1/alert-outbox.test.ts` (four SG1 tests, written first: all four failed before the change).

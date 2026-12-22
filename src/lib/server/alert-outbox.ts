@@ -11,7 +11,9 @@ import { runOnce } from './run-once';
  *   1. PLAN: for each Tier-1 ticket still waiting for a person (status broadcast or fallback), add the alerts due now —
  *      push to every active primary on-call expert at once; sms to them after smsAfterSeconds; escalate after
  *      escalateAfterSeconds; and, once it has fallen back, backup to the backup roster. The (ticket, recipient, step)
- *      unique key makes each alert exist exactly once, however many ticks run.
+ *      unique key makes each alert exist exactly once, however many ticks run. SG1: while it still waits, everyone told
+ *      so far is reminded by push every remindEverySeconds, with no age limit; only a person ends that (a claim or a
+ *      close). Periods are clock periods, the same for every request, so many old requests are still one message each.
  *   2. CANCEL: alerts still waiting for a ticket a person has claimed are cancelled — nothing new goes after a claim.
  *   3. DELIVER: waiting alerts go through the configured sender, each once (row-locked, marked sent in the same
  *      transaction).
@@ -27,9 +29,9 @@ import { runOnce } from './run-once';
  * Honest limits: delivery is at-least-once across a crash between sending and the commit; the roster is read from the
  * operational store at each tick; escalation recipients are a placeholder role until people are named.
  */
-type Step = 'push' | 'sms' | 'escalate' | 'backup';
+type Step = 'push' | 'sms' | 'escalate' | 'backup' | 'remind';
 // L108: each waiting episode is an alert round — the raise is round 0, every lease return starts the next; a round's
-// clock (sms / escalate timing) and the look-back window start when the round began, not when the ticket was raised
+// clock (sms / escalate / reminder timing) starts when the round began, not when the ticket was raised
 type Channel = 'push' | 'sms';
 export type Delivery = { recipient: string; channel: Channel; ticketIds: string[]; text: string };
 const channelOf = (s: Step): Channel => (s === 'sms' ? 'sms' : 'push');
@@ -50,7 +52,7 @@ const fakeSent: Delivery[] = [];
 /** For tests and the demo: what the fake sender delivered in this process. */
 export const _fakeSent = () => [...fakeSent];
 export const _resetFakeSent = () => { fakeSent.length = 0; };
-export const alertTimings = () => ({ smsAfterSeconds: cfg.smsAfterSeconds, escalateAfterSeconds: cfg.escalateAfterSeconds });
+export const alertTimings = () => ({ smsAfterSeconds: cfg.smsAfterSeconds, escalateAfterSeconds: cfg.escalateAfterSeconds, remindEverySeconds: cfg.remindEverySeconds });
 /** The role escalation goes to (config; the named clinical lead and operator are OPEN). Exposed for tests. */
 export const escalationRole = () => cfg.escalationRole as string;
 
@@ -82,27 +84,29 @@ export async function outboxTick(now: Date = new Date()): Promise<{ planned: num
   const backups = roster.filter((r) => r.is_backup).map((r) => r.account_id);
 
   const run = await runOnce('clinical', 'alert-outbox', async (cl) => {
-    const tickets = (await cl.query(
-      `SELECT id, status, alert_round AS round,
-              extract(epoch FROM ($1::timestamptz - COALESCE(round_started_at, created_at)))::int AS age
-         FROM clinical.crisis_tickets
-        WHERE severity_tier = 1 AND status IN ('broadcast', 'fallback')
-          AND COALESCE(round_started_at, created_at) > $1::timestamptz - make_interval(hours => $2)`,
-      [now, cfg.lookbackHours])).rows as { id: string; status: string; round: number; age: number }[];
     let planned = 0;
-    const add = async (ticketId: string, round: number, recipients: string[], step: Step) => {
+    // every request still waiting for a person, however old (SG1); one statement per step, whatever the number waiting
+    const slot = Math.floor(now.getTime() / 1000 / cfg.remindEverySeconds);
+    const add = async (step: Step, recipients: string[], afterSeconds: number | null, statuses = ['broadcast', 'fallback']) => {
       if (!recipients.length) return;
       const r = await cl.query(
-        `INSERT INTO clinical.alert_outbox (ticket_id, round, recipient, step) SELECT $1, $2, unnest($3::uuid[]), $4 ON CONFLICT DO NOTHING`,
-        [ticketId, round, recipients, step]);
+        `INSERT INTO clinical.alert_outbox AS o (ticket_id, round, recipient, step, slot)
+         SELECT t.id, t.alert_round, r, $1, $2 FROM clinical.crisis_tickets t CROSS JOIN unnest($3::uuid[]) r
+          WHERE t.severity_tier = 1 AND t.status = ANY($4::text[])
+            AND ($6::int IS NULL OR COALESCE(t.round_started_at, t.created_at) <= $5::timestamptz - make_interval(secs => $6))
+         ON CONFLICT (ticket_id, round, recipient, step) DO ${step === 'remind'
+           ? `UPDATE SET status = 'pending', slot = EXCLUDED.slot, created_at = CASE WHEN o.status = 'pending' THEN o.created_at ELSE now() END WHERE o.slot < EXCLUDED.slot`
+           : 'NOTHING'}`,
+        [step, step === 'remind' ? slot : 0, recipients, statuses, now, afterSeconds]);
       planned += r.rowCount ?? 0;
     };
-    for (const t of tickets) {
-      await add(t.id, t.round, primaries, 'push');
-      if (t.age >= cfg.smsAfterSeconds) await add(t.id, t.round, primaries, 'sms');
-      if (t.age >= cfg.escalateAfterSeconds) await add(t.id, t.round, escalation, 'escalate');
-      if (t.status === 'fallback') await add(t.id, t.round, backups, 'backup');
-    }
+    // null = no wait: a server clock a moment behind the database's must not delay the first push
+    await add('push', primaries, null);
+    await add('sms', primaries, cfg.smsAfterSeconds);
+    await add('escalate', escalation, cfg.escalateAfterSeconds);
+    await add('backup', backups, null, ['fallback']);
+    await add('remind', [...new Set([...primaries, ...escalation])], cfg.remindEverySeconds);
+    await add('remind', backups, cfg.remindEverySeconds, ['fallback']);
     const cancelled = (await cl.query(
       `UPDATE clinical.alert_outbox o SET status = 'cancelled' FROM clinical.crisis_tickets t
         WHERE o.ticket_id = t.id AND o.status = 'pending' AND t.status NOT IN ('broadcast', 'fallback')`)).rowCount ?? 0;

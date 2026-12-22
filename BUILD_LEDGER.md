@@ -5914,3 +5914,11 @@ Checks: Chromium, the three specs `--repeat-each=3`: 24 passed. WebKit isn't ins
 - **Test fix:** it waits up to 10 s for the screen he asked for, then names whatever is shown. An app that never moves still fails: with the L131 line removed, "every member screen" fails and names the wrong screens. "Reopens on the SAME screen" still passes then, so it does not guard L131.
 - **For a man:** offline, Landing can flash before his screen. Unchanged; listed for the Screens lane.
 GUARD: `tests/e2e/offline-cold-open.spec.ts`.
+
+### SG2 — a consent record is evidence: locked, dated when he tapped, one per answer (23 Dec 2026)
+**Limits first:** records made before this keep the date they arrived. The receipts page still shows "When we got it": `build/full-features` owns that page and can now show both times. The table's owner (migrations, never the app) can still change a record.
+- **DEFECT:** the app's own database login could change or delete a consent record and its words; 0006 only said it was append-only.
+- **DEFECT:** an answer given with no signal was dated when it arrived, was stored twice when a reply was lost, and a late "yes" could undo a "no" he gave after it on another phone.
+- **Fix:** migration 0049 takes UPDATE, DELETE and TRUNCATE away from the app's login (deleting an account still removes his records) and adds a reference per answer. The phone sends that reference, how long the answer waited, and the version of the words on its screen. A "no" always takes effect; a "yes" is not stored if he said no after it. Words we never published are marked "not known", never claimed as the ones he saw.
+- Nothing about an answer can make the server refuse it: a reference, wait or version it can't read is ignored.
+GUARD: `tests/tier1/consent-integrity.test.ts` (written first: seven of nine failed before the change), `tests/e2e/offline-queue.spec.ts`.

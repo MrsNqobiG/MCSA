@@ -31,7 +31,7 @@
   let saved = $state(false);
   let busy = $state(false);
   let error = $state('');
-  /** @type {null | 'confirm' | 'done' | 'signin'} */
+  /** @type {null | 'confirm' | 'export' | 'done' | 'signin'} */
   let del = $state(null);
   // L709 (s11(2)(b)): the feelings special-information consent confirmation — 'withdraw' (one honest confirm) or
   // 'grant' (explicit: the A2 sentence, a tick, a button). feelingsTicked gates the re-grant button.
@@ -418,32 +418,7 @@
     consentNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; }, // L165: a consent move is never lost silently
     // L302: a post, a lesson step or the avatar, the same; once per page, so it never covers every tap (review, 10 Nov)
     choiceNotSent: () => { if (sessionFailed && !choiceNoticeShown) { choiceNoticeShown = true; queuedNotice = NOT_SENT_LINE; } },
-    downloadData: async () => {
-      if (!signedIn) { del = 'signin'; return; }
-      // L77: fetch the file, then save it from memory. Probed 2 Oct on Chromium and WebKit: this downloads in both.
-      // Navigating to the URL (Content-Disposition alone) did not download in Linux WebKit (CI run 36980020815),
-      // and a link with the download attribute did nothing in WebKit. Same explicit timeout as every call (§4).
-      notice = '';
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 12000);
-      try {
-        const res = await fetch('/api/me/export', { signal: ctrl.signal });
-        if (!res.ok) { notice = res.status === 429 ? 'You asked a few times already. Try again in an hour.' : 'That did not work. Try again.'; return; }
-        const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'mcsa-my-data.json';
-        const url = URL.createObjectURL(await res.blob());
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = name;
-        document.body.append(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 10000); // his data leaves memory once saved
-      } catch {
-        notice = 'Could not reach us. Try again — the help page still works.';
-      } finally {
-        clearTimeout(t);
-      }
-    },
+    downloadData: () => { del = signedIn ? 'export' : 'signin'; },
     requestDelete: () => { del = signedIn ? 'confirm' : 'signin'; },
     needSignIn: () => { del = 'signin'; },
     // M6: a visible button on every post/message/profile/thread files a report; never a gesture
@@ -504,12 +479,43 @@
     for (const r of await navigator.serviceWorker?.getRegistrations?.() ?? []) await r.unregister();
   }
 
-  async function confirmDelete() {
-    busy = true;
+  // SG3: his passphrase before a copy of his data leaves, or his account goes
+  const closeDel = () => { del = null; notice = ''; passphrase = ''; };
+  /** @param {string} [reason] */
+  const notHim = (reason) => reason === 'passphrase_wrong' ? 'That passphrase is not right. Try again.' : reason === 'rate_limited' ? 'Too many tries. Wait a while, then try again.' : 'That did not work. Try again.';
+  async function saveData() {
+    // L77: fetch the file, then save it from memory. Probed 2 Oct on Chromium and WebKit: this downloads in both.
+    // Navigating to the URL (Content-Disposition alone) did not download in Linux WebKit (CI run 36980020815),
+    // and a link with the download attribute did nothing in WebKit. Same explicit timeout as every call (§4).
+    busy = true; notice = '';
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 12000);
     try {
-      const res = await api('/api/me/delete', { confirm: 'DELETE' });
-      if (res?.ok) { signedIn = false; sessionFailed = false; await wipeDevice({ keepCrisisCard: false }); del = 'done'; }
-      else notice = 'That did not work. Try again.';
+      const res = await fetch('/api/me/export', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ passphrase }), signal: ctrl.signal });
+      if (!res.ok) { notice = notHim((await res.json().catch(() => null))?.reason); return; }
+      const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'mcsa-my-data.json';
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000); // his data leaves memory once saved
+      closeDel();
+    } catch {
+      notice = 'Could not reach us. Try again — the help page still works.';
+    } finally {
+      clearTimeout(t);
+      busy = false;
+    }
+  }
+  async function confirmDelete() {
+    busy = true; notice = '';
+    try {
+      const res = await api('/api/me/delete', { confirm: 'DELETE', passphrase });
+      if (res?.ok) { passphrase = ''; signedIn = false; sessionFailed = false; await wipeDevice({ keepCrisisCard: false }); del = 'done'; }
+      else notice = notHim(res?.reason);
     } catch { notice = 'Could not reach us. Try again — the help page still works.'; }
     finally { busy = false; }
   }
@@ -849,7 +855,7 @@
     <!-- the design's own tab-bar HELP badge, for screens that lack any help route. The join/codes
          panels sit on A2b (a badge screen) and are only HIDDEN while he is on the help screen —
          recovery codes are never discarded by asking for help. -->
-    <button class="help-badge" data-action="goHelp" onclick={() => { del = null; v.goHelp(); }} aria-label="Help — talk to someone now">
+    <button class="help-badge" data-action="goHelp" onclick={() => { closeDel(); v.goHelp(); }} aria-label="Help — talk to someone now">
       <span>HELP</span>
     </button>
   {/if}
@@ -1015,17 +1021,28 @@
 
   {#if del}
     <div class="panel" data-host-screen="delete-{del}">
-      {#if del === 'confirm'}
+      {#if del === 'confirm' || del === 'export'}
+        <form style="display:contents" onsubmit={(e) => { e.preventDefault(); if (del === 'export') saveData(); else confirmDelete(); }}>
         <div class="head">
+          {#if del === 'export'}
+            <h1>Download your data</h1>
+            <p>The file holds everything we keep about you. Save it somewhere only you can open.</p>
+          {:else}
           <h1>Delete your data</h1>
           <p>Gone in 30 days. Help page still works after.</p>
           <p class="more">You will be signed out now. Your handle, posts, check-ins and consent history are removed after the 30 days. Sign in again before then and you can cancel. After that it cannot be undone.</p>
+          {/if}
         </div>
+        <label>Your passphrase, so we know it's you
+          <input name="passphrase" type="password" bind:value={passphrase} autocomplete="current-password" maxlength="200" required />
+        </label>
         {#if notice}<p class="error" role="alert">{notice}</p>{/if}
         <div class="foot">
-          <button class="primary" disabled={busy} onclick={confirmDelete}>{busy ? 'One moment…' : 'Delete everything'}</button>
-          <button class="ghost" onclick={() => { del = null; notice = ''; }}>Keep my account</button>
+          <button class="primary" disabled={busy}>{busy ? 'One moment…' : del === 'export' ? 'Download' : 'Delete everything'}</button>
+          <button type="button" class="ghost" onclick={closeDel}>{del === 'export' ? 'Not now' : 'Keep my account'}</button>
+          <a class="quiet" href="/recover">Forgot it? Use a recovery code</a>
         </div>
+        </form>
       {:else if del === 'done'}
         <div class="head">
           <h1>Done.</h1>

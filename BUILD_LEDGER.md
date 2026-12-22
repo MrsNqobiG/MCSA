@@ -5911,6 +5911,6 @@ Checks: Chromium, the three specs `--repeat-each=3`: 24 passed. WebKit isn't ins
 
 ### GC20 — "home (opened: A0 Landing)" in Firefox on main at 39e2a72: the test read the screen too early (22 Dec)
 - **Cause:** with no signal the worker answers every address with the one kept page, which shows Landing until the app starts and moves to his screen (L131, by design). Measured in Firefox here: 30 to 110 ms. The test read the screen once, as soon as the page opened; GC17 made that read earlier, so this is my regression in the test. In CI it is inferred: the same wrong label on the first screen opened.
-- **Test fix:** it waits up to 10 s for the screen he asked for, then names whatever is shown. An app that never moves still fails: with the L131 line removed, both tests fail.
+- **Test fix:** it waits up to 10 s for the screen he asked for, then names whatever is shown. An app that never moves still fails: with the L131 line removed, "every member screen" fails and names the wrong screens. "Reopens on the SAME screen" still passes then, so it does not guard L131.
 - **For a man:** offline, Landing can flash before his screen. Unchanged; listed for the Screens lane.
 GUARD: `tests/e2e/offline-cold-open.spec.ts`.

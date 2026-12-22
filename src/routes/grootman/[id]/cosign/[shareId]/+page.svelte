@@ -7,7 +7,6 @@
   import { enhance } from '$app/forms';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { PLANS_COPY } from '$lib/plans.js';
 
   let { data, form } = $props();
 </script>
@@ -44,7 +43,6 @@
     </form>
   {/if}
 
-  <p class="meta">{PLANS_COPY.cosign.declineNotBuilt}</p>
   <p class="worry"><a href="/help" data-sveltekit-reload>I'm worried about him: open the help numbers</a></p>
   <p><a href="/grootman">Back to your men</a></p>
 </main>

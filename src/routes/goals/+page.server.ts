@@ -1,7 +1,9 @@
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
+import { STEP_MAX } from '$lib/plans.js';
 import { myGrootman, mySharedGoals, shareGoal, stopSharing } from '$lib/server/grootman';
+import { myBackers, takeBackAsk } from '$lib/server/plan-backers';
 
 /**
  * L433 — the goals themselves live encrypted on his phone (client-side). This server load adds only the part that MUST
@@ -10,12 +12,13 @@ import { myGrootman, mySharedGoals, shareGoal, stopSharing } from '$lib/server/g
  */
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
-  if (!locals.session) return { signedIn: false, hasGrootman: false, shares: [] };
-  const [groot, shares] = await Promise.all([myGrootman(locals.session.accountId), mySharedGoals(locals.session.accountId)]);
-  return { signedIn: true, hasGrootman: !!groot, shares };
+  if (!locals.session) return { signedIn: false, hasGrootman: false, shares: [], backers: [] };
+  const me = locals.session.accountId;
+  const [groot, shares, backers] = await Promise.all([myGrootman(me), mySharedGoals(me), myBackers(me)]);
+  return { signedIn: true, hasGrootman: !!groot, shares, backers: backers.map(({ shareId, ref }) => ({ shareId, ref })) };
 };
 
-const Share = z.object({ title: z.string().min(1).max(300), step: z.string().min(1).max(300), days: z.coerce.number().int().min(0).max(100000), consented: z.literal('on') });
+const Share = z.object({ title: z.string().min(1).max(300), step: z.string().min(1).max(STEP_MAX), days: z.coerce.number().int().min(0).max(100000), consented: z.literal('on') });
 const Stop = z.object({ shareId: z.string().uuid() });
 
 export const actions: Actions = {
@@ -32,7 +35,8 @@ export const actions: Actions = {
     if (!locals.session) return fail(401, { message: 'Sign in first.' });
     const parsed = Stop.safeParse(Object.fromEntries(await request.formData()));
     if (!parsed.success) return fail(400, { message: 'That share is already gone.' });
-    const ok = await stopSharing(locals.session.accountId, parsed.data.shareId);
-    return ok ? { message: 'Stopped sharing. The copy with your grootman is deleted.' } : fail(404, { message: 'That share was not found.' });
+    const { accountId } = locals.session, { shareId } = parsed.data;
+    const ok = (await takeBackAsk(accountId, shareId)) || (await stopSharing(accountId, shareId)); // F12: a brother's copy or his grootman's
+    return ok ? { message: 'Stopped sharing. The copy he had is deleted.' } : fail(404, { message: 'That share was not found.' });
   }
 };

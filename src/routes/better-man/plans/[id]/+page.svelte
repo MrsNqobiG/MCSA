@@ -12,6 +12,7 @@
   import { changeGoal, loadPlanJournals, deletePlan } from '$lib/goals-store.js';
   import { cosignState, planIdOf, PLANS_COPY } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
+  import { send } from '$lib/recovered-client';
 
   let { data } = $props();
   const id = $derived(planIdOf(page.params.id));
@@ -66,7 +67,12 @@
   async function remove() {
     if (busy || id === null) return;
     busy = true;
-    try { await deletePlan(id); await goto('/better-man/plans'); }
+    const copy = cs.state === 'none' ? null : cs.share.shareId;
+    try {
+      await deletePlan(id);
+      const left = copy && !(await send(fetch, 'DELETE', `/api/cosign/${copy}`)).ok; // the copy another man has goes too
+      await goto(left ? '/cosign?left=1' : '/better-man/plans');
+    }
     catch { await say('That did not delete. Try again.'); }
     finally { busy = false; }
   }
@@ -125,17 +131,20 @@
     <section class="lk-card lk-pad" aria-labelledby="bm09-cosign">
       <h2 id="bm09-cosign">Co-signer</h2>
       {#if !data.signedIn}
-        <p>Sign in to ask your grootman to co-sign. Your Plan works without one.</p>
+        <p>Sign in to ask someone to co-sign. Your Plan works without one.</p>
       {:else if data.sharesFailed}
         <p role="status">The co-sign news can't load right now.</p>
       {:else if cs.state === 'none'}
         <p>Nobody co-signs this Plan. That's fine; it carries on either way.</p>
         <a class="lk-btn ghost wide" href="/better-man/plans/cosign/choose?plan={row.id}">Add a co-signer</a>
       {:else if cs.state === 'waiting'}
-        <p>Waiting for your grootman. Your Plan has already started.</p>
+        <p>Waiting for {cs.share.by ?? 'your grootman'}. Your Plan has already started.</p>
         <a class="lk-btn ghost wide" href="/better-man/plans/cosign/sent?plan={row.id}">See the request</a>
+      {:else if cs.state === 'declined' || cs.state === 'gone'}
+        <p>Your co-signer can't this time. Your Plan carries on.</p>
+        <a class="lk-btn ghost wide" href="/better-man/plans/cosign/choose?plan={row.id}">Pick someone else</a>
       {:else}
-        <p>{cs.state === 'cosigned' ? 'Co-signed. Respect.' : 'Your grootman suggested a tweak.'}</p>
+        <p>{cs.state === 'cosigned' ? 'Co-signed. Respect.' : 'Your co-signer suggested a tweak.'}</p>
         <a class="lk-btn ghost wide" href="/better-man/plans/cosign/answer?plan={row.id}">See the answer</a>
       {/if}
       <p class="meta">{PLANS_COPY.cosign.whatTheySee}</p>
@@ -153,7 +162,7 @@
         <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={() => change((x) => setPaused(x, true), 'Paused. Nothing breaks.')}>Pause</button>
       {/if}
       {#if confirmDelete}
-        <p role="alert">Delete this Plan and its journal from this phone? This can't be undone.</p>
+        <p role="alert">Delete this Plan and its journal from this phone?{cs.state === 'none' ? '' : ' The copy you shared goes too.'} This can't be undone.</p>
         <div class="row">
           <button type="button" class="lk-btn" disabled={busy} onclick={remove}>Yes, delete it</button>
           <button type="button" class="lk-btn ghost" onclick={() => (confirmDelete = false)}>Keep it</button>
@@ -161,7 +170,6 @@
       {:else}
         <button type="button" class="lk-btn ghost wide" onclick={() => (confirmDelete = true)}>Delete</button>
       {/if}
-      <p class="meta">Not built yet: weekly check-ins from your grootman, "Stuck?", and sharing a step with your crew.</p>
     </section>
   {/if}
   <p><a href="/better-man/plans">Back to My plans</a></p>

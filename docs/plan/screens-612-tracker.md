@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 83 |
-| partly works | 79 |
+| works (checked) | 86 |
+| partly works | 80 |
 | demo only | 6 |
 | built per the list on 1 Nov (unchecked since) | 16 |
 | named in code and tests (unchecked) | 14 |
 | named in code, no test (unchecked) | 24 |
 | named in a test only | 11 |
-| not found in code | 335 |
+| not found in code | 331 |
 | skeleton only: hidden, not built (still to do) | 6 |
 | roadmap, not in scope now | 11 |
 | removed or merged | 27 |
@@ -27,7 +27,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | §1 A man's first visit: install, welcome and onboarding | 5 | 19 | 0 | 2 | 4 | 2 | 8 | 3 | 1 | 0 | 5 |
 | §2 Majita: the brotherhood | 43 | 6 | 2 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 5 | 23 | 3 | 0 | 0 | 7 | 0 | 10 | 4 | 0 | 6 |
+| §3 Better Man: growth, learning and Man Power | 8 | 24 | 3 | 0 | 0 | 7 | 0 | 6 | 4 | 0 | 6 |
 | §4 Help: the human safety net | 5 | 3 | 0 | 0 | 6 | 4 | 1 | 34 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 9 | 6 | 0 | 2 | 1 | 0 | 2 | 13 | 0 | 0 | 2 |
 | §6 Profile and Settings | 10 | 15 | 1 | 2 | 0 | 3 | 0 | 24 | 0 | 2 | 2 |
@@ -171,10 +171,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | BM-05 | Optional extra (premium course or ebook) | [D] changed | skeleton only: hidden, not built (still to do) | set by hand | /better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — "coming soon" / not connected |
 | BM-06 | Downloads for offline | [P] keep | partly works | set by hand | /better-man/downloads — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — the pictures really kept on the phone, measured and removable; courses and talks cannot be downloaded |
 | N115 | Start a Plan from a lesson | [D] renamed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
-| N116 | Choose a co-signer | [D] changed | partly works | set by hand | /better-man/plans/cosign/* + /grootman/[id]/cosign/[shareId] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (DB co-sign loop) (chromium pass 19 Dec 2026, production build) — only a grootman can co-sign; no Seen / decline / change co-signer |
-| BM-07 | Co-sign request sent (his waiting view) | [P] changed | partly works | set by hand | /better-man/plans/cosign/* + /grootman/[id]/cosign/[shareId] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (DB co-sign loop) (chromium pass 19 Dec 2026, production build) — only a grootman can co-sign; no Seen / decline / change co-signer |
-| N117 | Co-sign request (co-signer's view) | [D] changed | partly works | set by hand | /better-man/plans/cosign/* + /grootman/[id]/cosign/[shareId] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (DB co-sign loop) (chromium pass 19 Dec 2026, production build) — only a grootman can co-sign; no Seen / decline / change co-signer |
-| BM-08 | Co-sign answer (his view) | [P] keep | partly works | set by hand | /better-man/plans/cosign/* + /grootman/[id]/cosign/[shareId] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (DB co-sign loop) (chromium pass 19 Dec 2026, production build) — only a grootman can co-sign; no Seen / decline / change co-signer |
+| N116 | Choose a co-signer | [D] changed | partly works | set by hand | /better-man/plans/cosign/choose — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts — F12: a crew brother or his grootman. A moderator, his Net and "myself" are not offered; nothing is queued offline (it says so) |
+| BM-07 | Co-sign request sent (his waiting view) | [P] changed | works (checked) | set by hand | /better-man/plans/cosign/sent — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts — F12. "Seen" is known for a brother, not for a grootman |
+| N117 | Co-sign request (co-signer's view) | [D] changed | partly works | set by hand | /cosign, /cosign/[id] — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts — F12: a brother's view works. The grootman's own view has no "not me this time" (grootman design) |
+| BM-08 | Co-sign answer (his view) | [P] keep | works (checked) | set by hand | /better-man/plans/cosign/answer — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts — F12 |
 | N91 | My plans | [D] renamed | partly works | set by hand | /better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build) — reminders, Stuck?, share-to-crew not built |
 | N92 | Start a Plan (goal + if-then step) | [D] renamed | partly works | set by hand | /better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build) — reminders, Stuck?, share-to-crew not built |
 | BM-09 | Plan detail and progress | [D] renamed | partly works | set by hand | /better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build) — reminders, Stuck?, share-to-crew not built |
@@ -192,11 +192,11 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N93 | Weekly look-back | [D] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
 | N94 | Challenge library | [D] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
 | N95 | Challenge in progress (solo) | [D] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
-| N119 | Journal list | [D] changed | not found in code | text search |  |
-| BM-11 | Journal entry (write and read) | [D] changed | not found in code | text search |  |
-| BM-12 | Quiet help card (journal) | [D] changed | not found in code | text search |  |
+| N119 | Journal list | [D] changed | partly works | set by hand | /journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts — F13: his own journal works on the phone, with no signal too. A request from a pro (BM-33), sharing into it (BM-42) and a PIN lock are not built |
+| BM-11 | Journal entry (write and read) | [D] changed | partly works | set by hand | /journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts — F13: write, prompts, unsaved words kept, save, read, delete. No voice input and no read-aloud on this page |
+| BM-12 | Quiet help card (journal) | [D] changed | partly works | set by hand | /journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts — the card shows on his phone only and opens the help card; the numbers are not on the card itself, and N17 and N24 do not exist; wording CLINICIAN-UNSIGNED |
 | BM-13 | Journal privacy (first-use notice and privacy page) | [D] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
-| BM-14 | Export or delete journal | [D] keep | not found in code | text search |  |
+| BM-14 | Export or delete journal | [D] keep | works (checked) | set by hand | /journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts — export to a file, delete one, delete all |
 | BM-15 | Backup choice (journal and goals) | [D] keep | not found in code | text search |  |
 | BM-33 | Journal request received | [D] NEW | not found in code | text search |  |
 | BM-34 | Choose entries to send | [D] NEW | not found in code | text search |  |
@@ -412,7 +412,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | GM-17 | Crew reports (guide view) | [P] changed | not found in code | text search |  |
 | GM-18 | Rally words waiting (grootman on duty) | [D] keep | not found in code | text search |  |
 | GM-19 | Co-sign requests | [P] keep | not found in code | text search |  |
-| N117 | Co-sign request (co-signer's view) | [D] changed | partly works | set by hand | /better-man/plans/cosign/* + /grootman/[id]/cosign/[shareId] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (DB co-sign loop) (chromium pass 19 Dec 2026, production build) — only a grootman can co-sign; no Seen / decline / change co-signer |
+| N117 | Co-sign request (co-signer's view) | [D] changed | partly works | set by hand | /cosign, /cosign/[id] — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts — F12: a brother's view works. The grootman's own view has no "not me this time" (grootman design) |
 | GM-20 | Suggest a tweak | [D] keep | not found in code | text search |  |
 | GM-21 | I can't co-sign this one | [P] keep | not found in code | text search |  |
 | GM-22 | Co-signed goal progress | [P] keep | not found in code | text search |  |

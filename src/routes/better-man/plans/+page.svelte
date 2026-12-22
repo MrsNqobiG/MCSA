@@ -1,6 +1,6 @@
 <!-- Batch 12 part 2 · N91 My plans [D] (Screens List v1 §Better Man). Built by the Screens builder, 19 Dec 2026 (Gemini's
      reply for this batch was never downloaded). A Plan is one of his goals (Δ032 rename), encrypted on this phone by
-     goals-store.js; the co-sign badge comes from what he chose to share with his grootman (the layout's server load).
+     goals-store.js; the co-sign badge comes from what he chose to share with his co-signer (the layout's server load).
      Active Plans with their next tiny step, paused Plans (never "failed"), "days you showed up", New Plan. -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -31,6 +31,7 @@
     if (s.state === 'cosigned') return 'Co-signed';
     if (s.state === 'tweak') return 'Your co-signer suggested a tweak';
     if (s.state === 'waiting') return 'Waiting for your co-signer';
+    if (s.state === 'declined' || s.state === 'gone') return 'Your co-signer can\'t this time';
     return 'Not co-signed';
   }
 </script>
@@ -83,9 +84,9 @@
 
   <nav class="acts" aria-label="Plans">
     <a class="lk-btn wide" href="/better-man/plans/new">New Plan</a>
+    <a class="lk-btn ghost wide" href="/cosign">Plans to back</a>
     <a class="lk-btn ghost wide" href="/better-man/tasks/offer">Tasks offered to you</a>
   </nav>
-  <p class="meta">Done Plans and the challenge library are not on this page yet.</p>
 </main>
 </LookPage>
 

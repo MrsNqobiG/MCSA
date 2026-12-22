@@ -1,0 +1,52 @@
+<!-- F12 · N117 as a list: Plans his brothers asked him to back, the unanswered first. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { tick } from 'svelte';
+  import { enhance } from '$app/forms';
+  import { page } from '$app/state';
+  let { data, form } = $props();
+  const WORD = { cosigned: 'You co-signed', tweak: 'You suggested a tweak', declined: 'You passed' } as const;
+</script>
+
+<svelte:head><title>Plans to back · Men's Conference SA</title></svelte:head>
+
+<HelpLink />
+<LookPage>
+<main class="asks" data-screen-code="N117" data-state={data.failed ? 'error' : 'ok'}>
+  <h1>Plans to back</h1>
+  {#if form?.message}<p id="asks-said" class="said" role="status" tabindex="-1">{form.message}</p>
+  {:else if page.url.searchParams.has('left') && data.mine.length}<p class="said" role="alert">The Plan is deleted from this phone, but the copy a brother has was not taken back. Take it back below.</p>{/if}
+  {#if data.failed}<p role="alert">These didn't load. <a href="/cosign">Try again</a></p>
+  {:else if data.asks.length === 0}<p role="status">No Plans waiting for you. When a brother from your crew asks, it shows here.</p>
+  {:else}
+    <ul>
+      {#each data.asks as a (a.id)}
+        <li><a class="lk-card lk-pad" href="/cosign/{a.id}" data-sveltekit-preload-data="off"><b>{a.title}</b><span>{a.handle}{' · '}{a.answer ? WORD[a.answer] : 'Waiting for you'}</span></a></li>
+      {/each}
+    </ul>
+  {/if}
+  {#if data.mine.length}
+    <h2>Copies your brothers have</h2>
+    <ul>
+      {#each data.mine as m (m.shareId)}
+        <li class="mine"><p><b>{m.title}</b><span>{m.by ? `With ${m.by}` : "He can't see it now"}</span></p>
+          <form method="POST" action="?/takeBack" use:enhance={() => async ({ update }) => { await update(); await tick(); document.getElementById('asks-said')?.focus(); }}><input type="hidden" name="shareId" value={m.shareId} /><button type="submit" class="lk-btn ghost sm" aria-label="Take back {m.title}">Take it back</button></form></li>
+      {/each}
+    </ul>
+  {/if}
+  <p><a href="/better-man/plans">My plans</a></p>
+</main>
+</LookPage>
+
+<style>
+  .asks { display: flex; flex-direction: column; gap: 14px; }
+  p { margin: 0; font-size: calc(16px * var(--lk-a)); }
+  p a { display: inline-flex; align-items: center; min-height: 48px; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  li a { margin: 0; display: flex; flex-direction: column; gap: 4px; min-height: 48px; color: inherit; text-decoration: none; overflow-wrap: anywhere; font-size: calc(16px * var(--lk-a)); }
+  .said { font-weight: 700; }
+  .mine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); }
+  .mine p { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+  li span { color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }
+</style>

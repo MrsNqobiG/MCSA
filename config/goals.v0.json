@@ -10,7 +10,6 @@
   ],
   "sensitiveStarters": { "One alcohol-free day a week": "⟦CLINICIAN-UNSIGNED⟧ (Brotherhood Growth spec §9: sensitive; private by default, as every goal here is)" },
   "lookBack": { "day": 0, "questions": ["What worked?", "Next step?"] },
-  "notBuiltOnPage": "Not built yet: reminders, Make it smaller?, asking the crew or a grootman, and sharing a win.",
   "notBuilt": [
     "Make it smaller? (Better Man Excellence §8.4: the operator decides)",
     "Reminders (push notifications; only if he asks)",

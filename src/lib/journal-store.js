@@ -22,9 +22,32 @@ export async function addEntry({ prompt, text }) {
 export async function listEntries() {
   const { records, unreadable } = await store.list();
   return {
-    entries: records.map(({ id, value: p }) => ({ id, at: Number(p.at), prompt: typeof p.prompt === 'string' ? p.prompt : null, text: String(p.text) })),
+    entries: records.filter((r) => !r.value.draft).map(({ id, value: p }) => ({ id, at: Number(p.at), prompt: typeof p.prompt === 'string' ? p.prompt : null, text: String(p.text) })),
     unreadable
   };
+}
+
+/** @typedef {{ prompt: string | null, text: string }} Draft */
+const drafts = async () => (await store.list()).records.filter((r) => r.value.draft);
+/** What he was writing when he left without saving (BM-11 "draft kept"). @returns {Promise<Draft | null>} */
+export async function loadDraft() {
+  const d = (await drafts()).at(-1)?.value;
+  return d ? { prompt: typeof d.prompt === 'string' ? d.prompt : null, text: String(d.text) } : null;
+}
+/** @type {Promise<unknown>} */
+let writing = Promise.resolve();
+/** Keep his unsaved words, or forget them (null). One at a time, in order, so an older draft never lands last. @param {Draft | null} d */
+export function keepDraft(d) {
+  const job = writing.then(async () => {
+    const old = await drafts();
+    if (d?.text.trim()) {
+      const value = { draft: true, prompt: d.prompt, text: d.text };
+      if (old[0]) await store.update(old[0].id, () => value); else await store.add(value);
+    }
+    for (const r of old.slice(d?.text.trim() ? 1 : 0)) await store.remove(r.id);
+  });
+  writing = job.catch(() => {});
+  return job;
 }
 
 /** Delete one entry. @param {number} id */

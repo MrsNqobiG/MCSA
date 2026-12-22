@@ -178,3 +178,30 @@ test.describe('with no signal', () => {
     await expect(page!.locator('li .text')).toHaveText('written with no signal');
   });
 });
+
+test('F13: words he has not saved are kept, encrypted, until he saves or clears them; they are never an entry or in the file', async ({ page }) => {
+  await page.goto('/journal');
+  await page.getByRole('button', { name: 'One win today?' }).click();
+  await page.getByLabel('One win today?').fill('QUOLL half a line');
+  await page.getByRole('link', { name: 'Tools', exact: true }).click();
+  await expect(page).toHaveURL(/\/tools$/);
+  await page.waitForTimeout(500); // he left at once; keeping the words takes a moment on the phone
+  await page.goto('/journal');
+  await expect(page.getByLabel('One win today?')).toHaveValue('QUOLL half a line');
+  await expect(page.getByText(/Nothing written yet/)).toBeVisible(); // a draft is not an entry
+  const raw = await page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((ok) => { const r = indexedDB.open('mcsa-journal'); r.onsuccess = () => ok(r.result); });
+    const rows: { ct: Uint8Array }[] = await new Promise((ok) => { const r = db.transaction('entries').objectStore('entries').getAll(); r.onsuccess = () => ok(r.result); });
+    db.close();
+    return { n: rows.length, text: rows.map((r) => new TextDecoder().decode(r.ct)).join() };
+  });
+  expect(raw.n).toBe(1);
+  expect(raw.text).not.toContain('QUOLL');
+  await page.getByRole('button', { name: 'Save to this phone' }).click();
+  await expect(page.locator('li .text')).toHaveText(['QUOLL half a line']);
+  await page.reload();
+  await expect(page.locator('main')).toHaveAttribute('data-state', 'ready');
+  await expect(page.getByRole('button', { name: 'Save to this phone' })).toBeEnabled();
+  await expect(page.getByLabel('Write what you want')).toHaveValue('');
+  await expect(page.locator('li')).toHaveCount(1);
+});

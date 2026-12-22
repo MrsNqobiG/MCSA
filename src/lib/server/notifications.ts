@@ -44,6 +44,10 @@ export const lines = {
   helpful: () => 'The man who asked says your answer helped him.',
   shoutout: (handle: string) => `${handle} sent you a shoutout. Only you can see it.`,
   welcome: (handle: string) => `${handle} says: Aweh, welcome.`,
+  backAsked: (handle: string) => `${handle} asked you to back a Plan.`,
+  backed: (handle: string) => `${handle} co-signed your Plan.`,
+  backTweak: (handle: string) => `${handle} suggested a small change to your Plan.`,
+  backPassed: (handle: string) => `${handle} can't co-sign this one. Your Plan carries on.`,
   crewOpen: () => 'Your crew is open. A moderator holds it, and you are in.',
   crewDeclined: () => 'A moderator did not open the crew you asked for. The reason is under My crew.',
   crewFound: () => 'A crew with the theme, language and time you picked is open.',
@@ -100,6 +104,8 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'challenge': case 'challenge_part': return ref ? `/challenges/${ref}` : null;
     case 'staff_notice': case 'second_look': return '/messages/notices';
     case 'shoutout': return '/shoutouts';
+    case 'backAsked': return '/cosign';
+    case 'backAnswer': return '/better-man/plans';
     case 'welcome': return '/majita/new-brothers';
     case 'booking': return '/profile/pros';
     default: return null;

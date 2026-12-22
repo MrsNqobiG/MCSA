@@ -6117,3 +6117,20 @@ GUARD: `tests/tier1/firesides-community.test.ts`, `tests/unit/room-real-men.test
 - **Blocked:** the Majita map and "You're one of N" need a count written on the check-in path. The need is in `docs/plan/needs-crisis.md`. The map row cited a 12 Dec operator answer that has no record; corrected.
 - **Checks:** 2,417 unit and database tests, 322 related Chromium tests and all 26 audits passed. Home page first load 131.82 of 132 kB. Not run: the full Chromium suite, mutation, coverage, Semgrep.
 GUARD: `tests/tier1/welcome.test.ts`, `tests/e2e/welcome-card.spec.ts`, `tests/unit/doors.test.ts`
+
+### F12 — A brother from his crew can back a Plan: N116, N117, BM-07, BM-08 (22 Dec 2026)
+- **Limitation first:** only a crew brother or his grootman can be asked. A moderator, a man from his Net and "myself" are not offered. No Man Power is earned from a co-sign yet. With no signal nothing is sent, and the page says so. A grootman's own view has no "not me this time" (that design waits for the operator).
+- **Stand-ins for the operator:** ten requests may wait at once; the words of the yes he gives before sharing.
+- **What works:** he picks a brother, sees exactly what that man will see, and says yes. The brother sees the Plan's name, next step and days shown up, and nothing else; the words are encrypted on the server. He co-signs, suggests one line, or passes. The man sees waiting, seen and the answer, may use the line, change co-signer or cancel, which deletes the copy. It ends for the brother when they share no crew or one blocks the other.
+- **Review (one reviewer, ten findings, all fixed):** a copy could not be taken back after he deleted the Plan or logged out; a new Plan with an old name showed the old co-sign (each Plan now has its own random number); a brother's request could hide behind a grootman's; a long step could never be sent; no way to report the man; "seen" could be set by scrolling; a suggestion vanished when the brother left the crew; a brother's words were lost when sending failed; no record of the yes after it was taken back (now in the audit log); no limit on ringing one man.
+- **Not built:** the one-line suggestion is not checked against the word list (the word list belongs to the Crisis builder).
+- **Removed:** three notes on member pages that said a part was "not built yet".
+- **Checks (F12 and F13 together):** 2,433 unit and database tests passed and 1 failed in the full run: `cosign.test.ts` timed out connecting while it made five accounts at once beside three other suites; it now makes them one at a time and the file passes on its own. 356 related Chromium tests passed. 26 of 26 audits passed. Home page 131.9 kB of 132. Not run: Firefox and WebKit here, mutation, coverage, Semgrep.
+GUARD: `tests/tier1/cosign.test.ts`, `tests/e2e/cosign-brother.spec.ts`
+
+### F13 — Goals and journal in the current look, and unsaved words kept: N119, BM-11, BM-12, BM-14 (22 Dec 2026)
+- **Limitation first:** there is still no backup: where one would be stored is an open operator decision. No voice input or read-aloud on the journal page. The quiet help card opens the help card; it does not list the numbers itself. Goals have no reminders.
+- **What works:** `/goals` and `/journal` wear the app's look in light and dark, with the help route first. What he was writing in the journal is kept on the phone, encrypted, until he saves or clears it; it is never counted as an entry and never goes in the exported file. Each goal links to its guided journal and co-signers. Deleting a goal takes back the copy he shared.
+- **Removed:** the "Not built yet" line on the goals page.
+- **Review:** no separate reviewer has read the journal draft code; it touches no server.
+GUARD: `tests/e2e/journal.spec.ts`, `tests/e2e/cosign-brother.spec.ts`

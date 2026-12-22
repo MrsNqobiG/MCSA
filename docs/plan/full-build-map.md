@@ -34,7 +34,7 @@ Stores: **Op** operational, **Cl** clinical, **Phone** on his phone only. No new
 | M9 | Firesides: request, rules, weekly ritual | N7, MJ-04, N11 | built (F10) | Op | – |
 | M10 | New brothers strip and welcome card | N100 (ON-18 moves to M11: it needs the check-in counts) | card and strip built (F11); profile link and offline queue open | Op | – |
 | M11 | Majita map | A13, ST-15, ON-18 | blocked: needs a daily count written on the check-in path (Crisis builder; see docs/plan/needs-crisis.md) | Cl to Analytics | totals of 10 or more only; opt in or opt out is for the operator (the "12 Dec" answer cited here before has no record) |
-| M12 | Plans and co-signing, goals and journal in the current look | N91, N92, N115 to N117, BM-07 to BM-10, N119, BM-11 to BM-15, ST-16 | partly | Phone, Op when shared | backup needs a design decision |
+| M12 | Plans and co-signing, goals and journal in the current look | N91, N92, N115 to N117, BM-07 to BM-10, N119, BM-11 to BM-15, ST-16 | partly: a brother or grootman can co-sign (F12), goals and journal in the current look (F13); left: reminders, voice, backup | Phone, Op when shared | backup needs a design decision |
 | M13 | Courses, tools, look-back, solo challenges | N114, BM-01 to BM-05, BM-35 to BM-41, N93 to N95 | partly; courses are demo copy | Op, Phone | course content and clinician sign-off |
 | M14 | Tasks | BM-31, BM-32 | stub | Op | needs a setter: grootman or professional |
 | M15 | Brother's fund and nominations | BM-45, BM-46 | stub | Op | sponsor money; staff side is AD-17 |

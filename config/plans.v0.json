@@ -19,10 +19,17 @@
     "evidenceLine": "These prompts are inspired by evidence-based goal setting (WOOP and if-then plans). Skip any you like."
   },
   "cosign": {
-    "whatTheySee": "Your grootman sees the Plan's name, its next step and how many days you showed up. Never your journal, your check-ins or your reflections.",
-    "notBuiltOptions": ["A brother from your crew or the Net", "A moderator", "Myself (small Plans only)"],
-    "notBuiltNote": "Only your grootman can co-sign for now. The other choices are not built yet.",
-    "declineNotBuilt": "Saying 'not me this time' is not built yet. If you can't co-sign, you can leave it; his Plan carries on either way."
+    "whatTheySee": "Whoever you ask sees the Plan's name, its next step and how many days you showed up. Never your journal, your check-ins or your reflections.",
+    "maxOpen": 10,
+    "brother": {
+      "version": "plan-backer-v0",
+      "status": "⟦COPY-UNREVIEWED⟧ ⟦LAWYER: a Plan's name can touch on health, faith or money; he chooses to show it to one man⟧",
+      "agree": "Yes, show him these three things.",
+      "note": "You can take it back at any time, and his copy is deleted.",
+      "allYouSee": "This is all he chose to show you. You can't change or stop his Plan."
+    },
+    "noneYet": "To ask a brother, you need to be in a crew with him.",
+    "goneNote": "He can't answer this one any more. Your Plan carries on."
   },
   "taskOffer": {
     "demo": { "from": "grootman", "fromHandle": "demo_grootman", "type": "Reach out", "line": "Send one message to a friend you haven't spoken to in a while.", "theme": "family", "when": "after supper on Thursday" },

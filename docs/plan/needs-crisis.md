@@ -10,3 +10,5 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
    - Until then the map stays labelled as demo data.
 2. **Ask an expert (M5).** His questions and the answers can hold health information, so they belong in the clinical store, which needs a table there.
 3. **`tests/e2e/expert-queue-paging.spec.ts`** counts a queue that other tests also fill, so it can be off by one in a full run.
+4. **A consent record for showing a Plan to a brother (F12).** Today his yes, the time and the wording version are kept with the request, and in the audit log when he asks and when he takes it back.
+   - Needed if the lawyer wants it: a `plan_backer` purpose in the consent records, as the grootman share has.

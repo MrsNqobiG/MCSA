@@ -122,6 +122,7 @@ export const TARGETS: Target[] = [
   { name: '/settings/download-data', url: '/settings/download-data', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/settings/language', url: '/settings/language', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/settings/phone-mode', url: '/settings/phone-mode', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/cosign', url: '/cosign', group: 'native' }, // F12: Plans to back (N117)
   { name: '/shoutouts', url: '/shoutouts', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/shoutouts/new', url: '/shoutouts/new', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/system/maintenance', url: '/system/maintenance', group: 'native' }, // Gemini screens review 19 Dec (route with no id)

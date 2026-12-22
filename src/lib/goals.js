@@ -9,11 +9,10 @@ import cfg from '../../config/goals.v0.json';
 
 export const THEMES = Object.freeze(cfg.themes.map((t) => Object.freeze({ ...t, starters: Object.freeze([...t.starters]) })));
 export const LOOK_BACK = cfg.lookBack;
-export const NOT_BUILT_ON_PAGE = cfg.notBuiltOnPage;
 
 /** @typedef {{ when: string, will: string }} Step */
 /** @typedef {{ day: string, outcome: 'done' | 'not_today', at: number }} Tick */
-/** @typedef {{ theme: string, title: string, step: Step, status: 'active' | 'paused', created: number, log: Tick[] }} Goal */
+/** @typedef {{ theme: string, title: string, step: Step, status: 'active' | 'paused', created: number, log: Tick[], ref?: string }} Goal */
 
 export const MAX_WORDS = 300; // characters per field: enough for a goal or a step, never an essay
 const clean = (/** @type {unknown} */ s) => {

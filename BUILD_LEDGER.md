@@ -6327,3 +6327,10 @@ GUARD: `tests/e2e/recovered-batch-3.spec.ts`.
 - **Also removed:** `.lk-status` in `look.css`, which nothing uses (CSS 17.93 of 18 kB). **Migrations:** no number clashes with `main`.
 - **Checks:** vitest 2296 passed; 27 of 27 audits; full Chromium 937 passed, 1 failed and 1 skipped, both on the 5 s wait above. After the 20 s wait those files pass 86 of 86 in Chromium and in mobile Chrome (that also covers `sw-proxy-errors`); 76 of 76 related tests in mobile Chrome. The full Chromium suite was not repeated after that last change; CI runs it.
 GUARD: `tests/unit/client-notes.test.ts`, `.size-limit.cjs`, `scripts/audit/type-ratchet.mjs`, `tests/e2e/crisis-path.spec.ts`, `tests/e2e/gc1-help-adversarial.spec.ts`, `tests/e2e/access-settings.spec.ts`.
+
+### G40 — both size limits in the gate: first screen and totals (operator, 22 Dec 2026: "Keep both limits")
+- **Why:** the G39 merge kept this branch's first-load budget and so dropped `main`'s totals; nothing limited the whole app.
+- **Now:** all client JS 520 kB (measured 515.99), all client CSS 96 kB (measured 94.26), raised from `main`'s 250 and 34 kB for 169 pages against 30. First load of "/" stays at 132 and 18 kB. The crisis card limit is untouched.
+- **Limitation:** the totals have little room left, so the next batch of pages will need savings or a new operator decision.
+- **Seeded:** with the totals set to 500 and 90 kB, size-limit FAILS on both; restored, it passes.
+GUARD: `.size-limit.cjs`

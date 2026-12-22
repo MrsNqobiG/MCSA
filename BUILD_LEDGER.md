@@ -5914,3 +5914,23 @@ Checks: Chromium, the three specs `--repeat-each=3`: 24 passed. WebKit isn't ins
 - **Test fix:** it waits up to 10 s for the screen he asked for, then names whatever is shown. An app that never moves still fails: with the L131 line removed, "every member screen" fails and names the wrong screens. "Reopens on the SAME screen" still passes then, so it does not guard L131.
 - **For a man:** offline, Landing can flash before his screen. Unchanged; listed for the Screens lane.
 GUARD: `tests/e2e/offline-cold-open.spec.ts`.
+
+## L729 — nine Dependabot bumps read, tested together, put on one branch (22 Dec 2026)
+Operator, 22 Dec 2026, typed in this session: "yes, go in that order", to the plan "bring them up to date and test them, then you approve or reject each one". This branch (`gemini/ci-deps`) is the tested set. Merging it is the approval (CLAUDE.md §12.3), and it has not been given.
+Limits first: only Chromium runs here, so Firefox and WebKit wait for CI. The workflow bumps can only be proved by CI; each one's own Dependabot PR passed `build-audit-test` on 39e2a72.
+- `argon2` 0.45.1 → 0.45.3 (password and recovery-code hashes): new hashes write their settings in the order m,t,p instead of m,p,t. Checked with both versions side by side: the new one verifies an old hash and refuses a wrong passphrase, and the old one verifies a new hash, so a rollback locks nobody out.
+- `@simplewebauthn/server` 14.0.3 → 14.2.1 (staff passkeys): registration now also checks for an unexpected embedding site. It also looks up passkey provider details, which can download from the FIDO Alliance, but only once an app starts that service. MCSA never does; measured: no request.
+- `bits-ui` 2.24.1 → 2.24.2: select, command and floating-layer fixes. Client JS stays 248.32 of 250 kB.
+- `fast-check` 4.10.2 → 5.0.1 (tests only, major).
+- Actions, each pin checked against its release tag upstream: checkout 4.4.0 → 7.0.1, download-artifact 8.0.2, setup-java 6.3.0, upload-artifact 7.0.2, scorecard-action 2.6.0. The publish step signs in with its own token, so checkout's new credential storage does not reach it.
+**FINDING:** fast-check 5 has no default export, so `import fc from` gave undefined and four property-test files failed, three of them Tier 1. They now use `import * as fc`.
+GUARD: `tests/unit/passkeys-no-outbound.test.ts` (no request while neither metadata service is started; no code in src or tools touches them). Seeded 22 Dec: a file in src/lib/server importing one makes it FAIL. For fast-check, the four files themselves: `tests/unit/triage-properties.test.ts`, `tests/tier1/triage-properties.test.ts`, `tests/tier1/crisis-ticket-model.test.ts`, `tests/tier1/gc1-help-adversarial.test.ts`, which fail when the import gives nothing.
+Checks: fresh database, vitest 1888 passed; `audit:all` 27/27; ci-pins PASS; Chromium e2e on passkeys, recovery-feed and crisis-path: 59 passed. An earlier run on a reused database failed one test in `reports.test.ts`; it passed on the fresh one.
+Left out: #6 (Node 26 image; CI and every test run on Node 22, and the Dockerfile is the Screens lane's) and #17 (dev-tools group; its own CI is red).
+
+## L730 — the rooms screen's START ONE pill had a spoken name without its own words (22 Dec 2026)
+**DEFECT:** the pill shows "START ONE" and was named "Start a Fireside". A man using voice control who says what he sees gets no match (WCAG 2.5.3, label in name). Found by axe 4.14 in Dependabot #17: the same six tests red in all four browsers. axe 4.13 did not report it.
+- Fix: `src/lib/MockupApp.svelte`, the spoken name is now "Start one: a Fireside". Nothing on screen changes. Like the pill's other wording, it is ⟦COPY-UNREVIEWED⟧.
+- `@axe-core/playwright` 4.13.0 → 4.14.1 comes with it, taken out of #17, so the check that found this stays.
+GUARD: `tests/e2e/a11y.spec.ts` and `tests/e2e/look-modes.spec.ts` on axe 4.14.1. Before the fix: 6 failures, all this pill. After: none.
+Checks: Chromium, a11y + look-modes + screens-firesides: 72 passed, 1 failed. The failure is landmark-unique on /moderate, seen before in L722 and L727; it shows only once the local queue holds many items.

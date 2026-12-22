@@ -576,6 +576,31 @@
       "evidence": "/settings/backup — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
       "note": "says there is no backup and points to the journal export; no backup service exists and goals cannot be exported"
     },
+    "N14": {
+      "status": "partly",
+      "evidence": "/profile/edit — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "avatar and which rooms show on his profile are real; bio, languages and province have no server field"
+    },
+    "ST-22": {
+      "status": "partly",
+      "evidence": "/settings/shared-phone — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "real state per row; the PIN is not asked for, and quick exit, neutral icon and leave-no-trace are not built, so no 'all done' line"
+    },
+    "BM-06": {
+      "status": "partly",
+      "evidence": "/better-man/downloads — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "the pictures really kept on the phone, measured and removable; courses and talks cannot be downloaded"
+    },
+    "MS-27": {
+      "status": "partly",
+      "evidence": "/messages/lock-preview — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "shows the server's one lock-screen line; no push or SMS sender exists"
+    },
+    "ST-03": {
+      "status": "partly",
+      "evidence": "/settings/low-battery — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "real battery level where the browser shares it, real phone mode; the sheet offered from any screen is not built"
+    },
     "MS-14": {
       "status": "partly",
       "evidence": "/settings/blocked/unblock?handle= — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",

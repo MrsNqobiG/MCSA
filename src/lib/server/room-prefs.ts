@@ -54,17 +54,21 @@ export async function setPref(accountId: string, roomId: string, key: PrefKey, o
   return { ok: true, prefs: fromRow(rows[0], roomId) };
 }
 
-/** N32: his rooms with "Notify me" on or off, in the order he joined. Never a private Fireside (as myRooms, L415). */
-export async function notifyByRoom(accountId: string): Promise<{ id: string; name: string; notify: boolean }[]> {
+export type RoomSwitches = { id: string; name: string; notify: boolean; showOnProfile: boolean; neverOnProfile: boolean };
+/** N32 and N14: his rooms and their switches, in the order he joined. Never a private Fireside (as myRooms, L415). */
+export async function myRoomSwitches(accountId: string): Promise<RoomSwitches[]> {
   const { rows } = await getPool('operational').query(
-    `SELECT m.room_id, p.notify FROM operational.room_members m
+    `SELECT m.room_id, p.notify, p.mood_ring, p.show_on_profile FROM operational.room_members m
        JOIN operational.rooms r ON r.id = m.room_id
        LEFT JOIN operational.room_prefs p ON p.account_id = m.account_id AND p.room_id = m.room_id
       WHERE m.account_id = $1 AND r.tier <> 'private' ORDER BY m.joined_at`, [accountId]);
-  const out: { id: string; name: string; notify: boolean }[] = [];
+  const out: RoomSwitches[] = [];
   for (const r of rows) {
     const cfg = await knownRoom(r.room_id);
-    if (cfg) out.push({ id: r.room_id, name: cfg.name, notify: r.notify ?? DEFAULT_PREFS.notify });
+    if (!cfg) continue;
+    const prefs = fromRow(r.notify === null ? undefined : r, r.room_id);
+    const never = neverOnProfile(r.room_id);
+    out.push({ id: r.room_id, name: cfg.name, notify: prefs.notify, showOnProfile: prefs.showOnProfile && !never, neverOnProfile: never });
   }
   return out;
 }

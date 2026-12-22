@@ -5996,6 +5996,25 @@ GUARD: `tests/e2e/recovered-batch-2.spec.ts`, `tests/unit/recovered-batch-2.test
 - **Also changed:** a message to a man who is deleting his account is now refused with the same `unavailable`, where before it was accepted. The block itself still works both ways.
 GUARD: `tests/tier1/dm.test.ts` (G35 lines), `tests/e2e/dm.spec.ts`.
 
+### G36 — recovered Gemini pages, batch 3: edit profile, shared phone, downloads, lock-screen preview, low battery (22 Dec 2026)
+- **Limitation first:** all five are "partly". Not built, and said so on the pages: bio, languages and province on a profile; an app PIN that is asked for; quick exit, a neutral icon and leave-no-trace; downloading courses and talks. The low-battery sheet that would appear on any screen is not built and only the tracker says so. Run here in Chromium and mobile Chrome only.
+- **Built:** `/profile/edit` (N14), `/settings/shared-phone` (ST-22), `/better-man/downloads` (BM-06), `/messages/lock-preview` (MS-27), `/settings/low-battery` (ST-03), with links from Profile, Settings, Phone mode and Notifications.
+- **Changed from G34:** the room switches are one component (`RoomSwitches.svelte`) for Notifications and Edit profile. `GET /api/rooms/prefs` with no room now lists all his rooms, and replaces `/api/notifications/rooms`.
+- **Privacy:** private Firesides and rooms never named on a profile (health, faith, sensitive) are not offered on Edit profile. The battery level is read on the phone and not sent.
+- **Left out of Gemini's drafts:** "Profile saved" with nothing saved, a made-up 18% battery, demo downloads with invented sizes, and "This phone is set up for sharing", which would not be true.
+- **Held back:** `welcome/pin-offer` and `welcome/phone-safety` would promise a PIN lock the app does not enforce yet; `welcome/back` is a banner, not a page.
+GUARD: `tests/e2e/recovered-batch-3.spec.ts`, `tests/unit/recovered-batch-3.test.ts`, `tests/tier1/room-prefs.test.ts`.
+- **Checks (22 Dec 2026):** vitest 2214 passed; 26 of 26 audits; full Chromium 905 passed, 1 failed (`help-csp.spec.ts:65`, the service worker was not ready within the test's 8 s while three check suites shared the machine; it then passed 4 of 4 repeats). Load is the likely cause, not proven; the test is unchanged.
+
+### G37 — two CI failures from batches 2 and 3: the ON-03 test in WebKit, and the home page's first load (22 Dec 2026)
+- **Limitation first:** WebKit cannot run here, so the ON-03 fix is proven only in Chromium until CI runs it. Still failing in CI and not touched: `admin-evidence-ui.spec.ts:21` and `lockdown.spec.ts:56` (WebKit), the gameday "connections dropped mid-claim" step, and a new HIGH finding in the base image's glibc (CVE-2026-146838, no fixed version listed); accepting or waiting on that is an operator decision.
+- **ON-03 in WebKit and mobile Safari:** `playwright.config.ts` turns the service worker off there unless a test opts in, and this one had not. The page was right to say "Not saved yet". The test now opts in; its checks are unchanged.
+- **First load of "/":** batches 2 and 3 took the JavaScript to 132.76 kB gzipped, over the 132 kB budget. The browser was also downloading the decision notes kept beside every wording in `copy-overrides.v0.json`. `tools/strip-copy-notes.mjs` leaves them out of the browser build only: 129.43 kB. The budget is unchanged and no wording changed.
+- **Sound rule:** the shared-phone page (G36) imported the sound module, which only the app host and Settings may use. It now reads the saved switch only. The guard uses `git grep`, so it could not see the page until it was committed.
+- **Checks:** vitest 2217 passed on a fresh database; 26 of 26 audits; 64 related Chromium tests, then 76 in Chromium and mobile Chrome after the sound change. The full browser suites were left to CI.
+- **Missed because:** `size-limit` runs in CI and not in `scripts/audit/run-all.mjs`, so the local "all audits pass" did not cover it.
+GUARD: `tests/e2e/recovered-batch-2.spec.ts`, `tests/unit/strip-copy-notes.test.ts`, `tests/unit/sound-gate.test.ts`, `tests/unit/recovered-batch-3.test.ts`, `.size-limit.cjs`.
+
 ### F1 — one post, for real: read, reply, react, save, edit, delete (22 Dec 2026)
 - **Limitation first:** the edit window (15 minutes) is a stand-in until the operator sets it. A post under an open report or safety item is out of sight at once, but its words are kept until that ends; how long that may last needs the lawyer. A man who turns replies off gets the same "Replies are closed" as a post closed for heavy words, but someone watching the exact minute could still guess. Run here in Chromium only so far; no real device. The word list for safety checks has no line for the plainest suicide words (clinician and Crisis builder).
 - **Built:** migration 0060; `one-post.ts`, `post-access.ts`; GET, PATCH and DELETE `/api/posts/[id]`; `/posts/[id]`, `/edit` and `/delete` now use saved data in place of the demo post. The composer has "No replies on this post".

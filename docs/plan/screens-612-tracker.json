@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 45,
-    "partly": 78,
+    "partly": 83,
     "demo": 34,
     "listed-built": 16,
     "code+test": 14,
     "code-only": 23,
     "test-only": 14,
-    "not-found": 343,
+    "not-found": 338,
     "stub": 7,
     "not-started": 0,
     "blocked": 0,
@@ -1309,10 +1309,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/downloads — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "the pictures really kept on the phone, measured and removable; courses and talks cannot be downloaded"
     },
     {
       "code": "N115",
@@ -2838,10 +2838,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/messages/lock-preview — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "shows the server's one lock-screen line; no push or SMS sender exists"
     },
     {
       "code": "A14",
@@ -2893,10 +2893,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/profile/edit — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "avatar and which rooms show on his profile are real; bio, languages and province have no server field"
     },
     {
       "code": "PF-02",
@@ -3047,10 +3047,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/low-battery — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "real battery level where the browser shares it, real phone mode; the sheet offered from any screen is not built"
     },
     {
       "code": "ST-04",
@@ -3355,10 +3355,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/shared-phone — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "real state per row; the PIN is not asked for, and quick exit, neutral icon and leave-no-trace are not built, so no 'all done' line"
     },
     {
       "code": "ST-24",

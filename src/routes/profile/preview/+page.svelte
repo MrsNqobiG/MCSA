@@ -32,7 +32,7 @@
       <section class="panel" data-part="rooms">
         <h2>Rooms</h2>
         <p>{f.rooms.length ? f.rooms.join(', ') : 'None shown.'}</p>
-        <p class="meta">You choose this in each room, under Room settings.</p>
+        <a class="quiet" href="/profile/edit">Choose which rooms show</a>
       </section>
       <section class="panel" data-part="shoutouts">
         <h2>Shoutouts</h2>

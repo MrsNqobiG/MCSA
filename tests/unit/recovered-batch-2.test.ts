@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import { HELP_CACHE, PARTS, SHELL_PREFIX, readOffline } from '../../src/lib/offline-ready';
-import { loadRoomSwitches, loadThreadInfo, saveRoomNotify } from '../../src/lib/recovered-client';
+import { loadRoomSwitches, loadThreadInfo, saveRoomSwitch } from '../../src/lib/recovered-client';
 
 const answer = (status: number, body: unknown) => (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
 const offline = (async () => { throw new Error('offline'); }) as unknown as typeof fetch;
@@ -43,10 +43,10 @@ describe('G34: recovered Gemini pages, batch 2', () => {
   });
 
   it('N32: a switch is saved only when the server sends the saved value back', async () => {
-    expect(await saveRoomNotify(answer(200, { ok: true, prefs: { notify: false } }), 'father', false)).toBe(false);
-    expect(await saveRoomNotify(answer(200, { ok: true }), 'father', false)).toBeNull();
-    expect(await saveRoomNotify(answer(429, { ok: false }), 'father', false)).toBeNull();
-    expect(await saveRoomNotify(offline, 'father', false)).toBeNull();
+    expect(await saveRoomSwitch(answer(200, { ok: true, prefs: { notify: false } }), 'father', 'notify', false)).toBe(false);
+    expect(await saveRoomSwitch(answer(200, { ok: true }), 'father', 'notify', false)).toBeNull();
+    expect(await saveRoomSwitch(answer(429, { ok: false }), 'father', 'notify', false)).toBeNull();
+    expect(await saveRoomSwitch(offline, 'father', 'notify', false)).toBeNull();
     expect(await loadRoomSwitches(answer(200, { ok: true }))).toEqual({ state: 'error' });
   });
 });

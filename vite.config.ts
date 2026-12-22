@@ -2,6 +2,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import adapter from '@sveltejs/adapter-node';
 import { defineConfig } from 'vitest/config';
 import fs from 'node:fs';
+import { stripCopyNotes } from './tools/strip-copy-notes.mjs';
 
 // L77: the browser tests run over HTTPS (WebKit drops Secure cookies on http://localhost). Set only by
 // playwright.config.ts for the test server; the deployed app terminates TLS at the host, not here.
@@ -38,7 +39,7 @@ const kit = {
 } as const;
 
 export default defineConfig({
-  plugins: [sveltekit(kit)],
+  plugins: [stripCopyNotes(), sveltekit(kit)],
   server: { https },
   preview: { https },
   build: {

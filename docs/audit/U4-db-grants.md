@@ -19,12 +19,14 @@
 
 ## Matrix
 
-### `mcsa_op` (store: operational) — 77 relations
+### `mcsa_op` (store: operational) — 80 relations
 
 | Relation | Kind | Privileges |
 |---|---|---|
 | `operational.accounts` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.ai_suggestions` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.asked_once` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.booking_ratings` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.bookings` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.challenge_hidden` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.challenge_parts` | table | SELECT, INSERT, UPDATE, DELETE |
@@ -77,6 +79,7 @@
 | `operational.profiles` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.rally_requests` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.rate_buckets` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.rating_groups` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.reactions` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.recovery_codes` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.reports` | table | SELECT, INSERT, UPDATE, DELETE |
@@ -112,11 +115,13 @@
 | `clinical.review_items` | table | SELECT, INSERT, UPDATE, DELETE |
 | `clinical.ticket_events` | table | SELECT, INSERT, UPDATE, DELETE |
 
-### `mcsa_an` (store: analytics) — 1 relations
+### `mcsa_an` (store: analytics) — 3 relations
 
 | Relation | Kind | Privileges |
 |---|---|---|
 | `analytics.events` | table | SELECT, INSERT |
+| `analytics.first_answers` | table | SELECT, INSERT |
+| `analytics.first_groups` | table | SELECT, INSERT |
 
 ### `mcsa_au` (store: audit) — 1 relations
 

@@ -1,84 +1,81 @@
-<!-- HP-28 Reschedule or cancel (first drafted by Gemini, batch 02; reviewed and wired 19 Dec 2026). Cancels one of HIS
-     bookings through the existing POST /api/bookings { cancel } after a confirm step; says "cancelled" only when the
-     server says so. A new time is a new booking (the API has no reschedule), and the page says that plainly. -->
+<!-- HP-28 Reschedule or cancel (first drafted by Gemini, batch 02; F21 real change of time, 22 Dec 2026). The booking moves in
+     one step on the server, so he never loses the old time without getting the new one, and the professional is told. -->
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { page } from '$app/state';
-  import HelpLink from '$lib/HelpLink.svelte';
-  import LookPage from '$lib/look/LookPage.svelte';
+  import { tick } from 'svelte';
+  import OneBooking from '$lib/components/OneBooking.svelte';
   import { ConfirmDialog } from '$lib/look/kit/index.js';
-  import { BOOKINGS_FLOW, loadMyBookings, cancelMyBooking, statusLabel, canCancel } from '$lib/bookings-flow.js';
+  import { BOOKINGS_FLOW, canCancel, cancelMyBooking, changeBooking, isPast, openTimes, whyBooking, type Booking } from '$lib/bookings-flow.js';
 
-  type Loaded = Awaited<ReturnType<typeof loadMyBookings>>;
   const copy = BOOKINGS_FLOW.hp28;
-  const n29 = BOOKINGS_FLOW.n29;
-  let result = $state<Loaded | null>(null);
-  let confirmOpen = $state(false);
-  let busy = $state(false);
-  let done = $state(false);
-  let status = $state('');
-  const id = $derived(page.url.searchParams.get('id') ?? '');
-  const booking = $derived(result?.state === 'ok' ? (result.bookings.find((b) => b.id === id) ?? null) : null);
+  let one = $state<ReturnType<typeof OneBooking>>();
+  let booking = $state<Booking | null>(null), now = $state(0);
+  let said = $state(''), busy = $state(false), asking = $state(false);
+  let times = $state<Awaited<ReturnType<typeof openTimes>> | null>(null), looking = $state(false), picked = $state('');
 
-  async function load() {
-    result = null;
-    result = await loadMyBookings(fetch);
+  async function say(words: string) { said = ''; await tick(); said = words; }
+  async function look() {
+    if (!booking || looking) return;
+    looking = true; picked = ''; said = '';
+    times = await openTimes(fetch, booking.expertHandle);
+    looking = false;
+    await tick(); document.getElementById('times-h')?.focus();
   }
-  onMount(load);
-
+  async function done(r: { ok: true } | { ok: false; reason: string }, yes: string) {
+    const again = !r.ok && (r.reason === 'slot_taken' || r.reason === 'bad_slot');
+    if (again && booking) { picked = ''; times = await openTimes(fetch, booking.expertHandle); } else { await one?.load(); if (r.ok) times = null; }
+    busy = false;
+    await tick(); document.getElementById(again ? 'times-h' : 'one-h')?.focus();
+    await say(r.ok ? yes : whyBooking(r.reason === 'network' ? 'offline' : r.reason));
+  }
+  async function move(e: SubmitEvent) {
+    e.preventDefault();
+    if (!booking || busy) return;
+    const [day, time, at] = picked.split('|');
+    if (!time) { await say('Pick a time first.'); return; }
+    busy = true;
+    await done(await changeBooking(fetch, { move: booking.id, day, time, at }), 'Time changed. The professional still has to confirm the new time.');
+  }
   async function cancel() {
     if (!booking || busy) return;
     busy = true;
-    status = copy.cancelling;
-    const r = await cancelMyBooking(fetch, booking.id);
-    busy = false;
-    if (r.ok) { done = true; status = copy.cancelledHeadline; }
-    else status = copy.cancelFailed;
+    await done(await cancelMyBooking(fetch, booking.id), copy.cancelledHeadline);
   }
 </script>
 
-<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
-
-<HelpLink />
-<LookPage>
-  <main data-screen-code="HP-28">
-    <h1>{copy.title}</h1>
-    <p class="lede">{copy.lead}</p>
-
-    {#if result === null}
-      <p role="status">{n29.loading}</p>
-    {:else if result.state === 'signed_out'}
-      <p class="empty">{n29.signedOut}</p>
-    {:else if result.state === 'error'}
-      <p class="err" role="status">{n29.error}</p>
-      <button type="button" class="ghost" onclick={load}>{n29.retry}</button>
-    {:else if !booking}
-      <p class="empty">{BOOKINGS_FLOW.hp26.missing}</p>
-    {:else}
-      <section class="panel">
-        <p class="who">{booking.expertHandle}</p>
-        <p class="small">{booking.mode} · {booking.day} {booking.time}</p>
-        <p>{done ? BOOKINGS_FLOW.statusLabels.cancelled : statusLabel(booking.status)}</p>
-      </section>
-      {#if !done && canCancel(booking)}
-        <button type="button" class="primary" disabled={busy} onclick={() => (confirmOpen = true)}>{copy.cancelCta}</button>
-        <a class="ghost" href="/?screen=experts">{copy.changeTimeCta}</a>
-        <p class="small">{copy.changeTimeNote}</p>
-      {:else if !done}
-        <p class="empty">{copy.notChangeable}</p>
+<OneBooking bind:this={one} code="HP-28" title={copy.title} lead={copy.lead} {said} bind:booking bind:now>
+  {#snippet children(b)}
+    {#if canCancel(b) && !isPast(b, now)}
+      {#if times === null}<button type="button" class="primary" disabled={busy || looking} onclick={look}>{looking ? 'Getting the open times…' : copy.changeTimeCta}</button>
+      {:else}
+        <h2 id="times-h" tabindex="-1">Pick a new time</h2>
+        {#if times.state === 'ok' && times.days.length}
+          <p>Asking for a new time gives up the old one straight away.{b.status === 'confirmed' ? ' The new time has to be confirmed too. Until then you two can write to each other only if you have another confirmed session.' : ''}</p>
+          <form onsubmit={move}>
+            {#each times.days as d (d.day)}
+              <fieldset><legend>{d.label}</legend>
+                {#each d.times as t (t.at)}<label class="time"><input type="radio" name="time" value="{d.day}|{t.time}|{t.at}" bind:group={picked} />{' '}{t.time}</label>{/each}
+              </fieldset>
+            {/each}
+            <button type="submit" class="primary" disabled={busy}>{busy ? 'Working…' : 'Ask for this time'}</button>
+          </form>
+        {:else}
+          <p>{times.state === 'ok' ? 'No open times in the next five days. Your booking stays as it is.' : times.state === 'gone' ? whyBooking('no_such_expert') : "Couldn't get the open times just now. Check your signal and try again."}</p>
+          {#if times.state === 'error'}<button type="button" class="ghost" disabled={looking} onclick={look}>Try again</button>{/if}
+        {/if}
       {/if}
-    {/if}
+      <button type="button" class="ghost" disabled={busy} onclick={() => (asking = true)}>{copy.cancelCta}</button>
+    {:else}<p>{isPast(b, now) && canCancel(b) ? 'Its time has passed, so there is nothing to change.' : copy.notChangeable}</p><a class="primary" href="/?screen=experts">{BOOKINGS_FLOW.hp26.pickAnotherSlot}</a>{/if}
+  {/snippet}
+</OneBooking>
 
-    <p class="status" role="status" aria-live="polite">{status}</p>
-    <a class="ghost" href="/bookings">{BOOKINGS_FLOW.hp26.myBookingsLabel}</a>
-  </main>
-</LookPage>
-
-<ConfirmDialog bind:open={confirmOpen} title={copy.cancelTitle} description={copy.cancelDesc} confirm={copy.cancelConfirm} cancel={copy.cancelKeep} onconfirm={cancel} />
+<ConfirmDialog bind:open={asking} title={copy.cancelTitle} description={copy.cancelDesc} confirm={copy.cancelConfirm} cancel={copy.cancelKeep} onconfirm={cancel} />
 
 <style>
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
-  .panel p { margin: 0; }
-  .who { font-weight: 700; }
-  .status { margin: 0; font-weight: 600; }
+  h2, p { margin: 0; }
+  h2:focus { outline: none; }
+  form { display: flex; flex-direction: column; gap: 14px; }
+  fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  legend { padding: 0 0 6px; font-weight: 700; }
+  .time { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; margin: 0; padding: 0 14px; border-radius: var(--lk-radius-btn); background: var(--t-surface); box-shadow: var(--lk-lift); }
+  .time input { width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--t-accent); }
 </style>

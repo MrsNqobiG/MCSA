@@ -84,7 +84,8 @@ describe.skipIf(!HAVE_DB)('private Firesides', () => {
     expect(ev.map((e) => e.event_type)).toContain('room.joined'); // the same event as any room: not even "private" shows (L415)
     expect(ev.map((e) => e.event_type)).not.toContain('fireside.joined');
     for (const e of ev) expect(e.meta).toBe('{}');
-    const any = await audit.query(`SELECT 1 FROM audit.log WHERE meta::text ~* '(fs-|lgbt|deaf|blind|wheelchair)' LIMIT 1`);
+    // random ids are taken out first: "deaf" is also four hex letters, and a post id held them once (22 Dec 2026)
+    const any = await audit.query(`SELECT 1 FROM audit.log WHERE regexp_replace(meta::text, '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', '', 'g') ~* '(fs-|lgbt|deaf|blind|wheelchair)' LIMIT 1`);
     expect(any.rowCount).toBe(0);
   });
 

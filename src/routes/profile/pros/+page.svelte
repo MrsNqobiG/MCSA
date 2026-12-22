@@ -1,12 +1,12 @@
 <!-- PF-07 My pros and bookings (layout and wording first drafted by Gemini, batch 09; recovered 21 Dec 2026, G28). Bookings and
      professionals come from his real GET /api/bookings (the newest 20). Ask an expert is demo and says so. Left out until
-     they exist: free sessions left, sponsor code, refer a brother, "How was it?" and ratings. -->
+     they exist: free sessions left, sponsor code, refer a brother. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import EmptyState from '$lib/look/EmptyState.svelte';
-  import { loadMyBookings, groupBookings, statusLabel } from '$lib/bookings-flow.js';
+  import { bookingLine, canRate, groupBookings, loadMyBookings, when } from '$lib/bookings-flow.js';
 
   type Loaded = Awaited<ReturnType<typeof loadMyBookings>>;
   type Row = Extract<Loaded, { state: 'ok' }>['bookings'][number];
@@ -30,9 +30,10 @@
     {#each list as b (b.id)}
       <li class="item">
         <p class="who">{b.expertHandle}</p>
-        <p class="meta">{b.mode} · {b.day} {b.time}</p>
-        <p>{statusLabel(b.status)}</p>
-        <a class="lk-btn ghost" href="/bookings/confirmation?id={encodeURIComponent(b.id)}" aria-label="Details of the booking with {b.expertHandle}, {b.day} {b.time}">Details</a>
+        <p class="meta">{b.mode} · {when(b)}</p>
+        <p>{bookingLine(b, now)}</p>
+        <a class="lk-btn ghost" href="/bookings/confirmation?id={encodeURIComponent(b.id)}" aria-label="Details of the booking with {b.expertHandle}, {when(b)}">Details</a>
+        {#if canRate(b, now)}<a class="lk-btn ghost" href="/bookings/after?id={encodeURIComponent(b.id)}" aria-label="{b.rating ? 'Change my answer' : 'How was it?'} {b.expertHandle}, {when(b)}">{b.rating ? 'Change my answer' : 'How was it?'}</a>{/if}
       </li>
     {/each}
   </ul>

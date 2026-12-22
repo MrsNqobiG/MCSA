@@ -39,7 +39,7 @@ Stores: **Op** operational, **Cl** clinical, **Phone** on his phone only. No new
 | M14 | Tasks | BM-31, BM-32 | stub | Op | needs a setter: grootman or professional |
 | M15 | Brother's fund and nominations | BM-45, BM-46 | stub | Op | sponsor money; staff side is AD-17 |
 | M16 | Talks, events, link-ups, partners | N5, N26, BM-16 to BM-19, N12, N121, N122 | pages on demo data | Op | real hosts and partners |
-| M17 | Bookings: change, first-time questions, "How was it?", refer | HP-24 to HP-31, N28 to N30, N110, PF-07 | partly | Op | sponsor codes, SMS sender |
+| M17 | Bookings: change, first-time questions, "How was it?", refer | HP-24 to HP-31, N28 to N30, N110, PF-07 | partly: moving, cancelling, reminders in the app, two questions, "How was it?" and sharing it are real (F21). Left: refer (lawyer), sponsor codes and waitlist (HP-24, HP-25), sharing his details with a professional (N28), joining a call (N30) | Op | sponsor codes, a call provider |
 | M18 | Messages: "Can we talk?", edit, delete, mute, receipts | A19 to A21, MS-01 to MS-13, MS-25 | partly: the inbox, the request, its answer and the conversation are real (F17); edit, delete, receipts and removing a conversation too (F18); mute, a blocked crew mate and the privacy page too (F19); what he writes, deletes or switches with no signal waits on the phone (F20). Left: stickers and voice in a conversation, a profile link and the worried page | Op | – |
 | M19 | "I'm worried about him" | MJ-14, MS-16, MS-17 | stub | Cl | **Crisis session** owns the on-call queue |
 | M20 | Net and safety plan | N15 to N18, HP-16 to HP-19, N24 | missing | Phone, Op | **Crisis session** first; own-plan wording is a clinician item |

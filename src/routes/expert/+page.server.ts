@@ -65,8 +65,8 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   }
   // M3.6/M3.7: his session requests and his on-call switch (plain forms; work without JS)
   const booked = await expertBookingsWithMembers(me.accountId);
-  await recordStaffRead(me, booked.map((b: Record<string, any>) => b.memberId as string), 'booking'); // L350: N33; the id stays on the server
-  const bookings = booked.map(({ memberId: _m, ...b }: Record<string, any>) => ({ ...b, createdAt: new Date(b.createdAt).toISOString() }));
+  await recordStaffRead(me, booked.map((b) => b.memberId), 'booking'); // L350: N33; the id stays on the server
+  const bookings = booked.map(({ memberId: _m, ...b }) => ({ ...b, createdAt: new Date(b.createdAt).toISOString() }));
   const onCall = await onCallState(me.accountId);
   // ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted
   const mine = (await getPool('clinical').query(
@@ -108,7 +108,10 @@ export const actions: Actions = {
     const id = String(form.get('id') ?? '');
     const decision = String(form.get('decision') ?? '');
     if (!/^[0-9a-f-]{36}$/i.test(id) || !['confirmed', 'declined'].includes(decision)) return fail(400, { message: 'Bad request.' });
-    const res = await decideBooking(me.accountId, id, decision as 'confirmed' | 'declined');
+    const seen = String(form.get('startsAt') ?? '');
+    if (seen && Number.isNaN(Date.parse(seen))) return fail(400, { message: 'Bad request.' });
+    const res = await decideBooking(me.accountId, id, decision as 'confirmed' | 'declined', seen || null);
+    if (!res.ok && res.reason === 'moved') return fail(409, { message: 'He has changed the time since you opened this page. Look at the new time, then decide.' });
     return res.ok ? { booked: decision } : fail(400, { message: 'That request is not yours or was already decided.' });
   },
   claim: async ({ locals, request }) => {

@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 104,
-    "partly": 79,
+    "works": 107,
+    "partly": 80,
     "demo": 7,
     "listed-built": 15,
     "code+test": 14,
-    "code-only": 24,
+    "code-only": 23,
     "test-only": 10,
-    "not-found": 316,
+    "not-found": 313,
     "stub": 5,
     "not-started": 0,
     "blocked": 0,
@@ -2310,10 +2310,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/bookings/confirmation?id= — tests/e2e/bookings-native.spec.ts (chromium pass 20 Dec 2026, Postgres 16)",
-      "note": "real booking read; calendar download untested"
+      "evidence": "/bookings/confirmation?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
+      "note": "F21: his booking as the server holds it, and the way on: two questions once, reminders, calendar file, cancel or change"
     },
     {
       "code": "HP-31",
@@ -2321,10 +2321,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/bookings/questions?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
+      "note": "F21: once, after the first confirmed booking; answers kept with no name, booking or time"
     },
     {
       "code": "HP-27",
@@ -2332,10 +2332,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/bookings/reminders?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
+      "note": "F21: two neutral reminders in his notifications. No SMS and no phone number (operator); push is not built, so he sees them only when he opens MCSA"
     },
     {
       "code": "N29",
@@ -2345,8 +2345,8 @@
       "section": "§4 Help: the human safety net",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/bookings — tests/e2e/bookings-native.spec.ts (chromium pass 20 Dec 2026, Postgres 16)",
-      "note": "real GET /api/bookings; signed-out line; lists his bookings"
+      "evidence": "/bookings — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
+      "note": "F21: coming up, past, cancelled, and How was it?. Missing: joining a call (N30, no call provider), the reserved course, the list with no signal"
     },
     {
       "code": "HP-28",
@@ -2354,10 +2354,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§4 Help: the human safety net",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/bookings/change?id= — tests/e2e/bookings-native.spec.ts (chromium pass 20 Dec 2026, Postgres 16)",
-      "note": "real cancel via POST /api/bookings; change = cancel and rebook"
+      "evidence": "/bookings/change?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
+      "note": "F21: one booking moves to a new time in one step; the old time is never lost to a time someone else took; the professional is told and must confirm again"
     },
     {
       "code": "N30",
@@ -2376,10 +2376,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/bookings/after?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
+      "note": "F21: how it was, for staff only, in closed groups of ten. Refer a brother (N110) waits for the lawyer"
     },
     {
       "code": "HP-30",
@@ -2387,10 +2387,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§4 Help: the human safety net",
-      "status": "code-only",
-      "how": "text search",
-      "evidence": "src/routes/better-man/tools/[id]/+page.svelte",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/bookings/share — tests/e2e/bookings-native.spec.ts, tests/unit/batch-02-part2.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
+      "note": "F21: to one brother, a crew, a Fireside or the wall. Missing: the card has words only, no link to Help or the tool; a crew huddle; only a message to a brother waits with no signal"
     },
     {
       "code": "N111",
@@ -2973,7 +2973,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/profile/pros — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
-      "note": "bookings real; Ask an expert is demo; sponsor code, refer, How was it? and ratings not built"
+      "note": "F21: bookings and How was it? are real; Ask an expert is demo; sponsor code and refer are not built"
     },
     {
       "code": "A17",

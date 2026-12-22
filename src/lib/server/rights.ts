@@ -1,4 +1,5 @@
 import { countsDefault, mutedMen } from './mutes';
+import { askedExport, bookingsExport, forgetBookingNotices } from './booking-followups';
 import { backersExport } from './plan-backers';
 import { talkExport } from './talk';
 import { listBlocked, receiptsOn } from './dm';
@@ -102,6 +103,7 @@ export async function exportData(accountId: string) {
   const planCosigns = await backersExport(accountId); // F12
   const brothersFund = await fundExport(accountId); // F15
   const talkRequests = await talkExport(accountId); // F17
+  const bookings = await bookingsExport(accountId); // F21: these were missing from a copy that says it is everything
   const messagesYouWrote = (await op.query( // F17: his own words; what other men wrote to him is theirs, and stays in his inbox
     `SELECT m.id, a.handle AS "to", m.body, m.created_at AS at, m.edited_at AS "editedAt" FROM operational.dm_messages m JOIN operational.dm_threads t ON t.id = m.thread_id
        JOIN operational.accounts a ON a.id = CASE WHEN t.a_id = $1 THEN t.b_id ELSE t.a_id END WHERE m.sender_id = $1 AND m.deleted_at IS NULL ORDER BY m.created_at`, [accountId])).rows;
@@ -154,7 +156,8 @@ export async function exportData(accountId: string) {
   return {
     generatedAt: new Date().toISOString(),
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.',
-    account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, talkRequests, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages,
+    account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages,
+    questionsAskedOnce: await askedExport(accountId),
     postsShownToAReviewer: reviewed, grootman,
     accessLog
   };
@@ -214,6 +217,7 @@ async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string
     await op.query(`DELETE FROM operational.crews WHERE requested_by = $1 AND status IN ('requested', 'declined')`, [id]);
     await op.query(`UPDATE operational.crews SET extra_line = NULL WHERE requested_by = $1`, [id]);
     await keepYesesOf(op, id); // F15
+    await forgetBookingNotices(op, id); // F21
     await op.query(`DELETE FROM operational.accounts WHERE id = $1`, [id]);
     purged.push(id);
   }

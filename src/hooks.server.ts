@@ -4,6 +4,7 @@ import { getSession } from './lib/server/auth';
 import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
 import { settle } from '$lib/server/challenges';
+import { closeGroups, sweepReminders } from '$lib/server/booking-followups';
 import { log } from './lib/server/log';
 import { ensureRooms } from './lib/server/posts';
 import { sweepTalk } from './lib/server/talk';
@@ -61,6 +62,7 @@ function initOnce() {
   // F9: a Fireside challenge whose 7 days are up gets its result, and the men in it are told
   if (storeConfigured('operational')) {
     setInterval(() => {
+      sweepReminders().catch(() => { log.error('booking_reminders_failed', {}); }); // F21: HP-27
       settle().catch(() => { log.error('challenge_settle_failed', {}); });
     }, 5 * 60_000).unref();
   }
@@ -73,6 +75,7 @@ function initOnce() {
       // F1: the words of a post he deleted go once no report or safety item about it is open
       wipeDeletedPosts().catch(() => { log.error('post_wipe_failed', {}); recordFailOpen('deletion_sweep_failed'); });
       sweepShoutouts().catch(() => { log.error('shoutout_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); });
+      closeGroups().catch(() => { log.error('rating_groups_failed', {}); }); // F21
       sweepTalk().catch(() => { log.error('talk_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); });
       // L96: ended rate-limit windows go too (run once at a time, like every sweep here)
       purgeRateBuckets().catch(() => { log.error('rate_bucket_purge_failed', {}); recordFailOpen('rate_bucket_purge_failed'); });

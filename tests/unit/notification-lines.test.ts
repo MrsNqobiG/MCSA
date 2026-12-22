@@ -52,6 +52,9 @@ const samples: Record<keyof typeof lines, () => string[]> = {
   secondLook: () => [lines.secondLook()],
   bookingConfirmed: () => [lines.bookingConfirmed('Dr Mokoena', 'Thursday', '7pm')],
   bookingDeclined: () => [lines.bookingDeclined('Dr Mokoena')],
+  bookingMoved: () => [lines.bookingMoved('Thabo_Rise', 'Thursday', '7pm')],
+  bookingCancelled: () => [lines.bookingCancelled('Thabo_Rise', 'Thursday', '7pm')],
+  bookingSoon: () => [lines.bookingSoon()],
   bookingRequested: () => [lines.bookingRequested('Thabo_Rise', 'Thursday', '7pm')],
   verified: () => [lines.verified()],
   declined: () => [lines.declined()]

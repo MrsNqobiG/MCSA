@@ -5,7 +5,7 @@ import { loadBlocks, unblock } from '../../src/lib/blocks-client';
 
 const NOW = Date.parse('2026-12-21T12:00:00Z');
 const bk = (id: string, status: 'requested' | 'confirmed' | 'declined' | 'cancelled', startsAt: string | null, expertHandle = 'ex_' + id) =>
-  ({ id, status, startsAt, expertHandle, mode: 'Text', day: 'Mon', time: '10:00' });
+  ({ id, status, startsAt, expertHandle, mode: 'Text', day: 'Mon', time: '10:00', remindDay: false, remindHour: false, rating: null, chips: [], askFirst: false });
 const answer = (status: number, body: unknown) => (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
 
 describe('G28: recovered Gemini pages, batch 1', () => {

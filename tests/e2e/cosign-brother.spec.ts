@@ -32,7 +32,8 @@ test('a crew brother backs a Plan: ask, seen, a line he uses, co-signed; then on
   const owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
   const crew = `k-${randomBytes(5).toString('hex')}`;
   try {
-    const [ca, cb, cc] = await Promise.all([0, 1, 2].map(() => browser.newContext({ ...VP, ignoreHTTPSErrors: true })));
+    // the worker is off here: it sometimes carried the request past the pretend outage below (F21, 1 run in 8)
+    const [ca, cb, cc] = await Promise.all([0, 1, 2].map(() => browser.newContext({ ...VP, ignoreHTTPSErrors: true, serviceWorkers: 'block' })));
     await signUp(ca, origin, ha); await signUp(cb, origin, hb); await signUp(cc, origin, hc);
     const [a, b, c] = await Promise.all([ca, cb, cc].map((x) => x.newPage()));
 

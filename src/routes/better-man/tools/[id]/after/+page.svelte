@@ -85,6 +85,7 @@
       {:else}
         <h2 id="q4" tabindex="-1">Carry on when you're ready.</h2>
         <a class="lk-btn wide" href="/better-man/tools">Back to tools</a>
+        {#if helped === 'Yes' && tool}<p class="meta"><a href="/bookings/share?tool={encodeURIComponent(tool.id)}">Share how it went</a></p>{/if}
       {/if}
       {#if kept === 'yes'}<p class="meta"><a href="/better-man/tools/patterns">See my patterns</a></p>{/if}
     </section>

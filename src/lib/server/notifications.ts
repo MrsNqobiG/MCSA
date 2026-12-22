@@ -70,6 +70,9 @@ export const lines = {
   bookingConfirmed: (expert: string, day: string, time: string) => `${expert} confirmed ${day}, ${time}.`,
   bookingDeclined: (expert: string) => `${expert} could not make that time. Pick another.`,
   bookingRequested: (member: string, day: string, time: string) => `${member} asked for a session: ${day}, ${time}.`,
+  bookingMoved: (member: string, day: string, time: string) => `${member} moved his session. New time to answer: ${day}, ${time}.`,
+  bookingCancelled: (member: string, day: string, time: string) => `${member} cancelled: ${day}, ${time}.`,
+  bookingSoon: () => 'You have something booked soon. Open it for the time.',
   verified: () => 'A person checked your file. You are verified — sign in again to open the expert view.',
   declined: () => 'A person looked at your file and could not confirm it. Fix the documents and submit again.'
 };
@@ -127,6 +130,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'backAnswer': return '/better-man/plans';
     case 'welcome': return '/majita/new-brothers';
     case 'booking': return '/profile/pros';
+    case 'booking_reminder': return ref ? `/bookings/confirmation?id=${ref}` : '/bookings';
     default: return null;
   }
 }

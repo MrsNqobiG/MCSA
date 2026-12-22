@@ -23,6 +23,8 @@ export type Gate = {
   on: (path: string, answer: Answer) => void;
   /** No signal: every open connection is dropped and every new one refused. */
   cut: () => void;
+  /** Signal is back. */
+  restore: () => void;
   close: () => Promise<void>;
 };
 
@@ -66,6 +68,7 @@ export async function openGate(): Promise<Gate> {
     hits: (path) => seen.get(path) ?? 0,
     on: (path, answer) => { answers.set(path, answer); },
     cut,
+    restore: () => { down = false; },
     close: () => new Promise((ok) => { cut(); server.close(() => ok()); })
   };
 }

@@ -13,7 +13,7 @@
   "a13": {
     "title": "Majita map",
     "subtitle": "Province-level only. Never closer.",
-    "hiddenExplain": "Today's mood layer stays hidden until you check in (or tap 'Not today') so the crowd never nudges your own answer (Δ076).",
+    "hiddenExplain": "Today's mood layer stays hidden until you check in (or tap 'Not today') so the crowd never nudges your own answer.",
     "checkinCta": "Check in now",
     "notTodayCta": "Not today — show today's map",
     "helpLine": "Heavy day? Help is one tap away.",

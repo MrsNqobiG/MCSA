@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 107 |
-| partly works | 80 |
+| works (checked) | 111 |
+| partly works | 76 |
 | demo only | 7 |
 | built per the list on 1 Nov (unchecked since) | 15 |
 | named in code and tests (unchecked) | 14 |
@@ -25,7 +25,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 5 | 19 | 0 | 2 | 4 | 2 | 8 | 3 | 1 | 0 | 5 |
+| §1 A man's first visit: install, welcome and onboarding | 9 | 15 | 0 | 2 | 4 | 2 | 8 | 3 | 1 | 0 | 5 |
 | §2 Majita: the brotherhood | 43 | 6 | 2 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 12 | 22 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 6 |
 | §4 Help: the human safety net | 8 | 4 | 0 | 0 | 6 | 3 | 1 | 31 | 0 | 0 | 2 |
@@ -42,24 +42,24 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
-| ON-01 | Install prompt | [D] changed | partly works | set by hand | /welcome/install — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
+| ON-01 | Install prompt | [D] changed | partly works | set by hand | /welcome/install — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — linked from Settings; not offered by itself, and "Not now" is not remembered |
 | ON-02 | Add to home screen on iPhone | [P] changed | partly works | set by hand | /welcome/install/iphone — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
 | ON-03 | Getting your phone ready | [P] keep | partly works | set by hand | /welcome/ready — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — reads what is really kept on the phone; the first-visit banner on Landing is not built |
 | N1 | Splash / app start | [P] changed | not found in code | text search |  |
 | A0 | Landing | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| ON-27 | 18+ confirmation | [D] NEW | partly works | set by hand | /welcome/age — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — 18+ gate page; help first, 320 px, axe |
-| ON-28 | Welcome story (skippable) | [D] NEW | partly works | set by hand | /welcome/story — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
+| ON-27 | 18+ confirmation | [D] NEW | works (checked) | set by hand | / (on the first screen) and /welcome/age — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026) — one tap on the landing; the server still refuses an account without the 18+ tick |
+| ON-28 | Welcome story (skippable) | [D] NEW | works (checked) | set by hand | /welcome/story — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026) — between the role choice and the notice; opens with no signal |
 | ON-31 | Invite code entry (founding cohort) | [P] NEW | named in a test only | text search | tests/e2e/onboarding-batch-03-part1.spec.ts |
 | ON-04 | Choose your language | [-] MERGED into ST-04 | removed or merged | list disposition | MERGED into ST-04 |
-| ON-05 | What is MCSA? | [P] keep | partly works | set by hand | /welcome/about — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — no audio/video; read-aloud uses the phone voice |
+| ON-05 | What is MCSA? | [P] keep | partly works | set by hand | /welcome/about — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — linked from the landing; no audio, video or sign language clip |
 | N5 | Free webinars, no account | [D] changed | named in code and tests (unchecked) | text search | src/routes/webinars/+page.svelte, tests/e2e/onboarding-batch-03-part1.spec.ts |
 | A1 | Staff paths (from "Joining as a grootman, pro or moderator?") | [B] renamed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| ON-06 | Here for someone else | [P] changed | partly works | set by hand | /welcome/someone-else — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — guidance copy CLINICIAN-UNSIGNED |
+| ON-06 | Here for someone else | [P] changed | partly works | set by hand | /welcome/someone-else — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — linked from the landing; the guidance waits for a clinician |
 | ON-32 | For the people who love him (public page) | [D] NEW | partly works | set by hand | /for-family — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build) — family guidance removed until a clinician signs it |
 | A2 | The deal (consent) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | ON-29 | Make it work better for me | [D] NEW | named in a test only | text search | tests/unit/batch-03-part2.test.ts |
-| ON-30 | Show me around (offer and stops) | [D] NEW | partly works | set by hand | /welcome/tour — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — stop 3 copy CLINICIAN-UNSIGNED |
-| ON-07 | Under 18: help for you | [D] changed | partly works | set by hand | /welcome/under-18 — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — plain help page; no form, no storage, works with JS off |
+| ON-30 | Show me around (offer and stops) | [D] NEW | partly works | set by hand | /welcome/tour — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — reached from the walk-out and Settings; stops link to the real screens instead of sitting on top of them |
+| ON-07 | Under 18: help for you | [D] changed | works (checked) | set by hand | /welcome/under-18 — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026) — one tap from the landing; nothing kept; no youth line until one is sourced and dialled |
 | A2b | Your data, your call | [-] MERGED into A2 | removed or merged | list disposition | MERGED into A2 |
 | ON-08 | Make it easier to read and hear | [D] changed | partly works | set by hand | /welcome/access — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — reuses AccessSettings |
 | ON-09 | Privacy and safety on this phone | [D] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part2.spec.ts |
@@ -73,7 +73,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-14 | Pick your phone mode | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | N98 | What are you working towards? | [D] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part1.spec.ts |
 | ON-15 | Your first crew | [D] changed | works (checked) | set by hand | /crews/first — tests/e2e/crews.spec.ts (22 Dec 2026) |
-| N99 | The walk-out | [D] changed | partly works | set by hand | /welcome/walkout — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
+| N99 | The walk-out | [D] changed | works (checked) | set by hand | /welcome/walkout — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026) — once, right after joining; no sound; his own name and avatar; never after Help opened inside the app, or a failed save |
 | N100 | Welcome card ("New Bruuuuu!!") | [D] renamed | partly works | set by hand | /welcome/card + /majita/new-brothers — tests/e2e/welcome-card.spec.ts (sees it, shares it, is welcomed, takes it back), tests/tier1/welcome.test.ts — F11. The card and the strip work. Missing: a card does not open his profile (A15); nothing is queued offline (it says so); no line from a grootman on duty (grootman design); after joining he finds it in Your places and on the strip, not through the walk-out (N99) |
 | ON-16 | Quick tour | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | ON-17 | Your first check-in: how it works | [-] MERGED into MJ-01 | removed or merged | list disposition | MERGED into MJ-01 |

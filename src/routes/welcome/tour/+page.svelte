@@ -3,6 +3,8 @@
      stop. Not offered to moderators, or after a heavy check-in, on the help path or in a care thread. ?role= only picks
      which words show: it is not access control. Nothing stored. -->
 <script lang="ts">
+  import { onDestroy, tick } from 'svelte';
+  import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -18,8 +20,12 @@
   const singleStopIdx = $derived(resolveTourStopIndex(page.url.searchParams.get('stop')));
   const gate = $derived(canOfferTour({ role, from }));
 
-  let mode = $state<'offer' | 'running'>('offer');
-  let stopIdx = $state(0);
+  // F22: the stop he is at is in the address (?at=2), so Back from the real screen brings him to the same stop
+  const at = $derived(resolveTourStopIndex(page.url.searchParams.get('at')));
+  const mode = $derived(at === null ? 'offer' : 'running');
+  const stopIdx = $derived(at ?? 0);
+  let head = $state<HTMLElement>();
+  async function step(to: number) { stopReading(); await goto(`/welcome/tour?at=${to + 1}`, { replace: true, reset: false }); await tick(); head?.focus(); }
   let reading = $state(false);
 
   const effectiveMode = $derived(singleStopIdx !== null ? 'running' : mode);
@@ -38,6 +44,7 @@
     window.speechSynthesis.speak(u);
   }
 
+  onDestroy(() => stopReading()); // F22: the voice never follows him to the next page
   function stopReading() {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
@@ -46,6 +53,7 @@
   }
 </script>
 
+<svelte:window onpagehide={stopReading} />
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
@@ -73,16 +81,13 @@
           type="button"
           class="lk-btn wide"
           data-action="on30.start"
-          onclick={() => {
-            mode = 'running';
-            stopIdx = 0;
-          }}
+          onclick={() => step(0)}
         >
           {copy.startLabel}
         </button>
         <a
           class="lk-btn ghost wide"
-          href="/?screen=home"
+          href="/?screen=home" data-sveltekit-reload
           data-action="on30.self"
          
         >
@@ -92,19 +97,19 @@
     {:else}
       <div class="top-bar">
         <p class="lk-label">Stop {currentStop.number} of {stops.length}</p>
-        <a class="skip" href="/?screen=home" data-action="on30.skip">{copy.skipLabel}</a>
+        <a class="skip" href="/?screen=home" data-sveltekit-reload data-action="on30.skip">{copy.skipLabel}</a>
       </div>
 
-      <article class="panel highlight" aria-live="polite" data-tour-stop={currentStop.number}>
+      <article class="panel highlight" data-tour-stop={currentStop.number}>
         <p class="screen-tag">{currentStop.screen}</p>
-        <h1>{currentStop.heading}</h1>
+        <h1 bind:this={head} tabindex="-1">{currentStop.heading}</h1>
         <p class="body">{currentStop.line}</p>
         <a class="open-real" href={currentStop.href} data-sveltekit-reload>Open {currentStop.screen}</a>
       </article>
 
       <div class="acts">
         {#if isLast}
-          <a class="lk-btn wide" href="/?screen=home" data-action="on30.done">
+          <a class="lk-btn wide" href="/?screen=home" data-sveltekit-reload data-action="on30.done">
             {copy.doneLabel}
           </a>
         {:else}
@@ -112,10 +117,7 @@
             type="button"
             class="lk-btn wide"
             data-action="on30.next"
-            onclick={() => {
-              stopReading();
-              stopIdx += 1;
-            }}
+            onclick={() => step(stopIdx + 1)}
           >
             {copy.nextLabel}
           </button>
@@ -127,10 +129,7 @@
               type="button"
               class="lk-btn ghost"
               data-action="on30.back"
-              onclick={() => {
-                stopReading();
-                stopIdx -= 1;
-              }}
+              onclick={() => step(stopIdx - 1)}
             >
               {copy.backLabel}
             </button>

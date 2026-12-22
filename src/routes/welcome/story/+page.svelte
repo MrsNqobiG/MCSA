@@ -1,6 +1,7 @@
 <!-- ON-28 Welcome story, skippable (Gemini batch 03, reviewed 19 Dec 2026). Four short panels; Skip is always visible
      and goes to A2, the consent screen (/?screen=popia). Nothing stored. Read-aloud uses the phone's own voice. -->
 <script lang="ts">
+  import { onDestroy, tick } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import Icon from '$lib/look/Icon.svelte';
@@ -10,6 +11,8 @@
   const panels = copy.panels;
 
   let index = $state(0);
+  let head = $state<HTMLElement>();
+  async function step(by: number) { stopReading(); index += by; await tick(); head?.focus(); }
   let reading = $state(false);
   let voiceNote = $state('');
 
@@ -29,6 +32,7 @@
     window.speechSynthesis.speak(u);
   }
 
+  onDestroy(() => stopReading()); // F22: the voice never follows him to the next page
   function stopReading() {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
@@ -37,6 +41,7 @@
   }
 </script>
 
+<svelte:window onpagehide={stopReading} />
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
@@ -44,12 +49,12 @@
   <main class="story" data-screen-code="ON-28" data-panel-index={index}>
     <div class="top-bar">
       <p class="lk-label">Step {index + 1} of {panels.length}</p>
-      <a class="skip" href="/?screen=popia" data-action="on28.skip">{copy.skipLabel}</a>
+      <a class="skip" href="/?screen=popia" data-sveltekit-reload data-action="on28.skip">{copy.skipLabel}</a>
     </div>
 
-    <article class="card" aria-live="polite">
+    <article class="card">
       <p class="kicker">{current.kicker}</p>
-      <h1>{current.heading}</h1>
+      <h1 bind:this={head} tabindex="-1">{current.heading}</h1>
       <p class="body">{current.body}</p>
     </article>
 
@@ -61,16 +66,13 @@
 
     <div class="acts">
       {#if isLast}
-        <a class="lk-btn wide" href="/?screen=popia" data-action="on28.finish">{copy.finishLabel}</a>
+        <a class="lk-btn wide" href="/?screen=popia" data-sveltekit-reload data-action="on28.finish">{copy.finishLabel}</a>
       {:else}
         <button
           type="button"
           class="lk-btn wide"
           data-action="on28.next"
-          onclick={() => {
-            stopReading();
-            index += 1;
-          }}
+          onclick={() => step(1)}
         >
           {copy.nextLabel}
         </button>
@@ -82,10 +84,7 @@
             type="button"
             class="lk-btn ghost"
             data-action="on28.back"
-            onclick={() => {
-              stopReading();
-              index -= 1;
-            }}
+            onclick={() => step(-1)}
           >
             {copy.backLabel}
           </button>

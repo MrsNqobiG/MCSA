@@ -11,14 +11,17 @@
   },
   "n41": {
     "title": "About and legal",
-    "appVersion": "MCSA prototype build",
-    "companyDetails": "Who runs MCSA (registered company name and number): ⟦NEEDS-SOURCE: company details⟧.",
+    "appVersion": "MCSA, test version",
+    "companyDetails": "Who runs MCSA: the registered company name and number are not here yet.",
+    "companyStatus": "⟦NEEDS-SOURCE: company details⟧",
     "ageLine": "MCSA is for men 18 and over.",
     "dataNotSoldLine": "Your data is never sold.",
     "dataNotSoldSource": "docs/converted/MCSA-Business-Audit.md: 'user data never sold' (one of three fixed non-negotiables).",
     "notEmergencyLine": "MCSA is not an emergency or medical service. If you need help now, open the help numbers.",
-    "clinicalStatusLine": "The crisis wording and the distress word list are not yet signed off by a clinician (⟦CLINICIAN-UNSIGNED⟧).",
-    "infoOfficerLine": "Information Officer contact and how to complain to the Information Regulator: see the privacy centre. ⟦NEEDS-SOURCE: confirmed Information Officer registration details⟧",
+    "clinicalStatusLine": "The crisis wording and the distress word list are not yet signed off by a clinician.",
+    "clinicalStatus": "⟦CLINICIAN-UNSIGNED⟧",
+    "infoOfficerLine": "Information Officer contact and how to complain to the Information Regulator: see the privacy centre.",
+    "infoOfficerStatus": "⟦NEEDS-SOURCE: confirmed Information Officer registration details⟧",
     "demoModeLine": "Demo data is labelled as demo data wherever it appears."
   },
   "n104": {

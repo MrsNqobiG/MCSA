@@ -85,7 +85,7 @@
     {#if surface === 'installed'}
       <section class="panel" role="status">
         <p><strong>{copy.installedNotice}</strong></p>
-        <a class="lk-btn wide" href="/">Open MCSA</a>
+        <a class="lk-btn wide" href="/" data-sveltekit-reload>Open MCSA</a>
       </section>
     {:else if surface === 'offline'}
       <section class="panel" role="status">
@@ -95,7 +95,7 @@
     {:else if dismissed}
       <section class="panel" role="status">
         <p><strong>{copy.dismissedNotice}</strong></p>
-        <a class="lk-btn wide" href="/">Continue to MCSA</a>
+        <a class="lk-btn wide" href="/" data-sveltekit-reload>Continue to MCSA</a>
       </section>
     {:else}
       <section class="panel tile">
@@ -130,7 +130,7 @@
       {/if}
     {/if}
 
-    <p class="small"><a href="/">Back to start</a></p>
+    <p class="small"><a href="/" data-sveltekit-reload>Back to start</a></p>
   </main>
 </LookPage>
 <Toaster/>

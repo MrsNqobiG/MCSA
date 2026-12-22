@@ -36,7 +36,7 @@
   <h1>Tasks offered to you</h1>
   {#if !data.demo}
     <p>{T.emptyLine}</p>
-    <p class="meta">Pros and grootmen setting tasks is not built yet.</p>
+    <p class="meta">Pros and grootmen can't set tasks yet.</p>
   {:else}
     <p class="demo" role="note">Demo data: a synthetic offer, so you can see how it works.</p>
     {#if answer === 'declined'}

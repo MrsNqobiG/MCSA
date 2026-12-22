@@ -9,14 +9,17 @@
     "savePinLabel": "Save PIN on this phone",
     "savingLabel": "Saving PIN…",
     "savedNotice": "App PIN saved on this phone only. Help never needs your PIN.",
-    "duressNote": "A duress PIN is not built. ⟦OPEN-OPERATOR: duress PIN, needs clinician and lawyer sign-off⟧",
+    "duressNote": "There is no second PIN for when somebody forces you to unlock.",
+    "duressStatus": "⟦OPEN-OPERATOR: duress PIN, needs clinician and lawyer sign-off⟧",
     "unlockTitle": "Enter your PIN",
     "unlockLead": "MCSA is locked on this phone. Help never needs your PIN.",
     "unlockButtonLabel": "Unlock MCSA",
-    "wrongPinError": "That PIN did not match. Take your time and try again. ⟦OPEN-OPERATOR: wrong-PIN lock-out rule⟧",
+    "wrongPinError": "That PIN did not match. Take your time and try again.",
+    "wrongPinStatus": "⟦OPEN-OPERATOR: wrong-PIN lock-out rule⟧",
     "noPinSetNote": "No PIN is set on this phone yet.",
     "notOnYet": "Not switched on yet: setting a PIN here does not lock MCSA yet. The app does not ask for it when it opens. This screen is a preview of the PIN step.",
-    "forgotNote": "Forgot it? While the lock is not switched on, you can turn the PIN off on the Set a PIN page. What happens to a forgotten PIN once the lock is on is not decided yet. ⟦OPEN-OPERATOR⟧"
+    "forgotNote": "Forgot it? While the lock is not switched on, you can turn the PIN off on the Set a PIN page.",
+    "forgotStatus": "⟦OPEN-OPERATOR: what happens to a forgotten PIN once the lock is on⟧"
   },
   "n99": {
     "title": "Welcome to the brotherhood",
@@ -24,8 +27,7 @@
     "subLine": "You showed up. That is already the hardest part.",
     "skipLabel": "Skip",
     "firstStepLabel": "Your first tiny step",
-    "fromHelpNotice": "You came here from Help — no fanfare right now. Your entrance waits until you are ready, and the help card stays one tap away.",
-    "cheerLineNoHandle": "Make some noise for the new brother!"
+    "fromHelpNotice": "You came here from Help — no fanfare right now. Your entrance waits until you are ready, and the help card stays one tap away."
   },
   "n100": {
     "title": "Your welcome card",

@@ -59,6 +59,7 @@
         <p class="card-title">{copy.cardTitle}</p>
         <img src={stockAvatar(card.handle)} alt="" width="72" height="72" />
         <p class="handle">{card.handle}</p>
+        <p class="meta">This is the picture other men see for now.</p>
         {#if rooms && card.rooms.length}<p class="meta">{card.rooms.join(' · ')}</p>{/if}
       </article>
       <p id="n100-said" class="note" role="status" tabindex="-1">{unsure ? copy.unsureNote : changed ? copy.notSavedNote : card.shared ? copy.sharedNote : card.standing === 'open' ? copy.notSharedNote : copy.cannotShare[card.standing]}</p>
@@ -71,7 +72,7 @@
           <button type="button" class="lk-btn ghost wide" data-action="n100.takeBack" aria-disabled={busy} onclick={() => save(false)}>Take it back</button>
         {:else if card.standing === 'open'}
           <button type="button" class="lk-btn ghost wide" data-action="n100.share" aria-disabled={busy} onclick={() => save(true)}>{busy ? 'Sharing…' : 'Share it'}</button>
-          <a class="lk-btn ghost wide" href="/?screen=home" data-action="n100.notNow">Not now</a>
+          <a class="lk-btn ghost wide" href="/?screen=home" data-sveltekit-reload data-action="n100.notNow">Not now</a>
         {/if}
         {#if !unsure && (card.shared || card.standing !== 'open')}<a class="lk-btn wide" href="/majita/new-brothers">See the new majita</a>{/if}
       </div>
@@ -79,6 +80,7 @@
     {:else}<PageState state={got?.state ?? 'loading'} what="your card" retry={load} />{/if}
     <button type="button" class="lk-btn ghost wide" data-action="n100.shareOutside" onclick={shareOutside}><Icon name="share-2" size={16} /> <span>{copy.shareOutsideLabel}</span></button>
     <p class="meta" role="status">{outsideStatus}</p>
+    {#if card}<p class="meta"><a href="/welcome/walkout">See your walk-out again</a></p>{/if}
   </main>
 </LookPage>
 

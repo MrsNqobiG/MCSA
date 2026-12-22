@@ -2,6 +2,7 @@
      the other man's name or details. The numbers are only on /help (one plain link here; nothing typed). The talk
      guidance is draft copy, clinician-unsigned. Read-aloud uses the phone's own voice; nothing leaves the phone. -->
 <script lang="ts">
+  import { onDestroy } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import Icon from '$lib/look/Icon.svelte';
@@ -25,6 +26,7 @@
     for (const u of utterances) window.speechSynthesis.speak(u);
   }
 
+  onDestroy(() => stopReading()); // F22: the voice never follows him to the next page
   function stopReading() {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
@@ -33,6 +35,7 @@
   }
 </script>
 
+<svelte:window onpagehide={stopReading} />
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
@@ -48,6 +51,7 @@
 
     <section class="panel" aria-labelledby="on06-talk-h">
       <h2 id="on06-talk-h">{copy.howToTalkHeading}</h2>
+      <p class="meta">{copy.howToTalkNote}</p>
       <ul class="guide">
         {#each copy.howToTalk as point (point)}
           <li>{point}</li>
@@ -71,7 +75,7 @@
     <nav class="acts" aria-label="More support">
       <a class="lk-btn wide" href="/for-family" data-action="on06.forFamily">{copy.forFamilyCta}</a>
       <a class="lk-btn ghost wide" href="/directory">{copy.directoryCta}</a>
-      <a class="lk-btn ghost wide" href="/">{copy.backLabel}</a>
+      <a class="lk-btn ghost wide" href="/" data-sveltekit-reload>{copy.backLabel}</a>
     </nav>
   </main>
 </LookPage>

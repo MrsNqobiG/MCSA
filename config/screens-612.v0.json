@@ -2,29 +2,29 @@
   "_note": "Hand-set rows for tools/screens-612.mjs. Set 19 Dec 2026 by the screens builder (gemini/screens-build): only screens with a route AND a spec of their own that passed on chromium against the production build. Screens covered only by the a11y/early-tap sweeps are NOT set here. \"works\" only where the behaviour itself is tested.",
   "entries": {
     "ON-27": {
-      "status": "partly",
-      "evidence": "/welcome/age — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "18+ gate page; help first, 320 px, axe"
+      "status": "works",
+      "evidence": "/ (on the first screen) and /welcome/age — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
+      "note": "one tap on the landing; the server still refuses an account without the 18+ tick"
     },
     "ON-07": {
-      "status": "partly",
-      "evidence": "/welcome/under-18 — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "plain help page; no form, no storage, works with JS off"
+      "status": "works",
+      "evidence": "/welcome/under-18 — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
+      "note": "one tap from the landing; nothing kept; no youth line until one is sourced and dialled"
     },
     "ON-05": {
       "status": "partly",
       "evidence": "/welcome/about — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "no audio/video; read-aloud uses the phone voice"
+      "note": "linked from the landing; no audio, video or sign language clip"
     },
     "ON-06": {
       "status": "partly",
       "evidence": "/welcome/someone-else — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "guidance copy CLINICIAN-UNSIGNED"
+      "note": "linked from the landing; the guidance waits for a clinician"
     },
     "ON-01": {
       "status": "partly",
       "evidence": "/welcome/install — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "note": "linked from Settings; not offered by itself, and \"Not now\" is not remembered"
     },
     "ON-02": {
       "status": "partly",
@@ -32,14 +32,14 @@
       "note": ""
     },
     "ON-28": {
-      "status": "partly",
-      "evidence": "/welcome/story — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "status": "works",
+      "evidence": "/welcome/story — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
+      "note": "between the role choice and the notice; opens with no signal"
     },
     "ON-30": {
       "status": "partly",
       "evidence": "/welcome/tour — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "stop 3 copy CLINICIAN-UNSIGNED"
+      "note": "reached from the walk-out and Settings; stops link to the real screens instead of sitting on top of them"
     },
     "ON-12": {
       "status": "partly",
@@ -57,9 +57,9 @@
       "note": "reuses AccessSettings"
     },
     "N99": {
-      "status": "partly",
-      "evidence": "/welcome/walkout — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "status": "works",
+      "evidence": "/welcome/walkout — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
+      "note": "once, right after joining; no sound; his own name and avatar; never after Help opened inside the app, or a failed save"
     },
     "N100": {
       "status": "partly",

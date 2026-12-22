@@ -10,9 +10,9 @@
     "angerDraftNotice": "Your post is waiting for a quick check by a person before others see it. You can still see it. If you'd like to talk to someone now, tap here.",
     "tapHereLabel": "Talk to someone now",
     "autoReasons": {
-      "link": "Held by a fixed room rule because it includes a web link (auto-rules never remove posts or sanction anyone, Δ045).",
-      "new_account": "Held by a fixed room rule for brand-new accounts to slow down spam (threshold OPEN).",
-      "scam_word": "Held by a fixed room rule because it matched a listed scam word (threshold OPEN)."
+      "link": "Held by a fixed room rule because it includes a web link. A rule never removes a post or punishes anyone; a person decides.",
+      "new_account": "Held by a fixed room rule for brand-new accounts to slow down spam.",
+      "scam_word": "Held by a fixed room rule because it matched a listed scam word."
     },
     "visibilityNote": "Visible only to you and reviewing moderators while held.",
     "noModNotice": "No moderator is on shift right now — your post stays in the queue for the next person on duty.",

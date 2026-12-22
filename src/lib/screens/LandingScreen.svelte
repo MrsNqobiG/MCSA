@@ -27,9 +27,14 @@
       </div>
     </header>
     <div class="acts">
-      <button class="lk-btn wide" data-action="goRole" onclick={v.goRole}>{v.t.enter}</button>
+      <!-- F22, ON-27: the 18+ step is this one tap, on the landing itself, before any content -->
+      <p class="age" id="age">MCSA is for men 18 and over.</p>
+      <button class="lk-btn wide" data-action="goRole" onclick={v.goRole} aria-describedby="age">I'm 18 or older. {v.t.enter}</button>
       <button class="help" data-action="goHelp" onclick={v.goHelp}>{v.t.need}</button>
+      <a class="ease" href="/welcome/under-18">I'm under 18</a>
       <div class="lk-seg langs" role="group" aria-label="Language">{#each v.langs as l}<button data-action="l.pick" onclick={l.pick} aria-pressed={l.bg === 'var(--t-text)'}>{l.label}</button>{/each}</div>
+      <a class="ease" href="/welcome/about">What is MCSA?</a>
+      <a class="ease" href="/welcome/someone-else">I'm here for someone else</a>
       <a class="ease" href="/access" data-access-link="chip">Make it easier to read or hear</a>
       <p class="oneTap">Help is always one tap away — no account needed.</p>
     </div>
@@ -40,6 +45,9 @@
   .landing .lk-scroll { padding-bottom: calc(40px * var(--lk-a)); }
   .hero { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; min-height: 420px; padding: 44px 20px 28px; background: var(--t-page); background-image: var(--lk-wash); }
   .hero.lk-dark-zone { background-image: none; }
+  /* F22: the name sits where the sky is brightest, so the top gets the photo's own dark shade */
+  .hero.lk-dark-zone .top { position: relative; }
+  .hero.lk-dark-zone .top::before { content: ''; position: absolute; z-index: -1; inset: -44px -20px -32px; background: linear-gradient(to bottom, color-mix(in srgb, var(--z-ink) 72%, transparent) 55%, transparent); }
   .top { display: flex; align-items: center; gap: 12px; margin-bottom: auto; }
   .fullname { font: 700 calc(13px * var(--lk-a)) / 1.15 var(--lk-label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--t-text); }
   .wall { display: flex; flex-direction: column; gap: 5px; margin: 24px 0 20px; opacity: 0.9; }
@@ -53,5 +61,6 @@
   .langs { justify-content: center; margin-top: 4px; }
   .langs button { font-family: 'DM Sans', system-ui, sans-serif; letter-spacing: 0; font-weight: 600; font-size: calc(13px * var(--lk-a)); padding: 0 14px; }
   .ease { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; color: var(--t-accent); font-weight: 600; font-size: calc(14px * var(--lk-a)); text-align: center; }
+  .age { margin: 0; text-align: center; color: var(--t-text); }
   .oneTap { text-align: center; color: var(--t-muted); font-size: calc(13px * var(--lk-a)); line-height: 1.45; }
 </style>

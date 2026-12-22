@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 107,
-    "partly": 80,
+    "works": 111,
+    "partly": 76,
     "demo": 7,
     "listed-built": 15,
     "code+test": 14,
@@ -25,7 +25,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/welcome/install — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "note": "linked from Settings; not offered by itself, and \"Not now\" is not remembered"
     },
     {
       "code": "ON-02",
@@ -77,10 +77,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/welcome/age — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "18+ gate page; help first, 320 px, axe"
+      "evidence": "/ (on the first screen) and /welcome/age — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
+      "note": "one tap on the landing; the server still refuses an account without the 18+ tick"
     },
     {
       "code": "ON-28",
@@ -88,10 +88,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/welcome/story — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "evidence": "/welcome/story — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
+      "note": "between the role choice and the notice; opens with no signal"
     },
     {
       "code": "ON-31",
@@ -124,7 +124,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/welcome/about — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "no audio/video; read-aloud uses the phone voice"
+      "note": "linked from the landing; no audio, video or sign language clip"
     },
     {
       "code": "N5",
@@ -157,7 +157,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/welcome/someone-else — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "guidance copy CLINICIAN-UNSIGNED"
+      "note": "linked from the landing; the guidance waits for a clinician"
     },
     {
       "code": "ON-32",
@@ -201,7 +201,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/welcome/tour — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "stop 3 copy CLINICIAN-UNSIGNED"
+      "note": "reached from the walk-out and Settings; stops link to the real screens instead of sitting on top of them"
     },
     {
       "code": "ON-07",
@@ -209,10 +209,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/welcome/under-18 — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "plain help page; no form, no storage, works with JS off"
+      "evidence": "/welcome/under-18 — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
+      "note": "one tap from the landing; nothing kept; no youth line until one is sourced and dialled"
     },
     {
       "code": "A2b",
@@ -363,10 +363,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/welcome/walkout — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "evidence": "/welcome/walkout — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",
+      "note": "once, right after joining; no sound; his own name and avatar; never after Help opened inside the app, or a failed save"
     },
     {
       "code": "N100",

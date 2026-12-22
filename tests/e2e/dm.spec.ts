@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { openGate } from './gate';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
 
@@ -336,9 +337,12 @@ const kept = (p: Page) => p.evaluate(async () => {
   d.close(); return { n: all.length, raw: all.map((x) => JSON.stringify(x, (_, v) => (v instanceof Uint8Array ? new TextDecoder('latin1').decode(v) : v))).join('') };
 });
 
-test('F20, A19, A20: with no signal he sees his last inbox, writes and deletes; it waits sealed on the phone and goes once, in order, when signal is back', async ({ page, browser }) => {
-  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
-  await page.setViewportSize({ width: 320, height: 700 });
+test('F20, A19, A20: with no signal he sees his last inbox, writes and deletes; it waits sealed on the phone and goes once, in order, when signal is back', async ({ page: probe, browser }) => {
+  test.skip(!(await db(probe)), 'NO DATABASE — this leg DID NOT RUN');
+  // a connection the test can really cut (gate.ts): Firefox's worker went past the pretend outage, and WebKit has no worker unless asked (CI, F20)
+  const gate = await openGate();
+  const mine = await browser.newContext({ baseURL: gate.url, serviceWorkers: 'allow', viewport: { width: 320, height: 700 } }); const page = await mine.newPage();
+  const lose = async () => { gate.cut(); await mine.setOffline(true); }, back = async () => { gate.restore(); await mine.setOffline(false); };
   const ctx = await browser.newContext(); const b = await ctx.newPage();
   const { me, bro, url } = await talking(page, b);
   await page.goto('/messages');
@@ -346,7 +350,7 @@ test('F20, A19, A20: with no signal he sees his last inbox, writes and deletes; 
   await expect.poll(async () => (await kept(page)).n).toBe(1);
   await page.evaluate(() => navigator.serviceWorker.ready); // the app is on the phone
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
-  await page.context().setOffline(true);
+  await lose();
   // the inbox page itself is already open: he goes into the conversation from it
   await page.getByRole('link', { name: new RegExp(bro) }).click();
   await expect(page.getByRole('heading', { name: bro })).toBeVisible();
@@ -370,7 +374,7 @@ test('F20, A19, A20: with no signal he sees his last inbox, writes and deletes; 
   await expect(page.getByRole('link', { name: new RegExp(bro) })).toContainText('Not sent yet');
   await clean(page);
   expect((await (await b.request.get('/api/dm/' + url.split('/').pop())).json()).messages).toHaveLength(1); // nothing reached the server
-  await page.context().setOffline(false);
+  await back();
   await expect(page.getByText('2 waiting messages are sent.')).toBeVisible();
   await expect(page.getByText('Not sent yet')).toHaveCount(0);
   await b.goto(url);
@@ -379,17 +383,17 @@ test('F20, A19, A20: with no signal he sees his last inbox, writes and deletes; 
   // a delete with no signal
   await page.goto(url);
   await expect(page.locator('.words', { hasText: 'two with no signal' })).toBeVisible();
-  await page.context().setOffline(true);
+  await lose();
   await opts(page, 'two with no signal').click();
   await page.getByRole('button', { name: 'Delete message' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete message' }).click();
   await expect(page.getByText('Not deleted yet. It goes the next time you open your messages with signal.')).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: 'two with no signal' })).toContainText('Not deleted yet');
-  await page.context().setOffline(false);
+  await back();
   await expect(page.getByText('What you deleted is gone for both of you.')).toBeVisible();
   await b.reload();
   await expect(b.getByText('Message deleted')).toBeVisible();
-  expect(me).toBeTruthy(); await ctx.close();
+  expect(me).toBeTruthy(); await ctx.close(); await mine.close(); await gate.close();
 });
 
 test('F20: a message that waits goes only as the man who wrote it, a refused one says so, and log-out takes it off the phone', async ({ page, browser }) => {

@@ -15,6 +15,7 @@ test('a man can join: consent is recorded as chosen, codes shown once, avatar sa
   await page.goto('/');
   await page.locator('[data-action="goRole"]').click();
   await page.locator('[data-action="goPopiaMember"]').click();
+  await page.locator('[data-action="on28.skip"]').click(); // F22: the short story comes before the notice
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'popia');
 
   // the CTA does nothing until all three acknowledgements are ticked — AND it must LOOK inactive while so

@@ -33,6 +33,7 @@
         </div>
         <p>Your handle can't be changed yet.</p>
         <a class="lk-btn wide" href="/?screen=avatar">{avatar ? 'Change my avatar' : 'Choose an avatar'}</a>
+        <a class="lk-btn ghost wide" href="/avatar/gallery">See all the avatars</a>
       </section>
     {/if}
 
@@ -43,7 +44,6 @@
       <p class="small">Private Firesides, and rooms that could say something about your health or faith, are never shown on a profile.</p>
     </section>
 
-    <p class="small">Not built yet: a short bio, languages and your province on your profile.</p>
     <p><a class="back" href="/?screen=profile">Back to my profile</a></p>
   </main>
 </LookPage>

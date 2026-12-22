@@ -162,6 +162,7 @@ test('section 2: joining, and consent that means something', async ({ browser })
   await j.locator('[data-action="goRole"]').click();
   await pause(j);
   await j.locator('[data-action="goPopiaMember"]').click();
+  await j.locator('[data-action="on28.skip"]').click(); // F22: the short story comes before the notice
   await tour(j);
   for (const c of await j.locator('[data-action="pc.toggle"]').all()) { await c.click(); await pause(j, 0.5); }
   await j.locator('[data-action="popiaContinue"]').click();
@@ -187,6 +188,7 @@ test('section 2: joining, and consent that means something', async ({ browser })
   await j.locator('[data-host-screen="codes"] button.primary').click();
   await pause(j, 2);
   await j.locator('[data-action="goHome"]').first().click();
+  await j.locator('[data-action="n99.skip"]').click(); // F22: the walk-out, once
   await expect(j.locator('.phone')).toHaveAttribute('data-screen', 'home');
   await noFalseLine(j);
   await pause(j, 2);

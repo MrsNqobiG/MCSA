@@ -13,7 +13,9 @@ const MAN: Door[] = [
   { href: '/tools', title: 'Tools', what: 'Short exercises you can do on your own.' },
   { href: '/journal', title: 'Journal', what: 'Private. Kept on this phone only.' },
   { href: '/goals', title: 'Goals', what: 'One small step a day. Private unless you share one.' },
-  { href: '/firesides', title: 'Firesides', what: 'Smaller private rooms you choose to join.' }
+  { href: '/firesides', title: 'Firesides', what: 'Smaller private rooms you choose to join.' },
+  { href: '/welcome/tour', title: 'Show me around', what: 'Five short stops, at your own pace.' }, // F22, ON-30
+  { href: '/welcome/install', title: 'Put MCSA on your home screen', what: 'Keep MCSA one tap away on your phone.' } // ON-01, ON-02
 ];
 const WELCOME: Door = { href: '/welcome/card', title: 'Your welcome card', what: 'You see it first. Share it with the majita, or not.' };
 const YOUR_MEN: Door = { href: '/grootman', title: 'Your men', what: 'The men you walk beside, and the goals they shared with you.' };

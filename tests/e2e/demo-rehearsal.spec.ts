@@ -39,6 +39,7 @@ async function joinThroughTheScreens(page: Page, handle: string) {
   await page.goto('/');
   await page.locator('[data-action="goRole"]').click();
   await page.locator('[data-action="goPopiaMember"]').click();
+  await page.locator('[data-action="on28.skip"]').click(); // F22: the short story comes before the notice
   for (const c of await page.locator('[data-action="pc.toggle"]').all()) await c.click();
   await page.locator('[data-action="popiaContinue"]').click();
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'consent');
@@ -49,6 +50,7 @@ async function joinThroughTheScreens(page: Page, handle: string) {
   await page.locator('[data-host-screen="codes"] input[type="checkbox"]').check();
   await page.locator('[data-host-screen="codes"] button.primary').click();
   await page.locator('[data-action="goHome"]').first().click();
+  await page.locator('[data-action="n99.skip"]').click(); // F22: the walk-out, once
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'home');
 }
 

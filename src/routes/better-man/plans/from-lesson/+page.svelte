@@ -111,7 +111,7 @@
         <input id="fl-will" maxlength={MAX_WORDS} bind:value={form.will} autocomplete="off" />
       </fieldset>
 
-      <p class="meta">Who sees it: only you. Reminders: none (not built yet).</p>
+      <p class="meta">Who sees it: only you. Reminders: none for now.</p>
       {#if error}<p class="err" role="alert">{error}</p>{/if}
       <button type="submit" class="lk-btn wide" disabled={!mounted || saving}>{saving ? 'Starting…' : 'Start'}</button>
     </form>

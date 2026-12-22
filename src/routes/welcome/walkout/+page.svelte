@@ -1,43 +1,61 @@
-<!-- N99 The walk-out (Gemini batch 04 part 1, reviewed 19 Dec 2026). A quiet celebration: no sound plays at all (so
-     there is no mute control to pretend with), Skip always visible, "Your first tiny step" -> N100 welcome card.
-     Arriving from Help (?from=help) shows no fanfare, only the way back to the numbers. The handle comes from the link
-     (?handle=) and is shown only if it is a valid handle; otherwise the line names no one. Nothing stored. -->
+<!-- N99 The walk-out. F22 (22 Dec 2026): right after he joins and has met his avatar, once. A quiet celebration: no sound plays, so there is no mute
+     control to pretend with. The name and face are the signed-in man's own, from the server; a name in the address is never read. Skip is
+     always there. Arriving from Help (?from=help) shows no fanfare, only the way back to the numbers. Nothing stored. -->
 <script lang="ts">
+  import { onMount, tick } from 'svelte';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import Icon from '$lib/look/Icon.svelte';
-  import { ONBOARDING_P2, validateHandle } from '$lib/onboarding-part2.js';
+  import PageState from '$lib/look/PageState.svelte';
+  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+  import { presetSrc, stockAvatar } from '$lib/avatar-describe.js';
 
   const copy = ONBOARDING_P2.n99;
-  const check = $derived(validateHandle(page.url.searchParams.get('handle')));
-  const handle = $derived(check.ok ? check.handle : '');
   const fromHelp = $derived(page.url.searchParams.get('from') === 'help');
+  let view = $state<'loading' | 'ok' | 'signed_out' | 'error'>('loading'), handle = $state(''), face = $state('');
+  let head = $state<HTMLElement>();
+  async function load() {
+    view = 'loading';
+    try {
+      const r = await fetch('/api/me', { signal: AbortSignal.timeout(12_000) });
+      if (!r.ok) { view = 'error'; return; }
+      const me = (await r.json()) as { signedIn?: boolean; handle?: string; avatarRecipe?: Record<string, number> }; // it says signedIn: false, never a 401
+      handle = me.handle ?? '';
+      face = presetSrc(me.avatarRecipe ?? null) ?? stockAvatar(handle); // the one he picked, as on Home
+      view = me.signedIn && handle ? 'ok' : 'signed_out';
+      if (view === 'ok') { await tick(); head?.focus(); } // so it is read out
+    } catch { view = 'error'; }
+  }
+  onMount(() => { void load(); });
 </script>
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
 <HelpLink />
 <LookPage>
-  <main class="walkout" data-screen-code="N99" data-from-help={fromHelp ? 'true' : 'false'}>
+  <main class="walkout" data-screen-code="N99" data-from-help={fromHelp ? 'true' : 'false'} data-state={view}>
     <div class="top-bar">
-      <a class="skip" href="/?screen=home" data-action="n99.skip">{copy.skipLabel}</a>
+      <a class="skip" href="/?screen=home" data-sveltekit-reload data-action="n99.skip">{copy.skipLabel}</a>
     </div>
 
     {#if fromHelp}
-      <section class="stage" role="status">
+      <section class="stage">
         <h1>{copy.title}</h1>
         <p class="body">{copy.fromHelpNotice}</p>
         <a class="lk-btn wide" href="/help" data-sveltekit-reload>Open the help numbers</a>
-        <a class="lk-btn ghost wide" href="/?screen=home">Go to Majita when ready</a>
+        <a class="lk-btn ghost wide" href="/?screen=home" data-sveltekit-reload>Go to Majita when ready</a>
       </section>
-    {:else}
+    {:else if view === 'ok'}
       <section class="stage highlight">
-        <span class="emblem" aria-hidden="true"><Icon name="flame" size={32} /></span>
-        <h1>{handle ? copy.cheerLine.replace('{handle}', handle) : copy.cheerLineNoHandle}</h1>
+        <img class="face" src={face} alt="" width="96" height="96" />
+        <h1 bind:this={head} tabindex="-1">{copy.cheerLine.replace('{handle}', handle)}</h1>
         <p class="body">{copy.subLine}</p>
         <a class="lk-btn wide" href="/welcome/card" data-action="n99.firstStep">{copy.firstStepLabel}</a>
+        <a class="lk-btn ghost wide" href="/welcome/tour" data-action="n99.tour">Show me around</a>
       </section>
+    {:else}
+      <h1>{copy.title}</h1>
+      <PageState state={view} what="your name" retry={load} />
     {/if}
   </main>
 </LookPage>
@@ -49,6 +67,8 @@
   .stage { padding: 24px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
   .stage.highlight { box-shadow: inset 0 4px 0 var(--w-ember), var(--lk-lift); }
   .stage h1 { overflow-wrap: anywhere; }
-  .emblem { width: 56px; height: 56px; border-radius: 50%; background: var(--t-wash); color: var(--w-ember); display: grid; place-items: center; }
+  .face { border-radius: 50%; background: var(--t-wash); animation: in 500ms ease-out both; }
+  @keyframes in { from { transform: scale(0.6); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .face { animation: none; } }
   .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); }
 </style>

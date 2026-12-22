@@ -37,7 +37,7 @@
       </dl>
 
       <p class="meta">
-        No public attendee list: other brothers never see who said they are coming. Event check-in is not built yet.
+        No public attendee list: other brothers never see who said they are coming. You can't check in at an event here yet.
       </p>
 
       <div class="acts">

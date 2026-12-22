@@ -24,6 +24,16 @@
   let signedIn = $state(false);
   /** @type {null | { payload: any, resume: () => void }} */
   let join = $state(null);
+  let fresh = false, held = false; // F22: he joined on this page; the address is held (below)
+  let taps = 0, toHelp = false; // the walk-out never overrides a tap; leaving for Help is never asked about
+  // He opened Help on the way: no fanfare later. For this tab only, under a word that says nothing; gone once he has joined.
+  const QUIET = 'mcsa.quiet';
+  const quiet = (/** @type {boolean} */ on) => { try { if (on) sessionStorage.setItem(QUIET, '1'); else sessionStorage.removeItem(QUIET); } catch { /* storage may be blocked */ } };
+  const isQuiet = () => { try { return sessionStorage.getItem(QUIET) !== null; } catch { return false; } };
+  // F22: from the moment he sends his handle, Back stays on this page: it would lose his recovery codes, shown once. The address
+  // becomes plain "/", so a refresh later opens the app, not the notice.
+  // (The browser's own call with the router's state kept: importing the router's would add 17 kB to the first page.)
+  const hold = () => history.pushState(history.state, '', '/');
   /** @type {null | string[]} */
   let codes = $state(null);
   let handle = $state('');
@@ -394,7 +404,7 @@
       try { const r = await api('/api/expert/oncall', { active }); if (r?.ok) logic.setState({ x_onCall: { active: r.active, isBackup: r.isBackup }, onCall: r.active }); }
       catch { /* unchanged on failure */ }
     },
-    saveAvatar: (recipe) => { api('/api/profile/avatar', { recipe }).catch(() => {}); },
+    saveAvatar: (recipe) => { const sent = api('/api/profile/avatar', { recipe }).catch(() => {}); if (fresh) { fresh = false; const t = Date.now(), n = taps, hush = isQuiet(); quiet(false); sent.then((r) => { if (r?.ok && !hush && taps === n && Date.now() - t < 5000 && v.screenId === 'home') location.assign('/welcome/walkout'); }); } }, // F22, N99: once, right after he joined; never after Help, late, or with no signal
     // the post appears in the feed at once (the mock-up's own behaviour) and is saved behind it. F1: if it was not saved
     // he is told, it leaves his feed, and his words go back in the box; sending again can't post it twice (clientRef).
     savePost: async (post) => {
@@ -537,6 +547,7 @@
     tick; // re-derive whenever the logic calls setState
     return logic.renderVals();
   });
+  $effect(() => { if ((!signedIn || codes) && (v.screenId === 'help' || v.screenId === 'crisis')) quiet(true); }); // F22
 
   /** a room's rules, pins and weekly Fireside; read again each time he opens it (F10). L626: { denied } for a members-only room */
   function loadAbout(/** @type {string} */ roomId) { api('/api/rooms/' + encodeURIComponent(roomId) + '/about').then((r) => { if (r?.ok) logic.setState({ x_roomAbout: { ...(logic.state.x_roomAbout ?? {}), [roomId]: { heldBy: r.heldBy, rules: r.rules, pins: r.pins, weekly: r.weekly } } }); else if (r?.reason === 'bad_room') logic.setState({ x_roomAbout: { ...(logic.state.x_roomAbout ?? {}), [roomId]: { denied: true } } }); }).catch(() => {}); }
@@ -771,6 +782,7 @@
     e.preventDefault();
     if (!join || busy) return;
     busy = true; error = '';
+    if (!held) { held = true; history.replaceState(history.state, '', '/'); hold(); }
     try {
       const res = await api('/api/auth/signup', { handle: handle.trim(), passphrase, ...join.payload });
       if (res?.ok) {
@@ -799,10 +811,18 @@
 
   function finishCodes() {
     const resume = join?.resume;
+    fresh = join?.payload?.role === 'member';
     codes = null; join = null;
     resume?.();
   }
 </script>
+
+<!-- while his recovery codes show: Back keeps them, and any other way out asks first (never on the way to Help) -->
+<svelte:window
+  onpopstate={() => { if (codes || (join && busy)) hold(); else held = false; }}
+  onclickcapture={(e) => { taps += 1; if (e.target instanceof Element && e.target.closest('a[href^="/help"]')) { toHelp = true; if (!signedIn || codes) quiet(true); } }}
+  onbeforeunload={(e) => { if (codes && !toHelp) e.preventDefault(); }}
+/>
 
 <noscript>
   <!-- JS-off safety net (CLAUDE.md §2): the mock-up's buttons need JS; this link never does -->

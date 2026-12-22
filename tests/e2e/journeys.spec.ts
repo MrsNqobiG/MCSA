@@ -52,7 +52,7 @@ test('signed out: Settings shows no doors, and what is not built is marked, not 
 
 test('a man: Settings → Goals → sets a goal → back to the app', async ({ page, baseURL }) => {
   await signUp(page.context(), baseURL!);
-  expect(await places(page)).toEqual(['/welcome/card', '/tools', '/journal', '/goals', '/firesides', '/directory']);
+  expect(await places(page)).toEqual(['/welcome/card', '/tools', '/journal', '/goals', '/firesides', '/welcome/tour', '/welcome/install', '/directory']);
   await door(page, 'Goals').click();
   await expect(page).toHaveURL(/\/goals$/);
   await helpIsOneTap(page);
@@ -162,6 +162,7 @@ test('a man who has JUST joined in the app sees his places without a reload', as
   await page.goto('/');
   await page.locator('[data-action="goRole"]').click();
   await page.locator('[data-action="goPopiaMember"]').click();
+  await page.locator('[data-action="on28.skip"]').click(); // F22: the short story comes before the notice
   for (const c of await page.locator('[data-action="pc.toggle"]').all()) await c.click();
   await page.locator('[data-action="popiaContinue"]').click();
   await page.locator('[data-action="goAvatar"]').click();
@@ -171,6 +172,7 @@ test('a man who has JUST joined in the app sees his places without a reload', as
   await page.locator('[data-host-screen="codes"] input[type="checkbox"]').check();
   await page.locator('[data-host-screen="codes"] button.primary').click();
   await page.locator('[data-action="goHome"]').first().click();
+  await page.locator('[data-action="n99.skip"]').click(); // F22: the walk-out, once
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'home');
   // in the app, no reload: You → Settings
   await page.locator('[data-action="tb.go"]', { hasText: 'You' }).click();

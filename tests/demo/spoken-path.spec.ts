@@ -164,6 +164,7 @@ test('section 2: joining through the screens over plain http; help mid-way keeps
   await j.goto('/');
   await j.locator('[data-action="goRole"]').click();
   await j.locator('[data-action="goPopiaMember"]').click();
+  await j.locator('[data-action="on28.skip"]').click(); // F22: the short story comes before the notice
   for (const c of await j.locator('[data-action="pc.toggle"]').all()) await c.click();
   await j.locator('[data-action="popiaContinue"]').click();
   await expect(j.locator('.phone')).toHaveAttribute('data-screen', 'consent');
@@ -181,6 +182,7 @@ test('section 2: joining through the screens over plain http; help mid-way keeps
   await j.locator('[data-host-screen="codes"] input[type="checkbox"]').check();
   await j.locator('[data-host-screen="codes"] button.primary').click();
   await j.locator('[data-action="goHome"]').first().click();
+  await j.locator('[data-action="n99.skip"]').click(); // F22: the walk-out, once
   await expect(j.locator('.phone')).toHaveAttribute('data-screen', 'home');
   await noFalseLine(j);
 });

@@ -1,6 +1,7 @@
 <!-- ON-02 Add to home screen on iPhone (Gemini batch 03, reviewed 19 Dec 2026). Three steps; read-aloud uses the
      phone's own voice. Nothing stored. -->
 <script lang="ts">
+  import { onDestroy } from 'svelte';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -30,6 +31,7 @@
     for (const u of utterances) window.speechSynthesis.speak(u);
   }
 
+  onDestroy(() => stopReading()); // F22: the voice never follows him to the next page
   function stopReading() {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
@@ -38,6 +40,7 @@
   }
 </script>
 
+<svelte:window onpagehide={stopReading} />
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
@@ -48,7 +51,7 @@
     {#if alreadyInstalled}
       <section class="panel" role="status">
         <p><strong>{copy.installedNotice}</strong></p>
-        <a class="lk-btn wide" href="/">{copy.gotItLabel}</a>
+        <a class="lk-btn wide" href="/" data-sveltekit-reload>{copy.gotItLabel}</a>
       </section>
     {:else}
       <ol class="steps">
@@ -81,7 +84,7 @@
         {#if voiceNote}
           <p class="meta" role="status">{voiceNote}</p>
         {/if}
-        <a class="lk-btn wide" href="/">{copy.gotItLabel}</a>
+        <a class="lk-btn wide" href="/" data-sveltekit-reload>{copy.gotItLabel}</a>
       </div>
     {/if}
   </main>

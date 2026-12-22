@@ -13,7 +13,11 @@ export const PARTS = [
   { path: '/better-man/challenges', label: 'The solo challenges list' },
   { path: '/better-man/tools', label: 'The tools list' },
   { path: '/messages', label: 'Your inbox page' },
-  { path: '/access', label: 'Accessibility settings' }
+  { path: '/access', label: 'Accessibility settings' },
+  { path: '/welcome/story', label: 'The short story' },
+  { path: '/welcome/about', label: 'What MCSA is' },
+  { path: '/welcome/someone-else', label: 'Here for someone else' },
+  { path: '/welcome/under-18', label: 'If you are under 18' }
 ] as const;
 
 type Part = { path: string; label: string; saved: boolean };

@@ -143,3 +143,20 @@ test.describe('offline', () => {
     }
   });
 });
+
+// GC19: on a bad connection the numbers block's own styles may never arrive. The numbers must still be there to tap.
+test.describe('the numbers without their styles', () => {
+  test.use({ serviceWorkers: 'block' }); // the worker would answer from its cache
+  for (const path of ['/help/numbers', '/help/someone-else', '/no-such-page']) {
+    test(`${path}: every number shows and can be tapped`, async ({ page }) => {
+      let blocked = 0;
+      await page.route(/\/PlainNumbersBlock\.[^/]*\.css$/, (r) => { blocked++; return r.abort(); });
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      expect(blocked, 'the styles really were kept from the page').toBeGreaterThan(0);
+      const numbers = page.locator('main a[href^="tel:"]');
+      expect(await numbers.count()).toBeGreaterThan(0);
+      for (const n of await numbers.all()) await n.click({ trial: true }); // visible, still, and nothing over it
+    });
+  }
+});

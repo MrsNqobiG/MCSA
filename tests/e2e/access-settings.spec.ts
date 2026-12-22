@@ -77,6 +77,9 @@ test('a broken or hostile stored value gives the defaults, never an error', asyn
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/directory');
+  // GC19: let the app finish starting. On a slow machine it starts after the load event, and WebKit reports a stylesheet
+  // our own reload cancelled ("Load request cancelled") as a page error. Every error from a settled page still fails this.
+  await page.waitForLoadState('networkidle');
   for (const raw of ['{"textScale":9,"font":"phone"', '{"textScale":"2","contrast":"<img src=x onerror=alert(1)>","font":"comic"}']) {
     await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, raw]);
     await page.reload();

@@ -23,6 +23,9 @@ for (const [url, code] of ROUTES) {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     expect(overflow, `${code} overflows at 320 px`).toBe(false);
 
+    // G30: N10's button fades in as the page starts; measure the colours he reads, not a half-faded frame
+    if (code === 'N10') await expect(page.locator('[data-action="n10.block"]')).toBeEnabled();
+    await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
     const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
   });

@@ -22,7 +22,10 @@ test('no screen motion in Battery saver, with Calm screen, or with reduced motio
   await page.goto('/?screen=rooms');
   await page.evaluate(() => document.documentElement.setAttribute('data-mode', 'saver'));
   expect(await anim(page)).toBe('none');
-  await page.evaluate(() => { document.documentElement.removeAttribute('data-mode'); document.documentElement.setAttribute('data-access-calm', ''); });
+  // G30: his real saved setting, not an attribute the starting app wipes when it applies what he saved
+  await page.evaluate(() => localStorage.setItem('mcsa.access.v1', JSON.stringify({ calm: true })));
+  await page.goto('/?screen=rooms');
+  await expect(page.locator('html[data-access-calm]:not([data-mode])')).toHaveCount(1);
   expect(await anim(page)).toBe('none');
   const ctx = await browser.newContext({ reducedMotion: 'reduce', ignoreHTTPSErrors: true });
   const p2 = await ctx.newPage();

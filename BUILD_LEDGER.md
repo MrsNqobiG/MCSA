@@ -5951,3 +5951,12 @@ GUARD: `tests/e2e/recovered-batch-1.spec.ts` (the Blocked row opens the list; a 
 - **Suspected:** after the Claim tap the test waited for "page loaded", which the page he is leaving already meets. Slowing the claim by 1.5 s did not reproduce it in Chromium; WebKit is not installed here.
 - **Changed:** it now waits until the ticket is in his claimed list. Every status, wording and audit-log check is unchanged. Chromium: 2 of 2 pass on a throwaway database.
 GUARD: `tests/e2e/expert-view-claimed.spec.ts` (waits for the claimed ticket itself). If WebKit fails here again, read the printed error first.
+
+### G30 — two tests that measured too early: Calm screen and the Block page's contrast (22 Dec 2026)
+- **Limitation first:** proven and fixed in Chromium; mobile Safari is checked in CI only. One WebKit failure on `7a8f8bd` stays unexplained: `messages-batch-08-part2.spec.ts:49` (the second Block confirm never became still, then the page closed). Seen once in the runs read; watch it.
+- **Also unexplained, watch it (help path):** on `7a8f8bd` Firefox once failed to open `/?screen=crisis` (`page.goto: <unknown error>` after about a minute, `crisis-ticket.spec.ts:80`). It passed in the seven earlier Firefox runs read. The gameday drill "connections dropped mid-claim" still fails on this branch (help without numbers); its fix is on PR #1.
+- **Calm screen (`feel-craft`, mobile Chrome):** the test set the attribute by hand, and the starting app wiped it when it applied the saved settings. Reproduced by slowing the app's code. It now uses the real saved setting and reloads.
+- **Block page contrast (N10, mobile Safari, seen in three runs):** the check ran while the button was still fading in. Settled: no violation; at 0.75 opacity: the same violation as CI. It now waits for the button and for running animations to finish.
+- **App unchanged:** both were test timing.
+- **Checks:** 72 of 72 in Chromium and mobile Chrome (each test three times). Mutation: with both Calm rules removed (`look.css`, `app.css`) the Calm test fails; with only one removed it passes, because the other still stops the motion.
+GUARD: `tests/e2e/feel-craft.spec.ts`, `tests/e2e/messages-batch-08-part2.spec.ts`.

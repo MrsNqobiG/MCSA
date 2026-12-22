@@ -11,7 +11,7 @@ describe('failure-only limit (L51)', () => {
   beforeAll(async () => {
     // the real limits, whatever the test runner's scale (L95): the SvelteKit env module is mocked, not process.env
     vi.resetModules();
-    vi.doMock('$env/dynamic/private', () => ({ env: { ...process.env, RATE_LIMIT_MULTIPLIER: '1' } }));
+    vi.doMock('$lib/server/private-env.js', () => ({ env: { ...process.env, RATE_LIMIT_MULTIPLIER: '1' } }));
     ({ limited, overLimit } = await import('../../src/lib/server/ratelimit'));
   });
   it('reading the bucket never counts; six failures lock; other keys are untouched', async () => {

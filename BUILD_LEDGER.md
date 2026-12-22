@@ -5836,3 +5836,75 @@ GUARD: `tests/tier1/alert-outbox.test.ts` (16 tests; 500 leftovers, 3 of 3 pass,
 - **For a man on a poor connection:** with those styles blocked, /help/numbers, /help/someone-else and an error page still show every number, each can be tapped, and Home still starts and its Help tab reaches the numbers. The static /help card does not use them.
 - **Test fix:** it waits for the first page to settle before reloading. No error is filtered or ignored.
 GUARD: `tests/e2e/gc1-help-adversarial.spec.ts` (the numbers without their styles), `tests/e2e/access-settings.spec.ts`.
+
+## L722 — SvelteKit 3.5.3 (Svelte 5.63, adapter-node 6): the upgrade, with the help path re-proved (21 Dec 2026)
+Operator, 20 Dec 2026, typed in this session: "Upgrade SvelteKit", as its own PR. The supervisor relayed the approval and the size budgets: JS 250 kB, CSS 34 kB, not edited here.
+Versions: `@sveltejs/kit` 2.70.3 → 3.5.3; `svelte` 5.57.0 → 5.63.0; `@sveltejs/adapter-node` 5.5.7 → 6.0.7 (now built on `@sveltejs/adapter-server`, with no rollup); `@sveltejs/vite-plugin-svelte` 7.3.3 is now listed directly, because Kit 3 makes it a peer. `overrides.runed` is 0.38.0: bits-ui pins runed ^0.35.1, which peers on Kit 2. The six runed APIs bits-ui uses have the same signatures in 0.35.1 and 0.38.0. Net lockfile change: 45 packages fewer (the rollup family).
+Kit 3 breaking changes, each handled:
+- `svelte.config.js` is no longer read. Its two settings (the adapter, and the 12 CSP directives unchanged) move into `sveltekit({...})` in `vite.config.ts`.
+- `$lib` is removed (the new default is `#lib`). It is kept with `alias`, which Kit 3 accepts but marks deprecated, so this upgrade changes no import. FOLLOW-UP: migrate to `#lib` subpath imports.
+- `$service-worker` is removed. The worker builds its cache lists from `$app/manifest` (`immutable`, `assets`) with `asset()`, and gets `version` from `$app/env`. It does not use `resolve()`, which treats its input as a route ID; the safety reviewer found that.
+- Only variables declared in the new `src/env.ts` are exposed. All 19 are declared there, private and dynamic, with pass-through schemas; checking stays in `src/lib/server/env.ts`. Server code reads them through one seam, `src/lib/server/private-env.ts`, and 6 test files now mock that seam instead of `$env/dynamic/private` (29 call sites).
+- `Handle` moves to `@sveltejs/kit/hooks`.
+- `tsconfig.json` extends `$app/tsconfig`.
+**DEFECT (found in this upgrade):** under Kit 3, a variable the server validates but does not declare reads as absent. The first test run had 206 failures with "REFUSING TO START: AGE_POLICY is not set". Unnoticed, this would have stopped production from starting (required variables) or quietly turned off a protection (optional ones).
+GUARD: `tests/unit/env-declared.test.ts`: every key of the startup schema, and every variable read through the seam, is declared; none is public or static. Seeded 21 Dec: AI_MODE, CI and SHOWCASE removed one at a time → FAIL; SESSION_SECRET made public → FAIL; clean → PASS.
+**FINDING (tests review):** a mock that silently missed the module the app imports would let the refusal tests run against the real environment.
+GUARD: `tests/unit/private-env-seam.test.ts`: both import paths see a sentinel mock, and the validator refuses an AGE_POLICY that exists only in the mock. `scripts/audit/secret-scan.mjs`: only `src/lib/server/private-env.ts` may import Kit's private env, and the client-file rule now knows the Kit 3 names. `tools/gemini/scaffold.mjs` stub template updated to the seam.
+Checks (local, Postgres 16; a fresh database, because three Tier-1 files also failed on Kit 2 against a database left over from earlier runs):
+- vitest: 1822 passed, 2 skipped, 1 todo (with the two new guard tests);
+- `npm run build`: exit 0;
+- `audit:all`: all pass, type-ratchet back at baseline (src 212);
+- Playwright on Chromium, crisis-path, help-csp, offline ×5 and sw-proxy-errors: 106 passed (offline card, JS disabled, card weight).
+Review (class A, two read-only agents, operator's Ultracode policy):
+- crisis safety and correctness: nothing blocking. It rebuilt the worker's precache list (102 URLs: 83 immutable plus 19 static, all well-formed, /avatars/ and /look/ still left out) and confirmed the 12 CSP directives carried over, no secret in any client bundle, and AGE_POLICY still refusing to start.
+- tests: nothing blocking. Its four should-fix items are fixed above.
+LISTED: `$lib` → `#lib` migration; Kit 3 deprecation warnings (`config.alias`); the service worker is still not type-checked (as under Kit 2).
+Chromium full suite (local): 523 passed, 4 failed. Two (expert-queue-paging, expert-view-claimed) refuse to run outside GitHub Actions on a database not named as a throwaway, as designed. Two (a11y /moderate landmark-unique on the 16th queue item; lockdown timeline) depend on data the run itself piles up. None touches the upgrade; CI on a fresh database is the judge. Secret-scan's new seam rule, seeded 21 Dec: a client file importing the seam → FAIL; a server file importing `$app/env/private` directly → FAIL; clean → PASS.
+Ported from the Screens lane's own Kit 3 commit (28aff7e, G17), with its approach compared: Kit 3 fixes CVE-2026-128120 (remote-functions `form` DoS, affected up to 3.1.0), so `.trivyignore.yaml` drops that acceptance (`vulnerabilities: []`), and `tests/unit/no-remote-functions.test.ts` now requires the installed kit to be past 3.1.0 and the exception never to come back. Result: Trivy fs HIGH/CRITICAL 0 with an empty ignore list. `npm audit --omit=dev --audit-level=moderate` and `npm audit --audit-level=high` both exit 0, so `depaudit` can leave ci-pins ADVISORY_STEPS (L719) once this lands; that change is the operator's.
+GUARD: `tests/unit/no-remote-functions.test.ts` (4 pass).
+
+## L723 — /access on WebKit: a voice list with a repeated voiceURI turned the settings page into an error page (22 Dec 2026)
+**DEFECT (found by WebKit CI on PR #4, SvelteKit 3 / Svelte 5.63):** on PR #4, three WebKit tests failed that pass on PR #3: two in `access-settings` and one in `theme-switch`. On a WebKit client navigation to `/access` the page heading read "500", and on a direct load the settings controls never appeared. No server error was logged.
+- Cause: the voice picker is a keyed list (`{#each voices as v (v.voiceURI)}`), and WebKit can list two voices with the same voiceURI. A repeated key makes Svelte throw in production builds as well (`each_key_duplicate`).
+- Reproduced in Chromium by giving the page two voices with the same URI: heading "500", 0 radios. With two different URIs the page is normal.
+- Fix: `pickVoices` (`src/lib/access-prefs.js`) keeps the first voice for each voiceURI.
+- The help path is untouched: `/help` and the crisis card don't use this list.
+GUARD: `tests/unit/access-prefs.test.ts` ("lists each voiceURI once") and `tests/e2e/access-settings.spec.ts` ("a phone that lists two voices under one name still gets the settings"). Seeded 22 Dec: with the duplicate check removed, both FAIL; restored, both PASS (access-settings + theme-switch on Chromium: 21 passed).
+
+## L724 — expert-refresh measured a queue another spec was changing; it now checks the fault directly (22 Dec 2026)
+**DEFECT (test race, found by PR #4 CI on mobile-chrome and mobile-safari):** `expert-refresh` read the whole live queue's open-ticket count before and after its tap, and expected it to rise. `expert-queue-paging` ran alongside it in the same project (tests 253 and 254). That spec raises 55 tickets and then closes them, so the count moved from 64 (55 + the test's own) to 10, and the test failed through no fault of the app. This race does not depend on the SvelteKit version; PR #3 just never hit it.
+- Fix: the fault this spec guards (L147: "Check for new tickets" fetched nothing) is now checked directly. Each tap must send a GET for `/expert`, and each new ticket must be reachable by its id. No shared count is compared.
+GUARD: `tests/e2e/expert-refresh.spec.ts` itself, seeded 22 Dec. With `data-sveltekit-reload` removed from the refresh form (the L147 fault), it FAILS (no request within 10 s). Restored, it PASSES, including twice in parallel with `expert-queue-paging` (`--workers=2 --repeat-each=2`).
+
+## L725 — rally e2e: the composer steps were lost before hydration on WebKit (22 Dec 2026)
+**DEFECT (test, found by PR #4 CI on WebKit and mobile-safari):** `rally.spec.ts` filled the composer, flipped "Ask for a rally on this" and picked a room straight after `goto`, and ignored any error from the room click (`.catch(() => {})`). "Post & route" sends nothing unless there is text and a room is picked (`src/lib/mockup/logic.js`, `canShare`). On WebKit under SvelteKit 3 those steps were lost before the page hydrated, so the test waited 2 minutes for a POST that was never sent. Chromium was never affected.
+- Fix: each step is repeated until the page itself shows it: the text box value, the switch's `aria-checked="true"` and the room's `aria-pressed="true"`. Only then does the test share. The app is unchanged.
+GUARD: `tests/e2e/rally.spec.ts` (Chromium and mobile-chrome: 2 passed locally). WebKit is not installed in this container, so CI's WebKit and mobile-safari jobs decide whether the race is closed. If they still fail, this entry is reopened.
+
+## L727 — the browser gets the words of copy-overrides, not their paper trail (size budget, 22 Dec 2026)
+Operator, 22 Dec 2026, typed in this session: "Trim the JavaScript" (asked to choose between trimming and raising the 250 kB budget).
+**FINDING:** SvelteKit 3 (L722) and the Crisis lane's PR #1 together put all client JS at 251.59 kB gzipped, 1.59 kB over the approved 250 kB.
+- Measured on the same code: PR #3 on Kit 2 233.22 kB; Kit 3 alone +8.9 kB (`@sveltejs/kit` +8.4, `svelte` +7.3, `devalue` +6.7 kB raw, all framework runtime that can't be trimmed); PR #1 alone +9.5 kB.
+- Considered and not taken: removing curated icons from `config/ui-icons.v0.json` (they are there for screens to adopt, and the Screens lane may use them); pinning Svelte back to 5.57 (it gives up bug fixes to save bytes); taking the UI kit out of the build (the demo uses it).
+- Taken: `config/copy-overrides.v0.json` shipped every entry's `decision` and `status` text and the file's `note` to every phone. The app reads only `version` and each `value`. A small Vite step (`tools/vite/client-copy.mjs`, wired in `vite.config.ts`) gives the CLIENT build the words only. The server, vitest and every audit still read the whole file, and the file itself is unchanged. An unknown field stops the build instead of being dropped.
+- Result: all client JS 251.59 → 248.32 kB gzipped (−3.27 kB). CSS 33.5 of 34 kB, crisis card 5.95 of 50 kB, unchanged. A built server chunk still holds the decision text; the client holds none.
+GUARD: `tests/unit/client-copy.test.ts`: every word kept exactly; decision, status and note left out; an unknown key throws; the built client has the words and not the trail. And `.size-limit.cjs` (250 kB) itself. Seeded 22 Dec: with `clientCopy()` commented out, size-limit FAILS and the build test FAILS; restored, both PASS.
+Checks: vitest 1882 passed (the one failure, `alert-outbox` "one message per expert per tick", fails about one run in three on its own, in the Crisis lane's area, and is unrelated to this client-only step: flagged to that lane); `audit:all` 27/27 PASS; Chromium e2e on crisis-path, help-csp, the offline suites, sw-proxy-errors, consent, privacy-checkin, dm and screens: 159 passed. The one failure, a11y on /moderate (landmark-unique on the 17th queue item), depends on local data; it was already listed in L722 and passes in CI.
+
+## L726 — main (PR #1 and PR #3, merged 22 Dec) into the SvelteKit 3 branch (22 Dec 2026)
+After the Crisis PR landed (operator's order, "Land Crisis PR first"), main was merged into `gemini/ci-sveltekit-3` (PR #4). The conflicts were resolved as in the local trial merge of 21–22 Dec:
+- `package.json` / `package-lock.json`: ours, so SvelteKit 3.5.3 stays (main is still on 2.70.4). Main's `package.json` had not changed since the trial.
+- `tests/e2e/expert-refresh.spec.ts`: main's (GC16, a reload marker cleared by a real reload) replaces L724's GET check. L724 stands in the ledger as history.
+- `BUILD_LEDGER.md`: both tails kept.
+- Overlap, not a conflict: the same WebKit voice bug was fixed twice. G25 (main) dedupes in `AccessSettings.svelte`; L723 (here) dedupes in `pickVoices`. Both run, harmlessly. Removing one is a separate small change.
+FINDING: none new. The merge carries L727's trim, so the merged client JS is checked against main's 250 kB budget below.
+Checks on the merged tree (fresh DB): vitest 1884 passed; `audit:all` 27/27; ci-pins and secret-scan PASS; size-limit all client JS 248.32 of 250 kB; Chromium e2e on crisis-path, help-csp, offline, sw-proxy-errors, expert-refresh, access-settings, no-mid-word-breaks, consent, rally and composer-early-words: 115 passed. Gameday not run locally (it needs a database whose name marks it disposable); CI runs it.
+GUARD: the existing guards of each side, run on the merged tree: `tests/e2e/expert-refresh.spec.ts`, `tests/e2e/access-settings.spec.ts`, `tests/unit/client-copy.test.ts` and `.size-limit.cjs`.
+
+## L728 — e2e waited for the old page after a click that loads a new one (22 Dec 2026)
+**DEFECT (test):** on `19581e2`, mobile-safari failed `expert-view-claimed` "only rule: not his ticket → 403…": `page.evaluate: TypeError: Load failed` at the first `postView` after a claim.
+- Cause: the claim is a plain POST form. The test clicked Claim, then called `waitForLoadState('domcontentloaded')`. The page being left had already reached that state, so the wait returned at once, and the next `fetch` ran in a document WebKit was tearing down. The app is unchanged by this; the claim itself worked.
+- Fix: those five sites use `submitForm` (`tests/e2e/targets.ts`), which waits for the new page's own `load` event. They are the two claims in `expert-view-claimed`, the claim in `expert-live-banner`, and Next and Previous in `expert-queue-paging`.
+GUARD: `tests/unit/e2e-click-then-loadstate.test.ts`, which fails on any e2e spec where a click line is followed by a waitForLoadState line. Seeded 22 Dec: with the old `tests/e2e/expert-view-claimed.spec.ts` restored, it FAILS and names lines 32 and 72 (the second one my own first search missed). Fixed: PASS.
+Checks: Chromium, the three specs `--repeat-each=3`: 24 passed. WebKit isn't installed in this container, so CI's mobile-safari and webkit jobs are the check there.

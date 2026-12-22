@@ -1,6 +1,8 @@
 import { sveltekit } from '@sveltejs/kit/vite';
+import adapter from '@sveltejs/adapter-node';
 import { defineConfig } from 'vite';
 import fs from 'node:fs';
+import { clientCopy } from './tools/vite/client-copy.mjs';
 
 // L77: the browser tests run over HTTPS (WebKit drops Secure cookies on http://localhost). Set only by
 // playwright.config.ts for the test server; the deployed app terminates TLS at the host, not here.
@@ -10,7 +12,37 @@ const https = tlsDir
   : undefined;
 
 export default defineConfig({
-  plugins: [sveltekit()],
+  plugins: [
+    // L727: the browser gets only the words of config/copy-overrides.v0.json, not their paper trail (size budget)
+    clientCopy(),
+    // SvelteKit 3 (L722): svelte.config.js is gone; its settings are passed to the plugin, with no `kit` wrapper.
+    sveltekit({
+      adapter: adapter(),
+      // L722: SvelteKit 3 removed the $lib shortcut (new default: #lib). Kept by alias so this upgrade touches no import;
+      // moving 138 files to #lib is its own change.
+      alias: { $lib: 'src/lib' },
+      // L63: a default of 'self' for every resource type, each named. Scripts stay 'self' + SvelteKit's
+      // per-response nonce, never 'unsafe-inline' (CLAUDE.md §4). Styles allow inline because the design
+      // is ~600 inline style attributes (the converted mock-up); style injection cannot run script.
+      // No third party anywhere: no CDN, font, analytics or frame host is allowed, by construction.
+      csp: {
+        directives: {
+          'default-src': ['self'],
+          'script-src': ['self'],
+          'style-src': ['self', 'unsafe-inline'],
+          'img-src': ['self'],
+          'font-src': ['self'],
+          'connect-src': ['self'],
+          'worker-src': ['self'],
+          'manifest-src': ['self'],
+          'form-action': ['self'],
+          'frame-ancestors': ['none'],
+          'object-src': ['none'],
+          'base-uri': ['self']
+        }
+      }
+    })
+  ],
   server: { https },
   preview: { https },
   build: {

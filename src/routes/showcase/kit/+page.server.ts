@@ -1,5 +1,5 @@
 import { error, fail } from '@sveltejs/kit';
-import { env } from '$env/dynamic/private';
+import { env } from '$lib/server/private-env.js'; // L722: Kit 3
 import { showcaseOn } from '$lib/server/showcase';
 import { readForm } from '$lib/server/forms';
 import { schema } from './schema';

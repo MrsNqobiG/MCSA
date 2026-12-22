@@ -176,6 +176,16 @@ test.describe('offline', () => {
 });
 
 test.describe('the settings screen (/access)', () => {
+  test('a phone that lists two voices under one name still gets the settings, never an error page (L722)', async ({ page }) => {
+    await page.addInitScript(() => {
+      const v = (name: string) => ({ name, voiceURI: 'same', lang: 'en-US', localService: true, default: false });
+      Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => [v('A'), v('B')], addEventListener() {}, removeEventListener() {}, cancel() {}, speak() {} } });
+    });
+    await page.goto('/access');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accessibility and read-aloud');
+    await expect(page.getByRole('radio', { name: 'Biggest (double)' })).toBeVisible();
+  });
+
   test('the help link is the first thing a keyboard reaches', async ({ page }) => {
     await page.goto('/access');
     await page.keyboard.press('Tab');

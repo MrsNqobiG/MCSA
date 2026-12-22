@@ -21,7 +21,7 @@ describe.skipIf(!HAVE_DB)('shared rate limits and flood protection (Tier 1)', ()
   let owner: pg.Client;
   beforeAll(async () => {
     // the real limits, whatever the test runner's scale: the SvelteKit env module is mocked (it is read once, at import)
-    vi.doMock('$env/dynamic/private', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
+    vi.doMock('$lib/server/private-env.js', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
     owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
     await owner.connect();
     return async () => { await owner.end(); };
@@ -112,7 +112,7 @@ describe.skipIf(!HAVE_DB)('shared rate limits and flood protection (Tier 1)', ()
 describe('the test-only limit scale (L95)', () => {
   it('production refuses to start with RATE_LIMIT_MULTIPLIER above 1 (outside CI)', async () => {
     vi.resetModules();
-    vi.doMock('$env/dynamic/private', () => ({ env: { AGE_POLICY: '18_PLUS', SESSION_SECRET: 'x'.repeat(40), RATE_LIMIT_MULTIPLIER: '10', CLINICAL_RULES_MODE: 'demo' } }));
+    vi.doMock('$lib/server/private-env.js', () => ({ env: { AGE_POLICY: '18_PLUS', SESSION_SECRET: 'x'.repeat(40), RATE_LIMIT_MULTIPLIER: '10', CLINICAL_RULES_MODE: 'demo' } }));
     const node = process.env.NODE_ENV;
     vi.stubEnv('NODE_ENV', 'production');
     try {
@@ -120,13 +120,13 @@ describe('the test-only limit scale (L95)', () => {
       expect(() => env()).toThrow(/REFUSING TO START: RATE_LIMIT_MULTIPLIER/);
     } finally {
       vi.stubEnv('NODE_ENV', node ?? 'test');
-      vi.doUnmock('$env/dynamic/private');
+      vi.doUnmock('$lib/server/private-env.js');
     }
   });
 });
 
 describe('limiter hardening (L98, from the L95 security review)', () => {
-  beforeAll(() => { vi.doMock('$env/dynamic/private', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) })); });
+  beforeAll(() => { vi.doMock('$lib/server/private-env.js', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) })); });
 
   it('help-path flood counting has its own connections: it can never use up the auth limiter\'s', async () => {
     vi.resetModules();
@@ -186,7 +186,7 @@ describe('limiter hardening (L98, from the L95 security review)', () => {
 });
 
 describe('critical limits under attack (L100, from the L99 security review)', () => {
-  beforeAll(() => { vi.doMock('$env/dynamic/private', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) })); });
+  beforeAll(() => { vi.doMock('$lib/server/private-env.js', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) })); });
 
   it('separate lanes: ordinary, unauthenticated-critical (recovery, sign-up), sign-in codes, and enrolment', async () => {
     vi.resetModules();
@@ -225,7 +225,7 @@ describe('critical limits under attack (L100, from the L99 security review)', ()
 });
 
 describe('limiter round 3 (L102, from the L100 security review)', () => {
-  beforeAll(() => { vi.doMock('$env/dynamic/private', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) })); });
+  beforeAll(() => { vi.doMock('$lib/server/private-env.js', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) })); });
   const withStall = async (fn: (m: typeof import('../../src/lib/server/ratelimit')) => Promise<void>) => {
     const stall = net.createServer(() => {});
     await new Promise<void>((r) => stall.listen(0, '127.0.0.1', () => r()));
@@ -270,7 +270,7 @@ describe('limiter round 3 (L102, from the L100 security review)', () => {
 describe('every counted attempt reaches the shared bucket (L104, from the L102 security review)', () => {
   let owner: pg.Client;
   beforeAll(async () => { owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await owner.connect(); return async () => { await owner.end(); }; });
-  beforeAll(() => { vi.doMock('$env/dynamic/private', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) })); });
+  beforeAll(() => { vi.doMock('$lib/server/private-env.js', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) })); });
   const bucket = async (key: string) => {
     const { createHmac } = await import('node:crypto');
     const h = createHmac('sha256', process.env.SESSION_SECRET!).update('mcsa-rate:' + key).digest();
@@ -316,7 +316,7 @@ describe('every counted attempt reaches the shared bucket (L104, from the L102 s
 
   it('the per-process map does not grow without bound: expired windows are swept', async () => {
     vi.resetModules();
-    vi.doMock('$env/dynamic/private', () => ({ env: {} })); // no store: this process counts alone
+    vi.doMock('$lib/server/private-env.js', () => ({ env: {} })); // no store: this process counts alone
     try {
       const m = await import('../../src/lib/server/ratelimit');
       for (let i = 0; i < 5000; i++) await m.limited('beacon:' + i, 30, 1); // 1 ms windows, fresh keys
@@ -324,13 +324,13 @@ describe('every counted attempt reaches the shared bucket (L104, from the L102 s
       expect(m.sweepLocal()).toBeLessThan(50);
       expect(m._localSize()).toBeLessThan(50);
     } finally {
-      vi.doUnmock('$env/dynamic/private');
+      vi.doUnmock('$lib/server/private-env.js');
     }
   });
 });
 
 describe('sign-in codes: reserve before verifying (L105, from the independent review)', () => {
-  beforeAll(() => { vi.doMock('$env/dynamic/private', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) })); });
+  beforeAll(() => { vi.doMock('$lib/server/private-env.js', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) })); });
   const slowWrong = (counter: { n: number }) => async () => { counter.n++; await new Promise((r) => setTimeout(r, 60)); return { ok: false as const }; };
 
   it('a burst of 20 wrong codes at once: at most 6 ever reach verification', async () => {
@@ -375,8 +375,8 @@ describe('sign-in codes: reserve before verifying (L105, from the independent re
 });
 
 describe('the per-process map has a hard cap and never evicts an open window (L106, from the L104 security review)', () => {
-  const noStore = () => vi.doMock('$env/dynamic/private', () => ({ env: {} }));
-  afterAll(() => { vi.doUnmock('$env/dynamic/private'); });
+  const noStore = () => vi.doMock('$lib/server/private-env.js', () => ({ env: {} }));
+  afterAll(() => { vi.doUnmock('$lib/server/private-env.js'); });
 
   it('a flood of fresh keys never evicts a counter whose window is still open', async () => {
     vi.resetModules(); noStore();
@@ -450,7 +450,7 @@ describe('the per-process map has a hard cap and never evicts an open window (L1
 
   it('at the cap WITH the shared store: a new critical key is decided by the shared count, not refused', async () => {
     vi.resetModules();
-    vi.doMock('$env/dynamic/private', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
+    vi.doMock('$lib/server/private-env.js', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
     const m = await import('../../src/lib/server/ratelimit');
     m._setLocalCap(20);
     for (let i = 0; i < 20; i++) await m.limited('recover:' + randomBytes(4).toString('hex'), 3, 60 * 60_000); // fill the class
@@ -465,7 +465,7 @@ describe('the per-process map has a hard cap and never evicts an open window (L1
 describe('refunds only undo what was applied, in the same window (L107, from the L105 security review)', () => {
   let owner: pg.Client;
   beforeAll(async () => {
-    vi.doMock('$env/dynamic/private', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
+    vi.doMock('$lib/server/private-env.js', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
     owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await owner.connect();
     return async () => { await owner.end(); };
   });
@@ -518,8 +518,8 @@ describe('refunds only undo what was applied, in the same window (L107, from the
 });
 
 describe('the overflow sketch is a fall-back figure only (L111, from the pre-commit review)', () => {
-  const live = () => vi.doMock('$env/dynamic/private', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
-  afterAll(() => { vi.doUnmock('$env/dynamic/private'); });
+  const live = () => vi.doMock('$lib/server/private-env.js', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
+  afterAll(() => { vi.doUnmock('$lib/server/private-env.js'); });
 
   it('store UP, recovery class full and its sketch inflated by an outsider: an honest first recovery is decided by the store', async () => {
     vi.resetModules(); live();
@@ -547,7 +547,7 @@ describe('the overflow sketch is a fall-back figure only (L111, from the pre-com
 
   it('counting alone: a key counted in the sketch keeps that count when it moves into the map (no fresh start)', async () => {
     vi.resetModules();
-    vi.doMock('$env/dynamic/private', () => ({ env: {} }));
+    vi.doMock('$lib/server/private-env.js', () => ({ env: {} }));
     const m = await import('../../src/lib/server/ratelimit');
     m._setLocalCap(5); m._setSketchWidth(64);
     for (let i = 0; i < 5; i++) await m.limited('recover:short' + i, 3, 50); // fillers that expire at once
@@ -567,7 +567,7 @@ describe('re-queued deltas are bounded (L111, second pre-commit review)', () => 
     process.env.PG_URL_OPERATIONAL = `postgres://x:y@127.0.0.1:${(refuse.address() as net.AddressInfo).port}/refuse`;
     try {
       vi.resetModules();
-      vi.doMock('$env/dynamic/private', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
+      vi.doMock('$lib/server/private-env.js', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
       const m = await import('../../src/lib/server/ratelimit');
       m._setPendingCap(10);
       for (let i = 0; i < 50; i++) await Promise.all([m.limited('recover:inv' + i, 3, 60 * 60_000), m.limited('recover:inv' + i, 3, 60 * 60_000)]);

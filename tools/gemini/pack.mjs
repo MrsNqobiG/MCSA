@@ -41,7 +41,7 @@ fs.mkdirSync(OUT, { recursive: true });
 for (const f of fs.readdirSync(OUT)) if (/^(code-|batch-|notes|00-|ALL-|MASTER-)/.test(f)) fs.rmSync(path.join(OUT, f));
 
 // ---- code parts ---------------------------------------------------------------------------------------------
-const ROOTFILES = ['CLAUDE.md', 'SECURITY.md', 'package.json', 'svelte.config.js', 'vite.config.ts', 'tsconfig.json', 'playwright.config.ts'];
+const ROOTFILES = ['CLAUDE.md', 'SECURITY.md', 'package.json', 'vite.config.ts', 'tsconfig.json', 'playwright.config.ts'];
 const written = [];
 for (const [name, files] of [
   ['code-1-app', [...ROOTFILES, ...tracked('src', 'config', 'db', 'static', 'docs/extracted')]],

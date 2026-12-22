@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
-import { signInAsSyntheticExpert } from './targets';
+import { signInAsSyntheticExpert, submitForm } from './targets';
 import { findOpenTicket } from './expert-queue';
 
 /**
@@ -38,8 +38,7 @@ test('a request starts waiting: the banner shows while he watches, without a rel
   const mine = await aManAsksForHelp(browser);
   await ex!.goto('/expert');
   const row = await findOpenTicket(ex!, mine); // L320: through the queue's own pages
-  await row.locator('form[action="?/claim"] button').click();
-  await ex!.waitForLoadState('domcontentloaded');
+  await submitForm(ex!, row.locator('form[action="?/claim"] button')); // L728: wait for the claim's own page load
   await live(ex!);
   await expect(ex!.locator(BANNER)).not.toContainText('A help request has arrived'); // live, and nothing new yet
   const why = ex!.locator('li.ticket.mine').filter({ has: ex!.locator(`input[name="ticketId"][value="${mine}"]`) }).locator('input[name="why"]');

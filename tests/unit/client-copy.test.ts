@@ -1,0 +1,46 @@
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { wordsOnly, COPY_FILE } from '../../tools/vite/client-copy.mjs';
+
+/**
+ * L727: the client build gets config/copy-overrides.v0.json as words only. Every word the app shows must survive
+ * unchanged; only the paper trail (decision, status, note) is left out; and a field it does not know stops the build
+ * instead of disappearing from the phone.
+ */
+const full = JSON.parse(fs.readFileSync(COPY_FILE, 'utf8'));
+
+describe('client copy: words only (L727)', () => {
+  it('keeps every override and addition, each with exactly its value', () => {
+    const w = wordsOnly(full);
+    expect(w.version).toBe(full.version);
+    for (const sec of ['overrides', 'additions'] as const) {
+      expect(Object.keys(w[sec]).sort()).toEqual(Object.keys(full[sec]).sort());
+      for (const [id, e] of Object.entries(full[sec]) as [string, { value: string }][]) expect(w[sec][id]).toEqual({ value: e.value });
+    }
+  });
+
+  it('leaves out the decision, status and note text', () => {
+    const s = JSON.stringify(wordsOnly(full));
+    expect(s).not.toMatch(/"(decision|status|note)"/);
+    const aDecision = (Object.values(full.overrides) as { decision: string }[])[0].decision;
+    expect(s).not.toContain(aDecision);
+  });
+
+  it('refuses a field it does not know, rather than dropping it from the phone', () => {
+    const extra = structuredClone(full);
+    (Object.values(extra.additions)[0] as Record<string, unknown>).aria = 'read me';
+    expect(() => wordsOnly(extra)).toThrow(/unknown key "aria"/);
+    expect(() => wordsOnly({ ...full, footer: {} })).toThrow(/unknown top-level key "footer"/);
+  });
+
+  it('the built client carries the words and not the paper trail (when a build exists)', () => {
+    const dir = path.join('build', 'client', '_app', 'immutable');
+    if (!fs.existsSync(dir)) return; // unit runs without a build; CI builds first and runs this file again in audits
+    const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+    const js = walk(dir).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+    const first = Object.values(full.overrides)[0] as { value: string; decision: string };
+    expect(js).toContain(first.value.slice(0, 40));
+    expect(js).not.toContain(first.decision.slice(0, 60));
+  });
+});

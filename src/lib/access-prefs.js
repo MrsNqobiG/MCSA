@@ -165,7 +165,16 @@ export function voicesOf(synth) {
 /** @param {Voice[] | undefined} voices @param {string} lang @param {{ userContent: boolean }} opts @returns {Voice[]} */
 export function pickVoices(voices, lang, { userContent }) {
   const want = String(lang || 'en').toLowerCase().split('-')[0];
-  return (voices ?? []).filter((v) => String(v.lang || '').toLowerCase().split(/[-_]/)[0] === want && (!userContent || v.localService === true));
+  const seen = new Set();
+  // L722: one entry per voiceURI. WebKit can list two voices with the same URI, and the voice list is keyed by it: a
+  // repeated key makes Svelte throw, which turned /access into an error page (WebKit CI on PR 4). First one wins.
+  return (voices ?? []).filter((v) => {
+    if (String(v.lang || '').toLowerCase().split(/[-_]/)[0] !== want || (userContent && v.localService !== true)) return false;
+    const key = String(v.voiceURI ?? v.name ?? '');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 /** A card number read digit by digit, from the generated card's own field, never typed. */

@@ -142,6 +142,10 @@ describe('read-aloud: the phone\'s own voice', () => {
     expect(pickVoices(voices, 'en', { userContent: false }).map((x) => x.name)).toContain('net');
     expect(pickVoices(voices, 'xh', { userContent: false })).toEqual([]);
   });
+  it('lists each voiceURI once, so the keyed voice list can never throw (L722: WebKit repeats URIs)', () => {
+    const twice = [{ lang: 'en-US', localService: true, name: 'A', voiceURI: 'same' }, { lang: 'en-US', localService: true, name: 'B', voiceURI: 'same' }, v('en-GB', true, 'gb')];
+    expect(pickVoices(twice, 'en', { userContent: false }).map((x) => x.name)).toEqual(['A', 'gb']);
+  });
   it('a number is spoken digit by digit, read from the generated card, never typed', () => {
     const n = crisisLines[0].number;
     const spoken = spokenNumber(n);

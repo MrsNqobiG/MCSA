@@ -33,8 +33,17 @@ for (const f of tracked.filter((f) => CODE_DIRS.some((d) => f.startsWith(d)))) {
 // client code must never read a secret: no PUBLIC_-exposed secret names
 for (const f of tracked.filter((f) => f.startsWith('src/') && !f.includes('lib/server'))) {
   const text = fs.readFileSync(path.join(ROOT, f), 'utf8');
-  if (/\$env\/(static|dynamic)\/private/.test(text) && !f.endsWith('.server.ts') && !f.includes('service-worker'))
+  // L722 (SvelteKit 3): the private env is `$app/env/private`, read through the seam src/lib/server/private-env.ts
+  if (/\$env\/(static|dynamic)\/private|\$app\/env\/private|private-env/.test(text) && !f.endsWith('.server.ts') && !f.includes('service-worker') && f !== 'src/env.ts') // src/env.ts: Kit 3's server-only declaration file
     failures.push(`${f}: imports private env outside lib/server or *.server.ts`);
+}
+
+// L722: ONE seam. Only src/lib/server/private-env.ts imports Kit's private env; everything else imports the seam, so a
+// test that mocks the seam cannot be bypassed by a direct import (which would silently test against the real env).
+for (const f of tracked.filter((f) => f.startsWith('src/') && f !== 'src/lib/server/private-env.ts')) {
+  const text = fs.readFileSync(path.join(ROOT, f), 'utf8');
+  if (/from\s+['"](\$env\/(static|dynamic)\/private|\$app\/env\/private)['"]/.test(text))
+    failures.push(`${f}: imports Kit's private env directly; import { env } from '$lib/server/private-env.js' instead (L722)`);
 }
 
 if (failures.length) {

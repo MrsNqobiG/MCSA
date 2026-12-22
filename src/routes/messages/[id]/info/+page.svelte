@@ -1,6 +1,6 @@
 <!-- MS-05 Conversation info (layout first drafted by Gemini, batch 08; recovered 22 Dec 2026, G34). Who the thread is with,
-     from GET /api/dm/[id]/info, which marks nothing read. Block and Report are the real ones. Mute, read receipts and
-     deleting a conversation have no backend yet (F18), so they are not offered. -->
+     from GET /api/dm/[id]/info, which marks nothing read. Block and Report are the real ones. MS-25: removing
+     it from his own inbox is F18. Mute has no backend yet (F19), so it is not offered. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { page } from '$app/state';
@@ -8,7 +8,9 @@
   import LookPage from '$lib/look/LookPage.svelte';
   import Icon from '$lib/look/Icon.svelte';
   import ReportSheet from '$lib/components/ReportSheet.svelte';
-  import { MET } from '$lib/talk-client';
+  import { goto } from '$app/navigation';
+  import { ConfirmDialog } from '$lib/look/kit/index.js';
+  import { MET, removeThread, why } from '$lib/talk-client';
   import { loadThreadInfo, type ThreadInfo } from '$lib/recovered-client';
 
   let info = $state<ThreadInfo | null>(null);
@@ -17,6 +19,14 @@
   async function load() {
     info = null;
     info = await loadThreadInfo(fetch, page.params.id ?? '');
+  }
+  let asking = $state(false), busy = $state(false), said = $state('');
+  async function remove() {
+    if (busy) return;
+    busy = true; said = '';
+    const r = await removeThread(fetch, page.params.id ?? '');
+    busy = false;
+    if (r.ok) await goto('/messages?removed=1'); else said = r.reason === 'offline' ? why('offline') : `Not removed. ${why(r.reason)}`;
   }
   onMount(load);
 </script>
@@ -36,9 +46,12 @@
           <a class="row" href="/safety/block?handle={encodeURIComponent(info.handle)}"><Icon name="shield" size={18} /><span>Block {info.handle}</span></a>
         {/if}
         <button type="button" class="row" data-action="ms05.report" onclick={() => (open = true)}><Icon name="flag" size={18} /><span>Report a rule break</span></button>
+        <a class="row" href="/messages/receipts"><Icon name="eye" size={18} /><span>Read receipts</span></a>
         <a class="row" href="/worried"><Icon name="heart-handshake" size={18} /><span>I'm worried about him</span></a>
         <a class="row" href="/settings/blocked"><Icon name="list" size={18} /><span>Blocked list</span></a>
+        <button type="button" class="row" disabled={busy} onclick={() => (asking = true)}><Icon name="trash-2" size={18} /><span>{busy ? 'Removing…' : 'Remove from my inbox'}</span></button>
       </nav>
+      <p role="status" class="said">{said}</p>
     {:else}
       <h1>Conversation info</h1>
       <div role="status" aria-live="polite">
@@ -55,8 +68,10 @@
 </LookPage>
 
 {#if info?.state === 'ok'}<ReportSheet bind:open kind="dm" ref={info.handle} targetHandle={info.handle} />{/if}
+{#if info?.state === 'ok'}<ConfirmDialog bind:open={asking} title="Remove this conversation from your inbox?" description="Everything in it so far goes from your inbox for good. {info.handle} keeps his copy, and is not told. If he writes again, you see only the new messages." confirm="Remove conversation" cancel="Keep it" onconfirm={remove} />{/if}
 
 <style>
+  .said { margin: 0; font-weight: 700; }
   .conv { display: flex; flex-direction: column; gap: var(--rel-md); }
   h1 { overflow-wrap: anywhere; }
   .panel { display: flex; flex-direction: column; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }

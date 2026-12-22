@@ -5,7 +5,7 @@ import type { Standing, TalkRequest } from './server/talk';
 type Row = { id: string; handle: string; expert: boolean; lastAt: string; last: string; unread: boolean };
 type Waiting = { id: string; handle: string; mine: boolean; at: string };
 export type Inbox = { state: 'ok'; unlocked: boolean; marks: boolean[]; threads: Row[]; requests: Waiting[]; canAsk: boolean } | Failed;
-type Message = { id: string; mine: boolean; body: string; createdAt: string };
+export type Message = { id: string; mine: boolean; body: string; createdAt: string; edited: boolean; deleted: boolean; mark: 'sent' | 'delivered' | 'read' | null; editFor: number; editUntil: number };
 export type Thread = { state: 'ok'; threadId: string; handle: string; met: string | null; blocked: boolean; readOnly: boolean; earlier: boolean; messages: Message[] } | Failed;
 export type Stand = { state: 'ok'; stand: Standing & { handle?: string } } | Failed;
 export type OneRequest = { state: 'ok'; request: TalkRequest } | Failed;
@@ -14,7 +14,11 @@ const as = <T>(r: Awaited<ReturnType<typeof read>>, ok: (b: Record<string, unkno
   r.state !== 'ok' ? r : ok(r.body) ? ({ ...r.body, state: 'ok' } as T) : { state: 'error' };
 const e = encodeURIComponent;
 export const loadInbox = async (f: typeof fetch) => as<Extract<Inbox, { state: 'ok' }>>(await read(f, '/api/dm'), (b) => Array.isArray(b.threads) && Array.isArray(b.requests));
-export const loadThread = async (f: typeof fetch, id: string, before?: string) => as<Extract<Thread, { state: 'ok' }>>(await read(f, `/api/dm/${e(id)}${before ? `?before=${e(before)}` : ''}`), (b) => Array.isArray(b.messages));
+export async function loadThread(f: typeof fetch, id: string, before?: string): Promise<Thread> {
+  const t = as<Extract<Thread, { state: 'ok' }>>(await read(f, `/api/dm/${e(id)}${before ? `?before=${e(before)}` : ''}`), (b) => Array.isArray(b.messages));
+  // the server says how many seconds are left to change a message; the end of it is kept by this phone's own clock
+  return t.state !== 'ok' ? t : { ...t, messages: t.messages.map((m) => ({ ...m, editUntil: m.editFor > 0 ? Date.now() + m.editFor * 1000 : 0 })) };
+}
 export const loadRequest = async (f: typeof fetch, id: string) => as<Extract<OneRequest, { state: 'ok' }>>(await read(f, `/api/dm/requests/${e(id)}`), (b) => !!b.request);
 export async function loadStand(f: typeof fetch, handle: string): Promise<Stand> {
   const r = await read(f, `/api/dm/requests?handle=${e(handle)}`);
@@ -23,7 +27,19 @@ export async function loadStand(f: typeof fetch, handle: string): Promise<Stand>
 export const openThread = (f: typeof fetch, handle: string): Promise<Sent> => send(f, 'POST', '/api/dm', { handle });
 export const askToTalk = (f: typeof fetch, handle: string, note: string): Promise<Sent> => send(f, 'POST', '/api/dm/requests', { handle, note });
 export const answerRequest = (f: typeof fetch, id: string, say: 'yes' | 'not_now' | 'withdrawn'): Promise<Sent> => send(f, 'POST', `/api/dm/requests/${e(id)}`, { say });
-export const sendMessage = (f: typeof fetch, id: string, body: string, clientRef: string): Promise<Sent> => send(f, 'POST', `/api/dm/${e(id)}`, { body, clientRef });
+export const sendMessage = (f: typeof fetch, id: string, body: string, clientRef: string): Promise<Sent> => hour(send(f, 'POST', `/api/dm/${e(id)}`, { body, clientRef }));
+
+/** these limits run out in an hour, not a day */
+const hour = async (s: Promise<Sent>): Promise<Sent> => { const r = await s; return !r.ok && r.reason === 'rate_limited' ? { ...r, reason: 'this_hour' } : r; };
+const gone = async (s: Promise<Sent>): Promise<Sent> => { const r = await hour(s); return !r.ok && r.reason === 'not_found' ? { ...r, reason: 'message_gone' } : r; };
+const one = (id: string, m: string) => `/api/dm/${e(id)}/messages/${e(m)}`;
+export const editMessage = (f: typeof fetch, id: string, m: string, body: string): Promise<Sent> => gone(send(f, 'PATCH', one(id, m), { body }));
+export const deleteMessage = (f: typeof fetch, id: string, m: string): Promise<Sent> => gone(send(f, 'DELETE', one(id, m)));
+export const removeThread = (f: typeof fetch, id: string): Promise<Sent> => hour(send(f, 'DELETE', `/api/dm/${e(id)}`));
+export async function loadReceipts(f: typeof fetch): Promise<{ state: 'ok'; on: boolean } | Failed> {
+  return as(await read(f, '/api/dm/receipts'), (b) => typeof b.on === 'boolean');
+}
+export const setReceipts = (f: typeof fetch, on: boolean): Promise<Sent> => hour(send(f, 'PATCH', '/api/dm/receipts', { on }));
 
 /** how they know each other; the Fireside is never named (Δ082) */
 export const MET: Record<string, string> = {
@@ -40,9 +56,12 @@ const WHY: Record<string, string> = {
   book_first: "A man and a pro can write to each other once a session is confirmed.",
   staff_never_initiates: 'With your role you can answer a man who wrote to you, but not write first.',
   rate_limited: "You've done that a lot today. Try again tomorrow.",
+  this_hour: "You've done that a lot in the last hour. Try again later.",
+  message_gone: "That message isn't there any more.",
   closed: 'This request has closed.',
   unavailable: "You can't message this person now.",
   too_long: "That's too long. Make it shorter and try again.",
+  window_closed: 'The time to change it has passed.',
   signed_out: 'You are signed out. Sign in and try again.'
 };
 /** nothing was sent: only the reading failed */

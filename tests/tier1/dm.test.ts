@@ -305,6 +305,108 @@ describe.skipIf(!HAVE_DB)('direct messages with the safety design (Tier 1)', () 
     expect(await dm.openThread(c.accountId, d.handle)).toMatchObject({ ok: true, handle: d.handle });
   });
 
+  it('MS-07, MS-08: he changes only his own message and only for a short time; deleting wipes the words and the old ones for both', async () => {
+    const a = await account(), b = await account();
+    await unlock(a); await reply(a, b);
+    const threadId = await agree(a, b);
+    const { id } = (await dm.send(a.accountId, threadId, SECRET)) as { id: string };
+    expect(await dm.editMessage(b.accountId, threadId, id, 'not his')).toEqual({ ok: false, reason: 'not_found' });
+    expect(await dm.deleteMessage(b.accountId, threadId, id)).toEqual({ ok: false, reason: 'not_found' });
+    expect(await dm.editMessage(a.accountId, threadId, id, ` ${SECRET} `)).toEqual({ ok: true, changed: false });
+    expect(await dm.editMessage(a.accountId, threadId, id, 'better words')).toEqual({ ok: true, changed: true });
+    const seen = (await dm.messages(b.accountId, threadId))!;
+    expect(seen.messages.at(-1)).toMatchObject({ body: 'better words', edited: true, mark: null, editFor: 0 });
+    expect(JSON.stringify(seen)).not.toContain(SECRET); // the other man never gets the words before
+    const { exportData } = await import('../../src/lib/server/rights');
+    expect(JSON.stringify(await exportData(a.accountId))).toContain(SECRET); expect(JSON.stringify(await exportData(b.accountId))).not.toContain(SECRET);
+    await owner.query(`UPDATE operational.dm_messages SET created_at = now() - interval '16 minutes' WHERE id = $1`, [id]);
+    expect(await dm.editMessage(a.accountId, threadId, id, 'too late')).toEqual({ ok: false, reason: 'window_closed' });
+    expect(await dm.editMessage(a.accountId, threadId, id, 'better words')).toEqual({ ok: true, changed: false }); // his change landed, its answer was lost: never "too late"
+    // a block or a man who leaves stops an edit in the same words as a send; deleting his own words always works
+    await dm.setBlock(b.accountId, a.handle, true);
+    expect(await dm.editMessage(a.accountId, threadId, id, 'x')).toEqual(await dm.send(a.accountId, threadId, 'x'));
+    expect(await dm.deleteMessage(a.accountId, threadId, id)).toEqual({ ok: true });
+    expect(await dm.deleteMessage(a.accountId, threadId, id)).toEqual({ ok: true });
+    await dm.setBlock(b.accountId, a.handle, false);
+    expect((await owner.query(`SELECT body FROM operational.dm_messages WHERE id = $1`, [id])).rows).toEqual([{ body: '' }]);
+    expect((await owner.query(`SELECT 1 FROM operational.dm_edits WHERE message_id = $1`, [id])).rowCount).toBe(0);
+    expect((await dm.messages(b.accountId, threadId))!.messages.at(-1)).toMatchObject({ body: '', deleted: true, mark: null });
+    expect((await dm.threads(b.accountId))[0]).toMatchObject({ last: 'Message deleted', unread: false });
+    expect(await dm.editMessage(a.accountId, threadId, id, 'back again')).toEqual({ ok: false, reason: 'not_found' });
+  });
+
+  it('MS-09: Sent, Delivered, Read; receipts work both ways, and what he read while they were off stays private for good', async () => {
+    const a = await account(), b = await account();
+    await unlock(a); await reply(a, b);
+    const threadId = await agree(a, b);
+    const mark = async () => (await dm.messages(a.accountId, threadId))!.messages.at(-1)!.mark;
+    await dm.send(a.accountId, threadId, 'one');
+    expect(await mark()).toBe('sent');
+    await dm.threads(b.accountId); // his phone fetched his inbox
+    expect(await mark()).toBe('delivered');
+    await dm.messages(b.accountId, threadId);
+    expect(await mark()).toBe('read');
+    await dm.setReceipts(b.accountId, false);
+    expect(await mark()).toBe('delivered');
+    await dm.send(a.accountId, threadId, 'two'); await dm.messages(b.accountId, threadId);
+    await dm.setReceipts(b.accountId, true);
+    expect(await mark()).toBe('delivered'); // read while they were off
+    expect((await dm.messages(a.accountId, threadId))!.messages.map((m) => m.mark)).toEqual(expect.arrayContaining(['read']));
+    await dm.setReceipts(a.accountId, false); // two-way: his own switch hides what he would see
+    expect((await dm.messages(a.accountId, threadId))!.messages.map((m) => m.mark)).not.toContain('read');
+    await dm.setReceipts(a.accountId, true);
+    // the newest read one says Read and nothing above it does or says otherwise: no gap tells him one was read in private
+    await dm.send(a.accountId, threadId, 'two and a half'); await dm.messages(b.accountId, threadId);
+    expect((await dm.messages(a.accountId, threadId))!.messages.map((m) => m.mark)).toEqual([null, null, 'read']);
+    // behind a block nothing moves, also when the man who blocked opens the conversation; and an unblock tells nothing later
+    await dm.send(a.accountId, threadId, 'three');
+    await dm.setBlock(b.accountId, a.handle, true); await dm.threads(b.accountId); await dm.messages(b.accountId, threadId);
+    expect(await mark()).toBe('sent');
+    await dm.setBlock(b.accountId, a.handle, false); await dm.messages(b.accountId, threadId);
+    expect(await mark()).not.toBe('read');
+  });
+
+  it('MS-25: a conversation he removes leaves only his own inbox; a new message brings back only what is new', async () => {
+    const a = await account(), b = await account(), c = await account();
+    await unlock(a); await reply(a, b);
+    const threadId = await agree(a, b);
+    await dm.send(b.accountId, threadId, 'old one');
+    expect(await dm.removeThread(c.accountId, threadId)).toBe(false);
+    expect(await dm.removeThread(a.accountId, threadId)).toBe(true);
+    expect(await dm.threads(a.accountId)).toEqual([]);
+    expect((await dm.messages(a.accountId, threadId))!.messages).toEqual([]);
+    expect((await owner.query(`SELECT 1 FROM operational.notifications WHERE account_id = $1 AND why = 'message'`, [a.accountId])).rowCount).toBe(0);
+    const his = (await dm.messages(b.accountId, threadId))!;
+    expect(his.messages.at(-1)).toMatchObject({ body: 'old one' }); expect(his.messages.at(-1)!.mark).not.toBe('read');
+    await dm.send(b.accountId, threadId, 'new one');
+    expect(await dm.threads(a.accountId)).toMatchObject([{ last: 'new one', unread: true }]);
+    expect((await dm.messages(a.accountId, threadId))!.messages.map((m) => m.body)).toEqual(['new one']);
+    // the one he removed unread never turns to Read, also once he has read what came after
+    const marks = (await dm.messages(b.accountId, threadId))!.messages.map((m) => [m.body, m.mark]);
+    expect(marks.at(-1)).toEqual(['new one', 'read']); expect(marks.at(-2)).toEqual(['old one', null]);
+    expect((await owner.query(`SELECT read_shown FROM operational.dm_messages WHERE thread_id = $1 AND body = 'old one'`, [threadId])).rows).toEqual([{ read_shown: false }]);
+    const { exportData } = await import('../../src/lib/server/rights');
+    expect((await exportData(a.accountId)).conversationsRemoved).toMatchObject([{ with: b.handle }]);
+  });
+
+  it('MS-08: an edit still landing when he deletes leaves no old words behind; a deleted message takes its notice with it', async () => {
+    const a = await account(), b = await account();
+    await unlock(a); await reply(a, b);
+    const threadId = await agree(a, b);
+    const { id } = (await dm.send(a.accountId, threadId, SECRET)) as { id: string };
+    const notices = async () => (await owner.query(`SELECT 1 FROM operational.notifications WHERE account_id = $1 AND why = 'message'`, [b.accountId])).rowCount;
+    await expect.poll(notices).toBe(1);
+    await owner.query('BEGIN'); // the edit, held open just before it is saved
+    await owner.query(`INSERT INTO operational.dm_edits (message_id, account_id, old_body) SELECT id, sender_id, body FROM operational.dm_messages WHERE id = $1`, [id]);
+    await owner.query(`UPDATE operational.dm_messages SET body = 'changed', edited_at = now() WHERE id = $1`, [id]);
+    const del = dm.deleteMessage(a.accountId, threadId, id);
+    await new Promise((r) => setTimeout(r, 300));
+    await owner.query('COMMIT');
+    expect(await del).toEqual({ ok: true });
+    expect((await owner.query(`SELECT 1 FROM operational.dm_edits WHERE message_id = $1`, [id])).rowCount).toBe(0);
+    expect(await notices()).toBe(0);
+  });
+
   it('the module never names the clinical store, and the age rule is checked', async () => {
     const fs = await import('node:fs');
     const src = (fs.readFileSync('src/lib/server/dm.ts', 'utf8') + fs.readFileSync('src/lib/server/talk.ts', 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');

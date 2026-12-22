@@ -1,6 +1,6 @@
 import { backersExport } from './plan-backers';
 import { talkExport } from './talk';
-import { listBlocked } from './dm';
+import { listBlocked, receiptsOn } from './dm';
 import { fundExport, keepYesesOf } from './brothers-fund';
 import type pg from 'pg';
 import { runOnce } from './run-once';
@@ -102,8 +102,14 @@ export async function exportData(accountId: string) {
   const brothersFund = await fundExport(accountId); // F15
   const talkRequests = await talkExport(accountId); // F17
   const messagesYouWrote = (await op.query( // F17: his own words; what other men wrote to him is theirs, and stays in his inbox
-    `SELECT a.handle AS "to", m.body, m.created_at AS at FROM operational.dm_messages m JOIN operational.dm_threads t ON t.id = m.thread_id
-       JOIN operational.accounts a ON a.id = CASE WHEN t.a_id = $1 THEN t.b_id ELSE t.a_id END WHERE m.sender_id = $1 ORDER BY m.created_at`, [accountId])).rows;
+    `SELECT m.id, a.handle AS "to", m.body, m.created_at AS at, m.edited_at AS "editedAt" FROM operational.dm_messages m JOIN operational.dm_threads t ON t.id = m.thread_id
+       JOIN operational.accounts a ON a.id = CASE WHEN t.a_id = $1 THEN t.b_id ELSE t.a_id END WHERE m.sender_id = $1 AND m.deleted_at IS NULL ORDER BY m.created_at`, [accountId])).rows;
+  const messagesBeforeEdits = (await op.query(`SELECT message_id AS "messageId", old_body AS before, edited_at AS at FROM operational.dm_edits WHERE account_id = $1 ORDER BY edited_at`, [accountId])).rows; // F18
+  const messagesYouDeleted = (await op.query(`SELECT id, created_at AS at, deleted_at AS "deletedAt" FROM operational.dm_messages WHERE sender_id = $1 AND deleted_at IS NOT NULL ORDER BY deleted_at`, [accountId])).rows;
+  const conversationsRemoved = (await op.query(
+    `SELECT a.handle AS "with", d.removed_at AS "upTo" FROM operational.dm_removed d JOIN operational.dm_threads t ON t.id = d.thread_id
+       JOIN operational.accounts a ON a.id = CASE WHEN t.a_id = $1 THEN t.b_id ELSE t.a_id END WHERE d.account_id = $1 ORDER BY d.removed_at`, [accountId])).rows;
+  const readReceipts = await receiptsOn(accountId);
   const menYouBlocked = await listBlocked(accountId);
   const expertProfile = (await op.query(`SELECT profession, years_band, languages, registration_number_enc, submitted_at FROM operational.expert_profiles WHERE account_id = $1`, [accountId])).rows[0] ?? null;
   const expertFile = expertProfile ? {
@@ -145,7 +151,7 @@ export async function exportData(accountId: string) {
   return {
     generatedAt: new Date().toISOString(),
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy.',
-    account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, talkRequests, messagesYouWrote, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages,
+    account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, talkRequests, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages,
     postsShownToAReviewer: reviewed, grootman,
     accessLog
   };

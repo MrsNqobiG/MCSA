@@ -12,6 +12,7 @@
  */
 import { PRIVATE_DBS, wipeDb } from './private-wipe.js';
 
+const OPEN_MS = 2500;
 const RECORDS = 'entries';
 const KEYS = 'keys';
 const MARK = 'mcsa.journal.mark.v1'; // one marker for every private store (its name is kept from L430)
@@ -50,15 +51,28 @@ function phoneMark() {
 export function privateStore(name) {
   if (!PRIVATE_DBS.includes(name)) throw new Error('unknown private store: ' + name);
 
+  /** A browser may never answer an open (Safari has done this after a reload): ask once more, then say so, so a page shows
+   *  "can't open" and never waits for ever. Nothing has been written at this point. @returns {Promise<IDBDatabase>} */
+  const rawOpen = async () => {
+    try { return await openOnce(); }
+    catch (e) { if (!(e instanceof Error) || e.message !== 'no answer') throw e; return openOnce(); }
+  };
   /** @returns {Promise<IDBDatabase>} */
-  const rawOpen = () => new Promise((resolve, reject) => {
+  const openOnce = () => new Promise((resolve, reject) => {
     const req = indexedDB.open(name, 1);
+    let late = false;
+    const timer = setTimeout(() => { late = true; reject(new Error('no answer')); }, OPEN_MS);
     req.onupgradeneeded = () => {
       req.result.createObjectStore(RECORDS, { keyPath: 'id', autoIncrement: true });
       req.result.createObjectStore(KEYS);
     };
-    req.onsuccess = () => { req.result.onversionchange = () => req.result.close(); resolve(req.result); }; // never block a wipe
-    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      clearTimeout(timer);
+      if (late) { req.result.close(); return; } // nobody is waiting for this one any more
+      req.result.onversionchange = () => req.result.close(); // never block a wipe
+      resolve(req.result);
+    };
+    req.onerror = () => { clearTimeout(timer); reject(req.error); };
   });
 
   /** Open; first delete it if it was left from before a log-out (its marker changed). @returns {Promise<IDBDatabase>} */

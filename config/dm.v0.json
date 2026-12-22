@@ -18,5 +18,7 @@
     "againAfterDays": 30,
     "perDay": 5
   },
-  "page": 50
+  "page": 50,
+  "_editNote": "STAND-IN for the operator (MS-07 leaves it open): the same 15 minutes as a post (config/one-post.v0.json).",
+  "editWindowMinutes": 15
 }

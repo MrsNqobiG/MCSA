@@ -33,7 +33,7 @@ test('A19: an open inbox with no conversations says so and points to a Fireside'
   for (const body of ['one', 'two']) expect(await page.evaluate(async (b) => (await fetch('/api/posts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ roomId: 'father', body: b }) })).status, body)).toBe(200); // the real unlock
   await page.goto('/messages');
   await expect(page.locator('main')).toHaveAttribute('data-state', 'ok');
-  await expect(page.getByRole('status')).toContainText('No conversations yet.');
+  await expect(page.getByRole('status').filter({ hasText: 'No conversations yet.' })).toBeVisible();
   await expect(page.locator('.list')).toHaveCount(0); // never an empty card
   await page.getByRole('link', { name: 'Find a Fireside' }).click();
   await expect(page.locator('[data-screen-label^="A11"]')).toBeVisible();

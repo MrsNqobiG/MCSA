@@ -19,7 +19,7 @@
 
 ## Matrix
 
-### `mcsa_op` (store: operational) — 73 relations
+### `mcsa_op` (store: operational) — 76 relations
 
 | Relation | Kind | Privileges |
 |---|---|---|
@@ -44,7 +44,9 @@
 | `operational.crews` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.directory_records` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.dm_blocks` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.dm_edits` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.dm_messages` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.dm_removed` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.dm_threads` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.expert_credentials` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.expert_profiles` | table | SELECT, INSERT, UPDATE, DELETE |
@@ -62,6 +64,7 @@
 | `operational.man_power` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.man_power_earned` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.mentorship` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.message_settings` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.milestones` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.notifications` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.on_call` | table | SELECT, INSERT, UPDATE, DELETE |

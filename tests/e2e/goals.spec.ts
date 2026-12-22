@@ -120,3 +120,16 @@ test('a change made in another tab is kept: a stale page adds to the goal as sto
   await expect(a.getByText('When after supper, I will read with him.')).toBeVisible();
   await expect(a.getByText('Today: done.')).toBeVisible();
 });
+
+test('a browser that never answers when the store is opened: asked once more, then the page says so instead of waiting for ever', async ({ page }) => { // F18: goals, better-man on WebKit and Firefox in CI
+  await page.addInitScript(() => {
+    const open = indexedDB.open.bind(indexedDB);
+    let silent = Number(localStorage.getItem('silent-opens') ?? 1);
+    indexedDB.open = ((...a: Parameters<typeof open>) => (a[0] === 'mcsa-goals' && silent-- > 0 ? {} : open(...a))) as typeof open;
+  });
+  await page.goto('/goals');
+  await expect(page.getByText(/No goals yet/)).toBeVisible({ timeout: 10_000 });
+  await page.evaluate(() => localStorage.setItem('silent-opens', '99'));
+  await page.reload();
+  await expect(page.getByText(/won't let the app keep anything on the phone/)).toBeVisible({ timeout: 10_000 });
+});

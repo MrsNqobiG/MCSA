@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
 
 const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v1.json', import.meta.url), 'utf8'));
@@ -149,4 +150,163 @@ test('Not now tells the man who asked nothing, and may become a yes; Withdraw ta
   await page.goto('/messages/ask?handle=nobody_here_zz');
   await expect(page.getByText("We can't find him.")).toBeVisible();
   await two.close();
+});
+
+const clean = async (page: Page) => {
+  await page.waitForTimeout(400); // a sheet has finished coming in: axe reads its real colours
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
+};
+const opts = (p: Page, words: string) => p.getByRole('listitem').filter({ hasText: words }).getByRole('button', { name: /^Options for/ });
+/** two men with an open conversation, both on its page; `a` wrote the first line */
+async function talking(a: Page, b: Page) {
+  const { me, bro } = await met(a, b);
+  const asked = await (await a.request.post('/api/dm/requests', { data: { handle: bro, note: 'first line' }, headers: { origin: new URL(a.url()).origin } })).json();
+  const { threadId } = await (await b.request.post('/api/dm/requests/' + asked.requestId, { data: { say: 'yes' }, headers: { origin: new URL(b.url()).origin } })).json();
+  return { me, bro, url: '/messages/' + threadId };
+}
+
+test('MS-06, MS-07, MS-08: change a message, then delete it for both; the other man sees Edited, then that it is gone', async ({ page, browser }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  const ctx = await browser.newContext(); const b = await ctx.newPage();
+  const { bro, url } = await talking(page, b);
+  await page.goto(url);
+  await page.getByLabel(`Message ${bro}`).fill('not sent yet');
+  await opts(page, 'first line').click();
+  await clean(page);
+  await page.getByRole('button', { name: 'Edit message' }).click();
+  await expect(page.getByLabel('Change your message')).toBeFocused();
+  await clean(page);
+  await page.getByLabel('Change your message').fill('better line');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Changed. It now says Edited.')).toBeVisible();
+  await expect(page.getByLabel(`Message ${bro}`)).toHaveValue('not sent yet'); // his other words are untouched
+  await b.goto(url);
+  await expect(b.getByRole('listitem').filter({ hasText: 'better line' })).toContainText('Edited');
+  await expect(b.locator('.words', { hasText: 'first line' })).toHaveCount(0);
+  // the other man's sheet has no Edit or Delete
+  await opts(b, 'better line').click();
+  await expect(b.getByRole('button', { name: 'Report a rule break' })).toBeVisible();
+  await expect(b.getByRole('button', { name: /Edit message|Delete message/ })).toHaveCount(0);
+  await b.keyboard.press('Escape');
+
+  await opts(page, 'better line').click();
+  await page.getByRole('button', { name: 'Delete message' }).click();
+  await page.getByRole('button', { name: 'Keep it' }).click();
+  await expect(opts(page, 'better line')).toBeFocused();
+  await expect(page.locator('.words', { hasText: 'better line' })).toBeVisible();
+  await opts(page, 'better line').click();
+  await page.getByRole('button', { name: 'Delete message' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete message' }).click();
+  await expect(page.getByText('Deleted for both of you.')).toBeVisible();
+  await expect(page.locator('.words', { hasText: 'better line' })).toHaveCount(0);
+  await b.reload();
+  await expect(b.getByText('Message deleted')).toBeVisible();
+  await expect(b.locator('.words', { hasText: 'better line' })).toHaveCount(0);
+  await clean(b);
+  await ctx.close();
+});
+
+test('MS-07, MS-08: a changed or deleted message changes on his own screen even when the page can not load again', async ({ page, browser }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  const ctx = await browser.newContext(); const b = await ctx.newPage();
+  const { url } = await talking(page, b);
+  await page.goto(url);
+  await expect(page.locator('.words', { hasText: 'first line' })).toBeVisible();
+  await page.route('**/api/dm/*', (r) => (r.request().method() === 'GET' ? r.abort() : r.continue()));
+  await opts(page, 'first line').click();
+  await page.getByRole('button', { name: 'Edit message' }).click();
+  await page.getByLabel('Change your message').fill('second thoughts');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'second thoughts' })).toContainText('Edited');
+  await opts(page, 'second thoughts').click();
+  await page.getByRole('button', { name: 'Delete message' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete message' }).click();
+  await expect(page.getByText('Message deleted')).toBeVisible();
+  await expect(page.locator('.words', { hasText: 'second thoughts' })).toHaveCount(0);
+  await ctx.close();
+});
+
+test('MS-07: when the time to change it runs out while he types, his words are kept, ready to send as a new message', async ({ page, browser }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  const ctx = await browser.newContext(); const b = await ctx.newPage();
+  const { bro, url } = await talking(page, b);
+  await page.goto(url);
+  await page.route('**/api/dm/*/messages/*', (r) => r.fulfill({ status: 400, json: { ok: false, reason: 'window_closed' } }));
+  await page.getByRole('button', { name: /^Options for your message/ }).click();
+  await page.getByRole('button', { name: 'Edit message' }).click();
+  await page.getByLabel('Change your message').fill('what I meant');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByLabel(`Message ${bro}`)).toHaveValue('what I meant');
+  await expect(page.getByText(/The time to change it has passed/)).toBeVisible();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'what I meant' })).toContainText('Sent');
+  await ctx.close();
+});
+
+test('MS-09, ST-07: Sent, Delivered, Read; turning receipts off asks first, is saved, and hides Read both ways', async ({ page, browser }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  const ctx = await browser.newContext(); const b = await ctx.newPage();
+  const { bro, url } = await talking(page, b);
+  await page.goto(url);
+  await expect(page.getByRole('listitem').first()).toContainText('Read'); // he read the first line on the request
+  await page.getByLabel(`Message ${bro}`).fill('second line');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('.words', { hasText: 'second line' })).toBeVisible();
+  const mark = async (word: string) => { await page.goto(url); await expect(page.getByRole('listitem').last().locator('.mark')).toHaveText(new RegExp(`^\\s*${word}$`)); };
+  await mark('Sent');
+  await b.goto('/messages'); await expect(b.getByRole('heading', { name: 'Conversations' })).toBeVisible();
+  await mark('Delivered');
+  await b.goto(url); await expect(b.locator('.words', { hasText: 'first line' })).toBeVisible();
+  await mark('Read');
+  await b.goto('/messages/receipts');
+  const flip = b.getByRole('switch', { name: "Show when I've read messages" });
+  await expect(flip).toBeChecked();
+  await clean(b);
+  await flip.click();
+  await b.getByRole('button', { name: 'Keep on' }).click();
+  await expect(flip).toBeChecked();
+  await flip.click();
+  await b.getByRole('button', { name: 'Turn off' }).click();
+  await expect(b.getByText('Saved. Read receipts are off.')).toBeVisible();
+  await b.reload();
+  await expect(flip).not.toBeChecked();
+  await mark('Delivered');
+  // saved, but the answer was lost: the switch shows what the server holds, not a guess
+  await b.route('**/api/dm/receipts', async (r) => { if (r.request().method() === 'PATCH') { await r.fetch(); await r.abort(); } else await r.continue(); });
+  await flip.click();
+  await expect(b.getByText(/didn't answer/)).toBeVisible();
+  await expect(flip).toBeChecked();
+  await b.unrouteAll();
+  await flip.click(); await b.getByRole('button', { name: 'Turn off' }).click();
+  await expect(b.getByText('Saved. Read receipts are off.')).toBeVisible();
+  // a change that did not reach the server moves the switch back and says so
+  await b.route('**/api/dm/receipts', (r) => (r.request().method() === 'PATCH' ? r.abort() : r.continue()));
+  await flip.click();
+  await expect(b.getByText(/didn't answer/)).toBeVisible();
+  await expect(flip).not.toBeChecked();
+  await ctx.close();
+});
+
+test('MS-25: removing a conversation takes it out of his inbox only', async ({ page, browser }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  const ctx = await browser.newContext(); const b = await ctx.newPage();
+  const { me, bro, url } = await talking(page, b);
+  await page.goto(url + '/info');
+  await page.getByRole('button', { name: 'Remove from my inbox' }).click();
+  await clean(page);
+  await page.getByRole('button', { name: 'Remove conversation' }).click();
+  await expect(page.getByText('Removed from your inbox. He is not told.')).toBeVisible();
+  await expect(page.getByRole('link', { name: new RegExp(bro) })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/messages$/);
+  await b.goto(url);
+  await expect(b.locator('.words', { hasText: 'first line' })).toBeVisible();
+  await b.getByLabel(`Message ${me}`).fill('are you there?');
+  await b.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(b.locator('.words', { hasText: 'are you there?' })).toBeVisible();
+  await page.reload();
+  await page.getByRole('link', { name: new RegExp(bro) }).click();
+  await expect(page.locator('.words', { hasText: 'are you there?' })).toBeVisible();
+  await expect(page.locator('.words', { hasText: 'first line' })).toHaveCount(0);
+  await ctx.close();
 });

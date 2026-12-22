@@ -147,7 +147,8 @@ export async function answer(meId: string, id: string, say: 'yes' | 'not_now' | 
     const t = (await q.query(
       `INSERT INTO operational.dm_threads (a_id, b_id, opened_by) VALUES (LEAST($1::uuid, $2::uuid), GREATEST($1::uuid, $2::uuid), $1)
        ON CONFLICT (a_id, b_id) DO UPDATE SET last_at = now() RETURNING id`, [r.from_id, r.to_id])).rows[0].id as string;
-    if (r.note) await q.query(`INSERT INTO operational.dm_messages (thread_id, sender_id, body, created_at, read_at) VALUES ($1, $2, $3, $4, now())`, [t, r.from_id, r.note, r.asked_at]); // he read it on the request
+    if (r.note) await q.query(`INSERT INTO operational.dm_messages (thread_id, sender_id, body, created_at, read_at, delivered_at, read_shown)
+       VALUES ($1, $2, $3, $4, now(), now(), NOT EXISTS (SELECT 1 FROM operational.message_settings WHERE account_id IN ($2, $5) AND NOT read_receipts))`, [t, r.from_id, r.note, r.asked_at, r.to_id]); // he read it on the request
     return { ok: true as const, threadId: t, tell: r.from_id as string };
   });
   if (!done.ok) return done;

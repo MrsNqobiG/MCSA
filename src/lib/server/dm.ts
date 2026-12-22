@@ -1,3 +1,4 @@
+import type { PoolClient } from 'pg';
 import dmCfg from '../../../config/dm.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
@@ -128,15 +129,49 @@ async function metWord(meId: string, other: Acc): Promise<Met | 'expert' | 'reac
 
 /** A19 — his threads: the other man's handle and role, when, the last line (his own thread's content, for him). */
 export async function threads(meId: string) {
+  await delivered(meId);
   const { rows } = await getPool('operational').query(
-    `SELECT t.id, a.handle, a.role, a.expert_status AS "expertStatus", t.last_at AS "lastAt", t.opened_by = $1 AS "openedByMe",
-            (SELECT m.body FROM operational.dm_messages m WHERE m.thread_id = t.id ORDER BY m.created_at DESC, m.id DESC LIMIT 1) AS last,
-            EXISTS (SELECT 1 FROM operational.dm_messages m WHERE m.thread_id = t.id AND m.sender_id <> $1 AND m.read_at IS NULL) AS unread
+    `SELECT t.id, a.handle, a.role, a.expert_status AS "expertStatus", COALESCE(l.created_at, t.last_at) AS "lastAt", t.opened_by = $1 AS "openedByMe",
+            l.body AS last, l.deleted_at IS NOT NULL AS gone,
+            EXISTS (SELECT 1 FROM operational.dm_messages m WHERE m.thread_id = t.id AND m.sender_id <> $1 AND m.read_at IS NULL AND m.deleted_at IS NULL) AS unread
        FROM operational.dm_threads t JOIN operational.accounts a ON a.id = CASE WHEN t.a_id = $1 THEN t.b_id ELSE t.a_id END
-      WHERE ($1 = t.a_id OR $1 = t.b_id) AND a.deletion_requested_at IS NULL
+       LEFT JOIN operational.dm_removed d ON d.thread_id = t.id AND d.account_id = $1
+       LEFT JOIN LATERAL (SELECT m.body, m.deleted_at, m.created_at FROM operational.dm_messages m WHERE m.thread_id = t.id AND (d.removed_at IS NULL OR m.created_at > d.removed_at)
+                           ORDER BY m.created_at DESC, m.id DESC LIMIT 1) l ON true
+      WHERE ($1 = t.a_id OR $1 = t.b_id) AND a.deletion_requested_at IS NULL AND (d.removed_at IS NULL OR l.created_at IS NOT NULL)
         AND NOT EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = a.id) OR (b.blocker_id = a.id AND b.blocked_id = $1))
-      ORDER BY t.last_at DESC LIMIT 50`, [meId]);
-  return rows.map((r) => ({ id: r.id, handle: r.handle, expert: r.role === 'expert' && r.expertStatus === 'verified', lastAt: r.lastAt, last: r.last ?? '', unread: r.unread, openedByMe: r.openedByMe }));
+      ORDER BY 5 DESC LIMIT 50`, [meId]);
+  return rows.map((r) => ({ id: r.id, handle: r.handle, expert: r.role === 'expert' && r.expertStatus === 'verified', lastAt: r.lastAt, last: r.gone ? 'Message deleted' : (r.last ?? ''), unread: r.unread, openedByMe: r.openedByMe }));
+}
+
+/** His phone has fetched his messages: everything written to him before now is on it. Never for a pair with a block between them. */
+async function delivered(meId: string, threadId: string | null = null): Promise<void> {
+  await getPool('operational').query(
+    `UPDATE operational.dm_messages m SET delivered_at = now() FROM operational.dm_threads t
+      WHERE t.id = m.thread_id AND $1 IN (t.a_id, t.b_id) AND ($2::uuid IS NULL OR t.id = $2) AND m.sender_id <> $1 AND m.delivered_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE (b.blocker_id = t.a_id AND b.blocked_id = t.b_id) OR (b.blocker_id = t.b_id AND b.blocked_id = t.a_id))`, [meId, threadId]);
+}
+
+/** MS-09: read receipts are on until he turns them off, and work both ways: "Read" shows only while both men have them on. */
+export async function receiptsOn(...ids: string[]): Promise<boolean> {
+  return !(await getPool('operational').query(`SELECT 1 FROM operational.message_settings WHERE account_id = ANY($1) AND NOT read_receipts`, [ids])).rowCount;
+}
+export async function setReceipts(meId: string, on: boolean): Promise<void> {
+  await getPool('operational').query(
+    `INSERT INTO operational.message_settings (account_id, read_receipts) VALUES ($1, $2) ON CONFLICT (account_id) DO UPDATE SET read_receipts = EXCLUDED.read_receipts, changed_at = now()`, [meId, on]);
+}
+
+async function inTx<T>(job: (c: PoolClient) => Promise<T>): Promise<T> {
+  const client = await getPool('operational').connect();
+  try {
+    await client.query('BEGIN');
+    const out = await job(client);
+    await client.query('COMMIT');
+    return out;
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally { client.release(); }
 }
 
 async function participant(meId: string, threadId: string) {
@@ -153,14 +188,22 @@ export async function messages(meId: string, threadId: string, before: string | 
   if (!t || (before !== null && !UUID.test(before))) return null;
   const op = getPool('operational');
   const other = await account('id', t.other_id);
+  await delivered(meId, threadId);
+  const both = await receiptsOn(meId, t.other_id);
+  // "Read" stands on the newest one he read and on nothing above it, so a gap never says that one was read in private
   const { rows } = await op.query(
-    `SELECT id, sender_id = $1 AS mine, body, created_at AS "createdAt" FROM operational.dm_messages m WHERE thread_id = $2
+    `WITH newest_read AS (SELECT created_at, id FROM operational.dm_messages WHERE thread_id = $2 AND sender_id = $1 AND read_shown AND deleted_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 1)
+     SELECT id, sender_id = $1 AS mine, body, created_at AS "createdAt", edited_at IS NOT NULL AS edited, deleted_at IS NOT NULL AS deleted,
+            CASE WHEN sender_id <> $1 OR deleted_at IS NOT NULL THEN NULL WHEN $5 AND (created_at, id) = (SELECT r.created_at, r.id FROM newest_read r) THEN 'read' WHEN $5 AND (created_at, id) < (SELECT r.created_at, r.id FROM newest_read r) THEN NULL WHEN delivered_at IS NOT NULL THEN 'delivered' ELSE 'sent' END AS mark,
+            CASE WHEN sender_id = $1 AND deleted_at IS NULL THEN GREATEST(0, floor(extract(epoch FROM created_at + make_interval(mins => $6) - now())))::int ELSE 0 END AS "editFor"
+       FROM operational.dm_messages m WHERE thread_id = $2
+        AND m.created_at > COALESCE((SELECT d.removed_at FROM operational.dm_removed d WHERE d.thread_id = $2 AND d.account_id = $1), '-infinity')
         AND ($3::uuid IS NULL OR (m.created_at, m.id) < (SELECT o.created_at, o.id FROM operational.dm_messages o WHERE o.id = $3 AND o.thread_id = $2))
-      ORDER BY created_at DESC, id DESC LIMIT $4`, [meId, threadId, before, dmCfg.page + 1]);
+      ORDER BY created_at DESC, id DESC LIMIT $4`, [meId, threadId, before, dmCfg.page + 1, both, dmCfg.editWindowMinutes]);
   // read only up to the newest one he was given: a message that lands meanwhile keeps its "New" and its notice
   if (!before && rows[0]) await op.query(
-    `UPDATE operational.dm_messages m SET read_at = now() FROM operational.dm_messages o
-      WHERE o.id = $3 AND m.thread_id = $1 AND m.sender_id <> $2 AND m.read_at IS NULL AND (m.created_at, m.id) <= (o.created_at, o.id)`, [threadId, meId, rows[0].id]);
+    `UPDATE operational.dm_messages m SET read_at = now(), read_shown = $4 FROM operational.dm_messages o
+      WHERE o.id = $3 AND m.thread_id = $1 AND m.sender_id <> $2 AND m.read_at IS NULL AND (m.created_at, m.id) <= (o.created_at, o.id)`, [threadId, meId, rows[0].id, both && !(await blocked(meId, t.other_id))]); // behind a block nothing the other man can see moves
   await op.query(
     `UPDATE operational.notifications SET read_at = now() WHERE account_id = $1 AND ref = $2 AND why IN ('message', 'talk_yes') AND read_at IS NULL
         AND NOT EXISTS (SELECT 1 FROM operational.dm_messages m WHERE m.thread_id = $2::uuid AND m.sender_id <> $1 AND m.read_at IS NULL)`, [meId, threadId]);
@@ -181,6 +224,64 @@ export async function threadInfo(meId: string, threadId: string): Promise<{ hand
   return { handle: other.handle, met: await metWord(meId, other), blockedByMe: await blockedByMe(meId, other.id) };
 }
 
+/** Why he can't write to this man now, if anything. G35: 'unavailable' is a block and a man who is leaving alike, so it does not say which. */
+async function cannotWrite(meId: string, otherId: string): Promise<'blocked' | 'unavailable' | 'book_first' | null> {
+  if (await blockedByMe(meId, otherId)) return 'blocked';
+  const other = await account('id', otherId), me = await account('id', meId);
+  if (!other || !me || other.deleted || (await blocked(meId, otherId))) return 'unavailable';
+  return (await needsSession(me, other)) ? 'book_first' : null;
+}
+
+/** MS-07: change his own message, for a short time after he sent it. It is then marked Edited; the words before are kept (dm_edits). */
+export async function editMessage(meId: string, threadId: string, messageId: string, body: string): Promise<{ ok: true; changed: boolean } | { ok: false; reason: string }> {
+  const text = body.replace(/\u0000/g, '').trim();
+  if (!text) return { ok: false, reason: 'empty' };
+  if (text.length > dmCfg.maxBody) return { ok: false, reason: 'too_long' };
+  const t = await participant(meId, threadId);
+  if (!t || !UUID.test(messageId)) return { ok: false, reason: 'not_found' };
+  const no = await cannotWrite(meId, t.other_id);
+  if (no) return { ok: false, reason: no };
+  const r = (await getPool('operational').query( // one statement: the old words are kept or nothing changes
+    `WITH was AS (SELECT id, body, created_at + make_interval(mins => $5) > now() AS open FROM operational.dm_messages WHERE id = $1 AND thread_id = $2 AND sender_id = $3 AND deleted_at IS NULL FOR UPDATE),
+          kept AS (INSERT INTO operational.dm_edits (message_id, account_id, old_body) SELECT id, $3, body FROM was WHERE open AND body <> $4 RETURNING message_id),
+          done AS (UPDATE operational.dm_messages m SET body = $4, edited_at = now() FROM kept WHERE m.id = kept.message_id RETURNING m.id)
+     SELECT was.open OR was.body = $4 AS open, EXISTS (SELECT 1 FROM done) AS changed FROM was`, [messageId, threadId, meId, text, dmCfg.editWindowMinutes])).rows[0];
+  if (!r) return { ok: false, reason: 'not_found' };
+  // the same words again after a lost answer: yes, they are there
+  return r.open ? { ok: true, changed: r.changed } : { ok: false, reason: 'window_closed' };
+}
+
+/** MS-08: delete his own message for both of them, whenever he likes, also when they can no longer write. The words go at once. */
+export async function deleteMessage(meId: string, threadId: string, messageId: string): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const t = await participant(meId, threadId);
+  if (!t || !UUID.test(messageId)) return { ok: false, reason: 'not_found' };
+  return inTx(async (tx) => {
+    const r = await tx.query(`UPDATE operational.dm_messages SET body = '', deleted_at = COALESCE(deleted_at, now()) WHERE id = $1 AND thread_id = $2 AND sender_id = $3`, [messageId, threadId, meId]);
+    if (!r.rowCount) return { ok: false as const, reason: 'not_found' };
+    // a statement of its own, after the lock: an edit that was still landing has left its old words here by now
+    await tx.query(`DELETE FROM operational.dm_edits WHERE message_id = $1`, [messageId]);
+    await tx.query(
+      `DELETE FROM operational.notifications WHERE account_id = $1 AND ref = $2 AND why = 'message'
+          AND NOT EXISTS (SELECT 1 FROM operational.dm_messages m WHERE m.thread_id = $2::uuid AND m.sender_id <> $1 AND m.read_at IS NULL AND m.deleted_at IS NULL)`, [t.other_id, threadId]);
+    return { ok: true as const }; // twice is once
+  });
+}
+
+/** MS-25: out of HIS inbox, with everything in it so far. The other man keeps his copy and is not told. A new message brings back
+ *  the conversation with only what came after. What was unread is not marked "Read" for the other man. */
+export async function removeThread(meId: string, threadId: string): Promise<boolean> {
+  if (!(await participant(meId, threadId))) return false;
+  await inTx(async (tx) => {
+    await tx.query(`SELECT 1 FROM operational.dm_threads WHERE id = $1 FOR UPDATE`, [threadId]); // send() takes the same lock: a message is wholly before this or wholly after
+    await tx.query(
+      `INSERT INTO operational.dm_removed (thread_id, account_id, removed_at) VALUES ($1, $2, COALESCE((SELECT max(created_at) FROM operational.dm_messages WHERE thread_id = $1), now()))
+       ON CONFLICT (thread_id, account_id) DO UPDATE SET removed_at = EXCLUDED.removed_at`, [threadId, meId]);
+    await tx.query(`UPDATE operational.dm_messages SET read_at = now() WHERE thread_id = $1 AND sender_id <> $2 AND read_at IS NULL`, [threadId, meId]);
+    await tx.query(`DELETE FROM operational.notifications WHERE account_id = $1 AND ref = $2 AND why IN ('message', 'talk_yes')`, [meId, threadId]);
+  });
+  return true;
+}
+
 /** `clientRef`: the phone's one-time reference, so a message sent again after a lost answer lands once. */
 export async function send(meId: string, threadId: string, body: string, clientRef: string | null = null): Promise<{ ok: true; id: string } | { ok: false; reason: string }> {
   const text = body.replace(/\u0000/g, '').trim();
@@ -194,17 +295,16 @@ export async function send(meId: string, threadId: string, body: string, clientR
   const same = (m: { id: string; threadId: string }) => (m.threadId === threadId ? { ok: true as const, id: m.id } : { ok: false as const, reason: 'bad_ref' });
   const landed = await again();
   if (landed) return same(landed);
-  // G35: 'unavailable' is also the answer when the other account is being deleted, so it does not say which
-  if (await blockedByMe(meId, t.other_id)) return { ok: false, reason: 'blocked' };
-  const other = await account('id', t.other_id), me = await account('id', meId);
-  if (!other || !me || other.deleted || (await blocked(meId, t.other_id))) return { ok: false, reason: 'unavailable' };
-  if (await needsSession(me, other)) return { ok: false, reason: 'book_first' };
+  const no = await cannotWrite(meId, t.other_id);
+  if (no) return { ok: false, reason: no };
   const hour = (await op.query(`SELECT count(*)::int n FROM operational.dm_messages WHERE sender_id = $1 AND created_at > now() - interval '1 hour'`, [meId])).rows[0].n;
   if (hour >= dmCfg.maxMessagesPerHour) return { ok: false, reason: 'rate_limited' };
-  const { rows, rowCount } = await op.query(`INSERT INTO operational.dm_messages (thread_id, sender_id, body, client_ref) VALUES ($1, $2, $3, $4) ON CONFLICT (sender_id, client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`, [threadId, meId, text, clientRef]);
+  const { rows, rowCount } = await inTx(async (tx) => {
+    await tx.query(`UPDATE operational.dm_threads SET last_at = now() WHERE id = $1`, [threadId]); // the lock removeThread() waits for; the time is taken after it
+    return tx.query(`INSERT INTO operational.dm_messages (thread_id, sender_id, body, client_ref, created_at) VALUES ($1, $2, $3, $4, clock_timestamp()) ON CONFLICT (sender_id, client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`, [threadId, meId, text, clientRef]);
+  });
   if (!rowCount) return same(await again()); // the same message twice at once
-  await op.query(`UPDATE operational.dm_threads SET last_at = now() WHERE id = $1`, [threadId]);
-  void notifyMessage(t.other_id, threadId, me.handle);
+  void notifyMessage(t.other_id, threadId, (await account('id', meId))?.handle ?? 'A brother');
   return { ok: true, id: rows[0].id }; // no audit entry per message: the audit log records events, never conversation volume per pair
 }
 

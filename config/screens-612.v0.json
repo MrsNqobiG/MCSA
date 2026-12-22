@@ -559,7 +559,7 @@
     "MS-05": {
       "status": "partly",
       "evidence": "/messages/[id]/info — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
-      "note": "real thread, block and report; no mute, read receipts, delete, profile link or offline queue; the worried page it links to is a demo"
+      "note": "real thread, block, report, read receipts and remove (F18); no mute (F19), profile link or offline queue; the worried page it links to is a demo"
     },
     "N32": {
       "status": "partly",
@@ -689,12 +689,12 @@
     "A19": {
       "status": "partly",
       "evidence": "/messages — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
-      "note": "F17: real conversations, requests and filters; was marked works on 9 Nov, before the request step was decided. No last-seen list or queue with no signal yet (F18)"
+      "note": "F17: real conversations, requests and filters; was marked works on 9 Nov, before the request step was decided. No last-seen list or queue with no signal yet (F20)"
     },
     "A20": {
       "status": "partly",
       "evidence": "/messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
-      "note": "F17: real thread, sent once after a lost answer, older messages in pages; no delivered or seen marks, edit, delete or offline queue yet (F18); heavy-words offer CLINICIAN-UNSIGNED"
+      "note": "F17, F18: real thread, sent once after a lost answer, older messages in pages, Sent, Delivered and Read, edit and delete. No stickers, voice or offline queue yet (F20); heavy-words offer CLINICIAN-UNSIGNED"
     },
     "A21": {
       "status": "works",
@@ -720,6 +720,36 @@
       "status": "works",
       "evidence": "/messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
       "note": "F17: yes opens the conversation; every other end reads closed, with no reason"
+    },
+    "MS-06": {
+      "status": "works",
+      "evidence": "/messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F18: a button on each message, not a long press only; Edit goes when the time is up. No sticker or voice actions"
+    },
+    "MS-07": {
+      "status": "works",
+      "evidence": "/messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F18: 15 minutes (stand-in); when the time runs out his words go to the box to send as new. With no signal it says so and keeps his words. No staff page shows the words before an edit"
+    },
+    "MS-08": {
+      "status": "partly",
+      "evidence": "/messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F18: gone for both at once, any time. Not queued with no signal yet (F20)"
+    },
+    "MS-09": {
+      "status": "partly",
+      "evidence": "/messages/receipts — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F18: on by default, two-way, asks before turning off. Not queued with no signal yet (F20)"
+    },
+    "MS-25": {
+      "status": "works",
+      "evidence": "/messages/[id]/info — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F18: out of his own inbox; the other man keeps his copy"
+    },
+    "ST-07": {
+      "status": "works",
+      "evidence": "/messages/receipts — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F18: asked on the read receipts page; the privacy page ST-06 is F19"
     }
   }
 }

@@ -3,6 +3,8 @@
      starting a conversation, never reading one he already has. -->
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
+  import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
@@ -12,6 +14,7 @@
   const FILTERS = [['all', 'All'], ['brothers', 'Brothers'], ['staff', 'MCSA & experts']] as const;
   let box = $state<Inbox | null>(null);
   let filter = $state<(typeof FILTERS)[number][0]>('all');
+  let said = $state('');
   const rows = $derived(box?.state === 'ok' ? box.threads.filter((t) => filter === 'all' || t.expert === (filter === 'staff')) : []);
   const asks = $derived(box?.state === 'ok' && filter !== 'staff' ? box.requests : []);
   const locked = $derived(box?.state === 'ok' && !box.unlocked);
@@ -19,6 +22,7 @@
   async function load() { const b = await loadInbox(fetch); if (b.state === 'ok' || box?.state !== 'ok') box = b; }
   onMount(() => {
     void load();
+    if (page.url.searchParams.has('removed')) { said = 'Removed from your inbox. He is not told.'; void goto('/messages', { replace: true, shallow: true }); } // said once: not again when he reloads
     const back = () => { if (document.visibilityState === 'visible') void load(); };
     document.addEventListener('visibilitychange', back);
     return () => document.removeEventListener('visibilitychange', back);
@@ -31,6 +35,7 @@
 <LookPage>
 <main class="inbox" data-screen-code={locked && !rows.length ? 'A21' : 'A19'} data-state={box?.state ?? 'loading'}>
   <h1>Inbox</h1>
+  <p role="status" class="said">{said}</p>
   {#if box?.state === 'ok'}
     <div class="lk-seg filters" role="group" aria-label="Show">
       {#each FILTERS as [id, label] (id)}<button type="button" aria-pressed={filter === id} onclick={() => (filter = id)}>{label}</button>{/each}
@@ -65,11 +70,13 @@
     {/if}
     <p class="small">Who can write to you: a man once you both agreed, your crew, your grootman or mentee, and anyone you have a confirmed session with. No moderator reads your messages here.</p>
   {:else}<PageState state={box?.state ?? 'loading'} what="your messages" retry={() => { box = null; void load(); }} />{/if}
-  <p class="links"><a href="/?screen=home">Home</a> <a href="/settings/blocked">Men you blocked</a></p>
+  <p class="links"><a href="/?screen=home">Home</a> <a href="/messages/receipts">Read receipts</a> <a href="/settings/blocked">Men you blocked</a></p>
 </main>
 </LookPage>
 
 <style>
+  .said { margin: 0; font-weight: 700; }
+  .said:empty { position: absolute; }
   .inbox { display: flex; flex-direction: column; gap: var(--rel-md); }
   .filters { flex-wrap: wrap; }
   .filters button { min-height: 48px; padding: 0 14px; }

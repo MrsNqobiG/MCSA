@@ -1,10 +1,10 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
-import { messages, send } from '$lib/server/dm';
+import { messages, removeThread, send } from '$lib/server/dm';
 import { limited } from '$lib/server/ratelimit';
 
-/** A20 — one thread's messages (GET, participant only) and a new message (POST { body }). */
+/** A20 — one thread's messages (GET, participant only) and a new message (POST { body }); out of his own inbox (DELETE, MS-25). */
 export const GET: RequestHandler = async ({ locals, params, url }) => {
   if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401 });
   const t = await messages(locals.session.accountId, params.id, url.searchParams.get('before'));
@@ -19,4 +19,10 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
   if (!parsed.success) return json({ ok: false, reason: 'bad_request' }, { status: 400 });
   const res = await send(locals.session.accountId, params.id, parsed.data.body, parsed.data.clientRef ?? null);
   return json(res, { status: res.ok ? 200 : res.reason === 'not_found' ? 404 : res.reason === 'rate_limited' ? 429 : 400 });
+};
+
+export const DELETE: RequestHandler = async ({ locals, params }) => {
+  if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401 });
+  if (await limited(`dm-remove:${locals.session.accountId}`, 60, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 });
+  return (await removeThread(locals.session.accountId, params.id)) ? json({ ok: true }) : json({ ok: false, reason: 'not_found' }, { status: 404 });
 };

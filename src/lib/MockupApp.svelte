@@ -406,7 +406,7 @@
       if (await sendPost({ roomId, body, parentId: postId })) readRally(postId);
       else if (!logic.state.comment) logic.setState({ comment: body });
     },
-    saveLessonProgress: (trackId, done) => { api('/api/learn/progress', { trackId, done }).catch(() => {}); },
+    saveLessonProgress: (trackId, done) => { api('/api/learn/progress', { trackId, done }).then((r) => logic.setState({ x_earned: r?.manPower })).catch(() => {}); },
     setOnCall: async (active) => {
       try { const r = await api('/api/expert/oncall', { active }); if (r?.ok) logic.setState({ x_onCall: { active: r.active, isBackup: r.isBackup }, onCall: r.active }); }
       catch { /* unchanged on failure */ }
@@ -782,7 +782,7 @@
       api('/api/rooms/community').then((r) => { if (r?.ok) { addCommunityRooms(r.rooms ?? []); logic.setState({}); } }).catch(() => {});
       // M5.1/M5.2: his notifications (server-composed lines) and how far he got in Learn
       api('/api/notifications').then((r) => { if (r?.ok) logic.setState({ x_notifs: (r.notifications ?? []).map((n) => ({ ...n, time: sinceLabel(n.createdAt) })) }); }).catch(() => {});
-      api('/api/learn/progress').then((r) => { if (r?.ok && r.progress && Object.keys(r.progress).length) logic.setState({ lessonDone: { ...Object.fromEntries(Object.keys(logic.state.lessonDone ?? {}).map((k) => [k, 0])), ...r.progress } }); }).catch(() => {});
+      api('/api/learn/progress').then((r) => { if (r?.ok && r.progress) logic.setState({ lessonDone: { ...Object.fromEntries(Object.keys(logic.state.lessonDone ?? {}).map((k) => [k, 0])), ...r.progress } }); }).catch(() => {});
       if (me.role === 'expert') { loadExpertStatus(); api('/api/expert/oncall').then((r) => { if (r?.ok && r.onCall) logic.setState({ x_onCall: r.onCall, onCall: !!r.onCall.active }); }).catch(() => {}); }
       if (logic.state.screen === 'room') loadRoom(logic.state.roomId ?? 'father'); // deep link straight into a room
       if (logic.state.screen === 'saved') void loadSaved(); // U9: deep link straight into A17

@@ -24,7 +24,7 @@ describe('better-man-core: courses', () => {
   it('is labelled as demo copy and makes no Man Power or reviewer claim it cannot keep', () => {
     expect(BETTER_MAN_CORE.status).toMatch(/DEMO/);
     expect(BETTER_MAN_CORE.demoNote).toMatch(/not yet written or reviewed/);
-    expect(BETTER_MAN_CORE.manPowerNote).toMatch(/isn't connected/);
+    expect(BETTER_MAN_CORE.manPowerNote).toMatch(/this course does not yet, so nothing was added/);
     expect(JSON.stringify(BETTER_MAN_CORE)).not.toMatch(/Reviewed by a second verified expert|Signed off by/);
   });
 });

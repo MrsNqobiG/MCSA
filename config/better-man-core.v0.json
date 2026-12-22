@@ -4,7 +4,7 @@
   "status": "⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ DEMO courses only: written by the build (batch 12 review, 19 Dec 2026) to show the screens work. No verified expert wrote, reviewed or signed any course, lesson or Plan template here. Wellbeing framing only: 'inspired by' / 'evidence-based', never 'treatment' or 'proven' (Δ033, Δ134).",
   "demoNote": "Demo course: not yet written or reviewed by a verified expert.",
   "templateNote": "Demo template: a verified expert has not signed it yet. Change it to fit your week.",
-  "manPowerNote": "Finishing a lesson can earn Man Power once a day, only if you switched Man Power on. Man Power isn't connected in this build yet, so nothing was added.",
+  "manPowerNote": "Finishing a lesson can earn Man Power once a day, only if you switched Man Power on. Lessons in Learn count now; this course does not yet, so nothing was added.",
   "courses": [
     {
       "id": "fatherhood-steady",

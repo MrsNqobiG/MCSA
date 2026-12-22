@@ -62,11 +62,11 @@ export const TARGETS: Target[] = [
   { name: '/bookings', url: '/bookings', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/bookings/change', url: '/bookings/change', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/bookings/confirmation', url: '/bookings/confirmation', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
-  { name: '/challenges/invite', url: '/challenges/invite', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
-  { name: '/challenges/join', url: '/challenges/join', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/challenges', url: '/challenges', group: 'native' }, // F9
+  { name: '/profile/man-power', url: '/profile/man-power', group: 'native' }, // F9 PF-03
+  { name: '/profile/man-power/how', url: '/profile/man-power/how', group: 'native' }, // F9 PF-05
   { name: '/challenges/leaderboard', url: '/challenges/leaderboard', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/challenges/new', url: '/challenges/new', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
-  { name: '/challenges/result', url: '/challenges/result', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/challenges/scoring', url: '/challenges/scoring', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/challenges/walkthrough', url: '/challenges/walkthrough', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/crews', url: '/crews', group: 'native' }, // Gemini screens review 19 Dec (route with no id)

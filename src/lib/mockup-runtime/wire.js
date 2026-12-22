@@ -290,6 +290,7 @@ export function wire(logic, host) {
       const baseMark = v.markRead;
       v.markRead = () => { baseMark(); host.markNotificationsRead(); };
     }
+    v.earned = s.x_earned; // F9 BM-25
     // L1/L2 (M5.2): a completed step is saved; the design's own progress logic is untouched
     if (host && typeof v.lessonNext === 'function') {
       const baseNext = v.lessonNext;

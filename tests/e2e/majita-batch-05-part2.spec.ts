@@ -2,16 +2,13 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 /**
- * Batch 05, part 2: Playwright behaviour tests for N7, MJ-04, MJ-25, MJ-26, MJ-27, MJ-28, and MJ-29.
+ * Batch 05, part 2: Playwright behaviour tests for N7, MJ-04, MJ-25 and MJ-29 (the challenge itself: challenges.spec.ts).
  * Reviewed 19 Dec: MJ-05 dropped from the branch; N7 now posts to the real form action, which needs a session.
  */
 const ROUTES = [
   ['/firesides/request', 'N7'],
   ['/firesides/rules?first=1', 'MJ-04'],
   ['/challenges/new', 'MJ-25'],
-  ['/challenges/invite', 'MJ-26'],
-  ['/challenges/join?both=1', 'MJ-27'],
-  ['/challenges/ch-demo-1', 'MJ-28'],
   ['/challenges/scoring', 'MJ-29']
 ] as const;
 
@@ -40,26 +37,4 @@ test('N7 Start a Fireside: signed out, the page says so and a request is refused
   await page.locator('select[name="language"]').selectOption('English');
   await page.getByRole('button', { name: 'Send request' }).click();
   await expect(page.locator('[data-request-status="pending"]')).toHaveCount(0);
-});
-
-test('MJ-25..MJ-29 Fireside challenges: excludes sensitive Firesides, opens scoring sheet, enforces dual play/cheer, hides live scores', async ({ page }) => {
-  await page.goto('/challenges/new');
-  await expect(page.locator('[data-rival-id="bmj"]')).toHaveCount(0);
-  await page.locator('[data-action="mj25.scoring"]').click();
-  await expect(page.getByRole('heading', { name: 'How scoring works' })).toBeVisible();
-  // the sheet has the dialog's icon Close and a footer Close; use the footer one, then prove it closed
-  await page.getByRole('dialog').getByText('Close', { exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'How scoring works' })).toHaveCount(0);
-
-  await page.goto('/challenges/invite');
-  const accBox = await page.locator('[data-action="mj26.accept"]').boundingBox();
-  const decBox = await page.locator('[data-action="mj26.decline"]').boundingBox();
-  expect(accBox && decBox && Math.abs(accBox.height - decBox.height) <= 2).toBe(true);
-
-  await page.goto('/challenges/join?both=1');
-  await page.getByRole('button', { name: /Play: Fatherhood/ }).click();
-  await page.getByRole('button', { name: /Cheer: Money/ }).click();
-  await page.locator('[data-action="mj27.confirmDual"]').click();
-  await expect(page).toHaveURL(/\/challenges\/ch-demo-1/);
-  await expect(page.locator('main')).toContainText('No live scores shown');
 });

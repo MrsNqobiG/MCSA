@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 68,
-    "partly": 82,
-    "demo": 15,
+    "works": 80,
+    "partly": 81,
+    "demo": 7,
     "listed-built": 16,
     "code+test": 14,
     "code-only": 24,
-    "test-only": 13,
-    "not-found": 336,
+    "test-only": 11,
+    "not-found": 335,
     "stub": 6,
     "not-started": 0,
     "blocked": 0,
@@ -759,10 +759,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "evidence": "/challenges/new — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "stand-in: any man in a Fireside may send; same rival again after 7 days"
     },
     {
       "code": "MJ-26",
@@ -770,10 +770,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "evidence": "/challenges/[id] (invited) — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "stand-in: any man in the rival Fireside may say yes; open 3 days; never the sender"
     },
     {
       "code": "MJ-27",
@@ -781,9 +781,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/challenges/[id] (running) — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
       "note": ""
     },
     {
@@ -792,9 +792,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/challenges/[id] (running) — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
       "note": ""
     },
     {
@@ -803,10 +803,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "evidence": "/challenges/scoring and the sheet — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "wording not reviewed"
     },
     {
       "code": "MJ-30",
@@ -814,10 +814,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/challenges/result, leaderboard, walkthrough — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "evidence": "/challenges/[id] (done) — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "worked out on the server; no number is stored; stand-in: three men a side"
     },
     {
       "code": "MJ-31",
@@ -825,10 +825,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/challenges/result, leaderboard, walkthrough — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "evidence": "/challenges/leaderboard — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "stand-in: a season is a quarter"
     },
     {
       "code": "MJ-32",
@@ -836,9 +836,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/challenges/result, leaderboard, walkthrough — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/challenges/walkthrough — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
       "note": ""
     },
     {
@@ -1815,10 +1815,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+      "evidence": "/better-man/man-power/terms — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "LEGAL-UNSIGNED; the company name is still needed"
     },
     {
       "code": "BM-25",
@@ -1826,10 +1826,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "crew huddle, Learn — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "shown when he earns it himself; what a brother gives him shows on My Man Power"
     },
     {
       "code": "N101",
@@ -2915,9 +2915,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "test-only",
-      "how": "text search",
-      "evidence": "tests/e2e/profile-batch-09-part1.spec.ts",
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/profile/man-power — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
       "note": ""
     },
     {
@@ -2937,10 +2937,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "test-only",
-      "how": "text search",
-      "evidence": "tests/e2e/profile-batch-09-part1.spec.ts",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/profile/man-power/how — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "confirmed real-life actions earn nothing until they can be confirmed (M12)"
     },
     {
       "code": "PF-06",

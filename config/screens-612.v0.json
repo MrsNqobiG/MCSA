@@ -112,43 +112,43 @@
       "note": ""
     },
     "MJ-25": {
-      "status": "demo",
-      "evidence": "/challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "status": "works",
+      "evidence": "/challenges/new — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "stand-in: any man in a Fireside may send; same rival again after 7 days"
     },
     "MJ-26": {
-      "status": "demo",
-      "evidence": "/challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "status": "works",
+      "evidence": "/challenges/[id] (invited) — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "stand-in: any man in the rival Fireside may say yes; open 3 days; never the sender"
     },
     "MJ-27": {
-      "status": "demo",
-      "evidence": "/challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "status": "works",
+      "evidence": "/challenges/[id] (running) — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
       "note": ""
     },
     "MJ-28": {
-      "status": "demo",
-      "evidence": "/challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "status": "works",
+      "evidence": "/challenges/[id] (running) — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
       "note": ""
     },
     "MJ-29": {
-      "status": "demo",
-      "evidence": "/challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "status": "works",
+      "evidence": "/challenges/scoring and the sheet — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "wording not reviewed"
     },
     "MJ-30": {
-      "status": "demo",
-      "evidence": "/challenges/result, leaderboard, walkthrough — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "status": "works",
+      "evidence": "/challenges/[id] (done) — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "worked out on the server; no number is stored; stand-in: three men a side"
     },
     "MJ-31": {
-      "status": "demo",
-      "evidence": "/challenges/result, leaderboard, walkthrough — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "status": "works",
+      "evidence": "/challenges/leaderboard — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "stand-in: a season is a quarter"
     },
     "MJ-32": {
-      "status": "demo",
-      "evidence": "/challenges/result, leaderboard, walkthrough — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "status": "works",
+      "evidence": "/challenges/walkthrough — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
       "note": ""
     },
     "N11": {
@@ -432,9 +432,9 @@
       "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     "BM-24": {
-      "status": "partly",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+      "status": "works",
+      "evidence": "/better-man/man-power/terms — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "LEGAL-UNSIGNED; the company name is still needed"
     },
     "BM-02": {
       "status": "demo",
@@ -630,6 +630,21 @@
       "status": "works",
       "evidence": "/crews/first — tests/e2e/crews.spec.ts (22 Dec 2026)",
       "note": ""
+    },
+    "PF-03": {
+      "status": "works",
+      "evidence": "/profile/man-power — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": ""
+    },
+    "PF-05": {
+      "status": "works",
+      "evidence": "/profile/man-power/how — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "confirmed real-life actions earn nothing until they can be confirmed (M12)"
+    },
+    "BM-25": {
+      "status": "works",
+      "evidence": "crew huddle, Learn — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026)",
+      "note": "shown when he earns it himself; what a brother gives him shows on My Man Power"
     }
   }
 }

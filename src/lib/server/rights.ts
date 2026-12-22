@@ -70,6 +70,16 @@ export async function exportData(accountId: string) {
     awardsSuggested: await rowsOf(`SELECT crew_id AS "crewId", month::text, name FROM operational.crew_award_picks WHERE from_id = $1 ORDER BY month`),
     missedYouSent: await rowsOf(`SELECT crew_id AS "crewId", week::text FROM operational.crew_nudges WHERE from_id = $1 ORDER BY week`)
   };
+  const manPower = {
+    switch: (await rowsOf(`SELECT is_on AS "on", changed_at AS "changedAt" FROM operational.man_power WHERE account_id = $1`))[0] ?? null,
+    earned: await rowsOf(`SELECT day::text, kind, points, earned_at AS at FROM operational.man_power_earned WHERE account_id = $1 ORDER BY day, kind`)
+  };
+  const challenges = {
+    parts: await rowsOf(`SELECT challenge_id AS "challengeId", part, CASE p.side WHEN 'from' THEN c.from_room ELSE c.to_room END AS "roomId", p.captured_at AS at FROM operational.challenge_parts p JOIN operational.fireside_challenges c ON c.id = p.challenge_id WHERE p.account_id = $1 ORDER BY p.captured_at`),
+    sent: await rowsOf(`SELECT id AS "challengeId", from_room AS "fromRoomId", to_room AS "toRoomId", theme, sent_at AS at FROM operational.fireside_challenges WHERE sent_by = $1 ORDER BY sent_at`),
+    accepted: await rowsOf(`SELECT id AS "challengeId", starts_at AS at FROM operational.fireside_challenges WHERE accepted_by = $1 ORDER BY starts_at`),
+    letGo: await rowsOf(`SELECT challenge_id AS "challengeId", captured_at AS at FROM operational.challenge_hidden WHERE account_id = $1 ORDER BY captured_at`)
+  };
   const milestones = (await op.query(`SELECT kind, reached_on::text AS "reachedOn" FROM operational.milestones WHERE account_id = $1 ORDER BY reached_on`, [accountId])).rows;
   const wins = (await op.query(
     `SELECT w.post_id AS "postId", w.theme, w.others_can_try AS "othersCanTry" FROM operational.post_wins w JOIN operational.posts p ON p.id = w.post_id WHERE p.account_id = $1 ORDER BY p.created_at`, [accountId])).rows;
@@ -120,7 +130,7 @@ export async function exportData(accountId: string) {
   return {
     generatedAt: new Date().toISOString(),
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there.',
-    account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, crews, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages,
+    account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages,
     postsShownToAReviewer: reviewed, grootman,
     accessLog
   };

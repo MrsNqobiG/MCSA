@@ -19,13 +19,15 @@
 
 ## Matrix
 
-### `mcsa_op` (store: operational) — 61 relations
+### `mcsa_op` (store: operational) — 66 relations
 
 | Relation | Kind | Privileges |
 |---|---|---|
 | `operational.accounts` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.ai_suggestions` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.bookings` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.challenge_hidden` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.challenge_parts` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.consent_records` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.consent_wordings` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.crew_award_names` | table | SELECT, INSERT, UPDATE, DELETE |
@@ -46,6 +48,7 @@
 | `operational.dm_threads` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.expert_credentials` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.expert_profiles` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.fireside_challenges` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.fireside_requests` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.fireside_rituals` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.goal_shares` | table | SELECT, INSERT, UPDATE, DELETE |
@@ -53,6 +56,8 @@
 | `operational.lesson_progress` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.lockdown_unlocks` | table | SELECT, INSERT |
 | `operational.lockdowns` | table | SELECT, INSERT |
+| `operational.man_power` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.man_power_earned` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.mentorship` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.milestones` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.notifications` | table | SELECT, INSERT, UPDATE, DELETE |

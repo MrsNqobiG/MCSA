@@ -48,6 +48,9 @@ export const lines = {
   crewFound: () => 'A crew with the theme, language and time you picked is open.',
   crewOffer: () => 'A moderator found another crew you could move to. Read its charter first, then decide.',
   missedYou: () => 'A brother in your crew missed you this week. Come by when it suits you.',
+  challengeInvite: () => 'Another Fireside has challenged one of yours. Say yes, or let it go.',
+  challengeStarted: () => 'A Fireside challenge has started. Play, cheer or leave it.',
+  challengeDone: () => 'A Fireside challenge you were in has finished. See how it went.',
   rallyAsk: () => 'Brothers want to back you on something you posted. Nothing happens unless you say yes.',
   rallyOpened: () => 'A moderator opened a rally on your post. Words open there.',
   staffNotice: () => 'A moderator made a decision about something you posted. The reason is in Staff notices.',
@@ -58,6 +61,17 @@ export const lines = {
   verified: () => 'A person checked your file. You are verified — sign in again to open the expert view.',
   declined: () => 'A person looked at your file and could not confirm it. Fix the documents and submit again.'
 };
+
+/** F9: one line to every man in these Firesides who left "Notify me" on, except the man who did it. */
+export async function notifyRoom(roomIds: string[], text: string, ref: string, why: Why, except: string): Promise<void> {
+  try {
+    await getPool('operational').query(
+      `INSERT INTO operational.notifications (account_id, kind, text, ref, why)
+       SELECT DISTINCT m.account_id, 'Rooms', $2, $3, $4 FROM operational.room_members m JOIN operational.accounts a ON a.id = m.account_id AND a.deletion_requested_at IS NULL AND a.role = 'member'
+         LEFT JOIN operational.room_prefs s ON s.account_id = m.account_id AND s.room_id = m.room_id
+        WHERE m.room_id = ANY($1) AND m.account_id <> $5 AND COALESCE(s.notify, true)`, [roomIds, text.slice(0, 200), ref, why, except]);
+  } catch { log.error('notify_failed', {}); }
+}
 
 /** Rooms-kind notifications for a reaction are ONE line per post that updates its count, not one per tap. */
 export async function notifyReaction(postId: string): Promise<void> {
@@ -82,6 +96,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'crew_yours': case 'crew_nudge': return ref ? `/crews/${ref}` : null;
     case 'crew_wait': case 'crew_move': return ref ? `/crews/charter?crew=${ref}` : null;
     case 'crew_asked': return '/crews';
+    case 'challenge': case 'challenge_part': return ref ? `/challenges/${ref}` : null;
     case 'staff_notice': case 'second_look': return '/messages/notices';
     case 'shoutout': return '/shoutouts';
     case 'booking': return '/profile/pros';

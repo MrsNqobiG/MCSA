@@ -2,6 +2,7 @@ import cfg from '../../../config/crews-community.v0.json';
 import type { PoolClient } from 'pg';
 import { getPool } from './db';
 import { auditEvent } from './audit';
+import { earn, type Earned } from './man-power';
 import { notBlocked } from './post-access';
 import { APART, CARD, FITS, addMan, card, isCrewId, isIn, removeMan, type CrewCard, type CrewMessage, chatRows } from './crews';
 
@@ -82,7 +83,7 @@ export async function closeHuddle(accountId: string, id: string, now = new Date(
   return true;
 }
 /** Δ145: 15 minutes there counts as showing up that day. The phone says "here" on arrival and once more after that time. */
-export async function here(accountId: string, id: string, now = new Date()): Promise<{ counted: boolean } | null> {
+export async function here(accountId: string, id: string, now = new Date()): Promise<{ counted: boolean; manPower: Earned | null } | null> {
   const h = await theHuddle(accountId, id, now);
   if (h?.state !== 'live') return null;
   const op = getPool('operational');
@@ -91,7 +92,7 @@ export async function here(accountId: string, id: string, now = new Date()): Pro
      ON CONFLICT (crew_id, day, account_id) DO UPDATE SET last_at = GREATEST(crew_huddle_presence.last_at, EXCLUDED.last_at)
      RETURNING last_at - first_at >= make_interval(mins => $5) AS counted`, [id, h.day, accountId, now, H.presentMinutes])).rows[0];
   if (r.counted) await op.query(`INSERT INTO operational.show_up_days (account_id, day, derived_from) VALUES ($1, $2, 'presence') ON CONFLICT DO NOTHING`, [accountId, h.day]);
-  return { counted: r.counted };
+  return { counted: r.counted, manPower: r.counted ? await earn(accountId, 'showed_up', now) : null };
 }
 
 /* ---- monthly awards ---- */

@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 68 |
-| partly works | 82 |
-| demo only | 15 |
+| works (checked) | 80 |
+| partly works | 81 |
+| demo only | 7 |
 | built per the list on 1 Nov (unchecked since) | 16 |
 | named in code and tests (unchecked) | 14 |
 | named in code, no test (unchecked) | 24 |
-| named in a test only | 13 |
-| not found in code | 336 |
+| named in a test only | 11 |
+| not found in code | 335 |
 | skeleton only: hidden, not built (still to do) | 6 |
 | roadmap, not in scope now | 11 |
 | removed or merged | 27 |
@@ -26,11 +26,11 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | §1 A man's first visit: install, welcome and onboarding | 5 | 19 | 0 | 2 | 4 | 2 | 8 | 3 | 1 | 0 | 5 |
-| §2 Majita: the brotherhood | 32 | 8 | 11 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 3 | 24 | 3 | 0 | 0 | 7 | 0 | 11 | 4 | 0 | 6 |
+| §2 Majita: the brotherhood | 40 | 8 | 3 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
+| §3 Better Man: growth, learning and Man Power | 5 | 23 | 3 | 0 | 0 | 7 | 0 | 10 | 4 | 0 | 6 |
 | §4 Help: the human safety net | 5 | 3 | 0 | 0 | 6 | 4 | 1 | 34 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 9 | 6 | 0 | 2 | 1 | 0 | 2 | 13 | 0 | 0 | 2 |
-| §6 Profile and Settings | 8 | 15 | 1 | 2 | 0 | 3 | 2 | 24 | 0 | 2 | 2 |
+| §6 Profile and Settings | 10 | 15 | 1 | 2 | 0 | 3 | 0 | 24 | 0 | 2 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 51 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 3 |
@@ -114,14 +114,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MJ-04 | Fireside rules and pins | [D] keep | partly works | set by hand | /firesides/rules — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build) |
 | MJ-05 | Better Man Journey (the sensitive Fireside) | [D] changed | named in code and tests (unchecked) | text search | src/lib/firesides-challenges.js, tests/e2e/majita-batch-05-part2.spec.ts |
 | A18 | Fireside settings | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| MJ-25 | Fireside challenge: pick a rival | [D] NEW | demo only | set by hand | /challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build) |
-| MJ-26 | Challenge invite (rival Fireside) | [D] NEW | demo only | set by hand | /challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build) |
-| MJ-27 | Play or cheer | [D] NEW | demo only | set by hand | /challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build) |
-| MJ-28 | Challenge in progress | [D] NEW | demo only | set by hand | /challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build) |
-| MJ-29 | How scoring works | [D] NEW | demo only | set by hand | /challenges/* — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build) |
-| MJ-30 | Challenge result card | [D] NEW | demo only | set by hand | /challenges/result, leaderboard, walkthrough — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
-| MJ-31 | Fireside leaderboard | [D] NEW | demo only | set by hand | /challenges/result, leaderboard, walkthrough — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
-| MJ-32 | Challenge walkthrough | [D] NEW | demo only | set by hand | /challenges/result, leaderboard, walkthrough — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
+| MJ-25 | Fireside challenge: pick a rival | [D] NEW | works (checked) | set by hand | /challenges/new — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) — stand-in: any man in a Fireside may send; same rival again after 7 days |
+| MJ-26 | Challenge invite (rival Fireside) | [D] NEW | works (checked) | set by hand | /challenges/[id] (invited) — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) — stand-in: any man in the rival Fireside may say yes; open 3 days; never the sender |
+| MJ-27 | Play or cheer | [D] NEW | works (checked) | set by hand | /challenges/[id] (running) — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) |
+| MJ-28 | Challenge in progress | [D] NEW | works (checked) | set by hand | /challenges/[id] (running) — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) |
+| MJ-29 | How scoring works | [D] NEW | works (checked) | set by hand | /challenges/scoring and the sheet — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) — wording not reviewed |
+| MJ-30 | Challenge result card | [D] NEW | works (checked) | set by hand | /challenges/[id] (done) — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) — worked out on the server; no number is stored; stand-in: three men a side |
+| MJ-31 | Fireside leaderboard | [D] NEW | works (checked) | set by hand | /challenges/leaderboard — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) — stand-in: a season is a quarter |
+| MJ-32 | Challenge walkthrough | [D] NEW | works (checked) | set by hand | /challenges/walkthrough — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) |
 | N11 | Weekly Fireside ritual | [P] keep | demo only | set by hand | /firesides/ritual — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build) — ritual time NEEDS-SOURCE |
 | MJ-06 | Timeout notice | [D] keep | works (checked) | set by hand | /firesides/timeout — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) — one room only; the lengths (24 hours, 3 days, 7 days) are stand-ins |
 | A5 | Post composer | [B] changed | partly works | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
@@ -215,8 +215,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | BM-21 | How Man Power works | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | BM-22 | Rewards catalogue | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | BM-23 | Redeem: your one-time code | [-] REMOVED | removed or merged | list disposition | REMOVED |
-| BM-24 | Man Power terms | [P] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
-| BM-25 | Man Power earned notice | [P] changed | not found in code | text search |  |
+| BM-24 | Man Power terms | [P] changed | works (checked) | set by hand | /better-man/man-power/terms — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) — LEGAL-UNSIGNED; the company name is still needed |
+| BM-25 | Man Power earned notice | [P] changed | works (checked) | set by hand | crew huddle, Learn — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) — shown when he earns it himself; what a brother gives him shows on My Man Power |
 | N101 | Milestone card + share | [D] changed | partly works | set by hand | /milestones/[id] — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3: opens only for a milestone he reached; shares to the Wins wall or outside. Crew waits for crews (M7) |
 | BM-29 | My milestones | [-] MERGED into PF-06 | removed or merged | list disposition | MERGED into PF-06 |
 
@@ -330,9 +330,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | A15 | Member profile | [B] NEW (in the mock-up; no Inventory v2 entry) | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N14 | Edit profile | [P] keep | partly works | set by hand | /profile/edit — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — avatar and which rooms show on his profile are real; bio, languages and province have no server field |
 | PF-02 | My avatar | [D] keep | partly works | set by hand | /profile/avatar — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3: his real picture; scenes, do-over and a generated picture are not built |
-| PF-03 | My Man Power | [D] changed | named in a test only | text search | tests/e2e/profile-batch-09-part1.spec.ts |
+| PF-03 | My Man Power | [D] changed | works (checked) | set by hand | /profile/man-power — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) |
 | PF-04 | Use my Man Power | [-] REMOVED | removed or merged | list disposition | REMOVED |
-| PF-05 | How Man Power works | [D] changed | named in a test only | text search | tests/e2e/profile-batch-09-part1.spec.ts |
+| PF-05 | How Man Power works | [D] changed | works (checked) | set by hand | /profile/man-power/how — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) — confirmed real-life actions earn nothing until they can be confirmed (M12) |
 | PF-06 | My milestones | [D] changed | works (checked) | set by hand | /profile/milestones — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3: real; first crew and finished challenge join with those features |
 | N103 | Shoutouts received | [D] keep | works (checked) | set by hand | /shoutouts — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026) — F2: real; private until he shows one |
 | PF-07 | My pros and bookings | [D] keep | partly works | set by hand | /profile/pros — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16) — bookings real; Ask an expert is demo; sponsor code, refer, How was it? and ratings not built |

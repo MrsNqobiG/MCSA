@@ -3,6 +3,7 @@ import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
 import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
+import { settle } from '$lib/server/challenges';
 import { log } from './lib/server/log';
 import { ensureRooms } from './lib/server/posts';
 import { sweepShoutouts } from './lib/server/shoutouts';
@@ -55,6 +56,12 @@ function initOnce() {
     setInterval(() => {
       retryPresort().catch(() => { log.error('presort_retry_failed', {}); recordFailOpen('sweep_failed'); });
     }, 60_000).unref();
+  }
+  // F9: a Fireside challenge whose 7 days are up gets its result, and the men in it are told
+  if (storeConfigured('operational')) {
+    setInterval(() => {
+      settle().catch(() => { log.error('challenge_settle_failed', {}); });
+    }, 5 * 60_000).unref();
   }
   // rooms come from the mock-up's own list + operator-approved additions; idempotent
   if (storeConfigured('operational')) ensureRooms().catch(() => { log.error('ensure_rooms_failed', {}); recordFailOpen('ensure_rooms_failed'); });

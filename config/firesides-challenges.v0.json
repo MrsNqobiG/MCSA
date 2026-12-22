@@ -1,6 +1,6 @@
 {
   "version": "v0",
-  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Batch 05 part 2 (N7, MJ-04, MJ-25..MJ-29), reviewed 19 Dec: the MJ-05 Better Man Journey copy was removed (GBV routing and hold rules are on the crisis path, Crisis team). Zero helpline numbers and zero raw hex colours live here.",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Batch 05 part 2 (N7, MJ-04; the challenges are in man-power.v0.json since F9), reviewed 19 Dec: the MJ-05 Better Man Journey copy was removed (GBV routing and hold rules are on the crisis path, Crisis team). Zero helpline numbers and zero raw hex colours live here.",
   "n7": {
     "title": "Start a Fireside",
     "lead": "Suggest a new Fireside for South African men. Staff review the name and assign a paid room moderator before it opens (Δ077).",
@@ -51,73 +51,5 @@
     "noPinsNote": "No pinned resources in this Fireside yet.",
     "gotItLabel": "Got it",
     "offlineNote": "Showing the last saved copy of these rules and pins."
-  },
-  "challenges": {
-    "themes": [
-      {
-        "id": "soccer",
-        "name": "Soccer match",
-        "blurb": "Seven days on the pitch — story theme only, no live scores."
-      },
-      {
-        "id": "rugby",
-        "name": "Rugby match",
-        "blurb": "Seven days of brotherhood grit — story theme only, no live scores."
-      },
-      {
-        "id": "braai",
-        "name": "Braai-off",
-        "blurb": "Seven days around the fire — story theme only, no live scores."
-      }
-    ],
-    "durationDays": 7,
-    "scoringTitle": "How scoring works",
-    "scoringRule": "Each Fireside's score is the sum of its players' lifetime Man Power plus 50% of its supporters' lifetime Man Power. Most Man Power after 7 days wins, and a tie is a draw. Nobody loses points by playing or losing — joining stays one tap, with nothing to learn first (Δ175).",
-    "walkthroughLabel": "Walk me through it",
-    "whoStartsOpen": "⟦OPEN-OPERATOR: who in a Fireside may start a challenge⟧",
-    "whoAcceptsOpen": "⟦OPEN-OPERATOR: who in a rival Fireside may accept or decline⟧",
-    "manPowerOffOpen": "⟦OPEN-OPERATOR: whether a man with Man Power off can play/cheer and whether he counts⟧",
-    "demoFiresides": [
-      {
-        "id": "father",
-        "name": "Fatherhood",
-        "wins": 3,
-        "draws": 1,
-        "losses": 1,
-        "sensitive": false
-      },
-      {
-        "id": "money",
-        "name": "Money & Hustle",
-        "wins": 2,
-        "draws": 2,
-        "losses": 1,
-        "sensitive": false
-      },
-      {
-        "id": "growth",
-        "name": "Growth & Grind",
-        "wins": 4,
-        "draws": 0,
-        "losses": 2,
-        "sensitive": false
-      },
-      {
-        "id": "bmj",
-        "name": "Better Man Journey",
-        "wins": 0,
-        "draws": 0,
-        "losses": 0,
-        "sensitive": true
-      },
-      {
-        "id": "fs-lgbtq",
-        "name": "LGBTQ+ men",
-        "wins": 0,
-        "draws": 0,
-        "losses": 0,
-        "sensitive": true
-      }
-    ]
   }
 }

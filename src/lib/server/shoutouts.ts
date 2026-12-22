@@ -1,6 +1,7 @@
 import cfg from '../../../config/walls.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
+import { earn } from './man-power';
 import { notify, lines } from './notifications';
 
 /**
@@ -59,6 +60,7 @@ export async function sendShoutout(
   }
   if (sent === 'spent') return { ok: false, reason: 'daily_cap' };
   if (sent === 'again') return { ok: true };
+  void earn(to.id, 'backed');
   await auditEvent(me.accountId, 'shoutout.sent', {}); // never to whom, never the line
   void (async () => {
     const h = (await op.query(`SELECT handle FROM operational.accounts WHERE id = $1`, [me.accountId])).rows[0];

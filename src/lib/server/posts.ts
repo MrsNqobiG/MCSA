@@ -108,6 +108,10 @@ export async function joinRoom(accountId: string, roomId: string): Promise<boole
 
 export async function leaveRoom(accountId: string, roomId: string): Promise<boolean> {
   if (!(await knownRoom(roomId)) || isFireside(roomId) || roomId.startsWith('k-')) return false; // F7: a crew through crews.ts; L415: leaving a Fireside records the withdrawal (firesides.ts)
+  // F9: he also stops playing or cheering for it. Before his settings go: they may be what kept his name out of a challenge.
+  await getPool('operational').query(
+    `DELETE FROM operational.challenge_parts p USING operational.fireside_challenges c WHERE p.challenge_id = c.id AND p.account_id = $2 AND c.outcome IS NULL
+        AND $1 = CASE p.side WHEN 'from' THEN c.from_room ELSE c.to_room END`, [roomId, accountId]);
   await getPool('operational').query(`DELETE FROM operational.room_members WHERE room_id = $1 AND account_id = $2`, [roomId, accountId]);
   await getPool('operational').query(`DELETE FROM operational.room_prefs WHERE room_id = $1 AND account_id = $2`, [roomId, accountId]); // L618
   await auditEvent(accountId, 'room.left', {}); // no room id — membership can imply health status

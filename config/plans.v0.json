@@ -26,7 +26,7 @@
   },
   "taskOffer": {
     "demo": { "from": "grootman", "fromHandle": "demo_grootman", "type": "Reach out", "line": "Send one message to a friend you haven't spoken to in a while.", "theme": "family", "when": "after supper on Thursday" },
-    "manPowerLine": "If you have Man Power on, a confirmed real-life action earns 10 points, once a day.",
+    "manPowerLine": "Confirmed real-life actions will earn Man Power once men can confirm them here. They earn nothing yet.",
     "emptyLine": "No tasks waiting. When your grootman or pro sets you one, it shows here."
   }
 }

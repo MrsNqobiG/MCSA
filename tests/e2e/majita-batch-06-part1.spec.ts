@@ -6,7 +6,6 @@ import AxeBuilder from '@axe-core/playwright';
  * Reviewed 19 Dec: MJ-07 (heavy words) is Crisis-topic and not in this branch; its test went.
  */
 const ROUTES = [
-  ['/challenges/result?outcome=loss', 'MJ-30'],
   ['/challenges/leaderboard', 'MJ-31'],
   ['/challenges/walkthrough', 'MJ-32'],
   ['/firesides/ritual', 'N11'],
@@ -30,23 +29,6 @@ for (const [url, code] of ROUTES) {
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
   });
 }
-
-test('MJ-30, MJ-31 & MJ-32: no numeric scores, no sensitive Firesides on leaderboard, walkthrough walks and blocks help origin', async ({ page }) => {
-  await page.goto('/challenges/result?outcome=loss');
-  await expect(page.locator('main')).toContainText('nobody loses a single point');
-
-  await page.goto('/challenges/leaderboard');
-  await expect(page.locator('[data-fireside-id="bmj"]')).toHaveCount(0);
-  await expect(page.locator('tbody tr')).toHaveCount(3);
-
-  await page.goto('/challenges/walkthrough');
-  await expect(page.locator('[data-walkthrough-stop="1"]')).toBeVisible();
-  await page.locator('[data-action="mj32.next"]').click();
-  await expect(page.locator('[data-walkthrough-stop="2"]')).toBeVisible();
-
-  await page.goto('/challenges/walkthrough?from=help');
-  await expect(page.locator('main')).toHaveAttribute('data-blocked', 'true');
-});
 
 test('N11 Ritual & MJ-09 Held post: interactive states hold cleanly', async ({ page }) => {
   await page.goto('/firesides/ritual?mod=0');

@@ -130,10 +130,12 @@ describe.skipIf(!HAVE_DB)('huddles, awards and merging (Tier 1)', () => {
     const a = await man(), b = await man(), crewId = await crewOf([a, b]);
     const days = async () => (await owner.query(`SELECT 1 FROM operational.show_up_days WHERE account_id = $1 AND day = '2027-03-07'`, [a.accountId])).rowCount;
     expect(await hud.here(a.accountId, crewId, min(start, -1))).toBeNull();
-    expect(await hud.here(a.accountId, crewId, min(start, 1))).toEqual({ counted: false });
-    expect(await hud.here(a.accountId, crewId, min(start, 15))).toEqual({ counted: false });
+    expect(await hud.here(a.accountId, crewId, min(start, 1))).toMatchObject({ counted: false });
+    expect(await hud.here(a.accountId, crewId, min(start, 15))).toMatchObject({ counted: false });
     expect(await days()).toBe(0);
-    for (const m of [16, 17]) expect(await hud.here(a.accountId, crewId, min(start, m))).toEqual({ counted: true });
+    await (await import('../../src/lib/server/man-power')).setManPower(a.accountId, { on: true });
+    expect(await hud.here(a.accountId, crewId, min(start, 16))).toEqual({ counted: true, manPower: { points: 5, did: 'showing up', dayFull: false } }); // F9
+    expect(await hud.here(a.accountId, crewId, min(start, 17))).toEqual({ counted: true, manPower: null });
     expect(await days()).toBe(1);
     expect(JSON.stringify(await hud.huddle(b.accountId, crewId, min(start, 18)))).not.toMatch(/present|counted|first_at/i);
     expect((await rights.exportData(a.accountId)).crews.huddles).toHaveLength(1);

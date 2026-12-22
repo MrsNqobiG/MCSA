@@ -1,6 +1,7 @@
 import cfg from '../../../config/walls.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
+import { earn } from './man-power';
 import { createPost, type CreatePostResult } from './posts';
 import { countsSeen, trustedSees } from './post-access';
 import { notify, lines } from './notifications';
@@ -128,7 +129,7 @@ export async function markHelpful(accountId: string, answerId: string, on: boole
   if (ins.rowCount) {
     await auditEvent(accountId, 'answer.marked_helpful', { postId: answerId });
     const told = await op.query(`SELECT 1 FROM operational.notifications WHERE account_id = $1 AND ref = $2 AND text = $3 LIMIT 1`, [ans.account_id, answerId, lines.helpful()]);
-    if (!told.rowCount) void notify(ans.account_id, 'Mentions', lines.helpful(), answerId, 'your_answer'); // on, off, on: told once
+    if (!told.rowCount) { void notify(ans.account_id, 'Mentions', lines.helpful(), answerId, 'your_answer'); void earn(ans.account_id, 'backed'); } // on, off, on: told once, and it earns once
   }
   return { ok: true, helpful: true };
 }

@@ -1,142 +1,78 @@
-<!-- Batch 05 · MJ-25 Fireside challenge: pick a rival [D].
-     Built with LookPage + kit (Toaster, toast, Icon) + ScoringSheet (MJ-29).
-     Sensitive Firesides NEVER appear as rivals (Δ125); record shown, NEVER Man Power totals.
-     One challenge at a time; 7 days; rival may decline with zero penalty.
-     Reviewed 19 Dec: demo only — no challenge store exists, so sending says it was not sent. -->
+<!-- MJ-25 Pick a rival. F9 (22 Dec 2026): real, POST /api/challenges. Private and sensitive Firesides are never listed; a record is
+     shown, never Man Power. Stand-in: every man in a Fireside may send one (the operator has not decided who may). -->
 <script lang="ts">
-  import { page } from '$app/state';
+  import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import Icon from '$lib/look/Icon.svelte';
+  import PageState from '$lib/look/PageState.svelte';
   import ScoringSheet from '$lib/components/ScoringSheet.svelte';
-  import { Toaster, toast } from '$lib/look/kit/index.js';
-  import {
-    drawChallengeTheme,
-    eligibleChallengeRivals,
-    FIRESIDES_CHALLENGES_CONFIG
-  } from '$lib/firesides-challenges.js';
+  import { challengeWhyNot, loadHome, MAN_POWER, recordWords, sendTo } from '$lib/challenges-client';
 
-  const ch = FIRESIDES_CHALLENGES_CONFIG.challenges;
-  const myFiresideId = $derived((page.url.searchParams.get('from') ?? 'father').trim());
-  const alreadyLive = $derived(page.url.searchParams.get('live') === '1');
-  const isOffline = $derived(
-    page.url.searchParams.get('offline') === '1' || (typeof navigator !== 'undefined' && navigator.onLine === false)
-  );
-
-  const rivals = $derived(eligibleChallengeRivals(ch.demoFiresides, myFiresideId));
-  let selectedRivalId = $state('money');
-  let themeSeed = $state(0);
-  let scoringOpen = $state(false);
-
-  const theme = $derived(drawChallengeTheme(themeSeed));
-  const selectedRival = $derived(rivals.find((r) => r.id === selectedRivalId) ?? rivals[0] ?? null);
-
-  async function sendChallenge() {
-    if (isOffline) {
-      toast('Sending a challenge needs signal. Try again once you are back online.', { kind: 'error' });
-      return;
-    }
-    if (!selectedRival) return;
-    toast(`Demo only: nothing was sent to ${selectedRival.name}. Showing what the rival would see.`, { kind: 'info' });
-    await goto(
-      `/challenges/invite?from=Fatherhood&rival=${encodeURIComponent(selectedRival.name)}&theme=${encodeURIComponent(theme.name)}`
-    );
+  const themes = MAN_POWER.challenge.themes;
+  let got = $state<Awaited<ReturnType<typeof loadHome>> | null>(null);
+  const home = $derived(got?.state === 'ok' ? got.home : null);
+  const mine = $derived(home?.firesides.filter((f) => f.mine) ?? []);
+  let from = $state(''), to = $state(''), theme = $state(themes[0]), scoring = $state(false), busy = $state(false), error = $state('');
+  const me = $derived(mine.find((f) => f.id === from));
+  const rivals = $derived(home?.firesides.filter((f) => f.id !== from) ?? []);
+  async function load() {
+    got = null; got = await loadHome(fetch);
+    if (got.state === 'ok') { const free = got.home.firesides.filter((f) => f.mine); from = (free.find((f) => !f.busy && !f.waiting) ?? free[0])?.id ?? ''; }
+  }
+  onMount(() => { theme = themes[Math.floor(Math.random() * themes.length)]; void load(); });
+  async function submit(e: SubmitEvent) {
+    e.preventDefault();
+    if (busy) return;
+    if (!to || to === from) { error = 'Pick a rival first.'; return; }
+    busy = true; error = '';
+    const r = await sendTo(fetch, from, to, theme.id);
+    if (r.ok) { await goto('/challenges/' + String(r.body.id)); return; }
+    error = challengeWhyNot('The challenge was not sent.', r.reason); busy = false;
   }
 </script>
 
-<svelte:head><title>Pick a rival · Fireside challenge</title></svelte:head>
+<svelte:head><title>Pick a rival · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
 <LookPage>
-  <main class="new-ch" data-screen-code="MJ-25">
-    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
-    <h1>Pick a rival Fireside</h1>
-    <p class="lede">
-      7 days, story theme only, no stakes. Sensitive Firesides never compete, and rivals can decline with zero penalty (Δ125).
-    </p>
-
-    {#if alreadyLive}
-      <section class="panel highlight" role="status" data-already-live="true">
-        <p><strong>Your Fireside already has a challenge live.</strong></p>
-        <p class="meta">One challenge runs at a time. Open your live challenge below.</p>
-        <a class="lk-btn wide" href="/challenges/ch-demo-1">Open challenge in progress</a>
-      </section>
-    {:else if isOffline}
-      <section class="panel" role="status">
-        <p>Starting a challenge needs signal. Try again once you have connection.</p>
-      </section>
-    {:else}
-      <section class="panel" aria-labelledby="mj25-rivals-h">
-        <h2 id="mj25-rivals-h">Qualifying Firesides</h2>
-        <div class="rivals" role="radiogroup" aria-label="Qualifying rival Firesides">
-          {#each rivals as r (r.id)}
-            <button
-              type="button"
-              class="rival"
-              role="radio"
-              aria-checked={selectedRival?.id === r.id}
-              data-rival-id={r.id}
-              onclick={() => (selectedRivalId = r.id)}
-            >
-              <strong>{r.name}</strong>
-              <small>Record: {r.record} · Man Power totals stay private</small>
-            </button>
-          {/each}
-        </div>
-      </section>
-
-      <section class="panel highlight" aria-labelledby="mj25-theme-h">
-        <div class="theme-head">
-          <h2 id="mj25-theme-h">Story theme: {theme.name}</h2>
-          <button
-            type="button"
-            class="lk-btn sm ghost"
-            data-action="mj25.redraw"
-            onclick={() => (themeSeed += 1)}
-          >
-            <Icon name="refresh-cw" size={14}/> <span>Redraw</span>
-          </button>
-        </div>
-        <p class="meta">{theme.blurb}</p>
-      </section>
-
-      <div class="acts">
-        <button type="button" class="lk-btn wide" data-action="mj25.send" onclick={sendChallenge}>
-          Send the challenge
-        </button>
-        <button
-          type="button"
-          class="lk-btn ghost wide"
-          data-action="mj25.scoring"
-          onclick={() => (scoringOpen = true)}
-        >
-          {ch.scoringTitle}
-        </button>
-      </div>
-    {/if}
-
-    <p class="meta">Who in a Fireside may start a challenge: {ch.whoStartsOpen}</p>
+  <main class="f9" data-screen-code="MJ-25" data-state={got?.state ?? 'loading'}>
+    <h1>Pick a rival</h1>
+    <p class="lede">Seven days, no stakes. They can let it go, and it costs nobody anything.</p>
+    {#if home && !mine.length}<p class="panel" role="status">Join an open Fireside first. Private and sensitive ones never take part.</p><a class="lk-btn wide" href="/?screen=rooms">See the Firesides</a>
+    {:else if home}
+      <form class="f9" onsubmit={submit} novalidate>
+        <fieldset class="panel"><legend>Your Fireside</legend>
+          {#each mine as f (f.id)}<label class="pick"><input type="radio" name="from" value={f.id} bind:group={from} /><span>{f.name}{#if f.busy}<small>In a challenge now</small>{:else if f.waiting}<small>An invite is waiting for an answer</small>{/if}</span></label>{/each}
+        </fieldset>
+        {#if me?.busy || me?.waiting}<p class="panel" role="status">This one already has a challenge or an invite waiting. One at a time.</p><a class="lk-btn wide" href="/challenges">See what is on</a>
+        {:else}
+          <fieldset class="panel"><legend>Your rival</legend>
+            {#each rivals as f (f.id)}<label class="pick"><input type="radio" name="to" value={f.id} disabled={f.busy} bind:group={to} /><span>{f.name}<small>{f.busy ? 'Busy with another challenge' : recordWords(f.record)}</small></span></label>
+            {:else}<p>There is no other Fireside to challenge yet.</p>{/each}
+          </fieldset>
+          <section class="panel" aria-labelledby="mj25-t"><h2 id="mj25-t">The story: {theme.name}</h2><p>{theme.blurb} Drawn for you. It is only a story.</p></section>
+          {#if error}<p class="err" role="alert">{error}</p>{/if}
+          <button type="submit" class="lk-btn wide" data-action="mj25.send" disabled={busy || !rivals.length}>{busy ? 'Sending…' : 'Send the challenge'}</button>
+        {/if}
+      </form>
+      <button type="button" class="lk-btn ghost wide" data-action="mj25.scoring" onclick={() => (scoring = true)}>How scoring works</button>
+    {:else}{#if got?.state === 'members_only'}<p class="panel" role="status">This part is for members. Your staff account doesn't use it.</p>{:else}<PageState state={got?.state ?? 'loading'} what="the Firesides" retry={load}/>{/if}{/if}
+    <p class="small"><a href="/challenges">All challenges</a></p>
   </main>
 </LookPage>
-
-<ScoringSheet bind:open={scoringOpen}/>
-<Toaster/>
+<ScoringSheet bind:open={scoring}/>
 
 <style>
-  .new-ch { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
-  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
-  .rivals { display: flex; flex-direction: column; gap: 8px; }
-  .rival { min-height: 56px; padding: 12px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); text-align: left; display: flex; flex-direction: column; gap: 2px; cursor: pointer; font: inherit; }
-  .rival strong { font-size: calc(15.5px * var(--lk-a)); }
-  .rival small { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
-  .rival[aria-checked='true'] { background: var(--t-text); color: var(--t-surface); }
-  .rival[aria-checked='true'] small { color: var(--t-surface); }
-  .theme-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-  .theme-head button { display: inline-flex; align-items: center; gap: 6px; }
-  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
-  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .f9 { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel p, .panel li { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  fieldset { border: 0; min-width: 0; }
+  legend { float: left; width: 100%; padding: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .pick { clear: both; display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: calc(15px * var(--lk-a)); }
+  .pick input { width: 24px; height: 24px; flex: none; accent-color: var(--t-accent); }
+  .pick small { display: block; font-size: calc(13.5px * var(--lk-a)); }
+  .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
+  .small { font-size: calc(14px * var(--lk-a)); }
 </style>

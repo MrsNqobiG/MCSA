@@ -271,9 +271,19 @@ describe.skipIf(!HAVE_DB)('wins, questions and shoutouts (F2)', () => {
     await win(a);
     await walls.tryWin(a.accountId, w);
     const q = await question(a);
+    const mp = await import('../../src/lib/server/man-power');
+    for (const m of [a, b]) await mp.setManPower(m.accountId, { on: true });
     await walls.markHelpful(a.accountId, await answer(b, q), true);
     await shout.sendShoutout(a, { to: b.handle, line: 'thank you' });
     await shout.sendShoutout(b, { to: a.handle, line: 'and you' });
+    // F9: the man who backed a brother earns it (once a day for the two together); marking and sending earn nothing
+    for (const m of [a, b]) await expect.poll(async () => (await mp.myManPower(m.accountId)).recent.map((r) => r.did)).toEqual(['backing a brother']);
+    // review of F9: off and on again another day is not another time
+    const again = (await owner.query(`SELECT answer_id FROM operational.helpful_marks WHERE marked_by = $1 ORDER BY 1 LIMIT 1`, [a.accountId])).rows[0].answer_id;
+    await owner.query(`DELETE FROM operational.man_power_earned WHERE account_id = $1`, [b.accountId]);
+    await walls.markHelpful(a.accountId, again, false); await walls.markHelpful(a.accountId, again, true);
+    await new Promise((r) => setTimeout(r, 200));
+    expect((await mp.myManPower(b.accountId)).total).toBe(0);
     const copy = (await rights.exportData(a.accountId)) as unknown as Record<string, unknown[]>;
     expect([copy.wins.length, copy.winsTried.length, copy.answersMarkedHelpful.length, copy.shoutouts]).toEqual([1, 1, 1, expect.arrayContaining([expect.objectContaining({ direction: 'sent', otherMan: b.handle, line: 'thank you' }), expect.objectContaining({ direction: 'received', line: 'and you' })])]);
     await owner.query('DELETE FROM operational.accounts WHERE id = $1', [a.accountId]);

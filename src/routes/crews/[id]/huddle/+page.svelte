@@ -8,6 +8,8 @@
   import { page } from '$app/state';
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import { Field, Toaster, toast } from '$lib/look/kit/index.js';
+  import { goto } from '$app/navigation';
+  import { earnedLine } from '$lib/challenges-client';
   import { CREWS_COMMUNITY } from '$lib/crews-community.js';
   import { buildCalendarIcs } from '$lib/bookings-flow.js';
   import { refForContent } from '$lib/client-ref.js';
@@ -25,7 +27,7 @@
   const wait = (ms: number, then: () => void) => { clearTimeout(timer); if (!gone) timer = setTimeout(then, ms); };
   async function arrive() {
     const r = await huddleAct(fetch, id, 'here');
-    if (r.ok) counted = r.body.counted === true;
+    if (r.ok) { counted = r.body.counted === true; const line = earnedLine(r.body.manPower); if (line && !gone) toast(line, { kind: 'done', action: { label: 'See it', run: () => void goto('/profile/man-power') } }); }
     if (gone || counted) return;
     if (r.ok) wait(H.presentMinutes * 60_000 + 5_000, arrive);
     else if (r.reason === 'not_live') await refresh();

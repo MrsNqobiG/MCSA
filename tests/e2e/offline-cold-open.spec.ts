@@ -42,15 +42,27 @@ async function installWorker(context: BrowserContext): Promise<Page> {
   return page;
 }
 
+/**
+ * GC20: the screen he is left on. The worker answers every address with the one kept page (Landing), which moves to his
+ * screen as the app starts (L131), 30 to 110 ms later here and longer on a busy machine. Waits up to 10 s for the screen
+ * he asked for; then returns whatever is shown, so a wrong screen is still named and still fails.
+ */
+async function shownScreen(page: Page, wanted: string): Promise<string | null> {
+  const label = () => page.locator('[data-screen-label]').first().getAttribute('data-screen-label', { timeout: 1000 }).catch(() => null);
+  for (const end = Date.now() + 10_000; Date.now() < end; await page.waitForTimeout(100)) if ((await label())?.startsWith(wanted)) break;
+  return label();
+}
+
 test('cold open with no signal: every member screen opens as the app, from the cache', async ({ context, signal }) => {
   const page = await installWorker(context);
   await signal.cut(page);
   const failures: string[] = [];
   for (const screen of MEMBER_SCREENS) {
     await openFresh(page, `/?screen=${screen}`);
-    const label = await page.locator('[data-screen-label]').first().getAttribute('data-screen-label').catch(() => null);
+    const label = await shownScreen(page, CODE.get(screen) + ' ');
     // L131 (N3): the screen he asked for, not just any screen (before, an address not opened with signal started on Landing)
     if (!label?.startsWith(CODE.get(screen) + ' ')) failures.push(`${screen} (opened: ${label ?? 'not the app'})`);
+    if (failures.length === 3) break; // enough to name the fault before the test's own time limit
   }
   expect(failures, `addresses that did NOT open on their own screen offline`).toEqual([]);
 });
@@ -73,7 +85,7 @@ test('cold open with no signal: a page he opened with signal reopens on the SAME
   await signal.cut(page);
   for (const s of VISITED) {
     await openFresh(page, `/?screen=${s}`);
-    const offline = await page.locator('[data-screen-label]').first().getAttribute('data-screen-label').catch(() => null);
+    const offline = await shownScreen(page, online[s] ?? '?');
     expect(offline, `screen "${s}" reopened offline`).toBe(online[s]);
   }
 });

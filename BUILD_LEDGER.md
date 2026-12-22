@@ -5934,3 +5934,11 @@ Left out: #6 (Node 26 image; CI and every test run on Node 22, and the Dockerfil
 - `@axe-core/playwright` 4.13.0 → 4.14.1 comes with it, taken out of #17, so the check that found this stays.
 GUARD: `tests/e2e/a11y.spec.ts` and `tests/e2e/look-modes.spec.ts` on axe 4.14.1. Before the fix: 6 failures, all this pill. After: none.
 Checks: Chromium, a11y + look-modes + screens-firesides: 72 passed, 1 failed. The failure is landmark-unique on /moderate, seen before in L722 and L727; it shows only once the local queue holds many items.
+
+## L731 — depaudit and home's Lighthouse budgets are required again; one voice fix instead of two (23 Dec 2026)
+Operator, 22 Dec 2026, typed in this session: "yes, go in that order" and "keep going with the rest of the list", a list that named these checks. This tightens the required gate; nothing is loosened.
+Limits first: the image scan (`trivy-image`) stays advisory. On main it still finds 49 HIGH or CRITICAL (12 in Debian 12, 37 in node packages). The Screens lane's distroless image cuts that to 1 HIGH, so it can return only after that lands and the last one is dealt with.
+- `depaudit` is back in the job gate and in OUTCOMES. It has passed on every CI run read since the Kit 3 upgrade, and here: `npm audit` exits 0 for runtime packages at moderate and for the whole tree at high.
+- Home's largest-contentful-paint and performance score are errors again (L720, L721 undone). Evidence from CI logs: home missed at 3.1 to 4.3 s on 20 to 22 Dec, last at 2.58 s on 24595f2 (22 Dec 07:36 UTC). Every later run read, 6ae8618 to a1273fe, shows no warning. The logs do show warnings when there are any. By how much home passes is not known: LHCI prints a number only on a miss, so a slow runner could still turn this red.
+- Voices: `/access` dropped repeated voices in two places (G25, L723). Now only `src/lib/access-prefs.js` does. The two differed: voices with no id were kept apart by name there, and only G25's copy caught them. The one that stays now covers both.
+GUARD: `scripts/audit/ci-pins.mjs` for the gate and the budgets, `tests/unit/access-prefs.test.ts` for the voices.

@@ -1,5 +1,5 @@
 import { test, expect, type Page, type BrowserContext } from '@playwright/test';
-import { goTrulyOffline } from './offline';
+import { test as signalTest, openFresh } from './signal';
 import { watchPage } from './targets';
 
 /**
@@ -144,7 +144,7 @@ test('the help card (/help) stays exactly as it is under every setting', async (
 });
 
 test.describe('offline', () => {
-  test.use({ serviceWorkers: 'allow' });
+  signalTest.use({ serviceWorkers: 'allow' });
 
   async function installWorker(context: BrowserContext): Promise<Page | null> {
     const page = await context.newPage();
@@ -158,18 +158,12 @@ test.describe('offline', () => {
     return page;
   }
 
-  test('the settings still apply when the app opens with no signal (a new document, from the cache)', async ({ context, browserName }) => {
+  signalTest('the settings still apply when the app opens with no signal (a new document, from the cache)', async ({ context, signal }) => {
     const page = await installWorker(context);
     test.skip(!page, 'NO SERVICE WORKER: the offline leg DID NOT RUN');
     await store(page!, SET);
-    await goTrulyOffline(context, page!, browserName);
-    await page!.evaluate(() => { (window as unknown as { __old: boolean }).__old = true; setTimeout(() => { location.href = '/?screen=home'; }, 0); });
-    let fresh = false;
-    for (let i = 0; i < 30 && !fresh; i++) {
-      await page!.waitForTimeout(300);
-      fresh = await page!.evaluate(() => !(window as unknown as { __old?: boolean }).__old && document.readyState !== 'loading').catch(() => false);
-    }
-    if (!fresh) { expect(browserName, 'only WebKit may fail an offline navigation in the test tool').toBe('webkit'); return; }
+    await signal.cut(page!);
+    await openFresh(page!, '/?screen=home');
     await expect(page!.locator('[data-screen-label^="A4 "]').first()).toBeVisible();
     await expect(page!.locator('html')).toHaveAttribute('data-access-text', '2');
     // the app scales itself (not zoomed): a scaled font size from the seam reaches the screen

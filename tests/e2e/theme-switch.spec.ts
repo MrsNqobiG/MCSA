@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { goTrulyOffline } from './offline';
+import { test as signalTest, openFresh } from './signal';
 import { BASE } from './base';
 import { watchPage } from './targets';
 
@@ -54,19 +54,16 @@ test('in both modes the help and crisis screens keep their own plain palette', a
 });
 
 test.describe('offline', () => {
-  test.use({ serviceWorkers: 'allow' });
-  test('the dark choice still applies when the app opens with no signal', async ({ context, browserName }) => {
+  signalTest.use({ serviceWorkers: 'allow' });
+  signalTest('the dark choice still applies when the app opens with no signal', async ({ context, signal }) => {
     const page = await context.newPage();
     await page.goto('/');
     const ready = await page.evaluate(async () => { try { await Promise.race([navigator.serviceWorker.ready, new Promise((_, r) => setTimeout(r, 8000))]); return true; } catch { return false; } });
     test.skip(!ready, 'NO SERVICE WORKER: the offline leg DID NOT RUN');
     await page.reload();
     await page.evaluate(() => localStorage.setItem('mcsa.theme.v1', 'dark'));
-    await goTrulyOffline(context, page, browserName);
-    await page.evaluate(() => { (window as unknown as { __old: boolean }).__old = true; setTimeout(() => { location.href = '/?screen=home'; }, 0); });
-    let fresh = false;
-    for (let i = 0; i < 30 && !fresh; i++) { await page.waitForTimeout(300); fresh = await page.evaluate(() => !(window as unknown as { __old?: boolean }).__old && document.readyState !== 'loading').catch(() => false); }
-    test.skip(!fresh, 'WebKit: NOT PROVEN');
+    await signal.cut(page);
+    await openFresh(page, '/?screen=home');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
 });

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
-import { goTrulyOffline } from './offline';
+import { test as signalTest, openFresh } from './signal';
 
 /**
  * Tester (gemini/crisis-tests, 19 Dec 2026): adversarial e2e for GC1 (Gemini batch 01/22, rewritten by the builder):
@@ -126,9 +126,8 @@ test('the new help pages are never rate limited: 40 quick loads all answer 200 w
 });
 
 test.describe('offline', () => {
-  test.use({ serviceWorkers: 'allow' });
-  test('with no signal, opening /help/numbers or /help/someone-else gives the offline card (every number)', async ({ page, context, browserName }) => {
-    test.skip(browserName === 'firefox', "Firefox: in this Firefox/Playwright pairing neither setOffline nor route-abort takes the service worker's own fetches offline (GC12), so this offline leg cannot run there — listed for operator review"); // GC13, user 21 Dec: "Skip and list them"
+  signalTest.use({ serviceWorkers: 'allow' });
+  signalTest('with no signal, opening /help/numbers or /help/someone-else gives the offline card (every number)', async ({ page, signal }) => {
     await page.goto('/');
     const swReady = await page.evaluate(async () => {
       if (!('serviceWorker' in navigator)) return false;
@@ -137,26 +136,10 @@ test.describe('offline', () => {
     expect(swReady, 'the service worker must be running (production build) — this leg may not silently skip').toBe(true);
     await page.goto('/help/numbers');
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 10_000 });
-    await goTrulyOffline(context, page, browserName);
-    try {
-      for (const target of ['/help/someone-else?offline=1', '/help/numbers?offline=2']) {
-        await page.evaluate((t) => { (window as unknown as { __old: boolean }).__old = true; setTimeout(() => { location.href = t; }, 0); }, target);
-        let loaded = false;
-        for (let i = 0; i < 20 && !loaded; i++) {
-          await page.waitForTimeout(500);
-          loaded = await page.evaluate(() => !(window as unknown as { __old?: boolean }).__old).catch(() => false);
-        }
-        if (!loaded) {
-          // WebKit only (see crisis-path.spec.ts): the tool cannot complete an offline navigation there
-          expect(browserName, 'only WebKit may fall back to the cache-level proof').toBe('webkit');
-          const cached = await page.evaluate(async () => (await (await caches.match('/help'))?.text()) ?? '');
-          for (const { href } of LINES) expect(cached, href).toContain(`href="${href}"`);
-          return;
-        }
-        for (const { href } of LINES) await expect(page.locator(`a[href="${href}"]`).first(), `${target} offline: ${href}`).toBeVisible();
-      }
-    } finally {
-      await context.setOffline(false);
+    await signal.cut(page);
+    for (const target of ['/help/someone-else?offline=1', '/help/numbers?offline=2']) {
+      await openFresh(page, target);
+      for (const { href } of LINES) await expect(page.locator(`a[href="${href}"]`).first(), `${target} offline: ${href}`).toBeVisible();
     }
   });
 });

@@ -21,6 +21,8 @@ describe.skipIf(!HAVE_DB)('what he did (F3)', () => {
   let checkin: typeof import('../../src/lib/server/checkin');
   let rights: typeof import('../../src/lib/server/rights');
   let p: typeof import('../../src/lib/server/progress');
+  let prefs: typeof import('../../src/lib/server/room-prefs');
+  let details: typeof import('../../src/lib/server/profile-details');
   let owner: pg.Pool;
   type Man = { accountId: string; handle: string; role: string };
   const join = async (all = false): Promise<Man> => {
@@ -37,10 +39,11 @@ describe.skipIf(!HAVE_DB)('what he did (F3)', () => {
   const mentor = (g: Man, m: Man) => owner.query(`INSERT INTO operational.mentorship (member_id, grootman_id, source) VALUES ($1, $2, 'test')`, [m.accountId, g.accountId]);
 
   beforeAll(async () => {
-    [id, posts, walls, shout, one, reactions, learn, checkin, rights, p] = await Promise.all([
+    [id, posts, walls, shout, one, reactions, learn, checkin, rights, p, prefs, details] = await Promise.all([
       import('../../src/lib/server/identity'), import('../../src/lib/server/posts'), import('../../src/lib/server/walls'), import('../../src/lib/server/shoutouts'),
       import('../../src/lib/server/one-post'), import('../../src/lib/server/reactions'), import('../../src/lib/server/learn'), import('../../src/lib/server/checkin'),
-      import('../../src/lib/server/rights'), import('../../src/lib/server/progress')]);
+      import('../../src/lib/server/rights'), import('../../src/lib/server/progress'), import('../../src/lib/server/room-prefs'), import('../../src/lib/server/profile-details')
+    ]);
     owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER, max: 2 });
   });
 
@@ -131,6 +134,19 @@ describe.skipIf(!HAVE_DB)('what he did (F3)', () => {
     const [s] = await shout.myShoutouts(a.accountId);
     await shout.showShoutout(a.accountId, s.id, 'profile');
     expect((await p.publicFace(a.accountId))!.shoutouts.map((x) => x.line)).toEqual(['private line']);
+  });
+  it('F23: his province and languages show only once he picks them, never to a man he blocked, and are in his data copy', async () => {
+    const [a, b] = [await join(), await join()];
+    const seen = async (who: { accountId: string }) => { const r = await prefs.profileRooms(who.accountId, a.handle); return r.ok ? [r.province, r.languages] : r.reason; };
+    expect(await seen(b)).toEqual([null, []]);
+    await details.saveDetails(a.accountId, { province: 'Gauteng', languages: ['isiZulu', 'English', 'isiZulu'] });
+    expect(await seen(b)).toEqual(['Gauteng', ['English', 'isiZulu']]); // the list's own order, each once
+    const f = (await p.publicFace(a.accountId))!; expect([f.province, f.languages, f.crews]).toEqual(['Gauteng', ['English', 'isiZulu'], []]);
+    expect((await rights.exportData(a.accountId) as unknown as { profile: object }).profile).toMatchObject({ province: 'Gauteng', languages: ['English', 'isiZulu'] });
+    await owner.query('INSERT INTO operational.dm_blocks (blocker_id, blocked_id) VALUES ($1, $2)', [a.accountId, b.accountId]);
+    expect(await seen(b)).toBe('not_found');
+    await details.saveDetails(a.accountId, { province: null, languages: [] });
+    expect(await details.detailsOf(a.accountId)).toEqual({ province: null, languages: [] });
   });
   it('it is in his data copy, and goes with his account', async () => {
     const a = await join();

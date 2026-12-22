@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 111 |
-| partly works | 76 |
+| works (checked) | 115 |
+| partly works | 72 |
 | demo only | 7 |
 | built per the list on 1 Nov (unchecked since) | 15 |
 | named in code and tests (unchecked) | 14 |
@@ -25,12 +25,12 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 9 | 15 | 0 | 2 | 4 | 2 | 8 | 3 | 1 | 0 | 5 |
-| §2 Majita: the brotherhood | 43 | 6 | 2 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 12 | 22 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 6 |
+| §1 A man's first visit: install, welcome and onboarding | 10 | 14 | 0 | 2 | 4 | 2 | 8 | 3 | 1 | 0 | 5 |
+| §2 Majita: the brotherhood | 44 | 5 | 2 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
+| §3 Better Man: growth, learning and Man Power | 13 | 21 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 6 |
 | §4 Help: the human safety net | 8 | 4 | 0 | 0 | 6 | 3 | 1 | 31 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 20 | 7 | 0 | 1 | 1 | 0 | 1 | 3 | 0 | 0 | 2 |
-| §6 Profile and Settings | 12 | 15 | 1 | 2 | 0 | 4 | 0 | 21 | 0 | 2 | 2 |
+| §6 Profile and Settings | 13 | 14 | 1 | 2 | 0 | 4 | 0 | 21 | 0 | 2 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 51 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 3 |
@@ -74,14 +74,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N98 | What are you working towards? | [D] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part1.spec.ts |
 | ON-15 | Your first crew | [D] changed | works (checked) | set by hand | /crews/first — tests/e2e/crews.spec.ts (22 Dec 2026) |
 | N99 | The walk-out | [D] changed | works (checked) | set by hand | /welcome/walkout — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026) — once, right after joining; no sound; his own name and avatar; never after Help opened inside the app, or a failed save |
-| N100 | Welcome card ("New Bruuuuu!!") | [D] renamed | partly works | set by hand | /welcome/card + /majita/new-brothers — tests/e2e/welcome-card.spec.ts (sees it, shares it, is welcomed, takes it back), tests/tier1/welcome.test.ts — F11. The card and the strip work. Missing: a card does not open his profile (A15); nothing is queued offline (it says so); no line from a grootman on duty (grootman design); after joining he finds it in Your places and on the strip, not through the walk-out (N99) |
+| N100 | Welcome card ("New Bruuuuu!!") | [D] renamed | partly works | set by hand | /welcome/card + /majita/new-brothers — tests/e2e/welcome-card.spec.ts (sees it, shares it, is welcomed, takes it back), tests/tier1/welcome.test.ts — F11. The card and the strip work. F23: a card opens his profile. Missing: nothing is queued offline (it says so); no line from a grootman on duty (grootman design); after joining he finds it in Your places and on the strip, not through the walk-out (N99) |
 | ON-16 | Quick tour | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | ON-17 | Your first check-in: how it works | [-] MERGED into MJ-01 | removed or merged | list disposition | MERGED into MJ-01 |
 | ON-18 | You're one of N majita (first map reveal) | [D] changed | named in a test only | text search | tests/unit/batch-04-part1.test.ts |
 | ON-19 | Can we let you know? | [P] changed | named in code and tests (unchecked) | text search | src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts |
 | ON-20 | Lock MCSA with a PIN? | [P] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part2.spec.ts |
 | N4 | PIN set / PIN unlock | [D] changed | skeleton only: hidden, not built (still to do) | set by hand | /lock/pin, /lock/unlock — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — PIN lock NOT switched on (operator item) |
-| N101 | First milestone | [D] changed | partly works | set by hand | /milestones/[id] — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3: opens only for a milestone he reached; shares to the Wins wall or outside. Crew waits for crews (M7) |
+| N101 | First milestone | [D] changed | works (checked) | set by hand | /milestones/[id] — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026), tests/e2e/profile-details.spec.ts — F3: opens only for a milestone he reached; F23: shares to his crew, the Wins wall or outside; joining a first crew counts. Finishing a challenge is not a milestone yet (challenges stay on the phone). A share does not wait for signal: his words stay in the box |
 | ON-21 | Ask the brothers for a new avatar | [D] changed | named in code and tests (unchecked) | text search | src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts |
 | ON-22 | Do-over vote card | [D] changed | not found in code | text search |  |
 | ON-23 | Do-over result | [P] keep | not found in code | text search |  |
@@ -97,7 +97,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
 | A4 | Majita home (feed) | [B] changed | partly works | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| N100 | New majita strip / welcome card | [D] changed | partly works | set by hand | /welcome/card + /majita/new-brothers — tests/e2e/welcome-card.spec.ts (sees it, shares it, is welcomed, takes it back), tests/tier1/welcome.test.ts — F11. The card and the strip work. Missing: a card does not open his profile (A15); nothing is queued offline (it says so); no line from a grootman on duty (grootman design); after joining he finds it in Your places and on the strip, not through the walk-out (N99) |
+| N100 | New majita strip / welcome card | [D] changed | partly works | set by hand | /welcome/card + /majita/new-brothers — tests/e2e/welcome-card.spec.ts (sees it, shares it, is welcomed, takes it back), tests/tier1/welcome.test.ts — F11. The card and the strip work. F23: a card opens his profile. Missing: nothing is queued offline (it says so); no line from a grootman on duty (grootman design); after joining he finds it in Your places and on the strip, not through the walk-out (N99) |
 | A16 | Search | [B] changed | partly works | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | A26 | Notifications | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | A9 | Daily check-in (overlay) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
@@ -142,7 +142,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N96 | Wins wall | [D] changed | works (checked) | set by hand | /wins — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026) — F2: real wins and shown shoutouts; counts go to the author alone |
 | MJ-17 | Post a win | [D] changed | works (checked) | set by hand | /wins/new — tests/e2e/crews.spec.ts, tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026) |
 | N97 | Pass it down (ask / answer) | [D] changed | works (checked) | set by hand | /pass-it-down — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026) — F2: real questions and answers; helpful marks are private to the two men |
-| N102 | Shoutout compose | [D] changed | partly works | set by hand | /shoutouts/new — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026) — F2: real between a member and his grootman, and from a grootman to any member; crew mates wait for crews (M7) |
+| N102 | Shoutout compose | [D] changed | works (checked) | set by hand | /shoutouts/new — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026), tests/tier1/crews.test.ts, tests/e2e/profile-details.spec.ts — F2: real between a member and his grootman, from a grootman to any member, and between crew mates (F7), from his name in the crew (F23); no link on another man's profile yet. Does not wait for signal: his line stays in the box |
 | N103 | Shoutouts received | [D] keep | works (checked) | set by hand | /shoutouts — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026) — F2: real; private until he shows one |
 | N86 | Crews home | [D] changed | works (checked) | set by hand | /crews — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026) |
 | N87 | Join a crew: theme → language → time | [D] changed | works (checked) | set by hand | /crews/join — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026) — two crews at most is a stand-in |
@@ -217,7 +217,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | BM-23 | Redeem: your one-time code | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | BM-24 | Man Power terms | [P] changed | works (checked) | set by hand | /better-man/man-power/terms — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) — LEGAL-UNSIGNED; the company name is still needed |
 | BM-25 | Man Power earned notice | [P] changed | works (checked) | set by hand | crew huddle, Learn — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) — shown when he earns it himself; what a brother gives him shows on My Man Power |
-| N101 | Milestone card + share | [D] changed | partly works | set by hand | /milestones/[id] — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3: opens only for a milestone he reached; shares to the Wins wall or outside. Crew waits for crews (M7) |
+| N101 | Milestone card + share | [D] changed | works (checked) | set by hand | /milestones/[id] — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026), tests/e2e/profile-details.spec.ts — F3: opens only for a milestone he reached; F23: shares to his crew, the Wins wall or outside; joining a first crew counts. Finishing a challenge is not a milestone yet (challenges stay on the phone). A share does not wait for signal: his words stay in the box |
 | BM-29 | My milestones | [-] MERGED into PF-06 | removed or merged | list disposition | MERGED into PF-06 |
 
 ## §4 Help: the human safety net
@@ -326,9 +326,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|---|---|---|---|
 | A14 | My profile | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N27 | Days you showed up (history) | [D] NEW | works (checked) | set by hand | /profile/days — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3: real; what counts as showing up is for the operator to confirm |
-| PF-01 | How others see me | [P] keep | partly works | set by hand | /profile/preview — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3: his real profile as a stranger sees it; the crew-mate view waits for crews (M7) |
+| PF-01 | How others see me | [P] keep | works (checked) | set by hand | /profile/preview — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026), tests/e2e/profile-details.spec.ts — F3, F23: his real profile as any man or a crew mate sees it, with where to change each part. Not kept for no signal |
 | A15 | Member profile | [B] NEW (in the mock-up; no Inventory v2 entry) | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| N14 | Edit profile | [P] keep | partly works | set by hand | /profile/edit — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — avatar and which rooms show on his profile are real; bio, languages and province have no server field |
+| N14 | Edit profile | [P] keep | partly works | set by hand | /profile/edit — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — F23: avatar, rooms, province and languages are real. No bio (the data rules allow fixed choices only: operator to decide), no striving picks, and no saving without signal |
 | PF-02 | My avatar | [D] keep | partly works | set by hand | /profile/avatar — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3: his real picture; scenes, do-over and a generated picture are not built |
 | PF-03 | My Man Power | [D] changed | works (checked) | set by hand | /profile/man-power — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) |
 | PF-04 | Use my Man Power | [-] REMOVED | removed or merged | list disposition | REMOVED |

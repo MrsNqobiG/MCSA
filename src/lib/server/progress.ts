@@ -37,6 +37,7 @@ const REACHED = `
     UNION ALL SELECT 'first-pass-it-down', (SELECT min(${DAY('p.created_at')}) FROM operational.posts p JOIN operational.posts q ON q.id = p.parent_id
        WHERE p.account_id = $1 AND p.room_id = $2 AND q.account_id <> $1 AND NOT p.hidden AND p.deleted_at IS NULL)
     UNION ALL SELECT 'helped-brother', (SELECT min(${DAY('h.captured_at')}) FROM operational.helpful_marks h JOIN operational.posts p ON p.id = h.answer_id WHERE p.account_id = $1)
+    UNION ALL SELECT 'first-crew', (SELECT min(${DAY('agreed_at')}) FROM operational.crew_members WHERE account_id = $1)
     UNION ALL SELECT 'first-shoutout', (SELECT min(${DAY('created_at')}) FROM operational.shoutouts WHERE to_id = $1 AND NOT removed AND deleted_at IS NULL)
   ) x WHERE day IS NOT NULL ON CONFLICT DO NOTHING`;
 
@@ -56,7 +57,9 @@ export async function progress(accountId: string): Promise<Progress> {
 }
 
 export interface PublicFace {
-  handle: string; avatarRecipe: Record<string, unknown>; joinedAt: string; rooms: string[];
+  handle: string; avatarRecipe: Record<string, unknown>; joinedAt: string; rooms: string[]; province: string | null; languages: string[];
+  /** his crews: only the men in one see his name there, and not when he hid it */
+  crews: { id: string; name: string; hidden: boolean }[];
   shoutouts: { from: string; line: string; reason: string | null }[];
   posts: { id: string; room: string; body: string; at: string }[];
 }
@@ -68,8 +71,9 @@ export async function publicFace(accountId: string): Promise<PublicFace | null> 
   const me = (await op.query(
     `SELECT a.handle, a.created_at, p.avatar_recipe FROM operational.accounts a LEFT JOIN operational.profiles p ON p.account_id = a.id WHERE a.id = $1`, [accountId])).rows[0];
   if (!me) return null;
-  const [rooms, shoutouts, posts] = await Promise.all([
+  const [rooms, shoutouts, crews, posts] = await Promise.all([
     profileRooms(accountId, me.handle), profileShoutouts(accountId, me.handle),
+    op.query(`SELECT c.id, c.name, m.hide_row AS hidden FROM operational.crew_members m JOIN operational.crews c ON c.id = m.crew_id AND c.status = 'open' WHERE m.account_id = $1 ORDER BY c.name, c.id`, [accountId]),
     op.query(
       `SELECT p.id, p.room_id, r.name AS room, p.body, p.created_at FROM operational.posts p JOIN operational.rooms r ON r.id = p.room_id
         WHERE p.account_id = $1 AND p.parent_id IS NULL AND p.visibility = 'public' AND r.tier = 'open' AND NOT r.sensitive AND NOT r.wall
@@ -77,6 +81,7 @@ export async function publicFace(accountId: string): Promise<PublicFace | null> 
   return {
     handle: me.handle, avatarRecipe: me.avatar_recipe ?? {}, joinedAt: me.created_at.toISOString(),
     rooms: rooms.ok ? (await Promise.all(rooms.rooms.map(knownRoom))).flatMap((r) => (r ? [r.name] : [])) : [],
+    province: rooms.ok ? rooms.province : null, languages: rooms.ok ? rooms.languages : [], crews: crews.rows,
     shoutouts,
     posts: posts.rows.filter((r) => !neverOnProfile(r.room_id)).slice(0, 5).map((r) => ({ id: r.id, room: r.room, body: r.body, at: r.created_at.toISOString() }))
   };

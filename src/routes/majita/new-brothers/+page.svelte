@@ -49,7 +49,7 @@
           {#each got.strip as m (m.handle)}
             <li class="panel">
               <p class="big">{ONBOARDING_P2.n100.cardTitle}</p>
-              <div class="man"><img src={stockAvatar(m.handle)} alt="" width="56" height="56"/><div><p class="who" id="man-{m.handle}" tabindex="-1">{m.mine ? 'You' : m.handle}</p>{#if m.rooms.length}<p class="meta">{m.rooms.join(' · ')}</p>{/if}</div></div>
+              <div class="man"><img src={stockAvatar(m.handle)} alt="" width="56" height="56"/><div><p class="who" id="man-{m.handle}" tabindex="-1">{#if m.mine}You{:else}<a class="open" href="/?screen=member&man={m.handle}" data-sveltekit-reload>{m.handle}</a>{/if}</p>{#if m.rooms.length}<p class="meta">{m.rooms.join(' · ')}</p>{/if}</div></div>
               {#if m.mine}<a class="lk-btn ghost wide" href="/welcome/card">Your card</a>
               {:else}<button type="button" class="lk-btn wide" class:ghost={m.welcomed} data-action="n100.welcome" aria-disabled={m.welcomed || busy === m.handle} aria-label="{m.welcomed ? 'You welcomed him' : 'Aweh, welcome'}, {m.handle}" onclick={() => welcome(m.handle)}>{m.welcomed ? 'You welcomed him' : 'Aweh, welcome'}</button>{/if}
             </li>
@@ -72,6 +72,7 @@
   .big { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.15 var(--lk-display); }
   .man { display: flex; align-items: center; gap: 12px; min-width: 0; }
   .man img { border-radius: 50%; flex: none; }
+  .open { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; color: inherit; }
   .who { margin: 0; font-weight: 700; font-size: calc(16px * var(--lk-a)); overflow-wrap: anywhere; }
   .meta { margin: 0; font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
   .meta a { display: inline-flex; align-items: center; min-height: 48px; }

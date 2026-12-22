@@ -1,4 +1,5 @@
 import { getPool } from './db';
+import { detailsOf } from './profile-details';
 import notifCfg from '../../../config/notifications.v0.json';
 import { roomConfig, knownRoom } from './posts';
 
@@ -96,7 +97,7 @@ export async function shownRooms(accountIds: string[]): Promise<Map<string, stri
  * What another man sees of him on A15: the open rooms he is in and shows. Never a sensitive room or a private Fireside.
  * A man who blocked the viewer, or who asked for deletion, is not found (the design: "men who blocked you never appear").
  */
-export async function profileRooms(viewerId: string, handle: string): Promise<{ ok: true; rooms: string[]; blockedByMe: boolean } | { ok: false; reason: 'not_found' }> {
+export async function profileRooms(viewerId: string, handle: string): Promise<{ ok: true; rooms: string[]; blockedByMe: boolean; province: string | null; languages: string[] } | { ok: false; reason: 'not_found' }> {
   if (!/^[A-Za-z0-9_]{3,24}$/.test(handle)) return { ok: false, reason: 'not_found' };
   const op = getPool('operational');
   const acc = (await op.query(
@@ -107,5 +108,5 @@ export async function profileRooms(viewerId: string, handle: string): Promise<{ 
   const rooms = (await shownRooms([acc.id])).get(acc.id) ?? [];
   // U11 (A15): whether HE blocked this man, so his Block button shows the truth. Never whether the other man blocked him.
   const blockedByMe = (await op.query(`SELECT 1 FROM operational.dm_blocks WHERE blocker_id = $1 AND blocked_id = $2`, [viewerId, acc.id])).rowCount === 1;
-  return { ok: true, rooms, blockedByMe };
+  return { ok: true, rooms, blockedByMe, ...(await detailsOf(acc.id)) }; // F23: what he chose to show, and nothing until he does
 }

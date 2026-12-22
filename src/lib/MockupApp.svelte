@@ -19,7 +19,7 @@
   import { classifyAnswer } from './server-answer.js';
   import { newClientRef } from './client-ref.js';
 
-  let { startScreen = 'landing', startOverlay = '', dmUnlocked = true, rallyTiming = 'tiered' } = $props();
+  let { startScreen = 'landing', startOverlay = '', dmUnlocked = true, rallyTiming = 'tiered', startMan = '' } = $props();
 
   let signedIn = $state(false);
   /** @type {null | { payload: any, resume: () => void }} */
@@ -328,7 +328,7 @@
       put({ state: 'loading', said: '' });
       api('/api/members/' + encodeURIComponent(h)).then((r) => {
         logic.setState({ x_memberRooms: { ...(logic.state.x_memberRooms ?? {}), [h]: r?.ok ? r.rooms : [] } });
-        put(r?.ok ? { state: 'ok', blocked: !!r.blockedByMe, shoutouts: r.shoutouts ?? [] } : { state: r?.reason === 'not_found' ? 'gone' : 'error' });
+        put(r?.ok ? { state: 'ok', blocked: !!r.blockedByMe, shoutouts: r.shoutouts ?? [], about: [r.province, r.languages?.length && 'Speaks ' + r.languages.join(', ')].filter(Boolean).join(' · ') } : { state: r?.reason === 'not_found' ? 'gone' : 'error' });
       }).catch(() => put({ state: 'error' }));
     },
     info: (/** @type {string} */ text, title = 'Room settings') => { infoNotice = text; infoTitle = title; },
@@ -499,6 +499,8 @@
       window.location.href = '/';
     }
   });
+  // svelte-ignore state_referenced_locally
+  if (startMan) logic.state.memberId = 'u:' + startMan;
 
   // Device storage policy (Gate 0.5, approved): log-out wipes everything user-linked but KEEPS
   // the crisis card + app shell (they hold no personal data); account deletion wipes the lot.
@@ -537,6 +539,8 @@
 
   // Ground rule 3: demo data is always labelled. These screens show no seeded people/posts.
   const NO_DEMO_CONTENT = new Set(['landing', 'role', 'popia', 'consent', 'avatar', 'crisis', 'help']);
+  // F23: signed in, these hold only what the server sent (his notifications once they have come; a man's page once it is a real man's)
+  const allReal = () => signedIn && (['room', 'settings'].includes(v.screenId) || (v.screenId === 'profile' && logic.state.x_me?.handle) || (v.screenId === 'notifs' && Array.isArray(logic.state.x_notifs)) || (v.screenId === 'member' && String(logic.state.memberId).startsWith('u:')));
   // L425: DEMO ONLY in the screen inventory: built as a design, nothing saved yet. J4 (29 Nov): the list had gone stale; five
   // screens that work (stickers, profile, member, search, the moderator queue's real counts) still said "Not live yet".
   // Now exactly the inventory's DEMO ONLY and ON THE FIRE screens (tests/unit/website-components.test.ts holds the two together).
@@ -685,19 +689,11 @@
     const wanted = new URL(location.href).searchParams.get('screen');
     if (wanted && wanted !== startScreen && SCREEN_NAME.has(wanted) && wanted !== 'checkin' && wanted !== 'sticker') logic.go(wanted, { hist: [] });
     const linked = new URL(location.href).searchParams.get('room'); // F10: a page can lead back to its room
+    const man = /[?&]man=(\w{3,24})(&|$)/.exec(location.search)?.[1]; // F23: and to a man's profile; anything but a handle is ignored
+    if (man && wanted === 'member') logic.setState({ memberId: 'u:' + man });
     if (linked && wanted === 'room') logic.setState({ roomId: linked });
     // A22: verified experts are public information (handle, profession, languages) — loaded for everyone
     api('/api/experts').then((r) => { if (r?.ok) logic.setState({ x_experts: r.experts ?? [] }); }).catch(() => {});
-    const applyMe = (me) => logic.setState({
-      x_myRooms: me.rooms ?? [],
-      x_stats: me.stats ?? null, // L601: his own counts for A14
-      x_me: { handle: me.handle ?? '', joinedAt: me.joinedAt ?? null }, // L620: A14's header
-      x_doors: Array.isArray(me.doors) ? me.doors : [], // J1: "Your places" on S1
-      x_role: me.role ?? 'member', // L608: experts never send stickers (the server decides; the phone says why)
-      consents: SWITCHES.map((p, i) => (p in (me.consents ?? {}) ? Boolean(me.consents[p]) : logic.state.consents[i])),
-      checkedIn: Boolean(me.checkedInToday) || logic.state.checkedIn,
-      x_avatar: presetSrc(me.avatarRecipe) ?? stockAvatar(me.handle) // L150: his chosen picture, on any device he signs in on; F3: until he picks one, the one other men see
-    });
     // L309 (operator, 10 Nov): the check FAILED (no signal, a timeout, an error body) — not a real "signed out". Is
     // someone known on this phone? The hint read is bounded, and the numbers never wait for it (they are already up).
     const afterFailedCheck = async () => {
@@ -760,7 +756,7 @@
       void loadCommunity();
       // M5.1/M5.2: his notifications (server-composed lines) and how far he got in Learn
       api('/api/notifications').then((r) => { if (r?.ok) logic.setState({ x_notifs: (r.notifications ?? []).map((n) => ({ ...n, time: sinceLabel(n.createdAt) })) }); }).catch(() => {});
-      api('/api/learn/progress').then((r) => { if (r?.ok && r.progress) logic.setState({ lessonDone: { ...Object.fromEntries(Object.keys(logic.state.lessonDone ?? {}).map((k) => [k, 0])), ...r.progress } }); }).catch(() => {});
+      api('/api/learn/progress').then((r) => { if (r?.ok && r.progress) logic.setState({ x_learn: true, lessonDone: { ...Object.fromEntries(Object.keys(logic.state.lessonDone ?? {}).map((k) => [k, 0])), ...r.progress } }); }).catch(() => {});
       if (me.role === 'expert') { loadExpertStatus(); api('/api/expert/oncall').then((r) => { if (r?.ok && r.onCall) logic.setState({ x_onCall: r.onCall, onCall: !!r.onCall.active }); }).catch(() => {}); }
       if (logic.state.screen === 'room') loadRoom(logic.state.roomId ?? 'father'); // deep link straight into a room
       if (logic.state.screen === 'dms' || logic.state.screen === 'dm') { location.replace('/messages'); return; } // F17: an old link to the inbox
@@ -791,9 +787,9 @@
         myHandle = handle.trim(); // L309: his request can be kept as his from this page on, as after a fresh open
         hintWrite = rememberSignedIn(myHandle).catch(() => {});
         codes = res.recoveryCodes;
-        // J1 (review): a man who has just joined gets his own places now, not after a reload; never the last account's
+        // J1 (review): a man who has just joined gets his own places, rooms and counts now, not after a reload; never the last account's
         logic.setState({ x_doors: [] });
-        api('/api/me').then((me) => { if (me?.signedIn && myHandle === me.handle) logic.setState({ x_doors: Array.isArray(me.doors) ? me.doors : [] }); }).catch(() => {});
+        api('/api/me').then((me) => { if (me?.signedIn && myHandle === me.handle) applyMe(me); }).catch(() => {});
         if (join.payload?.role === 'expert') loadExpertStatus();
       } else if (res?.reason === 'attestation_required' || res?.reason === 'special_consent_required') {
         // he reached A2b without the A2 tick-boxes (e.g. a deep link) — send him back to them
@@ -808,6 +804,18 @@
       busy = false;
     }
   }
+
+  /** what /api/me says about him, onto his screens */
+  const applyMe = (/** @type {any} */ me) => logic.setState({
+    x_myRooms: me.rooms ?? [],
+    x_stats: me.stats ?? null, // L601: his own counts for A14
+    x_me: { handle: me.handle ?? '', joinedAt: me.joinedAt ?? null }, // L620: A14's header
+    x_doors: Array.isArray(me.doors) ? me.doors : [], // J1: "Your places" on S1
+    x_role: me.role ?? 'member', // L608: experts never send stickers (the server decides; the phone says why)
+    consents: SWITCHES.map((p, i) => (p in (me.consents ?? {}) ? Boolean(me.consents[p]) : logic.state.consents[i])),
+    checkedIn: Boolean(me.checkedInToday) || logic.state.checkedIn,
+    x_avatar: presetSrc(me.avatarRecipe) ?? stockAvatar(me.handle) // L150: his chosen picture, on any device he signs in on; F3: until he picks one, the one other men see
+  });
 
   function finishCodes() {
     const resume = join?.resume;
@@ -1050,7 +1058,7 @@
     <!-- L425 (WEBSITE_LOOK step 5): the website's StatusTag on every screen the inventory marks DEMO ONLY, so a demo
          screen is never mistaken for a live one (docs/plan/screen-inventory-2026-11-09.md) -->
     <div class="status-tag" role="note" title="Still cooking. Not live yet."><b>On the fire</b><span class="sr-only"> Still cooking. Not live yet.</span></div>
-  {:else if !NO_DEMO_CONTENT.has(v.screenId) && !(v.screenId === 'room' && signedIn)}
+  {:else if !NO_DEMO_CONTENT.has(v.screenId) && !allReal()}
     <div class="demo-chip" aria-label="This screen shows demo data">DEMO DATA</div>
   {/if}
 

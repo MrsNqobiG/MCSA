@@ -1,5 +1,5 @@
 <!-- PF-01 How others see me. F3 (22 Dec 2026): his real profile, from the same readers another man's phone uses. Each part says
-     where to change it. The crew-mate view joins this page with crews. -->
+     where to change it. F23: the crew-mate view, and his province and languages. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -10,6 +10,7 @@
   import { loadPublicFace } from '$lib/progress-client';
 
   const copy = PROFILE_SETTINGS.pf01;
+  let as = $state<'anyone' | 'crew'>('anyone');
   let got = $state<Awaited<ReturnType<typeof loadPublicFace>> | null>(null);
   async function load() { got = null; got = await loadPublicFace(fetch); }
   onMount(() => { void load(); });
@@ -21,13 +22,31 @@
 <LookPage>
   <main data-screen-code="PF-01" data-state={got?.state ?? 'loading'}>
     <h1>{copy.title}</h1>
-    <p class="lede">{copy.lead}</p>
+    <p class="lede">{as === 'crew' ? copy.leadCrew : copy.lead}</p>
     {#if got?.state === 'ok'}
       {@const f = got.face}
       <section class="panel who">
         <img src={stockAvatar(f.handle)} alt="" width="96" height="96"/>
         <p class="name">{f.handle}</p>
         {#if presetSrc(f.avatarRecipe)}<p class="meta" data-not-yet>Other men see this picture. The one you picked shows on your own screens only.</p>{/if}
+      </section>
+      <fieldset class="panel who-as">
+        <legend>Seen by</legend>
+        <label><input type="radio" name="as" value="anyone" bind:group={as}/> Any man on MCSA</label>
+        <label><input type="radio" name="as" value="crew" bind:group={as}/> A man in your crew</label>
+      </fieldset>
+        {#if as === 'crew'}
+          <section class="panel" data-part="crew">
+            <h2>Your crew</h2>
+            {#each f.crews as c (c.id)}<p><a href="/crews/{c.id}">{c.name}</a> <span class="meta">{c.hidden ? 'Your name is off the list, the goal and the huddle. It still shows on your messages.' : 'They see your name, your messages, when you finish the week’s goal, when it is your turn to open the huddle, and your award if you turned awards on.'}</span></p>{:else}<p>You are not in a crew.</p>{/each}
+            <p class="meta">Everything below looks the same to them. {f.crews.length ? 'You hide or show your row on the crew’s own page.' : ''}</p>
+          </section>
+        {/if}
+      <section class="panel" data-part="about">
+        <h2>Province and languages</h2>
+        <p>{f.province ?? 'Province not shown.'}</p>
+        <p>{f.languages.length ? 'Speaks ' + f.languages.join(', ') : 'Languages not shown.'}</p>
+        <a class="quiet" href="/profile/edit">Change these</a>
       </section>
       <section class="panel" data-part="rooms">
         <h2>Rooms</h2>
@@ -57,6 +76,10 @@
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; overflow-wrap: anywhere; }
   .quiet { min-height: 48px; display: inline-flex; align-items: center; align-self: flex-start; color: var(--t-text); font: 700 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: underline; }
+  .who-as { border: 0; margin: 0; min-width: 0; }
+  .who-as legend { padding: 0; float: left; font-weight: 700; }
+  .who-as label { clear: both; min-height: 48px; display: flex; align-items: center; gap: 12px; }
+  .who-as input { width: 24px; height: 24px; margin: 0; flex: none; accent-color: var(--t-accent); }
   .who { align-items: center; text-align: center; }
   img { border-radius: 50%; }
   .name { font: 500 calc(24px * var(--lk-a)) / 1.15 var(--lk-display); }

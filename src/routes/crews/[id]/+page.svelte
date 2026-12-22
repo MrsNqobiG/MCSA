@@ -6,6 +6,7 @@
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
+  import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { Field, Toggle, Toaster, toast } from '$lib/look/kit/index.js';
   import { refForContent } from '$lib/client-ref.js';
@@ -20,6 +21,8 @@
   const refFor = refForContent();
   async function load() { got = null; got = await loadCrew(fetch, id); }
   onMount(async () => {
+    // F23: a milestone he chose to share; nothing goes until he sends it, and Back never fills it in again
+    if (page.state.crewText) { value = page.state.crewText.slice(0, 1000); void goto('', { shallow: true, replace: true, state: {} }); }
     await load();
     if (crew?.me.suggest) void setMine(fetch, id, { suggestionDone: true }); // decisions, 24 Oct: a suggestion appears once
   });
@@ -115,7 +118,7 @@
         <ul class="men">
           {#each crew.members as m (m.handle)}
             <li><span class="who">{m.me ? 'You' : m.handle}</span>
-              {#if !m.me}<button type="button" class="lk-btn sm ghost" disabled={busy === m.handle} aria-label="Tell {m.handle} you missed him" onclick={() => nudge(m.handle)}>Missed you</button>{/if}</li>
+              {#if !m.me}<button type="button" class="lk-btn sm ghost" disabled={busy === m.handle} aria-label="Tell {m.handle} you missed him" onclick={() => nudge(m.handle)}>Missed you</button><a class="thank" href="/shoutouts/new?to={encodeURIComponent(m.handle)}" aria-label="Send {m.handle} a shoutout">Shoutout</a>{/if}</li>
           {/each}
         </ul>
         <p>{crew.guide}</p>
@@ -148,6 +151,7 @@
   .chat li { padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
   .chat li.me { box-shadow: inset 3px 0 0 var(--w-ember); }
   .chat .by { font-size: calc(13px * var(--lk-a)); font-weight: 700; }
+  .thank { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
   .chat .words { white-space: pre-wrap; }
   .chat a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); font-size: calc(13.5px * var(--lk-a)); }
   .men li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }

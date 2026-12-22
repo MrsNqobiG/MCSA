@@ -1,5 +1,5 @@
-<!-- N101 Milestone card + share. F3 (22 Dec 2026): real; it opens only for a milestone he reached. The Wins wall share opens
-     Post a win with the words filled in, so he sees them before anyone does. Outside MCSA: no handle, no link, no tracking (H13). -->
+<!-- N101 Milestone card + share. F3 (22 Dec 2026): real; it opens only for a milestone he reached. The Wins wall and crew shares open
+     Post a win or his crew with the words filled in, so he sees them before anyone does. Outside MCSA: no handle, no link, no tracking (H13). -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -12,11 +12,13 @@
   import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
   import { buildMilestoneShareText } from '$lib/do-over-milestones.js';
   import { loadMine, longDay } from '$lib/progress-client';
+  import { loadMine as loadCrews } from '$lib/crews-client';
 
   const copy = ONBOARDING_P2.n101;
   let got = $state<Awaited<ReturnType<typeof loadMine>> | null>(null);
   async function load() { got = null; got = await loadMine(fetch); }
-  onMount(() => { void load(); });
+  let crews = $state<{ id: string; name: string }[]>([]), noCrews = $state(false);
+  onMount(() => { void load(); void loadCrews(fetch).then((r) => { if (r.state === 'ok') crews = r.crews; else noCrews = r.state === 'error'; }); });
   const m = $derived(got?.state === 'ok' ? got.milestones.find((x) => x.id === page.params.id) : undefined);
 
   async function outside() {
@@ -47,6 +49,8 @@
         <h2 id="n101-share">{copy.shareHeading}</h2>
         <p class="meta">{copy.shareLead}</p>
         <button type="button" class="lk-btn wide" data-action="n101.wins" onclick={() => goto('/wins/new', { state: { winText: `${m.title}. ${m.line}` } })}>Share on the Wins wall</button>
+        {#each crews as c (c.id)}<button type="button" class="lk-btn ghost wide" data-action="n101.crew" onclick={() => goto(`/crews/${encodeURIComponent(c.id)}`, { state: { crewText: `${m.title}. ${m.line}` } })}>Share with {c.name}</button>{/each}
+        {#if noCrews}<p class="meta">Your crews didn't load, so sharing with them isn't here right now. Open this page again to try.</p>{/if}
         <button type="button" class="lk-btn ghost wide" data-action="n101.outside" onclick={outside}>Share outside MCSA</button>
       </section>
     {:else}

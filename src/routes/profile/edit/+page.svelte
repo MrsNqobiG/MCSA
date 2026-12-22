@@ -1,9 +1,11 @@
 <!-- N14 Edit profile (first drafted by Gemini, batch 09; recovered 22 Dec 2026, G36). Real today: his avatar and which rooms
-     other men see. Bio, languages and province on a profile have no field on the server, so there is no form for them. -->
+     other men see. F23: province and languages too. A bio waits for the
+     operator: the data rules say a profile holds fixed choices only, never free text. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import ProfileDetails from '$lib/components/ProfileDetails.svelte';
   import RoomSwitches from '$lib/components/RoomSwitches.svelte';
   import { presetSrc } from '$lib/avatar-describe.js';
 
@@ -37,6 +39,11 @@
       </section>
     {/if}
 
+    {#if view !== 'signed_out'}<section aria-labelledby="n14-about">
+      <h2 id="n14-about">About you</h2>
+      <ProfileDetails/>
+    </section>{/if}
+
     <section aria-labelledby="n14-rooms">
       <h2 id="n14-rooms">Rooms on your profile</h2>
       <p class="small">When a room is on, other men can see on your profile that you are in it.</p>
@@ -44,6 +51,7 @@
       <p class="small">Private Firesides, and rooms that could say something about your health or faith, are never shown on a profile.</p>
     </section>
 
+    <p><a class="back" href="/profile/preview">See how others see you</a></p>
     <p><a class="back" href="/?screen=profile">Back to my profile</a></p>
   </main>
 </LookPage>

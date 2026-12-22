@@ -64,7 +64,7 @@
     "N100": {
       "status": "partly",
       "evidence": "/welcome/card + /majita/new-brothers — tests/e2e/welcome-card.spec.ts (sees it, shares it, is welcomed, takes it back), tests/tier1/welcome.test.ts",
-      "note": "F11. The card and the strip work. Missing: a card does not open his profile (A15); nothing is queued offline (it says so); no line from a grootman on duty (grootman design); after joining he finds it in Your places and on the strip, not through the walk-out (N99)"
+      "note": "F11. The card and the strip work. F23: a card opens his profile. Missing: nothing is queued offline (it says so); no line from a grootman on duty (grootman design); after joining he finds it in Your places and on the strip, not through the walk-out (N99)"
     },
     "N4": {
       "status": "stub",
@@ -222,9 +222,9 @@
       "note": "F2: real questions and answers; helpful marks are private to the two men"
     },
     "N102": {
-      "status": "partly",
-      "evidence": "/shoutouts/new — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026)",
-      "note": "F2: real between a member and his grootman, and from a grootman to any member; crew mates wait for crews (M7)"
+      "status": "works",
+      "evidence": "/shoutouts/new — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026), tests/tier1/crews.test.ts, tests/e2e/profile-details.spec.ts",
+      "note": "F2: real between a member and his grootman, from a grootman to any member, and between crew mates (F7), from his name in the crew (F23); no link on another man's profile yet. Does not wait for signal: his line stays in the box"
     },
     "N103": {
       "status": "works",
@@ -327,9 +327,9 @@
       "note": "F3: real; what counts as showing up is for the operator to confirm"
     },
     "PF-01": {
-      "status": "partly",
-      "evidence": "/profile/preview — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
-      "note": "F3: his real profile as a stranger sees it; the crew-mate view waits for crews (M7)"
+      "status": "works",
+      "evidence": "/profile/preview — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026), tests/e2e/profile-details.spec.ts",
+      "note": "F3, F23: his real profile as any man or a crew mate sees it, with where to change each part. Not kept for no signal"
     },
     "PF-02": {
       "status": "partly",
@@ -579,7 +579,7 @@
     "N14": {
       "status": "partly",
       "evidence": "/profile/edit — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
-      "note": "avatar and which rooms show on his profile are real; bio, languages and province have no server field"
+      "note": "F23: avatar, rooms, province and languages are real. No bio (the data rules allow fixed choices only: operator to decide), no striving picks, and no saving without signal"
     },
     "ST-22": {
       "status": "partly",
@@ -617,9 +617,9 @@
       "note": "F21: bookings and How was it? are real; Ask an expert is demo; sponsor code and refer are not built"
     },
     "N101": {
-      "status": "partly",
-      "evidence": "/milestones/[id] — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
-      "note": "F3: opens only for a milestone he reached; shares to the Wins wall or outside. Crew waits for crews (M7)"
+      "status": "works",
+      "evidence": "/milestones/[id] — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026), tests/e2e/profile-details.spec.ts",
+      "note": "F3: opens only for a milestone he reached; F23: shares to his crew, the Wins wall or outside; joining a first crew counts. Finishing a challenge is not a milestone yet (challenges stay on the phone). A share does not wait for signal: his words stay in the box"
     },
     "N56": {
       "status": "works",

@@ -106,7 +106,7 @@ describe.skipIf(!HAVE_DB)('room settings (A18)', () => {
     expect(prefs.neverOnProfile('father')).toBe(false);
     const a = await join(), viewer = await join();
     for (const r of ['father', 'mind', 'faith']) await posts.joinRoom(a.accountId, r);
-    expect(await prefs.profileRooms(viewer.accountId, a.handle)).toEqual({ ok: true, rooms: ['father'], blockedByMe: false });
+    expect(await prefs.profileRooms(viewer.accountId, a.handle)).toEqual({ ok: true, rooms: ['father'], blockedByMe: false, province: null, languages: [] });
   });
 
   it('settings for a sensitive room or a Fireside only for a member; leaving a room removes its settings', async () => {
@@ -124,7 +124,7 @@ describe.skipIf(!HAVE_DB)('room settings (A18)', () => {
     for (const r of ['father', 'money', 'bmj']) await posts.joinRoom(a.accountId, r);
     await prefs.setPref(a.accountId, 'money', 'showOnProfile', false);
     await prefs.setPref(a.accountId, 'bmj', 'showOnProfile', true); // the switch cannot put it on a profile
-    expect(await prefs.profileRooms(viewer.accountId, a.handle)).toEqual({ ok: true, rooms: ['father'], blockedByMe: false });
+    expect(await prefs.profileRooms(viewer.accountId, a.handle)).toEqual({ ok: true, rooms: ['father'], blockedByMe: false, province: null, languages: [] });
     expect(await prefs.profileRooms(viewer.accountId, 'no_such_' + randomBytes(3).toString('hex'))).toEqual({ ok: false, reason: 'not_found' });
   });
 
@@ -139,7 +139,7 @@ describe.skipIf(!HAVE_DB)('room settings (A18)', () => {
     const a = await join(), viewer = await join();
     await posts.joinRoom(a.accountId, 'father');
     await op.query(`INSERT INTO operational.dm_blocks (blocker_id, blocked_id) VALUES ($1, $2)`, [viewer.accountId, a.accountId]);
-    expect(await prefs.profileRooms(viewer.accountId, a.handle)).toEqual({ ok: true, rooms: ['father'], blockedByMe: true });
+    expect(await prefs.profileRooms(viewer.accountId, a.handle)).toEqual({ ok: true, rooms: ['father'], blockedByMe: true, province: null, languages: [] });
     // the blocked man never learns it from this answer: for him the blocker is simply not found
     expect(await prefs.profileRooms(a.accountId, viewer.handle)).toEqual({ ok: false, reason: 'not_found' });
   });

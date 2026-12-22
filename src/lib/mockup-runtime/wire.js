@@ -678,6 +678,7 @@ export function wire(logic, host) {
       }
       // A14 (L601, W2): "Your rooms" are the rooms he joined, never the design's first three. A private Fireside is never
       // listed on his profile (Fireside privacy rule); the counts are his own (x_stats from /api/me), not 24 / 128 / 3.
+      if (host.signedIn() && !s.x_learn) v.learnSummary = ''; // F23: never the design's sample progress as his
       if (host.signedIn() && Array.isArray(s.x_myRooms) && Array.isArray(v.myRooms)) {
         // review (L606): the sensitive room is never listed on his profile either, and the count is the rows shown
         const open = s.x_myRooms.filter((/** @type {string} */ id) => !SEARCH_HIDDEN_ROOMS(id));
@@ -727,11 +728,12 @@ export function wire(logic, host) {
         // U11 (A15): Block is his real block (the same one A20 uses), its label from the server's answer; the rooms say
         // when they are loading, failed or empty; Give Respect says where respect lives (on a post) instead of doing nothing
         const add = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
-        const m = /** @type {{ state?: string, blocked?: boolean, said?: string, busy?: boolean, shoutouts?: { id: string, from: string, line: string, reason: string | null }[] } | undefined} */ (own(s.x_member, realMember));
+        const m = /** @type {{ state?: string, blocked?: boolean, said?: string, busy?: boolean, about?: string, shoutouts?: { id: string, from: string, line: string, reason: string | null }[] } | undefined} */ (own(s.x_member, realMember));
         const signed = host.signedIn();
         v.member.blockLabel = m?.blocked ? add.dmUnblock.value : add.dmBlock.value;
         v.member.block = () => { if (!host.signedIn()) { host.needSignIn(); return; } if (m?.state !== 'ok' || m.busy) return; host.blockDm(realMember, !m.blocked); };
         v.member.blockReady = !signed || (m?.state === 'ok' && !m.busy);
+        v.member.meta = signed && m?.state === 'ok' ? m.about ?? '' : ''; // F23, N14: the province and languages he chose to show
         v.member.said = m?.said ?? '';
         v.member.muteHref = signed && m?.state === 'ok' && !m.blocked ? '/safety/mute?handle=' + encodeURIComponent(realMember) : ''; // F19, MS-12
         v.member.roomsState = !signed ? 'signin' : m?.state ?? 'loading';

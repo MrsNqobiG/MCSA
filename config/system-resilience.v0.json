@@ -10,7 +10,9 @@
       "Anything you kept only on this phone, like your journal and goals. They were never sent to us, so we can't bring them back.",
       "The help numbers saved for no-signal use, until you open them again with signal."
     ],
-    "saveAgain": "While you have signal, open the help numbers once so this phone saves them again."
+    "saveAgain": "The help numbers are not saved on this phone yet. With signal they still open. Open this app again when you have signal, so this phone can save them.",
+    "savedAgain": "The help numbers are saved on this phone again, and open with no signal.",
+    "looking": "Checking if the help numbers are saved again…"
   },
   "maintenance": {
     "title": "The app is being updated",
@@ -23,5 +25,20 @@
     "heldTitle": "The update can wait",
     "heldHelp": "You are on a help screen. Nothing reloads here.",
     "heldTyping": "You are still writing. Nothing reloads until you are done."
+  },
+  "updateBar": {
+    "title": "New version",
+    "line": "A new version is ready. Anything waiting to send is kept.",
+    "typing": "Words you typed may be lost. Send or copy them first.",
+    "action": "Refresh",
+    "anyway": "Refresh anyway",
+    "later": "Later"
+  },
+  "clearedBar": {
+    "title": "Saved files cleared",
+    "line": "Your phone cleared what MCSA had saved on it. Help still works.",
+    "action": "See what that means",
+    "anyway": "Open it anyway",
+    "later": "Close"
   }
 }

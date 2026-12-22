@@ -9,13 +9,22 @@ export function wordingsOnly(cfg) {
   return { overrides: strip(cfg.overrides), additions: strip(cfg.additions) };
 }
 
+// F24: the same for two more files the home page loads. Only these named notes to ourselves go; every value stays as it is.
+const NOTED = /[\\/]config[\\/](gbv|notifications)\.v0\.json$/;
+const NOTES = new Set(['status', '_note', 'operatorDecisions', 'descStatus', 'sensitiveNote', 'roomsNeverNamedNote', 'lockScreenLineNote']);
+/** @param {string} code */
+export const withoutNotes = (code) => JSON.stringify(JSON.parse(code, function (key, value) { return NOTES.has(key) && !Array.isArray(this) ? undefined : value; }));
+
 export const stripCopyNotes = () => ({
   name: 'mcsa-strip-copy-notes',
   enforce: /** @type {const} */ ('pre'), // before Vite's own JSON step
   apply: /** @type {const} */ ('build'),
   /** @param {string} code @param {string} id @param {{ ssr?: boolean }} [options] */
   transform(code, id, options) {
-    if (options?.ssr || !FILE.test(id.split('?')[0])) return null;
+    const file = id.split('?')[0];
+    if (options?.ssr) return null;
+    if (NOTED.test(file)) return { code: withoutNotes(code), map: null };
+    if (!FILE.test(file)) return null;
     return { code: JSON.stringify(wordingsOnly(JSON.parse(code))), map: null };
   }
 });

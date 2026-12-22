@@ -467,14 +467,14 @@
       "note": "F15: he asks, an admin decides, he reads the answer. Closed while the fund is empty. Not queued offline. No money moves in the app"
     },
     "N82": {
-      "status": "partly",
-      "evidence": "/system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "pages work; nothing detects the condition yet"
+      "status": "works",
+      "evidence": "every page, /system/update-available — tests/e2e/app-notice.spec.ts (22 Dec 2026)",
+      "note": "F24: the bar shows only on a page older than the version the phone holds. No separate refresh-failed message: with no signal the kept copy opens"
     },
     "N83": {
-      "status": "partly",
-      "evidence": "/system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "pages work; nothing detects the condition yet"
+      "status": "works",
+      "evidence": "every page, /system/storage-cleared — tests/e2e/app-notice.spec.ts (22 Dec 2026)",
+      "note": "F24: help is saved again first. Lost unsent items are described, not listed one by one; a phone that clears everything at once cannot be told"
     },
     "N84": {
       "status": "partly",

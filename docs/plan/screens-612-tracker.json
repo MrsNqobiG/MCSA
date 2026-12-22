@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 115,
-    "partly": 72,
+    "works": 117,
+    "partly": 70,
     "demo": 7,
     "listed-built": 15,
     "code+test": 14,
@@ -6149,10 +6149,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "pages work; nothing detects the condition yet"
+      "evidence": "every page, /system/update-available — tests/e2e/app-notice.spec.ts (22 Dec 2026)",
+      "note": "F24: the bar shows only on a page older than the version the phone holds. No separate refresh-failed message: with no signal the kept copy opens"
     },
     {
       "code": "N83",
@@ -6160,10 +6160,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "pages work; nothing detects the condition yet"
+      "evidence": "every page, /system/storage-cleared — tests/e2e/app-notice.spec.ts (22 Dec 2026)",
+      "note": "F24: help is saved again first. Lost unsent items are described, not listed one by one; a phone that clears everything at once cannot be told"
     },
     {
       "code": "X-11",

@@ -6251,3 +6251,12 @@ GUARD: `tests/e2e/onboarding-batch-04-part1.spec.ts`, `tests/e2e/a11y.spec.ts` (
 - **Review:** one independent review, 9 findings, all fixed. The worst: the form still said "Saved" after he changed a pick, and a profile link could show any words as a man's name.
 - **Checks:** full Chromium 1,003 passed, 0 failed; unit and database tests 2,520 passed, 4 failed, 2 skipped, 1 todo. The 4 checked the exact answer another man gets, which now names the two new empty fields; they were updated to expect both and re-run with their files (25 of 25), not the whole set again. 26 of 26 audits; home page 131.67 of 132 kB. Not run: mutation, coverage, Semgrep, and Firefox or WebKit here.
 GUARD: `tests/e2e/profile-details.spec.ts`, `tests/tier1/progress.test.ts`
+
+### F24 — A new version, and saved files the phone cleared (N82, N83) (22 Dec 2026)
+- **Limitation first:** a phone that clears everything at once, including the small marker, cannot be told; Safari and Firefox are believed to do that (not tested). Unsent things that were lost are not listed one by one, and there is no "refresh failed" message.
+- **What works:** when a newer version takes over while a page is open, a small bar offers Refresh. It warns first if he has typed words, even in a screen he has left. If the phone cleared the saved help numbers, they are saved again at once and he is told until he closes the bar. The page behind it says whether the numbers really open with no signal.
+- **Never in the way:** the bar hides on help and crisis screens, while joining, and wherever recovery codes show.
+- **Smaller home page:** notes we wrote to ourselves in two config files no longer go to the phone (about 1 kB). The server still has them; no value changed.
+- **Review:** one independent review, 14 findings; 13 fixed, and the last is the missing messages above. The worst: the bar would have shown on pages that were already new, and Refresh on the "five new codes" page could have made another set.
+- **Checks:** @@F24@@
+GUARD: `tests/e2e/app-notice.spec.ts`, `tests/unit/strip-copy-notes.test.ts`

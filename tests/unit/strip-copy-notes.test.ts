@@ -15,7 +15,21 @@ describe('G37: the browser build gets the wordings, not the notes beside them', 
       for (const k of Object.keys(full[g])) expect(out[g][k]).toEqual({ value: full[g][k].value });
     }
     expect(plugin.transform(raw, `/x/${file}`, { ssr: true })).toBeNull();
-    expect(plugin.transform('{}', '/x/config/gbv.v0.json')).toBeNull();
+    expect(plugin.transform('{}', '/x/config/triage.v0.json')).toBeNull();
+  });
+
+  it('F24: gbv and notifications lose only the notes to ourselves, and no code in the browser reads one', () => {
+    const plugin = stripCopyNotes(), gone: string[] = [];
+    const drop = (o: unknown): unknown => Array.isArray(o) ? o.map(drop) : o && typeof o === 'object'
+      ? Object.fromEntries(Object.entries(o).filter(([k]) => !(/^(status|_note|operatorDecisions)$|(Note|Status)$/.test(k) && gone.push(k))).map(([k, v]) => [k, drop(v)])) : o;
+    for (const f of ['config/gbv.v0.json', 'config/notifications.v0.json']) {
+      const src = fs.readFileSync(f, 'utf8');
+      expect(JSON.parse(plugin.transform(src, `/x/${f}`)!.code)).toEqual(drop(JSON.parse(src)));
+      expect(plugin.transform(src, `/x/${f}`, { ssr: true })).toBeNull();
+    }
+    expect(gone).toContain('operatorDecisions');
+    for (const f of ['src/lib/mockup-runtime/wire.js', 'src/lib/mockup-runtime/search.js', 'src/routes/messages/lock-preview/+page.svelte'])
+      expect(fs.readFileSync(f, 'utf8'), f).not.toMatch(/(gbv|cfg|notif\w*)\.(room\.|routingCard\.|demoThreads\.)?(status|_note|operatorDecisions|\w+(Note|Status))\b/);
   });
 
   it('is switched on in the build', () => {

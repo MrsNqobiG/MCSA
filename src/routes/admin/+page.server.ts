@@ -2,6 +2,7 @@ import type { PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { fundWaiting } from '$lib/server/brothers-fund';
 import { sessionsWaiting } from '$lib/server/booking-followups';
+import { contactWaiting } from '$lib/server/contact';
 import { goodbyes } from '$lib/server/goodbye';
 import { getPool } from '$lib/server/db';
 import { decryptMonitor } from '$lib/server/decrypt-guard';
@@ -23,6 +24,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   return {
     pendingExperts,
     fundWaiting: await fundWaiting(),
+    contactWaiting: await contactWaiting(),
     goodbyes: (await goodbyes()).length,
     sessionsWaiting: await sessionsWaiting(),
     readsToday: monitor.today.reduce((n, r) => n + r.reads, 0),

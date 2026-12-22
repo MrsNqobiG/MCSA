@@ -29,9 +29,10 @@ const APP_URL = '/';
 // F16: Better Man's home, look-back, challenge list and tool list, kept on every phone at install, so having them says
 // nothing about who opened what. F17: the inbox page too (his messages come through /api/*). F22: the four pages linked from the first screen, for everybody at install.
 // F30: block, mute, unblock and report too: a man must be able to protect himself with no signal.
+// F38: and Contact us, which holds nothing of his: what he writes with no signal waits in the encrypted store.
 // Never one Better Man tool's or challenge's page: that would say it.
-const PRECACHED_PAGES = ['/access', '/tools', '/journal', '/goals', '/better-man', '/better-man/lookback', '/better-man/challenges', '/better-man/tools', '/messages', '/welcome/story', '/welcome/about', '/welcome/someone-else', '/welcome/under-18', '/safety/block', '/safety/mute', '/settings/blocked', '/settings/blocked/unblock', '/posts/report'];
-const KEPT_PAGE = /^\/(access|tools|journal|goals|tools\/[a-z]{1,16}|messages|welcome\/(story|about|someone-else|under-18)|better-man(\/(lookback|challenges|tools))?|safety\/(block|mute)|settings\/blocked(\/unblock)?|posts\/report)$/; // never /firesides: even an empty page kept would tell the next person on a shared phone (L414 review)
+const PRECACHED_PAGES = ['/access', '/tools', '/journal', '/goals', '/better-man', '/better-man/lookback', '/better-man/challenges', '/better-man/tools', '/messages', '/welcome/story', '/welcome/about', '/welcome/someone-else', '/welcome/under-18', '/safety/block', '/safety/mute', '/settings/blocked', '/settings/blocked/unblock', '/posts/report', '/settings/contact'];
+const KEPT_PAGE = /^\/(access|tools|journal|goals|tools\/[a-z]{1,16}|messages|welcome\/(story|about|someone-else|under-18)|better-man(\/(lookback|challenges|tools))?|safety\/(block|mute)|settings\/(blocked(\/unblock)?|contact)|posts\/report)$/; // never /firesides: even an empty page kept would tell the next person on a shared phone (L414 review)
 
 // Avatar art (~6.5 MB) is NEVER pre-downloaded — prepaid data. It is cached on demand below.
 /**

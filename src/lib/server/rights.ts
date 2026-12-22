@@ -1,9 +1,11 @@
+import { createHash } from 'node:crypto';
 import { accessLogFor } from './access-log';
 import { countsDefault, mutedMen } from './mutes';
 import { askedExport, bookingsExport, forgetBookingNotices } from './booking-followups';
 import { backersExport } from './plan-backers';
 import { talkExport } from './talk';
 import { listBlocked, receiptsOn } from './dm';
+import { myNotes } from './contact';
 import { fundExport, keepYesesOf } from './brothers-fund';
 import type pg from 'pg';
 import { runOnce } from './run-once';
@@ -102,6 +104,7 @@ export async function exportData(accountId: string) {
     `SELECT CASE WHEN s.from_id = $1 THEN 'sent' ELSE 'received' END AS direction, a.handle, s.said_at AS at FROM operational.welcome_says s
        JOIN operational.accounts a ON a.id = CASE WHEN s.from_id = $1 THEN s.to_id ELSE s.from_id END WHERE $1 IN (s.from_id, s.to_id) ORDER BY s.said_at`, [accountId])).rows;
   const planCosigns = await backersExport(accountId); // F12
+  const whatYouWroteToTheTeam = await myNotes(accountId, null); // F38
   const brothersFund = await fundExport(accountId); // F15
   const talkRequests = await talkExport(accountId); // F17
   const bookings = await bookingsExport(accountId); // F21: these were missing from a copy that says it is everything
@@ -159,7 +162,7 @@ export async function exportData(accountId: string) {
   return {
     generatedAt: new Date().toISOString(),
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.',
-    account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages,
+    account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages,
     questionsAskedOnce: await askedExport(accountId),
     postsShownToAReviewer: reviewed, grootman,
     whoHasSeenYourRecord, accessLog
@@ -167,11 +170,24 @@ export async function exportData(accountId: string) {
 }
 
 /** s24 step 1 — the request: recorded, every session revoked at once. Asking again keeps his first date (F34). */
-export async function requestDeletion(accountId: string): Promise<void> {
-  const op = getPool('operational');
-  await op.query(`UPDATE operational.accounts SET deletion_requested_at = COALESCE(deletion_requested_at, now()) WHERE id = $1`, [accountId]);
-  await op.query(`DELETE FROM operational.sessions WHERE account_id = $1`, [accountId]);
+export async function requestDeletion(accountId: string, ref?: string): Promise<void> {
+  const client = await getPool('operational').connect();
+  try {
+    await client.query('BEGIN'); // F36: the deletion, his phone's code and the end of his sessions are one change
+    await client.query(`UPDATE operational.accounts SET deletion_requested_at = COALESCE(deletion_requested_at, now()), deletion_ref_hash = COALESCE($2, deletion_ref_hash) WHERE id = $1`, [accountId, ref ? refHash(ref) : null]);
+    await client.query(`DELETE FROM operational.sessions WHERE account_id = $1`, [accountId]);
+    await client.query('COMMIT');
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally { client.release(); }
   await auditEvent(accountId, 'subject.deletion_requested', { graceDays: retention.deletionGraceDays });
+}
+
+const refHash = (ref: string) => createHash('sha256').update(ref).digest('hex');
+/** F36 (ST-23): is a deletion made with this phone's code planned right now? Says nothing about whose. */
+export async function deletionPlanned(ref: string): Promise<boolean> {
+  return (await getPool('operational').query(`SELECT 1 FROM operational.accounts WHERE deletion_ref_hash = $1 AND deletion_requested_at IS NOT NULL`, [refHash(ref)])).rowCount === 1;
 }
 
 /** F34: when a deletion he asked for becomes final (null: none) */
@@ -183,7 +199,7 @@ export async function deletesOn(accountId: string): Promise<string | null> {
 
 /** false: too late, the purge got there first (it holds the row's lock while it works, so this waits for it and then finds no row) */
 export async function cancelDeletion(accountId: string): Promise<boolean> {
-  const r = await getPool('operational').query(`UPDATE operational.accounts SET deletion_requested_at = NULL WHERE id = $1`, [accountId]);
+  const r = await getPool('operational').query(`UPDATE operational.accounts SET deletion_requested_at = NULL, deletion_ref_hash = NULL WHERE id = $1`, [accountId]);
   if (!r.rowCount) return false;
   await auditEvent(accountId, 'subject.deletion_cancelled', {});
   return true;

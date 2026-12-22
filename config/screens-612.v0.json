@@ -820,6 +820,21 @@
       "status": "works",
       "evidence": "/privacy/receipts/[n] — tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026)",
       "note": "F35: the answer, whether it still counts, the words kept with it, and a file to keep"
+    },
+    "ST-23": {
+      "status": "works",
+      "evidence": "Privacy centre, after Delete — tests/e2e/delete-reply-lost.spec.ts, tests/tier1/goodbye.test.ts (22 Dec 2026)",
+      "note": "F36: when the reply is lost the app finds out and tells him; the phone is cleared only when the server confirms. The end date is on the page he sees when he signs in again"
+    },
+    "ST-27": {
+      "status": "works",
+      "evidence": "/settings/contact, /admin/contact — tests/e2e/contact.spec.ts, tests/tier1/contact.test.ts (22 Dec 2026)",
+      "note": "F38: he writes, an admin answers in the app, he reads it and can delete it; with no signal it waits encrypted. The promise \"within two working days\" is left out until a staff owner is named"
+    },
+    "X-15": {
+      "status": "works",
+      "evidence": "any address that is not there — tests/e2e/not-found.spec.ts (22 Dec 2026)",
+      "note": "F39: says so in plain words and leads home or to help, with scripts off too"
     }
   }
 }

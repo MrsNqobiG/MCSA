@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 131,
+    "works": 134,
     "partly": 60,
     "demo": 7,
     "listed-built": 14,
     "code+test": 14,
     "code-only": 23,
     "test-only": 10,
-    "not-found": 310,
+    "not-found": 307,
     "stub": 5,
     "not-started": 0,
     "blocked": 0,
@@ -3410,10 +3410,10 @@
       "tag": "P",
       "disposition": "NEW",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/settings/contact, /admin/contact — tests/e2e/contact.spec.ts, tests/tier1/contact.test.ts (22 Dec 2026)",
+      "note": "F38: he writes, an admin answers in the app, he reads it and can delete it; with no signal it waits encrypted. The promise \"within two working days\" is left out until a staff owner is named"
     },
     {
       "code": "N38",
@@ -3443,10 +3443,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "Privacy centre, after Delete — tests/e2e/delete-reply-lost.spec.ts, tests/tier1/goodbye.test.ts (22 Dec 2026)",
+      "note": "F36: when the reply is lost the app finds out and tells him; the phone is cleared only when the server confirms. The end date is on the page he sees when he signs in again"
     },
     {
       "code": "N104",
@@ -6248,10 +6248,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "any address that is not there — tests/e2e/not-found.spec.ts (22 Dec 2026)",
+      "note": "F39: says so in plain words and leads home or to help, with scripts off too"
     },
     {
       "code": "N84",

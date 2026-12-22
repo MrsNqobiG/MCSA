@@ -7,7 +7,7 @@ import { log } from '$lib/server/log';
 
 // s24 — request (or cancel, inside the grace period) deletion of everything.
 // `confirm` must be the literal word so a stray request can never start a deletion.
-const Body = z.union([z.object({ confirm: z.literal('DELETE') }), z.object({ cancel: z.literal(true) })]);
+const Body = z.union([z.object({ confirm: z.literal('DELETE'), ref: z.string().regex(/^[\w-]{32}$/).optional(), as: z.string().max(64).optional() }), z.object({ cancel: z.literal(true) })]);
 
 /** F34: the day it will be gone, or null when nothing is planned */
 export const GET: RequestHandler = async ({ locals }) => {
@@ -24,7 +24,8 @@ export const POST: RequestHandler = async ({ request, locals, cookies }) => {
     if (!(await cancelDeletion(locals.session.accountId))) return json({ ok: false, reason: 'too_late' }, { status: 409 });
     return json({ ok: true, cancelled: true });
   }
-  await requestDeletion(locals.session.accountId); // also revokes every session
+  if (parsed.data.as && parsed.data.as.toLowerCase() !== locals.session.handle.toLowerCase()) return json({ ok: false, reason: 'other_man' }, { status: 409 }); // F37: a page left open by the last man
+  await requestDeletion(locals.session.accountId, parsed.data.ref); // also revokes every session
   cookies.delete('mcsa_session', { path: '/' });
   // F34 (N104): for his goodbye page only, after the deletion is recorded, and never more than a second of his time
   const made = Promise.all([goodbyeTicket(), whatHeGave(locals.session.accountId)]).then(([ticket, gave]) => ({ ticket, gave }), () => { log.error('goodbye_failed', {}); return null; });

@@ -1,0 +1,125 @@
+import { test, expect, type Page } from '@playwright/test';
+import { submitForm } from './targets';
+
+/** F37: a session ends by itself and another man signs in on the same phone. Neither sees what the other wrote for himself. */
+test.beforeEach(() => { test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — this test DID NOT RUN'); });
+const name = () => 'sp_' + Math.random().toString(36).slice(2, 10);
+const join = async (page: Page, handle: string) => {
+  await page.goto('/help');
+  expect(await page.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] }) })).status, handle)).toBe(200);
+};
+const whose = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('mcsa.whose.v1') ?? '{"men":[]}') as { now: number; men: string[] });
+const home = async (page: Page, men: number, now: number) => { await page.goto('/?screen=home'); await expect.poll(async () => { const w = await whose(page); return [w.men.length, w.now]; }).toEqual([men, now]); };
+const write = async (page: Page, words: string) => {
+  await page.goto('/journal');
+  await page.getByLabel('Write what you want').fill(words);
+  await page.getByRole('button', { name: 'Save to this phone' }).click();
+  await expect(page.getByRole('status')).toHaveText('Saved on this phone.');
+};
+
+test('the next man starts with an empty journal; the first finds his own again; log-out clears both', async ({ page }) => {
+  test.setTimeout(90_000);
+  const a = name(), b = name();
+  await write(page, 'Written before anyone signed in');
+  await join(page, a); await home(page, 1, 0);
+  await write(page, 'Words of the first man');
+  await page.context().clearCookies(); // his session ended by itself; he never logged out
+
+  await join(page, b); await home(page, 2, 1);
+  await page.goto('/journal');
+  await expect(page.getByLabel('Write what you want')).toBeEnabled();
+  await write(page, 'Words of the second man');
+  await expect(page.locator('main')).toContainText('Words of the second man');
+  await expect(page.locator('main')).not.toContainText('Words of the first man');
+  await expect(page.locator('main')).not.toContainText('Written before anyone signed in');
+  expect(JSON.stringify(await whose(page))).not.toContain(a);
+
+  await page.context().clearCookies();
+  await page.goto('/signin');
+  await page.fill('input[name="handle"]', a);
+  await page.fill('input[name="passphrase"]', 'correct horse battery');
+  await submitForm(page, page.locator('form button'));
+  await home(page, 2, 0);
+  await page.goto('/journal');
+  await expect(page.locator('main')).toContainText('Words of the first man');
+  await expect(page.locator('main')).toContainText('Written before anyone signed in');
+  await expect(page.locator('main')).not.toContainText('Words of the second man');
+
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
+  await page.locator('[data-action="logOut"]').click();
+  await page.waitForURL((u) => u.pathname === '/' && !u.search);
+  await expect.poll(() => page.evaluate(async () => ((await indexedDB.databases()) ?? []).map((d) => d.name).filter((n) => n?.startsWith('mcsa-journal')))).toEqual([]);
+});
+
+test('the first man asked to delete everything and the reply was lost; when the next man signs in, only the first man\'s journal goes', async ({ page }) => {
+  test.setTimeout(90_000);
+  const a = name(), b = name(), ref = 'r'.repeat(24) + Math.random().toString(36).slice(2, 10).padEnd(8, '0');
+  await join(page, a); await home(page, 1, 0);
+  await write(page, 'Words of the first man');
+  expect(await page.evaluate(async (r) => (await fetch('/api/me/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirm: 'DELETE', ref: r }) })).status, ref)).toBe(200);
+  await page.context().clearCookies();
+  await join(page, b); await home(page, 2, 1);
+  await write(page, 'Words of the second man');
+  await page.evaluate((v) => localStorage.setItem('mcsa.leaving.v1', v), `${ref} ${a}`);
+  await page.goto('/?screen=home');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('mcsa.leaving.v1'))).toBeNull();
+  expect(await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name).filter((n) => n?.startsWith('mcsa-journal')))).toEqual(['mcsa-journal~1']);
+  await page.goto('/journal');
+  await expect(page.locator('main')).toContainText('Words of the second man');
+});
+
+test('a journal page left open by the first man never writes into the next man\'s: it starts again as his', async ({ page }) => {
+  test.setTimeout(90_000);
+  const a = name(), b = name();
+  await join(page, a); await home(page, 1, 0);
+  await write(page, 'Words of the first man');
+  const old = await page.context().newPage();
+  await old.goto('/journal');
+  await expect(old.locator('main')).toContainText('Words of the first man');
+  await page.context().clearCookies();
+  await join(page, b); await home(page, 2, 1);
+  await expect(old.getByLabel('Write what you want')).toBeEnabled();
+  await expect(old.locator('main')).not.toContainText('Words of the first man');
+  await write(page, 'Words of the second man');
+  await page.reload();
+  await expect(page.locator('main')).toContainText('Words of the second man');
+});
+
+test('a man who signs in and goes straight to his journal, never opening Home, does not see the last man\'s', async ({ page }) => {
+  test.setTimeout(90_000);
+  const a = name(), b = name();
+  await join(page, b); await page.context().clearCookies();
+  await join(page, a); await home(page, 1, 0);
+  await write(page, 'Words of the first man');
+  await page.context().clearCookies();
+  await page.goto('/help');
+  // the same step every way of signing in ends with; the page it leads to is not opened
+  expect(await page.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h + 'x', passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] }) })).status, b)).toBe(200);
+  await page.request.get('/signin/next', { maxRedirects: 0 });
+  await page.goto('/journal');
+  await expect(page.getByLabel('Write what you want')).toBeEnabled();
+  await expect(page.locator('main')).not.toContainText('Words of the first man');
+  expect((await whose(page)).now).toBe(1);
+  expect((await page.context().cookies()).map((c) => c.name)).not.toContain('mcsa_named');
+});
+
+test('a sixth man takes the place of the one who has been away longest, not of the one who signed in first', async ({ page }) => {
+  test.setTimeout(90_000);
+  await join(page, name()); await home(page, 1, 0);
+  await write(page, 'Words of the first man');
+  await page.evaluate(() => {
+    const w = JSON.parse(localStorage.getItem('mcsa.whose.v1')!), t = Date.now();
+    localStorage.setItem('mcsa.whose.v1', JSON.stringify({ now: 0, men: [...w.men, 'b', 'c', 'd', 'e'], used: [t, t - 1000, t - 9000, t - 2000, t - 3000] }));
+  });
+  await page.context().clearCookies();
+  await join(page, name()); await home(page, 5, 2);
+  expect(await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).toContain('mcsa-journal');
+});
+
+test('the Delete page of the last man, still open, never deletes the next man\'s account', async ({ page }) => {
+  const a = name(), b = name();
+  await join(page, a); await page.context().clearCookies(); await join(page, b);
+  const r = await page.evaluate(async (h) => { const x = await fetch('/api/me/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirm: 'DELETE', ref: 'q'.repeat(32), as: h }) }); return [x.status, (await x.json()).reason]; }, a);
+  expect(r).toEqual([409, 'other_man']);
+  expect(await page.evaluate(async () => (await (await fetch('/api/me')).json()).signedIn)).toBe(true);
+});

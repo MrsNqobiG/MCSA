@@ -2,12 +2,12 @@
      him posting, and it says nothing about what the app thinks of him. Draws nothing for any other words. -->
 <script lang="ts">
   import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
-  let { text, verb = 'post' }: { text: string; verb?: string } = $props();
+  let { text, verb = 'post' }: { text: string; verb?: string | null } = $props();
 </script>
 
 {#if hasHeavyWordsInText(text)}
   <aside class="heavy-offer" data-plain="" aria-label="Help is available">
-    <p>Those words sound heavy. You can still {verb} them, and a real person is one tap away.</p>
+    <p>Those words sound heavy. {verb ? `You can still ${verb} them, and a` : 'A'} real person is one tap away.</p>
     <a class="help-now" href="/help" data-sveltekit-reload>Open the help card</a>
   </aside>
 {/if}

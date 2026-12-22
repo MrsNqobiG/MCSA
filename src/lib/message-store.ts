@@ -11,7 +11,7 @@
  * Nothing comes back after log-out: log-out clears this phone's marker (private-store.js), and a page that started before it
  * may not write any more until the server has named a man again to a request made after it.
  */
-import { inTurn, privateStore } from './private-store.js';
+import { belongsTo, inTurn, nobodyYet, privateStore } from './private-store.js';
 import { read, send, type Sent } from './recovered-client';
 import { deleteMessage, removeThread, sendMessage, setReceipts, type Row } from './talk-client';
 
@@ -21,7 +21,8 @@ type Out = { kind: 'out'; who: string };
 /** F30: what keeps him safe (N10, MS-12, MS-14, N9). It waits like a message does, and goes before any message. */
 /** `no`: the server refused it after he had left the page; he is told once (app-notice.ts) */
 export type Safe = { kind: 'block' | 'mute'; who: string; at: number; handle: string; on: boolean; no?: string }
-  | { kind: 'report'; who: string; at: number; about: 'post' | 'member' | 'dm' | 'shoutout'; ref: string; roomId: string | null; reason: string | null; no?: string };
+  | { kind: 'report'; who: string; at: number; about: 'post' | 'member' | 'dm' | 'shoutout'; ref: string; roomId: string | null; reason: string | null; no?: string }
+  | { kind: 'note'; who: string; at: number; ref: string; topic: string; words: string; no?: string; tried?: boolean; gone?: boolean; full?: boolean }; // F38: a note to the team. `tried`: it may have landed; `gone`: he took it back after that; `full`: he has five waiting for an answer, so only the page itself tries again
 type Men = { kind: 'men'; who: string; at: number; list: 'block' | 'mute'; handles: string[] };
 /** F31 (A4): the newest page of Home as he last saw it, without rooms that say something about him */
 type Posts = { kind: 'posts'; who: string; at: number; list: { handle: string; roomId: string }[] };
@@ -43,9 +44,7 @@ const guard = async <T>(job: () => Promise<T>): Promise<T> => {
 export type Post = { kind: 'post'; who: string; at: number; post: { roomId: string; body: string; rally?: boolean; visibility?: string; repliesClosed?: boolean; clientRef: string }; room: string; no?: string; tried?: boolean; gone?: boolean };
 export type Draft = { kind: 'draft'; who: string; at: number; text: string; room: string | null; visibility: string; closed: boolean; rally: boolean };
 type Any = Seen | Known | Out | Waiting | Safe | Men | Posts | Post | Draft;
-/** looking must never make the store: it would come back, empty, right after a log-out took it away */
-const made = async () => { const there = await indexedDB.databases?.().catch(() => null); return !there || there.some((d) => d.name === 'mcsa-messages'); };
-export const rows = () => guard(async () => ((await made()) ? (await store.list()).records : []) as unknown as { id: number; value: Any }[]);
+export const rows = () => guard(async () => (await store.list()).records as unknown as { id: number; value: Any }[]);
 export const change = <T>(job: () => Promise<T>): Promise<T> => inTurn('mcsa-messages', () => guard(job));
 export const sending = <T>(job: () => Promise<T>): Promise<T> => inTurn('mcsa-messages-send', job);
 const waits = (v: Any): v is Waiting => v.kind === 'send' || v.kind === 'delete' || v.kind === 'receipts';
@@ -69,7 +68,14 @@ const add = async (value: Any) => {
 export const put = async (is: (v: Any) => boolean, value: Any) => { const old = (await rows()).filter((r) => is(r.value)); await add(value); for (const r of old) await store.remove(r.id); };
 
 /** The server has said who is signed in on this phone (null: nobody). Another man's records go; with nobody, his stay sealed and unshown. */
-export const onlyFor = (who: string | null, at?: string | null): Promise<void> => change(async () => {
+export const onlyFor = async (who: string | null, at?: string | null): Promise<void> => { if (who) await named(who).catch(() => {}); return sortOut(who, at); };
+/** F37: his journal, goals, courses and growth are his own too. The first time, what is here may still be the last man's, whose messages say so. */
+async function named(who: string) {
+  const last = nobodyYet() ? (await rows().catch(() => [])).find((r) => r.value.who)?.value.who : undefined;
+  if (last && last !== who) await belongsTo(last);
+  await belongsTo(who);
+}
+const sortOut = (who: string | null, at?: string | null): Promise<void> => change(async () => {
   if (at !== undefined && who !== null && at === marked()) life = at;
   const all = await rows();
   if (who === null) { if (all.length && !all.some((r) => r.value.kind === 'out')) await add({ kind: 'out', who: '' }); return; }
@@ -97,10 +103,10 @@ export async function onPhone(): Promise<OnPhone | null> {
 }
 
 const low = (h: string) => h.toLowerCase();
-const isSafe = (v: Any): v is Safe => v.kind === 'block' || v.kind === 'mute' || v.kind === 'report';
+const isSafe = (v: Any): v is Safe => v.kind === 'block' || v.kind === 'mute' || v.kind === 'report' || v.kind === 'note';
 const sameSafe = (a: Any, b: Safe): boolean => a.who === b.who && (a.kind === 'report' && b.kind === 'report' ? a.about === b.about && a.ref === b.ref && a.reason === b.reason
-  : a.kind !== 'report' && b.kind !== 'report' && a.kind === b.kind && isSafe(a) && low(a.handle) === low(b.handle));
-const safeRows = async (who: string) => (await rows()).flatMap((r) => (isSafe(r.value) && !r.value.no && r.value.who === who ? [{ id: r.id, value: r.value }] : [])).sort((a, b) => a.id - b.id);
+  : a.kind === 'note' && b.kind === 'note' ? a.ref === b.ref : isSafe(a) && a.kind === b.kind && 'on' in a && 'on' in b && low(a.handle) === low(b.handle));
+const safeRows = async (who: string) => (await rows()).flatMap((r) => (isSafe(r.value) && !r.value.no && r.value.who === who ? [{ id: r.id, value: r.value }] : [])).sort((a, b) => +(a.value.kind === 'note') - +(b.value.kind === 'note') || a.id - b.id); // what keeps him safe never waits behind a note
 /** something of this kind waits on this phone: +layout.svelte then sends it from whatever page he is on. No name, no words. */
 const LATER = 'mcsa.later.v1';
 /** `fresh`: something new was kept just now, so +layout.svelte starts its few tries again; a run that found old things waiting must not */
@@ -108,11 +114,12 @@ export const setLater = (on: boolean, fresh = false) => local(() => { if (on) { 
 const goSafe = (f: typeof fetch, w: Safe): Promise<Sent> => {
   const as = w.who ? { as: w.who } : {}; // the server refuses it if another man is signed in by then
   return w.kind === 'report' ? send(f, 'POST', '/api/reports', { kind: w.about, ref: w.ref, roomId: w.roomId, reason: w.reason, ...as })
+    : w.kind === 'note' ? w.gone ? send(f, 'DELETE', '/api/contact', { ref: w.ref, ...as }) : send(f, 'POST', '/api/contact', { ref: w.ref, topic: w.topic, words: w.words, ...as })
     : w.kind === 'block' ? send(f, 'POST', '/api/dm', { block: w.handle, on: w.on, ...as }) : send(f, 'POST', '/api/mutes', { handle: w.handle, on: w.on, ...as });
 };
 /** how each one ended on this page, whichever run sent it, so nobody has to guess from a missing row */
 const ended = new Map<number, { ok: Record<string, unknown> } | { no: string }>();
-export const later = () => change(async () => setLater((await rows()).some((r) => isSafe(r.value) || (r.value.kind === 'post' && !r.value.no))));
+export const later = () => change(async () => setLater((await rows()).some((r) => (isSafe(r.value) && !(r.value.kind === 'note' && (r.value.no || r.value.full))) || (r.value.kind === 'post' && !r.value.no))));
 /** inside change(): this record goes, or carries what is new about it */
 export const mend = (id: number, now: { no?: string; tried?: boolean } | null): Promise<unknown> => (now === null ? store.remove(id) : store.update(id, (v) => ({ ...v, ...now })));
 /** oldest first, inside the one sender's turn. Sending one twice changes nothing on the server, so an answer that got lost is no harm. */
@@ -123,11 +130,13 @@ async function safeRun(f: typeof fetch, who: string, tried = new Set<number>()):
     tried.add(id);
     const w = (await safeRows(who)).find((r) => r.id === id)?.value; // read again: changed since is not sent
     if (!w) continue;
+    if (w.kind === 'note' && !w.tried) await change(() => store.update(id, (v) => ({ ...v, tried: true }))); // written before it goes: an answer can get lost
     const r = await goSafe(f, w);
     if (r.ok) { ended.set(id, { ok: r.body }); await change(() => store.remove(id)); continue; }
     why = r.reason;
     if (r.reason === 'signed_out') await onlyFor(null).catch(() => {}); else if (r.reason === 'other_man') await drop(who);
     if (STOP.has(r.reason)) break;
+    if (r.reason === 'too_many') await change(() => store.update(id, (v) => ({ ...v, full: true })));
     if (FINAL.has(r.reason)) { ended.set(id, { no: r.reason }); await change(() => store.update(id, (v) => ({ ...v, no: r.reason }))); }
   }
   await later();
@@ -142,7 +151,7 @@ export async function actSafe(f: typeof fetch, w: Safe): Promise<SafeDone> {
     id = await change(async () => {
       await put((v) => sameSafe(v, w), w);
       setLater(true, true);
-      if (w.kind !== 'report' && w.on) for (const r of await rows()) if (r.value.kind === 'posts') await store.update(r.id, (v) => ({ ...v, list: (v as Posts).list.filter((p) => low(p.handle) !== low(w.handle)) }));
+      if ('on' in w && w.on) for (const r of await rows()) if (r.value.kind === 'posts') await store.update(r.id, (v) => ({ ...v, list: (v as Posts).list.filter((p) => low(p.handle) !== low(w.handle)) }));
       // what still waits for a man he blocks never goes, not even after he unblocks him: it says so in his inbox
       if (w.kind === 'block' && w.on) for (const r of await rows()) if (r.value.kind === 'send' && r.value.who === w.who && low(r.value.handle) === low(w.handle)) await store.update(r.id, (v) => ({ ...v, no: 'blocked' }));
       return (await safeRows(w.who)).find((r) => sameSafe(r.value, w))?.id;
@@ -169,10 +178,27 @@ export async function sendLater(f: typeof fetch): Promise<boolean> {
   if (!who) { await later(); return false; }
   if (all.some((r) => r.value.kind === 'out')) return false;
   await sending(() => safeRun(f, who));
-  return (await rows()).some((r) => isSafe(r.value) && r.value.who === who && !!r.value.no);
+  return (await rows()).some((r) => isSafe(r.value) && r.value.kind !== 'note' && r.value.who === who && !!r.value.no);
+}
+/** F38: what he wrote to the team that has not gone, but for the ones the server has (`there`): those leave the phone */
+export async function notesWaiting(who: string, there: string[] = []) {
+  await change(async () => { for (const { id, value: v } of await rows()) if (v.kind === 'note' && !v.gone && there.includes(v.ref)) await store.remove(id); });
+  await later();
+  return (await rows()).flatMap(({ id, value: v }) => (v.kind === 'note' && !v.gone && v.who === who ? [{ id, at: v.at, topic: v.topic, words: v.words, no: !!v.no }] : [])).sort((a, b) => a.id - b.id);
+}
+/** He takes one back. 'never': it was never sent. 'done': the server has none of it now. 'waits': it goes from there too, if it got there, when there is an answer. */
+export async function dropNote(f: typeof fetch, who: string, id: number): Promise<'never' | 'done' | 'waits'> {
+  return sending(async () => {
+    const it = (await rows()).find((r) => r.id === id)?.value;
+    if (it?.kind !== 'note') return 'done';
+    if (!it.tried) { await change(() => store.remove(id)); await later(); return 'never'; }
+    await change(async () => { await store.update(id, ({ no: _no, full: _full, ...v }) => ({ ...v, words: '', gone: true })); setLater(true, true); });
+    await safeRun(f, who);
+    return (await rows()).some((r) => r.id === id) ? 'waits' : 'done';
+  });
 }
 /** he has read that */
-export const toldRefused = async (): Promise<void> => { await change(async () => { for (const r of await rows()) if (isSafe(r.value) && r.value.no) await store.remove(r.id); }); await later(); };
+export const toldRefused = async (): Promise<void> => { await change(async () => { for (const r of await rows()) if (isSafe(r.value) && r.value.kind !== 'note' && r.value.no) await store.remove(r.id); }); await later(); };
 /** Who is signed in here: what the server says, or with no answer the man this phone keeps messages for. '': nobody can say. */
 export async function whoHere(f: typeof fetch): Promise<string> {
   const at = mark(), known = (await onPhone().catch(() => null))?.who ?? '';
@@ -197,7 +223,7 @@ export const keepMen = async (who: string, list: Men['list'], handles: string[],
   await change(() => put((v) => v.kind === 'men' && v.list === list, { kind: 'men', who, at: Date.now(), list, handles }));
 };
 /** a man whose block or mute still waits is not on it, whatever the server's list says */
-const unblocked = async (who: string, list: Posts['list']) => { const gone = new Set((await safeRows(who)).flatMap((r) => (r.value.kind !== 'report' && r.value.on ? [low(r.value.handle)] : []))); return list.filter((p) => !gone.has(low(p.handle))); };
+const unblocked = async (who: string, list: Posts['list']) => { const gone = new Set((await safeRows(who)).flatMap((r) => ('on' in r.value && r.value.on ? [low(r.value.handle)] : []))); return list.filter((p) => !gone.has(low(p.handle))); };
 export const keepPosts = (who: string, all: Posts['list'], hidden: (room: string) => boolean): Promise<void> => change(async () => put((v) => v.kind === 'posts', { kind: 'posts', who, at: Date.now(), list: (await unblocked(who, all)).filter((p) => !hidden(p.roomId)) }));
 type Home = { state: { posts: { real?: boolean; kept?: boolean }[]; x_feed?: string } };
 /** no answer: those posts go on Home, unless it has real ones or an answer came meanwhile */

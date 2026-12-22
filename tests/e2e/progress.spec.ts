@@ -3,6 +3,9 @@ import AxeBuilder from '@axe-core/playwright';
 import pg from 'pg';
 import presets from '../../config/avatar-presets.v0.json' with { type: 'json' };
 
+// his phone runs on South African time, as the server's days do; a UTC browser dates a Plan step a day early between 00:00 and 02:00
+test.use({ timezoneId: 'Africa/Johannesburg' });
+
 /** F3 (N27, MJ-23, PF-06, N101, PF-01, PF-02): he does something in the app, and these pages show it from the server. */
 const send = (page: Page, method: string, path: string, body?: unknown) => page.evaluate(async ([m, p, b]) => {
   const r = await fetch(p as string, { method: m as string, headers: { 'content-type': 'application/json' }, body: b === undefined ? undefined : JSON.stringify(b) });

@@ -12,7 +12,7 @@ async function join(page: Page) {
   const ok = await page.evaluate(async () => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: 'lw_' + Math.random().toString(36).slice(2, 9), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] }) })).status);
   expect(ok).toBe(200);
 }
-const stores = (page: Page) => page.evaluate(async () => ((await indexedDB.databases?.()) ?? []).map((d) => d.name).filter((n) => n === 'mcsa-journal' || n === 'mcsa-goals' || n === 'mcsa-courses' || n === 'mcsa-growth'));
+const stores = (page: Page) => page.evaluate(async () => ((await indexedDB.databases?.()) ?? []).map((d) => d.name).filter((n) => /^mcsa-(journal|goals|courses|growth)(~\d)?$/.test(n ?? '')));
 
 test('log-out removes the journal store from the phone at once', async ({ page }) => {
   await join(page);

@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 131 |
+| works (checked) | 134 |
 | partly works | 60 |
 | demo only | 7 |
 | built per the list on 1 Nov (unchecked since) | 14 |
 | named in code and tests (unchecked) | 14 |
 | named in code, no test (unchecked) | 23 |
 | named in a test only | 10 |
-| not found in code | 310 |
+| not found in code | 307 |
 | skeleton only: hidden, not built (still to do) | 5 |
 | roadmap, not in scope now | 11 |
 | removed or merged | 27 |
@@ -30,12 +30,12 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §3 Better Man: growth, learning and Man Power | 13 | 21 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 6 |
 | §4 Help: the human safety net | 8 | 4 | 0 | 0 | 6 | 3 | 1 | 31 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 24 | 3 | 0 | 1 | 1 | 0 | 1 | 3 | 0 | 0 | 2 |
-| §6 Profile and Settings | 18 | 13 | 1 | 1 | 0 | 4 | 0 | 18 | 0 | 2 | 2 |
+| §6 Profile and Settings | 20 | 13 | 1 | 1 | 0 | 4 | 0 | 16 | 0 | 2 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 51 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 1 | 0 | 0 | 0 | 1 | 1 | 0 | 47 | 0 | 5 | 3 |
-| §11 Screens and states that cut across every journey | 2 | 2 | 0 | 7 | 0 | 1 | 0 | 37 | 0 | 1 | 1 |
+| §11 Screens and states that cut across every journey | 3 | 2 | 0 | 7 | 0 | 1 | 0 | 36 | 0 | 1 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -375,10 +375,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N39 | Devices and sessions | [P] keep | not found in code | text search |  |
 | N40 | Change passphrase / new recovery codes | [P] changed | not found in code | text search |  |
 | N41 | About and legal | [B] keep | partly works | set by hand | /settings/about — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — company and IO details NEEDS-SOURCE |
-| ST-27 | Contact us | [P] NEW | not found in code | text search |  |
+| ST-27 | Contact us | [P] NEW | works (checked) | set by hand | /settings/contact, /admin/contact — tests/e2e/contact.spec.ts, tests/tier1/contact.test.ts (22 Dec 2026) — F38: he writes, an admin answers in the app, he reads it and can delete it; with no signal it waits encrypted. The promise "within two working days" is left out until a staff owner is named |
 | N38 | Log out | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | N36 | Delete my account | [B] changed | partly works | set by hand | Privacy centre and /settings/keep-account — tests/e2e/leaving.spec.ts, tests/tier1/goodbye.test.ts, tests/e2e/privacy-checkin.spec.ts (22 Dec 2026) — F34: he can come back within the 30 days and keep his account, with the date shown. Left: asking for his passphrase before he deletes (docs/plan/needs-crisis.md); the lawyer sets the length |
-| ST-23 | Deletion pending | [D] changed | not found in code | text search |  |
+| ST-23 | Deletion pending | [D] changed | works (checked) | set by hand | Privacy centre, after Delete — tests/e2e/delete-reply-lost.spec.ts, tests/tier1/goodbye.test.ts (22 Dec 2026) — F36: when the reply is lost the app finds out and tells him; the phone is cleared only when the server confirms. The end date is on the page he sees when he signs in again |
 | N104 | Goodbye | [D] changed | works (checked) | set by hand | /goodbye — tests/e2e/leaving.spec.ts, tests/tier1/goodbye.test.ts (22 Dec 2026) — F34: his own counts only if he asks, one question answered without his name and read by an admin, and how to come back. The words are not reviewed |
 | BM-26 | Awards (in Profile) | [D] moved from §3; renamed | not found in code | text search |  |
 | BM-27 | Cast a vote | [P] moved from §3 | named in code, no test (unchecked) | text search | src/lib/settings-account.js |
@@ -658,7 +658,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | +error | Something went wrong | [B] keep | named in code, no test (unchecked) | route exists | src/routes/+error.svelte |
 | X-13 | Notification permission prompt | [P] keep | not found in code | text search |  |
 | X-14 | Lock-screen notification text | [D] changed | not found in code | text search |  |
-| X-15 | Page not found (404) | [P] keep | not found in code | text search |  |
+| X-15 | Page not found (404) | [P] keep | works (checked) | set by hand | any address that is not there — tests/e2e/not-found.spec.ts (22 Dec 2026) — F39: says so in plain words and leads home or to help, with scripts off too |
 | N84 | Maintenance | [P] keep | partly works | set by hand | /system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build) — pages work; nothing detects the condition yet |
 | N85 | Empty states for every list [B some; D all] | [-] keep | not found in code | text search |  |
 | X-16 | Language switcher and its effects [B/D] | [-] changed | not found in code | text search |  |

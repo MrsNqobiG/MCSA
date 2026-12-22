@@ -2,6 +2,11 @@
 /** every private store on this phone, for wipeAllPrivate */
 export const PRIVATE_DBS = Object.freeze(['mcsa-journal', 'mcsa-goals', 'mcsa-courses', 'mcsa-growth', 'mcsa-messages']);
 
+/** F37: up to this many men can sign in on one phone and each keep his own stores; `slot` 0 has the plain name */
+export const SLOTS = 5;
+/** @param {string} name @param {number} slot */
+export const slotName = (name, slot) => (slot ? `${name}~${slot}` : name);
+
 /**
  * Delete one store and its key. true once it is really gone (or there was none); false if the browser refused. A delete
  * another tab blocks is waited for (that tab closes its connection: onversionchange below).
@@ -19,6 +24,6 @@ export function wipeDb(name) {
 
 /** Log-out and account deletion: every private store. @returns {Promise<boolean>} true if all are gone */
 export async function wipeAllPrivate() {
-  const r = await Promise.all(PRIVATE_DBS.map(wipeDb));
+  const r = await Promise.all(PRIVATE_DBS.flatMap((name) => Array.from({ length: SLOTS }, (_, i) => wipeDb(slotName(name, i)))));
   return r.every(Boolean);
 }

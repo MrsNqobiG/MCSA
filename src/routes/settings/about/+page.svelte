@@ -42,6 +42,7 @@
       </div>
     </section>
 
+    <p><a class="inline-link" href="/settings/contact">Contact us</a></p>
     <p><a class="inline-link" href="/?screen=settings">Back to Settings</a></p>
   </main>
 </LookPage>

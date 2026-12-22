@@ -120,6 +120,7 @@ export const TARGETS: Target[] = [
   { name: '/profile/edit', url: '/profile/edit', group: 'native' }, // G36
   { name: '/privacy/receipts', url: '/privacy/receipts', group: 'native' }, // F35
   { name: '/privacy/receipts/1', url: '/privacy/receipts/1', group: 'native' }, // F35
+  { name: '/settings/contact', url: '/settings/contact', group: 'native' }, // F38
   { name: '/settings/keep-account', url: '/settings/keep-account', group: 'native' }, // F34
   { name: '/settings/shared-phone', url: '/settings/shared-phone', group: 'native' }, // G36
   { name: '/settings/low-battery', url: '/settings/low-battery', group: 'native' }, // G36
@@ -180,6 +181,7 @@ export const ADMIN_TARGETS: Target[] = [
   { name: '/admin/security (signed in)', url: '/admin/security', group: 'staff' },
   { name: '/admin/security/verify (signed in)', url: '/admin/security/verify', group: 'staff' }, // L370
   { name: '/admin/fund (signed in)', url: '/admin/fund', group: 'staff' }, // F15: AD-17
+  { name: '/admin/contact (signed in)', url: '/admin/contact', group: 'staff' }, // F38
   { name: '/admin/goodbyes (signed in)', url: '/admin/goodbyes', group: 'staff' }, // F34
   { name: '/admin/sessions (signed in)', url: '/admin/sessions', group: 'staff' }, // F21
   { name: '/admin (signed in)', url: '/admin', group: 'staff' } // L432: admin home

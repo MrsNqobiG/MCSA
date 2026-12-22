@@ -87,6 +87,19 @@ describe.skipIf(!HAVE_DB)('leaving (Tier 1)', () => {
     expect(await bye.removeGoodbye(admin, row.id)).toBe(false);
   });
 
+  it('the phone\'s code says a deletion is planned: not before, not once he keeps his account, not for a made-up code', async () => {
+    const a = await man(), ref = randomBytes(24).toString('base64url');
+    expect(await rights.deletionPlanned(ref)).toBe(false);
+    await rights.requestDeletion(a, ref);
+    expect(await rights.deletionPlanned(ref)).toBe(true);
+    await rights.requestDeletion(a); // asked again without one: the first still stands
+    expect(await rights.deletionPlanned(ref)).toBe(true);
+    expect((await owner.query('SELECT deletion_ref_hash FROM operational.accounts WHERE id = $1', [a])).rows[0].deletion_ref_hash).not.toContain(ref);
+    expect(JSON.stringify(await rights.exportData(a))).not.toMatch(/ref_hash/);
+    await rights.cancelDeletion(a);
+    expect(await rights.deletionPlanned(ref)).toBe(false);
+  });
+
   it('a ticket nobody used goes after a month; an answer does not', async () => {
     const old = (await owner.query(`INSERT INTO operational.goodbye_answers (ticket_hash, captured_at) VALUES ($1, date_trunc('month', now()) - interval '2 months') RETURNING id`, [randomBytes(8).toString('hex')])).rows[0].id;
     const said = (await owner.query(`INSERT INTO operational.goodbye_answers (body, captured_at) VALUES ('kept', date_trunc('month', now()) - interval '2 months') RETURNING id`)).rows[0].id;

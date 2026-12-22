@@ -50,6 +50,7 @@ export const lines = {
   talkAsked: (handle: string) => `${handle} asked if you can talk.`,
   talkYes: (handle: string) => `${handle} said yes. Your conversation is open.`,
   message: (handle: string) => `${handle} sent you a message.`,
+  contact: () => 'MCSA answered what you wrote to us.',
   fund: () => `The brother's fund has news for you.`,
   backAsked: (handle: string) => `${handle} asked you to back a Plan.`,
   backed: (handle: string) => `${handle} co-signed your Plan.`,
@@ -126,6 +127,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'backAsked': return '/cosign';
     case 'talk_ask': return ref ? `/messages/requests/${ref}` : '/messages';
     case 'talk_yes': case 'message': return ref ? `/messages/${ref}` : '/messages';
+    case 'contact': return '/settings/contact';
     case 'fund': return '/better-man/brothers-fund';
     case 'backAnswer': return '/better-man/plans';
     case 'welcome': return '/majita/new-brothers';

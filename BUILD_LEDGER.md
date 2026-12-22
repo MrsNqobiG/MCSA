@@ -6369,3 +6369,37 @@ GUARD: `tests/e2e/leaving.spec.ts`, `tests/tier1/goodbye.test.ts`
 - **Review (one reviewer, 11 findings):** six fixed in full. Four belong to the consent builder and are written down, with the screen's words made true meanwhile. The waiting line still can't tell whose change it is on a shared phone, so it doesn't say.
 - **Checks:** the same runs as F34, with both units in; `receipts` and `access-log` passed.
 GUARD: `tests/e2e/receipts.spec.ts`, `tests/tier1/receipts.test.ts`
+
+### F36 — "Delete everything" pressed, and the reply lost (ST-23) (22 Dec 2026)
+- **Limitation first:** if he never opens the app on that phone again, what is on it stays there. And if the code can't be confirmed, he is asked to sign in, and his phone is left as it is.
+- **The fault:** with a bad line he read "Could not reach us" although his account was already set to be deleted, he was signed out, and his journal was still on the phone.
+- **What works:** the app says it is checking, asks the server with a one-time code made on the phone, and then tells him what is true. The phone is cleared only when the server confirms the deletion. The help numbers are never covered.
+- **Data:** migration 0080 keeps the code's hash on his account while the deletion is planned; it goes when he keeps the account or is deleted. The deletion, the code and the end of his sessions are now one change.
+- **Review (one reviewer, 12 findings, 4 high):** all fixed; the design changed because of it. The last one, another man signed in on the same phone, is F37.
+- **Checks:** full Chromium on F36 to F39 together: 1,089 passed, 2 failed, 2 skipped. One failure was a speed test while other work shared the machine; it passed alone afterwards. The other was `progress` at 00:34 South African time: its test browser ran on UTC, so a Plan step was dated a day before a post. The spec now runs on South African time and passed inside the same hour. Unit and database tests 2,602 passed, 2 skipped, 1 todo. 26 of 26 audits. Home page 131.67 of 132 kB. Not run: mutation, coverage, Semgrep, Firefox and WebKit locally.
+GUARD: `tests/e2e/delete-reply-lost.spec.ts`, `tests/tier1/goodbye.test.ts`
+
+### F37 — Another man on the same phone could read his journal (22 Dec 2026)
+- **Limitation first:** log-out by either man still clears both men's journals from that phone, as before. A phone where two men already wrote into one store can't be sorted afterwards. Five men can each keep their own; a sixth takes the place of the one away longest, whose words are then gone. After this update the old store goes to the man this phone's messages belong to, or, if it has none, to whoever signs in first. Somebody who holds the unlocked phone while no one new has signed in can still open it.
+- **The fault:** a session ends by itself after 12 hours, and nothing on the phone is cleared then. The journal, goals, courses and growth pages were one store per phone, so the next man who signed in read the first man's journal. Found in the review of F36.
+- **What works:** each man who signs in has his own sealed stores. The next man starts empty, and the first finds his words again when he is back. What was written before anybody signed in goes to the first man who does. Every way of signing in names him before a store opens, staff included, even if he never opens Home.
+- **Review (one independent reviewer, 10 findings):** fixed: a journal page left open by the first man could write into the next man's (it now keeps to its own man's store and starts again); a sixth man could wipe the wrong store; the old store could go to the wrong man after the update; the first man's open Delete page could delete the next man's account (the server now refuses); some sign-ins named nobody; one fault in the messages store switched the protection off; a lost-reply check could clear the next man's words too. Left for the operator: log-out by one man still clears every man's stores.
+- **Also found by the full run:** a page still reading the messages at the moment of log-out made an empty messages store again after the wipe (no words came back). It failed 2 of 6 repeats; now only keeping something can make a store, and 20 of 20 pass.
+- **Checks:** the same run as F36 above.
+GUARD: `tests/e2e/shared-phone.spec.ts`, `tests/e2e/logout-wipes-private.spec.ts`, `tests/e2e/dm.spec.ts`
+
+### F38 — Contact us (ST-27) (22 Dec 2026)
+- **Limitation first:** the design says "We answer within two working days". Nobody on staff owns that promise yet, so the page does not make it (for the operator). An admin has to open the desk to see a note: nobody is alerted. The desk shows the 50 oldest and marks nothing as urgent; whether heavy words should be marked there touches the screening rules, so it is the operator's and the clinician's choice. How long notes are kept is open (lawyer): until then they stay until he deletes them or leaves. Five waiting notes at a time is a stand-in.
+- **What works:** a man picks a topic, writes, and sends. An admin reads it at `/admin/contact` and answers once; he is told in his notices and reads the answer on the same page. He can delete either. He sees in his own log that staff read it, and it is in his data file. Words are encrypted (migration 0081).
+- **No signal:** the page opens, the note waits encrypted on his phone, and it goes once by itself. A block, mute or report always goes before it.
+- **Help:** the help route comes first. Heavy words show the help offer while he writes and after he sends.
+- **Review (one independent reviewer, 9 findings):** all fixed but the one for the operator above. The worst: a note he took back could still reach the team, and one he deleted could come back.
+- **Checks:** the same run as F36 above.
+GUARD: `tests/e2e/contact.spec.ts`, `tests/tier1/contact.test.ts`
+
+### F39 — A page that is not there (X-15), and room on the home page (22 Dec 2026)
+- **Limitation first:** with no signal, an address that is not there shows the kept app or the help card, not this page.
+- **What works:** "We couldn't find that page.", with a way home and to help, light and dark, with scripts off too. A page that knows more says it under that.
+- **Home page size:** every new page adds a little to the first load. Three jobs that only run on a press (his data file, a professional's papers, opening a session) now load when pressed. Home is 131.67 kB against the limit of 132, down from 132.1; the limit was not touched.
+- **Checks:** the same run as F36 above.
+GUARD: `tests/e2e/not-found.spec.ts`, `scripts/audit/bundle-budget.mjs`

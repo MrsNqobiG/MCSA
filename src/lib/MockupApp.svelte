@@ -43,7 +43,7 @@
   let saved = $state(false);
   let busy = $state(false);
   let error = $state('');
-  /** @type {null | 'confirm' | 'done' | 'signin'} */
+  /** @type {import('./leave-check').Panel} */
   let del = $state(null);
   // L709 (s11(2)(b)): the feelings special-information consent confirmation — 'withdraw' (one honest confirm) or
   // 'grant' (explicit: the A2 sentence, a tick, a button). feelingsTicked gates the re-grant button.
@@ -354,17 +354,12 @@
     // L612: the real staff pages (the server checks the role there), and an expert's next real session thread
     openStaffPage: (/** @type {string} */ path) => { if (['/expert', '/moderate', '/review'].includes(path)) window.location.href = path; },
     openSession: async () => {
-      try {
-        const r = await api('/api/expert/bookings');
-        const list = /** @type {{ memberHandle: string, status: string, startsAt: string | null }[]} */ (r?.ok ? r.bookings : []);
-        const now = Date.now();
-        const next = list.filter((b) => b.status === 'confirmed' && b.startsAt && Date.parse(b.startsAt) > now - 3600_000).sort((a, b) => Date.parse(a.startsAt ?? '') - Date.parse(b.startsAt ?? ''))[0] ?? list[0];
-        if (!next) { infoTitle = 'Session'; infoNotice = copyOverrides.additions.sessionNone.value; return; }
-        const box = await api('/api/dm');
-        const thread = (box?.ok ? box.threads : []).find((/** @type {{ handle: string }} */ t) => t.handle.toLowerCase() === next.memberHandle.toLowerCase());
-        if (!thread) { infoTitle = 'Session'; infoNotice = copyOverrides.additions.sessionNotYet.value.replace('{handle}', next.memberHandle); return; }
-        location.assign('/messages/' + thread.id);
-      } catch { infoTitle = 'Session'; infoNotice = copyOverrides.additions.bookingFailed.value; }
+      infoTitle = 'Session';
+      const r = await import('./phone-errands').then((m) => m.nextSession(api)).catch(() => 'failed');
+      if (typeof r === 'string') infoNotice = copyOverrides.additions.bookingFailed.value;
+      else if (!r) infoNotice = copyOverrides.additions.sessionNone.value;
+      else if ('notYet' in r) infoNotice = copyOverrides.additions.sessionNotYet.value.replace('{handle}', r.notYet);
+      else location.assign('/messages/' + r.thread);
     },
     // L611 (A24): a real expert's next five days and which times are off
     loadAvailability: (/** @type {string} */ h) => { api('/api/experts/' + encodeURIComponent(h) + '/availability').then((r) => { if (r?.ok) logic.setState({ x_avail: { ...(logic.state.x_avail ?? {}), [h]: { days: r.days } } }); }).catch(() => {}); },
@@ -473,29 +468,8 @@
     downloadData: async () => {
       await new Promise((ok) => whenKnown(() => ok(null)));
       if (!signedIn) { del = 'signin'; return; }
-      // L77: fetch the file, then save it from memory. Probed 2 Oct on Chromium and WebKit: this downloads in both.
-      // Navigating to the URL (Content-Disposition alone) did not download in Linux WebKit (CI run 36980020815),
-      // and a link with the download attribute did nothing in WebKit. Same explicit timeout as every call (§4).
       notice = '';
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 12000);
-      try {
-        const res = await fetch('/api/me/export', { signal: ctrl.signal });
-        if (!res.ok) { notice = res.status === 429 ? 'You asked a few times already. Try again in an hour.' : 'That did not work. Try again.'; return; }
-        const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'mcsa-my-data.json';
-        const url = URL.createObjectURL(await res.blob());
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = name;
-        document.body.append(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 10000); // his data leaves memory once saved
-      } catch {
-        notice = 'Could not reach us. Try again — the help page still works.';
-      } finally {
-        clearTimeout(t);
-      }
+      notice = await import('./phone-errands').then((m) => m.saveMyData()).catch(() => 'Could not reach us. Try again — the help page still works.');
     },
     requestDelete: () => whenKnown(() => { del = signedIn ? 'confirm' : 'signin'; }),
     needSignIn: () => { del = 'signin'; },
@@ -562,13 +536,18 @@
     for (const r of await navigator.serviceWorker?.getRegistrations?.() ?? []) await r.unregister();
   }
 
-  async function confirmDelete() {
-    busy = true;
+  /** @type {any} F36 (ST-23): loaded when he asks to delete, so it is there if the reply is lost */
+  let Leave = $state.raw();
+  /** F36 (ST-23): delete, or find out if an earlier press went through. leave-check.ts decides what is true and what to show. */
+  async function leaving(/** @type {boolean} */ press, /** @type {any} */ me = undefined) {
+    if (busy) return;
+    busy = true; notice = '';
     try {
-      const res = await api('/api/me/delete', { confirm: 'DELETE' });
-      if (res?.ok) { signedIn = false; sessionFailed = false; await wipeDevice({ keepCrisisCard: false }); del = 'done'; }
-      else notice = 'That did not work. Try again.';
-    } catch { notice = 'Could not reach us. Try again — the help page still works.'; }
+      const m = await import('./leave-check');
+      Leave = m.LeavePanel;
+      [del, notice] = await m.run(api, press ? myHandle : null, me, () => [del, logic.state.screen], () => (del = 'checking'),
+        () => { signedIn = sessionFailed = false; return wipeDevice({ keepCrisisCard: false }); });
+    } catch { if (press) notice = 'Could not reach us. Try again — the help page still works.'; }
     finally { busy = false; }
   }
 
@@ -724,16 +703,8 @@
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || !credKind) return;
-    if (file.size > 5 * 1024 * 1024) { notice = 'That file is over 5 MB. A smaller scan or photo works.'; return; }
-    const fd = new FormData(); fd.append('kind', credKind); fd.append('file', file, file.name);
-    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 30000);
-    try {
-      const res = await fetch('/api/expert/credentials', { method: 'POST', body: fd, signal: ctrl.signal });
-      const r = await res.json().catch(() => null);
-      if (r?.ok) { notice = ''; await loadExpertStatus(); }
-      else notice = r?.reason === 'bad_type' ? 'Use a PDF, JPG or PNG.' : r?.reason === 'bad_size' ? 'That file is over 5 MB.' : 'Could not attach that file. Try again.';
-    } catch { notice = 'Could not reach us. Try again — the help button still works.'; }
-    finally { clearTimeout(t); }
+    notice = await import('./phone-errands').then((m) => m.attachPaper(credKind, file)).catch(() => 'Could not reach us. Try again — the help button still works.');
+    if (!notice) await loadExpertStatus();
   }
 
   // restore what the server holds: his four switches and whether he checked in today
@@ -819,6 +790,7 @@
       if (signedIn && !me?.signedIn) { markSessionKnown(); return; }
       signedIn = Boolean(me?.signedIn);
       sessionFailed = false;
+      try { if (localStorage.getItem('mcsa.leaving.v1')) void leaving(false, me); } catch { /* storage is blocked */ }
       if (typeof me?.signedIn !== 'boolean') { afterFailedCheck(); return; } // an error body, not a real "signed out"
       // L309: a real answer replaces the hint either way: signed out forgets it; signed in (re)writes it below
       const wasHinted = hinted;
@@ -855,7 +827,7 @@
       // A deep link (?screen=) is always honoured.
       if (logic.state.screen === 'landing' && !new URL(location.href).searchParams.has('screen')) logic.go('home', { hist: [] });
       flushQueue().then(async (r) => { if (r.sent) { const again = await api('/api/me').catch(() => null); if (again?.signedIn) applyMe(again); } });
-      window.addEventListener('online', () => { flushQueue(); void sync.drain(); }); // the browser's own event; no polling
+      window.addEventListener('online', () => { flushQueue(); void sync.drain(); if (del === 'checking') void leaving(false); }); // the browser's own event; no polling
       loadHis();
       if (me.deletionRequestedAt) import('./app-notice').then((m) => m.tell('leaving')).catch(() => {}); // F34: he asked for deletion, and is back
       if (me.role === 'expert') { loadExpertStatus(); api('/api/expert/oncall').then((r) => { if (r?.ok && r.onCall) logic.setState({ x_onCall: r.onCall, onCall: !!r.onCall.active }); }).catch(() => {}); }
@@ -1111,15 +1083,10 @@
         </div>
         {#if notice}<p class="error" role="alert">{notice}</p>{/if}
         <div class="foot">
-          <button class="primary" disabled={busy} onclick={confirmDelete}>{busy ? 'One moment…' : 'Delete everything'}</button>
+          <button class="primary" disabled={busy} onclick={() => leaving(true)}>{busy ? 'One moment…' : 'Delete everything'}</button>
           <button class="ghost" onclick={() => { del = null; notice = ''; }}>Keep my account</button>
         </div>
-      {:else if del === 'done'}
-        <div class="head">
-          <h1>Done.</h1>
-          <p>You're signed out and your data is set to be removed. The help page keeps working.</p>
-        </div>
-        <div class="foot"><a class="primary link" href="/goodbye" data-sveltekit-reload>Go on</a></div>
+      {:else if del !== 'signin'}<Leave checking={del === 'checking'} {busy} again={() => leaving(false)} close={() => (del = null)} />
       {:else}
         <div class="head">
           <h1>Sign in first</h1>

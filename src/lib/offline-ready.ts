@@ -18,6 +18,7 @@ export const PARTS = [
   { path: '/settings/blocked', label: 'Your blocked list page' },
   { path: '/settings/blocked/unblock', label: 'Unblocking a man' },
   { path: '/posts/report', label: 'Reporting a post' },
+  { path: '/settings/contact', label: 'Writing to the team' },
   { path: '/access', label: 'Accessibility settings' },
   { path: '/welcome/story', label: 'The short story' },
   { path: '/welcome/about', label: 'What MCSA is' },

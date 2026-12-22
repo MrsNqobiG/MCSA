@@ -23,7 +23,7 @@ async function visible(accountId: string, postId: string): Promise<boolean> {
   const r = await getPool('operational').query(
     `SELECT 1 FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id JOIN operational.rooms r ON r.id = p.room_id
        LEFT JOIN operational.room_members m ON m.room_id = p.room_id AND m.account_id = $1
-      WHERE p.id = $2 AND p.parent_id IS NULL AND NOT p.hidden AND p.deleted_at IS NULL AND a.deletion_requested_at IS NULL
+      WHERE p.id = $2 AND p.parent_id IS NULL AND NOT p.hidden AND p.deleted_at IS NULL AND a.deletion_requested_at IS NULL AND NOT r.wall -- F2: no rally on a win or a question
         AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $1) AND ${trustedSees('$1')}`, [accountId, postId]); // L618
   return (r.rowCount ?? 0) > 0;
 }

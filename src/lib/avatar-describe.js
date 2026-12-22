@@ -33,3 +33,10 @@ export function presetSrc(recipe) {
   const n = recipe?.[PRESET_KEY];
   return PRESETS.find((p) => p.n === n)?.src ?? null;
 }
+
+/** Avatars are static stock art until layered art exists (CLAUDE.md Appendix #7): a stable pick per handle. @param {string} handle */
+export function stockAvatar(handle) {
+  let h = 0;
+  for (const ch of String(handle)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return '/avatars/a' + ((h % 10) + 1) + '.png';
+}

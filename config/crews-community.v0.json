@@ -3,112 +3,105 @@
   "status": "⟦COPY-UNREVIEWED⟧ Batch 07 (§2 Majita: the brotherhood, part 3 of 3). Zero helpline numbers and zero raw hex colours live here.",
   "mj17": {
     "title": "Post a win",
-    "lead": "Share one real step that went well. Your goals stay on this phone — only the line you post is shared, and posting earns no Man Power.",
+    "lead": "Share one real step that went well. Your goals stay on this phone. Only the line you post is shared.",
     "lineLabel": "Your win (one line)",
-    "lineHint": "Plain words. Typing always works; optional voice input stays in your browser.",
-    "voiceNotice": "Voice input uses your browser's speech recogniser (it may send audio to your browser maker). You always review the text before posting.",
-    "themes": ["Fatherhood", "Money & hustle", "Steady habits", "Relationships", "Skills & work"],
-    "stickers": ["I hear you", "Respect", "Celebrate", "Stay standing"],
+    "lineHint": "Plain words are fine.",
     "tryThisLabel": "Others can try this",
-    "tryThisDetail": "Lets brothers start their own small Plan from your win (Δ163).",
-    "submitLabel": "Post",
-    "postedCrew": "Win shared with your crew.",
-    "postedWall": "Win shared to the Wins wall.",
-    "queuedOffline": "Saved on this phone — will post when signal returns."
+    "tryThisDetail": "Another man can start his own small Plan from your win. You see how many, never who.",
+    "submitLabel": "Post"
   },
   "n97": {
     "title": "Pass it down",
     "lead": "Practical wisdom from grootmen and older brothers. Ask how another man handled something real.",
     "askLabel": "Ask: how did you…?",
-    "askHint": "Keep it pseudonymous — no real names or identifying details.",
+    "askHint": "No real names, and nothing that says who somebody is.",
     "askSubmit": "Post question",
-    "emptyAnswers": "A grootman will see this.",
     "helpfulLabel": "Helpful",
     "helpfulDone": "Marked helpful",
-    "helpfulNote": "Marking a reply helpful gives its brother Man Power (if he has it on, Δ123). Helpful counts are never shown and nobody is ranked.",
-    "demoQuestions": [
-      {
-        "id": "pid-1",
-        "asker": "Member001_demo",
-        "askedByMe": true,
-        "at": "Yesterday",
-        "question": "How did you start talking calmly with your child's mother after months of fighting?",
-        "answers": [
-          {
-            "id": "ans-1",
-            "by": "GrootmanThabo_demo",
-            "role": "Grootman",
-            "at": "Yesterday",
-            "body": "I stopped replying the same night. I wrote what I needed to say in my notes, slept on it, and only sent the two sentences about our boy the next morning."
-          }
-        ]
-      },
-      {
-        "id": "pid-2",
-        "asker": "Member004_demo",
-        "askedByMe": false,
-        "at": "2 days ago",
-        "question": "How did you climb out of mashonisa debt without hiding from your family?",
-        "answers": []
-      }
-    ]
+    "helpfulNote": "Only the man who asked can mark an answer helpful, and only the man who answered sees it. Nobody is ranked."
   },
   "n102": {
     "title": "Send a shoutout",
-    "lead": "Back a grootman or a crew mate for showing up. Delivered privately to him first — pros never receive shoutouts.",
+    "lead": "Thank a man for showing up. Only he sees it, unless he chooses to show it.",
     "lineLabel": "Your shoutout (one line)",
-    "lineHint": "Focus on what he did — never mention another man's private struggles.",
-    "reasons": [
-      "Showed up",
-      "Kept his word",
-      "Helped a brother",
-      "Made us laugh",
-      "Pass-it-down wisdom"
-    ],
+    "lineHint": "Say what he did. Never mention another man's private struggles.",
     "submitLabel": "Send",
-    "proBlockedNotice": "Verified professionals do not receive shoutouts. You can share private feedback after a session instead.",
-    "capReachedNotice": "You have reached today's shoutout limit (daily cap: ⟦OPEN-OPERATOR: shoutout daily cap⟧). You can send another tomorrow.",
-    "sentNotice": "Sent privately to @{handle}. He decides whether to keep it private or display it.",
-    "queuedNotice": "Saved on this phone — will deliver privately when signal returns."
+    "capReachedNotice": "You've sent all your shoutouts for today. You can send this one tomorrow."
   },
   "n103": {
-    "title": "Shoutouts received",
-    "lead": "Private until you choose where to show each one. Zero counts and no rankings.",
-    "emptyText": "None yet.",
-    "demoShoutouts": [
-      {
-        "id": "sh-1",
-        "from": "GrootmanSipho_demo",
-        "at": "Yesterday",
-        "line": "Appreciate how you showed up to Thursday's huddle even after a 12-hour shift.",
-        "reason": "Showed up"
-      },
-      {
-        "id": "sh-2",
-        "from": "Member007_demo",
-        "at": "Last week",
-        "line": "Your budget template actually helped me face my debit orders.",
-        "reason": "Helped a brother"
-      }
-    ]
+    "title": "Your shoutouts",
+    "lead": "Only you can see them, until you show one.",
+    "emptyText": "No shoutouts yet."
   },
   "crews": {
     "circles": [
-      { "name": "Firesides", "line": "Open topic rooms where brothers across South Africa talk straight." },
-      { "name": "Crew", "line": "5 to 8 brothers on one theme with a weekly huddle — growth and peer support, not therapy." },
-      { "name": "Net", "line": "Up to 5 brothers you personally trust to tap on a hard night." },
-      { "name": "Grootman", "line": "One trained older brother matched to walk beside you (never a counsellor)." }
+      {
+        "name": "Firesides",
+        "line": "Open topic rooms where brothers across South Africa talk straight."
+      },
+      {
+        "name": "Crew",
+        "line": "5 to 8 brothers on one theme with a weekly huddle — growth and peer support, not therapy."
+      },
+      {
+        "name": "Net",
+        "line": "Up to 5 brothers you personally trust to tap on a hard night."
+      },
+      {
+        "name": "Grootman",
+        "line": "One trained older brother matched to walk beside you (never a counsellor)."
+      }
     ],
     "themes": [
-      { "id": "fatherhood", "label": "Fatherhood & relationships", "sensitive": false },
-      { "id": "money", "label": "Money & hustle", "sensitive": false },
-      { "id": "body", "label": "Body & fitness", "sensitive": false },
-      { "id": "skills", "label": "Skills & purpose", "sensitive": false },
-      { "id": "habits", "label": "Steadier habits & anger", "sensitive": true }
+      {
+        "id": "fatherhood",
+        "label": "Fatherhood & relationships",
+        "sensitive": false
+      },
+      {
+        "id": "money",
+        "label": "Money & hustle",
+        "sensitive": false
+      },
+      {
+        "id": "body",
+        "label": "Body & fitness",
+        "sensitive": false
+      },
+      {
+        "id": "skills",
+        "label": "Skills & purpose",
+        "sensitive": false
+      },
+      {
+        "id": "habits",
+        "label": "Steadier habits & anger",
+        "sensitive": true
+      }
     ],
-    "languages": ["English", "isiZulu", "isiXhosa", "Setswana", "Afrikaans"],
-    "times": ["Weekday evenings (19:00)", "Saturday mornings (08:00)", "Sunday afternoons (16:00)"],
-    "provinces": ["Gauteng", "Western Cape", "KwaZulu-Natal", "Eastern Cape", "Free State", "Limpopo", "Mpumalanga", "North West", "Northern Cape"],
+    "languages": [
+      "English",
+      "isiZulu",
+      "isiXhosa",
+      "Setswana",
+      "Afrikaans"
+    ],
+    "times": [
+      "Weekday evenings (19:00)",
+      "Saturday mornings (08:00)",
+      "Sunday afternoons (16:00)"
+    ],
+    "provinces": [
+      "Gauteng",
+      "Western Cape",
+      "KwaZulu-Natal",
+      "Eastern Cape",
+      "Free State",
+      "Limpopo",
+      "Mpumalanga",
+      "North West",
+      "Northern Cape"
+    ],
     "noMatchLine": "We'll start a crew when enough men pick this.",
     "notAdviceNote": "Crew conversations about money, fitness, or habits are peer support — never financial or medical advice.",
     "charterRules": [

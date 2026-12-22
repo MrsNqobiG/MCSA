@@ -62,7 +62,7 @@
     {:else if post?.own}
       <p class="lede">{copy.lead} You can change it until {new Date(post.own.editUntil).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' })}.</p>
       <form class="lk-form panel" onsubmit={saveIt} novalidate>
-        <Field bind:value name="postBody" label="Your words" multiline required maxlength={POSTS_RALLY_WINS.maxPostLength} error={errorText || undefined}/>
+        <Field bind:value name="postBody" label="Your words" multiline required maxlength={Math.min(POSTS_RALLY_WINS.maxPostLength, post.maxLength)} error={errorText || undefined}/>
         {#if hasHeavyWordsInText(value)}
           <aside class="heavy-offer" data-plain="" aria-label="Help is available">
             <p>{copy.heavyNotice}</p>

@@ -14,3 +14,18 @@ export function newClientRef() {
     return undefined;
   }
 }
+
+/**
+ * F2 — one reference per exact content. The same words sent again after a lost answer land once; changed words are a new
+ * send, so an edit is never answered "done" with the old words. Call it with everything that is being sent.
+ * @returns {(...content: unknown[]) => string | undefined}
+ */
+export function refForContent() {
+  /** @type {{ key: string, ref: string | undefined } | null} */
+  let last = null;
+  return (...content) => {
+    const key = JSON.stringify(content);
+    if (last?.key !== key) last = { key, ref: newClientRef() };
+    return last.ref;
+  };
+}

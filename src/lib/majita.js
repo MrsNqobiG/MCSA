@@ -48,26 +48,6 @@ export function filterPublicSearchResults(items, { query = '', viewerId = null, 
 }
 
 /**
- * MJ-23 Your week (Δ161): private actions-only counts, never ranked, never shown as a decline.
- * @param {{ daysShowedUp?: number, brothersBacked?: number, stepsDone?: number }} input
- */
-export function buildYourWeekSummary({ daysShowedUp = 0, brothersBacked = 0, stepsDone = 0 } = {}) {
-  const days = Math.max(0, Math.floor(Number(daysShowedUp) || 0));
-  const backed = Math.max(0, Math.floor(Number(brothersBacked) || 0));
-  const steps = Math.max(0, Math.floor(Number(stepsDone) || 0));
-  const isQuiet = days === 0 && backed === 0 && steps === 0;
-  return {
-    daysShowedUp: days,
-    brothersBacked: backed,
-    stepsDone: steps,
-    isQuiet,
-    note: isQuiet ? cfg.mj23.quietWeekLine : 'Every action above is real and yours alone.',
-    ranked: false,
-    showsDecline: false
-  };
-}
-
-/**
  * Round a count >= 10 to the nearest multiple of 5; suppress anything below 10.
  * @param {number} raw
  * @returns {number | null}

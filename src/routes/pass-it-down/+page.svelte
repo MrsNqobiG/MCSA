@@ -1,207 +1,152 @@
-<!-- Batch 07 · N97 Pass it down (ask / answer) [D].
-     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast, Icon).
-     Asker marks an answer helpful (earns giver Man Power per Δ123); zero helpful counts shown; no rankings.
-     Reviewed 19 Dec: demo only — questions, answers and helpful marks stay on this page and never reach the server or
-     its pre-sort, so each one says "demo, not posted" instead of claiming it was posted. -->
+<!-- N97 Pass it down. F2 (22 Dec 2026): real, from GET /api/pass-it-down. Questions newest first; an answer is a reply, so
+     it has every reply's rules. Only the man who asked can say an answer helped; the mark shows to the two of them alone. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import PageState from '$lib/look/PageState.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import Icon from '$lib/look/Icon.svelte';
+  import ReportSheet from '$lib/components/ReportSheet.svelte';
   import { Field, Toaster, toast } from '$lib/look/kit/index.js';
-  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
-  import {
-    CREWS_COMMUNITY,
-    markAnswerHelpful,
-    validatePassItDownAnswer,
-    validatePassItDownQuestion
-  } from '$lib/crews-community.js';
-
-  type PidAnswer = { id: string; by: string; role: string; at: string; body: string };
-  type PidQuestion = { id: string; asker: string; askedByMe: boolean; at: string; question: string; answers: PidAnswer[] };
+  import { CREWS_COMMUNITY } from '$lib/crews-community.js';
+  import walls from '../../../config/walls.v0.json';
+  import { refForContent } from '$lib/client-ref.js';
+  import { reply, whyNot, ago } from '$lib/post-client';
+  import { ask, loadQuestions, markHelpful, type Page, type Question } from '$lib/walls-client';
 
   const copy = CREWS_COMMUNITY.n97;
-  const checkIconProps = { name: 'circle-check', size: 16 };
-
+  let got = $state<Page<Question> | null>(null);
   let value = $state('');
   let askError = $state('');
-  let questions: PidQuestion[] = $state(
-    copy.demoQuestions.map((q) => ({ ...q, answers: [...q.answers] }))
-  );
-  let helpfulMarked: Record<string, boolean> = $state({});
-  let answerDrafts: Record<string, string> = $state({});
+  let busy = $state('');
+  let refFor = refForContent();
+  /** his answers not sent yet, by question, so starting another or a reload of the list never loses one */
+  let drafts = $state<Record<string, { text: string; error: string; refFor: ReturnType<typeof refForContent> }>>({});
+  let open = $state(false);
+  let about = $state<{ id: string; handle: string } | null>(null);
 
-  const heavyAsk = $derived(hasHeavyWordsInText(value));
-  const askFieldProps = $derived({
-    name: 'askQuestion',
-    label: copy.askLabel,
-    hint: copy.askHint,
-    multiline: true,
-    maxlength: 280,
-    required: true,
-    error: askError || undefined
-  });
+  async function load() { got = null; got = await loadQuestions(fetch); }
+  let mounted = $state(false); // early-tap guard: before this code runs, Post would reload the page and lose his words
+  onMount(() => { mounted = true; void load(); });
 
-  function postQuestion(event: SubmitEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
-    askError = '';
-    const check = validatePassItDownQuestion(value);
-    if (!check.ok) {
-      askError =
-        check.reason === 'too_long'
-          ? 'Keep your question under 280 characters.'
-          : 'Write a clear question (at least 8 characters).';
-      return;
-    }
-    questions = [
-      {
-        id: `pid-local-${questions.length + 1}`,
-        asker: 'You',
-        askedByMe: true,
-        at: 'Demo, not posted',
-        question: check.question,
-        answers: []
-      },
-      ...questions
-    ];
-    value = '';
-    toast('Demo only: shown on this page, not posted.', { kind: 'info' });
+    if (busy) return;
+    const body = value.trim();
+    askError = body.length < 8 ? 'Write your question first, in a few words.' : '';
+    if (askError) return;
+    busy = 'ask';
+    const r = await ask(fetch, { body, clientRef: refFor(body) });
+    busy = '';
+    if (!r.ok) { askError = whyNot('Your question was not posted. It is still here.', r.reason); return; }
+    refFor = refForContent(); value = '';
+    toast('Your question is up.', { kind: 'done' });
+    await load();
   }
 
-  function postAnswer(questionId: string) {
-    const check = validatePassItDownAnswer(answerDrafts[questionId] ?? '');
-    if (!check.ok) {
-      toast('Write a short practical answer first.', { kind: 'info' });
-      return;
-    }
-    questions = questions.map((q) =>
-      q.id === questionId
-        ? {
-            ...q,
-            answers: [
-              ...q.answers,
-              { id: `ans-local-${Date.now()}`, by: 'You', role: 'Brother', at: 'Demo, not posted', body: check.body }
-            ]
-          }
-        : q
-    );
-    answerDrafts = { ...answerDrafts, [questionId]: '' };
-    toast('Demo only: shown on this page, not posted.', { kind: 'info' });
+  async function answer(event: SubmitEvent, q: Question) {
+    event.preventDefault();
+    const a = drafts[q.id];
+    if (!a || busy) return;
+    const text = a.text.trim();
+    if (!text) { a.error = 'Write your answer first.'; return; }
+    busy = 'answer';
+    const r = await reply(fetch, { id: q.id, roomId: walls.passdown.id }, text, a.refFor(text));
+    busy = '';
+    if (!r.ok) { a.error = whyNot('Your answer was not posted. It is still here.', r.reason); return; }
+    q.answers.push({ id: String(r.body.postId), handle: 'You', grootman: false, body: text, at: new Date().toISOString(), edited: false, mine: true, helpful: false });
+    delete drafts[q.id];
+    toast('Your answer is up.', { kind: 'done' });
   }
 
-  function tapHelpful(ansId: string, askedByMe: boolean) {
-    const res = markAnswerHelpful({ isAsker: askedByMe, alreadyMarked: Boolean(helpfulMarked[ansId]) });
-    if (!res.ok) {
-      toast('Only the brother who asked marks an answer helpful.', { kind: 'info' });
-      return;
-    }
-    helpfulMarked = { ...helpfulMarked, [ansId]: true };
-    toast('Demo only: marked on this page, not saved. Counts stay hidden and nobody is ranked.', { kind: 'info' });
+  async function mark(a: Question['answers'][number]) {
+    if (busy) return;
+    busy = a.id;
+    const on = !a.helpful, r = await markHelpful(fetch, a.id, on);
+    busy = '';
+    if (r.ok) a.helpful = on; else toast(whyNot("That didn't save.", r.reason), { kind: 'error' });
   }
 
-  // Early-tap guard (review 19 Dec): before this code runs, a tap on Send is the browser's own form send — it reloads
-  // the page and his words are lost. So the send button stays disabled until mounted (tests/e2e/early-tap.spec.ts).
-  let mounted = $state(false);
-  onMount(() => { mounted = true; });
+  async function loadMore() {
+    if (got?.state !== 'ok' || !got.more || busy) return;
+    busy = 'more';
+    const r = await loadQuestions(fetch, got.more);
+    busy = '';
+    if (r.state === 'ok') got = { ...got, items: [...got.items, ...r.items], more: r.more };
+    else toast("Couldn't get more questions. Try again.", { kind: 'error' });
+  }
+  const report = (id: string, handle: string) => { about = { id, handle }; open = true; };
 </script>
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
 <LookPage>
-  <main class="pid" data-screen-code="N97" data-no-counts="true">
-    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+  <main class="pid" data-screen-code="N97" data-state={got?.state ?? 'loading'}>
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
-
-    <form class="lk-form panel" onsubmit={postQuestion} novalidate>
-      <Field bind:value {...askFieldProps}/>
-
-      {#if heavyAsk}
-        <aside class="heavy-offer" data-plain="" aria-label="Help is available">
-          <p>Those words sound heavy. Your question is not blocked — and real human help is one tap away.</p>
-          <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
-        </aside>
-      {/if}
-
-      <button type="submit" class="lk-btn wide" disabled={!mounted}>{copy.askSubmit}</button>
-    </form>
-
-    <p class="meta">{copy.helpfulNote}</p>
-
-    <section class="threads" aria-label="Pass it down questions and answers">
-      {#each questions as q (q.id)}
-        <article class="panel highlight">
-          <p class="who">@{q.asker} · {q.at}</p>
-          <h2 class="q-text">{q.question}</h2>
-
-          {#if q.answers.length === 0}
-            <p class="empty-ans" role="status">{copy.emptyAnswers}</p>
-          {:else}
-            <ol class="answers">
-              {#each q.answers as ans (ans.id)}
-                <li class="ans">
-                  <p class="who">@{ans.by} · {ans.role} · {ans.at}</p>
-                  <p class="body">{ans.body}</p>
-                  {#if q.askedByMe}
-                    <button
-                      type="button"
-                      class="help-btn"
-                      data-action="n97.helpful"
-                      aria-pressed={Boolean(helpfulMarked[ans.id])}
-                      onclick={() => tapHelpful(ans.id, q.askedByMe)}
-                    >
-                      <Icon {...checkIconProps}/>
-                      <span>{helpfulMarked[ans.id] ? copy.helpfulDone : copy.helpfulLabel}</span>
-                    </button>
-                  {/if}
+    {#if got?.state === 'ok'}
+      <form class="lk-form panel" onsubmit={submit} novalidate>
+        <Field bind:value name="askQuestion" label={copy.askLabel} hint={copy.askHint} multiline maxlength={walls.passdown.maxLength} error={askError || undefined}/>
+        <HeavyOffer text={value}/>
+        <button type="submit" class="lk-btn wide" disabled={!mounted || busy === 'ask'}>{busy === 'ask' ? 'Posting…' : copy.askSubmit}</button>
+      </form>
+      {#if got.items.length === 0}<EmptyState icon="handshake" text="No questions yet. Ask the first one."/>{/if}
+      {#each got.items as q (q.id)}
+        <article class="panel question" data-question={q.id}>
+          <p class="who">{q.mine ? 'You' : q.handle} · <time datetime={q.at}>{ago(q.at)}</time>{#if q.edited}{' · Edited'}{/if}</p>
+          <h2>{q.body}</h2>
+          {#if q.answers.length}
+            <ol>
+              {#each q.answers as a (a.id)}
+                <li data-answer={a.id}>
+                  <p class="who">{a.mine ? 'You' : a.handle}{#if a.grootman}{' · Grootman'}{/if} · <time datetime={a.at}>{ago(a.at)}</time>{#if a.edited}{' · Edited'}{/if}</p>
+                  <p class="body">{a.body}</p>
+                  {#if q.mine && !a.mine}
+                    <button type="button" class="chip" data-action="n97.helpful" aria-pressed={a.helpful} onclick={() => mark(a)}><Icon name={a.helpful ? 'check' : 'handshake'} size={16}/> {a.helpful ? copy.helpfulDone : copy.helpfulLabel}</button>
+                  {:else if a.mine && a.helpful}<p class="who">He says this helped him.</p>{/if}
+                  {#if !a.mine}<button type="button" class="quiet" onclick={() => report(a.id, a.handle)}>Report {a.handle}'s answer</button>{/if}
                 </li>
               {/each}
             </ol>
-          {/if}
-
-          <div class="reply-box">
-            <label class="sr-only" for="ans-{q.id}">Write an answer for {q.asker}</label>
-            <textarea
-              id="ans-{q.id}"
-              rows={2}
-              maxlength={800}
-              placeholder="Share what worked for you…"
-              value={answerDrafts[q.id] ?? ''}
-              oninput={(e) => (answerDrafts = { ...answerDrafts, [q.id]: e.currentTarget.value })}
-            ></textarea>
-            <button type="button" class="lk-btn sm ghost" onclick={() => postAnswer(q.id)}>
-              Add answer
-            </button>
+          {:else}<p class="who">No answers yet.</p>{/if}
+          {#if drafts[q.id]}
+            <form class="lk-form" onsubmit={(e) => answer(e, q)} novalidate>
+              <Field bind:value={drafts[q.id].text} name="answer" label="Your answer" hint="Say what worked for you." multiline maxlength={2000} error={drafts[q.id].error || undefined}/>
+              <HeavyOffer text={drafts[q.id].text}/>
+              <button type="submit" class="lk-btn wide" disabled={busy === 'answer'}>{busy === 'answer' ? 'Posting…' : 'Post answer'}</button>
+            </form>
+          {:else if q.open && !q.mine}<button type="button" class="lk-btn ghost wide" data-action="n97.answer" onclick={() => { drafts[q.id] = { text: '', error: '', refFor: refForContent() }; }}>Answer him</button>{/if}
+          <div class="row">
+            <a class="quiet" href="/posts/{q.id}">{q.moreAnswers ? 'See all answers' : q.mine ? 'Edit or delete' : 'Open'}</a>
+            {#if !q.mine}<button type="button" class="quiet" onclick={() => report(q.id, q.handle)}>Report</button>{/if}
           </div>
         </article>
       {/each}
-    </section>
-
-    <p class="small"><a href="/wins">Back to Wins wall</a></p>
+      {#if got.more}<button type="button" class="lk-btn ghost wide" disabled={busy === 'more'} onclick={loadMore}>{busy === 'more' ? 'Getting more…' : 'Show older questions'}</button>{/if}
+      <p class="who">{copy.helpfulNote}</p>
+    {:else}
+      <PageState state={got?.state ?? 'loading'} what="Pass it down" retry={load}/>
+    {/if}
+    <a class="quiet" href="/?screen=home">Back to Majita</a>
   </main>
 </LookPage>
+{#if about}{#key about.id}<ReportSheet bind:open kind="post" ref={about.id} targetHandle={about.handle}/>{/key}{/if}
 <Toaster/>
 
 <style>
   .pid { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
-  .threads { display: flex; flex-direction: column; gap: 14px; }
-  .who { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 600; }
-  .q-text { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.25 var(--lk-display); }
-  .empty-ans { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
-  .answers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .ans { padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; flex-direction: column; gap: 8px; }
-  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
-  .help-btn { align-self: flex-start; min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-surface); color: var(--t-text); font: 700 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-  .help-btn[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
-  .reply-box { display: flex; flex-direction: column; gap: 8px; }
-  .reply-box textarea { padding: 10px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 400 calc(14.5px * var(--lk-a)) / 1.45 var(--lk-body, system-ui, sans-serif); resize: vertical; }
-  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
-  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
-  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
-  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
-  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .question { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.3 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); white-space: pre-wrap; overflow-wrap: anywhere; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { padding: 12px 0; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+  .who { margin: 0; font-size: calc(13px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); font-weight: 600; overflow-wrap: anywhere; }
+  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+  .chip { min-height: 48px; padding: 8px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
+  .quiet { min-height: 48px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; align-self: flex-start; color: var(--t-text); font: 700 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: underline; cursor: pointer; }
 </style>

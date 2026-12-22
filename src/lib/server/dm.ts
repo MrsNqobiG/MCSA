@@ -31,8 +31,8 @@ const isStaff = (a: Acc) => a.role === 'moderator' || a.role === 'admin' || isEx
 export async function unlockState(accountId: string): Promise<{ unlocked: boolean; marks: boolean[] }> {
   const op = getPool('operational');
   const r = (await op.query(
-    `SELECT (SELECT count(*)::int FROM operational.posts p WHERE p.account_id = $1 AND p.deleted_at IS NULL AND NOT p.is_demo) AS posts,
-            (SELECT count(DISTINCT p.room_id)::int FROM operational.posts p WHERE p.account_id = $1 AND p.deleted_at IS NULL AND NOT p.is_demo) AS rooms,
+    `SELECT (SELECT count(*)::int FROM operational.posts p JOIN operational.rooms r ON r.id = p.room_id AND NOT r.wall WHERE p.account_id = $1 AND p.deleted_at IS NULL AND NOT p.is_demo) AS posts,
+            (SELECT count(DISTINCT p.room_id)::int FROM operational.posts p JOIN operational.rooms r ON r.id = p.room_id AND NOT r.wall WHERE p.account_id = $1 AND p.deleted_at IS NULL AND NOT p.is_demo) AS rooms, -- F2: a wall is not a room
             (SELECT count(*)::int FROM operational.room_members m JOIN operational.rooms r ON r.id = m.room_id WHERE m.account_id = $1 AND r.tier <> 'private') AS joined, -- L407: a private Fireside never counts towards anything
             EXTRACT(EPOCH FROM (now() - a.created_at)) / 86400 AS days, a.role, a.expert_status
        FROM operational.accounts a WHERE a.id = $1`, [accountId])).rows[0];
@@ -56,7 +56,7 @@ async function blockedByMe(meId: string, otherId: string): Promise<boolean> {
 
 async function talkedInARoom(x: string, y: string): Promise<boolean> {
   const r = await getPool('operational').query(
-    `SELECT 1 FROM operational.posts p1 JOIN operational.posts p2 ON p2.room_id = p1.room_id
+    `SELECT 1 FROM operational.posts p1 JOIN operational.posts p2 ON p2.room_id = p1.room_id JOIN operational.rooms r ON r.id = p1.room_id AND NOT r.wall
       WHERE p1.account_id = $1 AND p2.account_id = $2 AND p1.deleted_at IS NULL AND p2.deleted_at IS NULL AND NOT p1.is_demo AND NOT p2.is_demo LIMIT 1`, [x, y]);
   return (r.rowCount ?? 0) > 0;
 }
@@ -83,7 +83,7 @@ export async function mayOpen(meId: string, other: Acc, header = false): Promise
   // L417 (security review of L415): a private Fireside is never named in a DM header (Δ082: "Met in a Fireside"), and a
   // sensitive room is never named either; an open room he shares is preferred, so the header says no more than it must
   const room = (await getPool('operational').query(
-    `SELECT r.name, r.tier FROM operational.posts p1 JOIN operational.posts p2 ON p2.room_id = p1.room_id JOIN operational.rooms r ON r.id = p1.room_id
+    `SELECT r.name, r.tier FROM operational.posts p1 JOIN operational.posts p2 ON p2.room_id = p1.room_id JOIN operational.rooms r ON r.id = p1.room_id AND NOT r.wall
       WHERE p1.account_id = $1 AND p2.account_id = $2 ORDER BY (r.tier = 'open') DESC, p1.created_at DESC LIMIT 1`, [me.id, other.id])).rows[0];
   const metIn = !room ? 'a room' : room.tier === 'private' ? 'a Fireside' : room.tier === 'sensitive' ? 'a room' : room.name;
   return { ok: true, metIn };

@@ -7,7 +7,7 @@ import { limited } from '$lib/server/ratelimit';
 // A man reports something (M6). He learns only that it was received — never a queue, a tier,
 // a category or who will read it (the same rule as posting).
 const Body = z.object({
-  kind: z.enum(['post', 'member', 'dm']),
+  kind: z.enum(['post', 'member', 'dm', 'shoutout']),
   ref: z.string().min(1).max(64),
   roomId: z.string().max(32).nullable().optional(),
   reason: z.string().max(300).nullable().optional()

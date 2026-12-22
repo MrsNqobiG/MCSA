@@ -1,59 +1,50 @@
-<!-- Batch 05 · MJ-23 Your week [D].
-     Private weekly actions-only summary: days showed up, brothers backed, steps done.
-     Never ranked, never shown as a decline, never used for competing (Δ161).
-     Reviewed 19 Dec: no store feeds these counts yet, so the page reads them from the address (demo) and says so.
-     The MJ-24 "week in check-ins" link was removed: that screen is on the check-in path (Crisis team), not in this branch. -->
+<!-- MJ-23 Your week. F3 (22 Dec 2026): real. Actions only, his alone, never ranked and never compared with another week
+     (Δ161). Plan steps are added on this phone; the server never learns of them. -->
 <script lang="ts">
-  import { page } from '$app/state';
+  import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { buildYourWeekSummary, MAJITA_CONFIG } from '$lib/majita.js';
+  import PageState from '$lib/look/PageState.svelte';
+  import { MAJITA_CONFIG } from '$lib/majita.js';
+  import { loadMine } from '$lib/progress-client';
 
   const copy = MAJITA_CONFIG.mj23;
-  const daysShowedUp = $derived(Number(page.url.searchParams.get('days') ?? '0'));
-  const brothersBacked = $derived(Number(page.url.searchParams.get('backed') ?? '0'));
-  const stepsDone = $derived(Number(page.url.searchParams.get('steps') ?? '0'));
-
-  const summary = $derived(buildYourWeekSummary({ daysShowedUp, brothersBacked, stepsDone }));
+  let got = $state<Awaited<ReturnType<typeof loadMine>> | null>(null);
+  async function load() { got = null; got = await loadMine(fetch); }
+  onMount(() => { void load(); });
 </script>
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
 <LookPage>
-  <main class="week" data-screen-code="MJ-23">
-    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
-    <p class="note" role="note">Not connected yet: these counts are a preview, not your real week.</p>
+  <main data-screen-code="MJ-23" data-state={got?.state ?? 'loading'}>
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
-
-    <dl class="stats" aria-label="Your weekly action counts">
-      <div class="stat">
-        <dt>{copy.daysLabel}</dt>
-        <dd>{summary.daysShowedUp}</dd>
-      </div>
-      <div class="stat">
-        <dt>{copy.backedLabel}</dt>
-        <dd>{summary.brothersBacked}</dd>
-      </div>
-      <div class="stat">
-        <dt>{copy.stepsLabel}</dt>
-        <dd>{summary.stepsDone}</dd>
-      </div>
-    </dl>
-
-    <p class="note" role="status">{summary.note}</p>
-
-    <p class="small"><a href="/?screen=home">Back to Majita</a></p>
+    {#if got?.state === 'ok'}
+      <dl aria-label="Your week">
+        <div class="panel stat"><dt>{copy.daysLabel}</dt><dd data-week="days">{got.week.days}</dd></div>
+        <div class="panel stat"><dt>{copy.backedLabel}</dt><dd data-week="backed">{got.week.backed}</dd></div>
+        <div class="panel stat"><dt>{copy.stepsLabel}</dt><dd data-week="steps">{got.week.steps}</dd></div>
+      </dl>
+      {#if !got.week.days && !got.week.backed && !got.week.steps}<p class="meta" data-quiet-week>{copy.quietWeekLine}</p>{/if}
+      <p class="meta">A brother counts as backed when he thanks you with a shoutout or says your answer helped him.</p>
+      {#if got.plansUnread}<p class="meta" role="note">Your Plans on this phone couldn't be read, so their steps are not counted here.</p>{/if}
+    {:else}
+      <PageState state={got?.state ?? 'loading'} what="your week" retry={load}/>
+    {/if}
+    <a class="quiet" href="/profile/days">All the days you showed up</a>
+    <a class="quiet" href="/?screen=home">Back to Majita</a>
   </main>
 </LookPage>
 
 <style>
-  .week { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .stats { margin: 0; display: grid; grid-template-columns: 1fr; gap: 10px; }
-  .stat { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-  .stat dt { font-size: calc(15px * var(--lk-a)); font-weight: 600; color: var(--t-text); }
-  .stat dd { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1 var(--lk-display); color: var(--t-accent); }
-  .note { margin: 0; padding: 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
+  main { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; overflow-wrap: anywhere; }
+  .quiet { min-height: 48px; display: inline-flex; align-items: center; align-self: flex-start; color: var(--t-text); font: 700 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: underline; }
+  dl { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+  .stat { flex-direction: row; align-items: baseline; justify-content: space-between; }
+  dt { font-size: calc(15px * var(--lk-a)); font-weight: 600; }
+  dd { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1 var(--lk-display); color: var(--t-accent); font-variant-numeric: lining-nums; }
 </style>

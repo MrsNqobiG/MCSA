@@ -1,5 +1,6 @@
 import lexicon from '../../../config/lexicon.v1.json';
 import gbv from '../../../config/gbv.v0.json';
+import wallsCfg from '../../../config/walls.v0.json';
 import { presortWith } from '../lexicon.js';
 import { getPool } from './db';
 import { hasConsent } from './identity';
@@ -26,7 +27,7 @@ import { trustedSees } from './post-access';
  */
 export const presort = (text: string) => presortWith(lexicon as never, text);
 
-interface RoomCfg { id: string; name: string; desc: string; minors: boolean; sensitive: boolean; stickers: string[] | null }
+interface RoomCfg { id: string; name: string; desc: string; minors: boolean; sensitive: boolean; stickers: string[] | null; wall?: true }
 
 export function roomConfig(roomId: string): RoomCfg | null {
   // L415: a private Fireside is a room for posting and reading by its members (sensitive, so never on another man's feed);
@@ -36,6 +37,8 @@ export function roomConfig(roomId: string): RoomCfg | null {
   if (roomId === gbv.room.id) {
     return { id: gbv.room.id, name: gbv.room.name, desc: gbv.room.desc, minors: gbv.room.minors, sensitive: gbv.room.sensitive === true, stickers: gbv.room.allowedStickerCategories };
   }
+  const w = [wallsCfg.wins, wallsCfg.passdown].find((x) => x.id === roomId); // F2: a place to post, never a room he is in
+  if (w) return { id: w.id, name: w.name, desc: w.desc, minors: false, sensitive: false, stickers: null, wall: true };
   const r = (ROOMS as { id: string; name: string; desc: string }[]).find((x) => x.id === roomId);
   if (r) return { id: r.id, name: r.name, desc: r.desc, minors: true, sensitive: false, stickers: null };
   const c = COMMUNITY.get(roomId); // L613: a room opened from an approved Fireside request (open tier)
@@ -68,14 +71,14 @@ export async function knownRoom(roomId: string): Promise<RoomCfg | null> {
 /** Rooms come from the mock-up's own ROOMS list plus the operator-approved GBV room. Idempotent. */
 export async function ensureRooms(): Promise<void> {
   const op = getPool('operational');
-  const all = [...(ROOMS as { id: string }[]).map((r) => r.id), gbv.room.id];
+  const all = [...(ROOMS as { id: string }[]).map((r) => r.id), gbv.room.id, wallsCfg.wins.id, wallsCfg.passdown.id];
   for (const rid of [...new Set(all)]) {
     const c = roomConfig(rid)!;
     await op.query(
-      `INSERT INTO operational.rooms (id, name, description, minors, sticker_categories, sensitive) VALUES ($1, $2, $3, $4, $5, $6)
+      `INSERT INTO operational.rooms (id, name, description, minors, sticker_categories, sensitive, wall) VALUES ($1, $2, $3, $4, $5, $6, $7)
        ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description,
-         minors = EXCLUDED.minors, sticker_categories = EXCLUDED.sticker_categories, sensitive = EXCLUDED.sensitive`,
-      [c.id, c.name, c.desc, c.minors, c.stickers, c.sensitive]
+         minors = EXCLUDED.minors, sticker_categories = EXCLUDED.sticker_categories, sensitive = EXCLUDED.sensitive, wall = EXCLUDED.wall`,
+      [c.id, c.name, c.desc, c.minors, c.stickers, c.sensitive, c.wall === true]
     );
   }
 }
@@ -85,7 +88,8 @@ let roomsReady: Promise<void> | null = null;
 const rooms = () => (roomsReady ??= ensureRooms().catch((e) => { roomsReady = null; throw e; }));
 
 export async function joinRoom(accountId: string, roomId: string): Promise<boolean> {
-  if (!(await knownRoom(roomId)) || isFireside(roomId)) return false; // L415: a Fireside is joined only with his consent (firesides.ts)
+  const known = await knownRoom(roomId);
+  if (!known || known.wall || isFireside(roomId)) return false; // L415: a Fireside is joined only with his consent (firesides.ts)
   await rooms();
   await getPool('operational').query(
     `INSERT INTO operational.room_members (room_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
@@ -118,11 +122,12 @@ export type CreatePostResult = { ok: true; postId: string; offeredHelp: boolean 
 export const VISIBILITIES: readonly string[] = ['room', 'public', 'trusted'];
 export type Visibility = 'room' | 'public' | 'trusted';
 
-export async function createPost(input: { accountId: string; roomId: string; body: string; parentId?: string; isDemo?: boolean; rally?: boolean; visibility?: Visibility; repliesClosed?: boolean; clientRef?: string }): Promise<CreatePostResult> {
+export async function createPost(input: { accountId: string; roomId: string; body: string; parentId?: string; isDemo?: boolean; rally?: boolean; visibility?: Visibility; repliesClosed?: boolean; clientRef?: string; /** F2: posted through walls.ts */ wall?: { theme?: string; othersCanTry?: boolean } }): Promise<CreatePostResult> {
   const body = input.body.trim();
   if (!body) return { ok: false, reason: 'empty' };
   if (input.visibility !== undefined && !VISIBILITIES.includes(input.visibility)) return { ok: false, reason: 'bad_visibility' };
-  if (!(await knownRoom(input.roomId))) return { ok: false, reason: 'bad_room' };
+  const known = await knownRoom(input.roomId);
+  if (!known || (known.wall && !input.wall && !input.parentId)) return { ok: false, reason: 'bad_room' };
   await rooms();
   // L417 (security review of L415): a reply must answer a visible top-level post in the SAME room, or nothing is written
   if (input.parentId) {
@@ -148,10 +153,14 @@ export async function createPost(input: { accountId: string; roomId: string; bod
 
   // 1. publish — always, first.
   const { rows } = await getPool('operational').query(
-    `INSERT INTO operational.posts (account_id, room_id, parent_id, body, is_demo, visibility, replies_closed, client_ref, presort_due) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true)
-     ON CONFLICT (account_id, client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`,
+    `WITH p AS (
+       INSERT INTO operational.posts (account_id, room_id, parent_id, body, is_demo, visibility, replies_closed, client_ref, presort_due) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true)
+       ON CONFLICT (account_id, client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id),
+     w AS (INSERT INTO operational.post_wins (post_id, theme, others_can_try) SELECT id, $9, $10 FROM p WHERE $9::text IS NOT NULL)
+     SELECT id FROM p`,
     [input.accountId, input.roomId, input.parentId ?? null, body.slice(0, 5000), input.isDemo === true, input.parentId ? 'public' : (input.visibility ?? 'public'),
-      !input.parentId && input.repliesClosed === true, input.clientRef ?? null]
+      !input.parentId && input.repliesClosed === true, input.clientRef ?? null,
+      input.wall?.theme ?? null, input.wall?.othersCanTry === true]
   );
   if (!rows.length) { // the same post, sent again after a lost answer: it is already here, once
     const first = await getPool('operational').query(`SELECT id FROM operational.posts WHERE account_id = $1 AND client_ref = $2`, [input.accountId, input.clientRef]);
@@ -175,7 +184,7 @@ export async function createPost(input: { accountId: string; roomId: string; bod
     })().catch(() => {});
   }
   // the design has no join button: posting in a room is what makes it one of "his" rooms (never a private Fireside)
-  if (!fireside) await getPool('operational').query(
+  if (!fireside && !known.wall) await getPool('operational').query(
     `INSERT INTO operational.room_members (room_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
     [input.roomId, input.accountId]
   );

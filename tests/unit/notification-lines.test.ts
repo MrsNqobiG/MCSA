@@ -27,6 +27,8 @@ const neverNamed = allRooms.filter((r) => r.sensitive || notifCfg.roomsNeverName
 const samples: Record<keyof typeof lines, () => string[]> = {
   respect: () => allRooms.map((r) => lines.respect(3, roomForLine(r))),
   reply: () => allRooms.map((r) => lines.reply('Thabo_Rise', roomForLine(r))),
+  helpful: () => [lines.helpful()],
+  shoutout: () => [lines.shoutout('Thabo_Rise')],
   rallyOpened: () => [lines.rallyOpened()],
   bookingConfirmed: () => [lines.bookingConfirmed('Dr Mokoena', 'Thursday', '7pm')],
   bookingDeclined: () => [lines.bookingDeclined('Dr Mokoena')],

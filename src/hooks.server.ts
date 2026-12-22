@@ -5,6 +5,7 @@ import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
 import { log } from './lib/server/log';
 import { ensureRooms } from './lib/server/posts';
+import { sweepShoutouts } from './lib/server/shoutouts';
 import { wipeDeletedPosts, retryPresort } from './lib/server/one-post';
 import { purgeDueDeletions } from './lib/server/rights';
 import { purgeRateBuckets } from './lib/server/ratelimit';
@@ -63,6 +64,7 @@ function initOnce() {
       purgeDueDeletions().catch(() => { log.error('deletion_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); });
       // F1: the words of a post he deleted go once no report or safety item about it is open
       wipeDeletedPosts().catch(() => { log.error('post_wipe_failed', {}); recordFailOpen('deletion_sweep_failed'); });
+      sweepShoutouts().catch(() => { log.error('shoutout_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); });
       // L96: ended rate-limit windows go too (run once at a time, like every sweep here)
       purgeRateBuckets().catch(() => { log.error('rate_bucket_purge_failed', {}); recordFailOpen('rate_bucket_purge_failed'); });
     }, 60 * 60 * 1000).unref();

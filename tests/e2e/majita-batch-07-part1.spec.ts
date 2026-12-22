@@ -32,37 +32,7 @@ for (const [url, code] of ROUTES) {
   });
 }
 
-test('MJ-17 Post a win & N97 Pass it down: audience defaults to crew (wall when no crew), asker marks helpful', async ({ page }) => {
-  await page.goto('/wins/new');
-  await expect(page.locator('main')).toHaveAttribute('data-audience', 'crew');
-  await page.locator('textarea[name="winLine"]').fill('Cooked supper and sat with my kids.');
-  await page.getByRole('button', { name: 'Post' }).click();
-  await expect(page.locator('[data-win-posted="true"]')).toBeVisible();
-
-  await page.goto('/wins/new?crew=0');
-  await expect(page.locator('main')).toHaveAttribute('data-audience', 'wall');
-
-  await page.goto('/pass-it-down');
-  const helpBtn = page.locator('[data-action="n97.helpful"]').first();
-  await helpBtn.click();
-  await expect(helpBtn).toHaveAttribute('aria-pressed', 'true');
-});
-
-test('N102/N103 Shoutouts & N87/MJ-18/MJ-19 Crews: no reason pre-picked, pro blocked, code lookup & charter join', async ({ page }) => {
-  await page.goto('/shoutouts/new?role=pro');
-  await expect(page.locator('main')).toHaveAttribute('data-pro-blocked', 'true');
-
-  await page.goto('/shoutouts/new');
-  const pressedReasons = await page.locator('[data-reason-chip][aria-pressed="true"]').count();
-  expect(pressedReasons).toBe(0);
-  await page.locator('textarea[name="shoutoutLine"]').fill('Appreciate your steady words this week.');
-  await page.getByRole('button', { name: 'Send' }).click();
-  await expect(page.locator('[data-shoutout-sent="true"]')).toContainText('Demo only: nothing was sent');
-
-  await page.goto('/shoutouts');
-  await page.getByRole('button', { name: 'Show on my profile' }).first().click();
-  await expect(page.locator('[data-shoutout-id="sh-1"]')).toHaveAttribute('data-vis', 'profile');
-
+test('N87/MJ-18/MJ-19 Crews: code lookup & charter join', async ({ page }) => {
   await page.goto('/crews/join');
   await page.locator('[data-action="n87.match"]').click();
   await expect(page.locator('[data-match-box="true"]')).toContainText('Thursday Dads');

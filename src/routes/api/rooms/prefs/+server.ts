@@ -12,7 +12,8 @@ const Body = z.object({ roomId: RoomId, key: z.enum(['notify', 'moodRing', 'show
 export const GET: RequestHandler = async ({ url, locals }) => {
   if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401 });
   const roomId = RoomId.safeParse(url.searchParams.get('roomId'));
-  if (!roomId.success || !await knownRoom(roomId.data)) return json({ ok: false, reason: 'bad_room' }, { status: 404 });
+  const room = roomId.success ? await knownRoom(roomId.data) : null;
+  if (!roomId.success || !room || room.wall) return json({ ok: false, reason: 'bad_room' }, { status: 404 });
   return json({ ok: true, prefs: await getPrefs(locals.session.accountId, roomId.data) });
 };
 

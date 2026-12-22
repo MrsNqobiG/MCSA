@@ -8,7 +8,7 @@ import { auditEvent } from './audit';
  * through a visible button (accessibility addendum v3.4, E4); it is never produced by the lexicon.
  * The reporter is told nothing about what happens next, beyond the design's own sentence.
  */
-export type TargetKind = 'post' | 'member' | 'dm';
+export type TargetKind = 'post' | 'member' | 'dm' | 'shoutout';
 export type Decision = 'kept' | 'removed';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const MODERATORS: ReadonlySet<string> = new Set(['moderator', 'admin']);
@@ -24,6 +24,8 @@ export async function fileReport(
     const { rows } = await op.query('SELECT is_demo FROM operational.posts WHERE id = $1 AND deleted_at IS NULL', [input.ref]);
     if (!rows.length) return { ok: false, reason: 'not_found' };
     isDemo = rows[0].is_demo === true;
+  } else if (input.kind === 'shoutout') { // F2: the man who got it, or anyone once it is shown
+    if (!UUID.test(input.ref) || !(await op.query(`SELECT 1 FROM operational.shoutouts WHERE id = $1 AND NOT removed AND deleted_at IS NULL AND (to_id = $2 OR shown_on <> 'private')`, [input.ref, accountId])).rowCount) return { ok: false, reason: 'not_found' };
   } else {
     if (!input.ref || input.ref.length > 64) return { ok: false, reason: 'bad_request' };
     // member/DM targets are the design's demo people until DMs and profiles are wired — say so on the row
@@ -56,10 +58,11 @@ export async function openReportsWithSubjects(limit = 50): Promise<{ items: Open
   const { rows } = await op.query(
     `SELECT r.id, r.created_at, r.target_kind, r.target_ref, r.room_id, r.reason, r.is_demo_target,
             ARRAY(SELECT e.old_body FROM operational.post_edits e WHERE e.post_id = p.id ORDER BY e.edited_at) AS before,
-            p.body AS post_body, a.handle AS post_handle, COALESCE(p.account_id, m.id)::text AS subject, r.reporter_account_id::text AS reporter
+            COALESCE(p.body, s.line) AS post_body, a.handle AS post_handle, COALESCE(p.account_id, s.from_id, m.id)::text AS subject, r.reporter_account_id::text AS reporter
        FROM operational.reports r
        LEFT JOIN operational.posts p ON r.target_kind = 'post' AND p.id::text = r.target_ref
-       LEFT JOIN operational.accounts a ON a.id = p.account_id
+       LEFT JOIN operational.shoutouts s ON r.target_kind = 'shoutout' AND s.id::text = r.target_ref
+       LEFT JOIN operational.accounts a ON a.id = COALESCE(p.account_id, s.from_id)
        LEFT JOIN operational.accounts m ON r.target_kind = 'member' AND lower(m.handle) = lower(r.target_ref) AND m.created_at <= r.created_at -- never a later account that took the same handle
       WHERE r.status = 'open' ORDER BY r.created_at LIMIT $1`,
     [Math.min(limit, 200)]
@@ -91,6 +94,7 @@ export async function decideReport(
     if (decision === 'removed' && rows[0].target_kind === 'post') {
       await client.query('UPDATE operational.posts SET hidden = true WHERE id::text = $1', [rows[0].target_ref]);
     }
+    if (decision === 'removed' && rows[0].target_kind === 'shoutout') await client.query('UPDATE operational.shoutouts SET removed = true WHERE id::text = $1', [rows[0].target_ref]);
     await client.query('COMMIT');
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {});

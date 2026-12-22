@@ -19,7 +19,7 @@
 
 ## Matrix
 
-### `mcsa_op` (store: operational) — 40 relations
+### `mcsa_op` (store: operational) — 47 relations
 
 | Relation | Kind | Privileges |
 |---|---|---|
@@ -37,14 +37,17 @@
 | `operational.fireside_requests` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.fireside_rituals` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.goal_shares` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.helpful_marks` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.lesson_progress` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.lockdown_unlocks` | table | SELECT, INSERT |
 | `operational.lockdowns` | table | SELECT, INSERT |
 | `operational.mentorship` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.milestones` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.notifications` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.on_call` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.post_edits` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.post_stickers` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.post_wins` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.posts` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.profiles` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.rally_requests` | table | SELECT, INSERT, UPDATE, DELETE |
@@ -59,10 +62,14 @@
 | `operational.rooms` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.saved_posts` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.sessions` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.shoutout_sends` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.shoutouts` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.show_up_days` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.staff_holds` | table | SELECT, INSERT |
 | `operational.verification_decisions` | table | SELECT, INSERT |
 | `operational.webauthn_challenges` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.webauthn_credentials` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.win_tries` | table | SELECT, INSERT, UPDATE, DELETE |
 
 ### `mcsa_cl` (store: clinical) — 6 relations
 

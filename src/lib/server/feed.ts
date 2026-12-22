@@ -83,6 +83,7 @@ export async function feedFor(accountId: string, opts: { limit?: number; before?
             ${REACTIONS}
      ${BASE}
        AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $1)
+       AND NOT r.wall -- F2: wins and questions have their own pages
        AND r.tier <> 'private' -- L415: a private Fireside is never on the home feed, his own included (a shared screen)
        AND ${VISIBLE_ON_HOME}
        AND ($3::timestamptz IS NULL OR p.created_at < $3)
@@ -96,7 +97,7 @@ export async function feedFor(accountId: string, opts: { limit?: number; before?
 /** A room's own posts, oldest first (it reads as a conversation). A sensitive room is readable only by its members. */
 export async function roomPosts(accountId: string, roomId: string, limit = 100): Promise<FeedPost[]> {
   const cfg = await knownRoom(roomId);
-  if (!cfg) return [];
+  if (!cfg || cfg.wall) return []; // F2: a wall has its own page, where counts go to the author alone
   const { rows } = await getPool('operational').query(
     `SELECT p.id, p.body, p.room_id, r.name AS room_name, p.created_at, a.handle, (p.account_id = $1) AS mine,
             ${REACTIONS}

@@ -48,6 +48,18 @@ export async function exportData(accountId: string) {
   const postEdits = (await op.query(
     `SELECT post_id AS "postId", old_body AS before, edited_at AS at FROM operational.post_edits WHERE account_id = $1 ORDER BY edited_at`, [accountId])).rows;
 
+  // F2: what he posted on the walls beyond the post itself, and his shoutouts both ways (his words, and words written to him)
+  const daysShowedUp = (await op.query(`SELECT day::text FROM operational.show_up_days WHERE account_id = $1 ORDER BY day`, [accountId])).rows.map((r) => r.day as string); // F3
+  const milestones = (await op.query(`SELECT kind, reached_on::text AS "reachedOn" FROM operational.milestones WHERE account_id = $1 ORDER BY reached_on`, [accountId])).rows;
+  const wins = (await op.query(
+    `SELECT w.post_id AS "postId", w.theme, w.others_can_try AS "othersCanTry" FROM operational.post_wins w JOIN operational.posts p ON p.id = w.post_id WHERE p.account_id = $1 ORDER BY p.created_at`, [accountId])).rows;
+  const winsTried = (await op.query(`SELECT post_id AS "postId", captured_at AS at FROM operational.win_tries WHERE account_id = $1 ORDER BY captured_at`, [accountId])).rows;
+  const answersMarkedHelpful = (await op.query(`SELECT answer_id AS "postId", captured_at AS at FROM operational.helpful_marks WHERE marked_by = $1 ORDER BY captured_at`, [accountId])).rows;
+  const shoutouts = (await op.query(
+    `SELECT CASE WHEN s.from_id = $1 THEN 'sent' ELSE 'received' END AS direction, a.handle AS "otherMan", s.line, s.reason, s.shown_on AS "shownOn", s.created_at AS at
+       FROM operational.shoutouts s JOIN operational.accounts a ON a.id = CASE WHEN s.from_id = $1 THEN s.to_id ELSE s.from_id END
+      WHERE $1 IN (s.from_id, s.to_id) ORDER BY s.created_at`, [accountId])).rows;
+
   const expertProfile = (await op.query(`SELECT profession, years_band, languages, registration_number_enc, submitted_at FROM operational.expert_profiles WHERE account_id = $1`, [accountId])).rows[0] ?? null;
   const expertFile = expertProfile ? {
     profession: expertProfile.profession, years: expertProfile.years_band, languages: expertProfile.languages,
@@ -88,7 +100,7 @@ export async function exportData(accountId: string) {
   return {
     generatedAt: new Date().toISOString(),
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there.',
-    account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, firesideRequests, checkIns, helpRequests, careMessages,
+    account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, daysShowedUp, milestones, firesideRequests, checkIns, helpRequests, careMessages,
     postsShownToAReviewer: reviewed, grootman,
     accessLog
   };

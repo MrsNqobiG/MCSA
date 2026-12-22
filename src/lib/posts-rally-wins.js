@@ -4,23 +4,9 @@
 import cfg from '../../config/posts-rally-wins.v0.json';
 import { hasHeavyWordsInText } from './onboarding-part2.js';
 
-/**
- * @typedef {{
- *   id: string,
- *   handle: string,
- *   topic: string,
- *   at: string,
- *   text: string,
- *   sharedByAuthor: boolean
- * }} WinItem
- */
-
 export const POSTS_RALLY_WINS = cfg;
-/** @type {readonly WinItem[]} */
-export const DEMO_WINS = /** @type {WinItem[]} */ (cfg.n96.demoWins);
 
 const VALID_REPORT_CATS = new Set(cfg.n9.categories.map((c) => c.id));
-const VALID_WIN_TOPICS = new Set(cfg.n96.topics);
 
 /**
  * N9 Report validation — enforces strict TWO-QUEUE separation:
@@ -76,26 +62,4 @@ export function resolveRallyConsent(decision) {
     return { active: true, silent: false, canCloseAnyTime: true, showsPublicCount: false };
   }
   return { active: false, silent: true, canCloseAnyTime: true, showsPublicCount: false };
-}
-
-/**
- * N96 Wins wall filter: boundary-validates topic (<=64 chars, allowlisted), excludes unshared items,
- * never ranks by reactions, and awards zero extra Man Power.
- * @param {readonly WinItem[]} wins
- * @param {{ topic?: unknown }} [opts]
- */
-export function filterWinsWall(wins, { topic = 'All' } = {}) {
-  const raw = typeof topic === 'string' ? topic.trim().slice(0, 64) : 'All';
-  const cleanTopic = VALID_WIN_TOPICS.has(raw) ? raw : 'All';
-  const sharedOnly = (wins ?? []).filter((w) => w && w.sharedByAuthor === true);
-  const items =
-    cleanTopic === 'All' ? sharedOnly : sharedOnly.filter((w) => w.topic === cleanTopic);
-
-  return {
-    topic: cleanTopic,
-    hasFilter: cleanTopic !== 'All',
-    items,
-    ranked: false,
-    awardsManPower: false
-  };
 }

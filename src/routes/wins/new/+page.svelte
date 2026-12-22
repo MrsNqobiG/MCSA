@@ -1,202 +1,79 @@
-<!-- Batch 07 · MJ-17 Post a win [D].
-     Built with LookPage and the kit (Field, Toggle, SubmitButton, Toaster, toast, Icon).
-     Audience defaults to his crew (or Wins wall when ?crew=0, Δ078), changeable in place;
-     "Others can try this" tick (Δ163), optional sticker, heavy-words pre-sort, zero Man Power.
-     Reviewed 19 Dec: no win endpoint exists, so Post sends nothing; a win that never reaches the server also never reaches
-     its lexicon pre-sort and review queue. The page is labelled demo and says nothing was posted, keeping his words. -->
+<!-- MJ-17 Post a win. F2 (22 Dec 2026): real, POST /api/wins; the wall shows it at once. Today it goes to the Wins wall: "my
+     crew" joins this page with crews (Δ078). "Others can try this" is off until he ticks it (Δ163). No Man Power. -->
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import Icon from '$lib/look/Icon.svelte';
+  import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import { Field, Toggle, Toaster, toast } from '$lib/look/kit/index.js';
-  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
-  import { CREWS_COMMUNITY, defaultWinAudience, validateWinPost, type WinAudience } from '$lib/crews-community.js';
+  import { CREWS_COMMUNITY } from '$lib/crews-community.js';
+  import walls from '../../../../config/walls.v0.json';
+  import { refForContent } from '$lib/client-ref.js';
+  import { whyNot } from '$lib/post-client';
+  import { postWin } from '$lib/walls-client';
 
   const copy = CREWS_COMMUNITY.mj17;
-  const micIconProps = { name: 'mic', size: 16 };
-  const hasCrew = $derived(page.url.searchParams.get('crew') !== '0');
-
   let value = $state('');
-  let theme = $state(copy.themes[0]);
-  let audience: WinAudience = $state('crew');
-  let hydratedCrew: boolean | null = null;
+  let theme = $state('');
   let checked = $state(false);
-  let sticker = $state('');
-  let voiceNoticeVisible = $state(false);
-  let errorText = $state('');
-  let postedMessage = $state('');
+  let error = $state('');
+  let themeError = $state('');
+  let sending = $state(false);
+  const refFor = refForContent();
 
-  $effect(() => {
-    if (hydratedCrew !== hasCrew) {
-      hydratedCrew = hasCrew;
-      audience = defaultWinAudience(hasCrew);
-    }
-  });
-
-  const heavyWords = $derived(hasHeavyWordsInText(value));
-  const fieldProps = $derived({
-    name: 'winLine',
-    label: copy.lineLabel,
-    hint: copy.lineHint,
-    multiline: true,
-    maxlength: 280,
-    required: true,
-    error: errorText || undefined
-  });
-  const toggleProps = { label: copy.tryThisLabel, detail: copy.tryThisDetail };
-
-  function handleVoiceClick() {
-    voiceNoticeVisible = true;
-    toast('Type or use your keyboard microphone — review your text before posting.', { kind: 'info' });
-  }
-
-  function handlePost(event: SubmitEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault();
-    errorText = '';
-    const check = validateWinPost({
-      text: value,
-      theme,
-      audience,
-      hasCrew,
-      othersCanTry: checked,
-      sticker
-    });
-    if (!check.ok) {
-      errorText =
-        check.reason === 'too_long'
-          ? 'Keep your win to one short line (under 280 characters).'
-          : 'Write one line about your win before posting.';
-      return;
-    }
-    postedMessage = `Demo only: nothing was posted to ${check.audience === 'crew' ? 'your crew' : 'the Wins wall'}. Your words are still in the box.`;
-    toast('Demo only: nothing was posted.', { kind: 'info' });
+    if (sending) return;
+    const body = value.trim();
+    error = body ? '' : 'Write your win first.';
+    themeError = theme ? '' : 'Pick what it is about.';
+    if (error || themeError) return;
+    sending = true;
+    const r = await postWin(fetch, { body, theme, othersCanTry: checked, clientRef: refFor(body, theme, checked) });
+    if (r.ok) { await goto('/wins'); toast('Your win is on the wall.', { kind: 'done' }); return; }
+    error = whyNot('Your win was not posted. It is still here.', r.reason);
+    sending = false;
   }
-
-  // Early-tap guard (review 19 Dec): before this code runs, a tap on Send is the browser's own form send — it reloads
-  // the page and his words are lost. So the send button stays disabled until mounted (tests/e2e/early-tap.spec.ts).
-  let mounted = $state(false);
-  onMount(() => { mounted = true; });
+  let mounted = $state(false); // early-tap guard: before this code runs, Post would reload the page and lose his words
+  onMount(() => { mounted = true; if (page.state.winText) value = page.state.winText.slice(0, walls.wins.maxLength); });
 </script>
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
 <LookPage>
-  <main class="post-win" data-screen-code="MJ-17" data-audience={audience}>
-    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+  <main class="post-win" data-screen-code="MJ-17">
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
-
-    {#if postedMessage}
-      <section class="panel highlight" role="status" aria-live="polite" data-win-posted="true">
-        <p class="body"><strong>{postedMessage}</strong></p>
-        <div class="acts">
-          <a class="lk-btn wide" href={audience === 'crew' ? '/crews' : '/wins'}>
-            {audience === 'crew' ? 'Go to my crew' : 'Open Wins wall'}
-          </a>
-          <button type="button" class="lk-btn ghost wide" onclick={() => (postedMessage = '')}>
-            Back to my words
-          </button>
+    <form class="lk-form panel" onsubmit={submit} novalidate>
+      <Field bind:value name="winLine" label={copy.lineLabel} hint={copy.lineHint} multiline maxlength={walls.wins.maxLength} error={error || undefined}/>
+      <HeavyOffer text={value}/>
+      <fieldset aria-describedby={themeError ? 'mj17-theme' : undefined}>
+        <legend>What is it about?</legend>
+        <div class="chips">
+          {#each walls.wins.themes as t (t)}<button type="button" class="chip" aria-pressed={theme === t} onclick={() => { theme = t; themeError = ''; }}>{t}</button>{/each}
         </div>
-      </section>
-    {:else}
-      <form class="lk-form panel" onsubmit={handlePost} novalidate>
-        <Field bind:value {...fieldProps}/>
-
-        <button type="button" class="lk-btn sm ghost self-start" onclick={handleVoiceClick}>
-          <Icon {...micIconProps}/> <span>Voice input note</span>
-        </button>
-        {#if voiceNoticeVisible}
-          <p class="meta" role="note">{copy.voiceNotice}</p>
-        {/if}
-
-        {#if heavyWords}
-          <aside class="heavy-offer" data-plain="" aria-label="Help is available">
-            <p>Those words sound heavy. Your win is not blocked — and real human help is one tap away.</p>
-            <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
-          </aside>
-        {/if}
-
-        <fieldset class="grp">
-          <legend>Theme</legend>
-          <div class="chips">
-            {#each copy.themes as t (t)}
-              <button type="button" class="chip" aria-pressed={theme === t} onclick={() => (theme = t)}>
-                {t}
-              </button>
-            {/each}
-          </div>
-        </fieldset>
-
-        <fieldset class="grp">
-          <legend>Who sees this</legend>
-          <div class="chips">
-            {#if hasCrew}
-              <button
-                type="button"
-                class="chip"
-                data-pick-audience="crew"
-                aria-pressed={audience === 'crew'}
-                onclick={() => (audience = 'crew')}
-              >
-                My crew (default)
-              </button>
-            {/if}
-            <button
-              type="button"
-              class="chip"
-              data-pick-audience="wall"
-              aria-pressed={audience === 'wall'}
-              onclick={() => (audience = 'wall')}
-            >
-              Wins wall{hasCrew ? '' : ' (default)'}
-            </button>
-          </div>
-        </fieldset>
-
-        <Toggle bind:checked {...toggleProps}/>
-
-        <fieldset class="grp">
-          <legend>Sticker (optional)</legend>
-          <div class="chips">
-            {#each copy.stickers as st (st)}
-              <button
-                type="button"
-                class="chip"
-                aria-pressed={sticker === st}
-                onclick={() => (sticker = sticker === st ? '' : st)}
-              >
-                {st}
-              </button>
-            {/each}
-          </div>
-        </fieldset>
-
-        <button type="submit" class="lk-btn wide" disabled={!mounted}>{copy.submitLabel}</button>
-        <a class="lk-btn ghost wide" href="/wins">Back to Wins wall</a>
-      </form>
-    {/if}
+        {#if themeError}<p id="mj17-theme" class="err" role="alert">{themeError}</p>{/if}
+      </fieldset>
+      <Toggle bind:checked label={copy.tryThisLabel} detail={copy.tryThisDetail}/>
+      <p class="meta">Every signed-in man can read the Wins wall. It shows your handle.</p>
+      <button type="submit" class="lk-btn wide" disabled={!mounted || sending}>{sending ? 'Posting…' : copy.submitLabel}</button>
+      <a class="lk-btn ghost wide" href="/wins">Back to the Wins wall</a>
+    </form>
   </main>
 </LookPage>
 <Toaster/>
 
 <style>
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .post-win { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
-  .self-start { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
-  .grp { border: 0; padding: 0; margin: 0; }
-  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
   .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
-  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
-  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
-  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
-  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
-  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
-  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+  .meta, .err { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .err { margin-top: 8px; padding-left: 10px; border-left: 3px solid var(--w-ember); color: var(--t-text); font-weight: 600; }
 </style>

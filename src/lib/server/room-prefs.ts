@@ -35,7 +35,7 @@ export async function setPref(accountId: string, roomId: string, key: PrefKey, o
   Promise<{ ok: true; prefs: Prefs } | { ok: false; reason: 'bad_room' | 'bad_switch' }> {
   if (!Object.hasOwn(COLUMN, key)) return { ok: false, reason: 'bad_switch' };
   const cfg = await knownRoom(roomId);
-  if (!cfg) return { ok: false, reason: 'bad_room' };
+  if (!cfg || cfg.wall) return { ok: false, reason: 'bad_room' };
   // safety review of L616: a sensitive room or a private Fireside has settings only for its members (never a row that says
   // he looked at one), and a room that has no row yet is refused cleanly, never a database error
   const op0 = getPool('operational');

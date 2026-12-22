@@ -14,7 +14,9 @@
   import { Field, Toaster, toast } from '$lib/look/kit/index.js';
   import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
   import { POSTS_RALLY_WINS } from '$lib/posts-rally-wins.js';
-  import { newClientRef } from '$lib/client-ref.js';
+  import { refForContent } from '$lib/client-ref.js';
+  import { CREWS_COMMUNITY } from '$lib/crews-community.js';
+  import { markHelpful } from '$lib/walls-client';
   import { loadPost, reply, switchReplies, react, save, askRally, whyNot, ago, type Loaded, type OnePost } from '$lib/post-client';
 
   const copy = POSTS_RALLY_WINS.n8;
@@ -25,7 +27,7 @@
   let value = $state('');
   let replyError = $state('');
   let sending = $state(false);
-  let ref: string | undefined;
+  let refFor = refForContent();
   let busy = $state(''); // the one action waiting for the server, so a double tap sends nothing twice
   let moreBusy = $state(false);
   let open = $state(false);
@@ -80,14 +82,13 @@
     const text = value.trim();
     if (!text) { replyError = 'Write a reply first.'; return; }
     sending = true;
-    ref ??= newClientRef(); // the same reply sent again after a lost answer lands once
-    const r = await reply(fetch, post, text, ref);
+    const r = await reply(fetch, post, text, refFor(post.id, text)); // the same reply sent again after a lost answer lands once
     if (r.ok) {
-      ref = undefined;
+      refFor = refForContent();
       value = '';
       toast(copy.replySent, { kind: 'done' });
       // his words exactly as the server holds them, wherever they fall in the thread
-      const mine = { id: String(r.body.postId), handle: 'You', body: text, createdAt: new Date().toISOString(), edited: false, mine: true, canEdit: true };
+      const mine = { id: String(r.body.postId), handle: 'You', body: text, createdAt: new Date().toISOString(), edited: false, mine: true, canEdit: true, canMark: false, helpful: false };
       if (!post.more) set({ items: [...post.items, mine] });
       else toast('It is at the end of the replies.', { kind: 'info' });
     } else {
@@ -167,6 +168,8 @@
                     <button type="button" class="dots" data-action="n8.replyMore" aria-label={r.mine ? 'Options for your reply' : `Options for ${r.handle}'s reply`} onclick={() => options({ id: r.id, handle: r.handle, mine: r.mine, isPost: false, canEdit: r.canEdit })}><Icon name="ellipsis" size={20}/></button>
                   </div>
                   <p class="rep-body">{r.body}</p>
+                  {#if r.canMark}<button type="button" class="chip" data-action="n8.helpful" aria-pressed={r.helpful} disabled={busy === r.id} onclick={() => { const on = !r.helpful; void act(r.id, () => markHelpful(fetch, r.id, on), () => { r.helpful = on; }, "That didn't save."); }}><Icon name={r.helpful ? 'check' : 'handshake'} size={16}/> {r.helpful ? CREWS_COMMUNITY.n97.helpfulDone : CREWS_COMMUNITY.n97.helpfulLabel}</button>
+                  {:else if r.mine && r.helpful}<p class="meta">He says this helped him.</p>{/if}
                 </li>
               {/each}
             </ol>

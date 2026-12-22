@@ -5,7 +5,7 @@
   // Moderator surface: plain copy, no kasi voice. This is the ENFORCEMENT queue only — reports
   // men filed. Distress disclosures are on /review and cannot appear here.
   let { data, form } = $props();
-  const what = (k: string) => (k === 'post' ? 'a post' : k === 'member' ? 'a member profile' : 'a private message thread');
+  const what = (k: string) => (k === 'post' ? 'a post' : k === 'member' ? 'a member profile' : k === 'shoutout' ? 'a shoutout' : 'a private message thread');
   // L75: plain words for why the assistant was not used (⟦COPY-UNREVIEWED⟧)
   const SKIP: Record<string, string> = {
     not_a_post: 'AI is only used on reported posts.',

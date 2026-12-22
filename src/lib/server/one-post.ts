@@ -1,4 +1,5 @@
 import cfg from '../../../config/one-post.v0.json';
+import walls from '../../../config/walls.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { POST_FROM as FROM, POST_VISIBLE as VISIBLE } from './post-access';
@@ -20,16 +21,21 @@ export const MAX_BODY = 5000; // the column's own limit
 export const WIPED = '[deleted]';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export interface Reply { id: string; handle: string; body: string; createdAt: string; edited: boolean; mine: boolean; canEdit: boolean }
+export interface Reply { id: string; handle: string; body: string; createdAt: string; edited: boolean; mine: boolean; canEdit: boolean;
+  /** Pass it down: the asker may mark this answer; and the mark, for the two of them alone (F2) */
+  canMark: boolean; helpful: boolean }
 export interface OnePost {
   id: string; parentId: string | null; handle: string; roomId: string; roomName: string; body: string; createdAt: string;
   edited: boolean; mine: boolean; myRespect: boolean; mySolidarity: boolean; mySaved: boolean; rallyOpen: boolean;
   /** what he may still do about a rally here: ask, wait for the answer, or nothing (a moderator said no) */
   rallyAsk: 'can' | 'asked' | 'closed';
-  replies: 'open' | 'closed'; items: Reply[]; more: string | null;
+  maxLength: number; replies: 'open' | 'closed'; items: Reply[]; more: string | null;
   /** for the author alone: reaction counts are hidden from everyone else (operator, 25 Oct) */
   own: { respectN: number; solidarityN: number; canEdit: boolean; editUntil: string; canReopen: boolean } | null;
 }
+
+/** a win or a question stays as short as it was when he posted it */
+const maxLength = (roomId: string, parentId: string | null): number => (parentId ? undefined : [walls.wins, walls.passdown].find((w) => w.id === roomId)?.maxLength) ?? MAX_BODY;
 
 /** 'createdAt_id' of the last reply shown; anything else is the first page */
 function cursor(after: string | null | undefined): [string, string] | [null, null] {
@@ -42,7 +48,7 @@ export async function onePost(viewer: string, postId: string, after?: string | n
   const op = getPool('operational');
   const p = (await op.query(
     `SELECT p.id, p.parent_id, a.handle, p.room_id, r.name AS room_name, p.body, p.created_at, p.edited_at, (p.account_id = $1) AS mine,
-            (p.replies_closed OR r.tier = 'sensitive') AS closed, r.tier, p.rally_opened_at, p.rally_declined_at,
+            (p.replies_closed OR r.tier = 'sensitive') AS closed, r.tier, r.wall, p.rally_opened_at, p.rally_declined_at,
             EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id = $1) AS my_ask,
             p.created_at + make_interval(mins => $3) AS edit_until, p.created_at + make_interval(mins => $3) > now() AS in_window,
             EXISTS (SELECT 1 FROM operational.reactions x WHERE x.post_id = p.id AND x.account_id = $1 AND x.kind = 'respect') AS my_respect,
@@ -58,19 +64,20 @@ export async function onePost(viewer: string, postId: string, after?: string | n
     const [at, lastId] = cursor(after);
     const { rows } = await op.query(
       `SELECT p.id, a.handle, p.body, p.created_at, p.edited_at, (p.account_id = $1) AS mine, p.created_at + make_interval(mins => $6) > now() AS in_window,
+              EXISTS (SELECT 1 FROM operational.helpful_marks h WHERE h.answer_id = p.id AND (h.marked_by = $1 OR p.account_id = $1)) AS helpful,
               to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') || '_' || p.id AS cursor
          ${FROM} WHERE p.parent_id = $2 AND ${VISIBLE}
           AND ($3::timestamptz IS NULL OR (p.created_at, p.id) > ($3::timestamptz, $4::uuid))
         ORDER BY p.created_at, p.id LIMIT $5`, [viewer, postId, at, lastId, cfg.repliesPerPage + 1, editWindowMinutes]);
     const page = rows.slice(0, cfg.repliesPerPage);
-    items = page.map((x) => ({ id: x.id, handle: x.handle, body: x.body, createdAt: x.created_at.toISOString(), edited: x.edited_at !== null, mine: x.mine, canEdit: x.mine && x.in_window }));
+    items = page.map((x) => ({ id: x.id, handle: x.handle, body: x.body, createdAt: x.created_at.toISOString(), edited: x.edited_at !== null, mine: x.mine, canEdit: x.mine && x.in_window, canMark: p.mine && !x.mine && p.room_id === walls.passdown.id, helpful: x.helpful }));
     more = rows.length > page.length ? page[page.length - 1].cursor : null;
   }
   return {
     id: p.id, parentId: p.parent_id, handle: p.handle, roomId: p.room_id, roomName: p.room_name, body: p.body, createdAt: p.created_at.toISOString(),
     edited: p.edited_at !== null, mine: p.mine, myRespect: p.my_respect, mySolidarity: p.my_solidarity, mySaved: p.my_saved, rallyOpen,
-    rallyAsk: rallyOpen || p.parent_id || p.rally_declined_at ? 'closed' : p.my_ask ? 'asked' : 'can',
-    replies: p.closed ? 'closed' : 'open', items, more,
+    rallyAsk: rallyOpen || p.parent_id || p.rally_declined_at || p.wall ? 'closed' : p.my_ask ? 'asked' : 'can',
+    maxLength: maxLength(p.room_id, p.parent_id), replies: p.closed ? 'closed' : 'open', items, more,
     own: p.mine ? {
       respectN: p.respect_n, solidarityN: p.solidarity_n, canEdit: p.in_window && !rallyOpen, editUntil: p.edit_until.toISOString(),
       canReopen: p.tier !== 'sensitive' && !(p.closed && (await safetyItem(postId, false)))
@@ -101,11 +108,12 @@ export async function editPost(accountId: string, postId: string, raw: string): 
   try {
     await client.query('BEGIN');
     const p = (await client.query(
-      `SELECT body, presort_due, rally_opened_at, created_at + make_interval(mins => $3) > now() AS in_window FROM operational.posts
+      `SELECT body, room_id, parent_id, presort_due, rally_opened_at, created_at + make_interval(mins => $3) > now() AS in_window FROM operational.posts
         WHERE id = $1 AND account_id = $2 AND NOT hidden AND deleted_at IS NULL AND NOT is_demo FOR UPDATE`, [postId, accountId, editWindowMinutes])).rows[0];
     if (!p) result = { ok: false, reason: 'not_found' };
     else if (!p.in_window) result = { ok: false, reason: 'window_closed' };
     else if (p.rally_opened_at) result = { ok: false, reason: 'rally_open' }; // a moderator opened the rally on the words as they stood
+    else if (body.length > maxLength(p.room_id, p.parent_id)) result = { ok: false, reason: 'too_long' };
     else if (p.body === body) result = { ok: true, changed: false };
     else {
       await client.query(`INSERT INTO operational.post_edits (post_id, account_id, old_body) VALUES ($1, $2, $3)`, [postId, accountId, p.body]);

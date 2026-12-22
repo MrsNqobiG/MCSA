@@ -4,11 +4,11 @@
   "a16SearchScopeNote": "Search skips crews, messages and sensitive Firesides.",
   "mj23": {
     "title": "Your week",
-    "lead": "Private actions-only summary. Never ranked, never shown as a decline, and never used for competing (Δ161).",
+    "lead": "What you did since Monday. Only you can see it.",
     "daysLabel": "Days you showed up",
     "backedLabel": "Brothers backed",
     "stepsLabel": "Steps done",
-    "quietWeekLine": "A quiet week is still part of the road. Nothing resets and nothing is lost."
+    "quietWeekLine": "A quiet week is still part of the road. Nothing is lost."
   },
   "a13": {
     "title": "Majita map",

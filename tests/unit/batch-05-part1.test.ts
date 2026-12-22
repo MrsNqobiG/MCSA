@@ -5,7 +5,6 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import {
   aggregateDailyMoodMap,
-  buildYourWeekSummary,
   filterPublicSearchResults
 } from '../../src/lib/majita.js';
 
@@ -30,21 +29,6 @@ describe('Batch 05 part 1: Majita search, check-in, weekly, and map domain rules
     );
     expect(out.scopeNote).toBe('Search skips crews, messages and sensitive Firesides.');
     expect(out.results.map((r) => r.id)).toEqual(['1', '6']);
-  });
-
-  it('builds a private, unranked MJ-23 week summary', () => {
-    expect(buildYourWeekSummary({ daysShowedUp: 0, brothersBacked: 0, stepsDone: 0 })).toMatchObject({
-      isQuiet: true,
-      ranked: false,
-      showsDecline: false
-    });
-    expect(buildYourWeekSummary({ daysShowedUp: 4, brothersBacked: 2, stepsDone: 3 })).toMatchObject({
-      daysShowedUp: 4,
-      brothersBacked: 2,
-      stepsDone: 3,
-      isQuiet: false
-    });
-
   });
 
   it('enforces A13 province rounding & opt-out suppression', () => {

@@ -6004,3 +6004,15 @@ GUARD: `tests/tier1/dm.test.ts` (G35 lines), `tests/e2e/dm.spec.ts`.
 - **Test changed for the operator's rule:** `notification-privacy.test.ts` expected a reply in the sensitive room; it now checks the refusal, then the same privacy line through an opened rally.
 - **For the Crisis builder:** `posts.ts` (`presortSafely`, `retryPresort` every 60 s) and `/review` changed here.
 GUARD: `tests/tier1/own-post.test.ts`, `tests/e2e/own-post.spec.ts`, `tests/unit/post-client.test.ts`, `tests/tier1/notification-privacy.test.ts`.
+
+### F2 — wins, questions and shoutouts, for real (22 Dec 2026)
+- **Limitation first:** crews do not exist yet, so a win cannot go to "my crew" and crew mates cannot thank each other. No page pairs a man with a grootman (design waits for approval), so the tests write that pairing. Five shoutouts a day is a stand-in. The heavy-words offer uses the clinician-unsigned list. One reviewer read it; mutation, coverage, Semgrep and other browsers were not run.
+- **Built:** migration 0061; `walls.ts`, `shoutouts.ts`; `/wins`, `/wins/new`, `/pass-it-down`, `/shoutouts`, `/shoutouts/new` on saved data. A win, a question and an answer are posts, so reports, blocks, edit, delete and the safety check apply. The demo wins, questions and shoutouts are gone.
+- **Reviewer: 15 findings, all fixed.** The main ones: any member could read who reacted to a win through the room address; a rally could be opened on a win; taking a shoutout back gave the day's limit back; an edit made after a lost answer was reported as posted with the old words; the fourth answer and later could not be marked helpful; the limit message could be used to test handles.
+GUARD: `tests/tier1/walls.test.ts`, `tests/e2e/walls.spec.ts`, `tests/unit/client-ref-content.test.ts`.
+
+### F3 — your week, days, milestones and how others see you, for real (22 Dec 2026)
+- **Limitation first:** what counts as "showing up" is a stand-in for the operator to confirm: a post, reply, reaction, shoutout, message, lesson or Plan step. Other men still see a stock picture, not the avatar a man picked, and the pages say so. No separate review yet. Mutation, coverage, Semgrep and other browsers were not run.
+- **Built:** migration 0062 (one row per man per day, with nothing about what he did); `progress.ts`, `progress-client.ts`; `/majita/week`, `/profile/days`, `/profile/milestones`, `/profile/preview`, `/profile/avatar`, `/milestones/[id]`. Check-ins and Help are never counted or read. Plan steps stay on the phone, which adds them itself.
+- **Defects found and fixed:** the app showed a man a different default picture on his own screens than other men saw; the milestone page opened for any milestone, reached or not.
+GUARD: `tests/tier1/progress.test.ts`, `tests/unit/progress-client.test.ts`, `tests/e2e/progress.spec.ts`.

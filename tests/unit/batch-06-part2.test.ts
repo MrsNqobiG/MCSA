@@ -3,8 +3,6 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import {
-  DEMO_WINS,
-  filterWinsWall,
   resolveRallyConsent,
   validateRallyRequest,
   validateReportSubmission
@@ -22,7 +20,7 @@ const THEMED_FILES = [
   'src/routes/wins/+page.svelte'
 ] as const;
 
-describe('Batch 06 part 2: two-queue reporting, worry routing, Rally consent, and Wins wall rules', () => {
+describe('Batch 06 part 2: two-queue reporting, worry routing, and Rally consent rules', () => {
   it('routes a safety worry away from the N9 enforcement queue', () => {
     // A safety worry submitted to N9 must NEVER enter enforcement
     expect(validateReportSubmission({ category: 'worried_safety', note: 'He seems down' })).toEqual({
@@ -63,26 +61,6 @@ describe('Batch 06 part 2: two-queue reporting, worry routing, Rally consent, an
       canCloseAnyTime: true,
       showsPublicCount: false
     });
-  });
-
-  it('filters N96 Wins wall safely, excludes unshared wins, and awards zero Man Power', () => {
-    const withPrivate = [
-      ...DEMO_WINS,
-      { id: 'w-priv', handle: 'Hidden_demo', topic: 'Fatherhood', at: 'Today', text: 'Private', sharedByAuthor: false }
-    ];
-    const all = filterWinsWall(withPrivate);
-    expect(all.items.some((w) => w.id === 'w-priv')).toBe(false);
-    expect(all.ranked).toBe(false);
-    expect(all.awardsManPower).toBe(false);
-
-    const dads = filterWinsWall(withPrivate, { topic: 'Fatherhood' });
-    expect(dads.hasFilter).toBe(true);
-    expect(dads.items.map((w) => w.id)).toEqual(['w-1']);
-
-    // Unknown or overlong topic resets to All
-    const hostile = filterWinsWall(withPrivate, { topic: 'x'.repeat(70) });
-    expect(hostile.topic).toBe('All');
-    expect(hostile.hasFilter).toBe(false);
   });
 
   it('enforces plain crisis rules on MJ-14 and kit/token/scaled-font/HelpLink rules on themed files', () => {

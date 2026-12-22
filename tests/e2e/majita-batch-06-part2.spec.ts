@@ -36,21 +36,10 @@ test('N9 Report: without a post it says so instead of faking a report; the worry
   await expect(page).toHaveURL(/\/worried\?handle=Member001_demo/);
 });
 
-test('MJ-15/MJ-16 Rally & N96 Wins wall: author-yes opens rally and can close; Wins wall filters, clears, and shares a win', async ({ page }) => {
+test('MJ-15/MJ-16 Rally: author-yes opens rally and can close', async ({ page }) => {
   await page.goto('/rally/confirm?mode=consent&handle=Member001_demo');
   await page.locator('[data-action="mj16.yes"]').click();
   await expect(page.locator('main')).toHaveAttribute('data-rally-state', 'live');
   await page.locator('[data-action="mj16.close"]').click();
   await expect(page.locator('main')).toHaveAttribute('data-rally-state', 'closed');
-
-  await page.goto('/wins');
-  await page.getByRole('button', { name: 'Fatherhood' }).click();
-  await expect(page.locator('.win-card')).toHaveCount(1);
-  await page.locator('[data-action="n96.clear"]').click();
-  await expect(page.locator('.win-card')).toHaveCount(3);
-
-  await page.locator('[data-action="n96.shareWin"]').click();
-  await page.locator('textarea[name="winText"]').fill('Cooked supper for the family tonight.');
-  await page.getByRole('button', { name: 'Share to Wins wall' }).click();
-  await expect(page.locator('.win-card')).toHaveCount(4);
 });

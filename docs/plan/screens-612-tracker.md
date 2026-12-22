@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 38 |
-| partly works | 72 |
-| demo only | 45 |
+| works (checked) | 45 |
+| partly works | 78 |
+| demo only | 34 |
 | built per the list on 1 Nov (unchecked since) | 16 |
 | named in code and tests (unchecked) | 14 |
-| named in code, no test (unchecked) | 26 |
+| named in code, no test (unchecked) | 23 |
 | named in a test only | 14 |
-| not found in code | 342 |
+| not found in code | 343 |
 | skeleton only: hidden, not built (still to do) | 7 |
 | roadmap, not in scope now | 11 |
 | removed or merged | 27 |
@@ -25,12 +25,12 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 4 | 18 | 0 | 2 | 4 | 3 | 9 | 3 | 1 | 0 | 5 |
-| §2 Majita: the brotherhood | 12 | 7 | 32 | 1 | 2 | 1 | 0 | 3 | 1 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 3 | 22 | 3 | 0 | 0 | 8 | 0 | 12 | 4 | 0 | 6 |
+| §1 A man's first visit: install, welcome and onboarding | 4 | 19 | 0 | 2 | 4 | 2 | 9 | 3 | 1 | 0 | 5 |
+| §2 Majita: the brotherhood | 16 | 9 | 26 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
+| §3 Better Man: growth, learning and Man Power | 3 | 23 | 3 | 0 | 0 | 7 | 0 | 12 | 4 | 0 | 6 |
 | §4 Help: the human safety net | 5 | 3 | 0 | 0 | 6 | 4 | 1 | 34 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 4 | 5 | 4 | 2 | 1 | 0 | 2 | 14 | 1 | 0 | 2 |
-| §6 Profile and Settings | 5 | 10 | 6 | 2 | 0 | 3 | 2 | 27 | 0 | 2 | 2 |
+| §6 Profile and Settings | 8 | 12 | 1 | 2 | 0 | 3 | 2 | 27 | 0 | 2 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 52 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 2 | 2 |
 | §9 Moderators | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 34 | 0 | 0 | 3 |
@@ -81,7 +81,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-19 | Can we let you know? | [P] changed | named in code and tests (unchecked) | text search | src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts |
 | ON-20 | Lock MCSA with a PIN? | [P] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part2.spec.ts |
 | N4 | PIN set / PIN unlock | [D] changed | skeleton only: hidden, not built (still to do) | set by hand | /lock/pin, /lock/unlock — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — PIN lock NOT switched on (operator item) |
-| N101 | First milestone | [D] changed | named in code, no test (unchecked) | text search | src/routes/milestones/[id]/+page.svelte |
+| N101 | First milestone | [D] changed | partly works | set by hand | /milestones/[id] — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3: opens only for a milestone he reached; shares to the Wins wall or outside. Crew waits for crews (M7) |
 | ON-21 | Ask the brothers for a new avatar | [D] changed | named in code and tests (unchecked) | text search | src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts |
 | ON-22 | Do-over vote card | [D] changed | not found in code | text search |  |
 | ON-23 | Do-over result | [P] keep | not found in code | text search |  |
@@ -104,8 +104,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MJ-01 | First check-in: what happens to your face | [D] changed | named in code and tests (unchecked) | text search | src/lib/majita.js, tests/e2e/majita-batch-05-part1.spec.ts |
 | MJ-02 | Checked in | [D] changed | not found in code | text search |  |
 | MJ-22 | Want to talk about it? (after a check-in) | [D] NEW | not found in code | text search |  |
-| MJ-23 | Your week | [D] NEW | demo only | set by hand | /majita/week — tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
-| MJ-24 | Your week in check-ins (opt-in) | [D] NEW | named in code, no test (unchecked) | text search | src/routes/majita/week/+page.svelte |
+| MJ-23 | Your week | [D] NEW | works (checked) | set by hand | /majita/week — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3: real; Plan steps are added on the phone. "Can we talk?" joins the backed count with M18 |
+| MJ-24 | Your week in check-ins (opt-in) | [D] NEW | not found in code | text search |  |
 | MJ-03 | Heavy-day help card (heaviest face) | [D] changed | not found in code | text search |  |
 | A13 | Majita map | [B] changed | demo only | set by hand | /majita/map — tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build) — synthetic aggregates; mood layer is the open mood-ring question |
 | A11 | Find a Fireside | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
@@ -139,11 +139,11 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MJ-15 | Ask for a rally | [D] changed | demo only | set by hand | /rally/request, confirm — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) |
 | MJ-16 | "Brothers want to back you | [-] open a rally?" [D] — keep | demo only | set by hand | /rally/request, confirm — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) |
 | A12 | Rally moment | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| N96 | Wins wall | [D] changed | demo only | set by hand | /wins — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) |
-| MJ-17 | Post a win | [D] changed | demo only | set by hand | /wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
-| N97 | Pass it down (ask / answer) | [D] changed | demo only | set by hand | /wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
-| N102 | Shoutout compose | [D] changed | demo only | set by hand | /wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
-| N103 | Shoutouts received | [D] keep | demo only | set by hand | /wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
+| N96 | Wins wall | [D] changed | works (checked) | set by hand | /wins — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026) — F2: real wins and shown shoutouts; counts go to the author alone |
+| MJ-17 | Post a win | [D] changed | partly works | set by hand | /wins/new — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026) — F2: posting to the Wins wall is real; "My crew" waits for crews (M7) |
+| N97 | Pass it down (ask / answer) | [D] changed | works (checked) | set by hand | /pass-it-down — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026) — F2: real questions and answers; helpful marks are private to the two men |
+| N102 | Shoutout compose | [D] changed | partly works | set by hand | /shoutouts/new — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026) — F2: real between a member and his grootman, and from a grootman to any member; crew mates wait for crews (M7) |
+| N103 | Shoutouts received | [D] keep | works (checked) | set by hand | /shoutouts — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026) — F2: real; private until he shows one |
 | N86 | Crews home | [D] changed | demo only | set by hand | /wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
 | N87 | Join a crew: theme → language → time | [D] changed | demo only | set by hand | /wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
 | MJ-18 | Browse open crews / join by code | [D] changed | demo only | set by hand | /wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
@@ -217,7 +217,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | BM-23 | Redeem: your one-time code | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | BM-24 | Man Power terms | [P] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
 | BM-25 | Man Power earned notice | [P] changed | not found in code | text search |  |
-| N101 | Milestone card + share | [D] changed | named in code, no test (unchecked) | text search | src/routes/milestones/[id]/+page.svelte |
+| N101 | Milestone card + share | [D] changed | partly works | set by hand | /milestones/[id] — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3: opens only for a milestone he reached; shares to the Wins wall or outside. Crew waits for crews (M7) |
 | BM-29 | My milestones | [-] MERGED into PF-06 | removed or merged | list disposition | MERGED into PF-06 |
 
 ## §4 Help: the human safety net
@@ -325,16 +325,16 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
 | A14 | My profile | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| N27 | Days you showed up (history) | [D] NEW | demo only | set by hand | /profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
-| PF-01 | How others see me | [P] keep | demo only | set by hand | /profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
+| N27 | Days you showed up (history) | [D] NEW | works (checked) | set by hand | /profile/days — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3: real; what counts as showing up is for the operator to confirm |
+| PF-01 | How others see me | [P] keep | partly works | set by hand | /profile/preview — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3: his real profile as a stranger sees it; the crew-mate view waits for crews (M7) |
 | A15 | Member profile | [B] NEW (in the mock-up; no Inventory v2 entry) | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N14 | Edit profile | [P] keep | not found in code | text search |  |
-| PF-02 | My avatar | [D] keep | demo only | set by hand | /profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
+| PF-02 | My avatar | [D] keep | partly works | set by hand | /profile/avatar — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3: his real picture; scenes, do-over and a generated picture are not built |
 | PF-03 | My Man Power | [D] changed | named in a test only | text search | tests/e2e/profile-batch-09-part1.spec.ts |
 | PF-04 | Use my Man Power | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | PF-05 | How Man Power works | [D] changed | named in a test only | text search | tests/e2e/profile-batch-09-part1.spec.ts |
-| PF-06 | My milestones | [D] changed | demo only | set by hand | /profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
-| N103 | Shoutouts received | [D] keep | demo only | set by hand | /wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
+| PF-06 | My milestones | [D] changed | works (checked) | set by hand | /profile/milestones — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3: real; first crew and finished challenge join with those features |
+| N103 | Shoutouts received | [D] keep | works (checked) | set by hand | /shoutouts — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026) — F2: real; private until he shows one |
 | PF-07 | My pros and bookings | [D] keep | partly works | set by hand | /profile/pros — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16) — bookings real; Ask an expert is demo; sponsor code, refer, How was it? and ratings not built |
 | A17 | Saved | [B] NEW (in the mock-up; no Inventory v2 entry) | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | A25 | My grootman | [B] NEW (in the mock-up; no Inventory v2 entry) | demo only | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |

@@ -1,211 +1,146 @@
-<!-- Batch 06 · N96 Wins wall [D].
-     Built with LookPage and the kit (Sheet, Field, SubmitButton, EmptyState, Toaster, toast, Icon).
-     Real wins shared strictly by choice; never ranked, zero extra Man Power, hidden reaction counts (Δ133),
-     topic filter + Clear filters, and "Share a win" sheet with deterministic heavy-words pre-sort.
-     Reviewed 19 Dec: demo wins only; a shared win stays on this page (never reaches the server or its pre-sort) and is
-     labelled "demo, not posted" rather than claiming it was shared. -->
+<!-- N96 Wins wall. F2 (22 Dec 2026): real, from GET /api/wins. Newest first, never ranked; counts are the author's alone
+     (Δ133). "Try this too" is there only when the author ticked it (Δ163) and starts a Plan on this phone. The shoutouts
+     shown here are the ones the man who got them chose to show (N103). -->
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import PageState from '$lib/look/PageState.svelte';
   import EmptyState from '$lib/look/EmptyState.svelte';
   import Icon from '$lib/look/Icon.svelte';
-  import { Sheet, Field, Toaster, toast } from '$lib/look/kit/index.js';
-  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
-  import { DEMO_WINS, filterWinsWall, POSTS_RALLY_WINS, type WinItem } from '$lib/posts-rally-wins.js';
+  import ReportSheet from '$lib/components/ReportSheet.svelte';
+  import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { POSTS_RALLY_WINS } from '$lib/posts-rally-wins.js';
+  import walls from '../../../config/walls.v0.json';
+  import { react, whyNot, ago } from '$lib/post-client';
+  import { loadWins, tryWin, type Page, type Win } from '$lib/walls-client';
 
   const copy = POSTS_RALLY_WINS.n96;
-  const icon16 = { size: 16 };
-  const icon18 = { size: 18 };
-  const shareTopics = copy.topics.filter((t) => t !== 'All');
-
-  let topic = $state('All');
-  let localWins: WinItem[] = $state([]);
-  let reacted: Record<string, string> = $state({});
+  let theme = $state('');
+  let got = $state<Page<Win> | null>(null);
+  let busy = $state('');
   let open = $state(false);
-  let value = $state('');
-  let newWinTopic = $state('Fatherhood');
-  let newWinError = $state('');
+  let about = $state<{ kind: 'post' | 'shoutout'; id: string; handle: string } | null>(null);
+  let turn = 0;
 
-  const allWins = $derived([...localWins, ...DEMO_WINS]);
-  const filtered = $derived(filterWinsWall(allWins, { topic }));
-  const heavyWinDraft = $derived(hasHeavyWordsInText(value));
+  async function load() {
+    const mine = ++turn;
+    got = null;
+    const r = await loadWins(fetch, { theme });
+    if (mine === turn) got = r; // an older answer never replaces a newer choice
+  }
+  onMount(() => { void load(); });
+  function pick(t: string) { if (t !== theme) { theme = t; void load(); } }
 
-  const sheetProps = {
-    title: 'Share a win',
-    description: 'Shared strictly by your tap. Earns no extra Man Power.'
-  };
-  const winFieldProps = $derived({
-    name: 'winText',
-    label: 'What went well?',
-    multiline: true,
-    maxlength: 280,
-    required: true,
-    error: newWinError || undefined
-  });
-  const emptyProps = { icon: 'star', text: copy.emptyText };
-
-  function openShare() {
-    open = true;
+  async function loadMore() {
+    if (got?.state !== 'ok' || !got.more || busy) return;
+    const mine = turn;
+    busy = 'more';
+    const r = await loadWins(fetch, { theme, after: got.more });
+    busy = '';
+    if (mine !== turn) return;
+    if (r.state === 'ok') got = { ...got, items: [...got.items, ...r.items], more: r.more };
+    else toast("Couldn't get more wins. Try again.", { kind: 'error' });
   }
 
-  function clearTopic() {
-    topic = 'All';
+  async function toggle(w: Win, kind: 'respect' | 'solidarity') {
+    if (busy) return;
+    const key = kind === 'respect' ? 'myRespect' : 'mySolidarity', on = !w[key];
+    busy = w.id + kind;
+    const r = await react(fetch, w.id, kind, on);
+    busy = '';
+    if (r.ok) {
+      w[key] = on;
+      if (w.own) w.own[kind === 'respect' ? 'respectN' : 'solidarityN'] += on ? 1 : -1;
+    } else toast(whyNot("That didn't save.", r.reason), { kind: 'error' });
   }
 
-  function toggleReact(winId: string, kind: 'respect' | 'aweh') {
-    reacted = { ...reacted, [winId]: reacted[winId] === kind ? '' : kind };
+  async function tryToo(w: Win) {
+    if (busy) return;
+    busy = w.id + 'try';
+    const r = await tryWin(fetch, w.id);
+    busy = '';
+    if (!r.ok) { toast(whyNot("Couldn't start that.", r.reason), { kind: 'error' }); return; }
+    w.tried = true;
+    await goto('/better-man/plans/new', { state: { planTitle: String(r.body.body) } }); // kept out of the address
   }
-
-  function shareWin(event: SubmitEvent) {
-    event.preventDefault();
-    newWinError = '';
-    const clean = value.trim();
-    if (!clean) {
-      newWinError = 'Write a short win before sharing.';
-      return;
-    }
-    localWins = [
-      {
-        id: `w-local-${localWins.length + 1}`,
-        handle: 'You',
-        topic: newWinTopic,
-        at: 'Demo, not posted',
-        text: clean,
-        sharedByAuthor: true
-      },
-      ...localWins
-    ];
-    value = '';
-    open = false;
-    toast('Demo only: shown on this page, not posted.', { kind: 'info' });
-  }
-
-  // Early-tap guard (review 19 Dec): before this code runs, a tap on Send is the browser's own form send — it reloads
-  // the page and his words are lost. So the send button stays disabled until mounted (tests/e2e/early-tap.spec.ts).
-  let mounted = $state(false);
-  onMount(() => { mounted = true; });
+  const report = (kind: 'post' | 'shoutout', id: string, handle: string) => { about = { kind, id, handle }; open = true; };
 </script>
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
 <LookPage>
-  <main class="wins" data-screen-code="N96" data-no-ranking="true">
-    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+  <main class="wins" data-screen-code="N96" data-state={got?.state ?? 'loading'}>
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
+    <a class="lk-btn wide" data-action="n96.shareWin" href="/wins/new">{copy.shareWinCta}</a>
 
-    <button type="button" class="lk-btn wide" data-action="n96.shareWin" onclick={openShare}>
-      <Icon name="star" {...icon18}/> <span>{copy.shareWinCta}</span>
-    </button>
-
-    <div class="topics" role="group" aria-label="Filter wins by topic">
-      {#each copy.topics as t (t)}
-        <button type="button" class="t-chip" aria-pressed={topic === t} onclick={() => (topic = t)}>
-          {t}
-        </button>
-      {/each}
+    <div class="chips" role="group" aria-label="Show wins about">
+      <button type="button" class="chip" aria-pressed={theme === ''} onclick={() => pick('')}>All</button>
+      {#each walls.wins.themes as t (t)}<button type="button" class="chip" aria-pressed={theme === t} onclick={() => pick(t)}>{t}</button>{/each}
     </div>
 
-    {#if filtered.hasFilter}
-      <button type="button" class="lk-btn ghost wide" data-action="n96.clear" onclick={clearTopic}>
-        {copy.clearFiltersLabel}
-      </button>
-    {/if}
-
-    {#if filtered.items.length === 0}
-      <section class="panel">
-        <EmptyState {...emptyProps}/>
-        {#if filtered.hasFilter}
-          <button type="button" class="lk-btn ghost wide" onclick={clearTopic}>
-            {copy.clearFiltersLabel}
-          </button>
-        {/if}
-      </section>
+    {#if got?.state === 'ok'}
+      {#if got.shoutouts.length}
+        <section aria-labelledby="n96-sh">
+          <h2 id="n96-sh">Shoutouts</h2>
+          <ul class="list">
+            {#each got.shoutouts as s (s.id)}
+              <li class="panel" data-shoutout={s.id}>
+                <p class="who">{s.from} to {s.mine ? 'you' : s.to}{#if s.reason}{' · ' + s.reason}{/if}</p>
+                <p class="body">“{s.line}”</p>
+                {#if s.mine}<a class="quiet" href="/shoutouts">Change where it shows</a>
+                {:else}<button type="button" class="quiet" onclick={() => report('shoutout', s.id, s.from)}>Report</button>{/if}
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
+      {#if got.items.length}
+        <ul class="list" aria-label="Wins">
+          {#each got.items as w (w.id)}
+            <li class="panel win" data-win={w.id}>
+              <p class="who">{w.mine ? 'You' : w.handle} · {w.theme} · <time datetime={w.at}>{ago(w.at)}</time>{#if w.edited}{' · Edited'}{/if}</p>
+              <p class="body">{w.body}</p>
+              <div class="chips">
+                <button type="button" class="chip" data-action="n96.respect" aria-pressed={w.myRespect} onclick={() => toggle(w, 'respect')}><Icon name={w.myRespect ? 'check' : 'flame'} size={16}/> {copy.respectLabel}</button>
+                <button type="button" class="chip" data-action="n96.solidarity" aria-pressed={w.mySolidarity} onclick={() => toggle(w, 'solidarity')}><Icon name={w.mySolidarity ? 'check' : 'heart-handshake'} size={16}/> Solidarity</button>
+                {#if w.othersCanTry && !w.mine}<button type="button" class="chip" data-action="n96.try" disabled={busy === w.id + 'try'} onclick={() => tryToo(w)}><Icon name={w.tried ? 'check' : 'arrow-right'} size={16}/> {w.tried ? 'Try it again' : 'Try this too'}</button>{/if}
+              </div>
+              {#if w.own}<p class="who" data-own-counts>{w.own.respectN} Respect · {w.own.solidarityN} Solidarity{#if w.othersCanTry}{` · ${w.own.triedN === 1 ? '1 man is' : `${w.own.triedN} men are`} trying it`}{/if}. Only you see this.</p>{/if}
+              <div class="row">
+                <a class="quiet" href="/posts/{w.id}">{w.mine ? 'Replies, edit or delete' : 'Replies'}</a>
+                {#if !w.mine}<button type="button" class="quiet" onclick={() => report('post', w.id, w.handle)}>Report</button>{/if}
+              </div>
+            </li>
+          {/each}
+        </ul>
+        {#if got.more}<button type="button" class="lk-btn ghost wide" data-action="n96.more" disabled={busy === 'more'} onclick={loadMore}>{busy === 'more' ? 'Getting more…' : 'Show older wins'}</button>{/if}
+      {:else}
+        <EmptyState icon="star" text={theme ? copy.emptyText : 'No wins yet. Yours can be the first.'} cta={theme ? copy.clearFiltersLabel : undefined} action="n96.clear" onclick={() => pick('')}/>
+      {/if}
     {:else}
-      <ul class="list" aria-label="Shared wins">
-        {#each filtered.items as w (w.id)}
-          <li class="panel win-card">
-            <p class="who">@{w.handle} · {w.topic} · {w.at}</p>
-            <p class="body">{w.text}</p>
-            <div class="react-row">
-              <button
-                type="button"
-                class="r-btn"
-                aria-pressed={reacted[w.id] === 'respect'}
-                onclick={() => toggleReact(w.id, 'respect')}
-              >
-                <Icon name="flame" {...icon16}/> <span>{copy.respectLabel}</span>
-              </button>
-              <button
-                type="button"
-                class="r-btn"
-                aria-pressed={reacted[w.id] === 'aweh'}
-                onclick={() => toggleReact(w.id, 'aweh')}
-              >
-                <Icon name="handshake" {...icon16}/> <span>{copy.awehLabel}</span>
-              </button>
-            </div>
-          </li>
-        {/each}
-      </ul>
+      <PageState state={got?.state ?? 'loading'} what="the Wins wall" retry={load}/>
     {/if}
-
-    <p class="small"><a href="/?screen=home">Back to Majita</a></p>
+    <a class="quiet" href="/?screen=home">Back to Majita</a>
   </main>
 </LookPage>
-
-<Sheet bind:open {...sheetProps}>
-  <form class="lk-form" onsubmit={shareWin} novalidate>
-    <fieldset class="pick-topic">
-      <legend>Topic</legend>
-      <div class="topics">
-        {#each shareTopics as st (st)}
-          <button
-            type="button"
-            class="t-chip"
-            aria-pressed={newWinTopic === st}
-            onclick={() => (newWinTopic = st)}
-          >
-            {st}
-          </button>
-        {/each}
-      </div>
-    </fieldset>
-
-    <Field bind:value {...winFieldProps}/>
-
-    {#if heavyWinDraft}
-      <aside class="heavy-offer" data-plain="" aria-label="Help is available">
-        <p>Those words sound heavy. Help is always one tap away.</p>
-        <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
-      </aside>
-    {/if}
-
-    <button type="submit" class="lk-btn wide" disabled={!mounted}>Share to Wins wall</button>
-  </form>
-</Sheet>
+{#if about}{#key about.id}<ReportSheet bind:open kind={about.kind} ref={about.id} targetHandle={about.handle}/>{/key}{/if}
 <Toaster/>
 
 <style>
-  .wins { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
-  .wins > button.lk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-  .topics { display: flex; flex-wrap: wrap; gap: 8px; }
-  .t-chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
-  .t-chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .wins, .wins section { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .wins h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .chips, .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .row { justify-content: space-between; }
+  .chip { min-height: 48px; padding: 8px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .win-card { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
-  .who { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 600; }
-  .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); }
-  .react-row { display: flex; flex-wrap: wrap; gap: 8px; }
-  .r-btn { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-  .r-btn[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); }
-  .pick-topic { border: 0; padding: 0; margin: 0; }
-  .pick-topic legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
-  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
-  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
-  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+  .win { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .who { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 600; overflow-wrap: anywhere; }
+  .body { margin: 0; font-size: calc(16px * var(--lk-a)); line-height: 1.5; color: var(--t-text); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .quiet { min-height: 48px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; align-self: flex-start; color: var(--t-text); font: 700 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: underline; cursor: pointer; }
 </style>

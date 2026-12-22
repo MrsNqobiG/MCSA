@@ -100,44 +100,10 @@
   },
   "n96": {
     "title": "Wins wall",
-    "lead": "Real wins shared strictly by choice. Never ranked, never earns extra Man Power, and reaction counts stay hidden by default (Δ133).",
-    "topics": [
-      "All",
-      "Fatherhood",
-      "Money & hustle",
-      "Steady habits",
-      "Brotherhood"
-    ],
+    "lead": "Real steps, shared by choice. Newest first. Nobody is ranked.",
     "shareWinCta": "Share a win",
-    "clearFiltersLabel": "Clear filters",
-    "emptyText": "No wins under that topic yet.",
-    "respectLabel": "Respect",
-    "awehLabel": "Aweh",
-    "demoWins": [
-      {
-        "id": "w-1",
-        "handle": "Member001_demo",
-        "topic": "Fatherhood",
-        "at": "Today",
-        "text": "Put my phone in another room for 30 minutes and helped my daughter with her maths.",
-        "sharedByAuthor": true
-      },
-      {
-        "id": "w-2",
-        "handle": "Member005_demo",
-        "topic": "Money & hustle",
-        "at": "Yesterday",
-        "text": "Wrote down every debit order on one sheet instead of avoiding the bank SMS.",
-        "sharedByAuthor": true
-      },
-      {
-        "id": "w-3",
-        "handle": "Member008_demo",
-        "topic": "Steady habits",
-        "at": "2 days ago",
-        "text": "Three 15-minute walks this week even when my head felt heavy.",
-        "sharedByAuthor": true
-      }
-    ]
+    "clearFiltersLabel": "Show all wins",
+    "emptyText": "No wins about that yet.",
+    "respectLabel": "Respect"
   }
 }

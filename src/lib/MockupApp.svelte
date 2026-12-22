@@ -9,7 +9,7 @@
   import { Component, INDEX } from './mockup/logic.js';
   import Phone from './mockup/Phone.svelte';
   import { wire, applyFeed, addCommunityRooms } from './mockup-runtime/wire.js';
-  import { matchAvatars, presetSrc, PRESET_KEY } from './avatar-describe.js';
+  import { matchAvatars, presetSrc, stockAvatar, PRESET_KEY } from './avatar-describe.js';
   import Icon from '$lib/look/Icon.svelte';
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath } from './offline-queue.js';
@@ -307,7 +307,7 @@
       put({ state: 'loading', said: '' });
       api('/api/members/' + encodeURIComponent(h)).then((r) => {
         logic.setState({ x_memberRooms: { ...(logic.state.x_memberRooms ?? {}), [h]: r?.ok ? r.rooms : [] } });
-        put(r?.ok ? { state: 'ok', blocked: !!r.blockedByMe } : { state: r?.reason === 'not_found' ? 'gone' : 'error' });
+        put(r?.ok ? { state: 'ok', blocked: !!r.blockedByMe, shoutouts: r.shoutouts ?? [] } : { state: r?.reason === 'not_found' ? 'gone' : 'error' });
       }).catch(() => put({ state: 'error' }));
     },
     info: (/** @type {string} */ text, title = 'Room settings') => { infoNotice = text; infoTitle = title; },
@@ -712,7 +712,7 @@
       x_role: me.role ?? 'member', // L608: experts never send stickers (the server decides; the phone says why)
       consents: SWITCHES.map((p, i) => (p in (me.consents ?? {}) ? Boolean(me.consents[p]) : logic.state.consents[i])),
       checkedIn: Boolean(me.checkedInToday) || logic.state.checkedIn,
-      x_avatar: presetSrc(me.avatarRecipe) // L150: his chosen picture, on any device he signs in on
+      x_avatar: presetSrc(me.avatarRecipe) ?? stockAvatar(me.handle) // L150: his chosen picture, on any device he signs in on; F3: until he picks one, the one other men see
     });
     // L309 (operator, 10 Nov): the check FAILED (no signal, a timeout, an error body) — not a real "signed out". Is
     // someone known on this phone? The hint read is bounded, and the numbers never wait for it (they are already up).

@@ -33,6 +33,10 @@
     <!-- review U11: the live region is always there, so a change of words is announced -->
     <div class="lk-pad note" role="status" data-state={v.member.roomsNote ? v.member.roomsState : undefined} hidden={!v.member.roomsNote}>{v.member.roomsNote ?? ''}</div>
     {#if v.member.retry}<div class="retry"><button class="quiet" data-action="member.retry" onclick={retry}>{v.member.retryLabel}</button></div>{/if}
+    {#if v.member.shoutouts?.length}
+      <div class="lk-sec"><h2>Shoutouts</h2></div>
+      {#each v.member.shoutouts as s}<article class="lk-card lk-pad post" data-shoutout><span class="lk-meta">{s.from}{s.reason ? ` · ${s.reason}` : ''}</span><p class="txt">“{s.line}”</p>{#if s.report}<button class="quiet" data-action="shoutout.report" onclick={s.report}><Icon name="flag" size={16} />Report this shoutout</button>{/if}</article>{/each}
+    {/if}
     <div class="lk-sec"><h2>Recent</h2></div>
     {#each v.member.posts as p}
       <article class="lk-card lk-pad post"><span class="lk-meta">{p.room} · {p.time}</span><p class="txt">{p.text}</p></article>

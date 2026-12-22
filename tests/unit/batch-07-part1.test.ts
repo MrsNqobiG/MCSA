@@ -1,19 +1,13 @@
 // Batch 07, part 1: behaviour tests for crews-community.js + static guards across
-// MJ-17, N97, N102, N103, N86, N87, MJ-18, and MJ-19.
+// MJ-17, N97, N102, N103, N86, N87, MJ-18, and MJ-19. What wins, questions and shoutouts DO is proved on the real
+// server: tests/tier1/walls.test.ts and tests/e2e/walls.spec.ts (F2).
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import {
   DEMO_CREWS,
-  defaultWinAudience,
   lookupCrewByCode,
-  markAnswerHelpful,
   matchOpenCrew,
-  resolveShoutoutVisibility,
-  validateCharterJoin,
-  validatePassItDownAnswer,
-  validatePassItDownQuestion,
-  validateShoutout,
-  validateWinPost
+  validateCharterJoin
 } from '../../src/lib/crews-community.js';
 
 const PART1_ROUTES = [
@@ -27,63 +21,7 @@ const PART1_ROUTES = [
   'src/routes/crews/charter/+page.svelte'
 ] as const;
 
-describe('Batch 07 part 1: wins, Pass it down, shoutouts, and crew discovery rules', () => {
-  it('defaults MJ-17 audience to crew when in a crew and wall when not (Δ078), with zero Man Power', () => {
-    expect(defaultWinAudience(true)).toBe('crew');
-    expect(defaultWinAudience(false)).toBe('wall');
-    expect(validateWinPost({ text: '   ' })).toEqual({ ok: false, reason: 'empty' });
-    expect(
-      validateWinPost({ text: 'Walked 20 minutes after work', hasCrew: true, othersCanTry: true })
-    ).toMatchObject({
-      ok: true,
-      audience: 'crew',
-      othersCanTry: true,
-      awardsManPower: false
-    });
-  });
-
-  it('enforces N97 Pass-it-down asker-only helpful marks with zero counts or rankings', () => {
-    expect(validatePassItDownQuestion('short')).toEqual({ ok: false, reason: 'too_short' });
-    expect(validatePassItDownQuestion('How did you handle money stress calmly?')).toMatchObject({
-      ok: true,
-      showsHelpfulCount: false,
-      ranksGivers: false
-    });
-    expect(validatePassItDownAnswer('Wrote every debit order down first.')).toMatchObject({ ok: true });
-    expect(markAnswerHelpful({ isAsker: false })).toEqual({
-      ok: false,
-      reason: 'only_person_helped_marks_helpful'
-    });
-    expect(markAnswerHelpful({ isAsker: true })).toEqual({
-      ok: true,
-      earnsManPowerForGiver: true,
-      showsHelpfulCount: false
-    });
-  });
-
-  it('blocks shoutouts to pros (N102), keeps reasons optional, and defaults N103 visibility to private', () => {
-    expect(
-      validateShoutout({ recipientHandle: 'DrNdlovu', recipientRole: 'pro', line: 'Thanks doc' })
-    ).toEqual({ ok: false, reason: 'pros_no_shoutouts' });
-
-    expect(
-      validateShoutout({ recipientHandle: 'GrootmanSipho_demo', recipientRole: 'grootman', line: 'Thank you for showing up' })
-    ).toMatchObject({
-      ok: true,
-      reason: '',
-      deliveredPrivatelyFirst: true,
-      awardsManPowerToGiver: false,
-      awardsManPowerToReceiver: true
-    });
-
-    expect(resolveShoutoutVisibility(undefined)).toEqual({
-      visibility: 'private',
-      showsCounts: false,
-      ranksGivers: false
-    });
-    expect(resolveShoutoutVisibility('wins_wall').visibility).toBe('wins_wall');
-  });
-
+describe('Batch 07 part 1: crew discovery rules, and the page rules for wins, Pass it down and shoutouts', () => {
   it('matches crews by rules only (N87), looks up codes without sharer/count leaks (MJ-18), and gates charter join (MJ-19)', () => {
     const hit = matchOpenCrew(DEMO_CREWS, {
       themeId: 'fatherhood',

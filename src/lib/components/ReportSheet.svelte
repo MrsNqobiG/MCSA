@@ -17,7 +17,7 @@
     onSubmitted
   }: {
     open?: boolean;
-    kind?: 'post' | 'member' | 'dm';
+    kind?: 'post' | 'member' | 'dm' | 'shoutout';
     ref?: string | null;
     targetHandle?: string;
     onSubmitted?: (category: string) => void;

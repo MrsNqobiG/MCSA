@@ -1,59 +1,47 @@
-<!-- Batch 09 · PF-02 My avatar [D] (reviewed 19 Dec 2026). A three-size preview (feed, Fireside, profile) of a portrait.
-     DEMO ONLY: the portrait is the first ready-made preset from $lib/avatar-flow.js (another group's file), not his own
-     saved avatar. Review: the do-over and "live generation paused" states (URL-driven, no backend), the "40 portraits"
-     and Man Power claims, and links to other groups' avatar routes were removed; changing the avatar goes to the app's
-     own avatar screen. -->
+<!-- PF-02 My avatar. F3 (22 Dec 2026): his own saved picture at the three sizes the app uses. A generated picture, scenes and
+     do-overs are not built (they need the picture service, a §12.2 stop). -->
 <script lang="ts">
+  import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { AVATAR_PRESETS } from '$lib/avatar-flow.js';
+  import PageState from '$lib/look/PageState.svelte';
   import { PROFILE_SETTINGS } from '$lib/profile-settings.js';
+  import { presetSrc, stockAvatar } from '$lib/avatar-describe.js';
+  import { loadPublicFace } from '$lib/progress-client';
 
   const copy = PROFILE_SETTINGS.pf02;
-  const current = AVATAR_PRESETS[0];
+  let got = $state<Awaited<ReturnType<typeof loadPublicFace>> | null>(null);
+  async function load() { got = null; got = await loadPublicFace(fetch); }
+  onMount(() => { void load(); });
 </script>
 
-<svelte:head><title>{copy.title} · Profile</title></svelte:head>
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
 <LookPage>
-  <main class="my-avatar" data-screen-code="PF-02">
-    <p class="lk-label demo-chip" role="note">DEMO DATA — a sample portrait, not yours</p>
+  <main data-screen-code="PF-02" data-state={got?.state ?? 'loading'}>
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
-
-    <section class="panel highlight" aria-label="Avatar at three sizes" data-three-sizes="true">
-      <div class="sizes">
-        <figure class="sz">
-          <img src={current.src} alt={current.alt} width="36" height="36"/>
-          <figcaption>Feed</figcaption>
-        </figure>
-        <figure class="sz">
-          <img src={current.src} alt="" width="56" height="56"/>
-          <figcaption>Fireside</figcaption>
-        </figure>
-        <figure class="sz">
-          <img src={current.src} alt="" width="96" height="96"/>
-          <figcaption>Profile</figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <nav class="acts" aria-label="Avatar actions">
-      <a class="lk-btn wide" href="/?screen=avatar">Change my avatar</a>
-      <a class="lk-btn ghost wide" href="/?screen=profile">Back to my profile</a>
-    </nav>
+    {#if got?.state === 'ok'}
+      {@const src = presetSrc(got.face.avatarRecipe) ?? stockAvatar(got.face.handle)}
+      <section class="panel sizes" data-chosen={presetSrc(got.face.avatarRecipe) !== null}>
+        {#each [['Feed', 40], ['Room', 56], ['Profile', 104]] as [label, size] (label)}<figure><img {src} alt={label === 'Profile' ? 'Your avatar' : ''} width={size} height={size}/><figcaption>{label}</figcaption></figure>{/each}
+      </section>
+      {#if !presetSrc(got.face.avatarRecipe)}<p class="meta">You haven't picked one yet, so the app shows this.</p>{/if}
+      <a class="lk-btn wide" href="/?screen=avatar">{presetSrc(got.face.avatarRecipe) ? 'Change my avatar' : 'Pick my avatar'}</a>
+    {:else}
+      <PageState state={got?.state ?? 'loading'} what="your avatar" retry={load}/>
+    {/if}
+    <a class="quiet" href="/?screen=profile">Back to my profile</a>
   </main>
 </LookPage>
 
 <style>
-  .my-avatar { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
-  .sizes { display: flex; align-items: flex-end; justify-content: space-around; gap: 12px; }
-  .sz { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-  .sz img { border-radius: 50%; object-fit: cover; background: var(--t-wash); }
-  .sz figcaption { font-size: calc(12.5px * var(--lk-a)); color: var(--t-muted); }
-  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  main { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; overflow-wrap: anywhere; }
+  .quiet { min-height: 48px; display: inline-flex; align-items: center; align-self: flex-start; color: var(--t-text); font: 700 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: underline; }
+  .sizes { flex-direction: row; align-items: flex-end; justify-content: space-around; }
+  figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: calc(13.5px * var(--lk-a)); }
+  img { border-radius: 50%; }
 </style>

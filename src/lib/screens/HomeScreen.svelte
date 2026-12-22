@@ -44,6 +44,7 @@
       <span class="words"><span class="lk-meta">Learn · 3 minutes</span><span class="lt">{v.learnNext.title}</span></span>
       <span class="marks" aria-hidden="true">{#each v.learnNext.marks as lm}<i style:background={lm}></i>{/each}</span>
     </button>
+    <nav class="lk-chips doors" aria-label="More in Majita"><a class="lk-chip" href="/majita/week">Your week</a><a class="lk-chip" href="/wins">Wins wall</a><a class="lk-chip" href="/pass-it-down">Pass it down</a></nav>
 
     <div class="thread" role="list">
     {#each v.posts as p}
@@ -152,6 +153,7 @@
   .tray { display: flex; align-items: center; gap: var(--rel-3xs); margin-top: 2px; }
   .emo { display: flex; flex-wrap: wrap; flex: 1; min-width: 0; margin-left: -8px; }
   .emo button { width: 48px; height: 48px; flex-shrink: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; padding: 0; font-size: calc(18px * var(--lk-a)); }
+  .doors { margin-top: 12px; }
   .more { min-height: 48px; padding: 0 6px; border: 0; background: transparent; color: var(--t-accent); font-weight: 700; font-size: calc(13.5px * var(--lk-a)); }
   .ask { display: inline-flex; align-items: center; gap: var(--rel-xs); min-height: 48px; padding: 0; border: 0; background: transparent; color: var(--t-muted); font-weight: 600; font-size: calc(13.5px * var(--lk-a)); }
   .ask.mine { color: var(--t-text); }

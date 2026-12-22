@@ -55,6 +55,7 @@
 
 /** A2b / S2 switch order → consent purpose (must match src/lib/server/consent-wording.ts). */
 const SWITCH_PURPOSES = ['app_experience', 'crisis_features', 'research', 'messages'];
+import { stockAvatar } from '../avatar-describe.js';
 import { ROOMS, PEOPLE, LANG } from '../mockup/logic.js';
 import { LOCALES, STRINGS, INCOMPLETE, INCOMPLETE_SUFFIX, A11Y_KEYS } from '../generated/i18n';
 import copyDefaults from '../mockup/copy-defaults.json';
@@ -109,12 +110,6 @@ function shortAgo(iso, now = Date.now()) {
   return Math.round(m / (60 * 24)) + 'd';
 }
 
-/** Avatars are static stock art until layered art exists (CLAUDE.md Appendix #7): a stable pick per handle. */
-function stockAvatar(handle) {
-  let h = 0;
-  for (const ch of String(handle)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return '/avatars/a' + ((h % 10) + 1) + '.png';
-}
 
 /** The design's OWN unread dot colour (A26), borrowed by rendering its demo list unread — no colour is typed here. */
 function notifDot(logic) {
@@ -741,7 +736,7 @@ export function wire(logic, host) {
         // U11 (A15): Block is his real block (the same one A20 uses), its label from the server's answer; the rooms say
         // when they are loading, failed or empty; Give Respect says where respect lives (on a post) instead of doing nothing
         const add = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
-        const m = /** @type {{ state?: string, blocked?: boolean, said?: string, busy?: boolean } | undefined} */ (own(s.x_member, realMember));
+        const m = /** @type {{ state?: string, blocked?: boolean, said?: string, busy?: boolean, shoutouts?: { id: string, from: string, line: string, reason: string | null }[] } | undefined} */ (own(s.x_member, realMember));
         const signed = host.signedIn();
         v.member.blockLabel = m?.blocked ? add.dmUnblock.value : add.dmBlock.value;
         v.member.block = () => { if (!host.signedIn()) { host.needSignIn(); return; } if (m?.state !== 'ok' || m.busy) return; host.blockDm(realMember, !m.blocked); };
@@ -751,6 +746,7 @@ export function wire(logic, host) {
         v.member.roomsNote = !signed ? add.memberSignIn.value : m?.state === 'error' ? add.memberRoomsError.value : m?.state === 'gone' ? add.memberGone.value
           : m?.state === 'ok' ? (v.member.rooms.length ? '' : add.memberNoRooms.value) : add.memberRoomsLoading.value;
         v.member.retry = m?.state === 'error' ? () => host.loadMember(realMember) : null;
+        v.member.shoutouts = signed && m?.state === 'ok' ? m.shoutouts?.map((x) => ({ ...x, report: () => host.report({ kind: 'shoutout', ref: x.id, roomId: null }) })) : []; // F2: the ones he chose to show here (N103)
         v.member.retryLabel = add.memberRoomsRetry.value;
         v.member.postsNote = v.member.posts.length ? '' : add.memberNoPosts.value;
         v.member.respect = () => host.info(add.memberRespect.value, 'Give Respect');

@@ -9,7 +9,7 @@ import { membersOnly } from '$lib/server/room-access';
 export const GET: RequestHandler = async ({ params, locals }) => {
   if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401 });
   const cfg = await knownRoom(params.id ?? '');
-  if (!cfg) return json({ ok: false, reason: 'bad_room' }, { status: 404 });
+  if (!cfg || cfg.wall) return json({ ok: false, reason: 'bad_room' }, { status: 404 });
   // L629/L631: members only when sensitive, or when the tier is KNOWN and not open (room-access.ts). A design room with no
   // row yet (rows are written lazily) is open, never walled.
   const tier = (await getPool('operational').query(`SELECT tier FROM operational.rooms WHERE id = $1`, [cfg.id])).rows[0]?.tier as string | undefined;

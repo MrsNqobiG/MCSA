@@ -92,9 +92,9 @@
       "note": ""
     },
     "MJ-23": {
-      "status": "demo",
-      "evidence": "/majita/week — tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "status": "works",
+      "evidence": "/majita/week — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
+      "note": "F3: real; Plan steps are added on the phone. \"Can we talk?\" joins the backed count with M18"
     },
     "A13": {
       "status": "demo",
@@ -207,29 +207,29 @@
       "note": ""
     },
     "N96": {
-      "status": "demo",
-      "evidence": "/wins — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "status": "works",
+      "evidence": "/wins — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026)",
+      "note": "F2: real wins and shown shoutouts; counts go to the author alone"
     },
     "MJ-17": {
-      "status": "demo",
-      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "status": "partly",
+      "evidence": "/wins/new — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026)",
+      "note": "F2: posting to the Wins wall is real; \"My crew\" waits for crews (M7)"
     },
     "N97": {
-      "status": "demo",
-      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "status": "works",
+      "evidence": "/pass-it-down — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026)",
+      "note": "F2: real questions and answers; helpful marks are private to the two men"
     },
     "N102": {
-      "status": "demo",
-      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "status": "partly",
+      "evidence": "/shoutouts/new — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026)",
+      "note": "F2: real between a member and his grootman, and from a grootman to any member; crew mates wait for crews (M7)"
     },
     "N103": {
-      "status": "demo",
-      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "status": "works",
+      "evidence": "/shoutouts — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026)",
+      "note": "F2: real; private until he shows one"
     },
     "N86": {
       "status": "demo",
@@ -322,24 +322,24 @@
       "note": ""
     },
     "N27": {
-      "status": "demo",
-      "evidence": "/profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "status": "works",
+      "evidence": "/profile/days — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
+      "note": "F3: real; what counts as showing up is for the operator to confirm"
     },
     "PF-01": {
-      "status": "demo",
-      "evidence": "/profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "status": "partly",
+      "evidence": "/profile/preview — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
+      "note": "F3: his real profile as a stranger sees it; the crew-mate view waits for crews (M7)"
     },
     "PF-02": {
-      "status": "demo",
-      "evidence": "/profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "status": "partly",
+      "evidence": "/profile/avatar — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
+      "note": "F3: his real picture; scenes, do-over and a generated picture are not built"
     },
     "PF-06": {
-      "status": "demo",
-      "evidence": "/profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "status": "works",
+      "evidence": "/profile/milestones — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
+      "note": "F3: real; first crew and finished challenge join with those features"
     },
     "N35": {
       "status": "partly",
@@ -590,6 +590,11 @@
       "status": "partly",
       "evidence": "/profile/pros — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
       "note": "bookings real; Ask an expert is demo; sponsor code, refer, How was it? and ratings not built"
+    },
+    "N101": {
+      "status": "partly",
+      "evidence": "/milestones/[id] — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
+      "note": "F3: opens only for a milestone he reached; shares to the Wins wall or outside. Crew waits for crews (M7)"
     }
   }
 }

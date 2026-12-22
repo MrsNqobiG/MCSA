@@ -7,7 +7,7 @@ import AxeBuilder from '@axe-core/playwright';
  */
 const ROUTES = [
   ['/majita/new-brothers', 'N100'],
-  ['/majita/week?days=4&backed=2&steps=3', 'MJ-23'],
+  ['/majita/week', 'MJ-23'],
   ['/majita/map', 'A13']
 ] as const;
 

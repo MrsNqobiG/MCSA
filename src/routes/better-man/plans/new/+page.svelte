@@ -6,13 +6,14 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
+  import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { THEMES, newGoal, MAX_WORDS } from '$lib/goals.js';
   import { addGoal } from '$lib/goals-store.js';
 
   let mounted = $state(false);
-  onMount(() => { mounted = true; });
+  onMount(() => { mounted = true; if (page.state.planTitle) form.title = page.state.planTitle.slice(0, MAX_WORDS); });
   let form = $state({ theme: '', title: '', when: '', will: '' });
   let error = $state('');
   let saving = $state(false);
@@ -70,7 +71,7 @@
       <input id="pn-will" maxlength={MAX_WORDS} bind:value={form.will} placeholder="walk for 10 minutes" autocomplete="off" />
     </fieldset>
 
-    <p class="meta">Reminders: none. Reminders are not built yet.</p>
+    <p class="meta">MCSA won't remind you. Open your Plan when it suits you.</p>
     <p class="meta">Who sees it: only you.</p>
 
     {#if error}<p class="err" role="alert">{error}</p>{/if}

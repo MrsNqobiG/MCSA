@@ -5909,6 +5909,12 @@ GUARD: the existing guards of each side, run on the merged tree: `tests/e2e/expe
 GUARD: `tests/unit/e2e-click-then-loadstate.test.ts`, which fails on any e2e spec where a click line is followed by a waitForLoadState line. Seeded 22 Dec: with the old `tests/e2e/expert-view-claimed.spec.ts` restored, it FAILS and names lines 32 and 72 (the second one my own first search missed). Fixed: PASS.
 Checks: Chromium, the three specs `--repeat-each=3`: 24 passed. WebKit isn't installed in this container, so CI's mobile-safari and webkit jobs are the check there.
 
+### GC20 — "home (opened: A0 Landing)" in Firefox on main at 39e2a72: the test read the screen too early (22 Dec)
+- **Cause:** with no signal the worker answers every address with the one kept page, which shows Landing until the app starts and moves to his screen (L131, by design). Measured in Firefox here: 30 to 110 ms. The test read the screen once, as soon as the page opened; GC17 made that read earlier, so this is my regression in the test. In CI it is inferred: the same wrong label on the first screen opened.
+- **Test fix:** it waits up to 10 s for the screen he asked for, then names whatever is shown. An app that never moves still fails: with the L131 line removed, "every member screen" fails and names the wrong screens. "Reopens on the SAME screen" still passes then, so it does not guard L131.
+- **For a man:** offline, Landing can flash before his screen. Unchanged; listed for the Screens lane.
+GUARD: `tests/e2e/offline-cold-open.spec.ts`.
+
 ## L729 — nine Dependabot bumps read, tested together, put on one branch (22 Dec 2026)
 Operator, 22 Dec 2026, typed in this session: "yes, go in that order", to the plan "bring them up to date and test them, then you approve or reject each one". This branch (`gemini/ci-deps`) is the tested set. Merging it is the approval (CLAUDE.md §12.3), and it has not been given.
 Limits first: only Chromium runs here, so Firefox and WebKit wait for CI. The workflow bumps can only be proved by CI; each one's own Dependabot PR passed `build-audit-test` on 39e2a72.

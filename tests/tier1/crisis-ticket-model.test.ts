@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import pg from 'pg';
 import lifecycle from '../../config/crisis-ticket-lifecycle.v0.json';
 

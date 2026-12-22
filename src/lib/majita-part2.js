@@ -14,23 +14,10 @@ import cfg from '../../config/majita-part2.v0.json';
  *   manPowerHidden?: number
  * }} RawLeaderboardRow
  * @typedef {'win' | 'loss' | 'draw'} ResultKind
- * @typedef {'upcoming' | 'live' | 'ended' | 'no_moderator'} RitualState
  * @typedef {'link' | 'new_account' | 'scam_word' | 'anger_home'} HoldKind
  */
 
 export const MAJITA_P2 = cfg;
-
-/**
- * N11 Weekly Fireside ritual state guard: never starts when no moderator is present ([P]).
- * @param {{ requestedState?: string | null, moderatorPresent?: boolean }} [input]
- * @returns {RitualState}
- */
-export function resolveRitualState({ requestedState = 'live', moderatorPresent = true } = {}) {
-  if (requestedState === 'ended') return 'ended';
-  if (!moderatorPresent) return 'no_moderator';
-  if (requestedState === 'upcoming') return 'upcoming';
-  return 'live';
-}
 
 /**
  * MJ-09 Post held for a moderator reason & copy resolution (Δ045, Δ181).

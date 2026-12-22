@@ -31,7 +31,7 @@ Stores: **Op** operational, **Cl** clinical, **Phone** on his phone only. No new
 | M6 | Rally: ask, and the author's yes | MJ-15, MJ-16 | built (F6) | Op | – |
 | M7 | Crews: browse, join, start, page, huddle, goal, awards, leave, merge | N86 to N90, MJ-18 to MJ-21, MJ-33 to MJ-35, ON-15 | built (F7, F8) | Op | crew guide rules wait for grootman approval |
 | M8 | Man Power and Fireside challenges | MJ-25 to MJ-32, PF-03, PF-05, BM-24, BM-25 | built (F9) | Op | – |
-| M9 | Firesides: request, rules, weekly ritual | N7, MJ-04, N11 | server real, pages partly demo | Op | – |
+| M9 | Firesides: request, rules, weekly ritual | N7, MJ-04, N11 | built (F10) | Op | – |
 | M10 | New brothers strip and welcome card | N100, ON-18 | card real, strip demo | Op | – |
 | M11 | Majita map | A13, ST-15 | demo | Cl to Analytics | totals of 10 or more only; opt-in men (operator, 12 Dec) |
 | M12 | Plans and co-signing, goals and journal in the current look | N91, N92, N115 to N117, BM-07 to BM-10, N119, BM-11 to BM-15, ST-16 | partly | Phone, Op when shared | backup needs a design decision |
@@ -49,7 +49,7 @@ Stores: **Op** operational, **Cl** clinical, **Phone** on his phone only. No new
 | M24 | PIN lock | N4, ON-20, ST-21, X-31 | built, switched off | Phone | operator go-ahead |
 | M25 | Awards and votes | BM-26 to BM-28 | missing | Op | – |
 
-Across every unit: builder notes ("OPEN-OPERATOR", "Δ125") come off member pages; the squashed START ONE button in Rooms is fixed with M9.
+Across every unit: builder notes ("OPEN-OPERATOR", "Δ125") come off member pages; the squashed START ONE button in Rooms is gone (F10).
 
 ## After the men
 

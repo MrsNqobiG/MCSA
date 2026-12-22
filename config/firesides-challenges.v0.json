@@ -3,8 +3,8 @@
   "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Batch 05 part 2 (N7, MJ-04; the challenges are in man-power.v0.json since F9), reviewed 19 Dec: the MJ-05 Better Man Journey copy was removed (GBV routing and hold rules are on the crisis path, Crisis team). Zero helpline numbers and zero raw hex colours live here.",
   "n7": {
     "title": "Start a Fireside",
-    "lead": "Suggest a new Fireside for South African men. Staff review the name and assign a paid room moderator before it opens (Δ077).",
-    "nameRuleNote": "Use life-and-interest words (like 'New Dads' or 'After the Loss'), never a medical or clinical diagnosis (Δ138).",
+    "lead": "Suggest a new Fireside. A person reads it. If it is approved, a moderator holds it before it opens.",
+    "nameRuleNote": "Use life-and-interest words (like 'New Dads' or 'After the Loss'), never a medical word.",
     "nameLabel": "Fireside name",
     "nameHint": "3 to 40 letters, spaces, or dashes.",
     "purposeLabel": "What is this Fireside for?",
@@ -12,7 +12,7 @@
     "languageLabel": "Main language",
     "submitLabel": "Send request",
     "submittingLabel": "Sending request…",
-    "pendingNotice": "Sent. Staff and moderators review the name; a room moderator is assigned if it is approved.",
+    "pendingNotice": "Sent. A person reads the name and finds a moderator to hold it. You will see the answer here and in Notifications.",
     "approvedNotice": "Approved — your Fireside is open in room discovery.",
     "declinedNotice": "Not opened this time.",
     "offlineNote": "No signal: nothing was sent. Your words stay in the boxes on this page; send again when you have signal.",
@@ -33,23 +33,5 @@
       "disorder",
       "diagnosis"
     ]
-  },
-  "mj04": {
-    "title": "Fireside rules and pins",
-    "heldByLabel": "Held by",
-    "houseRulesHeading": "MCSA house rules",
-    "roomRulesHeading": "Room rules",
-    "noCustomRulesNote": "This Fireside has no extra custom rules yet — the MCSA house rules apply.",
-    "houseRules": [
-      "Speak for yourself — no preaching, shaming, or diagnosing another man.",
-      "Keep what is shared here inside this Fireside: no screenshots, names, or outings.",
-      "No hate speech, threats, or selling.",
-      "Help is always one tap away — nothing in a room rule ever limits crisis help."
-    ],
-    "pinsHeading": "Pinned posts and resources",
-    "pinsAuthorityNote": "Only moderators and verified experts can pin resources here.",
-    "noPinsNote": "No pinned resources in this Fireside yet.",
-    "gotItLabel": "Got it",
-    "offlineNote": "Showing the last saved copy of these rules and pins."
   }
 }

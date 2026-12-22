@@ -30,15 +30,7 @@ for (const [url, code] of ROUTES) {
   });
 }
 
-test('N11 Ritual & MJ-09 Held post: interactive states hold cleanly', async ({ page }) => {
-  await page.goto('/firesides/ritual?mod=0');
-  await expect(page.locator('[data-no-mod="true"]')).toBeVisible();
-
-  await page.goto('/firesides/ritual');
-  await page.locator('[data-action="n11.join"]').click();
-  await page.locator('[data-action="n11.close"]').click();
-  await expect(page.locator('[data-c24="true"]')).toBeVisible();
-
+test('MJ-09 Held post: interactive states hold cleanly', async ({ page }) => {
   await page.goto('/posts/held?kind=link&state=removed&reason=Spam+link');
   await page.locator('[data-action="mj09.secondLook"]').click();
   await expect(page.locator('main')).toContainText('Demo only: the second-look request was not sent');

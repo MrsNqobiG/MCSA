@@ -1,9 +1,9 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 80,
-    "partly": 81,
-    "demo": 7,
+    "works": 83,
+    "partly": 79,
+    "demo": 6,
     "listed-built": 16,
     "code+test": 14,
     "code-only": 24,
@@ -704,10 +704,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/firesides/request — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "real requestFireside action; e2e covers the signed-out state only"
+      "evidence": "/firesides/request — tests/e2e/screens-firesides.spec.ts (ask, reload, waiting; a moderator approves and it opens), tests/tier1/firesides-community.test.ts",
+      "note": "F10. The language list is the app's five"
     },
     {
       "code": "A10",
@@ -726,10 +726,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/firesides/rules — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "evidence": "/firesides/rules?room= — tests/e2e/fireside-weekly.spec.ts (house rules, then the moderator's own rules and pin; offered on first join)",
+      "note": "F10. No offline copy of the rules yet"
     },
     {
       "code": "MJ-05",
@@ -847,10 +847,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/firesides/ritual — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "ritual time NEEDS-SOURCE"
+      "evidence": "/firesides/ritual?room= — tests/e2e/fireside-weekly.spec.ts (waits for its moderator, opens, two men answer, closes), tests/tier1/firesides-community.test.ts",
+      "note": "F10. Each moderator sets the day and time. Text only. No card on Home yet"
     },
     {
       "code": "MJ-06",

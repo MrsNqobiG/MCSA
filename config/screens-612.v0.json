@@ -102,14 +102,14 @@
       "note": "synthetic aggregates; mood layer is the open mood-ring question"
     },
     "N7": {
-      "status": "partly",
-      "evidence": "/firesides/request — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "real requestFireside action; e2e covers the signed-out state only"
+      "status": "works",
+      "evidence": "/firesides/request — tests/e2e/screens-firesides.spec.ts (ask, reload, waiting; a moderator approves and it opens), tests/tier1/firesides-community.test.ts",
+      "note": "F10. The language list is the app's five"
     },
     "MJ-04": {
-      "status": "partly",
-      "evidence": "/firesides/rules — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "status": "works",
+      "evidence": "/firesides/rules?room= — tests/e2e/fireside-weekly.spec.ts (house rules, then the moderator's own rules and pin; offered on first join)",
+      "note": "F10. No offline copy of the rules yet"
     },
     "MJ-25": {
       "status": "works",
@@ -152,9 +152,9 @@
       "note": ""
     },
     "N11": {
-      "status": "demo",
-      "evidence": "/firesides/ritual — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "ritual time NEEDS-SOURCE"
+      "status": "works",
+      "evidence": "/firesides/ritual?room= — tests/e2e/fireside-weekly.spec.ts (waits for its moderator, opens, two men answer, closes), tests/tier1/firesides-community.test.ts",
+      "note": "F10. Each moderator sets the day and time. Text only. No card on Home yet"
     },
     "MJ-06": {
       "status": "works",

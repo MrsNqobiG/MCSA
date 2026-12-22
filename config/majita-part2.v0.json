@@ -1,28 +1,6 @@
 {
   "version": "v0",
   "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Batch 06 (§2 Majita, part 2 of 3), reviewed 19 Dec: the MJ-07 heavy-words card copy was removed (crisis path, Crisis team). Zero helpline numbers and zero raw hex colours live here.",
-  "n11": {
-    "title": "Weekly Fireside ritual",
-    "lead": "A moderated weekly check-in thread for this Fireside. Text-only for now (audio awaits a call provider, §12.3).",
-    "scheduleLabel": "⟦NEEDS-SOURCE: the ritual's day and time per Fireside⟧",
-    "openingQuestions": [
-      "What was one honest moment from your week?",
-      "Who or what had your back?",
-      "What is one small thing you are taking into next week?"
-    ],
-    "noModNotice": "This ritual does not start until a room moderator is present. Check back shortly.",
-    "upcomingNotice": "Starts at the scheduled time once the room moderator opens the thread.",
-    "endedNotice": "Tonight's ritual has closed. Thanks for showing up, mfethu.",
-    "joinLabel": "Join ritual",
-    "closeLabel": "Close and wrap up",
-    "didThatHelpHeading": "Did that help?",
-    "didThatHelpOptions": [
-      "Yes",
-      "A bit",
-      "Not really"
-    ],
-    "didThatHelpThanks": "Thanks for letting us know."
-  },
   "mj06": {
     "title": "Posting paused",
     "nonePaused": "Nothing is paused. You can post in every room you are in."

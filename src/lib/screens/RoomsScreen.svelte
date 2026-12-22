@@ -26,7 +26,7 @@
       {/each}
     </div>
     <div class="lk-card start-card">
-      <button class="start"><span class="plus"><Icon name="plus" /></span><span class="sw">Start a room</span></button>
+      <a class="start" href="/firesides/request" data-action="startFireside"><span class="plus"><Icon name="plus" /></span><span class="sw">Start a Fireside</span></a>
       <p class="lk-meta">New rooms open once a moderator has agreed to hold them.</p>
     </div>
   </div>
@@ -50,7 +50,7 @@
   .name { font: 500 clamp(calc(17px * var(--lk-a)), 6cqi, calc(23px * var(--lk-a))) / 1.02 var(--lk-display); color: var(--t-text); overflow-wrap: break-word; hyphens: manual; } /* G23: 6cqi, so "Relationships" also fits in the fallback serif shown until the web font arrives */
   .desc { font-size: calc(12.5px * var(--lk-a)); line-height: 1.38; color: var(--t-muted); }
   .start-card { margin-top: 12px; padding: 14px 18px 16px; }
-  .start { display: flex; align-items: center; gap: var(--rel-md); width: 100%; min-height: 52px; padding: 0; border: 0; background: transparent; color: var(--t-text); }
+  .start { display: flex; align-items: center; gap: var(--rel-md); width: 100%; min-height: 52px; padding: 0; border: 0; background: transparent; color: var(--t-text); text-decoration: none; }
   .plus { width: 28px; flex: none; display: grid; place-items: center; color: var(--w-ember-text); } /* 7 Nov: no tinted blobs behind icons */
   .sw { font: 500 calc(22px * var(--lk-a)) / 1.1 var(--lk-display); }
   .start-card .lk-meta { margin-top: 6px; }

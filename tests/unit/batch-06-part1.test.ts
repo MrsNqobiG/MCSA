@@ -3,8 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import {
-  resolveHeldPostReason,
-  resolveRitualState
+  resolveHeldPostReason
 } from '../../src/lib/majita-part2.js';
 
 const THEMED_ROUTES = [
@@ -16,10 +15,7 @@ const THEMED_ROUTES = [
 ] as const;
 
 describe('Batch 06 part 1: leaderboard, result card, ritual, timeout, and held-post rules', () => {
-  it('guards N11 ritual without moderator, resolves MJ-09 Δ181 notice with no promised time', () => {
-    expect(resolveRitualState({ requestedState: 'live', moderatorPresent: false })).toBe('no_moderator');
-    expect(resolveRitualState({ requestedState: 'live', moderatorPresent: true })).toBe('live');
-
+  it('resolves the MJ-09 Δ181 notice with no promised time', () => {
     const held = resolveHeldPostReason('anger_home');
     expect(held.isAngerHome).toBe(true);
     expect(held.promisesTime).toBe(false);

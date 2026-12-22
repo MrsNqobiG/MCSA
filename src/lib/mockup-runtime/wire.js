@@ -464,7 +464,10 @@ export function wire(logic, host) {
       const ab = own(s.x_roomAbout, rk);
       // L710: a refused About (members-only room, not joined: L626 stores { denied: true }) has no rules or pins; the
       // design's labelled list stays. Reading ab.rules there threw on every render and broke the message box and Send.
+      // F10: signed in, the design's sample list never stands in for a real room's
+      v.roomResources = [ab?.denied ? { kind: 'Rules', title: 'For the men in this Fireside', by: 'Join to see its rules and pins' } : { kind: 'Rules', title: 'Getting the rules and pins…', by: '' }];
       if (ab && !ab.denied) {
+        v.roomLinks = encodeURIComponent(rk);
         const W = { live: 'live now', ended: 'ended for this week', no_moderator: 'waits for its moderator' };
         const held = ab.heldBy ? 'Held by ' + ab.heldBy : 'House rules';
         v.roomResources = [
@@ -473,16 +476,31 @@ export function wire(logic, host) {
           ...ab.pins.map((/** @type {{ title: string, byRole: string }} */ pn) => ({ kind: 'Pinned', title: pn.title, by: pn.byRole === 'expert' ? 'Pinned by a verified expert' : 'Pinned by the room moderator' }))
         ];
         // L628 (N11): the weekly Fireside banner for the redesign session's Resources screen; Join opens the room's own feed
-        if (ab.weekly) v.weeklyFireside = { state: ab.weekly.state, day: ab.weekly.day, time: ab.weekly.time, questions: ab.weekly.questions, join: () => logic.setState({ roomTab: 'feed' }) };
+        if (ab.weekly) v.weeklyFireside = { state: ab.weekly.state };
         // L628 (MJ-04): the first-join rules sheet (who holds it, the rules, the pins), shown once after a join succeeds; "Got it" closes it
-        if (s.x_rulesSheetFor === rk) v.rulesSheet = { heldBy: ab.heldBy, rules: ab.rules, pins: ab.pins, gotIt: () => logic.setState({ x_rulesSheetFor: null }) };
+        if (s.x_rulesSheetFor === rk) v.rulesSheet = true;
       }
     }
 
     // real posts in this room follow the design's thread. No mood ring for other men:
     // mood visibility-to-others is an OPEN operator question (Appendix #3) — ring = bubble colour.
     const roomKey = s.roomId ?? ROOMS[0].id;
-    const realMsgs = (s.x_roomPosts ?? {})[roomKey] ?? [];
+    const got = own(s.x_roomPosts, roomKey), realMsgs = Array.isArray(got) ? got : [];
+    // F10: signed in, a room holds what men really said there and nobody else; the design's sample men are for a visitor (labelled)
+    const mineNow = Boolean(host?.signedIn()), there = ROOMS.some((r) => r.id === roomKey);
+    if (v.room && !there) { v.room = { ...v.room, name: 'Fireside', desc: '', avs: [], msgs: [] }; v.roomMembers = []; v.roomClosed = true; } // a link to a room his list doesn't have (yet)
+    if (v.room && s.screen === 'room' && (mineNow || !there)) {
+      const failed = there ? got === 'failed' : s.x_rooms === 'failed';
+      v.roomNote = !there && !mineNow ? 'You need to be signed in to see this Fireside.' : failed ? "Couldn't get this Fireside. Check your signal and try again."
+        : there ? (!got ? 'Getting what men said…' : realMsgs.length ? '' : roomKey === GBV_ROOM && !(s.x_myRooms ?? []).includes(roomKey) ? 'Only the men in this Fireside see what is written here. Join to read it.' : 'Nobody has written here yet. Say something first.')
+        : s.x_rooms ? 'This Fireside is not here any more.' : 'Getting this Fireside…';
+      if (failed) v.roomRetry = () => host?.openRoom(roomKey);
+    }
+    if (v.room && mineNow) {
+      const men = [...new Map([...realMsgs].reverse().map((p) => [p.mine ? 'You' : p.handle, { name: p.mine ? 'You' : p.handle, av: p.mine ? v.heroAv : stockAvatar(p.handle), mood: STYLE.other.bg, role: '' }])).values()];
+      v.room = { ...v.room, avs: men.slice(0, 4).map((m) => m.av), msgs: [] };
+      v.roomMembers = men;
+    }
     if (v.room && realMsgs.length) {
       v.room = {
         ...v.room,
@@ -654,7 +672,7 @@ export function wire(logic, host) {
         const rooms = st.x_myRooms ?? [];
         logic.setState({
           x_roomText: '',
-          x_roomPosts: { ...all, [key]: [...(all[key] ?? []), { body, mine: true }] },
+          x_roomPosts: { ...all, [key]: [...(Array.isArray(all[key]) ? all[key] : []), { body, mine: true }] },
           x_myRooms: rooms.includes(key) ? rooms : [...rooms, key]
         });
         host.savePost({ roomId: key, body });

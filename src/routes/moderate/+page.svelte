@@ -41,6 +41,7 @@
   {#if form?.rules}<p class="ok" role="status">Rules saved.</p>{/if}
   {#if form?.pinned}<p class="ok" role="status">Pinned.</p>{/if}
   {#if form?.unpinned}<p class="ok" role="status">Unpinned.</p>{/if}
+  {#if form?.weekly}<p class="ok" role="status">The weekly Fireside is {form.weekly === 'open' ? 'open for an hour. Stay with them' : 'closed'}.</p>{/if}
   {#if form?.ritual}<p class="ok" role="status">Weekly Fireside saved.</p>{/if}
 
   {#if data.needsWhy}
@@ -145,6 +146,10 @@
           </form>
           <h4>Weekly Fireside</h4>
           {#if room.weekly}<p class="body">{room.weekly.day} {room.weekly.time} · {room.weekly.state === 'live' ? 'live now' : room.weekly.state === 'no_moderator' ? 'waits for its moderator' : room.weekly.state}</p>{/if}
+          {#if room.weekly?.state === 'live' || (room.mine && room.weekly?.state === 'no_moderator')}
+            <form method="POST" action={act('weekly')} class="row"><input type="hidden" name="roomId" value={room.id} />
+              {#if room.weekly.state === 'live'}<button name="on" value="no" class="ghost">Close it in {room.name}</button>{:else}<button name="on" value="yes">I'm here. Open it in {room.name}</button>{/if}</form>
+          {/if}
           <form method="POST" action={act('ritual')} class="decide">
             <input type="hidden" name="roomId" value={room.id} />
             <label>Day <select name="weekday">{#each ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as d, i (d)}<option value={i} selected={room.weekly?.day === d}>{d}</option>{/each}</select></label>

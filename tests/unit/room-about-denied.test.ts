@@ -20,11 +20,11 @@ function harness() {
 }
 
 describe('a room whose About was refused (members-only, not joined)', () => {
-  it('renders, and keeps the design\'s labelled resources', () => {
+  it('renders, and never shows the design\'s sample resources', () => {
     const { logic, v } = harness();
     logic.setState({ roomId: 'bmj', x_roomAbout: { bmj: { denied: true } } });
     expect(() => v()).not.toThrow();
-    expect(Array.isArray(v().roomResources)).toBe(true);
+    expect(v().roomResources).toEqual([{ kind: 'Rules', title: 'For the men in this Fireside', by: 'Join to see its rules and pins' }]);
   });
   it('his message is sent: the box and Send still work', () => {
     const { logic, calls, v } = harness();

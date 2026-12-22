@@ -323,7 +323,7 @@
     },
     info: (/** @type {string} */ text, title = 'Room settings') => { infoNotice = text; infoTitle = title; },
     // L613 (MJ-04, N11): a room's rules, pins and this week's Fireside
-    loadRoomAbout: (/** @type {string} */ roomId) => { api('/api/rooms/' + encodeURIComponent(roomId) + '/about').then((r) => { if (r?.ok) logic.setState({ x_roomAbout: { ...(logic.state.x_roomAbout ?? {}), [roomId]: { heldBy: r.heldBy, rules: r.rules, pins: r.pins, weekly: r.weekly } } }); else if (r?.reason === 'bad_room') logic.setState({ x_roomAbout: { ...(logic.state.x_roomAbout ?? {}), [roomId]: { denied: true } } }); }).catch(() => {}); }, // L626: members-only room
+    loadRoomAbout: (/** @type {string} */ roomId) => loadAbout(roomId),
     // L612: the real staff pages (the server checks the role there), and an expert's next real session thread
     openStaffPage: (/** @type {string} */ path) => { if (['/expert', '/moderate', '/review'].includes(path)) window.location.href = path; },
     openSession: async () => {
@@ -471,7 +471,7 @@
     // L93 (F-009 A+B): the numbers are already on screen; the request is kept encrypted on the phone and retried on a
     // bounded schedule with one ref, and the line under the numbers says where it is. Only "not_safe" reaches here.
     raiseTicket: (_hint, opts) => { helpRequester.start(opts); }, // L133: opts.askedNow — he said Yes in the moment
-    openRoom: (roomId) => { loadRoom(roomId); },
+    openRoom: (roomId) => { if (roomId.startsWith('c-') && logic.state.x_rooms !== 'ok') void loadCommunity(); loadRoom(roomId); loadAbout(roomId); },
     openPost: (postId) => { location.assign('/posts/' + encodeURIComponent(postId)); },
     // U9 (A17 Saved): his list and one post in or out of it. The button changes only once the server said yes.
     loadSaved: () => { void loadSaved(); },
@@ -495,6 +495,7 @@
         if (!res?.ok) return;
         // L628 (MJ-04): on a JOIN, show the room's rules sheet once (who holds it, the rules, the pins)
         logic.setState({ x_myRooms: res.rooms, ...(member ? { x_rulesSheetFor: roomId } : { x_rulesSheetFor: null }) });
+        loadAbout(roomId); // F10: and its rules
         await loadRoom(roomId); // joining reveals a sensitive room's posts; leaving hides them again
         api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
       } catch { /* unchanged on failure */ }
@@ -554,38 +555,21 @@
     return logic.renderVals();
   });
 
+  /** a room's rules, pins and weekly Fireside; read again each time he opens it (F10). L626: { denied } for a members-only room */
+  function loadAbout(/** @type {string} */ roomId) { api('/api/rooms/' + encodeURIComponent(roomId) + '/about').then((r) => { if (r?.ok) logic.setState({ x_roomAbout: { ...(logic.state.x_roomAbout ?? {}), [roomId]: { heldBy: r.heldBy, rules: r.rules, pins: r.pins, weekly: r.weekly } } }); else if (r?.reason === 'bad_room') logic.setState({ x_roomAbout: { ...(logic.state.x_roomAbout ?? {}), [roomId]: { denied: true } } }); }).catch(() => {}); }
+  /** L613/L624 (N7): the rooms opened from requests; x_rooms says whether the list came */
+  async function loadCommunity() { try { const r = await api('/api/rooms/community'); if (!r?.ok) throw 0; addCommunityRooms(r.rooms ?? []); logic.setState({ x_rooms: 'ok' }); } catch { logic.setState({ x_rooms: 'failed' }); } }
   async function loadRoom(roomId) {
     try {
       const res = await api('/api/rooms/' + encodeURIComponent(roomId) + '/posts');
       if (res?.ok) logic.setState({ x_roomPosts: { ...(logic.state.x_roomPosts ?? {}), [roomId]: res.posts } });
-    } catch { /* the design's own thread still shows; nothing else to do */ }
+      else throw 0;
+    } catch { if (!Array.isArray(logic.state.x_roomPosts?.[roomId])) logic.setState({ x_roomPosts: { ...(logic.state.x_roomPosts ?? {}), [roomId]: 'failed' } }); } // F10: said, with Try again; what he already has stays
   }
 
   let bookNotice = $state('');
   let infoNotice = $state(''); // L607: one plain line about a switch
   let infoTitle = $state('Room settings');
-  // L613 (N7): "Start a Fireside" is a request. His words go to staff; he sees each request's status (and why, if declined).
-  /** @type {null | { name: string, purpose: string, language: string, error: string, sent: boolean, mine: { name: string, status: string, reason: string | null }[] }} */
-  let fsReq = $state(null);
-  async function openFiresideRequest() {
-    // L619: wait for the start-up session check (as every other control does), or a tap before it answers reads "sign in"
-    if (!sessionKnown) await new Promise((r) => sessionWaiters.push(() => r(undefined)));
-    if (!signedIn) { del = 'signin'; return; }
-    fsReq = { name: '', purpose: '', language: 'English', error: '', sent: false, mine: [] };
-    const r = await api('/api/firesides/requests').catch(() => null);
-    if (r?.ok && fsReq) fsReq.mine = r.requests;
-  }
-  async function sendFiresideRequest(/** @type {SubmitEvent} */ e) {
-    e.preventDefault();
-    if (!fsReq || busy) return;
-    busy = true; fsReq.error = '';
-    try {
-      const r = await api('/api/firesides/requests', { name: fsReq.name, purpose: fsReq.purpose, language: fsReq.language });
-      if (r?.ok) { const again = await api('/api/firesides/requests').catch(() => null); fsReq = { ...fsReq, sent: true, mine: again?.ok ? again.requests : fsReq.mine }; }
-      else fsReq.error = copyOverrides.additions[r?.reason === 'bad_name' ? 'fsReqBadName' : r?.reason === 'too_many_open' ? 'fsReqTooMany' : r?.reason === 'members_only' ? 'fsReqMembersOnly' : 'bookingFailed'].value;
-    } catch { if (fsReq) fsReq.error = copyOverrides.additions.bookingFailed.value; }
-    finally { busy = false; }
-  }
   // U9: A17's list, with its state shown on screen (never a silent blank)
   const savingNow = new Set();
   let savedSeq = 0; // review U9: only the newest load may write the list (a slow old one never brings back a removed row)
@@ -710,6 +694,8 @@
     // the same validation as the server (a screen of the design's own index, never an overlay).
     const wanted = new URL(location.href).searchParams.get('screen');
     if (wanted && wanted !== startScreen && SCREEN_NAME.has(wanted) && wanted !== 'checkin' && wanted !== 'sticker') logic.go(wanted, { hist: [] });
+    const linked = new URL(location.href).searchParams.get('room'); // F10: a page can lead back to its room
+    if (linked && wanted === 'room') logic.setState({ roomId: linked });
     // A22: verified experts are public information (handle, profession, languages) — loaded for everyone
     api('/api/experts').then((r) => { if (r?.ok) logic.setState({ x_experts: r.experts ?? [] }); }).catch(() => {});
     const applyMe = (me) => logic.setState({
@@ -779,7 +765,7 @@
       api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
       loadDms(); // M5.4
       // L613/L624 (N7): rooms opened from approved Fireside requests join the room list, for signed-in men only
-      api('/api/rooms/community').then((r) => { if (r?.ok) { addCommunityRooms(r.rooms ?? []); logic.setState({}); } }).catch(() => {});
+      void loadCommunity();
       // M5.1/M5.2: his notifications (server-composed lines) and how far he got in Learn
       api('/api/notifications').then((r) => { if (r?.ok) logic.setState({ x_notifs: (r.notifications ?? []).map((n) => ({ ...n, time: sinceLabel(n.createdAt) })) }); }).catch(() => {});
       api('/api/learn/progress').then((r) => { if (r?.ok && r.progress) logic.setState({ lessonDone: { ...Object.fromEntries(Object.keys(logic.state.lessonDone ?? {}).map((k) => [k, 0])), ...r.progress } }); }).catch(() => {});
@@ -859,10 +845,6 @@
     </button>
   {/if}
 
-  {#if v.screenId === 'rooms' && !del && !fsReq}
-    <!-- L613 (N7): the request button, in the JOIN pill's idiom, top right of the rooms list -->
-    <button class="join-pill" data-action="startFireside" onclick={openFiresideRequest} aria-label="Start a Fireside"><span>START ONE</span></button>
-  {/if}
 
   {#if v.showHelpBadge || del}
     <!-- the design's own tab-bar HELP badge, for screens that lack any help route. The join/codes
@@ -924,33 +906,6 @@
       <div class="head" role="status"><h1>Session</h1><p>{bookNotice}</p></div>
       <div class="foot"><button class="primary" onclick={() => { bookNotice = ''; }}>Sharp</button></div>
     </div>
-  {/if}
-
-  {#if fsReq}
-    <!-- L613 (N7): name → purpose → language → Send request → status. Staff decide and assign the moderator who holds it. -->
-    <form class="panel" data-host-screen="fireside-request" onsubmit={sendFiresideRequest}>
-      <div class="head">
-        <h1>Start a Fireside</h1>
-        <p>{copyOverrides.additions.fsReqLead.value}</p>
-      </div>
-      {#if !fsReq.sent}
-        <label class="field">Name <input name="name" bind:value={fsReq.name} maxlength="40" required placeholder="New Dads, After the Loss" /></label>
-        <label class="field">What it is for <input name="purpose" bind:value={fsReq.purpose} maxlength="300" required /></label>
-        <label class="field">Language <input name="language" bind:value={fsReq.language} maxlength="20" required /></label>
-        {#if fsReq.error}<p class="error" role="alert">{fsReq.error}</p>{/if}
-      {:else}
-        <p class="head" role="status">{copyOverrides.additions.fsReqSent.value}</p>
-      {/if}
-      {#if fsReq.mine.length}
-        <ul class="requests" aria-label="Your requests">
-          {#each fsReq.mine as q (q.name + q.status)}<li>{q.name} · {q.status === 'requested' ? 'waiting' : q.status === 'approved' ? 'approved: it is in the rooms list' : 'not this time'}{q.reason ? ' · ' + q.reason : ''}</li>{/each}
-        </ul>
-      {/if}
-      <div class="foot">
-        {#if !fsReq.sent}<button class="primary" disabled={busy}>{busy ? 'One moment…' : 'Send request'}</button>{/if}
-        <button type="button" class="ghost" onclick={() => { fsReq = null; }}>{fsReq.sent ? 'Sharp' : 'Not now'}</button>
-      </div>
-    </form>
   {/if}
 
   {#if infoNotice}
@@ -1093,7 +1048,7 @@
     <!-- L425 (WEBSITE_LOOK step 5): the website's StatusTag on every screen the inventory marks DEMO ONLY, so a demo
          screen is never mistaken for a live one (docs/plan/screen-inventory-2026-11-09.md) -->
     <div class="status-tag" role="note" title="Still cooking. Not live yet."><b>On the fire</b><span class="sr-only"> Still cooking. Not live yet.</span></div>
-  {:else if !NO_DEMO_CONTENT.has(v.screenId)}
+  {:else if !NO_DEMO_CONTENT.has(v.screenId) && !(v.screenId === 'room' && signedIn)}
     <div class="demo-chip" aria-label="This screen shows demo data">DEMO DATA</div>
   {/if}
 
@@ -1289,9 +1244,6 @@
     flex-direction: column;
     gap: 8px;
   }
-  /* L621: the Fireside request status list reads in the page's font (it borrowed the recovery codes' monospace) */
-  .requests { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  .requests li { font-size: 15px; padding: 12px; border-radius: 12px; background: var(--paper); overflow-wrap: anywhere; }
   .codes li {
     font-family: ui-monospace, Menlo, monospace;
     font-size: 18px;

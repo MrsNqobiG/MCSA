@@ -8,9 +8,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 80 |
-| partly works | 81 |
-| demo only | 7 |
+| works (checked) | 83 |
+| partly works | 79 |
+| demo only | 6 |
 | built per the list on 1 Nov (unchecked since) | 16 |
 | named in code and tests (unchecked) | 14 |
 | named in code, no test (unchecked) | 24 |
@@ -26,7 +26,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | §1 A man's first visit: install, welcome and onboarding | 5 | 19 | 0 | 2 | 4 | 2 | 8 | 3 | 1 | 0 | 5 |
-| §2 Majita: the brotherhood | 40 | 8 | 3 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
+| §2 Majita: the brotherhood | 43 | 6 | 2 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 5 | 23 | 3 | 0 | 0 | 7 | 0 | 10 | 4 | 0 | 6 |
 | §4 Help: the human safety net | 5 | 3 | 0 | 0 | 6 | 4 | 1 | 34 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 9 | 6 | 0 | 2 | 1 | 0 | 2 | 13 | 0 | 0 | 2 |
@@ -109,9 +109,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MJ-03 | Heavy-day help card (heaviest face) | [D] changed | not found in code | text search |  |
 | A13 | Majita map | [B] changed | demo only | set by hand | /majita/map — tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build) — synthetic aggregates; mood layer is the open mood-ring question |
 | A11 | Find a Fireside | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| N7 | Start a Fireside (request) [B as a button; flow P] | [-] changed | partly works | set by hand | /firesides/request — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build) — real requestFireside action; e2e covers the signed-out state only |
+| N7 | Start a Fireside (request) [B as a button; flow P] | [-] changed | works (checked) | set by hand | /firesides/request — tests/e2e/screens-firesides.spec.ts (ask, reload, waiting; a moderator approves and it opens), tests/tier1/firesides-community.test.ts — F10. The language list is the app's five |
 | A10 | Fireside (room view) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| MJ-04 | Fireside rules and pins | [D] keep | partly works | set by hand | /firesides/rules — tests/e2e/majita-batch-05-part2.spec.ts (chromium pass 19 Dec 2026, production build) |
+| MJ-04 | Fireside rules and pins | [D] keep | works (checked) | set by hand | /firesides/rules?room= — tests/e2e/fireside-weekly.spec.ts (house rules, then the moderator's own rules and pin; offered on first join) — F10. No offline copy of the rules yet |
 | MJ-05 | Better Man Journey (the sensitive Fireside) | [D] changed | named in code and tests (unchecked) | text search | src/lib/firesides-challenges.js, tests/e2e/majita-batch-05-part2.spec.ts |
 | A18 | Fireside settings | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | MJ-25 | Fireside challenge: pick a rival | [D] NEW | works (checked) | set by hand | /challenges/new — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) — stand-in: any man in a Fireside may send; same rival again after 7 days |
@@ -122,7 +122,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MJ-30 | Challenge result card | [D] NEW | works (checked) | set by hand | /challenges/[id] (done) — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) — worked out on the server; no number is stored; stand-in: three men a side |
 | MJ-31 | Fireside leaderboard | [D] NEW | works (checked) | set by hand | /challenges/leaderboard — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) — stand-in: a season is a quarter |
 | MJ-32 | Challenge walkthrough | [D] NEW | works (checked) | set by hand | /challenges/walkthrough — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) |
-| N11 | Weekly Fireside ritual | [P] keep | demo only | set by hand | /firesides/ritual — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build) — ritual time NEEDS-SOURCE |
+| N11 | Weekly Fireside ritual | [P] keep | works (checked) | set by hand | /firesides/ritual?room= — tests/e2e/fireside-weekly.spec.ts (waits for its moderator, opens, two men answer, closes), tests/tier1/firesides-community.test.ts — F10. Each moderator sets the day and time. Text only. No card on Home yet |
 | MJ-06 | Timeout notice | [D] keep | works (checked) | set by hand | /firesides/timeout — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) — one room only; the lengths (24 hours, 3 days, 7 days) are stand-ins |
 | A5 | Post composer | [B] changed | partly works | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | MJ-07 | Heavy-words card (on-phone pre-sort) | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) | src/lib/majita-part2.js, tests/e2e/majita-batch-06-part1.spec.ts |

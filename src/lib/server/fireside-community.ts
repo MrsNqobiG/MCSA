@@ -177,36 +177,68 @@ export async function rulesAndPins(roomId: string) {
          AND NOT EXISTS (SELECT 1 FROM operational.accounts xa WHERE xa.id = x.account_id AND xa.deletion_requested_at IS NOT NULL)
        LEFT JOIN operational.accounts a ON a.id = p.pinned_by
       WHERE p.room_id = $1 AND (p.post_id IS NULL OR x.id IS NOT NULL) ORDER BY p.created_at`, [roomId])).rows;
-  return { heldBy: (room?.handle as string | undefined) ?? null, rules: rules ?? [...HOUSE_RULES], pins: pins as { id: string; title: string; url: string | null; postId: string | null; byRole: string }[] };
+  return { heldBy: (room?.handle as string | undefined) ?? null, own: Boolean(rules), house: [...HOUSE_RULES], rules: rules ?? [...HOUSE_RULES], pins: pins as { id: string; title: string; url: string | null; postId: string | null; byRole: string }[] };
 }
 
-export async function setRitual(staff: Staff, roomId: string, r: { weekday: number; time: string; questions: string[] }): Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'bad_ritual' }> {
+const HOUR = 3_600_000;
+
+export async function setRitual(staff: Staff, roomId: string, r: { weekday: number; time: string; questions: string[] }, now = new Date()): Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'bad_ritual' | 'ran_today' }> {
   if (!(await canEditRoom(staff, roomId))) return { ok: false, reason: 'forbidden' };
   const qs = (r.questions ?? []).map((x) => String(x).trim());
   if (!Number.isInteger(r.weekday) || r.weekday < 0 || r.weekday > 6 || !/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(r.time) || qs.length !== 3 || qs.some((x) => !x || x.length > 160)) return { ok: false, reason: 'bad_ritual' };
-  await getPool('operational').query(
+  const today = new Date(now.getTime() + timeCfg.utcOffsetMinutes * 60_000).toISOString().slice(0, 10);
+  // F10: the day and time stand still while it is open and for the rest of a day it ran on, or men would lose the hour they are in
+  const { rowCount } = await getPool('operational').query(
     `INSERT INTO operational.fireside_rituals (room_id, weekday, time, questions, updated_by) VALUES ($1, $2, $3, $4, $5)
-     ON CONFLICT (room_id) DO UPDATE SET weekday = EXCLUDED.weekday, time = EXCLUDED.time, questions = EXCLUDED.questions, updated_by = EXCLUDED.updated_by, updated_at = now(), captured_at = now()`,
-    [roomId, r.weekday, r.time, qs, staff.accountId]);
-  return { ok: true };
+     ON CONFLICT (room_id) DO UPDATE SET weekday = EXCLUDED.weekday, time = EXCLUDED.time, questions = EXCLUDED.questions, updated_by = EXCLUDED.updated_by, updated_at = now(), captured_at = now()
+     WHERE (fireside_rituals.weekday, fireside_rituals.time) = (EXCLUDED.weekday, EXCLUDED.time)
+        OR NOT EXISTS (SELECT 1 FROM operational.fireside_ritual_opens o WHERE o.room_id = $1 AND (o.day = $6 OR (o.closed_at IS NULL AND o.opened_at > $7)))`,
+    [roomId, r.weekday, r.time, qs, staff.accountId, today, new Date(now.getTime() - HOUR)]);
+  return rowCount ? { ok: true } : { ok: false, reason: 'ran_today' };
 }
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-/** N11: this week's Fireside for the room, or null when none is set. Live for the hour it starts; South African time. */
-export async function weeklyBanner(roomId: string, now: Date = new Date()) {
-  const op = getPool('operational');
-  const r = (await op.query(`SELECT f.weekday, f.time, f.questions, rm.held_by FROM operational.fireside_rituals f JOIN operational.rooms rm ON rm.id = f.room_id WHERE f.room_id = $1`, [roomId])).rows[0];
+/** N11: this week's Fireside for the room, or null when none is set. South African time. F10: it is live only once its moderator has
+ *  opened it, for an hour or until he closes it; one he never opened did not happen, so the next one is next week's. */
+export type Weekly = { state: 'upcoming' | 'live' | 'ended' | 'no_moderator'; /** false: nobody holds the room */ held: boolean; day: string; time: string; questions: string[]; startsAt: string; openedAt: string | null; endsAt: string | null };
+async function thisWeek(roomId: string, now: Date) {
+  const r = (await getPool('operational').query(`SELECT f.weekday, f.time, f.questions, rm.held_by FROM operational.fireside_rituals f JOIN operational.rooms rm ON rm.id = f.room_id WHERE f.room_id = $1`, [roomId])).rows[0];
   if (!r) return null;
   const off = timeCfg.utcOffsetMinutes * 60_000;
   const local = new Date(now.getTime() + off);
   const [h, m] = (r.time as string).split(':').map(Number);
   const back = (local.getUTCDay() - r.weekday + 7) % 7; // days since this week's occurrence
-  const start = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() - back, h, m) - off;
-  const HOUR = 3_600_000;
-  const state = !r.held_by ? 'no_moderator'
-    : now.getTime() < start ? 'upcoming'
-    : now.getTime() < start + HOUR ? 'live'
-    : now.getTime() < start + 12 * HOUR ? 'ended' : 'upcoming';
-  const next = state === 'upcoming' && now.getTime() >= start ? start + 7 * 86_400_000 : start;
-  return { state, day: DAYS[r.weekday], time: r.time as string, questions: r.questions as string[], startsAt: new Date(next).toISOString() };
+  const midnight = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() - back);
+  return { r, start: midnight + h * HOUR + m * 60_000 - off, day: new Date(midnight).toISOString().slice(0, 10) };
+}
+export async function weeklyBanner(roomId: string, now: Date = new Date()): Promise<Weekly | null> {
+  const w = await thisWeek(roomId, now);
+  if (!w) return null;
+  const t = now.getTime(), o = (await getPool('operational').query(`SELECT opened_at, closed_at FROM operational.fireside_ritual_opens WHERE room_id = $1 AND day = $2`, [roomId, w.day])).rows[0];
+  const end = o ? (o.closed_at ?? new Date(o.opened_at.getTime() + HOUR)).getTime() : 0;
+  const state = !w.r.held_by ? 'no_moderator' : t < w.start ? 'upcoming'
+    : o ? (t < end ? 'live' : t < w.start + 12 * HOUR ? 'ended' : 'upcoming') : t < w.start + HOUR ? 'no_moderator' : 'upcoming';
+  const shown = o && (state === 'live' || state === 'ended');
+  return { state, held: Boolean(w.r.held_by), day: DAYS[w.r.weekday], time: w.r.time as string, questions: w.r.questions as string[],
+    startsAt: new Date(state === 'upcoming' && t >= w.start ? w.start + 7 * 86_400_000 : w.start).toISOString(),
+    openedAt: shown ? o.opened_at.toISOString() : null, endsAt: shown ? new Date(end).toISOString() : null };
+}
+
+/** The moderator is there: he opens it within the hour it is set for. Closing ends it early; it does not open again that day. */
+export async function runWeekly(staff: Staff, roomId: string, on: boolean, now = new Date()): Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'not_now' }> {
+  if (!(await canEditRoom(staff, roomId))) return { ok: false, reason: 'forbidden' };
+  const w = await thisWeek(roomId, now), t = now.getTime();
+  if (!w) return { ok: false, reason: 'not_now' };
+  const op = getPool('operational');
+  if (on) {
+    if (w.r.held_by !== staff.accountId) return { ok: false, reason: 'forbidden' }; // not even an admin: the page says the moderator is here
+    if (t < w.start || t >= w.start + HOUR) return { ok: false, reason: 'not_now' };
+    const r = await op.query(`INSERT INTO operational.fireside_ritual_opens (room_id, day, opened_by, opened_at) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING RETURNING day`, [roomId, w.day, staff.accountId, now]);
+    if (!r.rowCount) return { ok: false, reason: 'not_now' };
+  } else {
+    const r = await op.query(`UPDATE operational.fireside_ritual_opens SET closed_at = $3 WHERE room_id = $1 AND day = $2 AND closed_at IS NULL AND opened_at > $4 RETURNING day`, [roomId, w.day, now, new Date(t - HOUR)]);
+    if (!r.rowCount) return { ok: false, reason: 'not_now' };
+  }
+  await auditEvent(staff.accountId, on ? 'room.weekly_opened' : 'room.weekly_closed', {});
+  return { ok: true };
 }

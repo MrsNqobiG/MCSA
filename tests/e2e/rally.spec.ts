@@ -55,6 +55,7 @@ test('F6: a brother asks for a rally; the man says yes; only then can the modera
   await man.getByRole('button', { name: 'Not now' }).click();
   await expect(ask).toHaveAttribute('data-answer', 'no');
   await man.getByRole('button', { name: 'Yes', exact: true }).click();
+  await expect(ask).toHaveAttribute('data-answer', 'yes'); // shown only once the server saved it; a reload before that cancels the save (Firefox, CI on 35b6c31)
   await man.reload();
   await expect(ask).toHaveAttribute('data-answer', 'yes');
 

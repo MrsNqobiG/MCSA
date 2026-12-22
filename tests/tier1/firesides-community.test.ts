@@ -147,11 +147,35 @@ describe.skipIf(!HAVE_DB)('Firesides: request, rules and pins, weekly banner, si
     expect(await fc.setRitual({ accountId: mod.accountId, role: 'moderator' }, roomId, { weekday: 0, time: '19:00', questions: ['What went well?', 'What was hard?', 'What next?'] })).toEqual({ ok: true });
     const sunday1900 = new Date('2026-11-15T17:00:00Z'); // Sunday 19:00 SAST
     expect((await fc.weeklyBanner(roomId, new Date(sunday1900.getTime() - 86400000)))?.state).toBe('upcoming');
-    expect((await fc.weeklyBanner(roomId, new Date(sunday1900.getTime() + 10 * 60000)))?.state).toBe('live');
-    expect((await fc.weeklyBanner(roomId, new Date(sunday1900.getTime() + 2 * 3600000)))?.state).toBe('ended');
-    expect((await fc.weeklyBanner(roomId, sunday1900))?.questions).toEqual(['What went well?', 'What was hard?', 'What next?']);
+    // F10: it runs only once its moderator has opened it, and only in its own hour
+    const boss = { accountId: mod.accountId, role: 'moderator' }, other = await moderator(), t = (min: number) => new Date(sunday1900.getTime() + min * 60000), at = async (min: number) => (await fc.weeklyBanner(roomId, t(min)))?.state;
+    expect(await at(10)).toBe('no_moderator');
+    expect(await at(61)).toBe('upcoming'); // he never came: it did not happen, so it did not "end"
+    expect((await fc.weeklyBanner(roomId, t(61)))?.startsAt).toBe(t(7 * 24 * 60).toISOString());
+    expect(await fc.runWeekly({ accountId: other.accountId, role: 'moderator' }, roomId, true, t(5))).toEqual({ ok: false, reason: 'forbidden' });
+    expect(await fc.runWeekly({ accountId: other.accountId, role: 'admin' }, roomId, true, t(5))).toEqual({ ok: false, reason: 'forbidden' }); // the page says "the moderator is here": an admin can't stand in
+    expect(await fc.runWeekly({ accountId: a.accountId, role: 'member' }, roomId, true, t(5))).toEqual({ ok: false, reason: 'forbidden' });
+    for (const early of [-1, 60]) expect(await fc.runWeekly(boss, roomId, true, t(early))).toEqual({ ok: false, reason: 'not_now' });
+    expect((await Promise.all([fc.runWeekly(boss, roomId, true, t(5)), fc.runWeekly(boss, roomId, true, t(5))])).filter((r) => r.ok)).toHaveLength(1);
+    expect(await at(10)).toBe('live');
+    const move = (weekday: number, time: string, min: number) => fc.setRitual(boss, roomId, { weekday, time, questions: ['1?', '2?', '3?'] }, t(min));
+    for (const [d, h] of [[1, '19:00'], [0, '19:30'], [0, '21:00']] as const) expect(await move(d, h, 20)).toEqual({ ok: false, reason: 'ran_today' }); // the men are in it
+    expect(await move(0, '19:00', 20)).toEqual({ ok: true }); // the questions may change
+    expect((await fc.weeklyBanner(roomId, t(21)))).toMatchObject({ state: 'live', held: true, questions: ['1?', '2?', '3?'] });
+    expect(await at(64)).toBe('live'); // an hour from when he opened it
+    expect(await at(66)).toBe('ended');
+    expect(await at(24 * 60)).toBe('upcoming');
+    expect(await fc.runWeekly(boss, roomId, false, t(30))).toEqual({ ok: true });
+    expect(await at(29)).toBe('live');
+    expect(await at(31)).toBe('ended');
+    expect(await fc.runWeekly(boss, roomId, false, t(32))).toEqual({ ok: false, reason: 'not_now' });
+    expect(await fc.runWeekly(boss, roomId, true, t(33))).toEqual({ ok: false, reason: 'not_now' });
+    expect(await move(0, '21:00', 40)).toEqual({ ok: false, reason: 'ran_today' });
+    expect(await move(1, '20:00', 24 * 60)).toEqual({ ok: true }); // the next day it may move
+    expect(await move(0, '19:00', 24 * 60)).toEqual({ ok: true });
+    expect((await fc.weeklyBanner(roomId, sunday1900))?.questions).toEqual(['1?', '2?', '3?']);
     await owner.query(`UPDATE operational.rooms SET held_by = NULL WHERE id = $1`, [roomId]);
-    expect((await fc.weeklyBanner(roomId, new Date(sunday1900.getTime() + 10 * 60000)))?.state).toBe('no_moderator');
+    expect((await fc.weeklyBanner(roomId, new Date(sunday1900.getTime() + 10 * 60000)))).toMatchObject({ state: 'no_moderator', held: false });
   });
 
   it('safety review of L616: a staff account that decided a request can still be deleted; his export carries his requests', async () => {

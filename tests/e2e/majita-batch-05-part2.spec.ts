@@ -32,9 +32,9 @@ for (const [url, code] of ROUTES) {
 test('N7 Start a Fireside: signed out, the page says so and a request is refused by the server, never faked', async ({ page }) => {
   await page.goto('/firesides/request');
   await expect(page.locator('[data-request-status="signed-out"]')).toBeVisible();
-  await page.locator('input[name="name"]').fill('After the Loss');
-  await page.locator('textarea[name="purpose"]').fill('Brothers walking through grief and remembering loved ones.');
-  await page.locator('select[name="language"]').selectOption('English');
-  await page.getByRole('button', { name: 'Send request' }).click();
+  await expect(page.locator('main').getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/signin');
+  await expect(page.getByRole('button', { name: 'Send request' })).toHaveCount(0); // F10: no form that can only be refused
+  const res = await page.request.post('/firesides/request', { form: { name: 'After the Loss', purpose: 'Brothers walking through grief and remembering loved ones.', language: 'English' }, headers: { origin: new URL(page.url()).origin, 'x-sveltekit-action': 'true' } });
+  expect((await res.json()).status).toBe(401);
   await expect(page.locator('[data-request-status="pending"]')).toHaveCount(0);
 });

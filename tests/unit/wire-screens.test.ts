@@ -530,23 +530,17 @@ describe('L626: A18 for a sensitive room he is not in never shows the design\'s 
 
 describe('L628: fields for the redesign session\'s MJ-04 rules sheet and N11 weekly Fireside', () => {
   const about = { heldBy: 'Mod_demo', rules: ['Be kind.'], pins: [{ id: 'p', title: 'Sleeping in the day', url: null, postId: null, byRole: 'moderator' }], weekly: { state: 'live', day: 'Sunday', time: '19:00', questions: ['a', 'b', 'c'], startsAt: '' } };
-  it('v.rulesSheet shows once after he joins, with who holds it, the rules and the pins; "Got it" closes it', () => {
+  it('v.rulesSheet is offered after he joins', () => {
     const { logic, v } = harness({ start: 'room' });
     logic.setState({ roomId: 'c-5eed0d3e00', x_roomAbout: { 'c-5eed0d3e00': about } });
     expect(v().rulesSheet).toBeUndefined();
     logic.setState({ x_rulesSheetFor: 'c-5eed0d3e00' }); // set by the host when a join succeeds
-    const sheet = v().rulesSheet;
-    expect(sheet).toMatchObject({ heldBy: 'Mod_demo', rules: ['Be kind.'], pins: [{ title: 'Sleeping in the day' }] });
-    sheet.gotIt();
-    expect(v().rulesSheet).toBeUndefined();
+    expect(v()).toMatchObject({ rulesSheet: true, roomLinks: 'c-5eed0d3e00' });
   });
-  it('v.weeklyFireside: the room\'s banner; Join opens the room\'s own thread', () => {
+  it('v.weeklyFireside: the room links to it', () => {
     const { logic, v } = harness({ start: 'room' });
     logic.setState({ roomId: 'c-5eed0d3e00', roomTab: 'resources', x_roomAbout: { 'c-5eed0d3e00': about } });
-    const w = v().weeklyFireside;
-    expect(w).toMatchObject({ state: 'live', day: 'Sunday', time: '19:00', questions: ['a', 'b', 'c'] });
-    w.join();
-    expect(logic.state.roomTab).toBe('feed');
+    expect(v().weeklyFireside).toEqual({ state: 'live' });
   });
   it('no weekly Fireside set: undefined (nothing to draw)', () => {
     const { logic, v } = harness({ start: 'room' });

@@ -96,7 +96,7 @@ export async function feedFor(accountId: string, opts: { limit?: number; before?
 }
 
 /** A room's own posts, oldest first (it reads as a conversation). A sensitive room is readable only by its members. */
-export async function roomPosts(accountId: string, roomId: string, limit = 100): Promise<FeedPost[]> {
+export async function roomPosts(accountId: string, roomId: string, limit = 100, during: { from: string; to: string } | null = null): Promise<FeedPost[]> {
   const cfg = await knownRoom(roomId);
   if (!cfg || cfg.wall) return []; // F2: a wall has its own page, where counts go to the author alone
   const { rows } = await getPool('operational').query(
@@ -105,9 +105,10 @@ export async function roomPosts(accountId: string, roomId: string, limit = 100):
      ${BASE}
        AND p.room_id = $2
        AND (NOT r.sensitive OR m.account_id IS NOT NULL)
-     ORDER BY p.created_at ASC
+       AND ($4::timestamptz IS NULL OR (p.created_at >= $4 AND p.created_at < $5))
+     ORDER BY p.created_at DESC -- F10: the newest ones; the oldest 100 hid every new word in a busy room
      LIMIT $3`,
-    [accountId, roomId, Math.min(limit, 200)]
+    [accountId, roomId, Math.min(limit, 200), during?.from ?? null, during?.to ?? null]
   );
-  return rows.map(shape);
+  return rows.reverse().map(shape);
 }

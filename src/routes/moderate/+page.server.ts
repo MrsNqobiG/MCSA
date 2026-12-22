@@ -9,14 +9,14 @@ import { auditEvent } from '$lib/server/audit';
 import { aiAssistOn, latestSuggestions, recordDecision, requestSuggestion } from '$lib/server/ai/moderation-assist';
 import { crewRequests, crewsWithoutHolder, crewsWithRoom, decideCrew, moveRequests, offerMove, takeOver, waitingFor } from '$lib/server/crews';
 import { awardNames, decideAwardName } from '$lib/server/crew-huddles';
-import { openRequests, decideRequest, rulesAndPins, setRules, pin, unpin, setRitual, weeklyBanner } from '$lib/server/fireside-community';
+import { openRequests, decideRequest, rulesAndPins, setRules, pin, unpin, setRitual, weeklyBanner, runWeekly } from '$lib/server/fireside-community';
 import { getPool } from '$lib/server/db';
 
 /** L613: the rooms this moderator holds (an admin sees every held room), with their rules, pins and weekly Fireside */
 async function heldRooms(me: { accountId: string; role: string }) {
   const { rows } = await getPool('operational').query(
-    `SELECT id, name FROM operational.rooms WHERE tier NOT IN ('private', 'crew') AND held_by IS NOT NULL AND ($2 = 'admin' OR held_by = $1) ORDER BY name LIMIT 50`, [me.accountId, me.role]);
-  return Promise.all(rows.map(async (r) => ({ id: r.id as string, name: r.name as string, ...(await rulesAndPins(r.id)), weekly: await weeklyBanner(r.id) })));
+    `SELECT id, name, held_by = $1 AS mine FROM operational.rooms WHERE tier NOT IN ('private', 'crew') AND held_by IS NOT NULL AND ($2 = 'admin' OR held_by = $1) ORDER BY name LIMIT 50`, [me.accountId, me.role]);
+  return Promise.all(rows.map(async (r) => ({ id: r.id as string, name: r.name as string, mine: r.mine as boolean, ...(await rulesAndPins(r.id)), weekly: await weeklyBanner(r.id) })));
 }
 const MODS = [...MODERATORS] as ('moderator' | 'admin')[];
 
@@ -111,8 +111,17 @@ export const actions: Actions = {
     const me = requireStaff(locals, MODS, 'moderator role');
     const f = await request.formData();
     const res = await setRitual({ accountId: me.accountId, role: me.role }, String(f.get('roomId') ?? ''), { weekday: Number(f.get('weekday')), time: String(f.get('time') ?? ''), questions: [f.get('q1'), f.get('q2'), f.get('q3')].map((x) => String(x ?? '')) });
-    if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'forbidden' ? 'Only the moderator who holds this room can set its weekly Fireside.' : 'A day, a time (HH:MM) and three questions.' });
+    if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'forbidden' ? 'Only the moderator who holds this room can set its weekly Fireside.' : res.reason === 'ran_today' ? 'It ran today, so its day and time stay as they are until tomorrow. Nothing was changed.' : 'A day, a time (HH:MM) and three questions.' });
     return { ritual: 'saved' };
+  },
+  // F10 (N11): it runs only while its moderator is there
+  weekly: async ({ locals, request }) => {
+    const me = requireStaff(locals, MODS, 'moderator role');
+    const f = await request.formData();
+    const on = f.get('on') === 'yes';
+    const res = await runWeekly({ accountId: me.accountId, role: me.role }, String(f.get('roomId') ?? ''), on);
+    if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'forbidden' ? 'Only the moderator who holds this room can do that.' : on ? 'It opens only in the hour it is set for, once a week.' : 'It is not open.' });
+    return { weekly: on ? 'open' : 'closed' };
   },
   rally: async ({ locals, request }) => {
     const me = requireStaff(locals, [...MODERATORS] as ('moderator' | 'admin')[], 'moderator role');

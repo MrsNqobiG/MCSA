@@ -131,10 +131,10 @@ test('rooms: the message box sends for real; Better Man Journey stays behind its
   await b.page.locator('[data-action="r.open"]', { hasText: 'Better Man Journey' }).click();
   await loaded;
   const roomB = b.page.locator('[data-screen-label="A10 Room"]');
-  await expect(roomB).toContainText('I believe you, mfethu'); // the design's thread is there
+  await expect(roomB).toContainText('Join to read it.'); // F10: the wall says so; no sample men stand in for real ones
   await expect(roomB).not.toContainText(secret);
 
-  // he taps JOIN → now he can read it, after the design's own thread
+  // he taps JOIN → now he can read it
   loaded = b.page.waitForResponse((r) => /\/api\/rooms\/bmj\/posts$/.test(r.url()));
   await b.page.locator('[data-action="joinRoom"]').click();
   await loaded;

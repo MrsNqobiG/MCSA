@@ -165,7 +165,9 @@ export async function createPost(input: { accountId: string; roomId: string; bod
   // 1. publish — always, first.
   const { rows } = await getPool('operational').query(
     `WITH p AS (
-       INSERT INTO operational.posts (account_id, room_id, parent_id, body, is_demo, visibility, replies_closed, client_ref, presort_due) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true)
+       INSERT INTO operational.posts (account_id, room_id, parent_id, body, is_demo, visibility, replies_closed, client_ref, presort_due, show_counts)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true,
+                 $3::uuid IS NULL AND $2 NOT LIKE 'k-%' AND COALESCE((SELECT show_counts FROM operational.message_settings WHERE account_id = $1), false)) -- F19, ST-06: a post, not a reply or a crew's own talk
        ON CONFLICT (account_id, client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id),
      w AS (INSERT INTO operational.post_wins (post_id, theme, others_can_try) SELECT id, $9, $10 FROM p WHERE $9::text IS NOT NULL)
      SELECT id FROM p`,
@@ -192,7 +194,7 @@ export async function createPost(input: { accountId: string; roomId: string; bod
         `SELECT p.account_id, a.handle AS author, r.id AS room_id, r.name AS room, r.sensitive, (SELECT handle FROM operational.accounts WHERE id = $2) AS replier
            FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id JOIN operational.rooms r ON r.id = p.room_id WHERE p.id = $1`, [input.parentId, input.accountId])).rows[0];
       if (p && p.account_id !== input.accountId && (await notifyAllowed(p.account_id, p.room_id))) await notify( // L607: his "Notify me"
-        p.account_id, 'Mentions', lines.reply(p.replier, roomForLine({ id: p.room_id, name: p.room, sensitive: p.sensitive })), postId, 'your_post');
+        p.account_id, 'Mentions', lines.reply(p.replier, roomForLine({ id: p.room_id, name: p.room, sensitive: p.sensitive })), postId, 'your_post', input.accountId);
     })().catch(() => {});
   }
   // the design has no join button: posting in a room is what makes it one of "his" rooms (never a private Fireside)

@@ -18,6 +18,7 @@
   let open = $state(false);
   let busy = $state(false);
   let result = $state<ReturnType<typeof blockOutcome> | null>(null);
+  let crews = $state<{ id: string; name: string }[]>([]); // MS-13: the crews they share
 
   onMount(() => { mounted = true; });
 
@@ -45,6 +46,8 @@
       busy = false;
     }
     result = blockOutcome(status, body);
+    const c = (body as { crews?: unknown } | null)?.crews;
+    crews = result.state === 'blocked' && Array.isArray(c) ? c.filter((x) => /^k-[0-9a-f]{10}$/.test(x?.id)) : [];
   }
 
   const confirmProps = $derived({
@@ -60,7 +63,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="block-page" data-screen-code="N10" data-block-state={result?.state ?? 'ask'}>
+  <main class="block-page" data-screen-code={crews.length ? 'MS-13' : 'N10'} data-block-state={result?.state ?? 'ask'}>
     {#if !handle}
       <h1>Block someone</h1>
       <p class="lede">Open Block from a brother's profile or a conversation, so we know who you mean.</p>
@@ -69,8 +72,15 @@
       <h1>@{handle} is blocked</h1>
       <section class="panel highlight" role="status" aria-live="polite">
         <p class="body">{result.line} Neither of you can message the other, and neither of you sees the other's posts.</p>
-        <p class="meta">To undo it, open his profile and tap Unblock.</p>
-        <a class="lk-btn wide" href="/messages">Back to Inbox</a>
+        <p class="meta">To undo it, open your <a href="/settings/blocked">blocked list</a>.</p>
+        {#if crews.length}
+          <h2>He's in your crew</h2>
+          <p class="body">You won't see his messages there, and he won't see yours. The crew carries on, and nobody in it is told.</p>
+          {#each crews as w (w.id)}
+            <a class="lk-btn wide" href="/crews/{w.id}">Stay in {w.name}</a>
+            <a class="lk-btn ghost wide" href="/crews/{w.id}/leave">Leave or move from {w.name}</a>
+          {/each}
+        {:else}<a class="lk-btn wide" href="/messages">Back to Inbox</a>{/if}
       </section>
     {:else}
       <h1>Block @{handle}?</h1>
@@ -109,6 +119,7 @@
   .facts { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
   .body { margin: 0; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .meta a { color: var(--t-text); font-weight: 700; text-decoration: underline; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
   .lk-btn:disabled { opacity: 0.6; }
 </style>

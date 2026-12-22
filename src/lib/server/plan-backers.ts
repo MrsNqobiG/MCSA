@@ -66,7 +66,7 @@ export async function askBrother(ownerId: string, p: { ref: string; to: string; 
     if (!h) return;
     // one notice a day from one man, however often he asks, cancels and asks again
     const told = await getPool('operational').query(`SELECT 1 FROM operational.notifications WHERE account_id = $1 AND why = 'backAsked' AND text = $2 AND created_at > now() - interval '1 day' LIMIT 1`, [to, lines.backAsked(h.handle)]);
-    if (!told.rowCount) await notify(to, 'Mentions', lines.backAsked(h.handle), null, 'backAsked');
+    if (!told.rowCount) await notify(to, 'Mentions', lines.backAsked(h.handle), null, 'backAsked', ownerId);
   })().catch(() => {});
   return { ok: true, id };
 }

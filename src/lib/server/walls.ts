@@ -3,7 +3,7 @@ import { getPool } from './db';
 import { auditEvent } from './audit';
 import { earn } from './man-power';
 import { createPost, type CreatePostResult } from './posts';
-import { countsSeen, trustedSees } from './post-access';
+import { countsSeen, trustedSees, notMuted } from './post-access';
 import { notify, lines } from './notifications';
 
 /**
@@ -14,6 +14,7 @@ import { notify, lines } from './notifications';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FROM = `FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id`;
 const SEEN = `NOT p.hidden AND p.deleted_at IS NULL AND NOT p.is_demo AND a.deletion_requested_at IS NULL AND ${trustedSees('$1')}`;
+const QUIET = notMuted('$1', 'p.account_id'); // F19: men he muted stay out of the lists
 /** exact to the microsecond, so a page never skips or repeats a post */
 const CURSOR = (t: string, id: string) => `to_char(${t} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') || '_' || ${id}`;
 export function cursor(after: string | null | undefined): [string, string] | [null, null] {
@@ -45,7 +46,7 @@ export async function winsWall(viewer: string, opts: { theme?: string | null; af
             CASE WHEN p.account_id = $1 THEN (SELECT count(*)::int FROM operational.win_tries t WHERE t.post_id = p.id) END AS tried_n,
             ${CURSOR('p.created_at', 'p.id')} AS cursor
        ${FROM} JOIN operational.post_wins w ON w.post_id = p.id
-      WHERE p.room_id = $2 AND p.parent_id IS NULL AND ${SEEN} AND ($3::text IS NULL OR w.theme = $3)
+      WHERE p.room_id = $2 AND p.parent_id IS NULL AND ${SEEN} AND ${QUIET} AND ($3::text IS NULL OR w.theme = $3)
         AND ($4::timestamptz IS NULL OR (p.created_at, p.id) < ($4::timestamptz, $5::uuid))
       ORDER BY p.created_at DESC, p.id DESC LIMIT $6`,
     [viewer, cfg.wins.id, opts.theme && cfg.wins.themes.includes(opts.theme) ? opts.theme : null, at, lastId, cfg.perPage + 1]);
@@ -85,7 +86,7 @@ export async function passItDown(viewer: string, after?: string | null): Promise
   const op = getPool('operational');
   const { rows } = await op.query(
     `SELECT p.id, a.handle, p.body, p.created_at, p.edited_at, (p.account_id = $1) AS mine, NOT p.replies_closed AS open, ${CURSOR('p.created_at', 'p.id')} AS cursor
-       ${FROM} WHERE p.room_id = $2 AND p.parent_id IS NULL AND ${SEEN}
+       ${FROM} WHERE p.room_id = $2 AND p.parent_id IS NULL AND ${SEEN} AND ${QUIET}
         AND ($3::timestamptz IS NULL OR (p.created_at, p.id) < ($3::timestamptz, $4::uuid))
       ORDER BY p.created_at DESC, p.id DESC LIMIT $5`, [viewer, cfg.passdown.id, at, lastId, cfg.perPage + 1]);
   const page = rows.slice(0, cfg.perPage);
@@ -95,7 +96,7 @@ export async function passItDown(viewer: string, after?: string | null): Promise
               EXISTS (SELECT 1 FROM operational.mentorship g WHERE g.grootman_id = p.account_id AND g.status = 'active') AS grootman,
               EXISTS (SELECT 1 FROM operational.helpful_marks h WHERE h.answer_id = p.id AND (h.marked_by = $1 OR p.account_id = $1)) AS helpful,
               row_number() OVER (PARTITION BY p.parent_id ORDER BY p.created_at, p.id) AS nth
-         ${FROM} WHERE p.parent_id = ANY($2::uuid[]) AND ${SEEN}) x
+         ${FROM} WHERE p.parent_id = ANY($2::uuid[]) AND ${SEEN} AND ${QUIET}) x
       WHERE nth <= $3 ORDER BY created_at, id`, [viewer, page.map((r) => r.id), ANSWERS_SHOWN + 1])).rows : [];
   return {
     items: page.map((q) => {
@@ -129,7 +130,7 @@ export async function markHelpful(accountId: string, answerId: string, on: boole
   if (ins.rowCount) {
     await auditEvent(accountId, 'answer.marked_helpful', { postId: answerId });
     const told = await op.query(`SELECT 1 FROM operational.notifications WHERE account_id = $1 AND ref = $2 AND text = $3 LIMIT 1`, [ans.account_id, answerId, lines.helpful()]);
-    if (!told.rowCount) { void notify(ans.account_id, 'Mentions', lines.helpful(), answerId, 'your_answer'); void earn(ans.account_id, 'backed'); } // on, off, on: told once, and it earns once
+    if (!told.rowCount) { void notify(ans.account_id, 'Mentions', lines.helpful(), answerId, 'your_answer', accountId); void earn(ans.account_id, 'backed'); } // on, off, on: told once, and it earns once
   }
   return { ok: true, helpful: true };
 }

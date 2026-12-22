@@ -128,7 +128,7 @@ describe.skipIf(!HAVE_DB)('direct messages with the safety design (Tier 1)', () 
     expect(await dm.threadInfo(c.accountId, threadId)).toBeNull();
     expect(await dm.threadInfo(b.accountId, 'not-an-id')).toBeNull();
     // block: nothing gets through either way, and the thread leaves both inboxes
-    expect(await dm.setBlock(b.accountId, a.handle, true)).toEqual({ ok: true, blocked: true });
+    expect(await dm.setBlock(b.accountId, a.handle, true)).toEqual({ ok: true, blocked: true, crews: [] });
     expect((await dm.threadInfo(b.accountId, threadId))!.blockedByMe).toBe(true);
     expect((await dm.threadInfo(a.accountId, threadId))!.blockedByMe).toBe(false); // he is never told he was blocked
     // G35: a (blocked) is never told so: no 'blocked' flag, reason or changed header; b, who blocked, sees his own block
@@ -139,7 +139,7 @@ describe.skipIf(!HAVE_DB)('direct messages with the safety design (Tier 1)', () 
     expect(await dm.openThread(a.accountId, b.handle)).toEqual(await dm.openThread(a.accountId, 'nobody_here_zz')); // the same answer as no such man
     expect(await dm.openThread(b.accountId, a.handle)).toEqual({ ok: false, reason: 'blocked' });
     expect(await dm.threads(a.accountId)).toEqual([]);
-    expect(await dm.setBlock(b.accountId, a.handle, false)).toEqual({ ok: true, blocked: false });
+    expect(await dm.setBlock(b.accountId, a.handle, false)).toEqual({ ok: true, blocked: false, crews: [] });
     // G33 (operator, 22 Dec 2026): after an unblock the old conversation comes back, for both men, with its messages
     for (const man of [a, b]) expect((await dm.threads(man.accountId)).map((t) => t.id)).toContain(threadId);
     expect((await dm.messages(a.accountId, threadId))!.blocked).toBe(false);

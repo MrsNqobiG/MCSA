@@ -361,15 +361,16 @@
     openInbox: () => { location.assign('/messages'); },
     openDm: (handle) => { if (!signedIn) { del = 'signin'; return; } location.assign('/messages/ask?handle=' + encodeURIComponent(handle)); },
     blockDm: async (handle, on) => {
+      if (on) { location.assign('/safety/block?handle=' + encodeURIComponent(handle)); return true; } // F19: the block page says what it does, and asks about a crew they share (N10, MS-13)
       // review U11: A15 shows the block as busy while it travels (no second tap, no guessed label)
       const mem = (/** @type {Record<string, unknown>} */ x) => { if (logic.state.x_member?.[handle]) logic.setState({ x_member: { ...logic.state.x_member, [handle]: { ...logic.state.x_member[handle], ...x } } }); };
       mem({ busy: true, said: '' });
       try {
-        const r = await api('/api/dm', { block: handle, on });
+        const r = await api('/api/dm', { block: handle, on: false });
         mem({ busy: false });
         if (r?.ok) {
           // U11: A15 shows the same truth
-          mem({ blocked: on, said: (on ? copyOverrides.additions.memberBlocked : copyOverrides.additions.memberUnblocked).value });
+          mem({ blocked: false, said: copyOverrides.additions.memberUnblocked.value });
           return true;
         }
       } catch { /* unchanged */ }

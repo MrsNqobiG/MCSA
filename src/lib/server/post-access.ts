@@ -21,6 +21,12 @@ export function notBlocked(viewer: string, column: string): string {
   return `NOT EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE (b.blocker_id = ${column} AND b.blocked_id = ${viewer}) OR (b.blocker_id = ${viewer} AND b.blocked_id = ${column}))`;
 }
 
+/** F19, MS-12: he did not mute the man in the column. For LISTS only (feed, Firesides, walls, replies): a post he opens himself still opens. */
+export function notMuted(viewer: string, column: string): string {
+  if (!/^\$\d+$/.test(viewer) || !/^[a-z0-9]+\.[a-z_]+$/.test(column)) throw new Error('post-access: a placeholder and a column only');
+  return `NOT EXISTS (SELECT 1 FROM operational.mutes u WHERE u.muter_id = ${viewer} AND u.muted_id = ${column})`;
+}
+
 /** The whole wall for one post read by id, for the viewer $1: use POST_FROM with POST_VISIBLE. */
 export const POST_FROM = `FROM operational.posts p
   JOIN operational.accounts a ON a.id = p.account_id

@@ -39,7 +39,7 @@
 <main class="receipts" data-screen-code="MS-09" data-state={got?.state ?? 'loading'}>
   <h1>Read receipts</h1>
   {#if got?.state === 'ok'}
-    <div class="panel"><Toggle bind:checked={shown} disabled={busy} label="Show when I've read messages" detail="It works both ways: you see Read only while you both have it on." /></div>
+    <div class="panel"><Toggle bind:checked={shown} label="Show when I've read messages" detail="It works both ways: you see Read only while you both have it on." /></div>
     <p role="status" class="said">{said}</p>
     <p>Sent means MCSA has your message. Delivered means it reached his phone. Those two always show.</p>
   {:else}<PageState state={got?.state ?? 'loading'} what="your switch" retry={load} />{/if}

@@ -2,7 +2,7 @@ import rallyCfg from '../../../config/rally.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { notify, lines } from './notifications';
-import { countsSeen, trustedSees, notBlocked } from './post-access';
+import { countsSeen, trustedSees, notBlocked, notMuted } from './post-access';
 
 /**
  * M5.3 — the majita rally. OPERATIONAL store only; this module never reads the clinical store or the
@@ -33,7 +33,8 @@ async function visible(accountId: string, postId: string): Promise<boolean> {
 async function askHim(postId: string): Promise<void> {
   const first = await getPool('operational').query(
     `UPDATE operational.posts p SET rally_asked_at = now() WHERE id = $1 AND rally_asked_at IS NULL AND rally_answer IS NULL AND rally_opened_at IS NULL AND rally_declined_at IS NULL
-        AND EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id <> p.account_id) RETURNING account_id`, [postId]);
+        AND EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id <> p.account_id
+                      AND NOT EXISTS (SELECT 1 FROM operational.mutes u WHERE u.muter_id = p.account_id AND u.muted_id = q.account_id)) RETURNING account_id`, [postId]);
   if (first.rowCount) void notify(first.rows[0].account_id, 'System', lines.rallyAsk(), postId, 'rally_ask');
 }
 
@@ -122,14 +123,14 @@ export async function rallyView(accountId: string, postId: string) {
             (SELECT count(*)::int FROM operational.rally_requests q WHERE q.post_id = p.id) AS asked,
             EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id = p.account_id) AS "byAuthor",
             CASE WHEN ${countsSeen('$2')} THEN (SELECT count(*)::int FROM operational.reactions x WHERE x.post_id = p.id AND x.kind = 'solidarity') END AS "solidarityN",
-            ARRAY(SELECT a2.handle FROM operational.reactions x JOIN operational.accounts a2 ON a2.id = x.account_id WHERE x.post_id = p.id AND x.kind = 'solidarity' AND ${countsSeen('$2')} AND ${notBlocked('$2', 'x.account_id')} ORDER BY x.created_at DESC LIMIT 8) AS "solidarityBy"
+            ARRAY(SELECT a2.handle FROM operational.reactions x JOIN operational.accounts a2 ON a2.id = x.account_id WHERE x.post_id = p.id AND x.kind = 'solidarity' AND ${countsSeen('$2')} AND ${notBlocked('$2', 'x.account_id')} AND ${notMuted('$2', 'x.account_id')} ORDER BY x.created_at DESC LIMIT 8) AS "solidarityBy"
        FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id JOIN operational.rooms r ON r.id = p.room_id WHERE p.id = $1`, [postId, accountId])).rows[0];
   if (!post || !post.openedAt) return null;
   const t = timing();
   const { rows } = await op.query(
     `SELECT c.id, c.body, c.created_at AS "createdAt", a.handle, a.role, a.expert_status AS "expertStatus", c.reviewed_at AS "reviewedAt", (c.account_id = $2) AS mine
        FROM operational.posts c JOIN operational.accounts a ON a.id = c.account_id
-      WHERE c.parent_id = $1 AND NOT c.hidden AND c.deleted_at IS NULL AND a.deletion_requested_at IS NULL AND ${notBlocked('$2', 'c.account_id')} ORDER BY c.created_at LIMIT 200`, [postId, accountId]);
+      WHERE c.parent_id = $1 AND NOT c.hidden AND c.deleted_at IS NULL AND a.deletion_requested_at IS NULL AND ${notBlocked('$2', 'c.account_id')} AND ${notMuted('$2', 'c.account_id')} ORDER BY c.created_at LIMIT 200`, [postId, accountId]);
   const words = rows.map((c) => {
     const staff = STAFF.has(c.role) && (c.role !== 'expert' || c.expertStatus === 'verified');
     const badge = staff ? (rallyCfg.staffBadges as Record<string, string>)[c.role === 'admin' ? 'moderator' : c.role] ?? '' : '';

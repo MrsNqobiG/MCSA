@@ -125,7 +125,7 @@ test('hostile words from a signed-in man to the message APIs are refused or stor
       const status = await post(url, body);
       expect([400, 404], `${url} ${JSON.stringify(body).slice(0, 60)} → ${status}`).toContain(status);
     }
-    for (const [method, url, body] of [['PATCH', `/api/dm/${none}/messages/${none}`, { body: h }], ['PATCH', '/api/dm/receipts', { on: h }]] as const) {
+    for (const [method, url, body] of [['PATCH', `/api/dm/${none}/messages/${none}`, { body: h }], ['PATCH', '/api/dm/receipts', { on: h }], ['POST', '/api/mutes', { handle: h, on: true }], ['POST', '/api/mutes', { handle: 'some_man', on: h }], ['PATCH', '/api/mutes', { counts: h }]] as const) {
       const status = await page.evaluate(async ([m, u, b]) => (await fetch(u as string, { method: m as string, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).status, [method, url, body] as const);
       expect([400, 404], `${method} ${url} ${JSON.stringify(body).slice(0, 60)} → ${status}`).toContain(status);
     }

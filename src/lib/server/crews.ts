@@ -247,7 +247,7 @@ export async function missedYou(accountId: string, id: string, handle: string): 
   if (!to) return { ok: false, reason: 'not_found' };
   const r = await op.query(`INSERT INTO operational.crew_nudges (crew_id, from_id, to_id, week) VALUES ($1, $2, $3, ${WEEK}) ON CONFLICT DO NOTHING`, [id, accountId, to.account_id]);
   if (!r.rowCount) return { ok: false, reason: 'already_sent' };
-  if (!to.mute_nudges) void notify(to.account_id, 'System', lines.missedYou(), id, 'crew_nudge');
+  if (!to.mute_nudges) void notify(to.account_id, 'System', lines.missedYou(), id, 'crew_nudge', accountId);
   return { ok: true };
 }
 

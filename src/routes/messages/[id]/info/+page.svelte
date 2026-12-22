@@ -45,6 +45,7 @@
         {:else}
           <a class="row" href="/safety/block?handle={encodeURIComponent(info.handle)}"><Icon name="shield" size={18} /><span>Block {info.handle}</span></a>
         {/if}
+        <a class="row" href="/safety/mute?handle={encodeURIComponent(info.handle)}"><Icon name="bell-off" size={18} /><span>Mute or unmute</span></a>
         <button type="button" class="row" data-action="ms05.report" onclick={() => (open = true)}><Icon name="flag" size={18} /><span>Report a rule break</span></button>
         <a class="row" href="/messages/receipts"><Icon name="eye" size={18} /><span>Read receipts</span></a>
         <a class="row" href="/worried"><Icon name="heart-handshake" size={18} /><span>I'm worried about him</span></a>

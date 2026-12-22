@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 98,
+    "works": 101,
     "partly": 82,
     "demo": 7,
     "listed-built": 15,
     "code+test": 14,
-    "code-only": 23,
+    "code-only": 24,
     "test-only": 10,
-    "not-found": 320,
+    "not-found": 316,
     "stub": 5,
     "not-started": 0,
     "blocked": 0,
@@ -2544,7 +2544,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/messages/[id]/info — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
-      "note": "real thread, block, report, read receipts and remove (F18); no mute (F19), profile link or offline queue; the worried page it links to is a demo"
+      "note": "real thread, block, report, read receipts and remove (F18); mute (F19); no profile link or offline queue; the worried page it links to is a demo"
     },
     {
       "code": "MS-06",
@@ -2629,10 +2629,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/safety/mute — tests/tier1/mutes.test.ts, tests/e2e/mutes.spec.ts (22 Dec 2026)",
+      "note": "F19: no notices from him, his posts out of the lists, nobody told. What it covers is a stand-in reading; Net invites are not built, so not covered"
     },
     {
       "code": "N10",
@@ -2651,10 +2651,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/safety/block — tests/tier1/mutes.test.ts, tests/e2e/crews.spec.ts (22 Dec 2026)",
+      "note": "F19: after a block, each crew the two share, with Stay or Leave or move. Says nothing where that would show he was blocked himself"
     },
     {
       "code": "N37",
@@ -3102,10 +3102,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/settings/messages — tests/tier1/mutes.test.ts, tests/e2e/mutes.spec.ts (22 Dec 2026)",
+      "note": "F19: counts on new posts, read receipts, who can ask to talk, men he muted and blocked. The mood ring (ST-08) is not built"
     },
     {
       "code": "ST-07",
@@ -3124,9 +3124,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/settings/messages/+page.svelte",
       "note": ""
     },
     {

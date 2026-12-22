@@ -11,14 +11,17 @@ import { notifyAllowed } from './room-prefs';
  * and never blocks the action that caused it (a reaction, a reply, a decision).
  */
 export type Kind = 'Rooms' | 'Mentions' | 'System';
+/** F19, MS-12: he has not muted the man who caused it (`from`: null for the app itself and for staff decisions) */
+const HEARS = (to: string, from: string) => `NOT EXISTS (SELECT 1 FROM operational.mutes u WHERE u.muter_id = ${to} AND u.muted_id = ${from})`;
+
 /** MS-24: which of his own actions or choices brought the line; the words are in config/messages-safety.v0.json */
 export type Why = keyof typeof whyCfg.ms24.sources;
 
-export async function notify(accountId: string, kind: Kind, text: string, ref: string | null = null, why: Why | null = null): Promise<void> {
+export async function notify(accountId: string, kind: Kind, text: string, ref: string | null = null, why: Why | null = null, from: string | null = null): Promise<void> {
   try {
     await getPool('operational').query(
-      `INSERT INTO operational.notifications (account_id, kind, text, ref, why) VALUES ($1, $2, $3, $4, $5)`,
-      [accountId, kind, text.slice(0, 200), ref, why]);
+      `INSERT INTO operational.notifications (account_id, kind, text, ref, why) SELECT $1::uuid, $2::text, $3::text, $4::text, $5::text WHERE ${HEARS('$1::uuid', '$6::uuid')}`,
+      [accountId, kind, text.slice(0, 200), ref, why, from]);
   } catch {
     log.error('notify_failed', {}); // never the text
   }
@@ -76,19 +79,19 @@ export async function notifyRoom(roomIds: string[], text: string, ref: string, w
   try {
     await getPool('operational').query(
       `INSERT INTO operational.notifications (account_id, kind, text, ref, why)
-       SELECT DISTINCT m.account_id, 'Rooms', $2, $3, $4 FROM operational.room_members m JOIN operational.accounts a ON a.id = m.account_id AND a.deletion_requested_at IS NULL AND a.role = 'member'
+       SELECT DISTINCT m.account_id, 'Rooms', $2::text, $3::text, $4::text FROM operational.room_members m JOIN operational.accounts a ON a.id = m.account_id AND a.deletion_requested_at IS NULL AND a.role = 'member'
          LEFT JOIN operational.room_prefs s ON s.account_id = m.account_id AND s.room_id = m.room_id
-        WHERE m.room_id = ANY($1) AND m.account_id <> $5 AND COALESCE(s.notify, true)`, [roomIds, text.slice(0, 200), ref, why, except]);
+        WHERE m.room_id = ANY($1) AND m.account_id <> $5::uuid AND COALESCE(s.notify, true) AND ${HEARS('m.account_id', '$5::uuid')}`, [roomIds, text.slice(0, 200), ref, why, except]);
   } catch { log.error('notify_failed', {}); }
 }
 
 /** Rooms-kind notifications for a reaction are ONE line per post that updates its count, not one per tap. */
-export async function notifyReaction(postId: string): Promise<void> {
+export async function notifyReaction(postId: string, from: string): Promise<void> {
   try {
     const op = getPool('operational');
     const { rows } = await op.query(
       `SELECT p.account_id, r.id AS room_id, r.name AS room, r.sensitive, (SELECT count(DISTINCT account_id)::int FROM operational.reactions x WHERE x.post_id = p.id) AS n
-         FROM operational.posts p JOIN operational.rooms r ON r.id = p.room_id WHERE p.id = $1`, [postId]);
+         FROM operational.posts p JOIN operational.rooms r ON r.id = p.room_id WHERE p.id = $1 AND ${HEARS('p.account_id', '$2')}`, [postId, from]);
     if (!rows.length || rows[0].n === 0) return;
     if (!(await notifyAllowed(rows[0].account_id, rows[0].room_id))) return; // L607: his "Notify me" for this room is off
     const text = lines.respect(rows[0].n, roomForLine({ id: rows[0].room_id, name: rows[0].room, sensitive: rows[0].sensitive }));
@@ -98,11 +101,11 @@ export async function notifyReaction(postId: string): Promise<void> {
 }
 
 /** F17: ONE line per conversation, made new again by the next message; never a word of the message. */
-export async function notifyMessage(accountId: string, threadId: string, from: string): Promise<void> {
+export async function notifyMessage(accountId: string, threadId: string, from: { id: string; handle: string }): Promise<void> {
   try {
     await getPool('operational').query(
-      `INSERT INTO operational.notifications (account_id, kind, text, ref, why) VALUES ($1, 'Mentions', $2, $3, 'message')
-       ON CONFLICT (account_id, ref) WHERE why = 'message' DO UPDATE SET created_at = now(), read_at = NULL`, [accountId, lines.message(from), threadId]);
+      `INSERT INTO operational.notifications (account_id, kind, text, ref, why) SELECT $1::uuid, 'Mentions', $2::text, $3::text, 'message' WHERE ${HEARS('$1::uuid', '$4::uuid')}
+       ON CONFLICT (account_id, ref) WHERE why = 'message' DO UPDATE SET created_at = now(), read_at = NULL`, [accountId, lines.message(from.handle), threadId, from.id]);
   } catch { log.error('notify_failed', {}); }
 }
 

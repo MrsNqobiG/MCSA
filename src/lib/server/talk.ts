@@ -96,7 +96,7 @@ export async function ask(meId: string, handle: string, note: string): Promise<A
   if (!r.rowCount) return settled(await standing(meId, handle)) ?? { ok: false, reason: 'closed' };
   const requestId = r.rows[0].id as string;
   await auditEvent(meId, 'talk.asked', { requestId }); // ids only, never the line
-  await notify(other.id, 'Mentions', lines.talkAsked((await account('id', meId))?.handle ?? 'A brother'), requestId, 'talk_ask');
+  await notify(other.id, 'Mentions', lines.talkAsked((await account('id', meId))?.handle ?? 'A brother'), requestId, 'talk_ask', meId);
   return { ok: true, state: 'asked', requestId };
 }
 
@@ -155,7 +155,7 @@ export async function answer(meId: string, id: string, say: 'yes' | 'not_now' | 
   if ('tell' in done && done.tell) {
     await auditEvent(meId, 'dm.thread_opened', { threadId: done.threadId, requestId: id });
     const me = await account('id', meId);
-    void notify(done.tell, 'Mentions', lines.talkYes(me?.handle ?? 'A brother'), done.threadId ?? null, 'talk_yes');
+    void notify(done.tell, 'Mentions', lines.talkYes(me?.handle ?? 'A brother'), done.threadId ?? null, 'talk_yes'); // also from a man he muted since: it answers his own ask
   }
   return done.threadId ? { ok: true, threadId: done.threadId } : { ok: true };
 }

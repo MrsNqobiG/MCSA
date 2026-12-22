@@ -304,12 +304,12 @@ export async function send(meId: string, threadId: string, body: string, clientR
     return tx.query(`INSERT INTO operational.dm_messages (thread_id, sender_id, body, client_ref, created_at) VALUES ($1, $2, $3, $4, clock_timestamp()) ON CONFLICT (sender_id, client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`, [threadId, meId, text, clientRef]);
   });
   if (!rowCount) return same(await again()); // the same message twice at once
-  void notifyMessage(t.other_id, threadId, (await account('id', meId))?.handle ?? 'A brother');
+  void notifyMessage(t.other_id, threadId, { id: meId, handle: (await account('id', meId))?.handle ?? 'A brother' });
   return { ok: true, id: rows[0].id }; // no audit entry per message: the audit log records events, never conversation volume per pair
 }
 
 /** Block / unblock — easy, immediate, both directions in effect; audited with ids only. */
-export async function setBlock(meId: string, otherHandle: string, on: boolean): Promise<{ ok: true; blocked: boolean } | { ok: false; reason: string }> {
+export async function setBlock(meId: string, otherHandle: string, on: boolean): Promise<{ ok: true; blocked: boolean; crews: { id: string; name: string }[] } | { ok: false; reason: string }> {
   const other = await account('handle', otherHandle);
   if (!other || other.id === meId) return { ok: false, reason: 'not_found' };
   const op = getPool('operational');
@@ -322,7 +322,13 @@ export async function setBlock(meId: string, otherHandle: string, on: boolean): 
      DELETE FROM operational.notifications n WHERE n.why = 'talk_ask' AND n.ref IN (SELECT id::text FROM mine UNION ALL SELECT id::text FROM his)`, [meId, other.id]);
   else await op.query(`DELETE FROM operational.dm_blocks WHERE blocker_id = $1 AND blocked_id = $2`, [meId, other.id]);
   await auditEvent(meId, on ? 'dm.blocked' : 'dm.unblocked', { accountId: other.id });
-  return { ok: true, blocked: on };
+  // F19, MS-13: the crews they share, so he can stay, move or leave. A hidden row stays hidden; and a man who blocked HIM is
+  // left out, because his crew page already leaves that man out: naming the crew here would tell him why
+  const crews = on ? (await op.query(
+    `SELECT w.id, w.name FROM operational.crew_members m JOIN operational.crews w ON w.id = m.crew_id AND w.status = 'open'
+       JOIN operational.crew_members h ON h.crew_id = m.crew_id AND h.account_id = $2 AND NOT h.hide_row
+      WHERE m.account_id = $1 AND NOT EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE b.blocker_id = $2 AND b.blocked_id = $1) ORDER BY m.agreed_at, w.id`, [meId, other.id])).rows : [];
+  return { ok: true, blocked: on, crews };
 }
 
 /** N37 — the men HE blocked, newest first: handles only, for him only. Never who blocked him. */

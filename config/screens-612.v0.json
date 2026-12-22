@@ -559,7 +559,7 @@
     "MS-05": {
       "status": "partly",
       "evidence": "/messages/[id]/info — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
-      "note": "real thread, block, report, read receipts and remove (F18); no mute (F19), profile link or offline queue; the worried page it links to is a demo"
+      "note": "real thread, block, report, read receipts and remove (F18); mute (F19); no profile link or offline queue; the worried page it links to is a demo"
     },
     "N32": {
       "status": "partly",
@@ -730,6 +730,21 @@
       "status": "works",
       "evidence": "/messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
       "note": "F18: 15 minutes (stand-in); when the time runs out his words go to the box to send as new. With no signal it says so and keeps his words. No staff page shows the words before an edit"
+    },
+    "MS-12": {
+      "status": "works",
+      "evidence": "/safety/mute — tests/tier1/mutes.test.ts, tests/e2e/mutes.spec.ts (22 Dec 2026)",
+      "note": "F19: no notices from him, his posts out of the lists, nobody told. What it covers is a stand-in reading; Net invites are not built, so not covered"
+    },
+    "MS-13": {
+      "status": "works",
+      "evidence": "/safety/block — tests/tier1/mutes.test.ts, tests/e2e/crews.spec.ts (22 Dec 2026)",
+      "note": "F19: after a block, each crew the two share, with Stay or Leave or move. Says nothing where that would show he was blocked himself"
+    },
+    "ST-06": {
+      "status": "works",
+      "evidence": "/settings/messages — tests/tier1/mutes.test.ts, tests/e2e/mutes.spec.ts (22 Dec 2026)",
+      "note": "F19: counts on new posts, read receipts, who can ask to talk, men he muted and blocked. The mood ring (ST-08) is not built"
     },
     "MS-08": {
       "status": "partly",

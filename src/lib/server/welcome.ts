@@ -2,7 +2,7 @@ import cfg from '../../../config/onboarding-part2.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { notify, lines } from './notifications';
-import { notBlocked } from './post-access';
+import { notBlocked, notMuted } from './post-access';
 import { knownRoom } from './posts';
 import { shownRooms } from './room-prefs';
 
@@ -52,7 +52,7 @@ export async function newMajita(viewer: string, after: string | null = null): Pr
   const { rows } = await getPool('operational').query(
     `SELECT c.account_id AS id, a.handle, c.show_rooms, c.account_id = $1 AS mine, EXISTS (SELECT 1 FROM operational.welcome_says s WHERE s.to_id = c.account_id AND s.from_id = $1) AS welcomed
        FROM operational.welcome_cards c JOIN operational.accounts a ON a.id = c.account_id
-      WHERE ${SHOWN} AND ($3::text IS NULL OR (c.shared_at, c.account_id) < (SELECT l.shared_at, l.account_id FROM operational.welcome_cards l JOIN operational.accounts h ON h.id = l.account_id WHERE lower(h.handle) = lower($3)))
+      WHERE ${SHOWN} AND ${notMuted('$1', 'c.account_id')} AND ($3::text IS NULL OR (c.shared_at, c.account_id) < (SELECT l.shared_at, l.account_id FROM operational.welcome_cards l JOIN operational.accounts h ON h.id = l.account_id WHERE lower(h.handle) = lower($3)))
       ORDER BY c.shared_at DESC, c.account_id DESC LIMIT $2`, [viewer, stripMax + 1, after]);
   const page = rows.slice(0, stripMax), shown = await shownRooms(page.filter((r) => r.show_rooms).map((r) => r.id));
   return { men: await Promise.all(page.map(async (r) => ({ handle: r.handle, mine: r.mine, welcomed: r.welcomed, rooms: await names(shown.get(r.id)) }))), more: rows.length > stripMax };
@@ -70,7 +70,7 @@ export async function sayWelcome(from: string, handle: string): Promise<{ ok: tr
     await auditEvent(from, 'welcome.said', {}); // never to whom
     void (async () => {
       const h = (await op.query(`SELECT handle FROM operational.accounts WHERE id = $1`, [from])).rows[0];
-      if (h) await notify(to, 'Mentions', lines.welcome(h.handle), null, 'welcome');
+      if (h) await notify(to, 'Mentions', lines.welcome(h.handle), null, 'welcome', from);
     })().catch(() => {});
   }
   return { ok: true };

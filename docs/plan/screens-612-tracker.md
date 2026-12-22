@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 98 |
+| works (checked) | 101 |
 | partly works | 82 |
 | demo only | 7 |
 | built per the list on 1 Nov (unchecked since) | 15 |
 | named in code and tests (unchecked) | 14 |
-| named in code, no test (unchecked) | 23 |
+| named in code, no test (unchecked) | 24 |
 | named in a test only | 10 |
-| not found in code | 320 |
+| not found in code | 316 |
 | skeleton only: hidden, not built (still to do) | 5 |
 | roadmap, not in scope now | 11 |
 | removed or merged | 27 |
@@ -29,8 +29,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §2 Majita: the brotherhood | 43 | 6 | 2 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 12 | 22 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 6 |
 | §4 Help: the human safety net | 5 | 3 | 0 | 0 | 6 | 4 | 1 | 34 | 0 | 0 | 2 |
-| §5 Messages and safety tools | 15 | 10 | 0 | 1 | 1 | 0 | 1 | 5 | 0 | 0 | 2 |
-| §6 Profile and Settings | 11 | 15 | 1 | 2 | 0 | 3 | 0 | 23 | 0 | 2 | 2 |
+| §5 Messages and safety tools | 17 | 10 | 0 | 1 | 1 | 0 | 1 | 3 | 0 | 0 | 2 |
+| §6 Profile and Settings | 12 | 15 | 1 | 2 | 0 | 4 | 0 | 21 | 0 | 2 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 51 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 3 |
@@ -291,7 +291,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MS-03 | "Can we talk?" received | [D] changed | works (checked) | set by hand | /messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: Yes, Not now, Block or report; no Fireside named |
 | MS-04 | Request outcome (sender's view) [D accepted; P otherwise] | [-] keep | works (checked) | set by hand | /messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: yes opens the conversation; every other end reads closed, with no reason |
 | A20 | DM thread (conversation) | [B] changed | partly works | set by hand | /messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17, F18: real thread, sent once after a lost answer, older messages in pages, Sent, Delivered and Read, edit and delete. No stickers, voice or offline queue yet (F20); heavy-words offer CLINICIAN-UNSIGNED |
-| MS-05 | Conversation info | [P] changed | partly works | set by hand | /messages/[id]/info — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — real thread, block, report, read receipts and remove (F18); no mute (F19), profile link or offline queue; the worried page it links to is a demo |
+| MS-05 | Conversation info | [P] changed | partly works | set by hand | /messages/[id]/info — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — real thread, block, report, read receipts and remove (F18); mute (F19); no profile link or offline queue; the worried page it links to is a demo |
 | MS-06 | Message actions sheet | [D] keep | works (checked) | set by hand | /messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F18: a button on each message, not a long press only; Edit goes when the time is up. No sticker or voice actions |
 | MS-07 | Edit a message | [D] keep | works (checked) | set by hand | /messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F18: 15 minutes (stand-in); when the time runs out his words go to the box to send as new. With no signal it says so and keeps his words. No staff page shows the words before an edit |
 | MS-08 | Delete a message | [D] keep | partly works | set by hand | /messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F18: gone for both at once, any time. Not queued with no signal yet (F20) |
@@ -299,9 +299,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | A6 | Sticker picker in a DM [B picker; D in DMs] | [-] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | MS-10 | Voice input: first-use notice | [-] MERGED into X-18 | removed or merged | list disposition | MERGED into X-18 |
 | MS-11 | Heavy-words nudge (writer's side) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) | src/routes/messages/[id]/+page.svelte |
-| MS-12 | Mute | [D] keep | not found in code | text search |  |
+| MS-12 | Mute | [D] keep | works (checked) | set by hand | /safety/mute — tests/tier1/mutes.test.ts, tests/e2e/mutes.spec.ts (22 Dec 2026) — F19: no notices from him, his posts out of the lists, nobody told. What it covers is a stand-in reading; Net invites are not built, so not covered |
 | N10 | Block confirm [B in A15] | [-] changed | partly works | set by hand | /safety/block — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build) — real POST /api/dm block; e2e mocks 200/401/500/abort; not run against the DB |
-| MS-13 | Blocked a crew mate | [D] keep | not found in code | text search |  |
+| MS-13 | Blocked a crew mate | [D] keep | works (checked) | set by hand | /safety/block — tests/tier1/mutes.test.ts, tests/e2e/crews.spec.ts (22 Dec 2026) — F19: after a block, each crew the two share, with Stay or Leave or move. Says nothing where that would show he was blocked himself |
 | N37 | Blocked list | [B] changed | partly works | set by hand | /settings/blocked — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16) — his real list; no offline queue; blocks cover posts and DMs |
 | MS-14 | Unblock confirm | [P] changed | partly works | set by hand | /settings/blocked/unblock?handle= — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16) — real unblock; the old conversation comes back for both men (operator, 22 Dec 2026; replaces the list's 'don't reopen'); no offline queue |
 | N9 | Report sheet [B text; flow P] | [-] keep | partly works | set by hand | /posts/report — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) — real POST /api/reports with timeout; e2e covers the no-post panel |
@@ -347,9 +347,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-25 | Pick your area ("Near you") | [D] NEW | partly works | set by hand | /settings/area — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16) — province only, kept on the phone; only /events reads it |
 | N31 | Accessibility and read-aloud | [D] changed | named in code, no test (unchecked) | text search | src/lib/access-prefs.js |
 | ST-05 | Voice input: first-time notice | [-] MERGED into X-18 | removed or merged | list disposition | MERGED into X-18 |
-| ST-06 | Messages and privacy | [D] changed | not found in code | text search |  |
+| ST-06 | Messages and privacy | [D] changed | works (checked) | set by hand | /settings/messages — tests/tier1/mutes.test.ts, tests/e2e/mutes.spec.ts (22 Dec 2026) — F19: counts on new posts, read receipts, who can ask to talk, men he muted and blocked. The mood ring (ST-08) is not built |
 | ST-07 | Turn off read receipts? | [D] keep | works (checked) | set by hand | /messages/receipts — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F18: asked on the read receipts page; the privacy page ST-06 is F19 |
-| ST-08 | Who sees my mood ring | [D] changed | not found in code | text search |  |
+| ST-08 | Who sees my mood ring | [D] changed | named in code, no test (unchecked) | text search | src/routes/settings/messages/+page.svelte |
 | N32 | Notifications and quiet hours | [D] changed | partly works | set by hand | /settings/notifications — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — per-room switches are real (the same Notify me as Room settings); quiet hours, push, supportive messages and SMS are named on the page as not built |
 | ST-09 | SMS reminders | [D] keep | not found in code | text search |  |
 | S2 | Privacy centre | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |

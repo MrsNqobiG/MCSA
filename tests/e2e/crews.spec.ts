@@ -94,6 +94,18 @@ test('start a crew → a moderator holds it → join by code → chat, goal, win
   await b.reload();
   await expect(b.locator('[data-done]')).toHaveText(`Done: ${him}`);
 
+  // MS-13: he blocks a man in his crew: he may stay, move or leave; staying, the man's messages are hidden; unblock brings them back
+  await a.goto('/safety/block?handle=' + his);
+  await a.getByRole('button', { name: `Block @${his}` }).click();
+  await a.getByRole('alertdialog').getByRole('button', { name: 'Block' }).click();
+  await expect(a.getByRole('heading', { name: "He's in your crew" })).toBeVisible();
+  await clean(a);
+  await expect(a.getByRole('link', { name: `Leave or move from ${crew}` })).toHaveAttribute('href', /^\/crews\/k-[0-9a-f]{10}\/leave$/);
+  await a.getByRole('link', { name: `Stay in ${crew}` }).click();
+  await expect(a.locator('main[data-screen-code="N89"]')).toHaveAttribute('data-state', 'ok');
+  await expect(a.locator('.chat')).not.toContainText(line);
+  expect(await a.evaluate(async (h) => (await fetch('/api/dm', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ block: h, on: false }) })).status, his)).toBe(200);
+
   // MJ-17: his crew is picked for him; the win lands in the crew chat, not on the wall
   await b.goto('/wins/new');
   await expect(b.getByRole('button', { name: crew })).toHaveAttribute('aria-pressed', 'true');

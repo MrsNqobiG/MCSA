@@ -14,7 +14,7 @@
 <div class="lk" data-screen-label="A15 Member profile" data-motion>
   <div class="lk-bar back">
     <button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button>
-    <div class="acts"><button class="quiet" data-action="member.block" onclick={v.member.block} disabled={v.member.blockReady === false}>{v.member.blockLabel ?? 'Block'}</button><button class="quiet" data-action="reportMember" onclick={v.reportMember}><Icon name="flag" size={16} />Report</button></div>
+    <div class="acts"><button class="quiet" data-action="member.block" onclick={v.member.block} disabled={v.member.blockReady === false}>{v.member.blockLabel ?? 'Block'}</button>{#if v.member.muteHref}<a class="quiet" href={v.member.muteHref}>Mute</a>{/if}<button class="quiet" data-action="reportMember" onclick={v.reportMember}><Icon name="flag" size={16} />Report</button></div>
   </div>
   <div class="lk-scroll" tabindex="0">
     <div class="me">

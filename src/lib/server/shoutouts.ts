@@ -1,3 +1,4 @@
+import { notMuted } from './post-access';
 import cfg from '../../../config/walls.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
@@ -64,7 +65,7 @@ export async function sendShoutout(
   await auditEvent(me.accountId, 'shoutout.sent', {}); // never to whom, never the line
   void (async () => {
     const h = (await op.query(`SELECT handle FROM operational.accounts WHERE id = $1`, [me.accountId])).rows[0];
-    if (h) await notify(to.id, 'Mentions', lines.shoutout(h.handle), null, 'shoutout');
+    if (h) await notify(to.id, 'Mentions', lines.shoutout(h.handle), null, 'shoutout', me.accountId);
   })().catch(() => {});
   return { ok: true };
 }
@@ -137,6 +138,7 @@ export async function wallShoutouts(viewer: string, limit = 20): Promise<WallSho
        FROM operational.shoutouts s JOIN operational.accounts f ON f.id = s.from_id JOIN operational.accounts t ON t.id = s.to_id
       WHERE s.shown_on = 'wall' AND NOT s.removed AND s.deleted_at IS NULL AND f.deletion_requested_at IS NULL AND t.deletion_requested_at IS NULL
         AND ${BETWEEN('s.from_id', '$1')} AND ${BETWEEN('s.to_id', '$1')} AND ${BETWEEN('s.from_id', 's.to_id')}
+        AND (s.to_id = $1 OR (${notMuted('$1', 's.from_id')} AND ${notMuted('$1', 's.to_id')})) -- F19; one he chose to show himself stays, so he can take it down
       ORDER BY s.shown_at DESC LIMIT $2`, [viewer, limit]);
   return rows.map((r) => ({ ...r, at: r.at.toISOString() }));
 }
@@ -146,5 +148,5 @@ export async function profileShoutouts(viewer: string, handle: string): Promise<
   return (await getPool('operational').query(
     `SELECT s.id, a.handle AS "from", s.line, s.reason FROM operational.shoutouts s JOIN operational.accounts a ON a.id = s.from_id JOIN operational.accounts t ON t.id = s.to_id
       WHERE lower(t.handle) = lower($2) AND t.deletion_requested_at IS NULL AND s.shown_on = 'profile' AND NOT s.removed AND s.deleted_at IS NULL AND a.deletion_requested_at IS NULL
-        AND ${BETWEEN('s.from_id', '$1')} AND ${BETWEEN('s.to_id', '$1')} AND ${BETWEEN('s.from_id', 's.to_id')} ORDER BY s.shown_at DESC LIMIT 20`, [viewer, handle])).rows;
+        AND ${BETWEEN('s.from_id', '$1')} AND ${BETWEEN('s.to_id', '$1')} AND ${BETWEEN('s.from_id', 's.to_id')} AND (s.to_id = $1 OR ${notMuted('$1', 's.from_id')}) ORDER BY s.shown_at DESC LIMIT 20`, [viewer, handle])).rows;
 }

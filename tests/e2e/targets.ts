@@ -52,6 +52,8 @@ export const TARGETS: Target[] = [
   { name: '/better-man/tools/patterns', url: '/better-man/tools/patterns', group: 'native' }, // F16: BM-41
   { name: '/messages', url: '/messages', group: 'native' }, // F17: A19, A21
   { name: '/messages/receipts', url: '/messages/receipts', group: 'native' }, // F18: MS-09
+  { name: '/safety/mute', url: '/safety/mute', group: 'native' }, // F19: MS-12
+  { name: '/settings/messages', url: '/settings/messages', group: 'native' }, // F19: ST-06
   { name: '/messages/ask', url: '/messages/ask?handle=nobody_here_zz', group: 'native' }, // F17: MS-01
   { name: '/better-man/lookback', url: '/better-man/lookback', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/better-man/man-power/terms', url: '/better-man/man-power/terms', group: 'native' }, // Gemini screens review 19 Dec (route with no id)

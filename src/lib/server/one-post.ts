@@ -2,7 +2,7 @@ import cfg from '../../../config/one-post.v0.json';
 import walls from '../../../config/walls.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
-import { POST_FROM as FROM, POST_VISIBLE as VISIBLE } from './post-access';
+import { notMuted, POST_FROM as FROM, POST_VISIBLE as VISIBLE } from './post-access';
 import { log } from './log';
 import { presortForReview, presortSafely } from './posts';
 
@@ -68,7 +68,7 @@ export async function onePost(viewer: string, postId: string, after?: string | n
       `SELECT p.id, a.handle, p.body, p.created_at, p.edited_at, (p.account_id = $1) AS mine, p.created_at + make_interval(mins => $6) > now() AS in_window,
               EXISTS (SELECT 1 FROM operational.helpful_marks h WHERE h.answer_id = p.id AND (h.marked_by = $1 OR p.account_id = $1)) AS helpful,
               to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') || '_' || p.id AS cursor
-         ${FROM} WHERE p.parent_id = $2 AND ${VISIBLE}
+         ${FROM} WHERE p.parent_id = $2 AND ${VISIBLE} AND ${notMuted('$1', 'p.account_id')}
           AND ($3::timestamptz IS NULL OR (p.created_at, p.id) > ($3::timestamptz, $4::uuid))
         ORDER BY p.created_at, p.id LIMIT $5`, [viewer, postId, at, lastId, cfg.repliesPerPage + 1, editWindowMinutes]);
     const page = rows.slice(0, cfg.repliesPerPage);

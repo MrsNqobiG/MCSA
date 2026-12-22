@@ -39,7 +39,8 @@ export const MODULES = {
   identity: { file: 'src/lib/server/identity.ts', tests: [T('identity-consent'), T('rights-checkin'), T('recovery-feed'), T('crisis-spine'), T('staff-authz')] },
   'moderation-assist': { file: 'src/lib/server/ai/moderation-assist.ts', tests: [T('ai-moderation')] },
   dm: { file: 'src/lib/server/dm.ts', tests: [T('dm')] }, // F17, F18
-  talk: { file: 'src/lib/server/talk.ts', tests: [T('dm')] }
+  talk: { file: 'src/lib/server/talk.ts', tests: [T('dm')] },
+  mutes: { file: 'src/lib/server/mutes.ts', tests: [T('mutes')] } // F19
 };
 
 const BASELINE = path.join(ROOT, 'config', 'mutation-baseline.v0.json');

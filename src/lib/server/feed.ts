@@ -1,6 +1,6 @@
 import { getPool } from './db';
 import { knownRoom } from './posts';
-import { countsSeen, trustedSees, notBlocked } from './post-access';
+import { countsSeen, trustedSees, notBlocked, notMuted } from './post-access';
 
 /**
  * The feed (NODE A5): ordered deterministically — joined rooms first, then newest first.
@@ -32,9 +32,9 @@ const REACTIONS = `
   EXISTS (SELECT 1 FROM operational.reactions x WHERE x.post_id = p.id AND x.account_id = $1 AND x.kind = 'respect') AS my_respect,
   EXISTS (SELECT 1 FROM operational.reactions x WHERE x.post_id = p.id AND x.account_id = $1 AND x.kind = 'solidarity') AS my_solidarity,
   ARRAY(SELECT a2.handle FROM operational.reactions x JOIN operational.accounts a2 ON a2.id = x.account_id
-         WHERE x.post_id = p.id AND x.kind = 'respect' AND ${countsSeen('$1')} AND ${notBlocked('$1', 'x.account_id')} ORDER BY x.created_at DESC LIMIT 3) AS respect_by,
+         WHERE x.post_id = p.id AND x.kind = 'respect' AND ${countsSeen('$1')} AND ${notBlocked('$1', 'x.account_id')} AND ${notMuted('$1', 'x.account_id')} ORDER BY x.created_at DESC LIMIT 3) AS respect_by,
   ARRAY(SELECT a2.handle FROM operational.reactions x JOIN operational.accounts a2 ON a2.id = x.account_id
-         WHERE x.post_id = p.id AND x.kind = 'solidarity' AND ${countsSeen('$1')} AND ${notBlocked('$1', 'x.account_id')} ORDER BY x.created_at DESC LIMIT 3) AS solidarity_by,
+         WHERE x.post_id = p.id AND x.kind = 'solidarity' AND ${countsSeen('$1')} AND ${notBlocked('$1', 'x.account_id')} AND ${notMuted('$1', 'x.account_id')} ORDER BY x.created_at DESC LIMIT 3) AS solidarity_by,
   p.rally_opened_at,
   (SELECT count(*)::int FROM operational.rally_requests q WHERE q.post_id = p.id AND (p.rally_opened_at IS NOT NULL OR q.account_id = $1)) AS rally_asked, -- F6: before it is open, only his own ask
   EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id = $1) AS my_rally_request,
@@ -55,7 +55,7 @@ const BASE = `
   LEFT JOIN operational.room_members m ON m.room_id = p.room_id AND m.account_id = $1
  WHERE p.parent_id IS NULL AND NOT p.hidden AND p.deleted_at IS NULL AND NOT p.is_demo
    AND a.deletion_requested_at IS NULL
-   AND ${SEES}`;
+   AND ${SEES} AND ${notMuted('$1', 'p.account_id')}`;
 
 const shape = (r: Record<string, unknown>): FeedPost => ({
   id: r.id as string,

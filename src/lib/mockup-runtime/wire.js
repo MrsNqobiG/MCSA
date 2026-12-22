@@ -733,6 +733,7 @@ export function wire(logic, host) {
         v.member.block = () => { if (!host.signedIn()) { host.needSignIn(); return; } if (m?.state !== 'ok' || m.busy) return; host.blockDm(realMember, !m.blocked); };
         v.member.blockReady = !signed || (m?.state === 'ok' && !m.busy);
         v.member.said = m?.said ?? '';
+        v.member.muteHref = signed && m?.state === 'ok' && !m.blocked ? '/safety/mute?handle=' + encodeURIComponent(realMember) : ''; // F19, MS-12
         v.member.roomsState = !signed ? 'signin' : m?.state ?? 'loading';
         v.member.roomsNote = !signed ? add.memberSignIn.value : m?.state === 'error' ? add.memberRoomsError.value : m?.state === 'gone' ? add.memberGone.value
           : m?.state === 'ok' ? (v.member.rooms.length ? '' : add.memberNoRooms.value) : add.memberRoomsLoading.value;

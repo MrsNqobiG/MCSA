@@ -1,5 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { goTrulyOffline } from './offline';
+import { test as signalTest, openFresh } from './signal';
 import fs from 'node:fs';
 
 const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v1.json', import.meta.url), 'utf8'));
@@ -141,7 +141,7 @@ test('after the phone\'s log-out wipe (localStorage cleared), the journal is gon
 });
 
 test.describe('with no signal', () => {
-  test.use({ serviceWorkers: 'allow' });
+  signalTest.use({ serviceWorkers: 'allow' });
   async function installWorker(context: BrowserContext): Promise<Page | null> {
     const page = await context.newPage();
     await page.goto('/');
@@ -153,24 +153,15 @@ test.describe('with no signal', () => {
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
     return page;
   }
-  test('the journal opens, saves and lists with no signal (kept at install)', async ({ context, browserName }) => {
+  signalTest('the journal opens, saves and lists with no signal (kept at install)', async ({ context, signal }) => {
     const page = await installWorker(context);
     test.skip(!page, 'NO SERVICE WORKER: the offline leg DID NOT RUN');
     await expect.poll(() => page!.evaluate(async () => {
       for (const k of await caches.keys()) if (k.startsWith('mcsa-shell-') && (await (await caches.open(k)).match('/journal'))) return true;
       return false;
     })).toBe(true);
-    if (browserName === 'webkit') {
-      // Probed 1 Oct (crisis-path.spec.ts): in Playwright's WebKit no navigation completes while the network is blocked,
-      // even one the worker would answer. The proof steps down one level, as crisis-path's does, and says so: the
-      // worker's cache holds /journal (checked just above); the offline open itself is proven on Chromium and Firefox.
-      test.info().annotations.push({ type: 'cache-level proof', description: 'WebKit: offline open not run by the test tool; the worker cache holds /journal' });
-      return;
-    }
-    await goTrulyOffline(context, page!, browserName);
-    // a cold open through the worker, as offline-pages.spec.ts does (Firefox refuses page.goto while offline)
-    await page!.evaluate(() => { setTimeout(() => { location.href = '/journal'; }, 0); });
-    await page!.waitForURL('**/journal');
+    await signal.cut(page!);
+    await openFresh(page!, '/journal');
     await expect(page!.getByRole('heading', { name: 'Journal' })).toBeVisible();
     await page!.getByLabel('Write what you want').fill('written with no signal');
     await page!.getByRole('button', { name: 'Save to this phone' }).click();

@@ -13,6 +13,9 @@ import type { BrowserContext, Page } from '@playwright/test';
  * Then a request for an address no cache holds must fail, from the page and through the worker, or this throws.
  */
 export async function goTrulyOffline(context: BrowserContext, page: Page, browserName: string): Promise<void> {
+  // GC9 tried setOffline alone in Firefox (CI on 59ca0c7): six offline-session-hint legs broke and the worker STILL reached
+  // the server (/admin/chain answered 403 from the server, not the worker's 503). Reverted: in this Firefox/Playwright
+  // pairing neither mode takes the service worker's own fetches offline (GC12, ledger).
   if (browserName !== 'firefox') await context.setOffline(true);
   await context.route('**/*', (r) => r.abort('internetdisconnected'));
   const reached = await page.evaluate(async () => {

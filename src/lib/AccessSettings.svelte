@@ -7,7 +7,7 @@
   import { onMount } from 'svelte';
   import {
     DEFAULTS, PRESETS, TEXT_SIZES, RATES, load, save, applyPreset, applyToDocument, signal,
-    pickVoices, speak, speakLines, stopSpeaking, helpLinesScript
+    pickVoices, voicesOf, speak, speakLines, stopSpeaking, helpLinesScript
   } from './access-prefs.js';
   import { crisisLines } from './generated/crisis-lines';
   import { readTheme, setTheme } from './theme.js';
@@ -30,7 +30,10 @@
   function loadVoices() {
     const synth = globalThis.speechSynthesis;
     if (!synth) { speech = 'none'; return; }
-    voices = pickVoices(synth.getVoices?.() ?? [], lang, { userContent: false });
+    // G25: engines may give two voices one id, or none. His choice is kept by id, so such voices are one choice; as two
+    // list rows with one key they crashed this whole page.
+    const ids = new Set();
+    voices = pickVoices(voicesOf(synth), lang, { userContent: false }).filter((v) => !ids.has(v.voiceURI) && ids.add(v.voiceURI));
     speech = voices.length ? 'ready' : 'unknown';
   }
 
@@ -45,12 +48,17 @@
   onMount(() => {
     theme = readTheme();
     prefs = load();
-    loadVoices();
-    const synth = globalThis.speechSynthesis;
-    // Chrome lists its voices only after 'voiceschanged'; until then "no voice" would be untrue
-    synth?.addEventListener?.('voiceschanged', loadVoices);
+    /** @type {SpeechSynthesis | undefined} */
+    let synth;
+    // GC15: his settings are already applied above; nothing the voice engine does may undo that, reading it included
+    try {
+      synth = globalThis.speechSynthesis;
+      loadVoices();
+      // Chrome lists its voices only after 'voiceschanged'; until then "no voice" would be untrue
+      synth?.addEventListener?.('voiceschanged', loadVoices);
+    } catch { speech = 'none'; }
     const t = setTimeout(() => { if (speech === 'unknown') speech = voices.length ? 'ready' : 'none'; }, 2500);
-    return () => { synth?.removeEventListener?.('voiceschanged', loadVoices); clearTimeout(t); stopSpeaking(); };
+    return () => { clearTimeout(t); try { synth?.removeEventListener?.('voiceschanged', loadVoices); stopSpeaking(); } catch { /* no voice engine to stop */ } };
   });
 
   /** @param {Partial<import('./access-prefs.js').AccessPrefs>} change @param {string} what */

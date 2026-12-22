@@ -13,7 +13,10 @@ import { crisisLines } from '../../src/lib/generated/crisis-lines';
  * every test counts its route's hits and fails if the route never fired.
  */
 test.use({ serviceWorkers: 'allow' });
-test.skip(({ browserName }) => browserName === 'webkit', 'WebKit: the test tool cannot route a worker-controlled page (playwright.config.ts) — this spec DID NOT RUN there');
+// GC11 (user, 20 Dec: "Skip and list them"): Firefox too. Playwright routes a service worker's own requests in Chromium only;
+// in Firefox the route never fired (0 hits, CI 15863eb). The worker code is the same in every browser and runs in Chromium.
+// Listed for operator review in config/e2e-skips.v0.json.
+test.skip(({ browserName }) => browserName !== 'chromium', 'Firefox/WebKit: the test tool cannot route a service worker\'s own requests (Chromium only) — this spec DID NOT RUN there');
 
 async function installWorker(context: BrowserContext): Promise<Page> {
   const page = await context.newPage();

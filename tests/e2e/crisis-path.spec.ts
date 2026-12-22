@@ -1,8 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
-import fs from 'node:fs';
 import { BASE } from './base';
 import { TELS, TEXT_LINE, NUMBERS } from './lines';
-import { goTrulyOffline } from './offline';
+import { test as signalTest, openFresh } from './signal';
 
 /**
  * crisis-path audit (CLAUDE.md §6). The UI is the converted mock-up, so this walks the
@@ -105,8 +104,8 @@ test('320px: no horizontal overflow on the crisis surfaces', async ({ browser })
 });
 
 test.describe('the service worker itself', () => {
-test.use({ serviceWorkers: 'allow' }); // L77: on in every engine for this test (WebKit projects default to off)
-test('offline: card served from service-worker cache', async ({ page, context, browserName }) => {
+signalTest.use({ serviceWorkers: 'allow' }); // L77: on in every engine for this test (WebKit projects default to off)
+signalTest('offline: card served from service-worker cache', async ({ page, signal }) => {
   await page.goto('/');
   const swReady = await page.evaluate(async () => {
     if (!('serviceWorker' in navigator)) return false;
@@ -119,33 +118,10 @@ test('offline: card served from service-worker cache', async ({ page, context, b
   test.skip(!swReady, 'NO SERVICE WORKER (dev server?) — the offline leg DID NOT RUN; run against npm run preview');
   await page.goto('/help');
   expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller)), 'the worker controls the help page').toBe(true);
-  await goTrulyOffline(context, page, browserName); // L130 (E-164): abort every request too, and prove it is offline
-  try {
-    // L77: a NEW document must load — the old page is marked, so an unchanged screen cannot pass for a load.
-    // Navigated from the page, as his browser does (Playwright's own reload/goto fail on WebKit while offline).
-    await page.evaluate(() => { (window as unknown as { __old: boolean }).__old = true; setTimeout(() => { location.href = '/help?offline=1'; }, 0); });
-    let loaded = false;
-    for (let i = 0; i < 20 && !loaded; i++) {
-      await page.waitForTimeout(500);
-      loaded = await page.evaluate(() => !(window as unknown as { __old?: boolean }).__old && location.search === '?offline=1').catch(() => false);
-    }
-    if (loaded) {
-      await expect(page.locator(NUMBERS)).toBeVisible();
-      return;
-    }
-    // Probed 1 Oct: in Playwright's WebKit NO navigation completes while the tool blocks the network (offline
-    // emulation or routed aborts; page- or tool-initiated), even one a service worker would answer — the old
-    // page simply stays. Chromium and Firefox load the card from the worker's cache here. On WebKit only, the
-    // proof steps down one level, and the report says so: the worker controls /help, and its cache holds the
-    // complete card — every line from crisis-lines.json — which is exactly what its fetch handler returns on
-    // any network failure (tests/unit/sw-fallback.test.ts).
-    expect(browserName, 'only WebKit may fall back to the cache-level proof').toBe('webkit');
-    test.info().annotations.push({ type: 'cache-level proof', description: 'WebKit: offline navigation not completed by the test tool; the worker controls /help and its cache holds the full card' });
-    const cached = await page.evaluate(async () => (await (await caches.match('/help'))?.text()) ?? '');
-    const lines = JSON.parse(fs.readFileSync(new URL('../../docs/extracted/crisis-lines.json', import.meta.url), 'utf8')) as { href: string }[];
-    for (const { href } of lines) expect(cached, href).toContain(`href="${href}"`); // the numbers are never typed here
-  } finally {
-    await context.setOffline(false);
-  }
+  // GC17: the connection itself is cut, so this is one proof in every engine (WebKit used to step down to reading the cache)
+  await signal.cut(page);
+  await openFresh(page, '/help?offline=1');
+  expect(new URL(page.url()).search).toBe('?offline=1');
+  await expect(page.locator(NUMBERS)).toBeVisible();
 });
 });

@@ -10,6 +10,7 @@
  *   5. (L79) grants write to any job but `report`, or drops a browser from the e2e matrix — every one of the five
  *      projects in playwright.config.ts must run in CI.
  *   7. (L717) has a job with continue-on-error steps and no gate step of its own that checks each of them;
+ *   8. (GC16) leaves the Lighthouse step's server running into the Tier-1 suite;
  *   6. (L716) runs `npm ci` (workflows and the Dockerfile) without first installing an exact npm version.
  * Static: it checks the YAML text, so it catches what it greps for.
  */
@@ -53,6 +54,14 @@ for (const f of files) {
   if (f === 'ci.yml' && !text.includes('npm audit --audit-level=high')) fails.push(`${f}: the whole-tree audit (npm audit --audit-level=high) is missing (L81: shipped framework code is listed as dev)`);
   if (f === 'ci.yml' && !(text.includes('node tools/alloy-check.mjs') && text.includes('sha256sum -c') && text.includes('gen-alloy.mjs --check'))) fails.push(`${f}: the formal-model step (gen-alloy --check, a SHA-256-pinned Alloy jar, alloy-check) is missing or unpinned (L83)`);
   if (f === 'ci.yml' && !text.includes('node scripts/audit/e2e-skips.mjs')) fails.push(`${f}: the e2e skip gate (node scripts/audit/e2e-skips.mjs) is missing (L77)`);
+}
+
+// GC16: a server started in the background by one step outlives it and keeps working on the job's database (its timers
+// take the same locks the Tier-1 suite tests). The Lighthouse step must stop its own server however the step ends.
+{
+  const ci = path.join(DIR, 'ci.yml');
+  const step = fs.existsSync(ci) ? fs.readFileSync(ci, 'utf8').split(/\n(?=      - )/).find((st) => /- id: quality\b/.test(st)) : undefined;
+  if (step && /node build\/index\.js/.test(step) && !(/^\s+LH_SERVER=\$!$/m.test(step) && /^\s+trap 'kill "\$LH_SERVER"[^\n]*' EXIT$/m.test(step))) fails.push('ci.yml: the quality step starts a server and does not stop it when the step ends (GC16)');
 }
 
 // L717: a job whose steps may fail without stopping it (continue-on-error) must end with its own `gate` step that is

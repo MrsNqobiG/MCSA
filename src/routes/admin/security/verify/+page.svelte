@@ -58,6 +58,7 @@
 </main>
 
 <style>
+  #ev-file { box-sizing: border-box; width: 100%; min-width: 0; } /* WebKit gives a file input a fixed width: wider than a 320 px screen */
   .hash { overflow-wrap: anywhere; }
   dd { margin: 0 0 8px 0; }
 </style>

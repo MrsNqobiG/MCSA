@@ -42,7 +42,10 @@ const walk = (suite, titles) => {
 };
 for (const s of report.suites ?? []) walk(s, []);
 
-const isAllowed = (t) => allowed.some((a) => t.file?.replace(/\\/g, '/').endsWith(a.file) && t.title.includes(a.title) && (!a.project || a.project === t.project));
+// GC16: Playwright reports a file relative to its testDir ("x.spec.ts"); the list names it from the repo root
+// ("tests/e2e/x.spec.ts"). Compared as they were, no entry ever matched and every listed skip failed the gate.
+const fromRoot = (f) => 'tests/e2e/' + String(f).replace(/\\/g, '/').replace(/^.*tests\/e2e\//, '');
+const isAllowed = (t) => allowed.some((a) => fromRoot(t.file) === fromRoot(a.file) && t.title.includes(a.title) && (!a.project || a.project === t.project));
 const bad = [];
 for (const t of tests) {
   if (t.status === 'expected') continue;

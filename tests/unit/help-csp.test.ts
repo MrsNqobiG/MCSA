@@ -19,7 +19,10 @@ describe('/help Content-Security-Policy', () => {
     const hashes = styles.map((s) => `'sha256-${createHash('sha256').update(s.replace(/\r\n?/g, '\n'), 'utf8').digest('base64')}'`);
     const styleSrc = /style-src ([^;]+)/.exec(csp)?.[1].trim().split(/\s+/) ?? [];
     expect(styleSrc.sort(), "style-src is exactly the card's own style blocks").toEqual([...hashes].sort());
-    expect(csp).toContain("img-src 'none'");
+    // GC9 (CI, Firefox): Firefox asks for /favicon.ico by itself; 'none' turned that into a reported violation on the
+    // help card. Same-origin only, never wider; the card itself holds no image.
+    expect(csp).toContain("img-src 'self'");
+    expect(html).not.toMatch(/<img|url\(/i);
     expect(csp).toContain("connect-src 'self'"); // never wider than our own origin
     for (const d of ["default-src 'none'", "script-src 'none'", "frame-ancestors 'none'", "form-action 'none'", "base-uri 'none'", "object-src 'none'"]) expect(csp).toContain(d);
     expect(csp).not.toMatch(/unsafe-inline|unsafe-eval|\*/);

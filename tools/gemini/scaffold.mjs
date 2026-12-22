@@ -22,7 +22,7 @@ const INTO = path.resolve(flag('--into') ?? HERE);
 const DRY = args.includes('--dry'); if (DRY) args.splice(args.indexOf('--dry'), 1);
 
 const tracker = JSON.parse(fs.readFileSync(path.join(HERE, 'docs', 'plan', 'screens-612-tracker.json'), 'utf8'));
-const byCode = new Map(tracker.rows.map((/** @type {{ code: string }} */ r) => [r.code, r]));
+const byCode = new Map(tracker.rows.map((/** @type {{ code: string, status?: string, how?: string }} */ r) => [r.code, r]));
 const CFG = path.join(INTO, 'config', 'screens-612.v0.json');
 const cfg = fs.existsSync(CFG) ? JSON.parse(fs.readFileSync(CFG, 'utf8')) : { entries: {} };
 cfg.entries ??= {};

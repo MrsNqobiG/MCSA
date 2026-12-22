@@ -30,6 +30,10 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
     owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
     await owner.connect();
     cl = new pg.Pool({ connectionString: process.env.PG_URL_CLINICAL });
+    // GC18: requests other files left waiting are set aside for this file and put back afterwards. One that turned 60 s old
+    // just before a tick became due for its SMS there, so an expert rightly got a push AND an SMS where one push was counted.
+    const waiting = (await cl.query(`WITH w AS (SELECT id, status FROM clinical.crisis_tickets WHERE severity_tier = 1 AND status IN ('broadcast', 'fallback') FOR UPDATE)
+      UPDATE clinical.crisis_tickets t SET status = 'closed' FROM w WHERE t.id = w.id RETURNING t.id, w.status AS was`)).rows as { id: string; was: string }[];
     // a known roster for this file: three active primaries, one backup, one inactive (synthetic accounts). The seeded
     // roster is switched off for the file and put back afterwards, so other files see it unchanged.
     const seeded = (await owner.query(`SELECT account_id, active FROM operational.on_call`)).rows as { account_id: string; active: boolean }[];
@@ -49,6 +53,7 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
       await owner.query(`DELETE FROM operational.accounts WHERE id = $1`, [roster.escalation]);
       for (const r of [roster.backup, roster.inactive, ...roster.primaries]) await owner.query(`DELETE FROM operational.on_call WHERE account_id = $1`, [r]);
       for (const s of seeded) await owner.query(`UPDATE operational.on_call SET active = $2 WHERE account_id = $1`, [s.account_id, s.active]);
+      for (const was of ['broadcast', 'fallback']) await cl.query(`UPDATE clinical.crisis_tickets SET status = $1 WHERE id = ANY($2::uuid[])`, [was, waiting.filter((w) => w.was === was).map((w) => w.id)]);
       await owner.end(); await cl.end();
     };
   });
@@ -127,6 +132,23 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
     for (const id of ids) expect((await rows(id)).filter((x) => x.step === 'push').every((x) => x.status === 'sent')).toBe(true);
   });
 
+  it('a flood while an older request falls due for SMS: one push for the flood and one SMS for the older one, each once (GC18)', async () => {
+    const old = (await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' })).ticketId;
+    await outbox.outboxTick(new Date()); // its push goes now
+    await cl.query(`UPDATE clinical.crisis_tickets SET created_at = now() - make_interval(secs => $2) WHERE id = $1`, [old, cfg.smsAfterSeconds + 1]);
+    outbox._resetFakeSent();
+    const ids: string[] = [];
+    for (let i = 0; i < 12; i++) ids.push((await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' })).ticketId);
+    await outbox.outboxTick(new Date());
+    await outbox.outboxTick(new Date()); // and nothing is sent again
+    for (const p of roster.primaries) {
+      const mine = outbox._fakeSent().filter((s) => s.recipient === p);
+      expect(mine.map((m) => m.channel).sort()).toEqual(['push', 'sms']);
+      expect([...mine.find((m) => m.channel === 'push')!.ticketIds].sort()).toEqual([...ids].sort());
+      expect(mine.find((m) => m.channel === 'sms')!.ticketIds).toEqual([old]);
+    }
+  });
+
   it('an old backlog never starves a new request: the newest is in the same tick message (L103)', async () => {
     process.env.ALERT_SENDER = 'none';
     try { for (let i = 0; i < 30; i++) await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' }); await outbox.outboxTick(new Date()); }
@@ -155,6 +177,8 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
     for (let i = 0; i < 50; i++) outbox.requestTick();
     await new Promise((r) => setTimeout(r, 300));
     expect(outbox._ticksStarted() - before).toBeLessThanOrEqual(1);
+    // GC18: that tick runs on its own; the next test's tick would be skipped (L96) if it still held the lock
+    await expect.poll(async () => (await cl.query(`SELECT pg_try_advisory_xact_lock(hashtext('mcsa.job.alert-outbox')) AS free`)).rows[0].free, { timeout: 15_000 }).toBe(true);
   });
 
   it('not Tier 1: no alert (the human queue handles it)', async () => {

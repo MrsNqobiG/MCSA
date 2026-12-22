@@ -25,6 +25,8 @@ export const TARGETS: Target[] = [
   { name: 'sticker overlay', url: '/?screen=room&overlay=sticker', group: 'mock-up' },
   { name: 'dm locked', url: '/?screen=dm&dm=locked', group: 'mock-up' },
   { name: '/help', url: '/help', group: 'native' },
+  { name: '/help/numbers', url: '/help/numbers', group: 'native' }, // GC1: HP-01 (Gemini batch 01, rewritten)
+  { name: '/help/someone-else', url: '/help/someone-else', group: 'native' }, // GC1: N22
   { name: '/signin', url: '/signin', group: 'native' },
   { name: '/recover', url: '/recover', group: 'native' },
   { name: '/directory', url: '/directory', group: 'native' },
@@ -34,6 +36,7 @@ export const TARGETS: Target[] = [
   { name: '/journal', url: '/journal', group: 'native' }, // L430: Better Man journal (N119)
   { name: '/goals', url: '/goals', group: 'native' }, // L431: Better Man goals (N91/N92)
   { name: '/privacy/access (signed out)', url: '/privacy/access', group: 'native' }, // L350 N33
+  { name: '/privacy/receipts (signed out)', url: '/privacy/receipts', group: 'native' }, // GH1 N34
   { name: '/expert (signed out → 403 page)', url: '/expert', group: 'native' },
   { name: '/review (signed out → 403 page)', url: '/review', group: 'native' }
 ];
@@ -49,6 +52,8 @@ export const STAFF_TARGETS: Target[] = [
 export const MODERATOR_TARGETS: Target[] = [
   { name: '/moderate (asks why, signed in)', url: '/moderate', group: 'staff' },
   { name: '/moderate (queue, signed in)', url: '/moderate?why=accessibility%20audit', group: 'staff' },
+  { name: '/moderate/decisions (asks why, signed in)', url: '/moderate/decisions', group: 'staff' }, // GH2
+  { name: '/moderate/decisions (log, signed in)', url: '/moderate/decisions?why=accessibility%20audit', group: 'staff' }, // GH2
   { name: '/verify (asks why, signed in)', url: '/verify', group: 'staff' },
   { name: '/verify (queue, signed in)', url: '/verify?why=accessibility%20audit', group: 'staff' }
 ];
@@ -71,6 +76,39 @@ export async function submitForm(page: Page, button: Locator): Promise<void> {
   const loaded = page.waitForEvent('load', { timeout: 30_000 });
   await button.click();
   await loaded;
+}
+
+/**
+ * GC14 (CI, WebKit + mobile Safari): the evidence export never gave a download event, and an unlimited wait hid why until the
+ * whole test timed out. Bounded, and a failure says what the browser saw: the server's answer, the page, the form.
+ */
+export async function exportEvidenceFile(page: Page): Promise<string> {
+  const seen: string[] = [];
+  page.on('response', (r) => { if (r.url().includes('/evidence')) seen.push(`${r.status()} ${r.headers()['content-disposition'] ?? 'no content-disposition'}`); });
+  page.on('requestfailed', (r) => { if (r.url().includes('/evidence')) seen.push(`request failed: ${r.failure()?.errorText}`); });
+  const valid = await page.locator('form[action="/admin/security/evidence"]').evaluate((f) => (f as HTMLFormElement).checkValidity());
+  const dl = page.waitForEvent('download', { timeout: 30_000 }).catch(() => null);
+  await page.getByRole('button', { name: 'Export the evidence file' }).click();
+  const got = await dl;
+  if (!got) throw new Error(`no download in 30 s. form valid: ${valid}; server: ${seen.join(' | ') || 'no answer seen'}; page: ${page.url()}`);
+  return (await got.path())!;
+}
+
+/**
+ * GC15 (CI, WebKit: /access shows the defaults on its second load, cause unknown, no WebKit here): run a check and, if it
+ * fails, say what the page itself reported. Changes nothing about what must hold.
+ */
+export function watchPage(page: Page): (check: () => Promise<void>) => Promise<void> {
+  const seen: string[] = [];
+  page.on('pageerror', (e) => seen.push(`page error: ${e.message} ${(e.stack ?? '').split('\n')[0]}`));
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') seen.push(`console ${m.type()}: ${m.text()}`); });
+  page.on('requestfailed', (r) => seen.push(`request failed: ${r.url()} ${r.failure()?.errorText}`));
+  return async (check) => {
+    try { await check(); } catch (e) {
+      const state = await page.evaluate(() => ({ kept: Object.keys(localStorage).filter((k) => k.startsWith('mcsa.')).map((k) => `${k}=${localStorage.getItem(k)}`), html: document.documentElement.cloneNode(false) instanceof HTMLElement ? (document.documentElement.cloneNode(false) as HTMLElement).outerHTML : '', scripts: performance.getEntriesByType('resource').filter((r) => r.name.includes('/_app/')).length })).catch((x) => String(x));
+      throw new Error(`${(e as Error).message}\nTHE PAGE: ${JSON.stringify(state)}\nSEEN: ${seen.slice(-15).join('\n') || 'nothing logged'}`);
+    }
+  };
 }
 
 /**

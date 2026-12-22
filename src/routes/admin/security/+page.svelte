@@ -6,6 +6,39 @@
   const when = (iso: string) => FMT.format(new Date(iso));
   const o = $derived(data.overview);
   const today = new Date().toISOString().slice(0, 10);
+
+  let exporting = $state(false);
+  let exported = $state('');
+  let exportProblem = $state('');
+  // GC15 (CI, WebKit): the server sent the file as an attachment, but the browser opened it as a page instead of saving it.
+  // So the page fetches the file and saves it itself, as the journal does. With JavaScript off the plain form still works.
+  async function exportFile(ev: SubmitEvent) {
+    ev.preventDefault();
+    if (exporting) return;
+    const body = new FormData(ev.currentTarget as HTMLFormElement);
+    exporting = true; exported = ''; exportProblem = '';
+    try {
+      const res = await fetch('/admin/security/evidence', { method: 'POST', body, headers: { accept: 'application/json' }, signal: AbortSignal.timeout(60_000) });
+      if (!res.ok || !res.headers.get('content-disposition')) {
+        const said = await res.json().then((j) => j?.message, () => '');
+        exportProblem = `The file was not exported. ${said || 'Reload the page and try again.'}`;
+        return;
+      }
+      const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'mcsa-audit-evidence.json';
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(await res.blob());
+      a.download = name;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
+      exported = `The file should download now: ${name}.`;
+    } catch {
+      exportProblem = 'The file was not exported: no answer from the server. Try again.';
+    } finally {
+      exporting = false;
+    }
+  }
 </script>
 
 <svelte:head><title>Security console</title></svelte:head>
@@ -72,15 +105,17 @@
 
   <h2>Evidence for a report</h2>
   <p>The audit entries for a range, with their hashes. Check a file on <a href="/admin/security/verify">Check an evidence file</a> (in this browser; the file is not sent anywhere), or with <code>node tools/verify-evidence.mjs</code>. It holds pseudonymous ids and staff's typed reasons: the lawyer decides what may be handed on.</p>
-  <form method="POST" action="/admin/security/evidence" class="stack">
+  <form method="POST" action="/admin/security/evidence" class="stack" onsubmit={exportFile}>
     <label for="ev-from">From</label>
     <input id="ev-from" name="from" type="date" required value={today} />
     <label for="ev-to">To (not included)</label>
     <input id="ev-to" name="to" type="date" required />
     <label for="ev-reason">Why are you exporting? (logged)</label>
     <input id="ev-reason" name="reason" required maxlength="200" />
-    <button>Export the evidence file</button>
+    <button disabled={exporting}>{exporting ? 'Exporting…' : 'Export the evidence file'}</button>
   </form>
+  <p aria-live="polite">{exported}</p>
+  {#if exportProblem}<p class="err" role="alert">{exportProblem}</p>{/if}
 </main>
 
 <style>

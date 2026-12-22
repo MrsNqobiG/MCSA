@@ -6014,3 +6014,9 @@ GUARD: `tests/e2e/recovered-batch-3.spec.ts`, `tests/unit/recovered-batch-3.test
 - **Checks:** vitest 2217 passed on a fresh database; 26 of 26 audits; 64 related Chromium tests, then 76 in Chromium and mobile Chrome after the sound change. The full browser suites were left to CI.
 - **Missed because:** `size-limit` runs in CI and not in `scripts/audit/run-all.mjs`, so the local "all audits pass" did not cover it.
 GUARD: `tests/e2e/recovered-batch-2.spec.ts`, `tests/unit/strip-copy-notes.test.ts`, `tests/unit/sound-gate.test.ts`, `tests/unit/recovered-batch-3.test.ts`, `.size-limit.cjs`.
+
+### G38 — the Downloads test in WebKit (22 Dec 2026)
+- **Limitation first:** WebKit cannot run here, so this is proven only in Chromium and mobile Chrome until CI runs it. The cause is a guess: with the service worker off, WebKit's test session found an empty picture store after a reload. If the page itself is wrong on WebKit, the test still fails.
+- **CI on `4ce5e5c`:** the ON-03 fix (G37) passes in WebKit and mobile Safari, and the first-load budget passes. `recovered-batch-3.spec.ts` BM-06 failed in both.
+- **Changed:** the test opts in to the worker, as on a real phone, and leaves and returns inside the app instead of reloading. What it checks is unchanged.
+GUARD: `tests/e2e/recovered-batch-3.spec.ts`.

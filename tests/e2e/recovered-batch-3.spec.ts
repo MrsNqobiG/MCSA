@@ -62,24 +62,31 @@ test('ST-22: rows say what is true on this phone, and never that it is safe to s
   await shell(page, 'ST-22');
 });
 
-test('BM-06: shows the pictures really kept, and Remove takes only that kind', async ({ page }) => {
-  await page.goto('/better-man/downloads');
-  await expect(page.locator('main')).toHaveAttribute('data-state', 'ok');
-  await page.evaluate(async () => {
-    const c = await caches.open('mcsa-art-v1');
-    await c.put('/avatars/test-face.png', new Response(new Uint8Array(3000)));
-    await c.put('/look/test-photo.webp', new Response(new Uint8Array(4000)));
+// G38: the worker is what keeps pictures on a real phone; the WebKit projects block it unless a test opts in
+test.describe('with the service worker', () => {
+  test.use({ serviceWorkers: 'allow' });
+  test('BM-06: shows the pictures really kept, and Remove takes only that kind', async ({ page }) => {
+    await page.goto('/better-man/downloads');
+    await expect(page.locator('main')).toHaveAttribute('data-state', 'ok');
+    await page.evaluate(async () => {
+      const c = await caches.open('mcsa-art-v1');
+      await c.put('/avatars/test-face.png', new Response(new Uint8Array(3000)));
+      await c.put('/look/test-photo.webp', new Response(new Uint8Array(4000)));
+    });
+    // leave and come back inside the app, so the page reads the store again
+    await page.getByRole('link', { name: 'What works without signal' }).click();
+    await expect(page.locator('main[data-screen-code="ON-03"]')).toBeVisible();
+    await page.goBack();
+    const faces = page.locator('[data-kind="faces"]'), photos = page.locator('[data-kind="photos"]');
+    await expect(faces).not.toHaveAttribute('data-count', '0');
+    const photosBefore = await photos.getAttribute('data-count');
+    await shell(page, 'BM-06');
+    await page.getByRole('button', { name: 'Remove avatar pictures' }).click();
+    await expect(page.locator('.said')).toContainText('Avatar pictures removed.');
+    await expect(faces).toHaveAttribute('data-count', '0');
+    await expect(photos).toHaveAttribute('data-count', photosBefore!);
+    expect(await page.evaluate(async () => Boolean(await caches.match('/avatars/test-face.png')))).toBe(false);
   });
-  await page.reload();
-  const faces = page.locator('[data-kind="faces"]'), photos = page.locator('[data-kind="photos"]');
-  await expect(faces).not.toHaveAttribute('data-count', '0');
-  const photosBefore = await photos.getAttribute('data-count');
-  await shell(page, 'BM-06');
-  await page.getByRole('button', { name: 'Remove avatar pictures' }).click();
-  await expect(page.locator('.said')).toContainText('Avatar pictures removed.');
-  await expect(faces).toHaveAttribute('data-count', '0');
-  await expect(photos).toHaveAttribute('data-count', photosBefore!);
-  expect(await page.evaluate(async () => Boolean(await caches.match('/avatars/test-face.png')))).toBe(false);
 });
 
 test('MS-27: says nothing is sent today and shows only the neutral line', async ({ page }) => {

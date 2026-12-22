@@ -50,9 +50,11 @@ test.describe('with the database', () => {
     const item = () => mod.locator('article.item', { has: mod.getByRole('heading', { name, exact: true }) });
     await item().getByLabel('Rules, one per line').fill('Speak for yourself.\nNo work names.');
     await item().getByRole('button', { name: `Save rules for ${name}` }).click();
+    await expect(mod.getByText('Rules saved.')).toBeVisible();
     await item().getByLabel('Pin a resource: title').fill('How to sleep after a night shift');
     await item().getByLabel('Link (optional, https://)').fill('https://example.org/sleep');
     await item().getByRole('button', { name: `Pin to ${name}` }).click();
+    await expect(mod.getByText('Pinned.')).toBeVisible();
     await item().getByLabel('Day').selectOption(String(sa.getUTCDay()));
     const start = Math.max(0, sa.getUTCHours() * 60 + sa.getUTCMinutes() - 3);
     await item().getByLabel('Time (South African time, HH:MM)').fill(`${String(Math.floor(start / 60)).padStart(2, '0')}:${String(start % 60).padStart(2, '0')}`);

@@ -16,7 +16,7 @@
 <main class="asks" data-screen-code="N117" data-state={data.failed ? 'error' : 'ok'}>
   <h1>Plans to back</h1>
   {#if form?.message}<p id="asks-said" class="said" role="status" tabindex="-1">{form.message}</p>
-  {:else if page.url.searchParams.has('left') && data.mine.length}<p class="said" role="alert">The Plan is deleted from this phone, but the copy a brother has was not taken back. Take it back below.</p>{/if}
+  {:else if page.url.searchParams.has('left') && data.mine.length}<p class="said" role="alert">The Plan is deleted from this phone, but a copy you shared may not be. If you see it below, take it back.</p>{/if}
   {#if data.failed}<p role="alert">These didn't load. <a href="/cosign">Try again</a></p>
   {:else if data.asks.length === 0}<p role="status">No Plans waiting for you. When a brother from your crew asks, it shows here.</p>
   {:else}
@@ -27,7 +27,7 @@
     </ul>
   {/if}
   {#if data.mine.length}
-    <h2>Copies your brothers have</h2>
+    <h2>Copies other men have</h2>
     <ul>
       {#each data.mine as m (m.shareId)}
         <li class="mine"><p><b>{m.title}</b><span>{m.by ? `With ${m.by}` : "He can't see it now"}</span></p>

@@ -123,7 +123,7 @@
 <style>
   .gj { display: flex; flex-direction: column; gap: var(--rel-md); padding: 16px; }
   h1 { font: 500 calc(30px * var(--lk-a)) / 1.05 var(--lk-display); margin: 0; }
-  h2 { font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); margin: 0 0 8px; }
+  h2 { font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); margin: 0 0 8px; letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .lede { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   form { display: flex; flex-direction: column; gap: 10px; }

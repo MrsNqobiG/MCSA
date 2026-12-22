@@ -131,7 +131,7 @@
   .part strong { font-size: calc(16px * var(--lk-a)); }
   .part span { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); line-height: 1.4; }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .steps li { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
   .steps button { align-self: flex-start; }

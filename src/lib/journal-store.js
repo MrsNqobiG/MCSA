@@ -2,7 +2,7 @@
  * journal-store.js — L430, his journal kept ENCRYPTED on this phone (Better Me Journal spec §4). The storage itself is
  * private-store.js (also used by his goals); this file is the journal's shape. Nothing is ever sent.
  */
-import { privateStore } from './private-store.js';
+import { inTurn, privateStore } from './private-store.js';
 
 const store = privateStore('mcsa-journal');
 
@@ -28,27 +28,27 @@ export async function listEntries() {
 }
 
 /** @typedef {{ prompt: string | null, text: string }} Draft */
-const drafts = async () => (await store.list()).records.filter((r) => r.value.draft);
+/** the record this tab's unsaved words are in, so saving in one tab never drops another's @type {number | null} */
+let mine = null;
 /** What he was writing when he left without saving (BM-11 "draft kept"). @returns {Promise<Draft | null>} */
 export async function loadDraft() {
-  const d = (await drafts()).at(-1)?.value;
-  return d ? { prompt: typeof d.prompt === 'string' ? d.prompt : null, text: String(d.text) } : null;
+  const d = (await store.list()).records.filter((r) => r.value.draft).at(-1);
+  mine = d?.id ?? null;
+  return d ? { prompt: typeof d.value.prompt === 'string' ? d.value.prompt : null, text: String(d.value.text) } : null;
 }
-/** @type {Promise<unknown>} */
-let writing = Promise.resolve();
-/** Keep his unsaved words, or forget them (null). One at a time, in order, so an older draft never lands last. @param {Draft | null} d */
-export function keepDraft(d) {
-  const job = writing.then(async () => {
-    const old = await drafts();
-    if (d?.text.trim()) {
-      const value = { draft: true, prompt: d.prompt, text: d.text };
-      if (old[0]) await store.update(old[0].id, () => value); else await store.add(value);
-    }
-    for (const r of old.slice(d?.text.trim() ? 1 : 0)) await store.remove(r.id);
-  });
-  writing = job.catch(() => {});
-  return job;
-}
+/** Keep his unsaved words, or forget them (null). In turn, so an older draft never lands last. @param {Draft | null} d */
+export const keepDraft = (d) => inTurn('mcsa-journal-draft', async () => {
+  if (!d?.text.trim()) {
+    if (mine !== null) await store.remove(mine);
+    mine = null;
+    return;
+  }
+  const value = { draft: true, prompt: d.prompt, text: d.text };
+  try {
+    if (mine !== null) { await store.update(mine, () => value); return; }
+  } catch (e) { if (/** @type {Error} */ (e).message !== 'gone') throw e; }
+  mine = await store.add(value);
+});
 
 /** Delete one entry. @param {number} id */
 export const deleteEntry = (id) => store.remove(id);

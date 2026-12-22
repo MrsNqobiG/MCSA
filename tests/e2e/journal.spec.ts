@@ -122,7 +122,13 @@ test('export gives him a plain text file of his entries', async ({ page }) => {
   await page.goto('/journal');
   await page.getByLabel('Write what you want').fill('Line for the file.');
   await page.getByRole('button', { name: 'Save to this phone' }).click();
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export to a file' }).click()]);
+  await page.getByRole('button', { name: 'Export to a file' }).click();
+  await page.getByRole('button', { name: 'Not now' }).click();
+  await expect(page.getByRole('button', { name: 'Export to a file' })).toBeFocused();
+  await page.getByRole('button', { name: 'Export to a file' }).click();
+  await expect(page.locator('#confirm-q')).toBeFocused();
+  await expect(page.locator('#confirm-q')).toContainText('The file is not locked.');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Yes, make the file' }).click()]);
   expect(dl.suggestedFilename()).toBe('my-journal.txt');
   const body = await fs.promises.readFile((await dl.path())!, 'utf8');
   expect(body).toMatch(/^My journal \(Men's Conference SA\), exported/);
@@ -204,4 +210,35 @@ test('F13: words he has not saved are kept, encrypted, until he saves or clears 
   await expect(page.getByRole('button', { name: 'Save to this phone' })).toBeEnabled();
   await expect(page.getByLabel('Write what you want')).toHaveValue('');
   await expect(page.locator('li')).toHaveCount(1);
+});
+
+test('F13: clearing the box forgets the draft; "Leave now" keeps it; saving in one tab leaves another tab\'s words alone', async ({ page, context }) => {
+  const box = (p: Page) => p.getByLabel('Write what you want');
+  const ready = (p: Page) => expect(p.getByRole('button', { name: 'Save to this phone' })).toBeEnabled();
+  await page.goto('/journal'); await ready(page);
+  await box(page).fill('first try');
+  await page.getByRole('button', { name: 'Leave now' }).click();
+  await expect(page).not.toHaveURL(/journal/);
+  await page.goto('/journal'); await ready(page);
+  await expect(box(page)).toHaveValue('first try');
+  await box(page).fill('');
+  await page.waitForTimeout(900);
+  await page.reload(); await ready(page);
+  await expect(box(page)).toHaveValue('');
+
+  const other = await context.newPage();
+  await other.goto('/journal'); await ready(other);
+  await box(page).fill('half a line in the first tab');
+  await page.waitForTimeout(900);
+  await box(other).fill('saved in the second');
+  await other.getByRole('button', { name: 'Save to this phone' }).click();
+  await expect(other.locator('li .text')).toHaveText(['saved in the second']);
+  await page.close();
+  await other.reload(); await ready(other);
+  await expect(box(other)).toHaveValue('half a line in the first tab');
+  await other.getByRole('button', { name: 'Delete my whole journal' }).click();
+  await other.getByRole('button', { name: 'Yes, delete my journal' }).click();
+  await expect(box(other)).toHaveValue('');
+  await other.goto('/tools'); await other.goto('/journal'); await ready(other);
+  await expect(box(other)).toHaveValue('');
 });

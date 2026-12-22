@@ -12,7 +12,7 @@ async function join(page: Page) {
   const ok = await page.evaluate(async () => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: 'lw_' + Math.random().toString(36).slice(2, 9), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] }) })).status);
   expect(ok).toBe(200);
 }
-const stores = (page: Page) => page.evaluate(async () => ((await indexedDB.databases?.()) ?? []).map((d) => d.name).filter((n) => n === 'mcsa-journal' || n === 'mcsa-goals'));
+const stores = (page: Page) => page.evaluate(async () => ((await indexedDB.databases?.()) ?? []).map((d) => d.name).filter((n) => n === 'mcsa-journal' || n === 'mcsa-goals' || n === 'mcsa-courses'));
 
 test('log-out removes the journal store from the phone at once', async ({ page }) => {
   await join(page);
@@ -20,7 +20,10 @@ test('log-out removes the journal store from the phone at once', async ({ page }
   await page.getByLabel('Write what you want').fill('Synthetic line for the wipe test.');
   await page.getByRole('button', { name: 'Save to this phone' }).click();
   await expect(page.getByRole('status')).toHaveText('Saved on this phone.');
-  expect(await stores(page)).toContain('mcsa-journal');
+  await page.goto('/better-man/courses/fatherhood-steady/complete?lesson=l1');
+  await page.getByRole('button', { name: 'Mark it as finished' }).click();
+  await expect(page.getByRole('button', { name: 'Yes', exact: true })).toBeEnabled(); // ticked
+  expect(await stores(page)).toEqual(expect.arrayContaining(['mcsa-journal', 'mcsa-courses']));
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
   await page.locator('[data-action="logOut"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);

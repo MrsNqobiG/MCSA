@@ -133,7 +133,7 @@
 
 <style>
   .wins, .wins section { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .wins h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .wins h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .chips, .row { display: flex; flex-wrap: wrap; gap: 8px; }
   .row { justify-content: space-between; }
   .chip { min-height: 48px; padding: 8px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }

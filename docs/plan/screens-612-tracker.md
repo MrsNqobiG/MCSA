@@ -8,9 +8,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 86 |
+| works (checked) | 85 |
 | partly works | 80 |
-| demo only | 6 |
+| demo only | 7 |
 | built per the list on 1 Nov (unchecked since) | 16 |
 | named in code and tests (unchecked) | 14 |
 | named in code, no test (unchecked) | 24 |
@@ -27,7 +27,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | §1 A man's first visit: install, welcome and onboarding | 5 | 19 | 0 | 2 | 4 | 2 | 8 | 3 | 1 | 0 | 5 |
 | §2 Majita: the brotherhood | 43 | 6 | 2 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 8 | 24 | 3 | 0 | 0 | 7 | 0 | 6 | 4 | 0 | 6 |
+| §3 Better Man: growth, learning and Man Power | 7 | 24 | 4 | 0 | 0 | 7 | 0 | 6 | 4 | 0 | 6 |
 | §4 Help: the human safety net | 5 | 3 | 0 | 0 | 6 | 4 | 1 | 34 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 9 | 6 | 0 | 2 | 1 | 0 | 2 | 13 | 0 | 0 | 2 |
 | §6 Profile and Settings | 10 | 15 | 1 | 2 | 0 | 3 | 0 | 24 | 0 | 2 | 2 |
@@ -163,11 +163,11 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|---|---|---|---|
 | N114 | Better Man home (five parts) | [D] renamed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
 | BM-01 | First visit: what Better Man is | [P] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
-| L1 | Courses (Learn) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| BM-02 | Course page (lessons list) | [P] changed | demo only | set by hand | /better-man/courses/[id], complete, finished — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — demo course; Man Power not connected |
+| L1 | Courses (Learn) | [B] changed | demo only | set by hand | /better-man/courses — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts — F14: his progress, Carry on and "see again" are real, on the phone. The courses are DEMO copy; no filter, no download |
+| BM-02 | Course page (lessons list) | [P] changed | demo only | set by hand | /better-man/courses/[id] — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts — F14: finished lessons are kept on the phone and can be undone. The course itself is still DEMO copy; no download, no grootman check-in |
 | L2 | Lesson player (read-aloud) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| BM-03 | Lesson complete | [D] changed | demo only | set by hand | /better-man/courses/[id], complete, finished — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — demo course; Man Power not connected |
-| BM-04 | Course finished | [P] changed | demo only | set by hand | /better-man/courses/[id], complete, finished — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — demo course; Man Power not connected |
+| BM-03 | Lesson complete | [D] changed | demo only | set by hand | /better-man/courses/[id]/complete — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts — F14: the tick, his answer and "show me again" are kept on the phone. Answers are not counted anywhere (needs the de-identified store); demo course; no Man Power |
+| BM-04 | Course finished | [P] changed | demo only | set by hand | /better-man/courses/[id]/finished — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts — F14: says done only when every lesson is ticked; demo course; no Man Power, no milestone offer |
 | BM-05 | Optional extra (premium course or ebook) | [D] changed | skeleton only: hidden, not built (still to do) | set by hand | /better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — "coming soon" / not connected |
 | BM-06 | Downloads for offline | [P] keep | partly works | set by hand | /better-man/downloads — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — the pictures really kept on the phone, measured and removable; courses and talks cannot be downloaded |
 | N115 | Start a Plan from a lesson | [D] renamed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |

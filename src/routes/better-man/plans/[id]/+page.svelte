@@ -12,7 +12,7 @@
   import { changeGoal, loadPlanJournals, deletePlan } from '$lib/goals-store.js';
   import { cosignState, planIdOf, PLANS_COPY } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
-  import { send } from '$lib/recovered-client';
+  import { loadCopies, copiesOf, takeBackCopies } from '$lib/shares-client';
 
   let { data } = $props();
   const id = $derived(planIdOf(page.params.id));
@@ -67,10 +67,12 @@
   async function remove() {
     if (busy || id === null) return;
     busy = true;
-    const copy = cs.state === 'none' ? null : cs.share.shareId;
+    const g = row!.goal;
     try {
+      const all = await loadPlans(), others = all.state === 'ready' ? all.rows.filter((r) => r.id !== id).map((r) => r.goal) : [];
       await deletePlan(id);
-      const left = copy && !(await send(fetch, 'DELETE', `/api/cosign/${copy}`)).ok; // the copy another man has goes too
+      let left = false; // the copies other men have go too
+      if (data.signedIn) { const c = await loadCopies(); left = c.state !== 'ok' || !(await takeBackCopies(copiesOf(g, others, c))); }
       await goto(left ? '/cosign?left=1' : '/better-man/plans');
     }
     catch { await say('That did not delete. Try again.'); }
@@ -180,7 +182,7 @@
   .plan { display: flex; flex-direction: column; gap: var(--rel-md); padding: 16px 0 32px; }
   .plan > :not(.lk-card) { margin-left: 16px; margin-right: 16px; }
   h1 { font: 500 calc(30px * var(--lk-a)) / 1.05 var(--lk-display); margin: 0; overflow-wrap: anywhere; }
-  h2 { font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); margin: 0 0 8px; }
+  h2 { font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); margin: 0 0 8px; letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .step { margin: 0 0 12px; font-size: calc(16px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
   .note { margin: 0; font-weight: 700; }
   .meta { margin: 8px 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }

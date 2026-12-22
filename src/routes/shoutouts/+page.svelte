@@ -98,7 +98,7 @@
   .shouts, ul { display: flex; flex-direction: column; gap: var(--rel-md); }
   ul { list-style: none; margin: 0; padding: 0; }
   ul:empty { display: none; }
-  h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
   .got { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .who { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 600; overflow-wrap: anywhere; }

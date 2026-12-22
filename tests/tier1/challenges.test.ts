@@ -146,7 +146,9 @@ describe.skipIf(!HAVE_DB)('Man Power and challenges (Tier 1)', () => {
     expect(page.won).toBe('draw');
     expect(Object.keys(page).sort()).toEqual(['answerBy', 'blurb', 'endsAt', 'id', 'me', 'phase', 'sides', 'theme', 'won']);
     expect(Object.keys(page.sides.to).sort()).toEqual(['cheering', 'id', 'mine', 'more', 'name', 'playing']);
-    // five more, played: a win. The same five after the end: not counted
+  });
+
+  it('five more, played, is a win; the same five after the end are not counted', async () => {
     const two = await running(20, 15), late = await running(20, 15), d = await man(20);
     for (const x of [two, late]) { await fill(x.id, x.ra, x.rb); await ch.choosePart(x.a.accountId, x.id, { play: 'from', cheer: null }, now); await ch.choosePart(x.b.accountId, x.id, { play: 'to', cheer: null }, now); }
     await join(two.rb, d);

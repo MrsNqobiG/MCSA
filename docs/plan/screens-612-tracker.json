@@ -1,9 +1,9 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 86,
+    "works": 85,
     "partly": 80,
-    "demo": 6,
+    "demo": 7,
     "listed-built": 16,
     "code+test": 14,
     "code-only": 24,
@@ -1243,10 +1243,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "works",
-      "how": "mock-up inventory",
-      "evidence": "docs/plan/screen-inventory-2026-11-09.md",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/better-man/courses — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts",
+      "note": "F14: his progress, Carry on and \"see again\" are real, on the phone. The courses are DEMO copy; no filter, no download"
     },
     {
       "code": "BM-02",
@@ -1256,8 +1256,8 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/better-man/courses/[id], complete, finished — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "demo course; Man Power not connected"
+      "evidence": "/better-man/courses/[id] — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts",
+      "note": "F14: finished lessons are kept on the phone and can be undone. The course itself is still DEMO copy; no download, no grootman check-in"
     },
     {
       "code": "L2",
@@ -1278,8 +1278,8 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/better-man/courses/[id], complete, finished — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "demo course; Man Power not connected"
+      "evidence": "/better-man/courses/[id]/complete — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts",
+      "note": "F14: the tick, his answer and \"show me again\" are kept on the phone. Answers are not counted anywhere (needs the de-identified store); demo course; no Man Power"
     },
     {
       "code": "BM-04",
@@ -1289,8 +1289,8 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/better-man/courses/[id], complete, finished — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "demo course; Man Power not connected"
+      "evidence": "/better-man/courses/[id]/finished — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts",
+      "note": "F14: says done only when every lesson is ticked; demo course; no Man Power, no milestone offer"
     },
     {
       "code": "BM-05",

@@ -438,18 +438,18 @@
     },
     "BM-02": {
       "status": "demo",
-      "evidence": "/better-man/courses/[id], complete, finished — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "demo course; Man Power not connected"
+      "evidence": "/better-man/courses/[id] — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts",
+      "note": "F14: finished lessons are kept on the phone and can be undone. The course itself is still DEMO copy; no download, no grootman check-in"
     },
     "BM-03": {
       "status": "demo",
-      "evidence": "/better-man/courses/[id], complete, finished — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "demo course; Man Power not connected"
+      "evidence": "/better-man/courses/[id]/complete — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts",
+      "note": "F14: the tick, his answer and \"show me again\" are kept on the phone. Answers are not counted anywhere (needs the de-identified store); demo course; no Man Power"
     },
     "BM-04": {
       "status": "demo",
-      "evidence": "/better-man/courses/[id], complete, finished — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "demo course; Man Power not connected"
+      "evidence": "/better-man/courses/[id]/finished — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts",
+      "note": "F14: says done only when every lesson is ticked; demo course; no Man Power, no milestone offer"
     },
     "BM-05": {
       "status": "stub",
@@ -665,6 +665,11 @@
       "status": "works",
       "evidence": "/journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts",
       "note": "export to a file, delete one, delete all"
+    },
+    "L1": {
+      "status": "demo",
+      "evidence": "/better-man/courses — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts",
+      "note": "F14: his progress, Carry on and \"see again\" are real, on the phone. The courses are DEMO copy; no filter, no download"
     }
   }
 }

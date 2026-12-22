@@ -10,9 +10,11 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { THEMES, LOOK_BACK, newGoal, ifThen, tick, changeStep, setPaused, daysShowedUp, dayOf, lookBackDue, recordLookBack } from '$lib/goals.js';
-  import { loadGoals, addGoal, changeGoal, deleteGoal, addLookBack } from '$lib/goals-store.js';
+  import { loadGoals, addGoal, changeGoal, deletePlan, addLookBack } from '$lib/goals-store.js';
   // L433: the ONE thing a goal can do off the phone — a man may opt to share ONE goal with his grootman to co-sign it.
   // Nothing else is ever sent. The share needs his explicit yes (the consent wording below); the server records it.
+  import { loadCopies, copiesOf, takeBackCopies, type Copies, type Share } from '$lib/shares-client';
+  import type { SubmitFunction } from './$types';
   import grootman from '../../../config/grootman.v0.json';
 
   type Goal = ReturnType<typeof newGoal>;
@@ -33,11 +35,18 @@
   let confirming = $state<number | null>(null);
   let lb = $state({ worked: '', next: '' });
   let lbError = $state('');
-  // L433: the goals he has shared with his grootman come from the server (they survive a reload); sharing and stopping
-  // are form actions below. `actionResult` carries the server's message after a share or a stop.
-  let { data, form: actionResult } = $props();
-  type Share = { shareId: string; title: string; cosignedAt: string | null; tweak: string | null };
-  const sharedByTitle = $derived(new Map<string, Share>((data.shares as Share[]).map((s) => [s.title, s])));
+  // L433: the goals he has shared come from the server after the page opens; sharing and stopping are form actions below.
+  let copies = $state<Copies>({ state: 'signed_out', hasGrootman: false, shares: [], backers: [] });
+  let copyLeft = $state(false); // a copy another man has could not be taken back
+  const sharedByTitle = $derived(new Map<string, Share>(copies.shares.map((c) => [c.title, c])));
+  /** the server's answer goes in the one live line, so a later message is never hidden behind it */
+  const sendShare: SubmitFunction = () => async ({ result, update }) => {
+    if (result.type === 'error') { await say("MCSA didn't answer, so we can't say if that changed. Check your signal and load this page again."); return; }
+    await update({ reset: result.type === 'success' });
+    copies = await loadCopies();
+    if (result.type === 'success' || result.type === 'failure') await say(String(result.data?.message ?? ''));
+    await focusId('my-goals');
+  };
   const showedUp = $derived(daysShowedUp(rows.map((r) => r.goal)));
   const theme = (id: string) => THEMES.find((t) => t.id === id);
 
@@ -58,6 +67,7 @@
   }
   onMount(() => {
     load();
+    void loadCopies().then((c) => (copies = c));
     const back = () => { if (document.visibilityState === 'visible' && dayOf(Date.now()) !== today) load(); };
     document.addEventListener('visibilitychange', back);
     return () => document.removeEventListener('visibilitychange', back);
@@ -122,15 +132,18 @@
 
   async function ask(id: number) { confirming = id; await focusId('confirm-q'); }
   async function keep() { const id = confirming; confirming = null; await focusId(`delete-${id}`); }
-  let gone: HTMLFormElement | undefined = $state(), goneId = $state('');
   async function remove(id: number) {
     const g = rows.find((r) => r.id === id)?.goal;
-    const copy = g && (data.backers.find((b: { ref: string }) => b.ref === g.ref)?.shareId ?? sharedByTitle.get(g.title)?.shareId);
-    if (await write(() => deleteGoal(id), 'Goal deleted from this phone.', "Couldn't delete that goal. It is still here.")) {
-      confirming = null;
-      if (copy) { goneId = copy; await settle(); gone?.requestSubmit(); } // F12: the copy another man has goes too
-      await focusId('my-goals');
-    }
+    if (!(await write(() => deletePlan(id), 'Goal deleted from this phone.', "Couldn't delete that goal. It is still here."))) return;
+    confirming = null;
+    await focusId('my-goals');
+    if (!g || copies.state === 'signed_out') return;
+    // F12: the copies other men have go too. Asked again now: the list may be old, or never have arrived.
+    copies = await loadCopies();
+    const ids = copiesOf(g, rows.map((r) => r.goal), copies);
+    copyLeft = copies.state !== 'ok' || !(await takeBackCopies(ids));
+    if (copyLeft) await say('Goal deleted from this phone. If you shared it, that copy may still be there.');
+    else if (ids.length) { copies = await loadCopies(); await say('Goal deleted, and the copy you shared is taken back.'); }
   }
 
   async function saveLookBack(e: SubmitEvent) {
@@ -153,8 +166,8 @@
   <h1>My goals</h1>
   <p class="lede">Private. Your goals stay on this phone, stored encrypted — nothing is sent, unless you choose to share one with a man you pick. No points to keep up, nothing to lose.</p>
 
-  <form method="POST" action="?/stopShare" use:enhance hidden bind:this={gone}><input type="hidden" name="shareId" value={goneId} /></form>
-  <p class="status" role="status" aria-live="polite">{actionResult?.message ?? status}</p>
+  <p class="status" role="status" aria-live="polite">{status}</p>
+  {#if copyLeft}<p><a class="copies" href="/cosign">See the copies other men have</a></p>{/if}
 
   {#if view === 'loading'}
     <p>Opening your goals on this phone…</p>
@@ -226,15 +239,15 @@
                 <div class="shared-note">
                   <p>Shared with your grootman.{#if sh.cosignedAt} He co-signed it.{/if}</p>
                   {#if sh.tweak}<p class="share-tweak">He suggested: {sh.tweak}</p>{/if}
-                  <form method="POST" action="?/stopShare" use:enhance>
+                  <form method="POST" action="?/stopShare" use:enhance={sendShare}>
                     <input type="hidden" name="shareId" value={sh.shareId} />
                     <button class="lk-btn ghost sm">Stop sharing</button>
                   </form>
                 </div>
-              {:else if r.goal.status === 'active' && data.signedIn}
+              {:else if r.goal.status === 'active' && copies.state === 'ok'}
                 <details class="share">
                   <summary>Share with my grootman</summary>
-                  <form method="POST" action="?/share" use:enhance class="share-form">
+                  <form method="POST" action="?/share" use:enhance={sendShare} class="share-form">
                     <p class="share-word">{grootman.consent.wording}</p>
                     <input type="hidden" name="title" value={r.goal.title} />
                     <input type="hidden" name="step" value={ifThen(r.goal.step)} />
@@ -311,7 +324,7 @@
   .goals :is(.lk-chip, .lk-btn)[aria-pressed='true'] { background: var(--w-ember); color: var(--w-on-ember); }
   .error { min-height: 1.2em; font-weight: 700; }
   .links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-  :is(.links, .small, .more) a { display: inline-flex; align-items: center; min-height: 48px; }
+  :is(.links, .small, .more) a, .copies { display: inline-flex; align-items: center; min-height: 48px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .share summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
   .share-agree { display: flex; align-items: flex-start; gap: 10px; }

@@ -1,23 +1,14 @@
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
-import type { Actions, PageServerLoad } from './$types';
+import type { Actions } from './$types';
 import { STEP_MAX } from '$lib/plans.js';
-import { myGrootman, mySharedGoals, shareGoal, stopSharing } from '$lib/server/grootman';
-import { myBackers, takeBackAsk } from '$lib/server/plan-backers';
+import { shareGoal, stopSharing } from '$lib/server/grootman';
+import { takeBackAsk } from '$lib/server/plan-backers';
 
 /**
- * L433 — the goals themselves live encrypted on his phone (client-side). This server load adds only the part that MUST
- * be on the server: the goals he has chosen to share with his grootman, so he can see the co-sign and stop sharing
- * after a reload. Sharing and stopping are form actions (they work without JavaScript and survive a reload).
+ * L433 — the goals live encrypted on his phone; only what he shares reaches the server, through these form actions. The page
+ * itself carries nothing about him (its shares come from GET /api/cosign), because the phone keeps it for no signal.
  */
-export const load: PageServerLoad = async ({ locals, setHeaders }) => {
-  setHeaders({ 'cache-control': 'no-store' });
-  if (!locals.session) return { signedIn: false, hasGrootman: false, shares: [], backers: [] };
-  const me = locals.session.accountId;
-  const [groot, shares, backers] = await Promise.all([myGrootman(me), mySharedGoals(me), myBackers(me)]);
-  return { signedIn: true, hasGrootman: !!groot, shares, backers: backers.map(({ shareId, ref }) => ({ shareId, ref })) };
-};
-
 const Share = z.object({ title: z.string().min(1).max(300), step: z.string().min(1).max(STEP_MAX), days: z.coerce.number().int().min(0).max(100000), consented: z.literal('on') });
 const Stop = z.object({ shareId: z.string().uuid() });
 

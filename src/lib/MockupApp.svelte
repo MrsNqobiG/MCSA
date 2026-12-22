@@ -14,7 +14,7 @@
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
-  import { wipeAllPrivate } from './private-store.js';
+  import { wipeAllPrivate } from './private-wipe.js';
   import { createHelpRequester } from './help-request.js';
   import { classifyAnswer } from './server-answer.js';
   import { newClientRef } from './client-ref.js';

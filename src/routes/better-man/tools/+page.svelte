@@ -53,7 +53,7 @@
 <style>
   .bm-tools { display: flex; flex-direction: column; gap: var(--rel-md); }
   h1, .lede { margin: 0; }
-  h2 { margin: 0 0 8px; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  h2 { margin: 0 0 8px; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
   .name { margin: 0; font-weight: 700; font-size: calc(17px * var(--lk-a)); }

@@ -129,6 +129,38 @@ test('a crew brother backs a Plan: ask, seen, a line he uses, co-signed; then on
     await expect(a).toHaveURL(/\/better-man\/plans$/);
     expect((await b.reload())?.status()).toBe(404);
 
+    // the same from /goals: the page itself never holds a goal's words (the phone keeps it past a log-out); a failed take-back says so
+    const shareIt = async (t: string) => {
+      const pid = await startPlan(a, origin, t);
+      await a.goto(`${origin}/better-man/plans/cosign/choose?plan=${pid}`);
+      await a.getByRole('radio', { name: hb }).check();
+      await a.getByRole('checkbox').check();
+      await a.getByRole('button', { name: 'Send', exact: true }).click();
+      await expect(a.locator('main')).toContainText(`Sent to ${hb}.`);
+    };
+    const drop = async (t: string) => {
+      await a.goto(`${origin}/goals`);
+      await a.getByRole('button', { name: `Delete the goal: ${t}` }).click();
+      await a.getByRole('button', { name: 'Yes, delete this goal' }).click();
+    };
+    await shareIt('Fix the gate'); await shareIt('Paint the wall');
+    const html = await (await ca.request.get(`${origin}/goals`)).text();
+    expect(html).not.toContain('Fix the gate');
+    expect(html).not.toContain(ha);
+    await drop('Fix the gate');
+    await expect(a.getByRole('status')).toHaveText('Goal deleted, and the copy you shared is taken back.');
+    await a.goto(`${origin}/goals`);
+    await expect(a.getByRole('button', { name: 'Delete the goal: Paint the wall' })).toBeVisible();
+    await a.route('**/api/cosign/*', (r) => r.abort());
+    await a.getByRole('button', { name: 'Delete the goal: Paint the wall' }).click();
+    await a.getByRole('button', { name: 'Yes, delete this goal' }).click();
+    await expect(a.getByRole('status')).toHaveText('Goal deleted from this phone. If you shared it, that copy may still be there.');
+    await a.unroute('**/api/cosign/*');
+    await a.getByRole('link', { name: 'See the copies other men have' }).click();
+    await expect(a.locator('main')).not.toContainText('Fix the gate');
+    await a.getByRole('button', { name: 'Take back Paint the wall' }).click();
+    await expect(a.locator('main')).not.toContainText('Paint the wall');
+
     // with the phone's Plans gone (a log-out, a new phone) the copies are still his to take back
     await a.evaluate(() => new Promise((ok) => { indexedDB.deleteDatabase('mcsa-goals').onsuccess = ok; }));
     await a.goto(`${origin}/cosign`);

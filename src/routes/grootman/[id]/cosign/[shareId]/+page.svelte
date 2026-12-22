@@ -52,7 +52,7 @@
   .cs { display: flex; flex-direction: column; gap: var(--rel-md); padding: 16px 0 32px; }
   .cs > :not(.lk-card) { margin-left: 16px; margin-right: 16px; }
   h1 { font: 500 calc(28px * var(--lk-a)) / 1.1 var(--lk-display); margin: 0; overflow-wrap: anywhere; }
-  h2 { font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); margin: 0 0 8px; overflow-wrap: anywhere; }
+  h2 { font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); margin: 0 0 8px; overflow-wrap: anywhere; letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .cs p { overflow-wrap: anywhere; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .said { margin: 0; font-weight: 700; }

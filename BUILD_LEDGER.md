@@ -6132,5 +6132,18 @@ GUARD: `tests/tier1/cosign.test.ts`, `tests/e2e/cosign-brother.spec.ts`
 - **Limitation first:** there is still no backup: where one would be stored is an open operator decision. No voice input or read-aloud on the journal page. The quiet help card opens the help card; it does not list the numbers itself. Goals have no reminders.
 - **What works:** `/goals` and `/journal` wear the app's look in light and dark, with the help route first. What he was writing in the journal is kept on the phone, encrypted, until he saves or clears it; it is never counted as an entry and never goes in the exported file. Each goal links to its guided journal and co-signers. Deleting a goal takes back the copy he shared.
 - **Removed:** the "Not built yet" line on the goals page.
-- **Review:** no separate reviewer has read the journal draft code; it touches no server.
-GUARD: `tests/e2e/journal.spec.ts`, `tests/e2e/cosign-brother.spec.ts`
+- **Review (one reviewer, F13 and F14 together, fifteen findings, all fixed):** the phone's kept copy of the goals page held shared goal titles in plain text after log-out (since L433; the page now carries nothing about him and asks the server after it opens); deleting a shared goal with no signal lost the page and left the copy out in silence; only one of two copies was taken back; "Course done" showed before it was known; a slow phone could overwrite an older draft; Back undid "Mark as not finished"; two quick taps lost an answer; words typed while saving were wiped; two tabs shared one draft; a full phone could be told "saved"; lost keyboard focus; an old message hid new ones; a deleted goal left its guided journal behind.
+- **Known limit:** closing the browser within about a third of a second of the last letter can still lose that letter.
+GUARD: `tests/e2e/journal.spec.ts`, `tests/e2e/cosign-brother.spec.ts`, `tests/unit/shares-client.test.ts`
+
+### F14 — Better Man courses remember what he finished: L1, BM-02, BM-03, BM-04, BM-14 (22 Dec 2026)
+- **Limitation first:** the courses themselves are still demo copy; a verified expert must write them, so these entries stay `demo`. Answers to "Did that help?" are not counted anywhere: that needs the de-identified store. No Man Power from these courses, no course download, no grootman check-in.
+- **What works:** a finished lesson is ticked, he can carry on where he stopped, undo a tick, and ask to see a lesson again in three days (it then sits at the top of Courses; nothing buzzes). All of it is encrypted on the phone, never sent, and goes at log-out. "Course done" shows only when every lesson is ticked. A browser that keeps nothing says so and the lessons still open.
+- **Journal export:** he is told first that the file is not locked and stays after the journal is deleted.
+- **Fixed on 29 pages:** card headings were picking up the small-label style (spaced capitals). They now read as normal titles.
+- **Stand-in for the operator:** three days before a lesson shows again.
+- **Review:** with F13, above.
+- **Near-miss:** splitting the log-out wipe out of `src/lib/private-store.js` first left out an import, which broke every page that opens the private stores. The type count did not notice; `tests/unit/courses-store.test.ts` and the browser tests did, before the commit.
+- **Test fixes:** `tests/e2e/fireside-weekly.spec.ts` pressed the next button before the last save had answered, and failed once in WebKit on CI; it now waits for "Rules saved." and "Pinned.". One test in `tests/tier1/challenges.test.ts` held three scenarios and passed 20 seconds while three other suites ran; it is now two tests with the same assertions.
+- **Checks (F13 and F14, after the fixes):** 385 related Chromium tests passed; 26 of 26 audits passed; 2,444 unit and database tests passed (the half holding the timeout above was run again after the split). The full Chromium suite (934 tests) passed before the review fixes, not after. Home page 131.1 kB of 132. Not run: Firefox and WebKit here, mutation, coverage, Semgrep.
+GUARD: `tests/e2e/courses.spec.ts`, `tests/unit/courses-store.test.ts`, `tests/e2e/logout-wipes-private.spec.ts`

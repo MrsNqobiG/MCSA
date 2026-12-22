@@ -53,7 +53,7 @@
 <style>
   .evidence { display: flex; flex-direction: column; gap: var(--rel-md); }
   h1, .lede { margin: 0; }
-  h2 { margin: 0; font: 500 calc(18px * var(--lk-a)) / 1.2 var(--lk-display); }
+  h2 { margin: 0; font: 500 calc(18px * var(--lk-a)) / 1.2 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); display: flex; flex-direction: column; gap: 10px; }
   .panel p { margin: 0; line-height: 1.5; }
   .srcs { margin: 0; padding-left: 20px; }

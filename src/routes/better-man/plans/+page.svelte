@@ -94,7 +94,7 @@
   .plans { display: flex; flex-direction: column; gap: var(--rel-md); padding: 16px 0 32px; }
   .plans > :not(.list) { margin-left: 16px; margin-right: 16px; }
   h1 { font: 500 calc(32px * var(--lk-a)) / 1.05 var(--lk-display); margin: 0; }
-  h2 { font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); margin: 8px 0 0; }
+  h2 { font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); margin: 8px 0 0; letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .lede, .empty { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }

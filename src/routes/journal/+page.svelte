@@ -19,7 +19,7 @@
   let empty = $state(false); // he pressed Save with nothing written
   let status = $state(''); // the one live line
   let card = $state<ReturnType<typeof journalCheck>['card']>(null);
-  let confirming = $state<number | 'all' | null>(null);
+  let confirming = $state<number | 'all' | 'file' | null>(null);
   let box: HTMLTextAreaElement | undefined = $state();
 
   /** set the live line so a repeat of the same words is announced again */
@@ -50,23 +50,24 @@
   // F13 (BM-11 "draft kept"): words he hasn't saved are kept on this phone, encrypted like the entries, until he saves or clears them
   let timer: ReturnType<typeof setTimeout> | undefined;
   let kept = { prompt: null as string | null, text: '' };
-  function keepNow() {
+  async function keepNow() {
     clearTimeout(timer);
     if (saving || (text === kept.text && prompt === kept.prompt)) return;
     kept = { prompt, text };
-    keepDraft(kept).catch(() => {}); // storage refused: the box still has his words, and Save says so
+    await keepDraft(kept).catch(() => {}); // storage refused: the box still has his words, and Save says so
   }
-  $effect(() => { void text; void prompt; if (!mounted) return; clearTimeout(timer); timer = setTimeout(keepNow, 600); });
+  $effect(() => { void text; void prompt; if (!mounted) return; clearTimeout(timer); timer = setTimeout(keepNow, 300); });
   onMount(() => {
     void (async () => {
       await load();
       const d = view === 'ready' ? await loadDraft().catch(() => null) : null;
-      if (d && !text) { kept = d; prompt = d.prompt; text = d.text; await say('Your unsaved words are still here.'); }
+      if (d) { kept = d; prompt ??= d.prompt; text = text ? `${d.text}\n${text}` : d.text; // what he typed while it opened goes after it
+        await say('Your unsaved words are still here.'); }
       mounted = true;
     })();
-    const away = () => { if (document.visibilityState === 'hidden') keepNow(); };
+    const away = () => { if (document.visibilityState === 'hidden') void keepNow(); };
     document.addEventListener('visibilitychange', away);
-    return () => { document.removeEventListener('visibilitychange', away); keepNow(); };
+    return () => { document.removeEventListener('visibilitychange', away); void keepNow(); };
   });
 
   function pick(p: string) {
@@ -97,14 +98,14 @@
     }
   }
 
-  async function ask(which: number | 'all') {
+  async function ask(which: number | 'all' | 'file') {
     confirming = which;
     await focusId('confirm-q');
   }
   async function cancel() {
     const which = confirming;
     confirming = null;
-    await focusId(which === 'all' ? 'delete-all' : `del-${which}`);
+    await focusId(which === 'all' ? 'delete-all' : which === 'file' ? 'export' : `del-${which}`);
   }
 
   async function remove(id: number) {
@@ -122,13 +123,14 @@
   async function removeAll() {
     const gone = await wipeJournal();
     confirming = null;
-    if (gone) { card = null; kept = { prompt: null, text: '' }; }
+    if (gone) { card = null; text = ''; prompt = null; kept = { prompt: null, text: '' }; }
     await load();
     await say(gone ? 'Your journal is deleted from this phone.' : "Couldn't delete your journal. Close the app's other tabs and try again. Nothing was deleted.");
     await focusId('past');
   }
 
   async function download() {
+    confirming = null;
     const blob = new Blob([exportText(entries)], { type: 'text/plain;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -138,10 +140,12 @@
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 30_000); // slow phones need time to read it
     await say('Your journal file should download now: my-journal.txt.');
+    await focusId('export');
   }
 
   /** quick exit (spec §4 "his control"): leave without a Back step into the journal */
-  function leave() {
+  async function leave() {
+    await Promise.race([keepNow(), new Promise((r) => setTimeout(r, 200))]); // never held up by a slow phone
     location.replace('/');
   }
 </script>
@@ -166,7 +170,7 @@
       {/each}
     </fieldset>
     <label for="entry">{prompt ?? 'Write what you want'}</label>
-    <textarea id="entry" bind:this={box} bind:value={text} rows="5" aria-invalid={empty} aria-describedby="journal-status"></textarea>
+    <textarea id="entry" bind:this={box} bind:value={text} rows="5" aria-invalid={empty} aria-describedby="journal-status" readonly={saving}></textarea>
     <button type="submit" class="lk-btn wide" disabled={saving || !mounted}>{saving ? 'Saving…' : 'Save to this phone'}</button>
   </form>
 
@@ -208,9 +212,15 @@
         {/each}
       </ul>
       <div class="all">
-        <button type="button" class="lk-btn ghost sm" onclick={download}>Export to a file</button>
+        {#if confirming === 'file'}
+          <p id="confirm-q" tabindex="-1">The file is not locked. Anyone who can open your phone's files can read it, and deleting your journal here won't delete the file.</p>
+          <button type="button" class="lk-btn ghost sm" onclick={download}>Yes, make the file</button>
+          <button type="button" class="lk-btn ghost sm" onclick={cancel}>Not now</button>
+        {:else}
+          <button type="button" class="lk-btn ghost sm" id="export" onclick={() => ask('file')}>Export to a file</button>
+        {/if}
         {#if confirming === 'all'}
-          <p id="confirm-q" tabindex="-1">Delete every entry from this phone? It can't be brought back.</p>
+          <p id="confirm-q" tabindex="-1">Delete every entry, and anything in the box above, from this phone? It can't be brought back.</p>
           <button type="button" class="lk-btn ghost sm" onclick={removeAll}>Yes, delete my journal</button>
           <button type="button" class="lk-btn ghost sm" onclick={cancel}>Keep it</button>
         {:else}

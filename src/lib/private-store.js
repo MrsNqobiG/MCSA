@@ -6,39 +6,31 @@
  *  - nothing is ever sent: no network call in this file (tests/unit/journal.test.ts checks);
  *  - log-out and account deletion clear localStorage (MockupApp wipeDevice). A marker there ties each store to this
  *    phone's signed-in life: when the marker has changed (wiped) the store is deleted before anything is read, so the
- *    next person on a shared phone never sees it. wipeAllPrivate() deletes every store outright (MockupApp wipeDevice calls it at log-out and account deletion, K4).
+ *    next person on a shared phone never sees it. wipeAllPrivate() (private-wipe.js) deletes every store outright (MockupApp wipeDevice calls it at log-out and account deletion, K4).
  * What it is NOT: protection from someone holding the unlocked phone (any script on this origin can use the key). It
  * keeps his words unreadable in the browser's files, backups and the dev tools' storage view. That is the whole claim.
  */
+import { PRIVATE_DBS, wipeDb } from './private-wipe.js';
+
 const RECORDS = 'entries';
 const KEYS = 'keys';
 const MARK = 'mcsa.journal.mark.v1'; // one marker for every private store (its name is kept from L430)
-/** every private store on this phone, for wipeAllPrivate */
-const PRIVATE_DBS = Object.freeze(['mcsa-journal', 'mcsa-goals']);
+
+/** Resolves when the change is really on the phone: a full phone can accept the request and still fail to keep it. @param {IDBTransaction} tx @returns {Promise<void>} */
+const kept = (tx) => new Promise((resolve, reject) => { tx.oncomplete = () => resolve(); tx.onabort = tx.onerror = () => reject(tx.error ?? new Error('not kept')); });
+
+/** One change at a time, across this phone's tabs where the browser can. @type {Map<string, Promise<unknown>>} */
+const lines = new Map();
+/** @template T @param {string} name @param {() => Promise<T>} job @returns {Promise<T>} */
+export function inTurn(name, job) {
+  if (navigator.locks) return /** @type {Promise<T>} */ (navigator.locks.request(name, job));
+  const next = (lines.get(name) ?? Promise.resolve()).then(job);
+  lines.set(name, next.catch(() => {}));
+  return next;
+}
 
 /** @template T @param {IDBRequest<T>} req @returns {Promise<T>} */
 const done = (req) => new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
-
-/**
- * Delete one store and its key. true once it is really gone (or there was none); false if the browser refused. A delete
- * another tab blocks is waited for (that tab closes its connection: onversionchange below).
- * @param {string} name @returns {Promise<boolean>}
- */
-function wipeDb(name) {
-  return new Promise((resolve) => {
-    try {
-      const req = indexedDB.deleteDatabase(name);
-      req.onsuccess = () => resolve(true);
-      req.onerror = () => resolve(false);
-    } catch { resolve(false); }
-  });
-}
-
-/** Log-out and account deletion: every private store. @returns {Promise<boolean>} true if all are gone */
-export async function wipeAllPrivate() {
-  const r = await Promise.all(PRIVATE_DBS.map(wipeDb));
-  return r.every(Boolean);
-}
 
 /** this phone's marker (localStorage); null when storage is blocked */
 function phoneMark() {
@@ -114,7 +106,10 @@ export function privateStore(name) {
       const db = await open();
       try {
         const sealed = await seal(await key(db), value);
-        return /** @type {number} */ (await done(db.transaction(RECORDS, 'readwrite').objectStore(RECORDS).add(sealed)));
+        const tx = db.transaction(RECORDS, 'readwrite'), safe = kept(tx);
+        const id = /** @type {number} */ (await done(tx.objectStore(RECORDS).add(sealed)));
+        await safe;
+        return id;
       } finally { db.close(); }
     },
     /**
@@ -132,10 +127,11 @@ export function privateStore(name) {
         if (!row) throw new Error('gone');
         const current = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: row.iv }, k, row.ct)));
         const sealed = await seal(k, change(current));
-        const tx = db.transaction(RECORDS, 'readwrite');
+        const tx = db.transaction(RECORDS, 'readwrite'), safe = kept(tx);
         const os = tx.objectStore(RECORDS);
         if (!(await done(os.getKey(id)))) throw new Error('gone');
         await done(os.put({ id, ...sealed }));
+        await safe;
       } finally { db.close(); }
     },
     /** Every record, decrypted on the phone; one that cannot be opened is skipped and counted. @returns {Promise<{ records: { id: number, value: Record<string, unknown> }[], unreadable: number }>} */
@@ -157,7 +153,11 @@ export function privateStore(name) {
     /** @param {number} id */
     async remove(id) {
       const db = await open();
-      try { await done(db.transaction(RECORDS, 'readwrite').objectStore(RECORDS).delete(id)); } finally { db.close(); }
+      try {
+        const tx = db.transaction(RECORDS, 'readwrite'), safe = kept(tx);
+        await done(tx.objectStore(RECORDS).delete(id));
+        await safe;
+      } finally { db.close(); }
     },
     /** delete this whole store @returns {Promise<boolean>} */
     wipe: () => wipeDb(name)

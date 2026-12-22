@@ -124,7 +124,7 @@
 <style>
   .from-lesson { display: flex; flex-direction: column; gap: var(--rel-md); padding: 16px; }
   h1 { font: 500 calc(32px * var(--lk-a)) / 1.05 var(--lk-display); margin: 0; }
-  h2 { font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); margin: 0 0 6px; }
+  h2 { font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); margin: 0 0 6px; letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .lede { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
   .panel { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); }
   .panel p { margin: 0; }

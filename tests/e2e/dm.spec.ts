@@ -311,6 +311,10 @@ test('MS-25: removing a conversation takes it out of his inbox only', async ({ p
   const ctx = await browser.newContext(); const b = await ctx.newPage();
   const { me, bro, url } = await talking(page, b);
   await page.goto(url + '/info');
+  // F29 (MS-05): his real profile is one tap away
+  await page.getByRole('link', { name: 'See his profile' }).click();
+  await expect(page.locator('.phone[data-screen="member"]')).toContainText(bro);
+  await page.goto(url + '/info');
   await page.getByRole('button', { name: 'Remove from my inbox' }).click();
   await clean(page);
   await page.getByRole('button', { name: 'Remove conversation' }).click();
@@ -337,12 +341,16 @@ const kept = (p: Page) => p.evaluate(async () => {
   d.close(); return { n: all.length, raw: all.map((x) => JSON.stringify(x, (_, v) => (v instanceof Uint8Array ? new TextDecoder('latin1').decode(v) : v))).join('') };
 });
 
-test('F20, A19, A20: with no signal he sees his last inbox, writes and deletes; it waits sealed on the phone and goes once, in order, when signal is back', async ({ page: probe, browser }) => {
+test('F20, A19, A20: with no signal he sees his last inbox, writes and deletes; it waits sealed on the phone and goes once, in order, when signal is back', async ({ page: probe, browser, browserName }) => {
   test.skip(!(await db(probe)), 'NO DATABASE — this leg DID NOT RUN');
   // a connection the test can really cut (gate.ts): Firefox's worker went past the pretend outage, and WebKit has no worker unless asked (CI, F20)
   const gate = await openGate();
   const mine = await browser.newContext({ baseURL: gate.url, serviceWorkers: 'allow', viewport: { width: 320, height: 700 } }); const page = await mine.newPage();
-  const lose = async () => { gate.cut(); await mine.setOffline(true); }, back = async () => { gate.restore(); await mine.setOffline(false); };
+  // offline.ts: "offline" mode as well makes Firefox and WebKit refuse even what the phone has kept, which no real phone does. There the
+  // connection is only cut, and the browser's own `online` event, which cannot fire, is announced by hand.
+  const chromium = browserName === 'chromium';
+  const lose = async () => { gate.cut(); if (chromium) await mine.setOffline(true); };
+  const back = async () => { gate.restore(); if (chromium) await mine.setOffline(false); else await page.evaluate(() => { window.dispatchEvent(new Event('online')); }); };
   const ctx = await browser.newContext(); const b = await ctx.newPage();
   const { me, bro, url } = await talking(page, b);
   await page.goto('/messages');
@@ -571,6 +579,7 @@ test('F20: a removal with no answer stops what waits; "Keep it" is honest; what 
   await opts(page, 'to delete').click(); await page.getByRole('button', { name: /^Delete/ }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: /^Delete/ }).click();
   await expect(page.getByText('Not deleted yet', { exact: true })).toBeVisible();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0); // it fades out, and has a Keep it of its own
   await page.getByRole('button', { name: /^Keep it/ }).click();
   await expect(page.getByText('Too late: it has been deleted.')).toBeVisible();
   await page.unrouteAll();

@@ -28,7 +28,7 @@ export async function exportData(accountId: string) {
 
   const account = (await op.query(
     `SELECT handle, role, expert_status, created_at, deletion_requested_at FROM operational.accounts WHERE id = $1`, [accountId])).rows[0];
-  const profile = (await op.query(`SELECT avatar_recipe, province, languages, updated_at FROM operational.profiles WHERE account_id = $1`, [accountId])).rows[0] ?? null;
+  const profile = (await op.query(`SELECT avatar_recipe, scene, province, languages, updated_at FROM operational.profiles WHERE account_id = $1`, [accountId])).rows[0] ?? null;
   const consentHistory = (await op.query(
     // L133: a once-only Yes is labelled as such (one request, asked in the moment), never read as a standing consent
     `SELECT r.purpose, r.granted, r.at, r.captured_at AS said_at, CASE WHEN r.purpose = 'crisis_request_once' THEN 'asked in the moment, for one help request; not a setting' ELSE NULL END AS note, w.wording FROM operational.consent_records r

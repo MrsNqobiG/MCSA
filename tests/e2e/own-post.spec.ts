@@ -185,7 +185,7 @@ test('the composer: a post with no replies; a post that is not saved says so and
   await write('lost ' + a.handle);
   await a.page.route('**/api/posts', (r) => r.abort());
   await a.page.locator('[data-action="share"]').click();
-  await expect(a.page.getByText('Not posted. Your words are still in the box')).toBeVisible();
+  await expect(a.page.getByText('Not posted. Your words are still here')).toBeVisible();
   await expect(a.page.locator('.post', { hasText: 'lost ' + a.handle })).toHaveCount(0);
   await a.ctx.close(); await b.ctx.close();
 });

@@ -149,8 +149,8 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  * @param {{ signedIn: () => boolean,
  *           requestJoin: (payload: {role: string, acks: boolean[], consents: boolean[]}, resume: () => void) => void,
  *           saveAvatar: (recipe: Record<string, number>) => void,
- *           savePost: (post: {roomId: string, body: string, rally?: boolean, visibility?: string, repliesClosed?: boolean}, id?: number) => void,
- *           saveConsent: (purpose: string, granted: boolean) => void, consentNotSent: () => void, choiceNotSent: () => void,
+ *           savePost: (post: {roomId: string, body: string, rally?: boolean, visibility?: string, repliesClosed?: boolean}, id?: number, said?: object) => void, loadOlder: () => void,
+ *           saveConsent: (purpose: string, granted: boolean) => void, consentNotSent: () => void, choiceNotSent: (always?: boolean) => void,
  *           saveCheckin: (moodId: string) => void, checkinNotSent: () => void,
  *           downloadData: () => void, requestDelete: () => void, logOut: () => void,
  *           openRoom: (roomId: string) => void, needSignIn: () => void,
@@ -481,6 +481,9 @@ export function wire(logic, host) {
       v.room = { ...v.room, avs: men.slice(0, 4).map((m) => m.av), msgs: [] };
       v.roomMembers = men;
     }
+    // F26: one that did not go: Try again sends the very same one (the server keeps it once)
+    const notFailed = (/** @type {any} */ p) => (/** @type {any} */ x) => (x.key === p.key ? { ...x, failed: undefined } : x);
+    const again = (/** @type {any} */ p, /** @type {() => void} */ mark, /** @type {object | undefined} */ said = undefined) => p.failed && host ? () => { mark(); host.savePost(p.failed, p.id, said); } : undefined;
     if (v.room && realMsgs.length) {
       v.room = {
         ...v.room,
@@ -488,14 +491,15 @@ export function wire(logic, host) {
           ...v.room.msgs,
           ...realMsgs.map((p) =>
             p.mine
-              ? { ...STYLE.mine, name: 'You', av: v.heroAv, mood: v.mood?.color ?? STYLE.other.bg, text: p.body, open: () => host?.openPost(p.id), report: () => host?.report({ kind: 'post', ref: p.id, roomId: roomKey }) }
+              ? { ...STYLE.mine, name: 'You', av: v.heroAv, mood: v.mood?.color ?? STYLE.other.bg, text: p.body, open: p.id ? () => host?.openPost(p.id) : undefined, again: again(p, () => logic.setState((/** @type {any} */ st) => ({ x_roomPosts: { ...st.x_roomPosts, [roomKey]: st.x_roomPosts[roomKey].map(notFailed(p)) } })), p.key), sending: !p.id && !p.failed, drop: p.failed && (() => logic.setState((/** @type {any} */ st) => ({ x_roomPosts: { ...st.x_roomPosts, [roomKey]: st.x_roomPosts[roomKey].filter((/** @type {any} */ x) => x.key !== p.key) } }))), report: () => p.id && host?.report({ kind: 'post', ref: p.id, roomId: roomKey }) }
               : { ...STYLE.other, name: p.handle, av: stockAvatar(p.handle), mood: STYLE.other.bg, text: p.body, open: () => host?.openPost(p.id), report: () => host?.report({ kind: 'post', ref: p.id, roomId: roomKey }) }
           )
         ]
       };
     }
     if (host && v.room?.msgs) v.room = { ...v.room, msgs: v.room.msgs.map((m) => (m.report ? m : { ...m, report: () => host.reportDemo() })) };
-    v.roomText = s.x_roomText ?? '';
+    v.unsent = [s.text, s.comment, s.dmText, ...Object.values(s.x_roomText ?? {}), ...Object.values(s.x_rallyText ?? {})].some((w) => w?.trim()) || [...s.posts, ...Object.values(s.x_roomPosts ?? {}).flat()].some((p) => p?.failed);
+    v.roomText = s.x_roomText?.[roomKey] ?? ''; // F26: each room has its own box; private words never sit in another room's
 
     // membership: the design's A18 button, with its label following his state
     const isMember = (s.x_myRooms ?? []).includes(roomKey);
@@ -642,26 +646,25 @@ export function wire(logic, host) {
         }));
       }
       // A10 message box (INPUT SEAM): appears at once, saves in the background
-      v.onRoomText = (e) => logic.setState({ x_roomText: e.target.value });
+      v.onRoomText = (e) => logic.setState({ x_roomText: { ...logic.state.x_roomText, [roomKey]: e.target.value } });
       v.sendRoomMsg = () => {
         const st = logic.state;
-        const body = (st.x_roomText ?? '').trim();
+        const key = st.roomId ?? ROOMS[0].id;
+        const body = (st.x_roomText?.[key] ?? '').trim();
         if (!body) return;
         if (!host.signedIn()) { host.needSignIn(); return; }
-        const key = st.roomId ?? ROOMS[0].id;
         const all = st.x_roomPosts ?? {};
-        const rooms = st.x_myRooms ?? [];
+        const said = {}; // this very line, until the server gives it an id
         logic.setState({
-          x_roomText: '',
-          x_roomPosts: { ...all, [key]: [...(Array.isArray(all[key]) ? all[key] : []), { body, mine: true }] },
-          x_myRooms: rooms.includes(key) ? rooms : [...rooms, key]
+          x_roomText: { ...st.x_roomText, [key]: '' },
+          x_roomPosts: { ...all, [key]: [...(Array.isArray(all[key]) ? all[key] : []), { body, mine: true, key: said }] },
         });
-        host.savePost({ roomId: key, body });
+        host.savePost({ roomId: key, body }, undefined, said);
       };
-      v.toggleRoomMembership = () => {
+      v.toggleRoomMembership = () => { host.whenSessionKnown(() => {
         if (!host.signedIn()) { host.needSignIn(); return; }
         const key = logic.state.roomId ?? ROOMS[0].id;
-        host.setMembership(key, !(logic.state.x_myRooms ?? []).includes(key));
+        host.setMembership(key, !(logic.state.x_myRooms ?? []).includes(key)); });
       };
       v.joinRoom = () => {
         const id = logic.state.roomId ?? ROOMS[0].id; // F25: a tap before the server has said who he is waits for that answer
@@ -673,6 +676,8 @@ export function wire(logic, host) {
       // men; `feed` says what is still missing. The faces on a room are men whose posts he can already read there.
       v.feed = his ? (s.x_feed ?? 'waiting') : '';
       v.loadFeed = () => host.loadFeed();
+      v.older = s.x_next ? s.x_older || 'more' : ''; // F28
+      v.loadOlder = () => host.loadOlder();
       v.findRooms = () => logic.go('rooms');
       if (his) for (const list of [v.roomTiles, v.roomPicks]) list?.forEach((/** @type {any} */ r) => { r.avs = facesIn(r.id); });
       if (Array.isArray(v.posts)) {
@@ -680,7 +685,7 @@ export function wire(logic, host) {
           const mine = (/** @type {string[]} */ l) => l.map((x) => (x === face ? v.heroAv : x));
           v.posts = v.posts.filter((/** @type {any} */ po) => po.real || po.pending).map((/** @type {any} */ po) => ({
             ...po, respectAvs: mine(po.respectAvs), solAvs: mine(po.solAvs), rallyAvs: mine(po.rallyAvs),
-            ...(po.who === 'me' ? { name: 'You', av: v.heroAv, mood: v.mood.color } : {}), ...(po.pending ? { rally: false, canRequest: false, showReq: false } : {})
+            ...(po.who === 'me' ? { name: 'You', av: v.heroAv, mood: v.mood.color } : {}), ...(po.pending ? { rally: false, canRequest: false, showReq: false, drop: () => logic.setState((/** @type {any} */ st) => ({ posts: st.posts.filter((/** @type {any} */ x) => x.id !== po.id) })), again: again(po, () => logic.setState((/** @type {any} */ st) => ({ posts: st.posts.map((/** @type {any} */ x) => (x.id === po.id ? { ...x, failed: undefined } : x)) }))) } : {})
           }));
         }
         v.posts = v.posts.map((po) => {
@@ -721,6 +726,7 @@ export function wire(logic, host) {
       // holder or plainly none. Until the seams land the design's words still show; these values are ready for them.
       if (host.signedIn() && s.x_me?.handle) {
         v.profileName = s.x_me.handle;
+        v.scene = s.x_me.scene;
         const since = s.x_me.joinedAt ? new Date(s.x_me.joinedAt).toLocaleDateString('en-ZA', { month: 'long', year: 'numeric', timeZone: 'Africa/Johannesburg' }) : '';
         v.profileMeta = '@' + s.x_me.handle + (since ? ' · here since ' + since : '');
       }
@@ -754,11 +760,12 @@ export function wire(logic, host) {
         // U11 (A15): Block is his real block (the same one A20 uses), its label from the server's answer; the rooms say
         // when they are loading, failed or empty; Give Respect says where respect lives (on a post) instead of doing nothing
         const add = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
-        const m = /** @type {{ state?: string, blocked?: boolean, said?: string, busy?: boolean, about?: string, shoutouts?: { id: string, from: string, line: string, reason: string | null }[] } | undefined} */ (own(s.x_member, realMember));
+        const m = /** @type {{ state?: string, blocked?: boolean, said?: string, busy?: boolean, about?: string, scene?: string | null, shoutouts?: { id: string, from: string, line: string, reason: string | null }[] } | undefined} */ (own(s.x_member, realMember));
         const signed = host.signedIn();
         v.member.blockLabel = m?.blocked ? add.dmUnblock.value : add.dmBlock.value;
         v.member.block = () => { if (!host.signedIn()) { host.needSignIn(); return; } if (m?.state !== 'ok' || m.busy) return; host.blockDm(realMember, !m.blocked); };
         v.member.blockReady = !signed || (m?.state === 'ok' && !m.busy);
+        v.member.scene = signed ? m?.scene : null;
         v.member.meta = signed && m?.state === 'ok' ? m.about ?? '' : ''; // F23, N14: the province and languages he chose to show
         v.member.said = m?.said ?? '';
         v.member.muteHref = signed && m?.state === 'ok' && !m.blocked ? '/safety/mute?handle=' + encodeURIComponent(realMember) : ''; // F19, MS-12
@@ -876,8 +883,8 @@ export function wire(logic, host) {
           try {
             host.whenSessionKnown(() => {
               if (host.signedIn()) { host.savePost(post, id); return; }
-              host.choiceNotSent();
-              if (host.hintedOffline?.()) logic.setState((/** @type {any} */ st) => ({ posts: st.posts.filter((/** @type {any} */ p) => p.id !== id), ...(st.text ? {} : { text: body, roomPick: roomId }) }));
+              host.choiceNotSent(host.hintedOffline?.());
+              if (host.hintedOffline?.()) putBack(logic, post, id);
               else set(false); // a visitor trying the sample
             });
           } catch { /* the composer still closes */ }
@@ -940,14 +947,33 @@ export function addCommunityRooms(list) {
 }
 
 /**
+ * F26: his post did not go. His words go back in the composer exactly as he set them: a post for trusted men must never come
+ * back as a public one. If he is writing the next one, it stays on Home as "Not posted" with Try again.
+ * @param {any} logic
+ * @param {{ roomId: string, body: string, rally?: boolean, visibility?: string, repliesClosed?: boolean }} post
+ * @param {number | string | undefined} id
+ */
+export function putBack(logic, post, id) {
+  logic.setState((/** @type {any} */ st) => {
+    const busy = !!st.text?.trim();
+    return {
+      posts: st.posts.flatMap((/** @type {any} */ p) => (p.id !== id ? p : busy ? { ...p, failed: post } : [])),
+      ...(busy ? {} : { text: post.body, roomPick: post.roomId, visibility: post.visibility === 'room' ? 'Room' : post.visibility === 'trusted' ? 'Trusted' : 'Public', x_noReplies: !!post.repliesClosed, reqRally: !!post.rally })
+    };
+  });
+}
+
+/**
  * Server feed -> the mock-up's own post shape, placed ABOVE the design's seeded (demo) posts.
  * Browser-only: it registers other men's handles in the design's PEOPLE table, which is
  * per-tab in the browser but shared across requests on the server.
  * @param {any} logic
  * @param {any[]} posts  FeedPost[] from /api/feed
  * @param {string} myHandle
+ * @param {string | null} [next] F28: where the next page starts
+ * @param {boolean} [older] these go below the ones he has
  */
-export function applyFeed(logic, posts, myHandle) {
+export function applyFeed(logic, posts, myHandle, next = null, older = false) {
   if (typeof window === 'undefined') return;
   const noRing = bubbleStyles(logic).other.bg;
   const real = posts.map((p) => {
@@ -976,5 +1002,7 @@ export function applyFeed(logic, posts, myHandle) {
   }
   // F25: his own just-shared post gives way to the saved one, so Respect, Save and replies on it are real
   const saved = (/** @type {any} */ x) => real.some((r) => r.id === x.savedAs);
-  logic.setState({ posts: [...real, ...logic.state.posts.filter((x) => !x.real && !saved(x))], reacted, rallyReqs, savedIds, x_feed: 'ready' });
+  const old = older ? logic.state.posts.filter((/** @type {any} */ x) => x.real && !saved({ savedAs: x.id })) : []; // F28: older ones go below what he has
+  const own = logic.state.posts.filter((/** @type {any} */ x) => !x.real && !saved(x)); // still sending, or not posted: his own stay on top
+  logic.setState({ posts: [...own.filter((/** @type {any} */ x) => x.pending), ...old, ...real, ...own.filter((/** @type {any} */ x) => !x.pending)], reacted, rallyReqs, savedIds, x_feed: 'ready', x_next: next, ...(older ? {} : { x_older: '' }) });
 }

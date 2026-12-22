@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 117 |
-| partly works | 70 |
+| works (checked) | 120 |
+| partly works | 67 |
 | demo only | 7 |
 | built per the list on 1 Nov (unchecked since) | 15 |
 | named in code and tests (unchecked) | 14 |
@@ -25,7 +25,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 10 | 14 | 0 | 2 | 4 | 2 | 8 | 3 | 1 | 0 | 5 |
+| §1 A man's first visit: install, welcome and onboarding | 13 | 11 | 0 | 2 | 4 | 2 | 8 | 3 | 1 | 0 | 5 |
 | §2 Majita: the brotherhood | 44 | 5 | 2 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 13 | 21 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 6 |
 | §4 Help: the human safety net | 8 | 4 | 0 | 0 | 6 | 3 | 1 | 31 | 0 | 0 | 2 |
@@ -42,9 +42,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
-| ON-01 | Install prompt | [D] changed | partly works | set by hand | /welcome/install — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — linked from Settings; not offered by itself, and "Not now" is not remembered |
+| ON-01 | Install prompt | [D] changed | works (checked) | set by hand | /welcome/install — tests/e2e/first-visit.spec.ts, tests/e2e/onboarding-batch-03-part1..3.spec.ts (22 Dec 2026) — F29: offered on Home from the second visit, once a visit; "Not now" is kept on the phone and it is not offered again for 30 days (a stand-in: the list leaves how long open). Not tried on a real iPhone |
 | ON-02 | Add to home screen on iPhone | [P] changed | partly works | set by hand | /welcome/install/iphone — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
-| ON-03 | Getting your phone ready | [P] keep | partly works | set by hand | /welcome/ready — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — reads what is really kept on the phone; the first-visit banner on Landing is not built |
+| ON-03 | Getting your phone ready | [P] keep | works (checked) | set by hand | /welcome/ready — tests/e2e/first-visit.spec.ts, tests/e2e/recovered-batch-2.spec.ts (22 Dec 2026) — F29: a first visit says on the landing that the phone is saving, then what really was saved; the page behind Settings lists each part |
 | N1 | Splash / app start | [P] changed | not found in code | text search |  |
 | A0 | Landing | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | ON-27 | 18+ confirmation | [D] NEW | works (checked) | set by hand | / (on the first screen) and /welcome/age — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026) — one tap on the landing; the server still refuses an account without the 18+ tick |
@@ -67,7 +67,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-10 | Making your avatar | [P] keep | named in a test only | text search | tests/e2e/onboarding-batch-03-part3.spec.ts |
 | ON-11 | Pick your avatar | [D] keep | named in a test only | text search | tests/unit/batch-03-part3.test.ts |
 | ON-12 | Ready-made avatars | [D] keep | partly works | set by hand | /avatar/gallery — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — real save via /api/profile/avatar (e2e mocks 401/500); placeholder art |
-| ON-13 | Pick your scene | [D] keep | partly works | set by hand | /avatar/scene — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — scene kept on the phone only; no server field |
+| ON-13 | Pick your scene | [D] keep | works (checked) | set by hand | /avatar/scene — tests/e2e/profile-scene.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F26: saved to his account; other men see it on his profile. Before he joins it stays on the phone and is offered again after. The mood-colour line is left out: whether others see mood is an open operator question. Saving without signal is not kept: he is told, and his pick stays |
 | N2 | Pick your handle and passphrase | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) | tests/e2e/onboarding-batch-04-part1.spec.ts |
 | N3 | Your spare keys (recovery codes) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) | tests/e2e/onboarding-batch-04-part1.spec.ts |
 | ON-14 | Pick your phone mode | [-] REMOVED | removed or merged | list disposition | REMOVED |
@@ -96,7 +96,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
-| A4 | Majita home (feed) | [B] changed | partly works | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
+| A4 | Majita home (feed) | [B] changed | partly works | mock-up inventory, set by hand | Home — tests/e2e/home-real.spec.ts, tests/e2e/home-older.spec.ts, tests/tier1/recovery-feed.test.ts (22 Dec 2026) — F25 and F28: only real posts, older ones a page at a time to the last, honest waiting, empty and failed states. Left: the today card and kept posts for no signal |
 | N100 | New majita strip / welcome card | [D] changed | partly works | set by hand | /welcome/card + /majita/new-brothers — tests/e2e/welcome-card.spec.ts (sees it, shares it, is welcomed, takes it back), tests/tier1/welcome.test.ts — F11. The card and the strip work. F23: a card opens his profile. Missing: nothing is queued offline (it says so); no line from a grootman on duty (grootman design); after joining he finds it in Your places and on the strip, not through the walk-out (N99) |
 | A16 | Search | [B] changed | partly works | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | A26 | Notifications | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
@@ -107,7 +107,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MJ-23 | Your week | [D] NEW | works (checked) | set by hand | /majita/week — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3: real; Plan steps are added on the phone. "Can we talk?" joins the backed count with M18 |
 | MJ-24 | Your week in check-ins (opt-in) | [D] NEW | not found in code | text search |  |
 | MJ-03 | Heavy-day help card (heaviest face) | [D] changed | not found in code | text search |  |
-| A13 | Majita map | [B] changed | demo only | set by hand | /majita/map — tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build) — synthetic aggregates; mood layer is the open mood-ring question |
+| A13 | Majita map | [B] changed | demo only | mock-up inventory, set by hand | /majita/map — tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build) — synthetic aggregates; mood layer is the open mood-ring question |
 | A11 | Find a Fireside | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N7 | Start a Fireside (request) [B as a button; flow P] | [-] changed | works (checked) | set by hand | /firesides/request — tests/e2e/screens-firesides.spec.ts (ask, reload, waiting; a moderator approves and it opens), tests/tier1/firesides-community.test.ts — F10. The language list is the app's five |
 | A10 | Fireside (room view) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
@@ -163,7 +163,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|---|---|---|---|
 | N114 | Better Man home (five parts) | [D] renamed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
 | BM-01 | First visit: what Better Man is | [P] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
-| L1 | Courses (Learn) | [B] changed | demo only | set by hand | /better-man/courses — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts — F14: his progress, Carry on and "see again" are real, on the phone. The courses are DEMO copy; no filter, no download |
+| L1 | Courses (Learn) | [B] changed | demo only | mock-up inventory, set by hand | /better-man/courses — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts — F14: his progress, Carry on and "see again" are real, on the phone. The courses are DEMO copy; no filter, no download |
 | BM-02 | Course page (lessons list) | [P] changed | demo only | set by hand | /better-man/courses/[id] — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts — F14: finished lessons are kept on the phone and can be undone. The course itself is still DEMO copy; no download, no grootman check-in |
 | L2 | Lesson player (read-aloud) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | BM-03 | Lesson complete | [D] changed | demo only | set by hand | /better-man/courses/[id]/complete — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts — F14: the tick, his answer and "show me again" are kept on the phone. Answers are not counted anywhere (needs the de-identified store); demo course; no Man Power |
@@ -284,14 +284,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
-| A19 | Inbox | [B] changed | works (checked) | set by hand | /messages — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026) — F17, F18, F20: with no signal, his last inbox from this phone (sealed, gone at log-out). "Can we talk?" requests are not kept for that |
+| A19 | Inbox | [B] changed | works (checked) | mock-up inventory, set by hand | /messages — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026) — F17, F18, F20: with no signal, his last inbox from this phone (sealed, gone at log-out). "Can we talk?" requests are not kept for that |
 | A21 | Inbox locked | [B] changed | works (checked) | set by hand | /messages — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: the server's own unlock; Find a Fireside |
 | MS-01 | "Can we talk?" request: send | [D] changed | works (checked) | set by hand | /messages/ask — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: only after a reply or reaction between the two; daily limit and waiting time are stand-ins. With no signal it says so and keeps his line; it does not queue. Not yet reached from GM-17 |
 | MS-02 | Request sent | [D] keep | works (checked) | set by hand | /messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: waiting, and Withdraw |
 | MS-03 | "Can we talk?" received | [D] changed | works (checked) | set by hand | /messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: Yes, Not now, Block or report; no Fireside named |
 | MS-04 | Request outcome (sender's view) [D accepted; P otherwise] | [-] keep | works (checked) | set by hand | /messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: yes opens the conversation; every other end reads closed, with no reason |
-| A20 | DM thread (conversation) | [B] changed | partly works | set by hand | /messages/[id] — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026) — F17, F18, F20: real thread, sent once, edit, delete, read marks; with no signal what he writes waits on the phone and goes once, in order. Left: stickers, voice, and opening a conversation page fresh with no signal at all. The heavy-words offer is CLINICIAN-UNSIGNED |
-| MS-05 | Conversation info | [P] changed | partly works | set by hand | /messages/[id]/info — tests/e2e/dm.spec.ts, tests/e2e/mutes.spec.ts (22 Dec 2026) — Block, mute, report, read receipts and remove are real (F17 to F20). Left: a link to his profile, and block or mute with no signal; the worried page it links to is a demo |
+| A20 | DM thread (conversation) | [B] changed | partly works | mock-up inventory, set by hand | /messages/[id] — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026) — F17, F18, F20: real thread, sent once, edit, delete, read marks; with no signal what he writes waits on the phone and goes once, in order. Left: stickers, voice, and opening a conversation page fresh with no signal at all. The heavy-words offer is CLINICIAN-UNSIGNED |
+| MS-05 | Conversation info | [P] changed | partly works | set by hand | /messages/[id]/info — tests/e2e/dm.spec.ts, tests/e2e/mutes.spec.ts (22 Dec 2026) — Block, mute, report, read receipts, remove and the link to his profile are real (F17 to F20, F29). Left: block or mute with no signal; the worried page it links to is a demo |
 | MS-06 | Message actions sheet | [D] keep | works (checked) | set by hand | /messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F18: a button on each message, not a long press only; Edit goes when the time is up. No sticker or voice actions |
 | MS-07 | Edit a message | [D] keep | works (checked) | set by hand | /messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F18: 15 minutes (stand-in); when the time runs out his words go to the box to send as new. With no signal it says so and keeps his words. No staff page shows the words before an edit |
 | MS-08 | Delete a message | [D] keep | works (checked) | set by hand | /messages/[id] — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026) — F18, F20: gone for both men; with no signal it waits, and he can still keep the message |
@@ -329,7 +329,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PF-01 | How others see me | [P] keep | works (checked) | set by hand | /profile/preview — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026), tests/e2e/profile-details.spec.ts — F3, F23: his real profile as any man or a crew mate sees it, with where to change each part. Not kept for no signal |
 | A15 | Member profile | [B] NEW (in the mock-up; no Inventory v2 entry) | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N14 | Edit profile | [P] keep | partly works | set by hand | /profile/edit — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — F23: avatar, rooms, province and languages are real. No bio (the data rules allow fixed choices only: operator to decide), no striving picks, and no saving without signal |
-| PF-02 | My avatar | [D] keep | partly works | set by hand | /profile/avatar — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3: his real picture; scenes, do-over and a generated picture are not built |
+| PF-02 | My avatar | [D] keep | partly works | set by hand | /profile/avatar — tests/e2e/progress.spec.ts, tests/e2e/profile-scene.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3, F26: his real picture and scene. Do-over votes and a generated picture are not built |
 | PF-03 | My Man Power | [D] changed | works (checked) | set by hand | /profile/man-power — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) |
 | PF-04 | Use my Man Power | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | PF-05 | How Man Power works | [D] changed | works (checked) | set by hand | /profile/man-power/how — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) — confirmed real-life actions earn nothing until they can be confirmed (M12) |

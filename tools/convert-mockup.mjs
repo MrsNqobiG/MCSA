@@ -27,7 +27,7 @@ import { loadPalette } from './palette.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const SRC = path.join(ROOT, 'docs', 'MCSA_App_-_Offline.html');
-const OUT = path.join(ROOT, 'src', 'lib', 'mockup');
+const OUT = process.env.CONVERT_OUT || path.join(ROOT, 'src', 'lib', 'mockup'); // tests/unit/convert-mockup.test.ts writes elsewhere
 const fail = (m) => { console.error(`CONVERT FAILED: ${m}`); process.exit(1); };
 
 // ---------- load template ----------
@@ -836,7 +836,7 @@ for (const [bind, value] of Object.entries(FALLBACKS)) {
 // crisis screens (A7, A8) are never in this list: they keep their own plain design.
 const SCREENS = [
   { cond: 'v.is.home', label: 'A4 Home feed', component: 'HomeScreen' },
-  { cond: 'v.is.rooms', label: 'A11 Room discovery', component: 'RoomsScreen' },
+  { cond: 'v.is.rooms', label: 'A11 Room discovery', component: 'RoomsScreen', dropped: [{ placeholder: 'Search rooms, topics, tags', why: 'F25: rooms have no tags; it filters room names and what they are about' }] },
   { cond: 'v.is.room', label: 'A10 Room', component: 'RoomScreen' },
   { cond: 'v.is.roomSettings', label: 'A18 Room settings', component: 'RoomSettingsScreen' },
   { cond: 'v.is.profile', label: 'A14 Profile', component: 'ProfileScreen' },
@@ -849,24 +849,24 @@ const SCREENS = [
   { cond: 'v.is.settings', label: 'S1 Settings', component: 'SettingsScreen' },
   { cond: 'v.is.learn', label: 'L1 Learn', component: 'LearnScreen' },
   { cond: 'v.is.lesson', label: 'L2 Lesson', component: 'LessonScreen' },
-  { cond: 'v.is.bigbro', label: 'A25 My grootman', component: 'BigBroScreen' },
+  { cond: 'v.is.bigbro', label: 'A25 My grootman', component: 'BigBroScreen', later: true },
   { cond: 'v.is.experts', label: 'A22 Find an expert', component: 'ExpertsScreen' },
   { cond: 'v.is.expertProfile', label: 'A23 Expert profile', component: 'ExpertProfileScreen' },
-  { cond: 'v.is.book', label: 'A24 Book a session', component: 'BookScreen' },
+  { cond: 'v.is.book', label: 'A24 Book a session', component: 'BookScreen', later: true },
   { cond: 'v.is.composer', label: 'A5 Composer + routing', component: 'ComposerScreen' },
   { cond: 'v.is.rally', label: 'A12 Rally moment', component: 'RallyScreen' },
   { cond: 'v.is.landing', label: 'A0 Landing', component: 'LandingScreen' },
   { cond: 'v.is.role', label: 'A1 Role fork', component: 'RoleScreen' },
   { cond: 'v.is.popia', label: 'A2 Informed consent (POPIA)', component: 'PopiaScreen' },
-  { cond: 'v.is.consent', label: 'A2b Your data, your call', component: 'ConsentScreen' },
+  { cond: 'v.is.consent', label: 'A2b Your data, your call', component: 'ConsentScreen', dropped: [{ href: '#', why: 'the design had an empty link; the full notice opens from a button on the same screen' }] },
   { cond: 'v.is.privacy', label: 'S2 Privacy centre', component: 'PrivacyScreen' },
-  { cond: 'v.is.pro1', label: 'E1 Professional onboarding', component: 'ProOnboardScreen' },
-  { cond: 'v.is.pro2', label: 'E2 Verify credentials', component: 'ProVerifyScreen' },
-  { cond: 'v.is.pro3', label: 'E3 Verification status', component: 'ProStatusScreen' },
+  { cond: 'v.is.pro1', label: 'E1 Professional onboarding', component: 'ProOnboardScreen', later: true },
+  { cond: 'v.is.pro2', label: 'E2 Verify credentials', component: 'ProVerifyScreen', later: true },
+  { cond: 'v.is.pro3', label: 'E3 Verification status', component: 'ProStatusScreen', later: true },
   { cond: 'v.is.expert', label: 'E4 Expert dashboard', component: 'ExpertDashScreen' },
-  { cond: 'v.is.mod', label: 'D2 Moderator queue', component: 'ModQueueScreen', dropped: [{ action: 'f.pick', why: 'a filter over a demo queue; the real queue is filtered on the native /moderate page' }] },
-  { cond: 'v.is.session', label: 'E5 Session thread', component: 'SessionScreen' },
-  { cond: 'v.is.health', label: 'D1 Room health', component: 'HealthScreen' },
+  { cond: 'v.is.mod', label: 'D2 Moderator queue', component: 'ModQueueScreen', later: true, dropped: [{ action: 'f.pick', why: 'a filter over a demo queue; the real queue is filtered on the native /moderate page' }] },
+  { cond: 'v.is.session', label: 'E5 Session thread', component: 'SessionScreen', later: true },
+  { cond: 'v.is.health', label: 'D1 Room health', component: 'HealthScreen', later: true },
   { cond: 'v.is.escalation', label: 'D3 Escalation', component: 'EscalationScreen' },
   { cond: 'v.ov.sticker', label: 'A6 Sticker picker', component: 'StickerSheet' },
   { cond: 'v.is.tabs', marker: 'data-action="tb.go"', component: 'TabBar' },
@@ -874,7 +874,7 @@ const SCREENS = [
 ];
 const NEVER = ['v.is.crisis', 'v.is.help'];
 {
-  const imports = [];
+  const imports = ["  import LaterScreen from '../look/LaterScreen.svelte';"];
   for (const s of SCREENS) {
     if (NEVER.includes(s.cond)) fail(`screen seam: ${s.cond} is a help or crisis screen and keeps its own plain design`);
     const head = `\n{#if ${s.cond}}\n`;
@@ -891,7 +891,7 @@ const NEVER = ['v.is.crisis', 'v.is.help'];
     // (21 Nov: in-phone staff decisions open /expert, /moderate, /review — never a phone-only copy). Each dropped action
     // MUST be stated with a reason, MUST actually be in the design block (so the list can never go stale), and is the only
     // thing the drift check is allowed to skip. Everything else the design has must still be in the rebuilt component.
-    const dropped = new Map((s.dropped ?? []).map((d) => [`data-action="${d.action}"`, d.why]));
+    const dropped = new Map((s.dropped ?? []).map((d) => [d.href ? `href="${d.href}"` : d.placeholder ? `placeholder="${d.placeholder}"` : `data-action="${d.action}"`, d.why]));
     for (const token of dropped.keys()) if (!block.includes(token)) fail(`screen seam: ${s.component} declares dropping ${token}, but the design's ${s.label ?? s.cond} block has no such action`);
     const need = [...new Set([...block.matchAll(/data-action="([^"]+)"/g)].map((m) => 'data-action="' + m[1] + '"')),
       ...new Set([...block.matchAll(/ href="([^"]+)"/g)].map((m) => 'href="' + m[1] + '"')),
@@ -900,8 +900,8 @@ const NEVER = ['v.is.crisis', 'v.is.help'];
     const lost = need.filter((n) => !comp.includes(n));
     if (lost.length) fail(`screen seam: ${s.component} is missing what the design's ${s.label ?? s.cond} block has: ${lost.join(', ')}`);
     if (dropped.size) console.log(`screen seam: ${s.component} intentionally drops ${[...dropped.entries()].map(([t, w]) => `${t} (${w})`).join(', ')}`);
-    svelte = svelte.slice(0, at + head.length) + `<${s.component} {v} />` + svelte.slice(end);
-    imports.push(`  import ${s.component} from '../screens/${s.component}.svelte';`);
+    svelte = svelte.slice(0, at + head.length) + (s.later ? `<LaterScreen load={() => import('../screens/${s.component}.svelte')} {v} />` : `<${s.component} {v} />`) + svelte.slice(end);
+    if (!s.later) imports.push(`  import ${s.component} from '../screens/${s.component}.svelte';`); // later: fetched when opened (F26)
   }
   svelte = `<!--SCREEN-IMPORTS-->\n${imports.join('\n')}\n<!--/SCREEN-IMPORTS-->\n` + svelte;
   console.log(`screen seam: ${SCREENS.length} block(s) drawn by their rebuilt component (${SCREENS.map((s) => s.label ?? s.component).join(', ')})`);

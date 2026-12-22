@@ -41,6 +41,7 @@
       <h1>{info.handle}</h1>
       {#if info.met}<p class="lede">{MET[info.met]}</p>{/if}
       <nav class="panel" aria-label="This conversation">
+        <a class="row" href="/?screen=member&man={encodeURIComponent(info.handle)}" data-sveltekit-reload><Icon name="user" size={18} /><span>See his profile</span></a>
         {#if info.blockedByMe}
           <a class="row" href="/settings/blocked/unblock?handle={encodeURIComponent(info.handle)}"><Icon name="shield" size={18} /><span>You blocked {info.handle}. Unblock</span></a>
         {:else}

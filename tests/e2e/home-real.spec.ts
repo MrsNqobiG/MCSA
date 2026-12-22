@@ -50,6 +50,7 @@ test('Home: while it saves it says Sending; when it does not go it leaves Home a
   await a.page.locator('[data-action="goComposer"]').click();
   await a.page.locator('textarea').first().fill(text);
   await a.page.locator('[data-action="r.pick"]', { hasText: 'Fatherhood' }).click();
+  const trusted = a.page.locator('.phone[data-screen="composer"]').getByRole('button', { name: 'Trusted' }); await trusted.click();
   await a.page.locator('[data-action="share"]').click();
   const post = home(a.page).locator('.post', { hasText: text });
   await expect(post).toContainText('Sending…');
@@ -58,10 +59,14 @@ test('Home: while it saves it says Sending; when it does not go it leaves Home a
   let_go();
   await expect(post).toHaveCount(0);
   const told = a.page.locator('[data-host-screen="queued"]');
-  await expect(told).toContainText('Your words are still in the box.');
+  await expect(told).toContainText('Your words are still here.');
   await told.getByRole('button').first().click();
   await a.page.locator('[data-action="goComposer"]').click();
   await expect(a.page.locator('textarea').first()).toHaveValue(text);
+  await expect(trusted).toHaveAttribute('aria-pressed', 'true'); // F26: sending it again must not show it to more men than he chose
+  const again = a.page.waitForRequest((r) => r.url().endsWith('/api/posts') && r.method() === 'POST');
+  await a.page.locator('[data-action="share"]').click();
+  expect((await again).postDataJSON()).toMatchObject({ body: text, visibility: 'trusted' });
   await a.ctx.close();
 });
 

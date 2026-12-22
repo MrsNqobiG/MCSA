@@ -153,9 +153,9 @@ test('N95: leaving is not finishing; words are said only when true; one challeng
   await expect(page.getByText('You left this challenge.')).toBeVisible();
   await page.getByRole('link', { name: 'All challenges' }).click();
   await page.getByRole('link', { name: 'Have a look at Dad dates' }).click();
-  await expect(page.getByRole('heading', { name: 'Dad dates' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dad dates', level: 1 })).toBeVisible();
   await page.evaluate(() => history.go(-2));
-  await expect(page.getByRole('heading', { name: 'Walk & talk' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Walk & talk', level: 1 })).toBeVisible();
   await expect(page.locator('.big')).toHaveText('1');
   await page.clock.setSystemTime(new Date('2026-12-22T09:00:00'));
   await page.reload();

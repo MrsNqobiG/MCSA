@@ -57,7 +57,7 @@ export async function progress(accountId: string): Promise<Progress> {
 }
 
 export interface PublicFace {
-  handle: string; avatarRecipe: Record<string, unknown>; joinedAt: string; rooms: string[]; province: string | null; languages: string[];
+  handle: string; avatarRecipe: Record<string, unknown>; joinedAt: string; rooms: string[]; province: string | null; languages: string[]; scene: string | null;
   /** his crews: only the men in one see his name there, and not when he hid it */
   crews: { id: string; name: string; hidden: boolean }[];
   shoutouts: { from: string; line: string; reason: string | null }[];
@@ -81,7 +81,7 @@ export async function publicFace(accountId: string): Promise<PublicFace | null> 
   return {
     handle: me.handle, avatarRecipe: me.avatar_recipe ?? {}, joinedAt: me.created_at.toISOString(),
     rooms: rooms.ok ? (await Promise.all(rooms.rooms.map(knownRoom))).flatMap((r) => (r ? [r.name] : [])) : [],
-    province: rooms.ok ? rooms.province : null, languages: rooms.ok ? rooms.languages : [], crews: crews.rows,
+    province: rooms.ok ? rooms.province : null, languages: rooms.ok ? rooms.languages : [], scene: rooms.ok ? rooms.scene : null, crews: crews.rows,
     shoutouts,
     posts: posts.rows.filter((r) => !neverOnProfile(r.room_id)).slice(0, 5).map((r) => ({ id: r.id, room: r.room, body: r.body, at: r.created_at.toISOString() }))
   };

@@ -77,22 +77,35 @@ const shape = (r: Record<string, unknown>): FeedPost => ({
   mySaved: r.my_saved as boolean
 });
 
-export async function feedFor(accountId: string, opts: { limit?: number; before?: string } = {}): Promise<FeedPost[]> {
+/** F28: where a page of the feed ends: "1 or 0 (his room or not), when in microseconds, which post". The order is his rooms first, so the time alone would skip posts. */
+export const FEED_PLACE = /^([01])~(\d{1,17})~([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/;
+
+const MICROS = `(extract(epoch FROM p.created_at) * 1000000)::bigint`; // exact; a JavaScript date would round it and skip or repeat a post
+
+export async function feedFor(accountId: string, opts: { limit?: number } = {}): Promise<FeedPost[]> {
+  return (await feedPage(accountId, opts)).posts;
+}
+
+/** One page of the feed, and the place the next one starts (null: he has seen them all). */
+export async function feedPage(accountId: string, opts: { limit?: number; after?: string } = {}): Promise<{ posts: FeedPost[]; next: string | null }> {
   const limit = Math.min(Math.max(opts.limit ?? 30, 1), 200);
+  const at = FEED_PLACE.exec(opts.after ?? '');
   const { rows } = await getPool('operational').query(
     `SELECT p.id, p.body, p.room_id, r.name AS room_name, p.created_at, a.handle, (p.account_id = $1) AS mine,
+            (m.account_id IS NOT NULL)::int || '~' || ${MICROS} || '~' || p.id AS place,
             ${REACTIONS}
      ${BASE}
        AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $1)
        AND NOT r.wall -- F2: wins and questions have their own pages
        AND r.tier NOT IN ('private', 'crew') -- L415: a private Fireside is never on the home feed, his own included (a shared screen)
        AND ${VISIBLE_ON_HOME}
-       AND ($3::timestamptz IS NULL OR p.created_at < $3)
-     ORDER BY (m.account_id IS NOT NULL) DESC, p.created_at DESC
+       AND ($3::int IS NULL OR ((m.account_id IS NOT NULL)::int, ${MICROS}, p.id) < ($3::int, $4::bigint, $5::uuid))
+     ORDER BY (m.account_id IS NOT NULL) DESC, p.created_at DESC, p.id DESC
      LIMIT $2`,
-    [accountId, limit, opts.before ?? null]
+    [accountId, limit + 1, at ? Number(at[1]) : null, at?.[2] ?? null, at?.[3] ?? null]
   );
-  return rows.map(shape);
+  const seen = rows.slice(0, limit);
+  return { posts: seen.map(shape), next: rows.length > limit ? (seen.at(-1)!.place as string) : null };
 }
 
 /** A room's own posts, oldest first (it reads as a conversation). A sensitive room is readable only by its members. */

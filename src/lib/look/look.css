@@ -206,3 +206,16 @@ html[data-mode] .lk-photo-bg-scrim { display: none; }
   .lk-page :is(.primary, .ghost, form > button:not([class])) { transition: transform 0.15s var(--w-ease-house), filter 0.2s var(--w-ease-house); }
   .lk-page :is(.primary, .ghost, form > button:not([class])):active { transform: translateY(1px) scale(0.98); }
 }
+
+/* F26 (ON-13): the backdrop behind his avatar. Flat fills from the look tokens only. Words on one use --t-text: muted words are too faint on the darker three. The hairline shows the pale ones against the page */
+.lk-scene { display: block; width: fit-content; margin: 0 auto 10px; padding: 14px 40px; border-radius: var(--lk-radius-card); box-shadow: inset 0 0 0 1px var(--lk-hair); }
+[data-backdrop='campfire'] { background: color-mix(in srgb, var(--w-ember) 24%, var(--t-surface)); }
+[data-backdrop='table-mountain'] { background: color-mix(in srgb, var(--t-accent) 16%, var(--t-surface)); }
+[data-backdrop='sunrise-stoep'] { background: color-mix(in srgb, var(--w-ember) 12%, var(--t-wash)); }
+[data-backdrop='night-shift'] { background: color-mix(in srgb, var(--t-text) 14%, var(--t-wash)); }
+[data-backdrop='kasi-street'] { background: color-mix(in srgb, var(--t-accent) 24%, var(--t-wash)); }
+[data-backdrop='coastal-mist'] { background: var(--t-page); }
+[data-backdrop='karoo-dusk'] { background: color-mix(in srgb, var(--t-muted) 20%, var(--t-surface)); }
+[data-backdrop='workshop'] { background: color-mix(in srgb, var(--t-line) 26%, var(--t-surface)); }
+[data-backdrop='stadium-lights'] { background: color-mix(in srgb, var(--t-text) 20%, var(--t-surface)); }
+[data-backdrop='plain-stone'] { background: var(--t-wash); }

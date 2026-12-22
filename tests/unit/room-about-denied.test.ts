@@ -31,6 +31,6 @@ describe('a room whose About was refused (members-only, not joined)', () => {
     logic.setState({ roomId: 'bmj', x_roomAbout: { bmj: { denied: true } } });
     v().onRoomText({ target: { value: 'hello mfethu' } });
     v().sendRoomMsg();
-    expect(calls.find((c) => c[0] === 'savePost')).toEqual(['savePost', { roomId: 'bmj', body: 'hello mfethu' }]);
+    expect(calls.find((c) => c[0] === 'savePost')?.slice(0, 2)).toEqual(['savePost', { roomId: 'bmj', body: 'hello mfethu' }]);
   });
 });

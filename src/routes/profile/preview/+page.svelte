@@ -26,7 +26,7 @@
     {#if got?.state === 'ok'}
       {@const f = got.face}
       <section class="panel who">
-        <img src={stockAvatar(f.handle)} alt="" width="96" height="96"/>
+        <span class={[f.scene && 'lk-scene']} data-backdrop={f.scene}><img src={stockAvatar(f.handle)} alt="" width="96" height="96"/></span>
         <p class="name">{f.handle}</p>
         {#if presetSrc(f.avatarRecipe)}<p class="meta" data-not-yet>Other men see this picture. The one you picked shows on your own screens only.</p>{/if}
       </section>

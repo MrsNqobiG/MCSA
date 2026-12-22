@@ -146,7 +146,20 @@ describe.skipIf(!HAVE_DB)('what he did (F3)', () => {
     await owner.query('INSERT INTO operational.dm_blocks (blocker_id, blocked_id) VALUES ($1, $2)', [a.accountId, b.accountId]);
     expect(await seen(b)).toBe('not_found');
     await details.saveDetails(a.accountId, { province: null, languages: [] });
-    expect(await details.detailsOf(a.accountId)).toEqual({ province: null, languages: [] });
+    expect(await details.detailsOf(a.accountId)).toEqual({ province: null, languages: [], scene: null });
+  });
+  it('F26: his scene shows once he picks it, never to a man he blocked; saving it leaves his province alone; it is in his data copy', async () => {
+    const [a, b] = [await join(), await join()];
+    const seen = async () => { const r = await prefs.profileRooms(b.accountId, a.handle); return r.ok ? r.scene : r.reason; };
+    expect(await seen()).toBeNull();
+    await details.saveDetails(a.accountId, { province: 'Gauteng', languages: [] });
+    await details.saveScene(a.accountId, 'workshop');
+    expect([await seen(), (await details.detailsOf(a.accountId)).province]).toEqual(['workshop', 'Gauteng']);
+    await details.saveDetails(a.accountId, { province: null, languages: [] });
+    expect(await seen()).toBe('workshop');
+    expect((await rights.exportData(a.accountId) as unknown as { profile: object }).profile).toMatchObject({ scene: 'workshop' });
+    await owner.query('INSERT INTO operational.dm_blocks (blocker_id, blocked_id) VALUES ($1, $2)', [a.accountId, b.accountId]);
+    expect(await seen()).toBe('not_found');
   });
   it('it is in his data copy, and goes with his account', async () => {
     const a = await join();

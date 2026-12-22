@@ -11,7 +11,9 @@
     "iosNotice": "On iPhone, add MCSA from Safari's Share menu instead.",
     "iosGuideLabel": "See the 3 iPhone steps",
     "manualNotice": "Your browser did not show an automatic install prompt. Open your browser menu and choose 'Add to home screen' or 'Install app'.",
-    "dismissedNotice": "No problem. Carry on in the browser."
+    "dismissedNotice": "No problem. Carry on in the browser. You can find this in Settings any time.",
+    "offerAgainDays": 30,
+    "offerAgainNote": "⟦OPERATOR TO CONFIRM⟧ the list leaves how long OPEN; 30 days is a stand-in"
   },
   "on02": {
     "title": "Add to home screen on iPhone",

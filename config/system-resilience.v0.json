@@ -40,5 +40,17 @@
     "action": "See what that means",
     "anyway": "Open it anyway",
     "later": "Close"
+  },
+  "installBar": {
+    "title": "Add to your home screen",
+    "line": "Keep MCSA one tap away: add it to your home screen.",
+    "action": "Show me how",
+    "later": "Not now"
+  },
+  "savingLine": {
+    "saving": "Saving the help numbers and the app on this phone…",
+    "ready": "Saved on this phone: the help numbers and the app open with no signal.",
+    "partly": "Help is saved. Other pages are saved when you open them with signal.",
+    "none": "Not saved on this phone this time. Help still opens with signal."
   }
 }

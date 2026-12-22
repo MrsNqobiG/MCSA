@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 117,
-    "partly": 70,
+    "works": 120,
+    "partly": 67,
     "demo": 7,
     "listed-built": 15,
     "code+test": 14,
@@ -22,10 +22,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/welcome/install — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "linked from Settings; not offered by itself, and \"Not now\" is not remembered"
+      "evidence": "/welcome/install — tests/e2e/first-visit.spec.ts, tests/e2e/onboarding-batch-03-part1..3.spec.ts (22 Dec 2026)",
+      "note": "F29: offered on Home from the second visit, once a visit; \"Not now\" is kept on the phone and it is not offered again for 30 days (a stand-in: the list leaves how long open). Not tried on a real iPhone"
     },
     {
       "code": "ON-02",
@@ -44,10 +44,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/welcome/ready — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
-      "note": "reads what is really kept on the phone; the first-visit banner on Landing is not built"
+      "evidence": "/welcome/ready — tests/e2e/first-visit.spec.ts, tests/e2e/recovered-batch-2.spec.ts (22 Dec 2026)",
+      "note": "F29: a first visit says on the landing that the phone is saving, then what really was saved; the page behind Settings lists each part"
     },
     {
       "code": "N1",
@@ -297,10 +297,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/avatar/scene — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "scene kept on the phone only; no server field"
+      "evidence": "/avatar/scene — tests/e2e/profile-scene.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
+      "note": "F26: saved to his account; other men see it on his profile. Before he joins it stays on the phone and is offered again after. The mood-colour line is left out: whether others see mood is an open operator question. Saving without signal is not kept: he is told, and his pick stays"
     },
     {
       "code": "N2",
@@ -562,9 +562,9 @@
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
       "status": "partly",
-      "how": "mock-up inventory",
-      "evidence": "docs/plan/screen-inventory-2026-11-09.md",
-      "note": ""
+      "how": "mock-up inventory, set by hand",
+      "evidence": "Home — tests/e2e/home-real.spec.ts, tests/e2e/home-older.spec.ts, tests/tier1/recovery-feed.test.ts (22 Dec 2026)",
+      "note": "F25 and F28: only real posts, older ones a page at a time to the last, honest waiting, empty and failed states. Left: the today card and kept posts for no signal"
     },
     {
       "code": "N100",
@@ -683,7 +683,7 @@
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
       "status": "demo",
-      "how": "set by hand",
+      "how": "mock-up inventory, set by hand",
       "evidence": "/majita/map — tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": "synthetic aggregates; mood layer is the open mood-ring question"
     },
@@ -1244,7 +1244,7 @@
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "demo",
-      "how": "set by hand",
+      "how": "mock-up inventory, set by hand",
       "evidence": "/better-man/courses — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts",
       "note": "F14: his progress, Carry on and \"see again\" are real, on the phone. The courses are DEMO copy; no filter, no download"
     },
@@ -2465,7 +2465,7 @@
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
       "status": "works",
-      "how": "set by hand",
+      "how": "mock-up inventory, set by hand",
       "evidence": "/messages — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026)",
       "note": "F17, F18, F20: with no signal, his last inbox from this phone (sealed, gone at log-out). \"Can we talk?\" requests are not kept for that"
     },
@@ -2531,7 +2531,7 @@
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
       "status": "partly",
-      "how": "set by hand",
+      "how": "mock-up inventory, set by hand",
       "evidence": "/messages/[id] — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026)",
       "note": "F17, F18, F20: real thread, sent once, edit, delete, read marks; with no signal what he writes waits on the phone and goes once, in order. Left: stickers, voice, and opening a conversation page fresh with no signal at all. The heavy-words offer is CLINICIAN-UNSIGNED"
     },
@@ -2544,7 +2544,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/messages/[id]/info — tests/e2e/dm.spec.ts, tests/e2e/mutes.spec.ts (22 Dec 2026)",
-      "note": "Block, mute, report, read receipts and remove are real (F17 to F20). Left: a link to his profile, and block or mute with no signal; the worried page it links to is a demo"
+      "note": "Block, mute, report, read receipts, remove and the link to his profile are real (F17 to F20, F29). Left: block or mute with no signal; the worried page it links to is a demo"
     },
     {
       "code": "MS-06",
@@ -2906,8 +2906,8 @@
       "section": "§6 Profile and Settings",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/profile/avatar — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
-      "note": "F3: his real picture; scenes, do-over and a generated picture are not built"
+      "evidence": "/profile/avatar — tests/e2e/progress.spec.ts, tests/e2e/profile-scene.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
+      "note": "F3, F26: his real picture and scene. Do-over votes and a generated picture are not built"
     },
     {
       "code": "PF-03",

@@ -163,6 +163,7 @@ test('a man who has JUST joined in the app sees his places without a reload', as
   await page.locator('[data-action="goRole"]').click();
   await page.locator('[data-action="goPopiaMember"]').click();
   await page.locator('[data-action="on28.skip"]').click(); // F22: the short story comes before the notice
+  await expect(page.locator('[data-action="pc.toggle"]').first()).toBeVisible(); // all() does not wait for the notice
   for (const c of await page.locator('[data-action="pc.toggle"]').all()) await c.click();
   await page.locator('[data-action="popiaContinue"]').click();
   await page.locator('[data-action="goAvatar"]').click();

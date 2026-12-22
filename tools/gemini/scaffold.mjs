@@ -36,7 +36,7 @@ export function check(code, route, existing = (p) => fs.existsSync(p)) {
   const row = byCode.get(code);
   if (!row) return `${code}: not on the 612 list`;
   if (['works', 'closed', 'roadmap'].includes(cfg.entries[code]?.status ?? row.status)) return `${code}: already ${cfg.entries[code]?.status ?? row.status}`;
-  if (row.how === 'mock-up inventory') return `${code}: one of the mock-up's screens; build it inside its existing screen, not as a new page`;
+  if (row.how.startsWith('mock-up inventory')) return `${code}: one of the mock-up's screens; build it inside its existing screen, not as a new page`;
   if (!ROUTE.test(route)) return `${code}: route "${route}" must be /plain-lower-case words`;
   if (PLAIN.test(route) || /^(HP|N2[0-3])\b/.test(code)) return `${code}: help and crisis screens stay plain and hand-built, never scaffolded`;
   if (existing(path.join(INTO, 'src', 'routes', ...route.slice(1).split('/')))) return `${code}: ${route} already exists`;

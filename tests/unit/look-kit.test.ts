@@ -117,8 +117,10 @@ describe('the generator seam', () => {
   it('every rebuilt screen is drawn by Phone.svelte, once', () => {
     for (const f of screens) {
       const c = f.replace('.svelte', '');
-      expect(phone, c).toContain(`import ${c} from '../screens/${f}';`);
-      expect(phone.split(`<${c} {v} />`).length - 1, c).toBe(1);
+      // F26: a staff screen is fetched only when opened, so a man's first visit does not pay for it
+      const later = `<LaterScreen load={() => import('../screens/${f}')} {v} />`;
+      if (!phone.includes(later)) expect(phone, c).toContain(`import ${c} from '../screens/${f}';`);
+      expect(phone.split(`<${c} {v} />`).length - 1 + phone.split(later).length - 1, c).toBe(1);
     }
   });
 });

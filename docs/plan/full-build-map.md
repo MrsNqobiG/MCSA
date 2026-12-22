@@ -24,6 +24,7 @@ Stores: **Op** operational, **Cl** clinical, **Phone** on his phone only. No new
 | # | Feature | 612 ids | Today | Store | Blocks |
 |---|---|---|---|---|---|
 | M1 | A post: read, reply, react, save, edit, delete | N8, MJ-10, MJ-11, MJ-12, MJ-13, N9 | built (F1); N9 partly | Op | length of the edit window (config) |
+| M1b | Home, the room list and Search | A4, A5, A11, A16 | partly: only real posts and rooms once signed in (F25), older posts to the last one (F28), words that did not go are kept (F26). Left: the today card, posts kept for no signal | Op | – |
 | M2 | Held posts, staff notices, second look, outcome | MJ-06, MJ-09, MS-18, MS-19, MS-20, MS-21, MS-24, N56 | built (F5); MJ-09 still demo | Op | which posts are held is the Crisis session's call |
 | M3 | Your week, days you showed up, milestones, preview | MJ-23, N27, PF-01, PF-02, PF-06, N101 | built (F3); MJ-23, N27, PF-06 work, the rest wait for crews or avatars | Op | – |
 | M4 | Wins, pass it down, shoutouts | N96, MJ-17, N97, N102, N103 | built (F2, crew parts F7) | Op | – |
@@ -44,8 +45,8 @@ Stores: **Op** operational, **Cl** clinical, **Phone** on his phone only. No new
 | M19 | "I'm worried about him" | MJ-14, MS-16, MS-17 | stub | Cl | **Crisis session** owns the on-call queue |
 | M20 | Net and safety plan | N15 to N18, HP-16 to HP-19, N24 | missing | Phone, Op | **Crisis session** first; own-plan wording is a clinician item |
 | M21 | Help requests, care thread, follow-ups | HP-01 to HP-15, N20 to N23 | partly | Cl | **Crisis session** owns all of it |
-| M22 | Joining: story, age, avatar, walk-out, tour, phone modes | ON-01 to ON-32, N2, N3, N98, N99, N113 | pages, partly saved | Phone, Op | sign-in belongs to the Crisis session |
-| M23 | Profile and settings | N14, ST-01 to ST-27, N31 to N41 | partly | Op, Phone | access log, sessions and passphrase with the Crisis session |
+| M22 | Joining: story, age, avatar, walk-out, tour, phone modes | ON-01 to ON-32, N2, N3, N98, N99, N113 | partly: joining, the walk-out and his scene are saved (F22, F26); the first visit says what was saved, and Home offers the home screen (F29). Left: a tour he can run again, phone modes (N113), health and faith consent (N98, lawyer) | Phone, Op | sign-in belongs to the Crisis session |
+| M23 | Profile and settings | N14, ST-01 to ST-27, N31 to N41 | partly: province, languages and what his crew sees are real (F23). Left: the bio (operator) | Op, Phone | access log, sessions and passphrase with the Crisis session |
 | M24 | PIN lock | N4, ON-20, ST-21, X-31 | built, switched off | Phone | operator go-ahead |
 | M25 | Awards and votes | BM-26 to BM-28 | missing | Op | – |
 

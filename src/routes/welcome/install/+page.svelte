@@ -1,5 +1,5 @@
 <!-- ON-01 Install prompt, X-32 merged here (Gemini batch 03, reviewed 19 Dec 2026). Uses the browser's own install
-     prompt when it offers one, the iPhone steps on iPhone, and plain manual words otherwise. Stores nothing; never
+     prompt when it offers one, the iPhone steps on iPhone, and plain manual words otherwise. F29: "Not now" is kept on the phone (a date only); never
      blocks the landing or /help. ?state=installed, ?platform=ios and ?offline=1 show those states for checking. -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -9,6 +9,7 @@
   import Icon from '$lib/look/Icon.svelte';
   import { Toaster, toast } from '$lib/look/kit/index.js';
   import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
+  import { notNow } from '$lib/install-offer';
   import { resolveInstallSurface } from '$lib/welcome-flow.js';
 
   interface BeforeInstallPromptEvent extends Event {
@@ -61,8 +62,10 @@
       const choice = await prompt.userChoice;
       if (choice.outcome === 'accepted') {
         installedNow = true;
+        void navigator.storage?.persist?.().catch(() => {}); // asks the browser not to clear the help card when space runs low
         toast('MCSA is being added to your home screen.', { kind: 'done' });
       } else {
+        notNow();
         toast(copy.dismissedNotice, { kind: 'info' });
       }
     } catch {
@@ -71,6 +74,7 @@
   }
 
   function dismissPrompt() {
+    notNow();
     dismissed = true;
   }
 </script>

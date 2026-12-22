@@ -173,7 +173,8 @@ test('ON-07: under 18, one tap from the landing to the help numbers; no account,
   await page.goto('/'); const before = await page.evaluate(() => Object.keys(localStorage).sort());
   await page.getByRole('link', { name: "I'm under 18" }).click();
   await expect(page.locator('main[data-screen-code="ON-07"]')).toBeVisible();
-  expect(await page.evaluate(() => Object.keys(localStorage).sort())).toEqual(before);
+  // F24: every phone notes, whoever holds it, that the help card is saved on it; nothing else may appear
+  expect((await page.evaluate(() => Object.keys(localStorage).sort())).filter((k) => k !== 'mcsa.kept.v1')).toEqual(before.filter((k) => k !== 'mcsa.kept.v1'));
   await expect(page.locator('main')).not.toContainText('⟦');
   await page.locator('main a[href="/help"]').first().click(); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
 });

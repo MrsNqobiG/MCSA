@@ -49,7 +49,7 @@
 
     <div class="thread" role="list">
     {#each v.posts as p}
-      <div class="post" role="listitem">
+      <div class="post" role="listitem" tabindex="-1">
         <span class="ring" style:--ring={p.mood}><img class="lk-av" src={p.av} alt="" width="40" height="40" /></span>
         <div class="col">
           <div class="meta">
@@ -67,7 +67,7 @@
               <span class="rl">{p.rallyLabel}</span><span class="open">Words open here ›</span>
             </button>
           {/if}
-          {#if p.pending}<p class="lk-meta">{p.savedAs ? 'Posted.' : 'Sending…'}</p>{:else}<div class="acts">
+          {#if p.pending}<p class="lk-meta">{p.savedAs ? 'Posted.' : p.again ? 'Not posted.' : 'Sending…'}</p>{#if p.again}<button class="report" data-action="again" onclick={p.again}>Try again</button><button class="report" data-action="drop" onclick={p.drop}>Remove</button>{/if}{:else}<div class="acts">
             <button class="react" class:on={p.respectBorder === 'var(--t-text)'} aria-pressed={p.respectBorder === 'var(--t-text)'} data-action="p.respect" onclick={p.respect}>
               <span class="rw">Respect</span>{#if p.respectN !== null}<span class="n">{p.respectN}</span>{/if}
               {#if p.respectAvs.length}<span class="faces">{#each p.respectAvs as a}<img src={a} alt="" width="20" height="20" />{/each}</span>{/if}
@@ -98,8 +98,12 @@
     <div class="feed" role="status">
       {#if v.feed === 'again' || (v.feed === 'waiting' && !v.posts.length)}<p class="lk-note">Getting the posts…</p>
       {:else if v.feed === 'signed_out'}<p class="lk-note">You are signed out. <a href="/signin">Sign in</a> to see the posts.</p>
-      {:else if v.feed === 'failed'}<p class="lk-note">We could not get the posts. Check your signal and try again.</p>{/if}
+      {:else if v.feed === 'failed'}<p class="lk-note">We could not get the posts. Check your signal and try again.</p>
+      {:else if v.older === 'failed' || v.older === 'busy'}<p class="lk-note">We could not get older posts. {v.older === 'busy' ? 'Try again in a few minutes.' : 'Check your signal and try again.'}</p>
+      {:else if v.older === 'again'}<p class="lk-note">Getting older posts…</p>
+      {:else if v.feed === 'ready' && v.posts.length && !v.older}<p class="lk-note">You're up to date. There are no older posts.</p>{/if}
     </div>
+    {#if v.feed === 'ready' && v.older}<button class="lk-btn again" aria-disabled={v.older === 'again'} data-action="loadOlder" onclick={v.loadOlder}>Show older posts</button>{/if}
     {#if v.feed === 'failed' || v.feed === 'again'}<button class="lk-btn again" aria-disabled={v.feed === 'again'} data-action="loadFeed" onclick={v.loadFeed}>Try again</button>
     {:else if v.feed === 'ready' && !v.posts.length}<EmptyState icon="users" text="No posts yet. Find your Fireside, or write the first one." action="findRooms" cta="Find your Fireside" onclick={v.findRooms} />{/if}
     <p class="lk-note">Your rooms first, newest first. Nothing here is ranked.</p>

@@ -21,10 +21,15 @@
       "evidence": "/welcome/someone-else — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
       "note": "linked from the landing; the guidance waits for a clinician"
     },
-    "ON-01": {
+    "A4": {
       "status": "partly",
-      "evidence": "/welcome/install — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "linked from Settings; not offered by itself, and \"Not now\" is not remembered"
+      "evidence": "Home — tests/e2e/home-real.spec.ts, tests/e2e/home-older.spec.ts, tests/tier1/recovery-feed.test.ts (22 Dec 2026)",
+      "note": "F25 and F28: only real posts, older ones a page at a time to the last, honest waiting, empty and failed states. Left: the today card and kept posts for no signal"
+    },
+    "ON-01": {
+      "status": "works",
+      "evidence": "/welcome/install — tests/e2e/first-visit.spec.ts, tests/e2e/onboarding-batch-03-part1..3.spec.ts (22 Dec 2026)",
+      "note": "F29: offered on Home from the second visit, once a visit; \"Not now\" is kept on the phone and it is not offered again for 30 days (a stand-in: the list leaves how long open). Not tried on a real iPhone"
     },
     "ON-02": {
       "status": "partly",
@@ -47,9 +52,9 @@
       "note": "real save via /api/profile/avatar (e2e mocks 401/500); placeholder art"
     },
     "ON-13": {
-      "status": "partly",
-      "evidence": "/avatar/scene — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "scene kept on the phone only; no server field"
+      "status": "works",
+      "evidence": "/avatar/scene — tests/e2e/profile-scene.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
+      "note": "F26: saved to his account; other men see it on his profile. Before he joins it stays on the phone and is offered again after. The mood-colour line is left out: whether others see mood is an open operator question. Saving without signal is not kept: he is told, and his pick stays"
     },
     "ON-08": {
       "status": "partly",
@@ -333,8 +338,8 @@
     },
     "PF-02": {
       "status": "partly",
-      "evidence": "/profile/avatar — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
-      "note": "F3: his real picture; scenes, do-over and a generated picture are not built"
+      "evidence": "/profile/avatar — tests/e2e/progress.spec.ts, tests/e2e/profile-scene.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
+      "note": "F3, F26: his real picture and scene. Do-over votes and a generated picture are not built"
     },
     "PF-06": {
       "status": "works",
@@ -559,7 +564,7 @@
     "MS-05": {
       "status": "partly",
       "evidence": "/messages/[id]/info — tests/e2e/dm.spec.ts, tests/e2e/mutes.spec.ts (22 Dec 2026)",
-      "note": "Block, mute, report, read receipts and remove are real (F17 to F20). Left: a link to his profile, and block or mute with no signal; the worried page it links to is a demo"
+      "note": "Block, mute, report, read receipts, remove and the link to his profile are real (F17 to F20, F29). Left: block or mute with no signal; the worried page it links to is a demo"
     },
     "N32": {
       "status": "partly",
@@ -567,9 +572,9 @@
       "note": "per-room switches are real (the same Notify me as Room settings); quiet hours, push, supportive messages and SMS are named on the page as not built"
     },
     "ON-03": {
-      "status": "partly",
-      "evidence": "/welcome/ready — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
-      "note": "reads what is really kept on the phone; the first-visit banner on Landing is not built"
+      "status": "works",
+      "evidence": "/welcome/ready — tests/e2e/first-visit.spec.ts, tests/e2e/recovered-batch-2.spec.ts (22 Dec 2026)",
+      "note": "F29: a first visit says on the landing that the phone is saving, then what really was saved; the page behind Settings lists each part"
     },
     "ST-16": {
       "status": "partly",

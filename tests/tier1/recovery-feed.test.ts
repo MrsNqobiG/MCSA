@@ -72,6 +72,29 @@ describe.skipIf(!HAVE_DB)('recovery + feed (Tier 1)', () => {
     expect(mine).toEqual([p2.postId, p3.postId, p1.postId]);
   });
 
+  it('F28: page by page he gets every post once, his rooms first, even when two were written in the same instant', async () => {
+    const a = await join(), b = await join();
+    const made: string[] = [];
+    for (let i = 0; i < 7; i++) { const r = await posts.createPost({ accountId: b.accountId, roomId: i % 2 ? 'faith' : 'money', body: `page ${i} ${b.handle}` }); if (!r.ok) throw new Error('post'); made.push(r.postId); }
+    await op.query(`UPDATE operational.posts SET created_at = timestamptz '2026-12-01 10:00:00.123456+02' WHERE id = ANY($1)`, [made.slice(0, 4)]); // same microsecond
+    await posts.joinRoom(a.accountId, 'faith');
+    const whole = (await feed.feedFor(a.accountId, { limit: 200 })).map((p) => p.id);
+    const paged: string[] = []; let after: string | undefined;
+    for (let i = 0; i < 200; i++) {
+      const page = await feed.feedPage(a.accountId, { limit: 3, after });
+      paged.push(...page.posts.map((p) => p.id));
+      if (!page.next || paged.length >= whole.length) { if (whole.length < 200) expect(page.next).toBeNull(); break; }
+      expect(feed.FEED_PLACE.test(page.next)).toBe(true); after = page.next;
+    }
+    expect(paged.slice(0, whole.length)).toEqual(whole);
+    expect(new Set(paged).size).toBe(paged.length);
+    // a post taken down between two pages does not lose his place
+    const first = await feed.feedPage(a.accountId, { limit: 2 });
+    await op.query('UPDATE operational.posts SET deleted_at = now() WHERE id = $1', [first.posts[1].id]);
+    expect((await feed.feedPage(a.accountId, { limit: 2, after: first.next! })).posts.map((p) => p.id)).toEqual(whole.slice(2, 4));
+    await op.query('UPDATE operational.posts SET deleted_at = NULL WHERE id = $1', [first.posts[1].id]);
+  });
+
   it('posting in a room joins it (there is no join button in the design)', async () => {
     const a = await join();
     await posts.createPost({ accountId: a.accountId, roomId: 'rel', body: 'hello' });

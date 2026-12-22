@@ -4,3 +4,10 @@
 try { if (localStorage.getItem('mcsa.theme.v1') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) { /* storage blocked: light */ }
 /* R3: his phone mode, before first paint too, so no photograph is requested outside Best experience (the default). */
 try { var m = localStorage.getItem('mcsa.mode.v1'); if (m === 'offline' || m === 'saver') document.documentElement.setAttribute('data-mode', m); } catch (e) { /* storage blocked: Best experience */ }
+/* F27: on a slow phone he taps a button before the page's code is running, and nothing happens. The last such tap is
+   remembered here (which button, when, and whether it was shown as on; in memory only) and +layout.svelte does it once the
+   code runs. A tap on anything else forgets it. Links work without code. Buttons inside a form are not covered. */
+addEventListener('click', window.mcsaEarly = function (e) {
+  var b = e.target && e.target.closest ? e.target.closest('button') : null;
+  window.mcsaTap = b && !b.form ? { b: b, at: performance.now(), was: b.getAttribute('aria-checked') || b.getAttribute('aria-pressed'), live: !!window.mcsaAwake } : null;
+}, true);

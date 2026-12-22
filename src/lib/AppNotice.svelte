@@ -3,8 +3,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { SYSTEM_RESILIENCE } from '$lib/system-resilience.js';
-  let { kind, close }: { kind: 'update' | 'cleared'; close: () => void } = $props();
-  const copy = $derived(SYSTEM_RESILIENCE[kind === 'update' ? 'updateBar' : 'clearedBar']);
+  let { kind, close }: { kind: 'update' | 'cleared' | 'install'; close: (went?: boolean) => void } = $props();
+  const copy = $derived(SYSTEM_RESILIENCE[kind === 'update' ? 'updateBar' : kind === 'install' ? 'installBar' : 'clearedBar']);
   let warned = $state('');
   let said = $state(''); // filled after the region exists, so a screen reader reads it out
   onMount(() => { const t = setTimeout(() => { said ||= copy.line; }, 50); return () => clearTimeout(t); });
@@ -23,8 +23,9 @@
   <p role="status">{said}</p>
   <div>
     {#if kind === 'update'}<button type="button" class="go" onclick={refresh}>{warned ? SYSTEM_RESILIENCE.updateBar.anyway : SYSTEM_RESILIENCE.updateBar.action}</button>
+    {:else if kind === 'install'}<a class="go" href="/welcome/install" onclick={(e) => { if (hold()) e.preventDefault(); else close(true); }} data-sveltekit-reload>{warned ? SYSTEM_RESILIENCE.clearedBar.anyway : copy.action}</a>
     {:else}<a class="go" href="/system/storage-cleared" onclick={(e) => { if (hold()) e.preventDefault(); else close(); }} data-sveltekit-reload>{warned ? SYSTEM_RESILIENCE.clearedBar.anyway : SYSTEM_RESILIENCE.clearedBar.action}</a>{/if}
-    <button type="button" onclick={close}>{copy.later}</button>
+    <button type="button" onclick={() => close()}>{copy.later}</button>
   </div>
 </section>
 
@@ -35,4 +36,6 @@
   .go, button { min-height: 48px; min-width: 48px; padding: 0; display: inline-flex; align-items: center; border: 0; background: none; color: inherit; font: inherit; font-size: calc(15px * var(--access-text, 1)); text-decoration: underline; cursor: pointer; }
   .go { font-weight: 700; }
   :global(body:has(.phone:is([data-screen="help"], [data-screen="crisis"], [data-screen="landing"], [data-screen="popia"], [data-screen="consent"], [data-host="codes"]))) .app-notice, :global(body:has([data-plain], ol.codes)) .app-notice { display: none; }
+  /* F29: the home-screen offer shows on Home only, and never over an open sheet or a message */
+  :global(body:is(:not(:has(.phone[data-screen="home"])), :has(.phone :is([aria-modal="true"], [data-host-screen])))) .app-notice[data-notice='install'] { display: none; }
 </style>

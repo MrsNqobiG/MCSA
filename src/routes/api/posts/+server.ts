@@ -8,9 +8,9 @@ const Body = z.object({ roomId: z.string().min(1).max(32), body: z.string().min(
 
 // COPY-UNREVIEWED: what the composer and the rally say; F5: for a pause their box has "See why" and Help
 const WHY = {
-  rate_limited: 'Not posted: that is a lot in a short time. Your words are still in the box. Try again in a few minutes.',
-  paused: 'Not posted: a moderator paused your posting in this room for now. Your words are still in the box.',
-  replies_closed: 'Not posted: replies are closed on this post. Your words are still in the box.'
+  rate_limited: 'Not posted: that is a lot in a short time. Your words are still here. Try again in a few minutes.',
+  paused: 'Not posted: a moderator paused your posting in this room for now. Your words are still here.',
+  replies_closed: 'Not posted: replies are closed on this post. Your words are still here.'
 };
 
 /**

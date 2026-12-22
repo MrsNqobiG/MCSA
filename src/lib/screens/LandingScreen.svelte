@@ -37,6 +37,7 @@
       <a class="ease" href="/welcome/someone-else">I'm here for someone else</a>
       <a class="ease" href="/access" data-access-link="chip">Make it easier to read or hear</a>
       <p class="oneTap">Help is always one tap away — no account needed.</p>
+      <p class="oneTap" role="status" data-saving></p>
     </div>
   </div>
 </div>

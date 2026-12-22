@@ -8,7 +8,7 @@
   import { onMount } from 'svelte';
   import { Component, INDEX } from './mockup/logic.js';
   import Phone from './mockup/Phone.svelte';
-  import { wire, applyFeed, addCommunityRooms } from './mockup-runtime/wire.js';
+  import { wire, applyFeed, putBack, addCommunityRooms } from './mockup-runtime/wire.js';
   import { matchAvatars, presetSrc, stockAvatar, PRESET_KEY } from './avatar-describe.js';
   import Icon from '$lib/look/Icon.svelte';
   import copyOverrides from '../../config/copy-overrides.v0.json';
@@ -94,17 +94,18 @@
   }
   let myHandle = '';
 
-  /** F1: a post that was not saved, so the same words sent again to the same place carry the same one-time reference @type {{ key: string, ref: string | undefined } | null} */
-  let lostPost = null;
+  const whenKnown = (/** @type {() => void} */ fn) => { if (sessionKnown) fn(); else sessionWaiters.push(fn); };
+  const lostPosts = new Map(); // F1: words that got no answer keep their one-time reference, so sending them again cannot post them twice
   /** @param {string} postId */
-  const readRally = (postId) => { api('/api/rally/' + encodeURIComponent(postId)).then((r) => { if (r?.ok) logic.setState({ x_rally: { post: r.post, timing: r.timing, words: r.words } }); }).catch(() => {}); };
+  const readRally = (postId) => { api('/api/rally/' + encodeURIComponent(postId)).then((r) => { if (r?.ok && logic.state.x_rallyFor === postId) logic.setState({ x_rally: { post: r.post, timing: r.timing, words: r.words } }); }).catch(() => {}); };
   /** saves a post or a rally word; when it was not saved he is told why, in the server's words @param {any} post */
   async function sendPost(post) {
-    const key = post.roomId + post.parentId + post.body, ref = lostPost && lostPost.key === key ? lostPost.ref : newClientRef();
+    const key = JSON.stringify([post.roomId, post.parentId, post.visibility, post.repliesClosed, post.body]), ref = post.clientRef ??= lostPosts.get(key) ?? newClientRef();
+    lostPosts.delete(key);
     let r = null;
-    try { r = await api('/api/posts', { ...post, clientRef: ref }); } catch { /* no answer */ }
-    lostPost = r?.ok ? null : { key, ref };
-    if (!r?.ok) queuedNotice = r?.message ?? 'Not posted. Your words are still in the box. Check your signal and try again.';
+    try { r = await api('/api/posts', post); } catch { /* no answer */ }
+    if (!r?.ok) lostPosts.set(key, ref);
+    if (!r?.ok) queuedNotice = r?.message ?? (r?.reason === 'signed_out' ? 'Not posted. You are signed out. Your words are still here. Sign in and try again.' : 'Not posted. Your words are still here. Check your signal and try again.');
     return r?.ok ? r.postId || true : false;
   }
   /** fetch with an explicit timeout (CLAUDE.md §4) */
@@ -279,9 +280,9 @@
     signedIn: () => signedIn,
     // L67: run fn once the start-up session check (/api/me) has answered — at once if it already has.
     // If the check fails (no signal), fn still runs: he counts as signed out, numbers only.
-    whenSessionKnown: (fn) => { if (sessionKnown) fn(); else sessionWaiters.push(fn); },
+    whenSessionKnown: whenKnown,
     // L309: the check failed (no signal) and the hint says someone was signed in on this phone
-    hintedOffline: () => !signedIn && hinted, loadFeed: async () => {
+    hintedOffline: () => !signedIn && hinted, loadOlder, loadFeed: async () => {
       if (logic.state.x_feed === 'again') return;
       logic.setState({ x_feed: 'again' });
       if (!signedIn) { again(); return; }
@@ -334,7 +335,7 @@
       put({ state: 'loading', said: '' });
       api('/api/members/' + encodeURIComponent(h)).then((r) => {
         logic.setState({ x_memberRooms: { ...(logic.state.x_memberRooms ?? {}), [h]: r?.ok ? r.rooms : [] } });
-        put(r?.ok ? { state: 'ok', blocked: !!r.blockedByMe, shoutouts: r.shoutouts ?? [], about: [r.province, r.languages?.length && 'Speaks ' + r.languages.join(', ')].filter(Boolean).join(' · ') } : { state: r?.reason === 'not_found' ? 'gone' : 'error' });
+        put(r?.ok ? { state: 'ok', blocked: !!r.blockedByMe, shoutouts: r.shoutouts ?? [], scene: r.scene, about: [r.province, r.languages?.length && 'Speaks ' + r.languages.join(', ')].filter(Boolean).join(' · ') } : { state: r?.reason === 'not_found' ? 'gone' : 'error' });
       }).catch(() => put({ state: 'error' }));
     },
     info: (/** @type {string} */ text, title = 'Room settings') => { infoNotice = text; infoTitle = title; },
@@ -396,14 +397,20 @@
     // M5.3: the majita rally — ask, read, write a word (words are ordinary replies: same path, same pre-sort)
     requestRally: (postId, on) => { if (!signedIn) { del = 'signin'; return; } api('/api/rally/' + encodeURIComponent(postId), { on }).catch(() => {}); },
     openRally: (postId) => {
-      logic.setState(logic.state.x_rallyFor === postId ? {} : { x_rallyFor: postId, x_rally: null }); // L603: a re-read of the same rally keeps the card
+      logic.setState((/** @type {any} */ st) => { // F26: each rally has its own unsent words
+        if (st.x_rallyFor === postId) return {};
+        const { [postId]: mine = '', ...boxes } = { ...st.x_rallyText, ...(st.x_rallyFor ? { [st.x_rallyFor]: st.comment } : {}) };
+        return { x_rallyFor: postId, x_rally: null, x_rallyText: boxes, comment: st.x_rallyFor ? mine : mine || st.comment };
+      }); // L603: a re-read of the same rally keeps the card
       readRally(postId);
     },
     // F5: a word that was not saved goes back in its box and he is told why, the same as a post
     sendRallyWord: async (postId, roomId, body) => {
-      if (!signedIn) { del = 'signin'; return; }
-      if (await sendPost({ roomId, body, parentId: postId })) readRally(postId);
-      else if (!logic.state.comment) logic.setState({ comment: body });
+      await new Promise((ok) => whenKnown(() => ok(null)));
+      if (!signedIn) del = 'signin';
+      else if (await sendPost({ roomId, body, parentId: postId })) { readRally(postId); return; }
+      const back = (/** @type {string} */ box) => [body, box].filter((w) => w?.trim()).join('\n');
+      logic.setState((/** @type {any} */ st) => (st.x_rallyFor === postId ? { comment: back(st.comment) } : { x_rallyText: { ...st.x_rallyText, [postId]: back(st.x_rallyText?.[postId]) } }));
     },
     saveLessonProgress: (trackId, done) => { api('/api/learn/progress', { trackId, done }).then((r) => logic.setState({ x_earned: r?.manPower })).catch(() => {}); },
     setOnCall: async (active) => {
@@ -413,14 +420,18 @@
     saveAvatar: (recipe) => { const sent = api('/api/profile/avatar', { recipe }).catch(() => {}); if (fresh) { fresh = false; const t = Date.now(), n = taps, hush = isQuiet(); quiet(false); sent.then((r) => { if (r?.ok && !hush && taps === n && Date.now() - t < 5000 && v.screenId === 'home') location.assign('/welcome/walkout'); }); } }, // F22, N99: once, right after he joined; never after Help, late, or with no signal
     // the post appears in the feed at once (the mock-up's own behaviour) and is saved behind it. F1: if it was not saved
     // he is told, it leaves his feed, and his words go back in the box; sending again can't post it twice (clientRef).
-    savePost: async (post, id) => {
+    savePost: async (/** @type {any} */ post, /** @type {any} */ id, /** @type {any} */ said) => {
       const sent = await sendPost(post), mine = (/** @type {any} */ p) => p.id === id;
-      if (id === undefined) { // F25: said in a room: when it did not go, it leaves the room and goes back in that room's box
-        if (!sent) logic.setState((/** @type {any} */ st) => ({ x_roomPosts: { ...st.x_roomPosts, [post.roomId]: (st.x_roomPosts?.[post.roomId] ?? []).filter((/** @type {any} */ p) => p.id || p.body !== post.body) }, ...(st.x_roomText ? {} : { x_roomText: post.body }) }));
+      // F26: when it did not go, his words go back in the box they came from; if he is writing there again, it stays where it is, "Not posted", with Try again
+      const room = post.roomId, kept = (/** @type {any} */ p, /** @type {any} */ busy) => (busy?.trim() ? [{ ...p, failed: post }] : []);
+      if (said) { // said in a room
+        const put = (/** @type {any} */ st, /** @type {any} */ f) => ({ ...st.x_roomPosts, [room]: (st.x_roomPosts?.[room] ?? []).flatMap((/** @type {any} */ p) => (p.key === said ? f(p) : p)) });
+        if (sent) { logic.setState((/** @type {any} */ st) => ({ x_roomPosts: put(st, (/** @type {any} */ p) => ({ ...p, id: sent })), x_myRooms: [...new Set([...(st.x_myRooms ?? []), room])] })); void loadRoom(room); void loadFeed(); }
+        else logic.setState((/** @type {any} */ st) => { const busy = st.x_roomText?.[room]; return { x_roomPosts: put(st, (/** @type {any} */ p) => kept(p, busy)), ...(busy?.trim() ? {} : { x_roomText: { ...st.x_roomText, [room]: post.body } }) }; });
         return;
       }
       if (sent) { logic.setState((/** @type {any} */ st) => ({ posts: st.posts.map((/** @type {any} */ p) => (mine(p) ? { ...p, savedAs: 'r:' + sent } : p)) })); void loadFeed(); return; }
-      logic.setState((/** @type {any} */ st) => ({ posts: st.posts.filter((/** @type {any} */ p) => !mine(p)), ...(st.text ? {} : { text: post.body, roomPick: post.roomId }) }));
+      putBack(logic, post, id);
     },
     // G1: no signal → kept on this phone, encrypted, and sent when the app next opens online
     // L165 (step 6 review): his NEWEST move of a switch wins. An older move of the same switch, kept on the phone with no
@@ -439,8 +450,9 @@
     checkinNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; }, // N7 keeps the tap itself
     consentNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; }, // L165: a consent move is never lost silently
     // L302: a post, a lesson step or the avatar, the same; once per page, so it never covers every tap (review, 10 Nov)
-    choiceNotSent: () => { if (sessionFailed && !choiceNoticeShown) { choiceNoticeShown = true; queuedNotice = NOT_SENT_LINE; } },
+    choiceNotSent: (always = false) => { if (sessionFailed && (always || !choiceNoticeShown)) { choiceNoticeShown = true; queuedNotice = NOT_SENT_LINE; } },
     downloadData: async () => {
+      await new Promise((ok) => whenKnown(() => ok(null)));
       if (!signedIn) { del = 'signin'; return; }
       // L77: fetch the file, then save it from memory. Probed 2 Oct on Chromium and WebKit: this downloads in both.
       // Navigating to the URL (Content-Disposition alone) did not download in Linux WebKit (CI run 36980020815),
@@ -466,7 +478,7 @@
         clearTimeout(t);
       }
     },
-    requestDelete: () => { del = signedIn ? 'confirm' : 'signin'; },
+    requestDelete: () => whenKnown(() => { del = signedIn ? 'confirm' : 'signin'; }),
     needSignIn: () => { del = 'signin'; },
     // M6: a visible button on every post/message/profile/thread files a report; never a gesture
     report: (target) => { if (!signedIn) { del = 'signin'; return; } notice = ''; repDone = ''; repDemo = false; rep = target; },
@@ -492,17 +504,18 @@
         else if (x && on) void loadSaved();
       } catch { infoTitle = 'Saved'; infoNotice = copyOverrides.additions.saveFailed.value; } finally { savingNow.delete(postId); }
     },
-    react: (postId, kind, on) => (reacts++, api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).then((r) => { if (r?.ok && on) play('react'); return r; }).catch(() => {}).finally(() => { reacts++; })), // L603: returns the save, so a rally can re-read its count after it
+    react: (postId, kind, on) => (reacting++, api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).then((r) => { if (r?.ok && on) play('react'); return r; }).catch(() => {}).finally(() => { reacts++; if (!--reacting && late) { late = false; void loadFeed(); } })), // L603: returns the save, so a rally can re-read its count after it
     setMembership: async (roomId, member) => {
+      let res = null;
       try {
-        const res = await api(member ? '/api/rooms/join' : '/api/rooms/leave', { roomId });
+        res = await api(member ? '/api/rooms/join' : '/api/rooms/leave', { roomId });
         if (!res?.ok) throw 0;
         // L628 (MJ-04): on a JOIN, show the room's rules sheet once (who holds it, the rules, the pins)
         logic.setState({ x_myRooms: res.rooms, ...(member ? { x_rulesSheetFor: roomId } : { x_rulesSheetFor: null }) });
         loadAbout(roomId); // F10: and its rules
         void loadRoom(roomId); // joining reveals a sensitive room's posts; leaving hides them again
         loadFeed();
-      } catch { queuedNotice = member ? 'Not joined. Check your signal and try again.' : 'You are still in this Fireside. Check your signal and try again.'; }
+      } catch { queuedNotice = (member ? 'Not joined. ' : 'We could not confirm that you left. ') + (res ? 'Try again in a few minutes.' : 'Check your signal and try again.'); }
     },
     logOut: async () => {
       await api('/api/auth/signout', {}).catch(() => {});
@@ -568,16 +581,32 @@
   function loadAbout(/** @type {string} */ roomId) { api('/api/rooms/' + encodeURIComponent(roomId) + '/about').then((r) => { if (r?.ok) logic.setState({ x_roomAbout: { ...(logic.state.x_roomAbout ?? {}), [roomId]: { heldBy: r.heldBy, rules: r.rules, pins: r.pins, weekly: r.weekly } } }); else if (r?.reason === 'bad_room') logic.setState({ x_roomAbout: { ...(logic.state.x_roomAbout ?? {}), [roomId]: { denied: true } } }); }).catch(() => {}); }
   /** L613/L624 (N7): the rooms opened from requests; x_rooms says whether the list came */
   /** F25: Home's posts; when they cannot be fetched he is told, and what he already has stays */
-  let feeds = 0, reacts = 0; // only the newest answer counts; one read before a Respect was saved is asked for again
+  let feeds = 0, reacts = 0, reacting = 0, late = false; // only the newest answer counts; one read before a Respect was saved is asked for again
   /** @returns {Promise<void>} */
   async function loadFeed() {
     const n = ++feeds, r = reacts;
     let f = null;
     try { f = await api('/api/feed'); } catch { /* no answer */ }
     if (n !== feeds) return;
+    if (f?.ok && reacting) { late = true; return; } // a Respect is on its way: read again once it has landed
     if (f?.ok && r !== reacts) return loadFeed();
-    if (f?.ok) applyFeed(logic, f.posts, myHandle);
+    if (f?.ok) applyFeed(logic, f.posts, myHandle, f.next);
     else logic.setState({ x_feed: f?.reason === 'signed_out' ? 'signed_out' : 'failed' });
+  }
+  /** F28: the next page of Home, below what he has; one that a newer Home overtook is dropped */
+  async function loadOlder() {
+    const at = logic.state.x_next, n = logic.state.posts.filter((/** @type {any} */ p) => p.real).length;
+    if (!at || logic.state.x_older === 'again') return;
+    logic.setState({ x_older: 'again' });
+    let f = null;
+    try { f = await api('/api/feed?after=' + encodeURIComponent(at)); } catch { /* no answer */ }
+    if (f?.reason === 'signed_out') { logic.setState({ x_feed: 'signed_out', x_older: '' }); return; }
+    const on = document.activeElement; // he may be writing a report by now: then his place is left alone
+    if (f?.ok && logic.state.x_next === at) {
+      applyFeed(logic, f.posts, myHandle, f.next, true);
+      if (on === document.body || on?.matches('[data-action="loadOlder"]')) setTimeout(() => /** @type {HTMLElement | null} */ (document.querySelectorAll('.thread > .post')[n] ?? shell)?.focus({ preventScroll: true })); // the first new one
+    }
+    logic.setState({ x_older: f?.ok ? '' : f ? 'busy' : 'failed' });
   }
   /** what only the server knows about him; read at the start and again when he has just joined */
   function loadHis() {
@@ -590,12 +619,17 @@
   }
   let again = () => {}; // asks who he is once more (set at start-up)
   async function loadCommunity() { try { const r = await api('/api/rooms/community'); if (!r?.ok) throw 0; addCommunityRooms(r.rooms ?? []); logic.setState({ x_rooms: 'ok' }); } catch { logic.setState({ x_rooms: 'failed' }); } }
+  const roomReads = /** @type {Record<string, number>} */ ({}); // only the newest answer for a room counts
+  /** @param {string} roomId */
   async function loadRoom(roomId) {
+    const n = roomReads[roomId] = (roomReads[roomId] ?? 0) + 1;
     try {
       const res = await api('/api/rooms/' + encodeURIComponent(roomId) + '/posts');
-      if (res?.ok) logic.setState({ x_roomPosts: { ...(logic.state.x_roomPosts ?? {}), [roomId]: res.posts } });
+      if (n !== roomReads[roomId]) return;
+      const had = logic.state.x_roomPosts?.[roomId]; // a line of his still on its way stays
+      if (res?.ok) logic.setState({ x_roomPosts: { ...logic.state.x_roomPosts, [roomId]: [...res.posts, ...(Array.isArray(had) ? had.filter((/** @type {{ id?: string }} */ p) => !p.id) : [])] } });
       else throw 0;
-    } catch { if (!Array.isArray(logic.state.x_roomPosts?.[roomId])) logic.setState({ x_roomPosts: { ...(logic.state.x_roomPosts ?? {}), [roomId]: 'failed' } }); } // F10: said, with Try again; what he already has stays
+    } catch { if (n === roomReads[roomId] && !Array.isArray(logic.state.x_roomPosts?.[roomId])) logic.setState({ x_roomPosts: { ...(logic.state.x_roomPosts ?? {}), [roomId]: 'failed' } }); } // F10: said, with Try again; what he already has stays
   }
 
   let bookNotice = $state('');
@@ -731,7 +765,7 @@
     // someone known on this phone? The hint read is bounded, and the numbers never wait for it (they are already up).
     const afterFailedCheck = async () => {
       sessionFailed = true;
-      hinted = await Promise.race([signedInHint(), new Promise((r) => setTimeout(() => r(false), 1500))]).catch(() => false);
+      hinted = !signedIn && await Promise.race([signedInHint(), new Promise((r) => setTimeout(() => r(false), 1500))]).catch(() => false);
       markSessionKnown();
       if (hinted) logic.setState({ x_feed: 'failed' }); // re-render: HELP's "I'm not safe" may now show
       window.addEventListener('online', recheck, { once: true }); // ask again when signal returns (the browser's own event; no polling)
@@ -839,7 +873,7 @@
   const applyMe = (/** @type {any} */ me) => logic.setState({
     x_myRooms: me.rooms ?? [],
     x_stats: me.stats ?? null, // L601: his own counts for A14
-    x_me: { handle: me.handle ?? '', joinedAt: me.joinedAt ?? null }, // L620: A14's header
+    x_me: { handle: me.handle ?? '', joinedAt: me.joinedAt ?? null, scene: me.scene ?? null }, // L620: A14's header
     x_doors: Array.isArray(me.doors) ? me.doors : [], // J1: "Your places" on S1
     x_role: me.role ?? 'member', // L608: experts never send stickers (the server decides; the phone says why)
     consents: SWITCHES.map((p, i) => (p in (me.consents ?? {}) ? Boolean(me.consents[p]) : logic.state.consents[i])),
@@ -867,7 +901,7 @@
   <a class="nojs-help" href="/help">I need help now</a>
 </noscript>
 
-<main class="phone" data-screen={v.screenId} data-host={codes ? 'codes' : join ? 'join' : ''} data-unsent={[v.text, v.comment, v.dmText, v.roomText].some((w) => w?.trim()) || undefined} tabindex="-1" bind:this={shell} oninput={onPhoneInput}>
+<main class="phone" data-screen={v.screenId} data-host={codes ? 'codes' : join ? 'join' : ''} data-unsent={v.unsent || undefined} tabindex="-1" bind:this={shell} oninput={onPhoneInput}>
   <div class="sr-only" aria-live="polite" aria-atomic="true">{announce}</div>
   <!-- E1 (accessibility addendum v3.4, 23 Sep): the help route is the FIRST focusable element on
        every screen — one Tab, one switch activation, from anywhere. Invisible until it has focus

@@ -18,7 +18,7 @@
   </div>
   <div class="lk-scroll" tabindex="0">
     <div class="me">
-      <span class="ring" style:--ring={v.member.mood}><img src={v.member.av} alt="" width="112" height="112" /></span>
+      <span class:lk-scene={v.member.scene} data-backdrop={v.member.scene}><span class="ring" style:--ring={v.member.mood}><img src={v.member.av} alt="" width="112" height="112" /></span></span>
       <div class="lk-title" role="heading" aria-level="1">{v.member.name}</div>
       <p class="lk-meta">{v.member.meta}</p>
       <p class="bio">{v.member.bio}</p>
@@ -50,7 +50,7 @@
   .acts { margin-left: auto; display: flex; gap: var(--rel-xs); }
   .quiet { min-height: 48px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 0; border-radius: 3px; background: var(--t-wash); color: var(--t-text); font-weight: 600; font-size: calc(12.5px * var(--lk-a)); }
   .me { display: flex; flex-direction: column; align-items: center; gap: var(--rel-xs); padding: 8px 20px 0; text-align: center; }
-  .ring { width: 120px; height: 120px; border-radius: 50%; padding: 4px; background: var(--ring); margin-bottom: 8px; }
+  .ring { display: block; width: 120px; height: 120px; border-radius: 50%; padding: 4px; background: var(--ring); margin-bottom: 8px; }
   .ring img { width: 100%; height: 100%; border-radius: 50%; display: block; }
   .bio { font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; text-wrap: pretty; margin-top: 4px; }
   .btns { display: flex; gap: var(--rel-xs); width: 100%; margin-top: 10px; }

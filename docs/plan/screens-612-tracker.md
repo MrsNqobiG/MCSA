@@ -8,13 +8,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 54 |
-| partly works | 83 |
-| demo only | 27 |
+| works (checked) | 63 |
+| partly works | 82 |
+| demo only | 19 |
 | built per the list on 1 Nov (unchecked since) | 16 |
-| named in code and tests (unchecked) | 14 |
+| named in code and tests (unchecked) | 15 |
 | named in code, no test (unchecked) | 23 |
-| named in a test only | 14 |
+| named in a test only | 13 |
 | not found in code | 337 |
 | skeleton only: hidden, not built (still to do) | 6 |
 | roadmap, not in scope now | 11 |
@@ -25,8 +25,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 4 | 19 | 0 | 2 | 4 | 2 | 9 | 3 | 1 | 0 | 5 |
-| §2 Majita: the brotherhood | 19 | 9 | 23 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
+| §1 A man's first visit: install, welcome and onboarding | 4 | 19 | 0 | 2 | 5 | 2 | 8 | 3 | 1 | 0 | 5 |
+| §2 Majita: the brotherhood | 28 | 8 | 15 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 3 | 24 | 3 | 0 | 0 | 7 | 0 | 11 | 4 | 0 | 6 |
 | §4 Help: the human safety net | 5 | 3 | 0 | 0 | 6 | 4 | 1 | 34 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 9 | 6 | 0 | 2 | 1 | 0 | 2 | 13 | 0 | 0 | 2 |
@@ -72,7 +72,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N3 | Your spare keys (recovery codes) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) | tests/e2e/onboarding-batch-04-part1.spec.ts |
 | ON-14 | Pick your phone mode | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | N98 | What are you working towards? | [D] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part1.spec.ts |
-| ON-15 | Your first crew | [D] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part1.spec.ts |
+| ON-15 | Your first crew | [D] changed | named in code and tests (unchecked) | text search | src/routes/crews/join/+page.svelte, tests/e2e/onboarding-batch-04-part1.spec.ts |
 | N99 | The walk-out | [D] changed | partly works | set by hand | /welcome/walkout — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
 | N100 | Welcome card ("New Bruuuuu!!") | [D] renamed | partly works | set by hand | /welcome/card + /majita/new-brothers — tests/e2e/onboarding-batch-04-part1..3.spec.ts + tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build) — strip posting not connected; strip data is demo |
 | ON-16 | Quick tour | [-] REMOVED | removed or merged | list disposition | REMOVED |
@@ -140,22 +140,22 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MJ-16 | "Brothers want to back you | [-] open a rally?" [D] — keep | works (checked) | set by hand | /rally/confirm — tests/e2e/rally.spec.ts, tests/tier1/rally.test.ts (22 Dec 2026) — after his yes a moderator opens the words; a moderator's own offer waits for MD-12 |
 | A12 | Rally moment | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N96 | Wins wall | [D] changed | works (checked) | set by hand | /wins — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026) — F2: real wins and shown shoutouts; counts go to the author alone |
-| MJ-17 | Post a win | [D] changed | partly works | set by hand | /wins/new — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026) — F2: posting to the Wins wall is real; "My crew" waits for crews (M7) |
+| MJ-17 | Post a win | [D] changed | works (checked) | set by hand | /wins/new — tests/e2e/crews.spec.ts, tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026) |
 | N97 | Pass it down (ask / answer) | [D] changed | works (checked) | set by hand | /pass-it-down — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026) — F2: real questions and answers; helpful marks are private to the two men |
 | N102 | Shoutout compose | [D] changed | partly works | set by hand | /shoutouts/new — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026) — F2: real between a member and his grootman, and from a grootman to any member; crew mates wait for crews (M7) |
 | N103 | Shoutouts received | [D] keep | works (checked) | set by hand | /shoutouts — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026) — F2: real; private until he shows one |
-| N86 | Crews home | [D] changed | demo only | set by hand | /wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
-| N87 | Join a crew: theme → language → time | [D] changed | demo only | set by hand | /wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
-| MJ-18 | Browse open crews / join by code | [D] changed | demo only | set by hand | /wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
-| MJ-19 | Crew charter and small-group privacy [D charter; P privacy note] | [-] changed | demo only | set by hand | /wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
-| N88 | Start a crew | [D] changed | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — crew chat has no per-message report control |
-| N89 | Crew page | [D] changed | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — crew chat has no per-message report control |
-| MJ-33 | Crew goal | [D] NEW | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — crew chat has no per-message report control |
-| N90 | Crew huddle | [D] changed | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — crew chat has no per-message report control |
-| MJ-34 | Huddle awards | [D] NEW | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — crew chat has no per-message report control |
-| MJ-35 | Suggest an award (private) | [D] NEW | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — crew chat has no per-message report control |
-| MJ-20 | Crew merge offer | [D] keep | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — crew chat has no per-message report control |
-| MJ-21 | Leave or move crew | [D] keep | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — crew chat has no per-message report control |
+| N86 | Crews home | [D] changed | works (checked) | set by hand | /crews — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026) |
+| N87 | Join a crew: theme → language → time | [D] changed | works (checked) | set by hand | /crews/join — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026) — two crews at most is a stand-in |
+| MJ-18 | Browse open crews / join by code | [D] changed | works (checked) | set by hand | /crews/browse — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026) |
+| MJ-19 | Crew charter and small-group privacy [D charter; P privacy note] | [-] changed | works (checked) | set by hand | /crews/charter — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026) — charter wording not reviewed by a professional |
+| N88 | Start a crew | [D] changed | works (checked) | set by hand | /crews/start — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026) — who guides a crew waits for the operator's yes on the grootman design; a moderator holds it until then |
+| N89 | Crew page | [D] changed | works (checked) | set by hand | /crews/[id] — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026) — the moderator who holds a crew reads only what is reported, not the chat |
+| MJ-33 | Crew goal | [D] NEW | works (checked) | set by hand | /crews/[id]/goal — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026) — the list of goals is a stand-in |
+| N90 | Crew huddle | [D] changed | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — demo crew only; F8 connects it |
+| MJ-34 | Huddle awards | [D] NEW | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — demo crew only; F8 connects it |
+| MJ-35 | Suggest an award (private) | [D] NEW | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — demo crew only; F8 connects it |
+| MJ-20 | Crew merge offer | [D] keep | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — demo crew only; F8 connects it |
+| MJ-21 | Leave or move crew | [D] keep | works (checked) | set by hand | /crews/[id]/leave — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026) |
 
 ## §3 Better Man: growth, learning and Man Power
 

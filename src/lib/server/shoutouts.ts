@@ -6,7 +6,7 @@ import { notify, lines } from './notifications';
 /**
  * F2 — shoutouts (N102, N103). OPERATIONAL store. One line from a man who may send it, private to the man who gets it until
  * HE shows it on his profile or the Wins wall. Who may send (612 list, N102): a grootman, to any member or grootman; a member,
- * to his own grootman (crew mates join this list with crews). Pros get none and send none. No counts, no "top" anybody.
+ * to his own grootman or a crew mate (F7). Pros get none and send none. No counts, no "top" anybody.
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export type ShownOn = 'private' | 'profile' | 'wall';
@@ -14,6 +14,9 @@ export interface Shoutout { id: string; from: string; line: string; reason: stri
 
 /** neither man may have blocked the other, and both must still be here */
 const BETWEEN = (x: string, y: string) => `NOT EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE (b.blocker_id = ${x} AND b.blocked_id = ${y}) OR (b.blocker_id = ${y} AND b.blocked_id = ${x}))`;
+
+/** a man in one of his crews who shows his row there; `a` is the other man, $1 the sender */
+const CREW_MATE = `EXISTS (SELECT 1 FROM operational.crew_members x JOIN operational.crew_members y ON y.crew_id = x.crew_id WHERE x.account_id = $1 AND y.account_id = a.id AND NOT y.hide_row)`;
 
 /** Every "no" about the other man is one answer, so a handle, a block or a role can't be found out by trying. */
 export async function sendShoutout(
@@ -32,7 +35,7 @@ export async function sendShoutout(
   const to = (await op.query(
     `SELECT a.id FROM operational.accounts a
       WHERE lower(a.handle) = lower($2) AND a.id <> $1 AND a.role = 'member' AND a.deletion_requested_at IS NULL AND ${BETWEEN('a.id', '$1')}
-        AND EXISTS (SELECT 1 FROM operational.mentorship g WHERE g.status = 'active' AND (g.grootman_id = $1 OR (g.member_id = $1 AND g.grootman_id = a.id)))`,
+        AND (${CREW_MATE} OR EXISTS (SELECT 1 FROM operational.mentorship g WHERE g.status = 'active' AND (g.grootman_id = $1 OR (g.member_id = $1 AND g.grootman_id = a.id))))`,
     [me.accountId, input.to.trim()])).rows[0];
   if (!to) return { ok: false, reason: 'not_allowed' };
   // one statement, serialised per sender, so two taps at once can't pass the cap together
@@ -68,9 +71,8 @@ export async function sendShoutout(
 export async function whoCanIThank(accountId: string): Promise<{ people: string[]; anyone: boolean }> {
   const op = getPool('operational');
   const { rows } = await op.query(
-    `SELECT a.handle FROM operational.mentorship g
-       JOIN operational.accounts a ON a.id = CASE WHEN g.grootman_id = $1 THEN g.member_id ELSE g.grootman_id END
-      WHERE $1 IN (g.grootman_id, g.member_id) AND g.status = 'active' AND a.role = 'member' AND a.deletion_requested_at IS NULL AND ${BETWEEN('a.id', '$1')}
+    `SELECT a.handle FROM operational.accounts a
+      WHERE a.id <> $1 AND (${CREW_MATE} OR EXISTS (SELECT 1 FROM operational.mentorship g WHERE g.status = 'active' AND ((g.grootman_id = $1 AND g.member_id = a.id) OR (g.member_id = $1 AND g.grootman_id = a.id)))) AND a.role = 'member' AND a.deletion_requested_at IS NULL AND ${BETWEEN('a.id', '$1')}
       ORDER BY a.handle LIMIT 100`, [accountId]);
   // asked on its own: were it read from the list above, a mentee who blocked him would show by its absence
   const anyone = !!(await op.query(`SELECT 1 FROM operational.mentorship WHERE grootman_id = $1 AND status = 'active' LIMIT 1`, [accountId])).rowCount;

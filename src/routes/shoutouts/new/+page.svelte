@@ -61,7 +61,7 @@
     {#if got?.state !== 'ok'}
       <PageState state={got?.state ?? 'loading'} what="who you can thank" retry={load}/>
     {:else if !got.people.length && !got.anyone}
-      <p class="panel" role="status" data-nobody>You can send a shoutout once you have a grootman.</p>
+      <p class="panel" role="status" data-nobody>You can send a shoutout once you have a grootman or a crew.</p>
     {:else}
       <form class="lk-form panel" onsubmit={submit} novalidate>
         {#if got.people.length}

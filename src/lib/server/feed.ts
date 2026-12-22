@@ -85,7 +85,7 @@ export async function feedFor(accountId: string, opts: { limit?: number; before?
      ${BASE}
        AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $1)
        AND NOT r.wall -- F2: wins and questions have their own pages
-       AND r.tier <> 'private' -- L415: a private Fireside is never on the home feed, his own included (a shared screen)
+       AND r.tier NOT IN ('private', 'crew') -- L415: a private Fireside is never on the home feed, his own included (a shared screen)
        AND ${VISIBLE_ON_HOME}
        AND ($3::timestamptz IS NULL OR p.created_at < $3)
      ORDER BY (m.account_id IS NOT NULL) DESC, p.created_at DESC

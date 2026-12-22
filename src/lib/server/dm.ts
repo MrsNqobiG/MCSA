@@ -33,7 +33,7 @@ export async function unlockState(accountId: string): Promise<{ unlocked: boolea
   const r = (await op.query(
     `SELECT (SELECT count(*)::int FROM operational.posts p JOIN operational.rooms r ON r.id = p.room_id AND NOT r.wall WHERE p.account_id = $1 AND p.deleted_at IS NULL AND NOT p.is_demo) AS posts,
             (SELECT count(DISTINCT p.room_id)::int FROM operational.posts p JOIN operational.rooms r ON r.id = p.room_id AND NOT r.wall WHERE p.account_id = $1 AND p.deleted_at IS NULL AND NOT p.is_demo) AS rooms, -- F2: a wall is not a room
-            (SELECT count(*)::int FROM operational.room_members m JOIN operational.rooms r ON r.id = m.room_id WHERE m.account_id = $1 AND r.tier <> 'private') AS joined, -- L407: a private Fireside never counts towards anything
+            (SELECT count(*)::int FROM operational.room_members m JOIN operational.rooms r ON r.id = m.room_id WHERE m.account_id = $1 AND r.tier NOT IN ('private', 'crew')) AS joined, -- L407: a private Fireside never counts towards anything
             EXTRACT(EPOCH FROM (now() - a.created_at)) / 86400 AS days, a.role, a.expert_status
        FROM operational.accounts a WHERE a.id = $1`, [accountId])).rows[0];
   if (!r) return { unlocked: false, marks: [false, false, false, false, false] };
@@ -85,7 +85,7 @@ export async function mayOpen(meId: string, other: Acc, header = false): Promise
   const room = (await getPool('operational').query(
     `SELECT r.name, r.tier FROM operational.posts p1 JOIN operational.posts p2 ON p2.room_id = p1.room_id JOIN operational.rooms r ON r.id = p1.room_id AND NOT r.wall
       WHERE p1.account_id = $1 AND p2.account_id = $2 ORDER BY (r.tier = 'open') DESC, p1.created_at DESC LIMIT 1`, [me.id, other.id])).rows[0];
-  const metIn = !room ? 'a room' : room.tier === 'private' ? 'a Fireside' : room.tier === 'sensitive' ? 'a room' : room.name;
+  const metIn = !room ? 'a room' : room.tier === 'private' ? 'a Fireside' : room.tier === 'crew' ? 'a crew' : room.tier === 'sensitive' ? 'a room' : room.name;
   return { ok: true, metIn };
 }
 

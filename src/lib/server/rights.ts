@@ -55,6 +55,16 @@ export async function exportData(accountId: string) {
     `SELECT n.kind, n.target_kind AS "about", n.room_id AS "roomId", n.reason, n.note, n.until_at AS "until", n.created_at AS at, n.undone_at AS "undoneAt",
             l.created_at AS "secondLookAskedAt", l.answers, l.note AS "yourNote", l.outcome, l.outcome_reason AS "outcomeReason", l.decided_at AS "answeredAt"
        FROM operational.staff_notices n LEFT JOIN operational.second_looks l ON l.notice_id = n.id WHERE n.account_id = $1 ORDER BY n.created_at`, [accountId])).rows;
+  // F7: his crews, in his own choices; never the other men in them
+  const rowsOf = async (sql: string) => (await op.query(sql, [accountId])).rows;
+  const crews = {
+    joined: await rowsOf(`SELECT w.name, m.crew_id AS "crewId", m.agreed_at AS "agreedAt", m.charter_version AS "charterVersion", m.hide_row AS "hideRow", m.mute_nudges AS "muteNudges", m.wants_move_at AS "askedToMoveAt" FROM operational.crew_members m JOIN operational.crews w ON w.id = m.crew_id WHERE m.account_id = $1 ORDER BY m.agreed_at`),
+    asked: await rowsOf(`SELECT name, theme, language, huddle_time AS "huddleTime", province, extra_line AS "extraLine", status, reason, captured_at AS at FROM operational.crews WHERE requested_by = $1 ORDER BY captured_at`),
+    waiting: await rowsOf(`SELECT theme, language, huddle_time AS "huddleTime", province, captured_at AS at FROM operational.crew_waits WHERE account_id = $1`),
+    goalsPicked: await rowsOf(`SELECT crew_id AS "crewId", week::text, goal FROM operational.crew_goals WHERE set_by = $1 ORDER BY week`),
+    goalsDone: await rowsOf(`SELECT crew_id AS "crewId", week::text FROM operational.crew_goal_ticks WHERE account_id = $1 ORDER BY week`),
+    missedYouSent: await rowsOf(`SELECT crew_id AS "crewId", week::text FROM operational.crew_nudges WHERE from_id = $1 ORDER BY week`)
+  };
   const milestones = (await op.query(`SELECT kind, reached_on::text AS "reachedOn" FROM operational.milestones WHERE account_id = $1 ORDER BY reached_on`, [accountId])).rows;
   const wins = (await op.query(
     `SELECT w.post_id AS "postId", w.theme, w.others_can_try AS "othersCanTry" FROM operational.post_wins w JOIN operational.posts p ON p.id = w.post_id WHERE p.account_id = $1 ORDER BY p.created_at`, [accountId])).rows;
@@ -105,7 +115,7 @@ export async function exportData(accountId: string) {
   return {
     generatedAt: new Date().toISOString(),
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there.',
-    account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages,
+    account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, crews, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages,
     postsShownToAReviewer: reviewed, grootman,
     accessLog
   };
@@ -161,6 +171,9 @@ async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string
     await cl.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
     await cl.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);
     await cl.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [id]); // ticket_events cascade
+    // F7: a crew he asked for that never opened goes with him; an open one carries on without the line he wrote
+    await op.query(`DELETE FROM operational.crews WHERE requested_by = $1 AND status IN ('requested', 'declined')`, [id]);
+    await op.query(`UPDATE operational.crews SET extra_line = NULL WHERE requested_by = $1`, [id]);
     await op.query(`DELETE FROM operational.accounts WHERE id = $1`, [id]);
     purged.push(id);
   }

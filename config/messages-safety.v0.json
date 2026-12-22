@@ -18,6 +18,11 @@
     "sources": {
       "your_post": "You see this because you wrote that post and left \"Notify me\" on for that room.",
       "your_rally": "You see this because you wrote the post this rally is for.",
+      "crew_yours": "You see this because you asked to start this crew.",
+      "crew_asked": "You see this because you asked to start this crew.",
+      "crew_wait": "You see this because you are on the wait list for a crew like this.",
+      "crew_move": "You see this because you asked to move to another crew.",
+      "crew_nudge": "You see this because you are in this crew. You can mute these on the crew page.",
       "rally_ask": "You see this because you wrote that post and a brother asked if you want a rally.",
       "your_answer": "You see this because you answered a question in Pass it down.",
       "shoutout": "You see this because you walk with this man, or because you answered him, and he thanked you.",

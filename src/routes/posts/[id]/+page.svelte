@@ -206,7 +206,7 @@
       <h1>{copy.title}</h1>
       <PageState state={got?.state ?? 'loading'} what="this post" gone="This post isn't here. It may have been deleted, or it's in a room you haven't joined." retry={load}/>
     {/if}
-    <p><a class="back" href="/?screen=home">Back to Majita</a></p>
+    <p>{#if post?.roomId.startsWith("k-")}<a class="back" href="/crews/{post.roomId}">Back to the crew</a>{:else}<a class="back" href="/?screen=home">Back to Majita</a>{/if}</p>
   </main>
 </LookPage>
 

@@ -1,98 +1,55 @@
-<!-- Batch 07 · MJ-18 Browse open crews / join by code [D].
-     Built with LookPage and the kit (Field, SubmitButton, EmptyState, Toaster, toast).
-     No member counts shown [P]; invite codes reveal nothing about who shared them [P]; "Start one" (Δ084).
-     Reviewed 19 Dec: Check code is disabled until the page's code runs (a lone field + Enter would reload the page). -->
+<!-- MJ-18 Browse open crews or use a code. F7 (22 Dec 2026): real, GET /api/crews/open. A full crew, a wrong code and a crew
+     that is not for him all get the same answer; no counts, and never who shared a code. -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { goto } from '$app/navigation';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import EmptyState from '$lib/look/EmptyState.svelte';
-  import { Field, Toaster, toast } from '$lib/look/kit/index.js';
-  import { DEMO_CREWS, lookupCrewByCode } from '$lib/crews-community.js';
+  import PageState from '$lib/look/PageState.svelte';
+  import CrewCard from '$lib/look/CrewCard.svelte';
+  import { goto } from '$app/navigation';
+  import { Field } from '$lib/look/kit/index.js';
+  import { crewWhyNot, loadOpen, useCode } from '$lib/crews-client';
 
-  const openCrews = DEMO_CREWS.filter((c) => !c.full);
-  const emptyProps = { icon: 'users', text: 'No open crews listed right now. You can start one below.' };
-
-  let value = $state('');
-  let codeError = $state('');
-
-  const codeFieldProps = $derived({
-    name: 'crewCode',
-    label: 'Have a crew invite code?',
-    hint: 'Codes never show who shared them. Synthetic demo code: DADS-2026.',
-    maxlength: 24,
-    error: codeError || undefined
-  });
-
-  async function checkCode(event: SubmitEvent) {
-    event.preventDefault();
-    codeError = '';
-    const res = lookupCrewByCode(DEMO_CREWS, value);
-    if (!res.ok || !res.crew) {
-      if (res.reason === 'crew_full') codeError = 'That crew is full right now. Pick another open crew or start one.';
-      else if (res.reason === 'not_found') codeError = 'Code not recognised. Check the spelling and try again.';
-      else codeError = 'Enter a 4 to 24 character invite code.';
-      return;
-    }
-    toast(`Found ${res.crew.name}. Review the charter next.`, { kind: 'done' });
-    await goto(`/crews/charter?crew=${encodeURIComponent(res.crew.id)}`);
+  let got = $state<Awaited<ReturnType<typeof loadOpen>> | null>(null);
+  let value = $state(''), error = $state(''), busy = $state(false);
+  async function load() { got = null; got = await loadOpen(fetch); }
+  onMount(() => { void load(); });
+  async function check(e: SubmitEvent) {
+    e.preventDefault();
+    if (busy) return;
+    if (!value.trim()) { error = 'Type the code first.'; return; }
+    busy = true; error = '';
+    const r = await useCode(fetch, value.trim());
+    if (r.ok) { await goto('/crews/charter?crew=' + r.id); return; }
+    error = r.reason === 'not_open' ? 'That code does not open a crew with a place in it. Check it, or pick one below.' : crewWhyNot('We could not check that code.', r.reason);
+    busy = false;
   }
-
-  // Early-tap guard (review 19 Dec): before this code runs, a tap on Send is the browser's own form send — it reloads
-  // the page and his words are lost. So the send button stays disabled until mounted (tests/e2e/early-tap.spec.ts).
-  let mounted = $state(false);
-  onMount(() => { mounted = true; });
 </script>
 
-<svelte:head><title>Browse open crews · Men's Conference SA</title></svelte:head>
+<svelte:head><title>Open crews · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
 <LookPage>
-  <main class="crew-browse" data-screen-code="MJ-18" data-no-member-counts="true">
-    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
-    <h1>Browse open crews</h1>
-    <p class="lede">Pick an open crew by theme, language, and weekly huddle time, or enter an invite code.</p>
-
-    <form id="code" class="lk-form panel" onsubmit={checkCode} novalidate>
-      <Field bind:value {...codeFieldProps}/>
-      <button type="submit" class="lk-btn wide" disabled={!mounted}>Check code</button>
-    </form>
-
-    {#if openCrews.length === 0}
-      <section class="panel">
-        <EmptyState {...emptyProps}/>
-      </section>
-    {:else}
-      <ul class="list" aria-label="Open crews">
-        {#each openCrews as c (c.id)}
-          <li class="panel highlight">
-            <h2 class="cname">{c.name}{#if c.sensitive} · Sensitive{/if}</h2>
-            <p class="meta">{c.themeLabel} · {c.language} · {c.time}</p>
-            <p class="meta">Guide: {c.guideType}</p>
-            <a class="lk-btn ghost sm" href="/crews/charter?crew={encodeURIComponent(c.id)}">
-              Read charter &amp; join
-            </a>
-          </li>
-        {/each}
-      </ul>
-    {/if}
-
-    <div class="acts">
-      <a class="lk-btn wide" href="/crews/start">Start one</a>
+  <main class="crew-browse" data-screen-code="MJ-18" data-state={got?.state ?? 'loading'}>
+    <h1>Open crews</h1>
+    {#if got?.state === 'ok'}
+      <form class="lk-form panel" onsubmit={check} novalidate>
+        <Field name="crewCode" label="I have a code" hint="8 letters and numbers." maxlength={24} error={error || undefined} bind:value/>
+        <button type="submit" class="lk-btn wide" disabled={busy}>{busy ? 'Checking…' : 'Use code'}</button>
+      </form>
+      {#each got.crews as c (c.id)}<CrewCard crew={c}><a class="lk-btn wide" href="/crews/charter?crew={c.id}">Read the charter</a></CrewCard>
+      {:else}<p class="panel" role="status">No crew has a place open right now. You can start one, or join the wait list.</p>{/each}
+      <a class="lk-btn ghost wide" href="/crews/start">Start one</a>
       <a class="lk-btn ghost wide" href="/crews/join">Match me instead</a>
-    </div>
+    {:else}<PageState state={got?.state ?? 'loading'} what="open crews" retry={load}/>{/if}
+    <p class="small"><a href="/crews">Back to My crew</a></p>
   </main>
 </LookPage>
-<Toaster/>
 
 <style>
   .crew-browse { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
-  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-  .cname { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
-  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
-  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .panel { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
 </style>

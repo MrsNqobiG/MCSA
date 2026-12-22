@@ -17,7 +17,7 @@ const COLUMN: Record<PrefKey, string> = { notify: 'notify', moodRing: 'mood_ring
  * Never named on a profile, whatever his switch says: a private Fireside, a sensitive room, and the rooms whose names state
  * special personal information (config/notifications.v0.json roomsNeverNamed: Mental Health, Faith). Safety review of L616.
  */
-export const neverOnProfile = (roomId: string) => roomConfig(roomId)?.sensitive === true || (notifCfg.roomsNeverNamed as string[]).includes(roomId);
+export const neverOnProfile = (roomId: string) => roomId.startsWith('k-') || roomConfig(roomId)?.sensitive === true || (notifCfg.roomsNeverNamed as string[]).includes(roomId);
 
 /** security review (11 Nov): a room members asked for may be named for something health-adjacent ("After the Loss"), so it is
  *  off his profile until he turns it on; the design's own rooms keep the design's default */
@@ -61,7 +61,7 @@ export async function myRoomSwitches(accountId: string): Promise<RoomSwitches[]>
     `SELECT m.room_id, p.notify, p.mood_ring, p.show_on_profile FROM operational.room_members m
        JOIN operational.rooms r ON r.id = m.room_id
        LEFT JOIN operational.room_prefs p ON p.account_id = m.account_id AND p.room_id = m.room_id
-      WHERE m.account_id = $1 AND r.tier <> 'private' ORDER BY m.joined_at`, [accountId]);
+      WHERE m.account_id = $1 AND r.tier NOT IN ('private', 'crew') ORDER BY m.joined_at`, [accountId]);
   const out: RoomSwitches[] = [];
   for (const r of rows) {
     const cfg = await knownRoom(r.room_id);

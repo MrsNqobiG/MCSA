@@ -43,6 +43,11 @@ export const lines = {
   reply: (handle: string, room: string | null) => (room ? `${handle} answered your post in ${room}.` : `${handle} answered your post.`),
   helpful: () => 'The man who asked says your answer helped him.',
   shoutout: (handle: string) => `${handle} sent you a shoutout. Only you can see it.`,
+  crewOpen: () => 'Your crew is open. A moderator holds it, and you are in.',
+  crewDeclined: () => 'A moderator did not open the crew you asked for. The reason is under My crew.',
+  crewFound: () => 'A crew with the theme, language and time you picked is open.',
+  crewOffer: () => 'A moderator found another crew you could move to. Read its charter first, then decide.',
+  missedYou: () => 'A brother in your crew missed you this week. Come by when it suits you.',
   rallyAsk: () => 'Brothers want to back you on something you posted. Nothing happens unless you say yes.',
   rallyOpened: () => 'A moderator opened a rally on your post. Words open there.',
   staffNotice: () => 'A moderator made a decision about something you posted. The reason is in Staff notices.',
@@ -74,6 +79,9 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
   switch (why) {
     case 'your_post': case 'your_answer': case 'your_rally': return ref ? `/posts/${ref}` : null;
     case 'rally_ask': return ref ? `/rally/confirm?post=${ref}` : null;
+    case 'crew_yours': case 'crew_nudge': return ref ? `/crews/${ref}` : null;
+    case 'crew_wait': case 'crew_move': return ref ? `/crews/charter?crew=${ref}` : null;
+    case 'crew_asked': return '/crews';
     case 'staff_notice': case 'second_look': return '/messages/notices';
     case 'shoutout': return '/shoutouts';
     case 'booking': return '/profile/pros';

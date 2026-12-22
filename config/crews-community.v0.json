@@ -34,6 +34,19 @@
     "emptyText": "No shoutouts yet."
   },
   "crews": {
+    "maxMembers": 8,
+    "maxCrewsPerMan": 2,
+    "messagesPerPage": 30,
+    "charterVersion": "v0-2026-12-22",
+    "guideLine": "A moderator holds this crew.",
+    "noGuideLine": "No moderator holds this crew right now, so nobody new can join.",
+    "goals": [
+      "15 minutes with family, phone away",
+      "One walk of 20 minutes",
+      "Check in on one man you have not heard from",
+      "Write down what you spent this week",
+      "One evening with no screen after nine"
+    ],
     "circles": [
       {
         "name": "Firesides",
@@ -41,7 +54,7 @@
       },
       {
         "name": "Crew",
-        "line": "5 to 8 brothers on one theme with a weekly huddle — growth and peer support, not therapy."
+        "line": "5 to 8 brothers on one theme with a weekly huddle. Growth and peer support, not therapy."
       },
       {
         "name": "Net",

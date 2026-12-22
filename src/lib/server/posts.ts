@@ -63,6 +63,10 @@ export function rememberCommunityRoom(r: { id: string; name: string; desc: strin
  * community rooms at most once every 5 seconds, so made-up room ids cannot turn into a query each.
  */
 export async function knownRoom(roomId: string): Promise<RoomCfg | null> {
+  if (/^k-[0-9a-f]{10}$/.test(roomId)) { // F7: a crew's own room; never named to anyone outside it (sensitive)
+    const { rows } = await getPool('operational').query(`SELECT id, name FROM operational.rooms WHERE id = $1 AND tier = 'crew'`, [roomId]);
+    return rows[0] ? { id: rows[0].id, name: rows[0].name, desc: '', minors: false, sensitive: true, stickers: null } : null;
+  }
   const hit = roomConfig(roomId);
   if (hit || !/^c-[0-9a-f]{10}$/.test(roomId) || Date.now() - communityAt < 5000) return hit;
   await loadCommunity();
@@ -90,7 +94,7 @@ const rooms = () => (roomsReady ??= ensureRooms().catch((e) => { roomsReady = nu
 
 export async function joinRoom(accountId: string, roomId: string): Promise<boolean> {
   const known = await knownRoom(roomId);
-  if (!known || known.wall || isFireside(roomId)) return false; // L415: a Fireside is joined only with his consent (firesides.ts)
+  if (!known || known.wall || isFireside(roomId) || roomId.startsWith('k-')) return false; // F7: a crew only through its charter (crews.ts); L415: a Fireside is joined only with his consent (firesides.ts)
   await rooms();
   await getPool('operational').query(
     `INSERT INTO operational.room_members (room_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
@@ -103,7 +107,7 @@ export async function joinRoom(accountId: string, roomId: string): Promise<boole
 }
 
 export async function leaveRoom(accountId: string, roomId: string): Promise<boolean> {
-  if (!(await knownRoom(roomId)) || isFireside(roomId)) return false; // L415: leaving a Fireside records the withdrawal (firesides.ts)
+  if (!(await knownRoom(roomId)) || isFireside(roomId) || roomId.startsWith('k-')) return false; // F7: a crew through crews.ts; L415: leaving a Fireside records the withdrawal (firesides.ts)
   await getPool('operational').query(`DELETE FROM operational.room_members WHERE room_id = $1 AND account_id = $2`, [roomId, accountId]);
   await getPool('operational').query(`DELETE FROM operational.room_prefs WHERE room_id = $1 AND account_id = $2`, [roomId, accountId]); // L618
   await auditEvent(accountId, 'room.left', {}); // no room id — membership can imply health status
@@ -113,7 +117,7 @@ export async function leaveRoom(accountId: string, roomId: string): Promise<bool
 export async function myRooms(accountId: string): Promise<string[]> {
   const { rows } = await getPool('operational').query(
     // L415: never a private Fireside: this list reaches the app's own screens (his profile, the room list)
-    `SELECT m.room_id FROM operational.room_members m JOIN operational.rooms r ON r.id = m.room_id WHERE m.account_id = $1 AND r.tier <> 'private' ORDER BY m.joined_at`, [accountId]);
+    `SELECT m.room_id FROM operational.room_members m JOIN operational.rooms r ON r.id = m.room_id WHERE m.account_id = $1 AND r.tier NOT IN ('private', 'crew') ORDER BY m.joined_at`, [accountId]);
   return rows.map((r) => r.room_id as string);
 }
 
@@ -147,9 +151,9 @@ export async function createPost(input: { accountId: string; roomId: string; bod
     if (!par.rows[0].takes_replies) return { ok: false, reason: 'replies_closed' };
   }
   // L415: only a member may post in a private Fireside, and posting never makes him one (that needs his consent)
-  const fireside = isFireside(input.roomId);
+  const fireside = isFireside(input.roomId) || input.roomId.startsWith('k-'); // F7: a crew's room keeps the same rule
   if (fireside) {
-    await firesideRoomsOnce();
+    if (isFireside(input.roomId)) await firesideRoomsOnce();
     const member = await getPool('operational').query(`SELECT 1 FROM operational.room_members WHERE room_id = $1 AND account_id = $2`, [input.roomId, input.accountId]);
     if (!member.rowCount) return { ok: false, reason: 'bad_room' };
   }
@@ -172,7 +176,7 @@ export async function createPost(input: { accountId: string; roomId: string; bod
   const postId: string = rows[0].id;
   await auditEvent(input.accountId, 'post.created', { postId }); // no body, no room
   // M5.3: "Ask for a rally on this" — the author's own request; a moderator decides (rally.ts)
-  if (input.rally && !input.parentId) {
+  if (input.rally && !input.parentId && !input.roomId.startsWith('k-')) { // F7: no rallies in a crew
     await getPool('operational').query(`INSERT INTO operational.rally_requests (post_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [postId, input.accountId]);
     await getPool('operational').query(`UPDATE operational.posts SET rally_answer = 'yes', rally_answered_at = now() WHERE id = $1`, [postId]); // F6: asking for his own is his yes
     await auditEvent(input.accountId, 'rally.requested', { postId });

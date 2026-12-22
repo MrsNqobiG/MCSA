@@ -3,12 +3,6 @@
 // server: tests/tier1/walls.test.ts and tests/e2e/walls.spec.ts (F2).
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import {
-  DEMO_CREWS,
-  lookupCrewByCode,
-  matchOpenCrew,
-  validateCharterJoin
-} from '../../src/lib/crews-community.js';
 
 const PART1_ROUTES = [
   'src/routes/wins/new/+page.svelte',
@@ -22,46 +16,6 @@ const PART1_ROUTES = [
 ] as const;
 
 describe('Batch 07 part 1: crew discovery rules, and the page rules for wins, Pass it down and shoutouts', () => {
-  it('matches crews by rules only (N87), looks up codes without sharer/count leaks (MJ-18), and gates charter join (MJ-19)', () => {
-    const hit = matchOpenCrew(DEMO_CREWS, {
-      themeId: 'fatherhood',
-      language: 'English',
-      time: 'Weekday evenings (19:00)',
-      province: 'Gauteng'
-    });
-    expect(hit.matched?.id).toBe('crew-dads-gp');
-    expect(hit.waitlisted).toBe(false);
-
-    const miss = matchOpenCrew(DEMO_CREWS, {
-      themeId: 'skills',
-      language: 'Setswana',
-      time: 'Sunday afternoons (16:00)',
-      province: 'Limpopo'
-    });
-    expect(miss.matched).toBeNull();
-    expect(miss.waitlisted).toBe(true);
-    expect(miss.waitlistLine).toContain('start a crew');
-
-    expect(lookupCrewByCode(DEMO_CREWS, 'DADS-2026')).toMatchObject({
-      ok: true,
-      revealsSharer: false,
-      showsMemberCount: false
-    });
-    expect(lookupCrewByCode(DEMO_CREWS, 'WALK-2026')).toMatchObject({
-      ok: false,
-      reason: 'crew_full'
-    });
-
-    expect(validateCharterJoin({ crewId: 'crew-dads-gp', agreed: false })).toEqual({
-      ok: false,
-      reason: 'charter_required'
-    });
-    expect(validateCharterJoin({ crewId: 'crew-dads-gp', agreed: true, sharedWelcomeCard: false })).toMatchObject({
-      ok: true,
-      showsWelcomeCardInCrew: false
-    });
-  });
-
   it('keeps HelpLink outside LookPage, enforces kit boundaries, tokens, scaled fonts, and zero typed numbers', () => {
     for (const file of PART1_ROUTES) {
       const src = fs.readFileSync(file, 'utf8');

@@ -36,6 +36,7 @@
   {#if form?.look}<p class="ok" role="status">{form.look === 'changed' ? 'Decision changed. He is told, with your reason.' : 'Decision kept. He is told, with your reason.'}</p>{/if}
   {#if form?.rally}<p class="ok" role="status">Rally {form.rally === 'opened' ? 'opened — words are open on that post' : 'kept to stickers'}.</p>{/if}
   {#if form?.word}<p class="ok" role="status">Word shown.</p>{/if}
+  {#if form?.crew}<p class="ok" role="status">{form.crew === 'yes' ? 'The crew is open and you hold it.' : form.crew === 'held' ? 'You hold that crew now.' : form.crew === 'offered' ? 'Offered. He decides.' : 'Declined. He can read your reason.'}</p>{/if}
   {#if form?.fireside}<p class="ok" role="status">Fireside request {form.fireside === 'approved' ? 'approved: the room is open, held by the moderator you named' : 'declined: he can read your note'}.</p>{/if}
   {#if form?.rules}<p class="ok" role="status">Rules saved.</p>{/if}
   {#if form?.pinned}<p class="ok" role="status">Pinned.</p>{/if}
@@ -49,6 +50,42 @@
       <button>Open queue</button>
     </form>
   {:else}
+    <!-- F7 (N88, MJ-21): new crews, and men who asked to be moved out of a crew you hold -->
+    <h2 class="section">New crews</h2>
+    {#if data.crews.length === 0}<p class="empty">No new crews.</p>{/if}
+    {#each data.crews as q (q.id)}
+      <article class="item crew">
+        <h3>{q.name} · asked by {q.handle}</h3>
+        <p class="body">{q.theme} · {q.language} · {q.time}{q.province ? ` · ${q.province}` : ''}</p>
+        {#if q.extraLine}<p class="body">His line for the charter: {q.extraLine}</p>{/if}
+        <p class="meta">If you hold it, you guide it for now. You see what is reported, not the chat.</p>
+        <form method="POST" action={act('crew')} class="decide">
+          <input type="hidden" name="id" value={q.id} />
+          <label>Reason he will read, for a no <input name="reason" maxlength="300" /></label>
+          <div class="row"><button name="decision" value="yes">Hold {q.name}</button><button name="decision" value="no" class="ghost">Decline {q.name}</button></div>
+        </form>
+      </article>
+    {/each}
+    {#each data.crewsAlone as w (w.id)}
+      <article class="item">
+        <p>{w.name} has no moderator, so nobody new can join.</p>
+        <form method="POST" action={act('crewHold')}><input type="hidden" name="id" value={w.id} /><button>Take over {w.name}</button></form>
+      </article>
+    {/each}
+    {#each data.moves as m (m.id + m.handle)}
+      <article class="item move">
+        <p>{m.handle} would like to move out of {m.name}. Nobody in the crew knows.</p>
+        <form method="POST" action={act('crewMove')} class="decide">
+          <input type="hidden" name="id" value={m.id} /><input type="hidden" name="handle" value={m.handle} />
+          <label>Offer him <select name="to" required><option value="">Pick a crew</option>{#each data.crewPlaces.filter((p) => p.id !== m.id) as p (p.id)}<option value={p.id}>{p.label}</option>{/each}</select></label>
+          <div class="row"><button>Offer it to {m.handle}</button></div>
+        </form>
+      </article>
+    {/each}
+    {#if data.waits.length}
+      <h3>Men waiting for a crew</h3>
+      <ul>{#each data.waits as w (w.theme + w.language + w.time)}<li>{w.n} for {w.theme}, {w.language}, {w.time}</li>{/each}</ul>
+    {/if}
     <!-- L613 (N7): "Start a Fireside" requests. A person decides; an approval names the moderator who holds the room (Δ077).
          Names are life-and-interest words, never diagnosis (Δ138): that is your call, not the app's. -->
     <h2 class="section">Fireside requests</h2>

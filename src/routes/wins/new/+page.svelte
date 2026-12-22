@@ -1,5 +1,5 @@
-<!-- MJ-17 Post a win. F2 (22 Dec 2026): real, POST /api/wins; the wall shows it at once. Today it goes to the Wins wall: "my
-     crew" joins this page with crews (Δ078). "Others can try this" is off until he ticks it (Δ163). No Man Power. -->
+<!-- MJ-17 Post a win. F2 (22 Dec 2026): real, POST /api/wins; the wall shows it at once. F7: a man in a
+     crew posts to his crew unless he picks the wall (Δ078); there it is a crew message. "Others can try this" is off until he ticks it (Δ163). No Man Power. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
@@ -13,6 +13,7 @@
   import { refForContent } from '$lib/client-ref.js';
   import { whyNot } from '$lib/post-client';
   import { postWin } from '$lib/walls-client';
+  import { crewWhyNot, loadMine, say, type CrewCard } from '$lib/crews-client';
 
   const copy = CREWS_COMMUNITY.mj17;
   let value = $state('');
@@ -21,6 +22,16 @@
   let error = $state('');
   let themeError = $state('');
   let sending = $state(false);
+  let crews = $state<CrewCard[]>([]);
+  let to = $state<string | null>(null); // a crew's id, '' for the wall, null while we don't know if he has a crew
+  let crewCheck = $state<'loading' | 'ok' | 'error'>('loading');
+  async function findCrews() {
+    crewCheck = 'loading';
+    const m = await loadMine(fetch);
+    if (m.state === 'ok') crews = m.crews;
+    if (to === null && m.state !== 'error') to = m.state === 'ok' ? m.crews[0]?.id ?? '' : '';
+    crewCheck = m.state === 'error' ? 'error' : 'ok';
+  }
   const refFor = refForContent();
 
   async function submit(event: SubmitEvent) {
@@ -28,16 +39,23 @@
     if (sending) return;
     const body = value.trim();
     error = body ? '' : 'Write your win first.';
-    themeError = theme ? '' : 'Pick what it is about.';
+    themeError = theme || to ? '' : 'Pick what it is about.';
+    if (!error && !themeError && to === null) error = 'Pick who sees it first.';
     if (error || themeError) return;
     sending = true;
+    if (to) {
+      const c = await say(fetch, to, 'A win: ' + body, refFor(body, to));
+      if (c.ok) { await goto('/crews/' + to); toast('Your win is in the crew chat.', { kind: 'done' }); return; }
+      error = crewWhyNot('Your win was not posted. It is still here.', c.reason); sending = false; return;
+    }
     const r = await postWin(fetch, { body, theme, othersCanTry: checked, clientRef: refFor(body, theme, checked) });
     if (r.ok) { await goto('/wins'); toast('Your win is on the wall.', { kind: 'done' }); return; }
     error = whyNot('Your win was not posted. It is still here.', r.reason);
     sending = false;
   }
   let mounted = $state(false); // early-tap guard: before this code runs, Post would reload the page and lose his words
-  onMount(() => { mounted = true; if (page.state.winText) value = page.state.winText.slice(0, walls.wins.maxLength); });
+  onMount(() => { void findCrews();
+    mounted = true; if (page.state.winText) value = page.state.winText.slice(0, walls.wins.maxLength); });
 </script>
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
@@ -50,16 +68,22 @@
     <form class="lk-form panel" onsubmit={submit} novalidate>
       <Field bind:value name="winLine" label={copy.lineLabel} hint={copy.lineHint} multiline maxlength={walls.wins.maxLength} error={error || undefined}/>
       <HeavyOffer text={value}/>
-      <fieldset aria-describedby={themeError ? 'mj17-theme' : undefined}>
+      {#if crews.length || crewCheck === 'error'}
+        <fieldset><legend>Who sees it?</legend><div class="chips">
+          {#each crews as c (c.id)}<button type="button" class="chip" aria-pressed={to === c.id} onclick={() => { to = c.id; themeError = ''; }}>{c.name}</button>{/each}
+          <button type="button" class="chip" aria-pressed={to === ''} onclick={() => (to = '')}>Wins wall</button>
+        </div>{#if crewCheck === 'error'}<p class="err" role="alert">We couldn't check if you have a crew.</p><button type="button" class="chip" onclick={findCrews}>Try again</button>{/if}</fieldset>
+      {/if}
+      {#if !to}<fieldset aria-describedby={themeError ? 'mj17-theme' : undefined}>
         <legend>What is it about?</legend>
         <div class="chips">
           {#each walls.wins.themes as t (t)}<button type="button" class="chip" aria-pressed={theme === t} onclick={() => { theme = t; themeError = ''; }}>{t}</button>{/each}
         </div>
         {#if themeError}<p id="mj17-theme" class="err" role="alert">{themeError}</p>{/if}
       </fieldset>
-      <Toggle bind:checked label={copy.tryThisLabel} detail={copy.tryThisDetail}/>
-      <p class="meta">Every signed-in man can read the Wins wall. It shows your handle.</p>
-      <button type="submit" class="lk-btn wide" disabled={!mounted || sending}>{sending ? 'Posting…' : copy.submitLabel}</button>
+      <Toggle bind:checked label={copy.tryThisLabel} detail={copy.tryThisDetail}/>{/if}
+      {#if to !== null}<p class="meta">{to ? 'The men in this crew see it.' : 'Every signed-in man can read the Wins wall. It shows your handle.'}</p>{/if}
+      <button type="submit" class="lk-btn wide" disabled={!mounted || sending || (to === null && crewCheck === 'loading')}>{sending ? 'Posting…' : copy.submitLabel}</button>
       <a class="lk-btn ghost wide" href="/wins">Back to the Wins wall</a>
     </form>
   </main>

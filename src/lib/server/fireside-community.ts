@@ -108,6 +108,7 @@ export async function communityRooms() {
 }
 
 async function canEditRoom(staff: Staff, roomId: string): Promise<boolean> {
+  if (roomId.startsWith('k-')) return false; // F7: a crew has its charter, not room rules or pins
   if (staff.role === 'admin') return true;
   if (staff.role !== 'moderator') return false;
   const r = (await getPool('operational').query(`SELECT held_by FROM operational.rooms WHERE id = $1`, [roomId])).rows[0];

@@ -31,14 +31,3 @@ for (const [url, code] of ROUTES) {
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
   });
 }
-
-test('N87/MJ-18/MJ-19 Crews: code lookup & charter join', async ({ page }) => {
-  await page.goto('/crews/join');
-  await page.locator('[data-action="n87.match"]').click();
-  await expect(page.locator('[data-match-box="true"]')).toContainText('Thursday Dads');
-
-  await page.goto('/crews/browse');
-  await page.locator('input[name="crewCode"]').fill('DADS-2026');
-  await page.getByRole('button', { name: 'Check code' }).click();
-  await expect(page).toHaveURL(/\/crews\/charter\?crew=crew-dads-gp/);
-});

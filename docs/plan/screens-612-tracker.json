@@ -1,13 +1,13 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 54,
-    "partly": 83,
-    "demo": 27,
+    "works": 63,
+    "partly": 82,
+    "demo": 19,
     "listed-built": 16,
-    "code+test": 14,
+    "code+test": 15,
     "code-only": 23,
-    "test-only": 14,
+    "test-only": 13,
     "not-found": 337,
     "stub": 6,
     "not-started": 0,
@@ -352,9 +352,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "test-only",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "evidence": "src/routes/crews/join/+page.svelte, tests/e2e/onboarding-batch-04-part1.spec.ts",
       "note": ""
     },
     {
@@ -1045,10 +1045,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/wins/new — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026)",
-      "note": "F2: posting to the Wins wall is real; \"My crew\" waits for crews (M7)"
+      "evidence": "/wins/new — tests/e2e/crews.spec.ts, tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026)",
+      "note": ""
     },
     {
       "code": "N97",
@@ -1089,9 +1089,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/crews — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
       "note": ""
     },
     {
@@ -1100,10 +1100,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "evidence": "/crews/join — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
+      "note": "two crews at most is a stand-in"
     },
     {
       "code": "MJ-18",
@@ -1111,9 +1111,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/crews/browse — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
       "note": ""
     },
     {
@@ -1122,10 +1122,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "evidence": "/crews/charter — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
+      "note": "charter wording not reviewed by a professional"
     },
     {
       "code": "N88",
@@ -1133,10 +1133,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "crew chat has no per-message report control"
+      "evidence": "/crews/start — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
+      "note": "who guides a crew waits for the operator's yes on the grootman design; a moderator holds it until then"
     },
     {
       "code": "N89",
@@ -1144,10 +1144,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "crew chat has no per-message report control"
+      "evidence": "/crews/[id] — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
+      "note": "the moderator who holds a crew reads only what is reported, not the chat"
     },
     {
       "code": "MJ-33",
@@ -1155,10 +1155,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "crew chat has no per-message report control"
+      "evidence": "/crews/[id]/goal — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
+      "note": "the list of goals is a stand-in"
     },
     {
       "code": "N90",
@@ -1169,7 +1169,7 @@
       "status": "demo",
       "how": "set by hand",
       "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "crew chat has no per-message report control"
+      "note": "demo crew only; F8 connects it"
     },
     {
       "code": "MJ-34",
@@ -1180,7 +1180,7 @@
       "status": "demo",
       "how": "set by hand",
       "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "crew chat has no per-message report control"
+      "note": "demo crew only; F8 connects it"
     },
     {
       "code": "MJ-35",
@@ -1191,7 +1191,7 @@
       "status": "demo",
       "how": "set by hand",
       "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "crew chat has no per-message report control"
+      "note": "demo crew only; F8 connects it"
     },
     {
       "code": "MJ-20",
@@ -1202,7 +1202,7 @@
       "status": "demo",
       "how": "set by hand",
       "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "crew chat has no per-message report control"
+      "note": "demo crew only; F8 connects it"
     },
     {
       "code": "MJ-21",
@@ -1210,10 +1210,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "crew chat has no per-message report control"
+      "evidence": "/crews/[id]/leave — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
+      "note": ""
     },
     {
       "code": "N114",

@@ -78,7 +78,7 @@ export async function onePost(viewer: string, postId: string, after?: string | n
   return {
     id: p.id, parentId: p.parent_id, handle: p.handle, roomId: p.room_id, roomName: p.room_name, body: p.body, createdAt: p.created_at.toISOString(),
     edited: p.edited_at !== null, mine: p.mine, myRespect: p.my_respect, mySolidarity: p.my_solidarity, mySaved: p.my_saved, rallyOpen,
-    rallyAsk: rallyOpen || p.parent_id || p.rally_declined_at || p.wall ? 'closed' : p.my_ask || (p.mine && p.rally_answer === 'yes') ? 'asked' : 'can',
+    rallyAsk: rallyOpen || p.parent_id || p.rally_declined_at || p.wall || p.tier === 'crew' ? 'closed' : p.my_ask || (p.mine && p.rally_answer === 'yes') ? 'asked' : 'can',
     maxLength: maxLength(p.room_id, p.parent_id), replies: p.closed ? 'closed' : 'open', items, more,
     counts: p.mine || p.show_counts ? { respectN: p.respect_n, solidarityN: p.solidarity_n } : null,
     own: p.mine ? {

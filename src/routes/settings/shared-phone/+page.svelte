@@ -7,16 +7,20 @@
   import LookPage from '$lib/look/LookPage.svelte';
   import Icon from '$lib/look/Icon.svelte';
   import { readStoredPin } from '$lib/pin-lock.js';
-  import { sound } from '$lib/look/sound.svelte.js';
   import { look } from '$lib/look/mode.svelte.js';
 
   let mounted = $state(false);
   let pin = $state(false);
-  onMount(() => { pin = Boolean(readStoredPin()); mounted = true; });
+  let soundOn = $state(false); // the saved switch only: this page must not be able to play a sound (sound-gate.test.ts)
+  onMount(() => {
+    pin = Boolean(readStoredPin());
+    try { soundOn = localStorage.getItem('mcsa.sound.v1') === 'on'; } catch { /* storage blocked: sounds are off too */ }
+    mounted = true;
+  });
 
   const rows = $derived([
     { id: 'logout', title: 'Log out when you are done', now: 'It removes your journal, goals and settings from this phone. The help numbers stay.', href: '/?screen=settings' },
-    { id: 'sound', title: 'Sounds', now: sound.on && look.mode === 'best' ? 'On. Someone near you could hear the app.' : 'Off.', href: '/?screen=settings' },
+    { id: 'sound', title: 'Sounds', now: soundOn && look.mode === 'best' ? 'On. Someone near you could hear the app.' : 'Off.', href: '/?screen=settings' },
     { id: 'lock', title: 'Lock screen', now: 'Nothing is sent there today.', href: '/messages/lock-preview' },
     { id: 'files', title: 'Files you save', now: 'Your data file and a journal export stay on the phone after you log out. Delete them yourself.', href: '/settings/download-data' },
     { id: 'pin', title: 'App PIN', now: `${pin ? 'Set, but not working yet' : 'Not set, and not working yet'}: MCSA doesn't ask for it when it opens.`, href: '/lock/pin' }

@@ -42,6 +42,11 @@ describe('G36: recovered Gemini pages, batch 3', () => {
     expect(isLow({ percent: 21, charging: false })).toBe(false);
   });
 
+  it('ST-22: reads the same saved sound switch as the sound module', () => {
+    const key = fs.readFileSync('src/lib/look/sound.svelte.js', 'utf8').match(/KEY = '([^']+)'/)![1];
+    expect(fs.readFileSync('src/routes/settings/shared-phone/+page.svelte', 'utf8')).toContain(`localStorage.getItem('${key}')`);
+  });
+
   it('MS-27: the page shows the server\'s own lock-screen line, not a copy of it', () => {
     const page = fs.readFileSync('src/routes/messages/lock-preview/+page.svelte', 'utf8');
     expect(page).toContain('{cfg.lockScreenLine}');

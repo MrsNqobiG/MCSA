@@ -89,19 +89,23 @@ test('N32: a failed save leaves the switch alone; a real one is still off after 
   await expect(page.locator('[data-not-built]')).toContainText('Quiet hours');
 });
 
-test('ON-03: says ready only for what is really kept, and drops a part that is gone', async ({ page }) => {
-  await page.goto('/welcome/ready');
-  await expect(async () => {
+// G37: WebKit projects block the service worker unless a test about it opts in (playwright.config.ts, L77)
+test.describe('with the service worker', () => {
+  test.use({ serviceWorkers: 'allow' });
+  test('ON-03: says ready only for what is really kept, and drops a part that is gone', async ({ page }) => {
+    await page.goto('/welcome/ready');
+    await expect(async () => {
+      await page.getByRole('button', { name: 'Check again' }).click();
+      await expect(page.locator('main')).toHaveAttribute('data-state', 'ready', { timeout: 1000 });
+    }).toPass();
+    await expect(page.locator('[data-saved="true"]')).toHaveCount(6);
+    await shell(page, 'ON-03');
+    await page.evaluate(async () => { for (const k of await caches.keys()) if (k.startsWith('mcsa-shell-')) await (await caches.open(k)).delete('/goals'); });
     await page.getByRole('button', { name: 'Check again' }).click();
-    await expect(page.locator('main')).toHaveAttribute('data-state', 'ready', { timeout: 1000 });
-  }).toPass();
-  await expect(page.locator('[data-saved="true"]')).toHaveCount(6);
-  await shell(page, 'ON-03');
-  await page.evaluate(async () => { for (const k of await caches.keys()) if (k.startsWith('mcsa-shell-')) await (await caches.open(k)).delete('/goals'); });
-  await page.getByRole('button', { name: 'Check again' }).click();
-  await expect(page.locator('main')).toHaveAttribute('data-state', 'partly');
-  await expect(page.locator('[data-part="/goals"]')).toContainText('Not saved');
-  await expect(page.locator('main')).toContainText('Help is saved');
+    await expect(page.locator('main')).toHaveAttribute('data-state', 'partly');
+    await expect(page.locator('[data-part="/goals"]')).toContainText('Not saved');
+    await expect(page.locator('main')).toContainText('Help is saved');
+  });
 });
 
 test('ST-16: reached from the journal, says there is no backup, and offers nothing to switch on', async ({ page }) => {

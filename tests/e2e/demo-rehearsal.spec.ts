@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { NUMBERS } from './lines';
 import { FALSE_LINES } from './false-lines';
-import { goTrulyOffline } from './offline';
+import { test as signalTest, openFresh } from './signal';
 import { signInAsDemoModerator, signInAsSyntheticExpert, submitForm } from './targets';
 
 /**
@@ -152,7 +152,9 @@ test('member, expert, moderator: one story across the roles', async ({ browser }
   for (const c of [exCtx, mCtx, rCtx, modCtx]) await c.close();
 });
 
-test('failure handling: no signal at all — the app still opens and the numbers are one tap away', async ({ context, browserName }) => {
+signalTest.describe('no signal', () => {
+signalTest.use({ serviceWorkers: 'allow' }); // the WebKit projects have it off by default, so this test never ran there
+signalTest('failure handling: no signal at all — the app still opens and the numbers are one tap away', async ({ context, signal }) => {
   const page = await context.newPage();
   await page.goto('/?screen=home');
   const ready = await page.evaluate(async () => {
@@ -160,14 +162,12 @@ test('failure handling: no signal at all — the app still opens and the numbers
   });
   test.skip(!ready, 'NO SERVICE WORKER — the offline leg DID NOT RUN');
   await timed('failure', 'cold open with no signal: the app, then the numbers in one tap', async () => {
-    await goTrulyOffline(context, page, browserName); // L130: proven offline, one way for every engine
-    await page.evaluate(() => { (window as unknown as { __old: boolean }).__old = true; setTimeout(() => { location.href = '/?screen=home'; }, 0); });
-    let fresh = false;
-    for (let i = 0; i < 30 && !fresh; i++) { await page.waitForTimeout(300); fresh = await page.evaluate(() => !(window as unknown as { __old?: boolean }).__old && document.readyState !== 'loading').catch(() => false); }
-    if (!fresh) { expect(browserName, 'only WebKit may fail an offline navigation in the test tool').toBe('webkit'); return; }
+    await signal.cut(page); // GC17: proven offline, one way for every engine
+    await openFresh(page, '/?screen=home');
     await expect(page.locator('[data-screen-label]').first()).toBeVisible();
     await page.locator('[data-action="goHelp"], [data-action="goCrisis"]').or(page.locator('[data-action="tb.go"]', { hasText: /help/i })).first().click(); // L130: Home's route is the Help tab
     await expect(page.locator(NUMBERS).first()).toBeVisible();
   });
   await noFalseLine(page);
+});
 });

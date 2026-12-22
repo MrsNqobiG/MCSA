@@ -32,15 +32,16 @@ test('an on-call expert taps Check for new tickets and the waiting ticket appear
     return status as string;
   };
 
-  // L320: the queue is paged (L301) and CI's database holds many open tickets, so the rows on page 1 need not change.
-  // G27: the count cannot be the proof either. It is a live queue's: expert-queue-paging closes its 55 tickets while
-  // this spec runs, so it can fall (64 to 10 in CI). The fault this guards (L147: the tap fetched nothing) sends no
-  // page request at all, so the proof is a fresh /expert document from the server, and then the new ticket by its id.
+  // L320: the queue is paged (L301), and CI's database holds hundreds of open tickets, so the rows on page 1 do not
+  // change when one more arrives. The whole queue's count line does, and the new ticket must be reachable by its id.
+  // GC16: the count is no proof either way. Other spec files run beside this one, and expert-queue-paging closes its 55
+  // tickets at its end, so the count fell from 65 to 11 on a tap that worked. What the tap must do is load the page
+  // again (it is a real reload, data-sveltekit-reload): a mark left on the old page must be gone, and the new ticket
+  // must then be reachable by its id. The fault this guards (L147: the tap fetched nothing) leaves the mark in place.
   const tap = async () => {
-    const fresh = ex.waitForResponse((r) => r.request().resourceType() === 'document' && new URL(r.url()).pathname === '/expert', { timeout: 15_000 });
+    await ex.evaluate(() => { (window as any).__beforeTap = true; });
     await ex.locator('form.refresh button').click();
-    expect((await fresh).status(), 'the tap loaded the queue again').toBe(200);
-    await expect(ex.locator('.status-line')).toBeVisible();
+    await expect.poll(() => ex.evaluate(() => (window as any).__beforeTap === undefined && document.readyState === 'complete').catch(() => false), { message: 'the tap loads the list again' }).toBe(true);
   };
   const before = await openTotal(ex);
   const first = await raise();

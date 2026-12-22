@@ -7,7 +7,7 @@
   import { onMount } from 'svelte';
   import {
     DEFAULTS, PRESETS, TEXT_SIZES, RATES, load, save, applyPreset, applyToDocument, signal,
-    pickVoices, speak, speakLines, stopSpeaking, helpLinesScript
+    pickVoices, voicesOf, speak, speakLines, stopSpeaking, helpLinesScript
   } from './access-prefs.js';
   import { crisisLines } from './generated/crisis-lines';
   import { readTheme, setTheme } from './theme.js';
@@ -28,17 +28,13 @@
   const sizeWords = ['Normal', 'A bit bigger', 'Bigger', 'Big', 'Very big', 'Biggest (double)'];
 
   function loadVoices() {
-    // G23: a phone's voice engine can throw. Uncaught here, that replaced this whole page, text size and light/dark
-    // included, with an error page. No working voice is said plainly; the settings always stay usable.
-    try {
-      const synth = globalThis.speechSynthesis;
-      if (!synth) { speech = 'none'; return; }
-      // G25: engines may give two voices one id, or none. His choice is kept by id, so such voices are one choice; as two
-      // list rows with one key they crashed this whole page.
-      const ids = new Set();
-      voices = pickVoices(synth.getVoices?.() ?? [], lang, { userContent: false }).filter((v) => !ids.has(v.voiceURI) && ids.add(v.voiceURI));
-      speech = voices.length ? 'ready' : 'unknown';
-    } catch { voices = []; speech = 'none'; }
+    const synth = globalThis.speechSynthesis;
+    if (!synth) { speech = 'none'; return; }
+    // G25: engines may give two voices one id, or none. His choice is kept by id, so such voices are one choice; as two
+    // list rows with one key they crashed this whole page.
+    const ids = new Set();
+    voices = pickVoices(voicesOf(synth), lang, { userContent: false }).filter((v) => !ids.has(v.voiceURI) && ids.add(v.voiceURI));
+    speech = voices.length ? 'ready' : 'unknown';
   }
 
   let theme = $state('light'); // R1: light is the default (operator, 11 Nov)
@@ -52,13 +48,17 @@
   onMount(() => {
     theme = readTheme();
     prefs = load();
-    loadVoices();
     /** @type {SpeechSynthesis | undefined} */
     let synth;
-    // Chrome lists its voices only after 'voiceschanged'; until then "no voice" would be untrue
-    try { synth = globalThis.speechSynthesis; synth?.addEventListener?.('voiceschanged', loadVoices); } catch { /* no voice engine: said on screen */ }
+    // GC15: his settings are already applied above; nothing the voice engine does may undo that, reading it included
+    try {
+      synth = globalThis.speechSynthesis;
+      loadVoices();
+      // Chrome lists its voices only after 'voiceschanged'; until then "no voice" would be untrue
+      synth?.addEventListener?.('voiceschanged', loadVoices);
+    } catch { speech = 'none'; }
     const t = setTimeout(() => { if (speech === 'unknown') speech = voices.length ? 'ready' : 'none'; }, 2500);
-    return () => { clearTimeout(t); stopSpeaking(); try { synth?.removeEventListener?.('voiceschanged', loadVoices); } catch { /* nothing to remove */ } };
+    return () => { clearTimeout(t); try { synth?.removeEventListener?.('voiceschanged', loadVoices); stopSpeaking(); } catch { /* no voice engine to stop */ } };
   });
 
   /** @param {Partial<import('./access-prefs.js').AccessPrefs>} change @param {string} what */

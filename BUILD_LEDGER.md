@@ -5618,6 +5618,301 @@ Operator, 18 Dec: "Yes, fix them" (the four forms K5 listed).
 - Checked each, with JavaScript OFF (what the page is before its code runs): /goals and /firesides draw their forms only after the code has loaded their data (safe); the expert claim form posts to the server and works without the code (safe); the fireside-request form appears only after a tap (safe). DEFECT: the avatar "Describe your avatar" form (MockupApp, /?screen=avatar) is drawn by the server and its "Find my avatar" button worked before the code ran: a tap reloaded the page and lost his description. Fix: disabled until mounted, as K5.
 GUARD: `tests/e2e/early-tap.spec.ts` — every member and public screen (52) with JavaScript off; fails on any form that neither posts to the server nor has an action and could send itself (an enabled submit button, or Enter in a lone one-line field). FAILS on avatar with the fix removed; PASSES with it. Sign-in posts to the server (method POST), so it is allowed: his passphrase never goes into the address. LISTED: staff pages are not walked (they need a sign-in this mode cannot do).
 Checks (production build, CI=true): early-tap + avatar-describe + session-race-more + journal on all 5 browsers: 340 pass; type-ratchet PASS; audits 26/26 PASS with the database.
+
+### S1b — screen-skeleton guard no longer fails when no skeleton is left (17 Dec)
+Defect: tests/unit/screen-stubs.test.ts built its tests from the skeleton pages it found; with none (this branch has none committed; Gemini built all five pilots) vitest failed the suite as empty. Fix: one test that holds when the list is empty. Proven: passes on this branch and on the Gemini review copy; a probe skeleton with no 404 and no "stub" status still fails 2 tests.
+GUARD: tests/unit/screen-stubs.test.ts (the empty-list test; the per-skeleton tests unchanged).
+
+### GC0 — crisis-build base: tools/scaffold merged; its 9 implicit-any parameters typed (19 Dec)
+Branch gemini/crisis-build = build/quality-tools (6679c7e) + tools/scaffold (bedf66a); build/ui-kit was already contained. The ledger conflict was a union merge (both sides kept), as FINDINGS-BEFORE-START.md advises. The merge pushed svelte-check errors in tools from 37 to 46: the 9 untyped parameters in tools/gemini/scaffold.mjs. Fix: JSDoc types only, no behaviour change.
+Defect class: a merged branch raised a ratchet count. GUARD: scripts/audit/type-ratchet.mjs (it caught this; PASS again at 274, src 212) + tests/unit/screen-stubs.test.ts 4/4.
+Environment (listed for the CI team, not changed): `npm ci` refuses this lockfile under npm 10.9.9 (joi@18 peer); installed here with `npm install` and the lockfile restored unchanged.
+
+### GC1 — Gemini batch 01 help numbers, rewritten in: /help/numbers (HP-01), /help/someone-else (N22), numbers on the error page (19 Dec)
+SPEC: bring in the crisis-topic Gemini files that fit the four stores + one and the LOCKED number rule; reject the rest with reasons (review/crisis-triage.md). Stores touched: none (pages read the generated card module only; nothing is sent).
+Brought in, rewritten: src/lib/help-lines.js, config/help-safety.v0.json (cut to two screens), src/lib/components/PlainNumbersBlock.svelte, src/routes/help/numbers, src/routes/help/someone-else, src/routes/+error.svelte (ours + the numbers block).
+RED first: tests/tier1/help-numbers.test.ts failed with the module missing, then 2 failures against Gemini's own help-lines.js: a line with no number was silently DROPPED from the groups (a hidden number on the crisis path), and its comments called the lines verified. Both fixed; GREEN 6/6.
+Re-derived against source: every number on the new pages comes from src/lib/generated/crisis-lines.ts, which is generated from docs/extracted/crisis-lines.json plus docs/extracted/overrides/crisis-lines.override.json (7 lines incl. the Cipla relabel and the GBV row, pending). No page calls a line verified (§12.4 re-dial outstanding; Appendix #8).
+Removed from Gemini's version: the SMS builder (no source says any listed line takes SMS — ⟦NEEDS-SOURCE⟧ if wanted), language buttons that changed only a heading, the /help/text link, a pointer to a control that does not exist, "Verified numbers (C29)" and internal codes on the error page.
+GUARD: tests/tier1/help-numbers.test.ts (no line lost or added by the grouping; a malformed line throws; no typed number and no "verified" in the copy or pages) + tests/e2e/help-numbers.spec.ts (every line a one-tap link on HP-01 with JS on and off; N22 police first, nothing sent; a 404 still shows every number) + the two routes added to tests/e2e/targets.ts (a11y, help-first, scan-steps, csp, early-tap, text-spacing now visit them).
+Checks: build PASS; audit:all 26/26 PASS (store-isolation and db-grants ran against Postgres 16); type-ratchet PASS 274 (src 212); vitest 149 files / 1817 tests PASS on a fresh database; e2e Chromium (help-numbers, crisis-*, consent-*, privacy-*, help-*, kept-help-*, heavy-tap-help, no-limit-on-help, feelings-consent, a11y, scan-steps, csp, early-tap, text-spacing): 239 pass, 1 fail.
+LISTED (pre-existing, not from this change): a11y "staff pages, signed in" fails on /moderate (queue) with landmark-unique (2 nodes, article:nth-child(16)); it fails identically on the base without GC1 (rebuilt and rerun). It appears only once the shared test database holds 16+ queued reports. Also: 6 Tier-1 tests (alert-outbox ×5, reports ×1) fail when vitest runs on a database e2e has already used, and pass on a fresh one. Both are for the Crisis tester/fix teams to decide; GUARD: none added here, because it is not this unit's defect.
+Not tested: real devices, TalkBack, large font, other browsers (Chromium only this run).
+
+### GC2 — review/crisis-triage.md: every Crisis-topic Gemini file sorted (19 Dec)
+Every Crisis-topic file from Gemini batches 00–28 (latest download per path) is listed as accepted/rewritten (GC1), or as rejected with its reason. Operator item at the top (§12.5): the six-store schema (batches 23–28: 4 migrations, 12 server modules, 26 API routes, their tests) is REJECTED, and the existing four stores + one, roles, audit chain and /api/checkin are kept unchanged. Gemini's /api/checkin drops the consent gate, triage and dedupe. Also rejected: the batch-01 help pages that show states nothing performs ("Saved on this phone" with nothing saved, URL-driven ticket and care-thread states, a call-back number and a GPS share that go nowhere), and an admin helpline editor that would be a second source of numbers.
+GUARD: none possible — a triage record, not code; the existing guards (store-isolation, db-grants, consent-gate in tests/tier1, no-typed-numbers, crisis-override) are what keep the rejected designs out if anyone ports them later.
+
+### GC3 — six-store decision recorded (20 Dec)
+Operator, 20 Dec 2026, relayed by the supervisor session, word for word: "Keep it out". review/crisis-triage.md now heads the item DECIDED: the LOCKED four stores + one stays; no research or custodian store is designed now; every 6S file stays out. Record only; no code changed.
+
+## GH1 — consent receipts (s11 burden of proof / s23), harvested from Gemini, rebuilt on our operational store (20 Dec 2026)
+- Files: `src/lib/server/receipts.ts`, `src/routes/privacy/receipts/*`, `tests/tier1/consent-receipts.test.ts`, `tests/e2e/consent-receipts.spec.ts`, `tests/e2e/targets.ts`, `review/six-store-harvest.md`.
+- Reads `operational.consent_records` + `consent_wordings` only: no new store, role, table or dependency. Newest first, the words he saw, withdrawals on top, one-off marked; no account id returned; keyset cursor, bad cursor refused.
+- Checks: Tier-1 6/6 (RED first: module missing); e2e 3/3 + sweeps (a11y/help-first/scan-steps/csp/early-tap/text-spacing) 122 pass, 1 fail = pre-existing /moderate landmark-unique (tester F-04).
+- GUARD: tests/tier1/consent-receipts.test.ts (another man's rows / account id / bad cursor), tests/e2e/consent-receipts.spec.ts (no-store, help first, JS off).
+
+## GH2 — moderators' decision log `/moderate/decisions`, harvested from Gemini's moderation log, rebuilt on `operational.reports` (20 Dec 2026)
+- Files: `src/lib/server/reports.ts` (`decidedReports`), `src/routes/moderate/decisions/*`, link from `/moderate`, `tests/tier1/report-decisions.test.ts`, `tests/e2e/moderate-decisions.spec.ts`, `scripts/audit/two-queues.mjs`, `tests/e2e/targets.ts`.
+- `requireStaff` moderator/admin; `?why=` required and audited (`moderate.decisions_viewed`); staff reads recorded for the men named (N33). Decided only, newest first; never the reporter or any account id; enforcement queue only.
+- Checks (fresh DB): audit:all PASS (store-isolation, db-grants, consent-gate, staff-authz, two-queues); vitest full PASS; Tier-1 3/3 (RED first); e2e 2/2; staff a11y sweep: new pages clean, only F-04 remains.
+- GUARD: tests/tier1/report-decisions.test.ts (member/expert refused, open reports absent, no ids, bad cursor), scripts/audit/two-queues.mjs (new route files can never name the clinical side), tests/e2e/moderate-decisions.spec.ts (403 for members, reporter never in page or data).
+- Waits on the operator (listed in review/six-store-harvest.md, not built): anything needing a new store, DB role, staff role (researcher/sponsor/custodian), migration or dependency.
+
+## GC4 — tester findings F-03 and G-01 fixed (20 Dec 2026)
+- F-03: `src/error.html` (SvelteKit's last-resort page when the root layout fails) is now written by `tools/gen-crisis-card.mjs` from the same generated card, plus one plain line; never the error message. `token-diff` checks its colours ⊆ tokens; `no-typed-numbers` skips it as generated.
+- G-01: `DECIDED_CURSOR` takes at most 18 digits, so an out-of-range cursor is the honest "could not be found" page, not a 503.
+- Checks (fresh DB): audit:all 26/26; vitest 1852 pass; e2e gc1/gh adversarial, moderate-decisions, help-numbers 19/19.
+- GUARD: tests/tier1/gc1-help-adversarial.test.ts (error.html exists with every line's href), tests/tier1/gh-harvest-adversarial.test.ts + tests/e2e/gh-harvest-adversarial.spec.ts (cursor past bigint), scripts/audit/token-diff.mjs (error.html missing or off-token fails).
+
+## GC5 — CI install fixed on PR #1: lockfile back in step with npm 10 (20 Dec 2026)
+- Defect: CI (`actions/setup-node` Node 22, npm 10) ran `npm ci` and refused the lockfile inherited from `build/quality-tools`: "Missing: joi@18.3.2 …" (the nested joi that `unlighthouse` → `@nuxt/ui` needs; the lock was last written by npm 11). Every later step failed; `report` failed.
+- Fix: `npm install --package-lock-only` with npm 10.9.9. Adds the nested joi@18 / @hapi entries; drops npm 11's `libc` hints. No package version changed, no new dependency. `npm ci --dry-run` on the new lock: pass.
+- GUARD: .github/workflows/ci.yml `npm ci` step (Node 22 / npm 10), aggregated by the `report` job — the same check that caught it fails on any future drift.
+
+## GC6 — PR #1 CI round 2: crash on a held DB connection, vite critical, a hyphenated room name (20 Dec 2026)
+- Gameday (CI): a connection dropped while CHECKED OUT crashed the server ("Unhandled 'error' event" on a pg Client) → help without numbers, the sweep stopped. L62 heard only idle clients. Fix: `src/lib/server/db.ts` and `ratelimit.ts` attach the drop listener to every client the pool opens (`pool.on('connect')`). RED first, then green.
+- Dependencies (patch releases of core packages, no new dependency): vite 8.3.6 → 8.3.7 (critical RCE advisory, also the Trivy finding); @sveltejs/kit 2.70.3 → 2.70.4. `npm audit --omit=dev` still reports HIGH on @sveltejs/kit (four advisories fixed only in Kit 3, a major upgrade) — OPERATOR decision, not done.
+- e2e U1 (CI only): "Relationships" hyphenated at 320 px. `RoomsScreen.svelte` room names no longer hyphenate; minimum size 19 → 17 px.
+- Still over budget (`size-limit`): all client JS 241.85 / 240 kB, CSS 33.46 / 33 kB (this branch's new pages add ~2.8 kB JS). Raising a budget weakens a guard → OPERATOR decision, not done.
+- Checks: audit:all 26/26; Tier-1 (db-pool-drop, report-decisions, consent-receipts, alert-outbox) 27/27; e2e no-mid-word-breaks, moderate-decisions, consent-receipts 7/7.
+- GUARD: tests/tier1/db-pool-drop.test.ts "GC6 … CHECKED OUT" (terminates a held backend on three stores, fails on any uncaught error); CI gameday step; tests/e2e/no-mid-word-breaks.spec.ts; CI depaudit + Trivy steps.
+
+## GC7 — size budget raised by operator decision (20 Dec 2026)
+- Operator (relayed by the supervisor, 20 Dec): all client JS 240 → 250 kB, CSS 33 → 34 kB, in `.size-limit.cjs`. The crisis card's 50 kB stays LOCKED and untouched. Measured: JS 241.85, CSS 33.46, card 5.95 kB — all within.
+- Operator: SvelteKit 3 (four HIGH advisories) goes in its own PR by the Integration & CI builder, not in PR #1; `depaudit` stays red here until that lands.
+- GUARD: CI `quality` step (size-limit) with the new limits; the file header records that a budget rises only by a written operator decision.
+
+## GC8 — "Relationships" still broke at 320 px on CI after GC6 (20 Dec 2026)
+- Cause: the name's size follows the grid width (7.2cqi → 20.7 px at 320 px), above GC6's new 17 px floor, so the floor never applied; CI's font metrics leave the 13-letter word ~5.4 em of card. Fix: 6.4cqi (≈6.1 em of room at 320 px, 6.3 at 375 px). Local chromium: no-mid-word-breaks + screen a11y 42/42.
+- Not this branch's to fix, reported on PR #1: Trivy's IMAGE scan (reached now that the fs scan passes) flags 10 Debian packages in `node:22-bookworm-slim` (zlib1g CRITICAL will_not_fix; dpkg, perl-base, libsystemd0, … HIGH, mostly no fix) → Integration & CI builder (base image or a reviewed `.trivyignore.yaml`).
+- GUARD: tests/e2e/no-mid-word-breaks.spec.ts (320 px, CI fonts).
+
+## GC9 — help path on Firefox and WebKit (PR #1 CI, 20 Dec 2026; user: "Fix help path first")
+- Firefox asked for /favicon.ico by itself; the card's `img-src 'none'` made that a CSP violation on /help (csp + help-csp online). Now `img-src 'self'` (same-origin only; the card holds no image, asserted). RED → GREEN in tests/unit/help-csp.test.ts.
+- Test harness, Firefox: route-aborts no longer reach the worker's own fetches (sw-proxy-errors saw 0 hits), so `goTrulyOffline` left the worker online and the offline legs (gc1-help-adversarial, offline-pages, …) met the real online page. Firefox now goes offline with `setOffline` alone (measured 8 Nov to block page and worker; with the route it refuses the navigation).
+- Test harness, WebKit: help-csp's offline leg used page.goto offline, which WebKit's driver cannot complete ("internal error"); it now takes the cache-level proof, as crisis-path and gc1-help-adversarial already do.
+- NOT fixed, reported: sw-proxy-errors needs route interception of worker requests, which Playwright offers in Chromium only — on Firefox/WebKit the test fails loudly by design (hits = 0). Skipping it there is a ratchet decision for the operator, not taken here. crisis-ask-now (Firefox, 120 s timeout) to re-read after this run.
+- Unverifiable locally (Firefox/WebKit downloads blocked by the proxy): CI on this push is the check. Chromium: help-csp + csp 9/9, gc1/offline-pages/crisis-path green; unit + Tier-1 17/17; audit:all 26/26.
+- GUARD: tests/unit/help-csp.test.ts (img-src 'self', no image in the card); tests/e2e/offline.ts proof of offline; CI e2e-browsers (firefox, webkit, mobile-safari).
+
+## GC10 — G2 GBV card, intermittent on mobile-safari (reported by the CI builder via the supervisor, PR #3, 20 Dec 2026)
+- Cause (by reading; WebKit cannot run here): `box.fill` straight after `goto` can land before hydration wires the textarea, so the text is never read and the GBV card never shows. Not an app fault: a man types after the page is ready.
+- Fix: the first fill + check retry with `toPass` (15 s): a timing gap passes on a later attempt, a real fault fails every attempt. No sleep, no skip. Chromium: 5/5 with --repeat-each. WebKit/mobile-safari: proven only by CI.
+- GUARD: tests/e2e/gbv.spec.ts G2 (still asserts the card, the wording rules and "Talk to someone").
+
+## GC11 — sw-proxy-errors skipped in Firefox and listed for operator review (user, 20 Dec 2026: "Skip and list them")
+- Playwright routes a service worker's own requests in Chromium only; in Firefox the route never fired (0 hits, CI on 15863eb), so the spec could not test anything there. The spec already skipped WebKit for the same reason; it now runs in Chromium only. The worker code is shared and passes there.
+- Listed in config/e2e-skips.v0.json (project firefox) with the reason and what would let it run (a server-side fault switch for test builds instead of route interception). Awaiting operator review.
+- GUARD: scripts/audit/e2e-skips.mjs (any skip not on the reviewed list fails CI); the spec still runs in full in Chromium.
+## L712 — CI builder (gemini/ci-build): the merged branch type-checks again (19 Dec 2026)
+Branch `gemini/ci-build` = `origin/build/quality-tools` + `origin/tools/scaffold` (ledger conflict: both sides kept, nothing dropped) + `origin/build/ui-kit` (already contained).
+**DEFECT:** after the merge, type-ratchet failed: svelte-check errors in tools 37 → 46. All 9 new errors were implicit `any` parameters in `tools/gemini/scaffold.mjs` (from tools/scaffold, which never ran type-ratchet against this baseline). Fix: JSDoc types on the six helpers; no behaviour change (screen-stubs tests 4/4; `--dry` usage line unchanged).
+GUARD: `scripts/audit/type-ratchet.mjs` (already in audit:all; it is what caught this — RED before, PASS 274 after).
+Checks (local Postgres 16 with CI's synthetic env, production build present): audit:all 26/26 PASS, 0 SKIP after the fix. LISTED (not mine, pre-existing on build/quality-tools): `npm ci` with npm 10.9 refuses the lockfile (joi@18 missing); npm 11 installs it cleanly (`npx -y npm@11 ci`). review/gemini-2026-12-19/FINDINGS-BEFORE-START.md (inbox branch) records the same: npm 10 vs 11 peer resolution, not a broken lockfile; pinning npm/Node for CI is an operator follow-up. Not changed here.
+
+## L713 — pre-launch gates: Gemini's release-readiness folded into one sourced audit (19 Dec 2026)
+From Gemini batch 28: `tools/release-readiness.mjs` + `config/prelaunch-gates.v0.json` + `.github/workflows/mcsa-verify.yml`. Their technical half re-ran checks `audit:all` already runs, or rested on the rejected six-store layer (verify-six-stores, pg-pools.ts, hooks-pipeline.ts, DEPLOYMENT_SIX_STORES.md); that part is not carried over (review/ci-triage.md). The one new idea, a machine-checked list of human sign-offs that blocks production, becomes `scripts/audit/prelaunch-gates.mjs` (in audit:all, 27 audits) + `npm run prelaunch:production`.
+**FINDING:** Gemini's gate list cited things its sources do not say: AD-14 is the Config screen, not a launch-gate screen; AD-07/AD-16 are not dial checks or kill-switches; `config/help-lines.v0.json` does not exist; Booklet 9, ECTA s12 and Δ197 were bundled into one "legal" gate with no sign-off text behind them. Rebuilt: 18 gates, each with `source.file` + a word-for-word `source.quote` (Data-Lifecycle "Breach response & accountability" and operational-resilience lists, HONESTY_REPORT §6, CLAUDE.md §5/§12.4/Gate 0, OPERATOR_DECISIONS_2026-10-19). Gemini's §12.6 grootman gate is dropped (§12.6 is a design-approval stop, not a sign-off). On its first run the audit caught my own quote for the re-dial gate: the CLAUDE.md §12.4 on disk was changed 31 Oct (five helplines dialled; police and ambulance checked against the official source); fixed to match.
+GUARD: `scripts/audit/prelaunch-gates.mjs` (a quote its file does not contain fails; signoff needs a person, a past date and an evidence file) + `tests/unit/prelaunch-gates-audit.test.ts` (9 tests: clean passes; invented quote, missing source file, signoff without a person/future date/missing evidence, duplicate/bad id, missing field, Gemini's own manifest, bad JSON each FAIL; --production FAILS with gates open, passes only when all are signed).
+Also: `ci-pins` FAILS on Gemini's `mcsa-verify.yml` as written (6 actions on movable @v4 tags) and PASSES without it, shown 19 Dec. The workflow is not added: a second workflow duplicating ci.yml.
+Checks: audit:all 27/27 PASS (local Postgres 16, CI's synthetic env, production build); gate status today: 18 of 18 blocking gates open, so production is BLOCKED by design. docs/DEPLOY.md §4 names the command.
+
+## L714 — SECURITY.md checked and added; the POPIA runbook folded into breach.md; review/ci-triage.md (19 Dec 2026)
+- `SECURITY.md` (Gemini batch 00) added after a claim-by-claim check against the repo. **FINDING:** two claims went past their sources: the ASVS 15.1.1 reference (the map records it as remediation time frames for vulnerable components, a GAP), and "NIST SSDF" (no project document names it). The first is narrowed, the second marked ⟦NEEDS-SOURCE⟧; the contact address stays ⟦OPEN-OPERATOR⟧.
+- Gemini's `docs/INCIDENT_AND_POPIA_RUNBOOK.md` checked against Data-Lifecycle: 13 claims, table in `review/ci-triage.md`. It duplicates `docs/runbooks/breach.md` and mostly rests on the rejected six-store layer (routes and columns that do not exist). Three sourced rules folded into breach.md (help stays open: CLAUDE.md §4; scope by store: Data-Lifecycle; lock-screen-neutral notice: lock-screen matrix). Two unsourced steps (a write-once copy of the audit log; crisis items drain first) are kept as ⟦NEEDS-SOURCE⟧ notes, not steps.
+GUARD: none possible — whether prose matches its sources is a reading task; `scripts/audit/no-typed-numbers.mjs` and `scripts/audit/secret-scan.mjs` cover the mechanical part (both PASS), and the gate list's citations are machine-checked by `scripts/audit/prelaunch-gates.mjs`.
+- `review/ci-triage.md`: all 9 CI-topic files from Gemini. Accepted 1 (SECURITY.md); folded 4 (release-readiness, prelaunch-gates config, mcsa-verify workflow, POPIA runbook); rejected 3 (verify-six-stores, DEPLOYMENT_SIX_STORES: operator §12.5; src/lib/prelaunch-gates.js: Screens lane). The six-store layer is listed for the operator.
+
+## L715 — operator decision recorded: six-store layer kept out (20 Dec 2026)
+Operator, 20 Dec 2026: "Keep it out" (relayed by the MCSA supervisor session). The LOCKED four-stores-plus-one design stays; `tools/verify-six-stores.mjs` and `docs/DEPLOYMENT_SIX_STORES.md` stay rejected. `review/ci-triage.md` now records it as decided, not pending. No code change.
+
+## L716 — every install uses a pinned npm 11, so CI's first step can pass (20 Dec 2026)
+Operator flow, 20 Dec (relayed by the supervisor session; operator "go" in this session): land work as a PR into `main`; `build-audit-test` is the required check and must install with npm 11.
+**DEFECT:** `npm ci` with npm 10.9 (the npm inside `node:22` and setup-node's Node 22) refuses this lockfile ("Missing: joi@18.3.2 from lock file", @hapi peers): 2 of 2 real installs failed in a clean copy; npm 11.21.3: 2 of 2 passed. ci.yml (both jobs), mutation.yml and the Dockerfile ran plain `npm ci`, so `build-audit-test` would have failed at install on its first GitHub run. Fix: `npm install -g npm@11.21.3` (exact, engines `^20.17.0 || >=22.9.0`) before every `npm ci`. (A first probe read "npm 10 passed": `$(npm -v)` had reset `$?` in the echo; repeated without it.)
+GUARD: `scripts/audit/ci-pins.mjs` rule 6 — any `npm ci` in a workflow or the Dockerfile without `npm install -g npm@<x.y.z>` before it on the same line fails; a non-exact version (npm@latest) fails. Seeded 20 Dec: Dockerfile with plain `RUN npm ci` → FAIL; mutation.yml with npm@latest → FAIL; clean → PASS.
+LISTED: the Docker image build was not run here (no Docker in this container); CI's docker step is its first test. Pinning the Node base image by digest is the next infra unit.
+
+## L717 — the required check fails on red code again: build-audit-test gates its own steps (20 Dec 2026)
+Raised by the Crisis builder on PR #1, relayed by the supervisor session; this lane is CI.
+**DEFECT:** in the ci.yml every builder branch carries (from build/quality-tools, L79), all 18 steps of `build-audit-test` (and the 3 of each `e2e-browsers` job) are `continue-on-error` and the only gate sits in the separate `report` job. `build-audit-test` is now the REQUIRED check on main, so it went green even when an audit, test or install failed; merging any such branch would also have replaced main's older ci.yml, whose gate is inside build-audit-test and does work. A pull_request run uses the merged workflow, and these branches changed ci.yml, so their version is the one that ran.
+Fix: a last `gate` step in `build-audit-test` and in `e2e-browsers` (if: always(), not continue-on-error) that fails the job on any step outcome but success (failure, skipped, cancelled or empty: shell logic exercised locally). continue-on-error stays on the steps, on purpose: every check still runs and the evidence still uploads, which dropping it would lose. The report job's gate is unchanged.
+GUARD: `scripts/audit/ci-pins.mjs` rule 7 — a ci.yml job (scorecard excepted: advisory, gated in report) whose steps are continue-on-error must end with its own `gate` step, itself not continue-on-error, `if: always()`, reading every such step's outcome. Seeded 20 Dec: build/quality-tools' ci.yml → FAIL (both jobs); gate missing gameday → FAIL; gate made continue-on-error → FAIL; clean → PASS.
+LISTED: other builders' branches still carry the ungated ci.yml until they take this change (merge main once this PR lands); this session pushes only gemini/ci-build.
+
+## L718 — vite 8.3.6 → 8.3.7: a CRITICAL advisory cleared (20 Dec 2026)
+**DEFECT:** CI's Trivy lockfile scan (the `trivy` step, `fs`) fails on vite 8.3.6: CVE-2026-140097 / GHSA-p4f5-76q4-ffq7, CRITICAL, remote code execution through a network-exposed dev server (affected 8.3.0–8.3.6, fixed 8.3.7). Found running the pinned Trivy 0.77.0 locally while checking why `build-audit-test` is red. The production server does not run the vite dev server, but CI and every developer machine do, and the scan correctly fails the required check.
+Fix: `vite` pinned exact at 8.3.7 (a patch release of an approved core dependency, not a new one). The lockfile also moves rolldown's optional wasm binding entries, which vite 8.3.7 lists.
+Checks: Trivy fs, HIGH/CRITICAL → 0 findings (exit 0); `npm run build` exit 0; vitest 1814 passed, 2 skipped, 1 todo; `npm run audit:all` exit 0.
+GUARD: `.github/workflows/ci.yml` step `trivy` (Trivy fs, `--exit-code 1` on HIGH/CRITICAL) — the check that caught it, and the one that fails if it comes back.
+LISTED: the operator's relayed decision to make `depaudit` and the Trivy image scan advisory is NOT in this entry: changing what the required check reads waits for the operator's own go-ahead in this session.
+
+## L719 — depaudit and the Trivy image scan are advisory, by a named exemption (20 Dec 2026)
+Operator, 20 Dec 2026, written in this session: "make depaudit and the Trivy image scan advisory (out of the required gate) with the documented ci-pins allowlist". Both checks are red for known reasons that their own PRs clear: depaudit on the SvelteKit 2 advisories (Kit 3 upgrade PR), the image scan on base-image findings (base-image PR).
+Change: `.github/workflows/ci.yml`: the Trivy step splits into `trivy` (lockfile, still HARD-gated) and `trivy-image` (advisory); `depaudit` and `trivy-image` still run, and are reported as `advisory (L719, not gated) <id> = <outcome>` lines in OUTCOMES.txt, a form the report gate's pattern does not read. Neither the job gate nor the report gate reads them. Everything else stays hard-gated, as before: install, sbom, migrate, provision, seed, fault, image (docker build), build, audits, formal, quality, trivy (fs), tier1, reseed, e2e, load, gameday.
+GUARD: `scripts/audit/ci-pins.mjs` rule 7, `ADVISORY_STEPS` — the only way out of the gate is being named in that list. A listed step that is missing, or no longer continue-on-error, fails; any other soft step the gate does not read still fails. Seeded 20 Dec: tier1 dropped from the gate → FAIL; trivy-image renamed → FAIL (both missing and ungated); depaudit made hard → FAIL; clean → PASS. Report-gate pattern exercised on an advisory failure line → not matched.
+LISTED: remove each entry, and its line in the gate exemption, once its findings are cleared.
+- GC11 follow-up (CI on 59ca0c7, mobile-chrome 540/540 passed; e2e-skips refused the entry): an entry needs a title. Now six entries — firefox, webkit, mobile-safari × titles "page" and "our own 404" (together every test in the spec). Chromium is not listed, so a skip there still fails CI.
+
+## GC12 — Firefox offline help-path legs: GC9's harness change reverted; a harness limit, not proven either way (21 Dec 2026)
+- CI on 59ca0c7 (Firefox): with setOffline alone the worker still reached the server (help-csp: /admin/chain answered 403 from the server, not the worker's 503), and six offline-session-hint legs that passed before now failed. Reverted to the 8 Nov route-abort mode.
+- Finding: in this Firefox/Playwright pairing, neither setOffline nor route-abort takes the service worker's own fetches offline. So Firefox's offline legs for pages the worker does not keep (gc1-help-adversarial offline, help-csp offline, offline-pages ×2) cannot be tested here; /help itself (cache-first) passes in Firefox (crisis-path). The worker code is shared and these legs pass in Chromium, WebKit (cache proof) and mobile-safari.
+- WebKit/mobile-safari on 59ca0c7: help-csp offline (GC9 cache proof) and gbv G2 now pass. mobile-chrome 540/540.
+- Open, NOT skipped: the four Firefox offline legs (needs the user's decision: skip and list, or find another offline mechanism), crisis-ask-now on Firefox (timeout), lockdown and expert-view-claimed on WebKit.
+- GUARD: tests/e2e/offline.ts proof of offline (unchanged); CI e2e-browsers.
+
+## GC13 — Firefox offline help legs skipped and listed for operator review (user, 21 Dec 2026: "Skip and list them")
+- Four legs, Firefox only: gc1-help-adversarial offline, help-csp offline-from-the-worker, offline-pages Firesides and staff-page legs. Reason as in GC12: Playwright cannot take the worker's own fetches offline in Firefox. Each listed in config/e2e-skips.v0.json (project firefox) with what would let it run.
+- Still covered: the same legs in Chromium (22/22 here), WebKit and mobile-safari; /help offline in Firefox (crisis-path).
+- GUARD: scripts/audit/e2e-skips.mjs (only listed project+title skips pass; Chromium never listed).
+
+## GC14 — CI on 19c7256: kept settings lost when the voice engine fails; favicon; test waits (21 Dec 2026)
+- CI on 19c7256: Chromium 556 and mobile-chrome 540 all passed. Red: Firefox 3, WebKit 7, mobile Safari 8, Lighthouse (`/` LCP; `/help` best practices). The six offline-session-hint legs pass again (GC12).
+- DEFECT (product): /access asked the phone's voice engine for voices while starting. If that threw, the page stopped before the layout applied his kept settings: text size, contrast and the theme choice looked lost. Reproduced in Chromium with a synthetic throwing engine (same failure text as WebKit's), then fixed: `voicesOf()` in `src/lib/access-prefs.js` treats an engine that throws as "no voices". NOT proven: that this is what happens in CI's WebKit; the next CI run says.
+- DEFECT (mine, GC9): /favicon.ico never existed. Since GC9 let the help card's page ask for it, every /help visit logged a 404 and Lighthouse best practices fell to 0.92 (it passed on 15863eb). Now a real 1 KB icon made by `tools/gen-icons.mjs`. The card's bytes are unchanged.
+- DEFECT (product, small): the evidence-check page was wider than a 320 px screen in WebKit (a file input's fixed width).
+- Tests corrected, no assertion loosened: font names compared without quote marks (Firefox and WebKit print none); crisis-ask-now listens for /api/me before opening the page; look-modes waits for the 180 ms fade before axe measures contrast.
+- STILL OPEN: the evidence download never arrives in WebKit (admin-evidence-ui, lockdown); cause unknown. The wait is now 30 s and the failure reports the server's answer, the page and the form. Also open: `/` LCP about 4 s against 2.5 s (Screens lane). WebKit cannot be installed here, so its fixes are checked in Chromium only until CI runs.
+- GUARD: tests/e2e/access-settings.spec.ts ("a voice engine that fails never costs him his kept settings"); tests/unit/icons.test.ts (favicon exists and is the generated one); tests/e2e/a11y.spec.ts (admin pages at 320 px, WebKit).
+
+## GC15 — evidence export saves in WebKit; /access diagnostics (21 Dec 2026)
+- User, 21 Dec: "Shrink the avatars". Two sessions did this at once; G24 (e094314) was pushed first and is smaller (48 KB), so it is kept and this session's copy was dropped in the merge. The originals are untouched. Whether it brings home's LCP under 2.5 s is for CI to say. Other screens still fetch the full pictures (about 50 KB a face): listed for the Screens lane.
+- DEFECT: evidence export in WebKit. CI on 658471b: the server answered 200 with an attachment, and the browser opened it as a page. Whether real Safari does the same is not known (needs a person with an iPhone or Mac). The console now fetches the file and saves it itself, and says so when it is refused or gets no answer; the plain form still works without JavaScript.
+- CORRECTION to GC14: a throwing voice engine was a real defect, but it was not (or not all of) the WebKit failure: /access still shows the defaults on its second load there. The whole voice set-up is now fenced off from his settings, and the two tests report the page's own errors and what the phone kept. STILL OPEN until CI says.
+- Seen once on CI, not repeated before: expert-refresh on WebKit (the open-ticket count fell from 11 to 10 while other specs shared the queue). Not touched.
+- Merged gemini/ci-build (L720, L721): home's Lighthouse LCP and performance score are advisory; every other budget stays hard.
+- GUARD: tests/e2e/admin-evidence-ui.spec.ts (refusal said, file saved, he stays on the page); tests/e2e/access-settings.spec.ts.
+
+
+## L720 — home's Largest Contentful Paint is advisory; every other Lighthouse budget stays hard (20 Dec 2026)
+Operator, 20 Dec 2026 (decision relayed by the supervisor; go-ahead typed in this session: "Make Lighthouse advisory", for the load-time check only, with the size budgets kept hard). CI measured home's LCP at 3.1 s against a 2.5 s budget (runs 4.0, 3.9, 3.1 s); it fails on every branch. The fix is a tracked Screens-lane follow-up.
+Change, narrower than an advisory CI step: `lighthouserc.cjs` uses an `assertMatrix` with exactly one exception, `largest-contentful-paint` on `/` at 'warn' (reported, never failing). Every other budget on `/` (performance, accessibility, best practices, CLS, TBT) and every budget on `/help`, `/directory`, `/signin` and `/recover` stays 'error'. The `quality` step, size-limit included, stays hard-gated. Checked locally: Lighthouse accepts the matrix and reports home's LCP as a warning.
+GUARD: `scripts/audit/ci-pins.mjs` `LH_ADVISORY` — each collected page must match exactly one assertMatrix entry, and each hard budget must be 'error', except LCP on `/` alone. Seeded 20 Dec: /help LCP set to warn → FAIL; home accessibility set to warn → FAIL; overlapping patterns → FAIL; CLS removed → FAIL; clean → PASS.
+LISTED: home's performance score also failed locally (0.87 against 0.9; this container is slower than CI, where it passed). It is driven by the same LCP and stays hard; if CI fails on it, that is the same defect, not a new one. Delete the `/` entry and `LH_ADVISORY` once home is fixed.
+
+## L721 — home's Lighthouse performance score joins its LCP as advisory (21 Dec 2026)
+Operator, typed in this session on 21 Dec 2026: "Resume and make advisory" (home page only). On CI, after L720, home's performance score failed at 0.87–0.89 against 0.9 (it had passed on 483f8cf), and it is the only failing Lighthouse budget on PR #1 (19c7256) too. The score is driven by the same slow home LCP (3.8–4.1 s), so it is one defect, not two. The fix stays the Screens lane's tracked follow-up.
+Change: in `lighthouserc.cjs`, the `/` entry also sets `categories:performance` to 'warn'. Home's accessibility, best practices, CLS and TBT stay 'error', and so does every budget on `/help`, `/directory`, `/signin` and `/recover`.
+Checked locally: `lhci assert` on the stored runs → exit 0, with home's score and LCP reported as warnings.
+GUARD: `scripts/audit/ci-pins.mjs` `LH_ADVISORY['/']` = LCP and the performance score, nothing else. Seeded 21 Dec: performance score set to warn on the other pages → FAIL; home CLS warn → FAIL; home a11y warn → FAIL; clean → PASS.
+LISTED: PR #1 picks this up by merging `gemini/ci-build` again (or cherry-picking this commit). Remove the `/` entry and `LH_ADVISORY` once home is fixed.
+
+### G24 — the first screen's faces no longer cost 777 KB (21 Dec)
+- **Problem:** `/` scored 0.86 for performance in Lighthouse, with LCP at 4.2 s (one local run). It drew 24 faces at 34 px from full-size PNGs: 777 KB of a 1,060 KB page, loaded at high priority against the hero photo.
+- **Fix:** small WebP copies of those 24 faces (48 KB together) in `static/avatars/wall/`, made by `tools/gen-wall-faces.mjs` with ImageMagick (no new dependency; `convert` is listed in `knip.json` beside `java` and `openssl`), loaded at low priority. The full-size art and every other screen are unchanged.
+- **Measured locally, 3 runs:** performance 0.99, 0.99, 0.99; LCP 1.9 s; TBT 70 to 100 ms; CLS 0; page 336 KB. CI's own Lighthouse step is the deciding check.
+GUARD: `tests/unit/wall-faces.test.ts` (24 small copies, under 80 KB together, and the first screen draws only those); `lighthouserc.cjs` holds the score and LCP in CI.
+
+### G25 — /access and same-id voices; words typed before the app starts (21 Dec; from the Screens branch at the operator's word)
+- **Real bug, fixed:** `/access` drew the voice list keyed by voice id, so two voices with one id (or none) crashed the whole page into a "500". Reproduced in Chromium with synthetic voices. It is the likely cause of WebKit's `access-settings` and `theme-switch` failures; not proven until CI's WebKit jobs run.
+- **Real bug, fixed:** the composer is on screen before the app has started. On a slow connection, words typed in that time were wiped and the "Heavy day?" card never showed. They are now kept and checked. Not checked: direct messages, room replies, search.
+GUARD: `tests/e2e/access-settings.spec.ts` (voices that share an id), `tests/e2e/composer-early-words.spec.ts`.
+
+### GC16 — four CI failures on 4a7b057 that were the test set-up, not the app (21 Dec)
+- **Still open first:** 7 offline tests skip on both WebKit projects and are not on the reviewed list, so the WebKit and mobile-safari jobs stay red until the operator decides (demo-rehearsal no-signal; offline-pages x4; offline-what-works; theme-switch offline). Offline behaviour on those engines is NOT PROVEN there.
+- **alert-outbox L108 (Tier 1):** the Lighthouse step started an app server and never stopped it. Its 10-second alert tick could hold the alert lock while the suite ran on the same database, so the tested tick was skipped. Holding that lock on purpose gives the same failure (an empty list where three alerts were due). The step now stops its server however it ends. In the app a skipped tick is by design (L96): the next one runs within 10 s.
+- **expert-queue-paging, expert-refresh (WebKit):** spec files run side by side on one database. One closed its 55 tickets while the other expected the count to rise (65 to 11), and a ticket raised mid-walk shifted a page. The refresh test now checks the page really loaded again and the ticket is there; the paging walk repeats only if the database shows the queue changed. Broken on purpose (the reload removed, the order reversed): both fail.
+- **The skip gate never matched its own list:** Playwright names files without `tests/e2e/`, the list with it, so all 26 reviewed Firefox skips failed. Fixed. Two entries also said the offline-pages legs pass in WebKit; they do not, corrected.
+- **Confirmed in CI on 4a7b057:** the evidence export, /access and theme-switch pass on WebKit and mobile-safari; mobile-chrome 543 and chromium 559 all pass; Lighthouse passes.
+GUARD: `scripts/audit/ci-pins.mjs` (GC16: the Lighthouse server is stopped; seeded, fails without it), `tests/unit/e2e-skips.test.ts` (fails on the old comparison), `tests/e2e/expert-refresh.spec.ts`, `tests/e2e/expert-queue-paging.spec.ts`.
+
+### GC17 — offline tests that checked nothing on Safari's engine now cut the connection for real (22 Dec)
+- **Problem:** Playwright's WebKit completes no navigation while its offline switch is on. Seven offline tests skipped there, and nine more (five offline-cold-open, access-settings, crisis-path, gc1 help, help-csp) gave up and still PASSED, four of them after reading only the cache or nothing at all; journal stopped before going offline. So opening a page with no signal, the help card included, was never proven on WebKit. In Firefox four more were listed as unable to run, because the worker still reached the server.
+- **Change (tests only; no app code):** `tests/e2e/signal.ts` puts a plain TCP relay, owned by the test, between the browser and the app. "No signal" closes it and destroys every connection, so the page and the service worker both lose the server in any engine. An uncached request must then fail, or the test throws. Every fall-back, skip and early pass in those files is gone.
+- **Skip list:** the four Firefox entries of GC13 are removed; the six sw-proxy-errors entries stay.
+- **Checked here** (WebKit and Firefox test browsers installed after the user allowed the download host): the ten changed files pass on Chromium, WebKit and Firefox, 114 tests each, none skipped; the 17 offline tests also pass on mobile-safari. With the cut disabled they fail; with the service worker blocked on WebKit, the card does not open. Not yet run in CI. Playwright's WebKit is not a real iPhone: a person still tries that.
+- **Checked, nothing wrong:** the load test's `audit_chain_broken` alert. That step runs on the `mcsa_fault` database, whose log the fault-injection step tampers with on purpose.
+- **Not changed:** offline-session-hint (not run on WebKit, and it needs the signal to come back), sw-proxy-errors.
+GUARD: `tests/e2e/signal.ts` (throws unless the server is really out of reach) and `openFresh` (fails, never returns, when no new page opens).
+
+### GC18 — the alert flood test counted an older request's SMS as a second message (22 Dec; reported by the CI builder)
+- **Cause, reproduced on the app code of 1fe50a3:** the ladder sends push at once and SMS after 60 s, at most one message per person per channel per tick (L103). Requests left open by earlier files or runs turn 60 s old between two ticks, so in the flood's tick each expert rightly gets one push (all 12 requests) and one SMS (the older request, none of the 12). The test counted both. On purpose: 3 of 3; with 500 leftovers, as a full run leaves: 3 of 3. Six plain reruns and two timed ones did not hit it. That this is what the CI builder saw is inferred from the same error, not read from its log.
+- **The app sent no alert twice on one channel.** A tick takes one lock and groups by person and channel. Read from the code, not newly tested: a crash between sending and saving can repeat an alert (at-least-once, L100); a failed send stays waiting; a skipped tick only delays (next one within 10 s). A gap to note: a request that has waited over 24 h gets no NEW alert step, which matters only if alerting itself was down that long.
+- **Test fix, nothing loosened:** the file sets leftover waiting requests aside and puts them back; the flood check still demands exactly one message. A new test pins the mixed case. The debounce test now waits for the tick it started, which with a large backlog made two later tests' ticks skip.
+GUARD: `tests/tier1/alert-outbox.test.ts` (16 tests; 500 leftovers, 3 of 3 pass, failed 3 of 3 before).
+
+### GC19 — mobile-safari "Unable to preload CSS" on 24595f2: the test's own reload (22 Dec)
+- **Cause, reproduced on Playwright's WebKit:** every page fetches the error page's styles as the app starts. Normally that ends before the load event. When the app starts late (its script held 400 ms), the test's reload cancels the download, WebKit says "Load request cancelled", and the same page error appears: 4 of 4. With the page allowed to settle first: 0 of 4. Chromium: 0 of 4. In CI it is inferred from the same message; 184 reloads without the delay did not hit it here.
+- **For a man on a poor connection:** with those styles blocked, /help/numbers, /help/someone-else and an error page still show every number, each can be tapped, and Home still starts and its Help tab reaches the numbers. The static /help card does not use them.
+- **Test fix:** it waits for the first page to settle before reloading. No error is filtered or ignored.
+GUARD: `tests/e2e/gc1-help-adversarial.spec.ts` (the numbers without their styles), `tests/e2e/access-settings.spec.ts`.
+
+## L722 — SvelteKit 3.5.3 (Svelte 5.63, adapter-node 6): the upgrade, with the help path re-proved (21 Dec 2026)
+Operator, 20 Dec 2026, typed in this session: "Upgrade SvelteKit", as its own PR. The supervisor relayed the approval and the size budgets: JS 250 kB, CSS 34 kB, not edited here.
+Versions: `@sveltejs/kit` 2.70.3 → 3.5.3; `svelte` 5.57.0 → 5.63.0; `@sveltejs/adapter-node` 5.5.7 → 6.0.7 (now built on `@sveltejs/adapter-server`, with no rollup); `@sveltejs/vite-plugin-svelte` 7.3.3 is now listed directly, because Kit 3 makes it a peer. `overrides.runed` is 0.38.0: bits-ui pins runed ^0.35.1, which peers on Kit 2. The six runed APIs bits-ui uses have the same signatures in 0.35.1 and 0.38.0. Net lockfile change: 45 packages fewer (the rollup family).
+Kit 3 breaking changes, each handled:
+- `svelte.config.js` is no longer read. Its two settings (the adapter, and the 12 CSP directives unchanged) move into `sveltekit({...})` in `vite.config.ts`.
+- `$lib` is removed (the new default is `#lib`). It is kept with `alias`, which Kit 3 accepts but marks deprecated, so this upgrade changes no import. FOLLOW-UP: migrate to `#lib` subpath imports.
+- `$service-worker` is removed. The worker builds its cache lists from `$app/manifest` (`immutable`, `assets`) with `asset()`, and gets `version` from `$app/env`. It does not use `resolve()`, which treats its input as a route ID; the safety reviewer found that.
+- Only variables declared in the new `src/env.ts` are exposed. All 19 are declared there, private and dynamic, with pass-through schemas; checking stays in `src/lib/server/env.ts`. Server code reads them through one seam, `src/lib/server/private-env.ts`, and 6 test files now mock that seam instead of `$env/dynamic/private` (29 call sites).
+- `Handle` moves to `@sveltejs/kit/hooks`.
+- `tsconfig.json` extends `$app/tsconfig`.
+**DEFECT (found in this upgrade):** under Kit 3, a variable the server validates but does not declare reads as absent. The first test run had 206 failures with "REFUSING TO START: AGE_POLICY is not set". Unnoticed, this would have stopped production from starting (required variables) or quietly turned off a protection (optional ones).
+GUARD: `tests/unit/env-declared.test.ts`: every key of the startup schema, and every variable read through the seam, is declared; none is public or static. Seeded 21 Dec: AI_MODE, CI and SHOWCASE removed one at a time → FAIL; SESSION_SECRET made public → FAIL; clean → PASS.
+**FINDING (tests review):** a mock that silently missed the module the app imports would let the refusal tests run against the real environment.
+GUARD: `tests/unit/private-env-seam.test.ts`: both import paths see a sentinel mock, and the validator refuses an AGE_POLICY that exists only in the mock. `scripts/audit/secret-scan.mjs`: only `src/lib/server/private-env.ts` may import Kit's private env, and the client-file rule now knows the Kit 3 names. `tools/gemini/scaffold.mjs` stub template updated to the seam.
+Checks (local, Postgres 16; a fresh database, because three Tier-1 files also failed on Kit 2 against a database left over from earlier runs):
+- vitest: 1822 passed, 2 skipped, 1 todo (with the two new guard tests);
+- `npm run build`: exit 0;
+- `audit:all`: all pass, type-ratchet back at baseline (src 212);
+- Playwright on Chromium, crisis-path, help-csp, offline ×5 and sw-proxy-errors: 106 passed (offline card, JS disabled, card weight).
+Review (class A, two read-only agents, operator's Ultracode policy):
+- crisis safety and correctness: nothing blocking. It rebuilt the worker's precache list (102 URLs: 83 immutable plus 19 static, all well-formed, /avatars/ and /look/ still left out) and confirmed the 12 CSP directives carried over, no secret in any client bundle, and AGE_POLICY still refusing to start.
+- tests: nothing blocking. Its four should-fix items are fixed above.
+LISTED: `$lib` → `#lib` migration; Kit 3 deprecation warnings (`config.alias`); the service worker is still not type-checked (as under Kit 2).
+Chromium full suite (local): 523 passed, 4 failed. Two (expert-queue-paging, expert-view-claimed) refuse to run outside GitHub Actions on a database not named as a throwaway, as designed. Two (a11y /moderate landmark-unique on the 16th queue item; lockdown timeline) depend on data the run itself piles up. None touches the upgrade; CI on a fresh database is the judge. Secret-scan's new seam rule, seeded 21 Dec: a client file importing the seam → FAIL; a server file importing `$app/env/private` directly → FAIL; clean → PASS.
+Ported from the Screens lane's own Kit 3 commit (28aff7e, G17), with its approach compared: Kit 3 fixes CVE-2026-128120 (remote-functions `form` DoS, affected up to 3.1.0), so `.trivyignore.yaml` drops that acceptance (`vulnerabilities: []`), and `tests/unit/no-remote-functions.test.ts` now requires the installed kit to be past 3.1.0 and the exception never to come back. Result: Trivy fs HIGH/CRITICAL 0 with an empty ignore list. `npm audit --omit=dev --audit-level=moderate` and `npm audit --audit-level=high` both exit 0, so `depaudit` can leave ci-pins ADVISORY_STEPS (L719) once this lands; that change is the operator's.
+GUARD: `tests/unit/no-remote-functions.test.ts` (4 pass).
+
+## L723 — /access on WebKit: a voice list with a repeated voiceURI turned the settings page into an error page (22 Dec 2026)
+**DEFECT (found by WebKit CI on PR #4, SvelteKit 3 / Svelte 5.63):** on PR #4, three WebKit tests failed that pass on PR #3: two in `access-settings` and one in `theme-switch`. On a WebKit client navigation to `/access` the page heading read "500", and on a direct load the settings controls never appeared. No server error was logged.
+- Cause: the voice picker is a keyed list (`{#each voices as v (v.voiceURI)}`), and WebKit can list two voices with the same voiceURI. A repeated key makes Svelte throw in production builds as well (`each_key_duplicate`).
+- Reproduced in Chromium by giving the page two voices with the same URI: heading "500", 0 radios. With two different URIs the page is normal.
+- Fix: `pickVoices` (`src/lib/access-prefs.js`) keeps the first voice for each voiceURI.
+- The help path is untouched: `/help` and the crisis card don't use this list.
+GUARD: `tests/unit/access-prefs.test.ts` ("lists each voiceURI once") and `tests/e2e/access-settings.spec.ts` ("a phone that lists two voices under one name still gets the settings"). Seeded 22 Dec: with the duplicate check removed, both FAIL; restored, both PASS (access-settings + theme-switch on Chromium: 21 passed).
+
+## L724 — expert-refresh measured a queue another spec was changing; it now checks the fault directly (22 Dec 2026)
+**DEFECT (test race, found by PR #4 CI on mobile-chrome and mobile-safari):** `expert-refresh` read the whole live queue's open-ticket count before and after its tap, and expected it to rise. `expert-queue-paging` ran alongside it in the same project (tests 253 and 254). That spec raises 55 tickets and then closes them, so the count moved from 64 (55 + the test's own) to 10, and the test failed through no fault of the app. This race does not depend on the SvelteKit version; PR #3 just never hit it.
+- Fix: the fault this spec guards (L147: "Check for new tickets" fetched nothing) is now checked directly. Each tap must send a GET for `/expert`, and each new ticket must be reachable by its id. No shared count is compared.
+GUARD: `tests/e2e/expert-refresh.spec.ts` itself, seeded 22 Dec. With `data-sveltekit-reload` removed from the refresh form (the L147 fault), it FAILS (no request within 10 s). Restored, it PASSES, including twice in parallel with `expert-queue-paging` (`--workers=2 --repeat-each=2`).
+
+## L725 — rally e2e: the composer steps were lost before hydration on WebKit (22 Dec 2026)
+**DEFECT (test, found by PR #4 CI on WebKit and mobile-safari):** `rally.spec.ts` filled the composer, flipped "Ask for a rally on this" and picked a room straight after `goto`, and ignored any error from the room click (`.catch(() => {})`). "Post & route" sends nothing unless there is text and a room is picked (`src/lib/mockup/logic.js`, `canShare`). On WebKit under SvelteKit 3 those steps were lost before the page hydrated, so the test waited 2 minutes for a POST that was never sent. Chromium was never affected.
+- Fix: each step is repeated until the page itself shows it: the text box value, the switch's `aria-checked="true"` and the room's `aria-pressed="true"`. Only then does the test share. The app is unchanged.
+GUARD: `tests/e2e/rally.spec.ts` (Chromium and mobile-chrome: 2 passed locally). WebKit is not installed in this container, so CI's WebKit and mobile-safari jobs decide whether the race is closed. If they still fail, this entry is reopened.
+
+## L727 — the browser gets the words of copy-overrides, not their paper trail (size budget, 22 Dec 2026)
+Operator, 22 Dec 2026, typed in this session: "Trim the JavaScript" (asked to choose between trimming and raising the 250 kB budget).
+**FINDING:** SvelteKit 3 (L722) and the Crisis lane's PR #1 together put all client JS at 251.59 kB gzipped, 1.59 kB over the approved 250 kB.
+- Measured on the same code: PR #3 on Kit 2 233.22 kB; Kit 3 alone +8.9 kB (`@sveltejs/kit` +8.4, `svelte` +7.3, `devalue` +6.7 kB raw, all framework runtime that can't be trimmed); PR #1 alone +9.5 kB.
+- Considered and not taken: removing curated icons from `config/ui-icons.v0.json` (they are there for screens to adopt, and the Screens lane may use them); pinning Svelte back to 5.57 (it gives up bug fixes to save bytes); taking the UI kit out of the build (the demo uses it).
+- Taken: `config/copy-overrides.v0.json` shipped every entry's `decision` and `status` text and the file's `note` to every phone. The app reads only `version` and each `value`. A small Vite step (`tools/vite/client-copy.mjs`, wired in `vite.config.ts`) gives the CLIENT build the words only. The server, vitest and every audit still read the whole file, and the file itself is unchanged. An unknown field stops the build instead of being dropped.
+- Result: all client JS 251.59 → 248.32 kB gzipped (−3.27 kB). CSS 33.5 of 34 kB, crisis card 5.95 of 50 kB, unchanged. A built server chunk still holds the decision text; the client holds none.
+GUARD: `tests/unit/client-copy.test.ts`: every word kept exactly; decision, status and note left out; an unknown key throws; the built client has the words and not the trail. And `.size-limit.cjs` (250 kB) itself. Seeded 22 Dec: with `clientCopy()` commented out, size-limit FAILS and the build test FAILS; restored, both PASS.
+Checks: vitest 1882 passed (the one failure, `alert-outbox` "one message per expert per tick", fails about one run in three on its own, in the Crisis lane's area, and is unrelated to this client-only step: flagged to that lane); `audit:all` 27/27 PASS; Chromium e2e on crisis-path, help-csp, the offline suites, sw-proxy-errors, consent, privacy-checkin, dm and screens: 159 passed. The one failure, a11y on /moderate (landmark-unique on the 17th queue item), depends on local data; it was already listed in L722 and passes in CI.
+
+## L726 — main (PR #1 and PR #3, merged 22 Dec) into the SvelteKit 3 branch (22 Dec 2026)
+After the Crisis PR landed (operator's order, "Land Crisis PR first"), main was merged into `gemini/ci-sveltekit-3` (PR #4). The conflicts were resolved as in the local trial merge of 21–22 Dec:
+- `package.json` / `package-lock.json`: ours, so SvelteKit 3.5.3 stays (main is still on 2.70.4). Main's `package.json` had not changed since the trial.
+- `tests/e2e/expert-refresh.spec.ts`: main's (GC16, a reload marker cleared by a real reload) replaces L724's GET check. L724 stands in the ledger as history.
+- `BUILD_LEDGER.md`: both tails kept.
+- Overlap, not a conflict: the same WebKit voice bug was fixed twice. G25 (main) dedupes in `AccessSettings.svelte`; L723 (here) dedupes in `pickVoices`. Both run, harmlessly. Removing one is a separate small change.
+FINDING: none new. The merge carries L727's trim, so the merged client JS is checked against main's 250 kB budget below.
+Checks on the merged tree (fresh DB): vitest 1884 passed; `audit:all` 27/27; ci-pins and secret-scan PASS; size-limit all client JS 248.32 of 250 kB; Chromium e2e on crisis-path, help-csp, offline, sw-proxy-errors, expert-refresh, access-settings, no-mid-word-breaks, consent, rally and composer-early-words: 115 passed. Gameday not run locally (it needs a database whose name marks it disposable); CI runs it.
+GUARD: the existing guards of each side, run on the merged tree: `tests/e2e/expert-refresh.spec.ts`, `tests/e2e/access-settings.spec.ts`, `tests/unit/client-copy.test.ts` and `.size-limit.cjs`.
+
+## L728 — e2e waited for the old page after a click that loads a new one (22 Dec 2026)
+**DEFECT (test):** on `19581e2`, mobile-safari failed `expert-view-claimed` "only rule: not his ticket → 403…": `page.evaluate: TypeError: Load failed` at the first `postView` after a claim.
+- Cause: the claim is a plain POST form. The test clicked Claim, then called `waitForLoadState('domcontentloaded')`. The page being left had already reached that state, so the wait returned at once, and the next `fetch` ran in a document WebKit was tearing down. The app is unchanged by this; the claim itself worked.
+- Fix: those five sites use `submitForm` (`tests/e2e/targets.ts`), which waits for the new page's own `load` event. They are the two claims in `expert-view-claimed`, the claim in `expert-live-banner`, and Next and Previous in `expert-queue-paging`.
+GUARD: `tests/unit/e2e-click-then-loadstate.test.ts`, which fails on any e2e spec where a click line is followed by a waitForLoadState line. Seeded 22 Dec: with the old `tests/e2e/expert-view-claimed.spec.ts` restored, it FAILS and names lines 32 and 72 (the second one my own first search missed). Fixed: PASS.
+Checks: Chromium, the three specs `--repeat-each=3`: 24 passed. WebKit isn't installed in this container, so CI's mobile-safari and webkit jobs are the check there.
+
+---
+
+## L729 — Screens and look builder's entries (G-series), kept together when `main` was merged in (22 Dec 2026)
+
 ### S1b — screen-skeleton guard no longer fails when no skeleton is left (17 Dec)
 Defect: tests/unit/screen-stubs.test.ts built its tests from the skeleton pages it found; with none (this branch has none committed; Gemini built all five pilots) vitest failed the suite as empty. Fix: one test that holds when the list is empty. Proven: passes on this branch and on the Gemini review copy; a probe skeleton with no 404 and no "stub" status still fails 2 tests.
 GUARD: `tests/unit/screen-stubs.test.ts` (the empty-list test; the per-skeleton tests unchanged).
@@ -6013,10 +6308,22 @@ GUARD: `tests/e2e/recovered-batch-3.spec.ts`, `tests/unit/recovered-batch-3.test
 - **Sound rule:** the shared-phone page (G36) imported the sound module, which only the app host and Settings may use. It now reads the saved switch only. The guard uses `git grep`, so it could not see the page until it was committed.
 - **Checks:** vitest 2217 passed on a fresh database; 26 of 26 audits; 64 related Chromium tests, then 76 in Chromium and mobile Chrome after the sound change. The full browser suites were left to CI.
 - **Missed because:** `size-limit` runs in CI and not in `scripts/audit/run-all.mjs`, so the local "all audits pass" did not cover it.
-GUARD: `tests/e2e/recovered-batch-2.spec.ts`, `tests/unit/strip-copy-notes.test.ts`, `tests/unit/sound-gate.test.ts`, `tests/unit/recovered-batch-3.test.ts`, `.size-limit.cjs`.
+GUARD: `tests/e2e/recovered-batch-2.spec.ts`, `tests/unit/client-copy.test.ts` (CI's version, since G39), `tests/unit/sound-gate.test.ts`, `tests/unit/recovered-batch-3.test.ts`, `.size-limit.cjs`.
 
 ### G38 — the Downloads test in WebKit (22 Dec 2026)
 - **Limitation first:** WebKit cannot run here, so this is proven only in Chromium and mobile Chrome until CI runs it. The cause is a guess: with the service worker off, WebKit's test session found an empty picture store after a reload. If the page itself is wrong on WebKit, the test still fails.
 - **CI on `4ce5e5c`:** the ON-03 fix (G37) passes in WebKit and mobile Safari, and the first-load budget passes. `recovered-batch-3.spec.ts` BM-06 failed in both.
 - **Changed:** the test opts in to the worker, as on a real phone, and leaves and returns inside the app instead of reloading. What it checks is unchanged.
 GUARD: `tests/e2e/recovered-batch-3.spec.ts`.
+
+### G39 — `main` merged into this branch: PRs 1, 3 and 4 (22 Dec 2026)
+- **Limitation first:** WebKit, Firefox and the container build cannot run here; CI has to prove them. Nothing was merged into `main`.
+- **Which version was kept:** CI's for SvelteKit 3, Vite (8.3.7, so this branch's 8.4.4 goes), the environment seam, `/access` and the offline tests, as agreed. This branch's for the first-load size budget (operator, 20 Dec: "Measure first load") and `sw-proxy-errors.spec.ts`, which meets a real proxy and so runs in every browser; `main`'s copy skips Firefox and WebKit. Its entries in `config/e2e-skips.v0.json` are now unused; they record the operator's answer, so they are left for review.
+- **Dropped as duplicates:** this branch's `process-env.ts` and `strip-copy-notes.mjs` (G37); `main` has `private-env.ts` and `client-copy.mjs`.
+- **Broken by the automatic merge, fixed:** the G25 voices test was there twice, and Playwright refuses to start on a repeated title, so no browser test ran. An unused `@ts-expect-error` in `hooks.server.ts` put the type count up by one.
+- **First load of "/":** the merge took it to 132.98 kB of JavaScript, over the 132 kB budget, mostly the help numbers now on every error page. That stays. `tools/vite/client-notes.mjs` keeps the internal notes of four config files out of the browser build instead (131.69 kB). The budgets are unchanged.
+- **Found, not fixed here (needs the operator):** at install the service worker saves every built file, for every page (`shellAssets`): 444 files, about 760 kB compressed, against about 150 kB for the first screen. The design is `main`'s; this branch's extra pages roughly double it. The size budgets do not see it, and one failed file out of 444 fails the install, so the help card would not open offline. The card and its numbers are unaffected with signal.
+- **Kept from this branch in a crisis test:** the worker gets 20 s to install in `crisis-path.spec.ts` (as here since G23; `main` has 5 s and skips the test when it runs out), now also in `gc1-help-adversarial.spec.ts`. Over the HTTPS test server the 444 files can take more than 5 s. Both still fail or skip loudly if it never installs.
+- **Also removed:** `.lk-status` in `look.css`, which nothing uses (CSS 17.93 of 18 kB). **Migrations:** no number clashes with `main`.
+- **Checks:** vitest 2296 passed; 27 of 27 audits; full Chromium 937 passed, 1 failed and 1 skipped, both on the 5 s wait above. After the 20 s wait those files pass 86 of 86 in Chromium and in mobile Chrome (that also covers `sw-proxy-errors`); 76 of 76 related tests in mobile Chrome. The full Chromium suite was not repeated after that last change; CI runs it.
+GUARD: `tests/unit/client-notes.test.ts`, `.size-limit.cjs`, `scripts/audit/type-ratchet.mjs`, `tests/e2e/crisis-path.spec.ts`, `tests/e2e/gc1-help-adversarial.spec.ts`, `tests/e2e/access-settings.spec.ts`.

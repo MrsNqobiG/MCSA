@@ -18,7 +18,7 @@ const read = (p) => stripComments(fs.readFileSync(path.join(ROOT, p), 'utf8'));
 function* walk(dir) { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) yield* walk(p); else yield p; } }
 const fails = [];
 
-const ENFORCEMENT = ['src/lib/server/reports.ts', 'src/routes/moderate/+page.server.ts', 'src/routes/moderate/+page.svelte', 'src/routes/api/reports/+server.ts'];
+const ENFORCEMENT = ['src/lib/server/reports.ts', 'src/routes/moderate/+page.server.ts', 'src/routes/moderate/+page.svelte', 'src/routes/api/reports/+server.ts', 'src/routes/moderate/decisions/+page.server.ts', 'src/routes/moderate/decisions/+page.svelte']; // GH2: the decision log
 for (const f of ENFORCEMENT) {
   const t = read(f);
   for (const bad of [/\bclinical\b/i, /review_items/, /getPool\(\s*['"]clinical['"]\s*\)/, /crisis_tickets/, /\bcheckins\b/]) if (bad.test(t)) fails.push(`${f}: enforcement code names the distress/clinical side (${bad})`);

@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { env } from '$lib/server/process-env';
+import { env } from '$lib/server/private-env.js'; // L722: Kit 3
 import { showcaseOn } from '$lib/server/showcase';
 import cfg from '../../../config/showcase.v0.json';
 

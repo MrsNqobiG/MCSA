@@ -25,12 +25,12 @@ describe.skipIf(!HAVE_DB)('the passphrase step (Tier 1)', () => {
   const slept: number[] = [];
   const sleep = async (ms: number) => { slept.push(ms); };
   beforeAll(async () => {
-    vi.doMock('$lib/server/process-env', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
+    vi.doMock('$lib/server/private-env.js', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
     id = await import('../../src/lib/server/identity');
     auth = await import('../../src/lib/server/auth');
     owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
     await owner.connect();
-    return async () => { await owner.end(); vi.doUnmock('$lib/server/process-env'); };
+    return async () => { await owner.end(); vi.doUnmock('$lib/server/private-env.js'); };
   });
   const account = async (staff: boolean) => {
     const handle = (staff ? 'ssx_' : 'ssm_') + randomBytes(4).toString('hex');

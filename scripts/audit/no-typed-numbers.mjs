@@ -4,7 +4,7 @@
  * Crisis and phone numbers live only in docs/extracted/crisis-lines.json (and the GBV row's programmatic copy);
  * code, tests and config read them from there. Fails on a phone-shaped literal in hand-written source:
  *   tel: followed by 5+ digits · wa.me/ followed by 8+ digits · SA-style digit groups ("0xx xxx xxxx", "0xxx xxx xxx")
- * Generated files (src/lib/generated, src/lib/mockup, static/help-card.html) are produced from the source and skipped.
+ * Generated files (src/lib/generated, src/lib/mockup, static/help-card.html, src/error.html — F-03) are produced from the source and skipped.
  * ALLOW lists the deliberate exceptions, each with its reason. Static: it catches the shapes it greps for.
  */
 import fs from 'node:fs';
@@ -12,7 +12,7 @@ import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const DIRS = ['src', 'tests', 'scripts', 'tools', 'config', 'static', 'db'];
-const SKIP = [/^src[\\/]lib[\\/]generated[\\/]/, /^src[\\/]lib[\\/]mockup[\\/]/, /^static[\\/]help-card\.html$/, /^static[\\/]avatars[\\/]/];
+const SKIP = [/^src[\\/]lib[\\/]generated[\\/]/, /^src[\\/]lib[\\/]mockup[\\/]/, /^static[\\/]help-card\.html$/, /^src[\\/]error\.html$/, /^static[\\/]avatars[\\/]/];
 const EXT = /\.(ts|js|mjs|cjs|svelte|json|html|sql|css)$/;
 const PATTERNS = [/tel:\+?\d{5,}/g, /wa\.me\/\d{8,}/g, /\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/g];
 /** file → reason. Each entry is reviewed; a new one needs a ledger line. */

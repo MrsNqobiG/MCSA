@@ -38,10 +38,15 @@ export function getPool(store: Store): pg.Pool {
   // pool emit 'error'. Unheard, Node treats it as fatal and the whole server exits. The pool
   // already discards that client and opens a new one on the next query — so: log the store and
   // the code (never a query, parameter or row), count it for the monitor, and carry on.
-  pool.on('error', (err: Error & { code?: string }) => {
+  const dropped = (err: Error & { code?: string }) => {
     log.error('db_connection_dropped', { store, code: err.code ?? 'unknown' });
     recordFailOpen('db_connection_dropped');
-  });
+  };
+  pool.on('error', dropped);
+  // GC6 (CI gameday, 20 Dec): the pool hears only IDLE clients. A client CHECKED OUT (a transaction, a claim, a
+  // sweep) whose connection drops emits 'error' on itself; unheard, the whole server exits and help loses its
+  // numbers. Every client the pool opens gets the same listener; the holder still learns from its rejected query.
+  pool.on('connect', (client) => { client.on('error', dropped); });
   pools.set(store, pool);
   return pool;
 }

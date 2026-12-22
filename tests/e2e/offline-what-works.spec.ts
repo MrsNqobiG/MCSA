@@ -1,5 +1,5 @@
-import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import { goTrulyOffline } from './offline';
+import type { BrowserContext, Page } from '@playwright/test';
+import { test, expect, openFresh } from './signal';
 import { BASE } from './base';
 
 /**
@@ -20,18 +20,11 @@ async function installWorker(context: BrowserContext): Promise<Page | null> {
   return page;
 }
 
-test('it opens with no signal, help link first, and says what is not yet tested', async ({ context, browserName }) => {
+test('it opens with no signal, help link first, and says what is not yet tested', async ({ context, signal }) => {
   const page = await installWorker(context);
   test.skip(!page, 'NO SERVICE WORKER: the offline leg DID NOT RUN');
-  await goTrulyOffline(context, page!, browserName);
-  await page!.evaluate(() => { (window as unknown as { __old: boolean }).__old = true; setTimeout(() => { location.href = '/works-offline.html'; }, 0); });
-  let fresh = false;
-  for (let i = 0; i < 30 && !fresh; i++) {
-    await page!.waitForTimeout(300);
-    fresh = await page!.evaluate(() => !(window as unknown as { __old?: boolean }).__old && document.readyState !== 'loading').catch(() => false);
-  }
-  if (!fresh) expect(browserName, 'only WebKit may fail an offline navigation in the test tool').toBe('webkit');
-  test.skip(!fresh, 'WebKit completes no offline navigation under the test tool: NOT PROVEN on WebKit');
+  await signal.cut(page!);
+  await openFresh(page!, '/works-offline.html');
   await expect(page!.getByRole('heading', { name: 'What works with no signal' })).toBeVisible();
   await expect(page!.getByText(/None has been checked on an iPhone yet/)).toBeVisible();
   await page!.keyboard.press('Tab');

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 // @ts-expect-error plain JS module
-import { FILES } from '../../tools/gen-icons.mjs';
+import { FILES, favicon } from '../../tools/gen-icons.mjs';
 
 /**
  * L118 (Phase 4, U9): the app can be installed with an icon. Written BEFORE the icons existed (the manifest had
@@ -18,6 +18,14 @@ describe('install icons (L118)', () => {
     const sizes = manifest.icons.map((i: { sizes: string }) => i.sizes);
     expect(sizes).toEqual(expect.arrayContaining(['192x192', '512x512']));
     expect(manifest.icons.some((i: { purpose?: string; sizes: string }) => i.purpose === 'maskable' && i.sizes === '512x512')).toBe(true);
+  });
+
+  it('GC14: /favicon.ico exists (browsers ask for it on every page, the help card included) and is the generated icon', () => {
+    const ico = fs.readFileSync('static/favicon.ico');
+    expect(Buffer.compare(ico, favicon())).toBe(0);
+    expect(ico.subarray(0, 6).toString('hex')).toBe('000001000100');
+    expect(Buffer.compare(ico.subarray(ico.readUInt32LE(18)), FILES['icon-192.png']())).toBe(0);
+    expect(ico.length).toBeLessThan(2048); // prepaid data
   });
 
   it('each icon file exists, is a PNG of the size it claims, and matches a fresh generator run', () => {

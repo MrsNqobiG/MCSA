@@ -13,12 +13,15 @@
   },
   "include": [
     "src",
+    "test",
     "tests",
-    "*.ts"
+    "*.ts",
+    "*.js",
+    "*.cjs",
+    "*.mjs"
   ],
   "exclude": [
-    "src/service-worker",
     "src/service-worker.ts",
-    "src/service-worker.js"
+    "src/service-worker"
   ]
 }

@@ -3,49 +3,30 @@
   "status": "⟦COPY-UNREVIEWED⟧ Staff notices (MS-18), the decision notice (MS-19) and 'Why am I seeing this?' (MS-24). From Gemini batch 08, reviewed 19 Dec 2026: Gemini's own decision numbers removed; copy for the dropped DM-request, edit/delete, mute, read-receipt, notification, lock-screen and booking-thread screens removed, and the appeal copy (now owned by the appeals pages themselves). Every notice and source line here is demo copy until a real moderation-notice store exists. No helpline numbers.",
   "ms18": {
     "title": "Staff notices",
-    "lead": "Read-only notices from MCSA about moderation decisions, appeals, and rule updates. Staff never start a private chat with you.",
-    "emptyText": "No staff notices right now.",
-    "demoNotices": [
-      {
-        "id": "sn-1",
-        "kind": "decision",
-        "title": "One-room timeout in Fatherhood",
-        "at": "Today",
-        "summary": "Posting in Fatherhood was paused after a room rule was broken. Help is never affected.",
-        "href": "/messages/notices/decision?kind=timeout&room=Fatherhood"
-      },
-      {
-        "id": "sn-2",
-        "kind": "appeal",
-        "title": "Second-look appeal result",
-        "at": "Yesterday",
-        "summary": "A different staff moderator reviewed your appeal and recorded the outcome.",
-        "href": "/appeals/outcome?state=reversed"
-      },
-      {
-        "id": "sn-3",
-        "kind": "rule_change",
-        "title": "Updated house rules summary",
-        "at": "Last week",
-        "summary": "A plain note on how Fireside rules work alongside MCSA house rules."
-      }
-    ]
+    "lead": "When a moderator makes a decision about something you posted, it is here with the reason. Staff never start a private chat with you.",
+    "emptyText": "No staff notices."
   },
   "ms19": {
     "title": "Decision notice",
     "helpSafeLine": "Help is never affected. The help numbers are always open to you.",
-    "secondLookLabel": "Ask for a second look",
-    "helpLabel": "Open Help"
+    "secondLookLabel": "Ask for a second look"
   },
   "ms24": {
     "title": "Why am I seeing this?",
-    "lead": "Every notification comes only from your own actions or settings — never a guess about how you are feeling.",
-    "changeLabel": "Change this in notification settings",
+    "lead": "Every notification comes from something you did or chose.",
+    "changeLabel": "Change what you get",
     "sources": {
-      "crew_huddle": "You are seeing this because you joined Thursday Dads and left weekly huddle reminders on.",
-      "booking": "You are seeing this because you booked a session and turned booking reminders on.",
-      "fireside_reply": "You are seeing this because you posted in a Fireside and left 'Notify me' switched on for that room."
+      "your_post": "You see this because you wrote that post and left \"Notify me\" on for that room.",
+      "your_rally": "You see this because you wrote the post this rally is for.",
+      "your_answer": "You see this because you answered a question in Pass it down.",
+      "shoutout": "You see this because you walk with this man, or because you answered him, and he thanked you.",
+      "booking": "You see this because you asked for a session.",
+      "booking_for_you": "You see this because you opened times for sessions.",
+      "expert_file": "You see this because you sent us your documents to be checked.",
+      "fireside_request": "You see this because you asked to start a Fireside.",
+      "staff_notice": "You see this because you posted it. You can ask for a second look from the notice.",
+      "second_look": "You see this because you asked for a second look."
     },
-    "unknownSource": "We can't show where this one came from. You can still change what you get in notification settings."
+    "unknownSource": "We can't show where this one came from. You can still change what you get."
   }
 }

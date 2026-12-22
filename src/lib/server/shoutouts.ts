@@ -59,7 +59,7 @@ export async function sendShoutout(
   await auditEvent(me.accountId, 'shoutout.sent', {}); // never to whom, never the line
   void (async () => {
     const h = (await op.query(`SELECT handle FROM operational.accounts WHERE id = $1`, [me.accountId])).rows[0];
-    if (h) await notify(to.id, 'Mentions', lines.shoutout(h.handle));
+    if (h) await notify(to.id, 'Mentions', lines.shoutout(h.handle), null, 'shoutout');
   })().catch(() => {});
   return { ok: true };
 }

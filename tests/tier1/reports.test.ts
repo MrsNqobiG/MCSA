@@ -69,8 +69,8 @@ describe.skipIf(!HAVE_DB)('report control + enforcement queue (Tier 1)', () => {
     // the seeded demo moderator is the only moderator account; use it as the decider
     const mod = (await op.query(`SELECT id FROM operational.accounts WHERE role = 'moderator' LIMIT 1`)).rows[0];
     expect(mod).toBeTruthy();
-    expect(await reports.decideReport({ accountId: mod.id, role: 'moderator' }, item.id, 'removed', '')).toEqual({ ok: false, reason: 'bad_request' }); // a decision needs a note
-    expect(await reports.decideReport({ accountId: mod.id, role: 'moderator' }, item.id, 'removed', 'spam, removed')).toEqual({ ok: true });
+    expect(await reports.decideReport({ accountId: mod.id, role: 'moderator' }, item.id, 'removed', '', { rule: 'selling' })).toEqual({ ok: false, reason: 'bad_request' }); // a decision needs a note
+    expect(await reports.decideReport({ accountId: mod.id, role: 'moderator' }, item.id, 'removed', 'spam, removed', { rule: 'selling' })).toEqual({ ok: true });
 
     expect((await feed.feedFor(viewer.accountId, { limit: 200 })).find((x) => x.id === p.postId)).toBeUndefined();
     expect((await feed.roomPosts(viewer.accountId, 'father')).find((x) => x.id === p.postId)).toBeUndefined();

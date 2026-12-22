@@ -78,7 +78,8 @@ describe('W3 A15 Member: Report sends his handle, never a display name', () => {
       memberId: 'u:Lindani_7',
       posts: [
         { id: 'r:1', real: true, who: 'u:Lindani_7', room: 'Fatherhood', roomId: 'father', time: '2h', text: 'Open words', respectN: 0, solN: 0, respectAvs: [], solAvs: [] },
-        { id: 'r:2', real: true, who: 'u:Lindani_7', room: 'Better Man Journey', roomId: 'bmj', time: '1h', text: 'Hidden words', respectN: 0, solN: 0, respectAvs: [], solAvs: [] }
+        { id: 'r:2', real: true, who: 'u:Lindani_7', room: 'Better Man Journey', roomId: 'bmj', time: '1h', text: 'Hidden words', respectN: 0, solN: 0, respectAvs: [], solAvs: [] },
+        { id: 'r:3', real: true, who: 'u:Lindani_7', room: 'Mental Health', roomId: 'mind', time: '1h', text: 'Not on his profile', respectN: 0, solN: 0, respectAvs: [], solAvs: [] }
         , ...logic.state.posts.filter((p: { real?: boolean }) => !p.real)
       ]
     });
@@ -497,6 +498,22 @@ describe('L625: sticker counts ride on each real feed post (p.stickers, for the 
       expect(real.find((p: { id: string }) => p.id === 'r:p1').stickers).toEqual([{ label: 'Respect', n: 2 }]);
       expect(real.find((p: { id: string }) => p.id === 'r:p2').stickers).toEqual([]);
       expect(logic.state.posts.filter((p: { real?: boolean }) => !p.real).every((p: { stickers?: unknown }) => p.stickers === undefined)).toBe(true);
+    } finally { delete (globalThis as { window?: unknown }).window; }
+  });
+});
+
+describe('F4: counts belong to the man who wrote the post', () => {
+  it('hidden from this reader: no number, no faces, on the feed and on the rally line; his own post says You', async () => {
+    const { applyFeed } = await import('../../src/lib/mockup-runtime/wire.js');
+    (globalThis as { window?: unknown }).window = globalThis;
+    try {
+      const { logic, v } = harness({ start: 'home' });
+      const base = { handle: 'Lindani_7', roomId: 'father', roomName: 'Fatherhood', body: 'x', createdAt: new Date().toISOString(), mine: false, respectN: null, solidarityN: null, myRespect: true, mySolidarity: false, respectBy: [], solidarityBy: [], rallyOpenedAt: new Date().toISOString(), rallyAsked: 0, myRallyRequest: false, stickers: [{ label: 'Light', n: null }] };
+      applyFeed(logic, [{ ...base, id: 'p1' }, { ...base, id: 'p2', mine: true, respectN: 2, solidarityN: 0, myRespect: false }], 'Me_1');
+      type Card = { id: string; name: string; respectN: number | null; solN: number | null; respectAvs: unknown[]; rallyAvs: unknown[]; rallyLabel: string; stickers: unknown };
+      const [his, own] = ['r:p1', 'r:p2'].map((id) => (v().posts as Card[]).find((p) => p.id === id)!);
+      expect(his).toMatchObject({ name: 'Lindani_7', respectN: null, solN: null, respectAvs: [], rallyAvs: [], rallyLabel: 'Majita have his back', stickers: [{ label: 'Light', n: null }] });
+      expect(own).toMatchObject({ name: 'You', respectN: 2, solN: 0 });
     } finally { delete (globalThis as { window?: unknown }).window; }
   });
 });

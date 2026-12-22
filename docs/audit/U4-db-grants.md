@@ -19,7 +19,7 @@
 
 ## Matrix
 
-### `mcsa_op` (store: operational) — 47 relations
+### `mcsa_op` (store: operational) — 49 relations
 
 | Relation | Kind | Privileges |
 |---|---|---|
@@ -61,11 +61,13 @@
 | `operational.room_rules` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.rooms` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.saved_posts` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.second_looks` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.sessions` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.shoutout_sends` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.shoutouts` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.show_up_days` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.staff_holds` | table | SELECT, INSERT |
+| `operational.staff_notices` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.verification_decisions` | table | SELECT, INSERT |
 | `operational.webauthn_challenges` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.webauthn_credentials` | table | SELECT, INSERT, UPDATE, DELETE |

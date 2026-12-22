@@ -8,15 +8,15 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 45 |
+| works (checked) | 52 |
 | partly works | 83 |
-| demo only | 34 |
+| demo only | 29 |
 | built per the list on 1 Nov (unchecked since) | 16 |
 | named in code and tests (unchecked) | 14 |
 | named in code, no test (unchecked) | 23 |
 | named in a test only | 14 |
-| not found in code | 338 |
-| skeleton only: hidden, not built (still to do) | 7 |
+| not found in code | 337 |
+| skeleton only: hidden, not built (still to do) | 6 |
 | roadmap, not in scope now | 11 |
 | removed or merged | 27 |
 | **all** | **612** |
@@ -26,14 +26,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | §1 A man's first visit: install, welcome and onboarding | 4 | 19 | 0 | 2 | 4 | 2 | 9 | 3 | 1 | 0 | 5 |
-| §2 Majita: the brotherhood | 16 | 9 | 26 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
+| §2 Majita: the brotherhood | 17 | 9 | 25 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 3 | 24 | 3 | 0 | 0 | 7 | 0 | 11 | 4 | 0 | 6 |
 | §4 Help: the human safety net | 5 | 3 | 0 | 0 | 6 | 4 | 1 | 34 | 0 | 0 | 2 |
-| §5 Messages and safety tools | 4 | 6 | 4 | 2 | 1 | 0 | 2 | 13 | 1 | 0 | 2 |
+| §5 Messages and safety tools | 9 | 6 | 0 | 2 | 1 | 0 | 2 | 13 | 0 | 0 | 2 |
 | §6 Profile and Settings | 8 | 15 | 1 | 2 | 0 | 3 | 2 | 24 | 0 | 2 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 52 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 2 | 2 |
-| §9 Moderators | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 34 | 0 | 0 | 3 |
+| §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 48 | 0 | 5 | 3 |
 | §11 Screens and states that cut across every journey | 0 | 4 | 0 | 7 | 0 | 1 | 0 | 37 | 0 | 1 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 |
@@ -123,7 +123,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MJ-31 | Fireside leaderboard | [D] NEW | demo only | set by hand | /challenges/result, leaderboard, walkthrough — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
 | MJ-32 | Challenge walkthrough | [D] NEW | demo only | set by hand | /challenges/result, leaderboard, walkthrough — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
 | N11 | Weekly Fireside ritual | [P] keep | demo only | set by hand | /firesides/ritual — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build) — ritual time NEEDS-SOURCE |
-| MJ-06 | Timeout notice | [D] keep | demo only | set by hand | /firesides/timeout — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
+| MJ-06 | Timeout notice | [D] keep | works (checked) | set by hand | /firesides/timeout — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) — one room only; the lengths (24 hours, 3 days, 7 days) are stand-ins |
 | A5 | Post composer | [B] changed | partly works | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | MJ-07 | Heavy-words card (on-phone pre-sort) | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) | src/lib/majita-part2.js, tests/e2e/majita-batch-06-part1.spec.ts |
 | A6 | Sticker picker | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
@@ -131,7 +131,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MJ-09 | Post held for a moderator | [D] changed | demo only | set by hand | /posts/held — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build) — copy CLINICIAN-UNSIGNED |
 | N8 | Post view and replies [P screen; replies D] | [-] changed | works (checked) | set by hand | /posts/[id] — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026) — reads one post with its replies; reply, react, save and ask for a rally are saved and read back |
 | MJ-10 | Post actions (someone else's post) | [D] keep | works (checked) | set by hand | /posts/[id] (options on another man's post or reply) — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026) — report and block are real, and save, copy link |
-| MJ-11 | Your post: options | [D] changed | works (checked) | set by hand | /posts/[id] (options on his own post) — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026) — edit, replies on/off, delete |
+| MJ-11 | Your post: options | [D] changed | works (checked) | set by hand | /posts/[id] (options on his own post) — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026) — edit, replies on/off, delete, show or hide the reaction counts |
 | MJ-12 | Edit post | [D] keep | works (checked) | set by hand | /posts/[id]/edit — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026) — 15-minute window is a stand-in (config/one-post.v0.json) until the operator sets it; earlier words are staff-only |
 | MJ-13 | Delete post | [D] keep | works (checked) | set by hand | /posts/[id]/delete — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026) — gone for everyone at once; words are wiped after any open report or safety item on it ends |
 | N9 | Report a post [B text; flow P] | [-] keep | partly works | set by hand | /posts/report — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) — real POST /api/reports with timeout; e2e covers the no-post panel |
@@ -308,13 +308,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MS-15 | Report sent | [D] keep | named in code and tests (unchecked) | text search | src/lib/components/ReportSheet.svelte, tests/e2e/own-post.spec.ts |
 | MS-16 | "I'm worried about him" | [D] keep | not found in code | text search |  |
 | MS-17 | Worried: sent | [D] keep | not found in code | text search |  |
-| MS-18 | Staff notices | [D] keep | demo only | set by hand | /messages/notices, /notices/decision, /why — tests/e2e/messages-batch-08-part3.spec.ts (chromium pass 19 Dec 2026, production build) |
-| MS-19 | Decision notice (removal or timeout) | [D] keep | demo only | set by hand | /messages/notices, /notices/decision, /why — tests/e2e/messages-batch-08-part3.spec.ts (chromium pass 19 Dec 2026, production build) |
-| MS-20 | "Ask for a second look" | [D] keep | skeleton only: hidden, not built (still to do) | set by hand | /appeals/new — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build) — no appeals API; Send always disabled |
-| MS-21 | Appeal outcome | [D] keep | demo only | set by hand | /appeals/outcome — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
+| MS-18 | Staff notices | [D] keep | works (checked) | set by hand | /messages/notices — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) |
+| MS-19 | Decision notice (removal or timeout) | [D] keep | works (checked) | set by hand | /messages/notices/decision — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) |
+| MS-20 | "Ask for a second look" | [D] keep | works (checked) | set by hand | /appeals/new — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) — once per decision |
+| MS-21 | Appeal outcome | [D] keep | works (checked) | set by hand | /appeals/outcome — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) — no time is promised |
 | MS-22 | Ask-an-expert thread | [-] MERGED into HP-22 | removed or merged | list disposition | MERGED into HP-22 |
 | MS-23 | Booking thread (member side) | [P] keep | named in a test only | text search | tests/e2e/messages-batch-08-part3.spec.ts |
-| MS-24 | "Why am I seeing this?" | [P] changed | demo only | set by hand | /messages/notices, /notices/decision, /why — tests/e2e/messages-batch-08-part3.spec.ts (chromium pass 19 Dec 2026, production build) |
+| MS-24 | "Why am I seeing this?" | [P] changed | works (checked) | set by hand | /messages/why — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) — a line from before 22 Dec says it cannot show where it came from |
 | MS-25 | Delete a conversation | [P] keep | named in a test only | text search | tests/e2e/messages-batch-08-part3.spec.ts |
 | A26 | Notification centre | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | MS-26 | Notification permission ask | [P] keep | not found in code | text search |  |
@@ -552,7 +552,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-14 | Worried-flag marker (staff view) | [D] keep | not found in code | text search |  |
 | MD-15 | Edit history (staff only) | [D] keep | not found in code | text search |  |
 | MD-16 | Send edit history to a professional | [D] changed | not found in code | text search |  |
-| N56 | Appeals queue ("Ask for a second look") | [D] changed | not found in code | text search |  |
+| N56 | Appeals queue ("Ask for a second look") | [D] changed | works (checked) | set by hand | /moderate (Second looks) — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) — never the moderator who decided; support line for a changed call waits for MD-03 |
 | N57 | QA second review | [D] changed | not found in code | text search |  |
 | D3 | Escalation | [B] changed | partly works | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N55 | Statutory report | [D] changed | not found in code | text search |  |

@@ -84,9 +84,20 @@
   }
   let myHandle = '';
 
-  /** fetch with an explicit timeout (CLAUDE.md §4) */
-  /** F1: a post that was not saved, so the same words sent again carry the same one-time reference @type {{ body: string, ref: string | undefined } | null} */
+  /** F1: a post that was not saved, so the same words sent again to the same place carry the same one-time reference @type {{ key: string, ref: string | undefined } | null} */
   let lostPost = null;
+  /** @param {string} postId */
+  const readRally = (postId) => { api('/api/rally/' + encodeURIComponent(postId)).then((r) => { if (r?.ok) logic.setState({ x_rally: { post: r.post, timing: r.timing, words: r.words } }); }).catch(() => {}); };
+  /** saves a post or a rally word; when it was not saved he is told why, in the server's words @param {any} post */
+  async function sendPost(post) {
+    const key = post.roomId + post.parentId + post.body, ref = lostPost && lostPost.key === key ? lostPost.ref : newClientRef();
+    let r = null;
+    try { r = await api('/api/posts', { ...post, clientRef: ref }); } catch { /* no answer */ }
+    lostPost = r?.ok ? null : { key, ref };
+    if (!r?.ok) queuedNotice = r?.message ?? 'Not posted. Your words are still in the box. Check your signal and try again.';
+    return !!r?.ok;
+  }
+  /** fetch with an explicit timeout (CLAUDE.md §4) */
   async function api(path, body) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 12000);
@@ -387,11 +398,13 @@
     requestRally: (postId, on) => { if (!signedIn) { del = 'signin'; return; } api('/api/rally/' + encodeURIComponent(postId), { on }).catch(() => {}); },
     openRally: (postId) => {
       logic.setState(logic.state.x_rallyFor === postId ? {} : { x_rallyFor: postId, x_rally: null }); // L603: a re-read of the same rally keeps the card
-      api('/api/rally/' + encodeURIComponent(postId)).then((r) => { if (r?.ok) logic.setState({ x_rally: { post: r.post, timing: r.timing, words: r.words } }); }).catch(() => {});
+      readRally(postId);
     },
+    // F5: a word that was not saved goes back in its box and he is told why, the same as a post
     sendRallyWord: async (postId, roomId, body) => {
       if (!signedIn) { del = 'signin'; return; }
-      try { await api('/api/posts', { roomId, body, parentId: postId }); const r = await api('/api/rally/' + encodeURIComponent(postId)); if (r?.ok) logic.setState({ x_rally: { post: r.post, timing: r.timing, words: r.words } }); } catch { /* the word stays in the box */ }
+      if (await sendPost({ roomId, body, parentId: postId })) readRally(postId);
+      else if (!logic.state.comment) logic.setState({ comment: body });
     },
     saveLessonProgress: (trackId, done) => { api('/api/learn/progress', { trackId, done }).catch(() => {}); },
     setOnCall: async (active) => {
@@ -402,13 +415,8 @@
     // the post appears in the feed at once (the mock-up's own behaviour) and is saved behind it. F1: if it was not saved
     // he is told, it leaves his feed, and his words go back in the box; sending again can't post it twice (clientRef).
     savePost: async (post) => {
-      const sent = lostPost?.body === post.body ? { ...post, clientRef: lostPost.ref } : { ...post, clientRef: newClientRef() };
-      let r = null;
-      try { r = await api('/api/posts', sent); } catch { /* no answer */ }
-      if (r?.ok) { lostPost = null; return; }
-      lostPost = { body: post.body, ref: sent.clientRef };
+      if (await sendPost(post)) return;
       logic.setState((/** @type {any} */ st) => ({ posts: st.posts.filter((/** @type {any} */ p) => !(p.who === 'me' && p.text?.trim() === post.body)), ...(st.text ? {} : { text: post.body, roomPick: post.roomId }) }));
-      queuedNotice = r?.reason === 'rate_limited' ? 'Not posted: that is a lot in a short time. Your words are still in the box. Try again in a few minutes.' : 'Not posted. Your words are still in the box. Check your signal and try again.';
     },
     // G1: no signal → kept on this phone, encrypted, and sent when the app next opens online
     // L165 (step 6 review): his NEWEST move of a switch wins. An older move of the same switch, kept on the phone with no
@@ -904,7 +912,9 @@
     <!-- G1: he always knows whether what he just chose reached us. #30: never on top of the numbers or A7; it waits until he leaves them -->
     <div class="panel" data-host-screen="queued">
       <div class="head" role="status"><h1>{queuedNotice.startsWith("Not posted") ? "Not posted" : "No connection"}</h1><p>{queuedNotice}</p></div>
-      <div class="foot"><button class="primary" onclick={() => { queuedNotice = ''; }}>Sharp</button></div>
+      <div class="foot">
+        {#if queuedNotice.includes('paused')}<a class="secondary" href="/firesides/timeout" target="_blank" rel="noopener">See why</a><a class="secondary" href="/help" data-sveltekit-reload>Help</a>{/if}
+        <button class="primary" onclick={() => { queuedNotice = ''; }}>Sharp</button></div>
     </div>
   {/if}
 

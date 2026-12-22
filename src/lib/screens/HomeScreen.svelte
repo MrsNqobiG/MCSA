@@ -68,11 +68,11 @@
           {/if}
           <div class="acts">
             <button class="react" class:on={p.respectBorder === 'var(--t-text)'} aria-pressed={p.respectBorder === 'var(--t-text)'} data-action="p.respect" onclick={p.respect}>
-              <span class="rw">Respect</span><span class="n">{p.respectN}</span>
+              <span class="rw">Respect</span>{#if p.respectN !== null}<span class="n">{p.respectN}</span>{/if}
               {#if p.respectAvs.length}<span class="faces">{#each p.respectAvs as a}<img src={a} alt="" width="20" height="20" />{/each}</span>{/if}
             </button>
             <button class="react" class:on={p.solBorder === 'var(--t-text)'} aria-pressed={p.solBorder === 'var(--t-text)'} data-action="p.solidarity" onclick={p.solidarity}>
-              <span class="rw">Solidarity</span><span class="n">{p.solN}</span>
+              <span class="rw">Solidarity</span>{#if p.solN !== null}<span class="n">{p.solN}</span>{/if}
               {#if p.solAvs.length}<span class="faces">{#each p.solAvs as a}<img src={a} alt="" width="20" height="20" />{/each}</span>{/if}
             </button>
             {#if p.save}<button class="react save" class:on={p.saved} aria-pressed={!!p.saved} data-action="p.save" onclick={p.save}><Icon name="bookmark" size={17} /><span class="rw">{C.saveLabel.value}</span></button>{/if}
@@ -80,7 +80,7 @@
           </div>
           {#if p.stickers?.length}
             <!-- session C (L625): sticker counts per category on real posts; a word and a number, never an icon alone -->
-            <ul class="stk" aria-label="Stickers on this post">{#each p.stickers as st}<li>{st.label} <b>{st.n}</b></li>{/each}</ul>
+            <ul class="stk" aria-label="Stickers on this post">{#each p.stickers as st}<li>{st.label}{#if st.n !== null}{' '}<b>{st.n}</b>{/if}</li>{/each}</ul>
           {/if}
           <div class="tray">
             <div class="emo">{#each v.emojis as e}<button>{e}</button>{/each}</div>

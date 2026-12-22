@@ -1,5 +1,8 @@
+import type { PoolClient } from 'pg';
 import { getPool } from './db';
 import { auditEvent } from './audit';
+import { lines, notify } from './notifications';
+import { readRuling, writeNotices, type Ruling } from './notices';
 
 /**
  * The ENFORCEMENT queue (M6). Lives in the OPERATIONAL store and reads nothing else — distress
@@ -77,12 +80,14 @@ export async function openReportsWithSubjects(limit = 50): Promise<{ items: Open
 
 /** A moderator's decision. 'removed' on a post hides it from every feed and room — the ONLY writer of posts.hidden. */
 export async function decideReport(
-  moderator: { accountId: string; role: string }, reportId: string, decision: Decision, note: string
+  moderator: { accountId: string; role: string }, reportId: string, decision: Decision, note: string, ruling: Ruling = { rule: '' }
 ): Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'not_found' | 'bad_request' }> {
   if (!MODERATORS.has(moderator.role)) return { ok: false, reason: 'forbidden' };
-  if (!UUID.test(reportId) || !note.trim() || note.length > 300) return { ok: false, reason: 'bad_request' };
+  const told = readRuling(ruling); // F5: the rule and the words he will read
+  if (!UUID.test(reportId) || !note.trim() || note.length > 300 || (decision === 'removed' && !told)) return { ok: false, reason: 'bad_request' };
   const op = getPool('operational');
   const client = await op.connect();
+  let man: string | null = null; // F5: whose post or shoutout it was, when he has something to be told
   try {
     await client.query('BEGIN');
     const { rows } = await client.query(
@@ -91,10 +96,15 @@ export async function decideReport(
       [reportId, decision, moderator.accountId, note.trim()]
     );
     if (!rows.length) { await client.query('ROLLBACK'); return { ok: false, reason: 'not_found' }; }
-    if (decision === 'removed' && rows[0].target_kind === 'post') {
-      await client.query('UPDATE operational.posts SET hidden = true WHERE id::text = $1', [rows[0].target_ref]);
+    const { target_kind: kind, target_ref: ref } = rows[0];
+    if (decision === 'removed' && told && (kind === 'post' || kind === 'shoutout')) {
+      const was = (await client.query(kind === 'post'
+        ? `SELECT account_id, room_id, hidden AS gone, is_demo FROM operational.posts WHERE id::text = $1 FOR UPDATE`
+        : `SELECT from_id AS account_id, NULL AS room_id, removed AS gone, false AS is_demo FROM operational.shoutouts WHERE id::text = $1 FOR UPDATE`, [ref])).rows[0];
+      await client.query(kind === 'post' ? 'UPDATE operational.posts SET hidden = true WHERE id::text = $1' : 'UPDATE operational.shoutouts SET removed = true WHERE id::text = $1', [ref]);
+      // already down from another report: he has that notice, and only a new timeout is news
+      if (was && !was.is_demo && (await writeNotices(client, { moderatorId: moderator.accountId, reportId, accountId: was.account_id, targetKind: kind, targetRef: ref, roomId: was.room_id, removed: !was.gone, ruling: told }))) man = was.account_id;
     }
-    if (decision === 'removed' && rows[0].target_kind === 'shoutout') await client.query('UPDATE operational.shoutouts SET removed = true WHERE id::text = $1', [rows[0].target_ref]);
     await client.query('COMMIT');
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {});
@@ -103,5 +113,11 @@ export async function decideReport(
     client.release();
   }
   await auditEvent(moderator.accountId, 'report.decided', { reportId, decision }); // never the note
+  if (man) void notify(man, 'System', lines.staffNotice(), reportId, 'staff_notice');
   return { ok: true };
+}
+
+/** F5: a second moderator changed the decision, so the post or shoutout is back. Here, beside the only writer that hides one. */
+export async function restoreAfterSecondLook(client: PoolClient, kind: string, ref: string): Promise<void> {
+  await client.query(kind === 'post' ? 'UPDATE operational.posts SET hidden = false WHERE id = $1' : 'UPDATE operational.shoutouts SET removed = false WHERE id = $1', [ref]);
 }

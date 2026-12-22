@@ -96,7 +96,7 @@ export async function decideRequest(staff: Staff, requestId: string, d: { decisi
   } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; } finally { client.release(); }
   if (roomId) rememberCommunityRoom({ id: roomId, name: (await getPool('operational').query(`SELECT name FROM operational.rooms WHERE id = $1`, [roomId])).rows[0]?.name ?? '', desc: description }); // L624
   await auditEvent(staff.accountId, 'fireside.request_decided', { requestId, decision: d.decision });
-  void notify(requester, 'System', d.decision === 'approved' ? 'Your Fireside request was approved. It is open now.' : 'Your Fireside request was not approved this time. The reason is on the request.', requestId);
+  void notify(requester, 'System', d.decision === 'approved' ? 'Your Fireside request was approved. It is open now.' : 'Your Fireside request was not approved this time. The reason is on the request.', requestId, 'fireside_request');
   return { ok: true, ...(roomId ? { roomId } : {}) };
 }
 

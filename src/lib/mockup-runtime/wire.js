@@ -67,6 +67,7 @@ import { presortWith } from '../lexicon.js';
 import { extraCrisisLines, labelOverrides, withdrawnLines } from '../generated/crisis-lines';
 import { mergeCrisisLines, dropWithdrawnNumbers } from '../crisis-merge.js';
 import { searchResults, SEARCH_HIDDEN_ROOMS } from './search.js';
+import { roomsNeverNamed } from '../../../config/notifications.v0.json';
 
 /** Screens with no Help tab, no help control and no Back in the design itself. */
 const NEEDS_HELP_BADGE = new Set(['role', 'consent', 'avatar', 'pro3', 'expert', 'health', 'mod']);
@@ -283,7 +284,7 @@ export function wire(logic, host) {
     if (host && Array.isArray(s.x_notifs) && Array.isArray(v.notifs)) {
       const filter = s.notifFilter ?? 'All';
       v.notifs = s.x_notifs.filter((n) => filter === 'All' || n.kind === filter).map((n) => ({
-        kind: n.kind, text: n.text, time: n.time, unread: n.unread && !s.readAll, hasAv: false, isSystem: true,
+        kind: n.kind, text: n.text, time: n.time, unread: n.unread && !s.readAll, id: n.id, href: n.href, hasAv: false, isSystem: true,
         dot: n.unread && !s.readAll ? NOTIF_DOT : 'transparent'
       }));
       const baseMark = v.markRead;
@@ -304,17 +305,18 @@ export function wire(logic, host) {
       const postId = s.rallyId.slice(2);
       if (s.x_rallyFor !== postId && pendingRally !== postId) { pendingRally = postId; queueMicrotask(() => host.openRally(postId)); } // once per rally; the host writes x_rally + x_rallyFor
       const x = s.x_rally;
+      if (v.rallyPost) v.rallyPost = { ...v.rallyPost, solN: null }; // F4: no number until the server says he may see it
       if (x && s.x_rallyFor === postId) {
         v.rallyOrigin = x.post.byAuthor ? (v.rallyPost?.who === 'me' ? 'You asked for this rally' : `${x.post.handle} asked for this rally`) : x.post.asked ? `${x.post.asked} majita asked for this rally` : 'Opened by a moderator';
         v.rallyCluster = (x.post.solidarityBy ?? []).map(stockAvatar).slice(0, 8);
         const noRing = STYLE.other.bg;
         v.rallyComments = x.words.map((w) => ({ name: w.mine ? 'You' : w.handle, av: stockAvatar(w.handle), mood: noRing, text: w.body, badge: w.badge, pending: w.pending, opacity: w.pending ? 0.55 : 1 }));
-        if (v.rallyPost) v.rallyPost = { ...v.rallyPost, solN: x.post.solidarityN - ((logic.state.reacted[s.rallyId] ?? {}).sol ? 1 : 0) };
+        if (v.rallyPost) v.rallyPost = { ...v.rallyPost, solN: x.post.solidarityN };
         // L603 (W4): Solidarity on a REAL rally is saved, like Solidarity on the feed. Only when the card IS this rally's post
         // (the design falls back to another post when the rally's post is not loaded; that one is never touched)
         if (v.rallyPost && v.rallyPost.id === s.rallyId && typeof v.rallyPost.solidarity === 'function') {
           const baseSol = v.rallyPost.solidarity;
-          v.rallyPost = { ...v.rallyPost, solidarity: () => { const on = !(logic.state.reacted[s.rallyId] ?? {}).sol; baseSol(); host.react(postId, 'solidarity', on); } };
+          v.rallyPost = { ...v.rallyPost, solidarity: () => { const on = !(logic.state.reacted[s.rallyId] ?? {}).sol; baseSol(); Promise.resolve(host.react(postId, 'solidarity', on)).then(() => host.openRally(postId)); } }; // the count comes back from the server
         } else if (v.rallyPost) {
           // the rally's post is not in the phone's feed (a deep link, an older post): the card shows the SERVER's post, never
           // the design's fallback post, and Solidarity is kept in the design's own `reacted` map under this rally's id
@@ -673,6 +675,8 @@ export function wire(logic, host) {
           const mine = logic.state.reacted[po.id] ?? {};
           return {
             ...po,
+            ...(po.who === 'me' ? { name: 'You' } : {}), // never the design's demo handle on his own post
+            ...(po.countsHidden ? { respectN: null, solN: null, respectAvs: [], solAvs: [], rallyAvs: [], rallyLabel: 'Majita have his back' } : {}),
             open: po.rally ? po.open : () => host.openPost(po.id.slice(2)), // F1 (N8): a post opens as a post, with its replies
             respect: () => { po.respect(); host.react(po.id.slice(2), 'respect', !mine.respect); },
             solidarity: () => { po.solidarity(); host.react(po.id.slice(2), 'solidarity', !mine.sol); },
@@ -725,7 +729,7 @@ export function wire(logic, host) {
       // holds about him: his handle, his open-room posts already loaded, the rooms they sit in. No invented words.
       const realMember = typeof s.memberId === 'string' && s.memberId.startsWith('u:') ? s.memberId.slice(2) : null;
       if (realMember && v.member) {
-        const his = (s.posts ?? []).filter((/** @type {any} */ p) => p.real && p.who === s.memberId && !SEARCH_HIDDEN_ROOMS(p.roomId ?? ''));
+        const his = (s.posts ?? []).filter((/** @type {any} */ p) => p.real && p.who === s.memberId && !SEARCH_HIDDEN_ROOMS(p.roomId ?? '') && !roomsNeverNamed.includes(p.roomId)); // F3: the same rooms his own preview leaves out
         v.member = {
           ...v.member, name: realMember, av: own(PEOPLE_BY, s.memberId)?.av ?? stockAvatar(realMember), mood: STYLE.other.bg, meta: '', bio: '',
           // L607: the rooms he chose to show, from the server (never a sensitive room or a Fireside); none until it answers
@@ -924,11 +928,12 @@ export function applyFeed(logic, posts, myHandle) {
     const faces = (handles) => handles.filter((h) => h !== myHandle).map(stockAvatar);
     return {
       id: 'r:' + p.id, real: true, who, room: p.roomName, roomId: p.roomId, time: shortAgo(p.createdAt), text: p.body,
-      respectN: p.respectN - (p.myRespect ? 1 : 0), solN: p.solidarityN - (p.mySolidarity ? 1 : 0),
+      // F4: null from the server means the author has not shown his counts to this reader
+      countsHidden: p.respectN === null, respectN: (p.respectN ?? 0) - (p.myRespect ? 1 : 0), solN: (p.solidarityN ?? 0) - (p.mySolidarity ? 1 : 0),
       respectAvs: faces(p.respectBy ?? []), solAvs: faces(p.solidarityBy ?? []),
       // M5.3: the design's rally fields from the server's state
       // L625: sticker counts per category (label, n) for the redesign session's A4 card; never who sent them
-      stickers: Array.isArray(p.stickers) ? p.stickers.map((/** @type {{ label: string, n: number }} */ x) => ({ label: String(x.label), n: Number(x.n) })) : [],
+      stickers: Array.isArray(p.stickers) ? p.stickers.map((/** @type {{ label: string, n: number }} */ x) => ({ label: String(x.label), n: x.n === null ? null : Number(x.n) })) : [],
       rally: !!p.rallyOpenedAt, rallyRequested: p.mine && p.myRallyRequest && !p.rallyOpenedAt,
       requestedBy: p.rallyOpenedAt ? (p.myRallyRequest && p.mine ? 'You asked for this rally' : p.rallyAsked ? `${p.rallyAsked} majita asked for this rally` : 'Opened by a moderator') : ''
     };

@@ -27,6 +27,7 @@ const ENDPOINTS: { path: string; body: (h: unknown) => unknown; expect?: number[
   { path: '/api/pass-it-down', body: (h) => ({ body: h, clientRef: h }) },
   { path: '/api/pass-it-down/not-a-uuid/helpful', body: (h) => ({ on: h }) },
   { path: '/api/shoutouts', body: (h) => ({ to: h, line: h, reason: h }) },
+  { path: '/api/notices/not-a-uuid/second-look', body: (h) => ({ answers: [h], note: h }) },
   { path: '/api/rooms/join', body: (h) => ({ roomId: h }) },
   { path: '/api/rooms/leave', body: (h) => ({ roomId: h }) },
   { path: '/api/reports', body: (h) => ({ kind: h, ref: h, roomId: h, reason: h }) },

@@ -7,8 +7,7 @@ import {
   rankFiresideLeaderboard,
   resolveChallengeResultCard,
   resolveHeldPostReason,
-  resolveRitualState,
-  resolveTimeoutNotice
+  resolveRitualState
 } from '../../src/lib/majita-part2.js';
 
 const THEMED_ROUTES = [
@@ -38,7 +37,7 @@ describe('Batch 06 part 1: leaderboard, result card, ritual, timeout, and held-p
     expect(draw.encouragement).toBeNull();
   });
 
-  it('guards N11 ritual without moderator, resolves MJ-09 Δ181 notice with no promised time, and keeps MJ-06 one-room & help-safe', () => {
+  it('guards N11 ritual without moderator, resolves MJ-09 Δ181 notice with no promised time', () => {
     expect(resolveRitualState({ requestedState: 'live', moderatorPresent: false })).toBe('no_moderator');
     expect(resolveRitualState({ requestedState: 'live', moderatorPresent: true })).toBe('live');
 
@@ -46,11 +45,6 @@ describe('Batch 06 part 1: leaderboard, result card, ritual, timeout, and held-p
     expect(held.isAngerHome).toBe(true);
     expect(held.promisesTime).toBe(false);
     expect(held.message).toContain('Your post is waiting for a quick check by a person before others see it.');
-
-    const to = resolveTimeoutNotice({ roomName: 'Fatherhood' });
-    expect(to.oneRoomOnly).toBe(true);
-    expect(to.helpBlocked).toBe(false);
-    expect(to.untilLabel).toContain('⟦OPEN-OPERATOR:');
   });
 
   it('enforces kit/token/scaled-font rules on themed routes', () => {

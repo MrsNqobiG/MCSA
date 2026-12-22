@@ -1,19 +1,19 @@
 # Full build map (22 Dec 2026)
 
-**Limits first.** 28 of 296 in-scope men's entries are marked `works`; most of the others open a page but save nothing. The counts come from `docs/plan/screens-612-tracker.json`. Many `works` rows rest on the November inventory and are re-tested here before they are trusted. "Not found" is a text search, not proof that nothing exists.
+**Limits first.** 46 of 296 in-scope men's entries are marked `works`; most of the others open a page but save nothing. The counts come from `docs/plan/screens-612-tracker.json`. Many `works` rows rest on the November inventory and are re-tested here before they are trusted. "Not found" is a text search, not proof that nothing exists.
 
 Order (operator, 22 Dec 2026, relayed by the supervisor): "make sure every app feature (planned and built) is fully fucntional starting with all the men's screens, then grootman, then professionals, then moderators then admin". A role is finished before the next starts. A staff piece that a men's feature needs is built with that feature.
 
 | Role | 612 sections | Works | In scope |
 |---|---|---|---|
-| 1. Men | §1–§6 | 28 | 296 |
+| 1. Men | §1–§6 | 46 | 296 |
 | 2. Grootman | §7 | 0 | 53 |
 | 3. Professionals | §8 | 4 | 72 |
-| 4. Moderators | §9 | 1 | 37 |
+| 4. Moderators | §9 | 2 | 37 |
 | 5. Admin, partners, sponsors, research | §10 | 0 | 50 |
 | Shared states, built with the role that needs them | §11 | 0 | 49 |
 | WhatsApp and USSD, last | §12 | 0 | 17 |
-| **All** | | **33** | **574** |
+| **All** | | **52** | **574** |
 
 612 entries, less 27 removed or merged and 11 roadmap. An entry becomes `works` only when a named test does its main action and checks the saved result.
 
@@ -23,10 +23,10 @@ Stores: **Op** operational, **Cl** clinical, **Phone** on his phone only. No new
 
 | # | Feature | 612 ids | Today | Store | Blocks |
 |---|---|---|---|---|---|
-| M1 | A post: read, reply, react, save, edit, delete | N8, MJ-10, MJ-11, MJ-12, MJ-13, N9 | demo; report is real | Op | length of the edit window (config) |
-| M2 | Held posts, staff notices, second look, outcome | MJ-06, MJ-09, MS-18, MS-19, MS-20, MS-21, MS-24, N56 | demo; no appeals | Op | which posts are held is the Crisis session's call |
-| M3 | Your week, days you showed up, milestones, preview | MJ-23, N27, PF-01, PF-02, PF-06, N101 | demo | Op | – |
-| M4 | Wins, pass it down, shoutouts | N96, MJ-17, N97, N102, N103 | demo | Op | – |
+| M1 | A post: read, reply, react, save, edit, delete | N8, MJ-10, MJ-11, MJ-12, MJ-13, N9 | built (F1); N9 partly | Op | length of the edit window (config) |
+| M2 | Held posts, staff notices, second look, outcome | MJ-06, MJ-09, MS-18, MS-19, MS-20, MS-21, MS-24, N56 | built (F5); MJ-09 still demo | Op | which posts are held is the Crisis session's call |
+| M3 | Your week, days you showed up, milestones, preview | MJ-23, N27, PF-01, PF-02, PF-06, N101 | built (F3); MJ-23, N27, PF-06 work, the rest wait for crews or avatars | Op | – |
+| M4 | Wins, pass it down, shoutouts | N96, MJ-17, N97, N102, N103 | built (F2); crew parts wait for M7 | Op | – |
 | M5 | Ask an expert (with the expert's inbox) | HP-20 to HP-23, PR-20, PR-21 | demo | Cl | answers need a verified expert on duty |
 | M6 | Rally: ask, and the author's yes | MJ-15, MJ-16 | demo; moderator opening is real | Op | – |
 | M7 | Crews: browse, join, start, page, huddle, goal, awards, leave, merge | N86 to N90, MJ-18 to MJ-21, MJ-33 to MJ-35, ON-15 | demo | Op | crew guide rules wait for grootman approval |

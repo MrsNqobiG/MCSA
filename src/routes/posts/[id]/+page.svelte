@@ -17,7 +17,7 @@
   import { refForContent } from '$lib/client-ref.js';
   import { CREWS_COMMUNITY } from '$lib/crews-community.js';
   import { markHelpful } from '$lib/walls-client';
-  import { loadPost, reply, switchReplies, react, save, askRally, whyNot, ago, type Loaded, type OnePost } from '$lib/post-client';
+  import { loadPost, reply, switchReplies, showCounts, react, save, askRally, whyNot, ago, type Loaded, type OnePost } from '$lib/post-client';
 
   const copy = POSTS_RALLY_WINS.n8;
   const id = $derived(page.params.id ?? '');
@@ -58,7 +58,7 @@
   function toggleReaction(kind: 'respect' | 'solidarity') {
     if (!post) return;
     const key = kind === 'respect' ? 'myRespect' : 'mySolidarity', on = !post[key], count = kind === 'respect' ? 'respectN' : 'solidarityN';
-    void act(kind, () => react(fetch, post.id, kind, on), () => set({ [key]: on, own: post.own && { ...post.own, [count]: post.own[count] + (on ? 1 : -1) } }), "That didn't save.");
+    void act(kind, () => react(fetch, post.id, kind, on), () => set({ [key]: on, counts: post.counts && { ...post.counts, [count]: post.counts[count] + (on ? 1 : -1) } }), "That didn't save.");
   }
   function toggleSaved() {
     if (!post) return;
@@ -69,6 +69,11 @@
     if (!post) return;
     const to = post.replies === 'open' ? 'closed' : 'open';
     void act('replies', () => switchReplies(fetch, post.id, to), () => { set({ replies: to }); toast(to === 'closed' ? 'Replies are off.' : 'Replies are on.', { kind: 'done' }); }, 'Nothing changed.');
+  }
+  function toggleCounts() {
+    if (!post?.own) return;
+    const own = post.own, on = !own.showCounts;
+    void act('counts', () => showCounts(fetch, post.id, on), () => { set({ own: { ...own, showCounts: on } }); toast(on ? 'Everyone who sees this post now sees the counts.' : 'Only you see the counts now.', { kind: 'done' }); }, 'Nothing changed.');
   }
   function ask() {
     if (!post) return;
@@ -151,7 +156,7 @@
             <button type="button" class="chip" disabled={post.rallyAsk === 'asked'} data-action="n8.rally" onclick={ask}><Icon name={post.rallyAsk === 'asked' ? 'check' : 'megaphone'} size={16}/> {post.rallyAsk === 'asked' ? 'Asked. A moderator decides' : copy.rallyLabel}</button>
           {/if}
         </div>
-        {#if post.own}<p class="meta" data-own-counts>{post.own.respectN} Respect · {post.own.solidarityN} Solidarity. {copy.ownCounts}</p>{/if}
+        {#if post.counts}<p class="meta" data-counts={post.own ? 'own' : 'shown'}>{post.counts.respectN} Respect · {post.counts.solidarityN} Solidarity{#if post.own}{post.own.showCounts ? '. You show these to everyone.' : `. ${copy.ownCounts}`}{/if}</p>{/if}
       </article>
 
       {#if post.parentId}
@@ -212,7 +217,7 @@
 {#if post && about && sheet === 'actions'}
   <PostActionsSheet bind:open postId={about.id} authorHandle={about.handle} isOwn={about.mine} isReply={!about.isPost}
     saved={about.isPost && post.mySaved} repliesLocked={!post.own?.canReopen} repliesClosed={post.replies === 'closed'}
-    canEdit={about.canEdit}
+    canEdit={about.canEdit} countsShown={!!post.own?.showCounts} onToggleCounts={about.isPost ? toggleCounts : undefined}
     onToggleSave={about.isPost ? toggleSaved : undefined} onToggleReplies={about.isPost && !post.parentId && !post.rallyOpen ? toggleReplies : undefined}
     onOpenReport={() => { sheet = 'report'; open = true; }}
     onBlockAuthor={() => { void goto(`/safety/block?handle=${encodeURIComponent(about?.handle ?? '')}`); }} onCopyLink={copyLink}/>

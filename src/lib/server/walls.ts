@@ -2,7 +2,7 @@ import cfg from '../../../config/walls.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { createPost, type CreatePostResult } from './posts';
-import { trustedSees } from './post-access';
+import { countsSeen, trustedSees } from './post-access';
 import { notify, lines } from './notifications';
 
 /**
@@ -23,8 +23,10 @@ export function cursor(after: string | null | undefined): [string, string] | [nu
 export interface Win {
   id: string; handle: string; body: string; theme: string; at: string; edited: boolean; mine: boolean; myRespect: boolean; mySolidarity: boolean;
   othersCanTry: boolean; tried: boolean;
+  /** the author's, and everyone's while he shows them (F4) */
+  counts: { respectN: number; solidarityN: number } | null;
   /** the author's alone */
-  own: { respectN: number; solidarityN: number; triedN: number } | null;
+  own: { triedN: number; showCounts: boolean } | null;
 }
 
 export const postWin = (accountId: string, w: { body: string; theme: string; othersCanTry: boolean; clientRef?: string }): Promise<CreatePostResult> =>
@@ -33,12 +35,12 @@ export const postWin = (accountId: string, w: { body: string; theme: string; oth
 export async function winsWall(viewer: string, opts: { theme?: string | null; after?: string | null } = {}): Promise<{ items: Win[]; more: string | null }> {
   const [at, lastId] = cursor(opts.after);
   const { rows } = await getPool('operational').query(
-    `SELECT p.id, a.handle, p.body, w.theme, p.created_at, p.edited_at, (p.account_id = $1) AS mine, w.others_can_try,
+    `SELECT p.id, a.handle, p.body, w.theme, p.created_at, p.edited_at, p.show_counts, (p.account_id = $1) AS mine, w.others_can_try,
             EXISTS (SELECT 1 FROM operational.win_tries t WHERE t.post_id = p.id AND t.account_id = $1) AS tried,
             EXISTS (SELECT 1 FROM operational.reactions x WHERE x.post_id = p.id AND x.account_id = $1 AND x.kind = 'respect') AS my_respect,
             EXISTS (SELECT 1 FROM operational.reactions x WHERE x.post_id = p.id AND x.account_id = $1 AND x.kind = 'solidarity') AS my_solidarity,
-            CASE WHEN p.account_id = $1 THEN (SELECT count(*)::int FROM operational.reactions x WHERE x.post_id = p.id AND x.kind = 'respect') END AS respect_n,
-            CASE WHEN p.account_id = $1 THEN (SELECT count(*)::int FROM operational.reactions x WHERE x.post_id = p.id AND x.kind = 'solidarity') END AS solidarity_n,
+            CASE WHEN ${countsSeen('$1')} THEN (SELECT count(*)::int FROM operational.reactions x WHERE x.post_id = p.id AND x.kind = 'respect') END AS respect_n,
+            CASE WHEN ${countsSeen('$1')} THEN (SELECT count(*)::int FROM operational.reactions x WHERE x.post_id = p.id AND x.kind = 'solidarity') END AS solidarity_n,
             CASE WHEN p.account_id = $1 THEN (SELECT count(*)::int FROM operational.win_tries t WHERE t.post_id = p.id) END AS tried_n,
             ${CURSOR('p.created_at', 'p.id')} AS cursor
        ${FROM} JOIN operational.post_wins w ON w.post_id = p.id
@@ -51,7 +53,7 @@ export async function winsWall(viewer: string, opts: { theme?: string | null; af
     items: page.map((r) => ({
       id: r.id, handle: r.handle, body: r.body, theme: r.theme, at: r.created_at.toISOString(), edited: r.edited_at !== null, mine: r.mine,
       myRespect: r.my_respect, mySolidarity: r.my_solidarity, othersCanTry: r.others_can_try, tried: r.tried,
-      own: r.mine ? { respectN: r.respect_n, solidarityN: r.solidarity_n, triedN: r.tried_n } : null
+      counts: r.respect_n === null ? null : { respectN: r.respect_n, solidarityN: r.solidarity_n }, own: r.mine ? { triedN: r.tried_n, showCounts: r.show_counts } : null
     })),
     more: rows.length > page.length ? page[page.length - 1].cursor : null
   };
@@ -126,7 +128,7 @@ export async function markHelpful(accountId: string, answerId: string, on: boole
   if (ins.rowCount) {
     await auditEvent(accountId, 'answer.marked_helpful', { postId: answerId });
     const told = await op.query(`SELECT 1 FROM operational.notifications WHERE account_id = $1 AND ref = $2 AND text = $3 LIMIT 1`, [ans.account_id, answerId, lines.helpful()]);
-    if (!told.rowCount) void notify(ans.account_id, 'Mentions', lines.helpful(), answerId); // on, off, on: told once
+    if (!told.rowCount) void notify(ans.account_id, 'Mentions', lines.helpful(), answerId, 'your_answer'); // on, off, on: told once
   }
   return { ok: true, helpful: true };
 }

@@ -142,6 +142,7 @@ test('member, expert, moderator: one story across the roles', async ({ browser }
     const item = mod.locator('article.item', { hasText: postBody });
     await expect(item).toBeVisible();
     await item.locator('input[name="note"]').fill('rehearsal removal (synthetic)');
+    await item.locator('select[name="rule"]').selectOption('shaming');
     await item.locator('button[value="removed"]').click();
     await expect(mod.locator('body')).toContainText('Recorded: removed');
     await mod.goto('/review?why=demo%20rehearsal'); // the distress queue is a different queue

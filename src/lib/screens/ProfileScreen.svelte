@@ -18,7 +18,7 @@
       <div class="lk-title" role="heading" aria-level="1">{v.profileName ?? 'RiseTogether'}</div>
       <p class="lk-meta handle">{v.profileMeta ?? '@rise_bro · here since May 2026 · Gauteng'}</p>
       {#if v.streakMarks.length}<div class="streak" aria-hidden="true">{#each v.streakMarks as s}<i style:background={s.color}></i>{/each}</div>{/if}
-      <p class="lk-meta">{v.streakLabel} · Miss one, nothing breaks.</p>
+      <p class="lk-meta">{v.streakLabel}</p>
     </div>
     <div class="lk-card stats">
       {#each v.stats as st}<div><b>{st.n}</b><span>{st.label}</span></div>{/each}
@@ -30,7 +30,7 @@
       {/each}
     </div>
     <div class="lk-card lk-rows list">
-      <button class="lk-row" data-action="goBigBro" onclick={v.goBigBro}><img class="lk-av" src="/avatars/a9.png" alt="" width="44" height="44" /><span class="tx"><b>My grootman</b><small>James · next call Thursday</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
+      <button class="lk-row" data-action="goBigBro" onclick={v.goBigBro}><img class="lk-av" src="/avatars/a9.png" alt="" width="44" height="44" /><span class="tx"><b>My grootman</b><small>{v.profileName ? 'Not set up yet' : 'James · next call Thursday'}</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
       <button class="lk-row" data-action="goMap" onclick={v.goMap}><span class="lead"><Icon name="map" /></span><span class="tx"><b>Majita across SA</b></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
       <button class="lk-row" data-action="goExperts" onclick={v.goExperts}><span class="lead"><Icon name="badge" /></span><span class="tx"><b>Find an expert</b><small>Verified, free, funded by MCSA</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
       <a class="lk-row" href="/profile/edit" data-edit-link><span class="lead"><Icon name="user" /></span><span class="tx"><b>Edit profile</b><small>Your avatar, and which rooms others see</small></span><span class="chev"><Icon name="chevron" size={18} /></span></a>

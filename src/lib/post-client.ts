@@ -16,6 +16,7 @@ export async function loadPost(fetchFn: typeof fetch, id: string, after?: string
 export const reply = (f: typeof fetch, post: Pick<OnePost, 'id' | 'roomId'>, body: string, clientRef?: string): Promise<Sent> => send(f, 'POST', '/api/posts', { roomId: post.roomId, body, parentId: post.id, clientRef });
 export const editWords = (f: typeof fetch, id: string, body: string): Promise<Sent> => send(f, 'PATCH', url(id), { body });
 export const switchReplies = (f: typeof fetch, id: string, replies: 'open' | 'closed'): Promise<Sent> => send(f, 'PATCH', url(id), { replies });
+export const showCounts = (f: typeof fetch, id: string, on: boolean): Promise<Sent> => send(f, 'PATCH', url(id), { showCounts: on });
 export const removePost = (f: typeof fetch, id: string): Promise<Sent> => send(f, 'DELETE', url(id));
 export const react = (f: typeof fetch, id: string, kind: 'respect' | 'solidarity', on: boolean): Promise<Sent> => send(f, 'POST', `${url(id)}/react`, { kind, on });
 export const save = (f: typeof fetch, id: string, on: boolean): Promise<Sent> => send(f, 'POST', '/api/saved', { postId: id, on });
@@ -26,6 +27,7 @@ const WHY: Record<string, string> = {
   rate_limited: 'That is a lot in a short time. Try again in a few minutes.',
   not_found: 'This post is no longer here.',
   bad_room: 'This post is no longer here.',
+  paused: 'A moderator paused your posting in this room for now. The reason is in Staff notices. Help is always open to you.',
   replies_closed: 'Replies were closed while you were writing.',
   window_closed: 'The time for changing this post has passed. You can still delete it.',
   rally_open: 'A rally is open on this post, so its words stay as they are. You can still delete it.',

@@ -102,6 +102,15 @@ describe.skipIf(!HAVE_DB)('what he did (F3)', () => {
     const third = (await owner.query(`SELECT day::text FROM operational.show_up_days WHERE account_id = $1 ORDER BY day OFFSET 29 LIMIT 1`, [c.accountId])).rows[0].day;
     expect((await p.progress(c.accountId)).milestones.find((m) => m.kind === 'thirty-days')?.reachedOn).toBe(third);
   });
+  it('a shoutout taken back before he saw it earns nothing, and the days are South African ones', async () => {
+    const a = await join(), g = await join();
+    await mentor(g, a);
+    await shout.sendShoutout(g, { to: a.handle, line: 'x' });
+    await owner.query('UPDATE operational.shoutouts SET deleted_at = now() WHERE to_id = $1', [a.accountId]);
+    expect(await kinds(a)).toEqual([]);
+    const q = (await owner.query(`SELECT (now() AT TIME ZONE 'Africa/Johannesburg')::date::text AS d`)).rows[0].d;
+    expect((await p.progress(g.accountId)).days).toEqual([q]);
+  });
   it('a sensitive room, or one whose name says something private, is never "his first Fireside"', async () => {
     const a = await join();
     await owner.query(`INSERT INTO operational.room_members (room_id, account_id) VALUES ('bmj', $1), ('mind', $1)`, [a.accountId]);

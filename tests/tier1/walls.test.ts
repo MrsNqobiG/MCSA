@@ -61,11 +61,13 @@ describe.skipIf(!HAVE_DB)('wins, questions and shoutouts (F2)', () => {
       for (const kind of ['respect', 'solidarity'] as const) await reactions.setReaction(b.accountId, first, kind, true);
       const seen = (await wall(b)).filter((w) => w.handle === a.handle);
       expect(seen.map((w) => w.id)).toEqual([second, first]);
-      expect(seen[1]).toMatchObject({ theme: 'Fatherhood', mine: false, myRespect: true, mySolidarity: true, own: null });
+      expect(seen[1]).toMatchObject({ theme: 'Fatherhood', mine: false, myRespect: true, mySolidarity: true, own: null, counts: null });
       expect((await wall(b, 'Skills & work')).some((w) => w.id === first)).toBe(false);
       expect((await wall(b, 'Skills & work'))[0].id).toBe(second);
       expect((await wall(b, 'not a theme')).some((w) => w.id === first)).toBe(true);
-      expect((await wall(a)).find((w) => w.id === first)?.own).toEqual({ respectN: 1, solidarityN: 1, triedN: 0 });
+      expect((await wall(a)).find((w) => w.id === first)?.counts).toEqual({ respectN: 1, solidarityN: 1 });
+      await (await import('../../src/lib/server/one-post')).setShowCounts(a.accountId, first, true); // F4: he shows them
+      expect((await wall(b)).find((w) => w.id === first)).toMatchObject({ counts: { respectN: 1, solidarityN: 1 }, own: null });
     });
     it('pages by time, never repeating or skipping one', async () => {
       const a = await join();
@@ -255,7 +257,7 @@ describe.skipIf(!HAVE_DB)('wins, questions and shoutouts (F2)', () => {
       const listed = JSON.stringify(await reports.openReports());
       expect(listed).toContain('words to report');
       const mod = { accountId: (await join()).accountId, role: 'moderator' };
-      expect(await reports.decideReport(mod, report.id, 'removed', 'breaks the rules')).toEqual({ ok: true });
+      expect(await reports.decideReport(mod, report.id, 'removed', 'breaks the rules', { rule: 'shaming' })).toEqual({ ok: true });
       expect((await q1('SELECT removed FROM operational.shoutouts WHERE id = $1', [s.id])).removed).toBe(true);
       await shout.sweepShoutouts();
       expect(await q1('SELECT 1 FROM operational.shoutouts WHERE id = $1', [s.id])).toBeUndefined();

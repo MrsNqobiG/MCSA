@@ -51,7 +51,7 @@ test('he posts a win; another man backs it and starts a Plan from it; only the a
   const his = b.page.locator('[data-win]', { hasText: words });
   await his.locator('[data-action="n96.respect"]').click();
   await expect(his.locator('[data-action="n96.respect"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(his.locator('[data-own-counts]')).toHaveCount(0);
+  await expect(his.locator('[data-counts]')).toHaveCount(0);
   await b.page.getByRole('button', { name: 'Fatherhood' }).click();
   await expect(b.page.locator('main[data-state="ok"]')).toBeVisible();
   await expect(his).toHaveCount(0);
@@ -61,7 +61,8 @@ test('he posts a win; another man backs it and starts a Plan from it; only the a
   await expect(b.page.locator('#pn-title')).toHaveValue(words);
 
   await a.page.reload();
-  await expect(a.page.locator('[data-win]', { hasText: words }).locator('[data-own-counts]')).toContainText('1 Respect · 0 Solidarity · 1 man is trying it');
+  await expect(a.page.locator('[data-win]', { hasText: words }).locator('[data-counts="own"]')).toContainText('1 Respect · 0 Solidarity');
+  await expect(a.page.locator('[data-win]', { hasText: words }).locator('[data-tried]')).toContainText('1 man is trying it');
   await a.ctx.close(); await b.ctx.close();
 });
 

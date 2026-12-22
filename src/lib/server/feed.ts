@@ -1,6 +1,6 @@
 import { getPool } from './db';
 import { knownRoom } from './posts';
-import { trustedSees, notBlocked } from './post-access';
+import { countsSeen, trustedSees, notBlocked } from './post-access';
 
 /**
  * The feed (NODE A5): ordered deterministically — joined rooms first, then newest first.
@@ -15,7 +15,8 @@ import { trustedSees, notBlocked } from './post-access';
  */
 export interface FeedPost {
   id: string; handle: string; roomId: string; roomName: string; body: string; createdAt: string; mine: boolean;
-  respectN: number; solidarityN: number; myRespect: boolean; mySolidarity: boolean;
+  /** null: hidden from this reader (F4) */
+  respectN: number | null; solidarityN: number | null; myRespect: boolean; mySolidarity: boolean;
   /** up to 3 most recent handles per reaction — the faces the design stacks beside each count */
   respectBy: string[]; solidarityBy: string[];
   /** M5.3 rally: opened by a moderator; how many men asked; whether I asked */
@@ -26,14 +27,14 @@ export interface FeedPost {
 
 // Counts only (NODE A9). These columns are DISPLAY data: the ORDER BY below never reads them.
 const REACTIONS = `
-  (SELECT count(*)::int FROM operational.reactions x WHERE x.post_id = p.id AND x.kind = 'respect') AS respect_n,
-  (SELECT count(*)::int FROM operational.reactions x WHERE x.post_id = p.id AND x.kind = 'solidarity') AS solidarity_n,
+  CASE WHEN ${countsSeen('$1')} THEN (SELECT count(*)::int FROM operational.reactions x WHERE x.post_id = p.id AND x.kind = 'respect') END AS respect_n,
+  CASE WHEN ${countsSeen('$1')} THEN (SELECT count(*)::int FROM operational.reactions x WHERE x.post_id = p.id AND x.kind = 'solidarity') END AS solidarity_n,
   EXISTS (SELECT 1 FROM operational.reactions x WHERE x.post_id = p.id AND x.account_id = $1 AND x.kind = 'respect') AS my_respect,
   EXISTS (SELECT 1 FROM operational.reactions x WHERE x.post_id = p.id AND x.account_id = $1 AND x.kind = 'solidarity') AS my_solidarity,
   ARRAY(SELECT a2.handle FROM operational.reactions x JOIN operational.accounts a2 ON a2.id = x.account_id
-         WHERE x.post_id = p.id AND x.kind = 'respect' AND ${notBlocked('$1', 'x.account_id')} ORDER BY x.created_at DESC LIMIT 3) AS respect_by,
+         WHERE x.post_id = p.id AND x.kind = 'respect' AND ${countsSeen('$1')} AND ${notBlocked('$1', 'x.account_id')} ORDER BY x.created_at DESC LIMIT 3) AS respect_by,
   ARRAY(SELECT a2.handle FROM operational.reactions x JOIN operational.accounts a2 ON a2.id = x.account_id
-         WHERE x.post_id = p.id AND x.kind = 'solidarity' AND ${notBlocked('$1', 'x.account_id')} ORDER BY x.created_at DESC LIMIT 3) AS solidarity_by,
+         WHERE x.post_id = p.id AND x.kind = 'solidarity' AND ${countsSeen('$1')} AND ${notBlocked('$1', 'x.account_id')} ORDER BY x.created_at DESC LIMIT 3) AS solidarity_by,
   p.rally_opened_at,
   (SELECT count(*)::int FROM operational.rally_requests q WHERE q.post_id = p.id) AS rally_asked,
   EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id = $1) AS my_rally_request,
@@ -64,8 +65,8 @@ const shape = (r: Record<string, unknown>): FeedPost => ({
   body: r.body as string,
   createdAt: (r.created_at as Date).toISOString(),
   mine: r.mine as boolean,
-  respectN: r.respect_n as number,
-  solidarityN: r.solidarity_n as number,
+  respectN: r.respect_n as number | null,
+  solidarityN: r.solidarity_n as number | null,
   myRespect: r.my_respect as boolean,
   mySolidarity: r.my_solidarity as boolean,
   respectBy: r.respect_by as string[],

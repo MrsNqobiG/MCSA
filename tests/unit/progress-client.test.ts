@@ -8,9 +8,10 @@ const server = { days: ['2026-12-14', '2026-12-21'], weekStart: '2026-12-21', ba
 const answer = (status: number, body: unknown) => (async () => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })) as unknown as typeof fetch;
 
 describe('his progress on this phone', () => {
-  it('a day with a Plan step counts once; every step counts; only this week is in the week', () => {
+  it('the total is the server\'s alone, so losing a Plan or a phone never lowers it; Plan-only days are counted apart, once each', () => {
     const r = combine(server, ['2026-12-22', '2026-12-22', '2026-12-21', '2026-12-10']);
-    expect(r.days).toEqual(['2026-12-10', '2026-12-14', '2026-12-21', '2026-12-22']);
+    expect([r.days, r.planDays]).toEqual([server.days, 2]);
+    expect(combine(server, []).days).toEqual(r.days);
     expect(r.week).toEqual({ days: 2, backed: 2, steps: 3 });
     expect(r.milestones.map((m) => [m.id, m.on])).toEqual([['first-shoutout', '2026-12-14'], ['first-plan-step', '2026-12-10']]);
   });

@@ -82,11 +82,28 @@ describe.skipIf(!HAVE_DB)('a post, its replies, and its author (N8, MJ-10..13)',
       await reactions.setReaction(b.accountId, p, 'respect', true);
       const his = await see(b, p);
       expect(his.myRespect).toBe(true);
-      expect(his.own).toBeNull(); // counts are hidden from everyone but him (operator, 25 Oct)
+      expect([his.own, his.counts]).toEqual([null, null]); // counts are hidden from everyone but him (operator, 25 Oct)
       expect(JSON.stringify(his)).not.toMatch(/"(respectN|solidarityN)"/);
-      const own = (await see(a, p)).own;
-      expect(own).toMatchObject({ respectN: 1, solidarityN: 0, canEdit: true, canReopen: true });
+      const { own, counts } = await see(a, p);
+      expect(counts).toEqual({ respectN: 1, solidarityN: 0 });
+      expect(own).toMatchObject({ showCounts: false, canEdit: true, canReopen: true });
       expect(Date.parse(own!.editUntil)).toBeGreaterThan(Date.now());
+    });
+
+    it('F4: the author shows the counts to everyone and hides them again; nobody else can, and not on a deleted post', async () => {
+      const a = await join(), b = await join();
+      const p = await write(a);
+      await reactions.setReaction(b.accountId, p, 'solidarity', true);
+      expect(await one.setShowCounts(b.accountId, p, true)).toEqual({ ok: false, reason: 'not_found' });
+      expect(await one.setShowCounts(a.accountId, 'nope', true)).toEqual({ ok: false, reason: 'not_found' });
+      expect((await see(b, p)).counts).toBeNull();
+      expect(await one.setShowCounts(a.accountId, p, true)).toEqual({ ok: true, counts: 'shown' });
+      expect((await see(b, p)).counts).toEqual({ respectN: 0, solidarityN: 1 });
+      expect((await see(a, p)).own!.showCounts).toBe(true);
+      expect(await one.setShowCounts(a.accountId, p, false)).toEqual({ ok: true, counts: 'hidden' });
+      expect((await see(b, p)).counts).toBeNull();
+      await one.deletePost(a.accountId, p);
+      expect(await one.setShowCounts(a.accountId, p, true)).toEqual({ ok: false, reason: 'not_found' });
     });
 
     it('is not found for: a made-up id, a demo row, a removed post, a deleted one, a trusted post, a sensitive room he is not in', async () => {
@@ -422,7 +439,7 @@ describe.skipIf(!HAVE_DB)('a post, its replies, and its author (N8, MJ-10..13)',
       expect((await row(reported)).body).toBe('a reported one');
       expect((await row(heavy)).body).toBe(HEAVY);
       const rep = (await owner.query('SELECT id FROM operational.reports WHERE target_ref = $1', [reported])).rows[0].id;
-      expect(await reports.decideReport({ accountId: mod.accountId, role: 'moderator' }, rep, 'removed', 'rude')).toEqual({ ok: true });
+      expect(await reports.decideReport({ accountId: mod.accountId, role: 'moderator' }, rep, 'removed', 'rude', { rule: 'shaming' })).toEqual({ ok: true });
       await owner.query(`UPDATE clinical.review_items SET status = 'reviewed' WHERE post_ref = $1`, [heavy]);
       await one.wipeDeletedPosts();
       for (const p of [reported, heavy]) expect((await row(p)).body).toBe(one.WIPED);

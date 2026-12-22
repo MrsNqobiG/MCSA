@@ -1,6 +1,7 @@
 import { getPool } from './db';
 import { log } from './log';
 import notifCfg from '../../../config/notifications.v0.json';
+import whyCfg from '../../../config/messages-safety.v0.json';
 import { notifyAllowed } from './room-prefs';
 
 /**
@@ -10,12 +11,14 @@ import { notifyAllowed } from './room-prefs';
  * and never blocks the action that caused it (a reaction, a reply, a decision).
  */
 export type Kind = 'Rooms' | 'Mentions' | 'System';
+/** MS-24: which of his own actions or choices brought the line; the words are in config/messages-safety.v0.json */
+export type Why = keyof typeof whyCfg.ms24.sources;
 
-export async function notify(accountId: string, kind: Kind, text: string, ref: string | null = null): Promise<void> {
+export async function notify(accountId: string, kind: Kind, text: string, ref: string | null = null, why: Why | null = null): Promise<void> {
   try {
     await getPool('operational').query(
-      `INSERT INTO operational.notifications (account_id, kind, text, ref) VALUES ($1, $2, $3, $4)`,
-      [accountId, kind, text.slice(0, 200), ref]);
+      `INSERT INTO operational.notifications (account_id, kind, text, ref, why) VALUES ($1, $2, $3, $4, $5)`,
+      [accountId, kind, text.slice(0, 200), ref, why]);
   } catch {
     log.error('notify_failed', {}); // never the text
   }
@@ -41,6 +44,8 @@ export const lines = {
   helpful: () => 'The man who asked says your answer helped him.',
   shoutout: (handle: string) => `${handle} sent you a shoutout. Only you can see it.`,
   rallyOpened: () => 'A moderator opened a rally on your post. Words open there.',
+  staffNotice: () => 'A moderator made a decision about something you posted. The reason is in Staff notices.',
+  secondLook: () => 'A second moderator has looked again. The answer is in Staff notices.',
   bookingConfirmed: (expert: string, day: string, time: string) => `${expert} confirmed ${day}, ${time}.`,
   bookingDeclined: (expert: string) => `${expert} could not make that time. Pick another.`,
   bookingRequested: (member: string, day: string, time: string) => `${member} asked for a session: ${day}, ${time}.`,
@@ -59,14 +64,25 @@ export async function notifyReaction(postId: string): Promise<void> {
     if (!(await notifyAllowed(rows[0].account_id, rows[0].room_id))) return; // L607: his "Notify me" for this room is off
     const text = lines.respect(rows[0].n, roomForLine({ id: rows[0].room_id, name: rows[0].room, sensitive: rows[0].sensitive }));
     const upd = await op.query(`UPDATE operational.notifications SET text = $2, created_at = now(), read_at = NULL WHERE account_id = $1 AND kind = 'Rooms' AND ref = $3 RETURNING id`, [rows[0].account_id, text, postId]);
-    if (!upd.rowCount) await notify(rows[0].account_id, 'Rooms', text, postId);
+    if (!upd.rowCount) await notify(rows[0].account_id, 'Rooms', text, postId, 'your_post');
   } catch { log.error('notify_failed', {}); }
+}
+
+/** F5 (A26): where a line leads, from what brought it; null when there is no page for it. A post opens as its own page (N8). */
+export function hrefFor(why: Why | null, ref: string | null): string | null {
+  switch (why) {
+    case 'your_post': case 'your_answer': case 'your_rally': return ref ? `/posts/${ref}` : null;
+    case 'staff_notice': case 'second_look': return '/messages/notices';
+    case 'shoutout': return '/shoutouts';
+    case 'booking': return '/profile/pros';
+    default: return null;
+  }
 }
 
 export async function listNotifications(accountId: string) {
   const { rows } = await getPool('operational').query(
-    `SELECT id, kind, text, created_at AS "createdAt", read_at IS NULL AS unread FROM operational.notifications WHERE account_id = $1 ORDER BY created_at DESC LIMIT 50`, [accountId]);
-  return rows;
+    `SELECT id, kind, text, ref, why, created_at AS "createdAt", read_at IS NULL AS unread FROM operational.notifications WHERE account_id = $1 ORDER BY created_at DESC LIMIT 50`, [accountId]);
+  return rows.map(({ ref, ...n }) => ({ ...n, href: hrefFor(n.why, ref) })); // the ref stays here: for a notice it is the report's id
 }
 
 export async function markAllRead(accountId: string): Promise<number> {

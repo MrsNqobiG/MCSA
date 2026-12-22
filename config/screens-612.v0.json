@@ -157,9 +157,9 @@
       "note": "ritual time NEEDS-SOURCE"
     },
     "MJ-06": {
-      "status": "demo",
-      "evidence": "/firesides/timeout — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "status": "works",
+      "evidence": "/firesides/timeout — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
+      "note": "one room only; the lengths (24 hours, 3 days, 7 days) are stand-ins"
     },
     "MJ-09": {
       "status": "demo",
@@ -179,7 +179,7 @@
     "MJ-11": {
       "status": "works",
       "evidence": "/posts/[id] (options on his own post) — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026)",
-      "note": "edit, replies on/off, delete"
+      "note": "edit, replies on/off, delete, show or hide the reaction counts"
     },
     "MJ-12": {
       "status": "works",
@@ -307,19 +307,19 @@
       "note": "family guidance removed until a clinician signs it"
     },
     "MS-18": {
-      "status": "demo",
-      "evidence": "/messages/notices, /notices/decision, /why — tests/e2e/messages-batch-08-part3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "status": "works",
+      "evidence": "/messages/notices — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
       "note": ""
     },
     "MS-19": {
-      "status": "demo",
-      "evidence": "/messages/notices, /notices/decision, /why — tests/e2e/messages-batch-08-part3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "status": "works",
+      "evidence": "/messages/notices/decision — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
       "note": ""
     },
     "MS-24": {
-      "status": "demo",
-      "evidence": "/messages/notices, /notices/decision, /why — tests/e2e/messages-batch-08-part3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "status": "works",
+      "evidence": "/messages/why — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
+      "note": "a line from before 22 Dec says it cannot show where it came from"
     },
     "N27": {
       "status": "works",
@@ -482,14 +482,14 @@
       "note": "pages work; nothing detects the condition yet"
     },
     "MS-20": {
-      "status": "stub",
-      "evidence": "/appeals/new — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "no appeals API; Send always disabled"
+      "status": "works",
+      "evidence": "/appeals/new — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
+      "note": "once per decision"
     },
     "MS-21": {
-      "status": "demo",
-      "evidence": "/appeals/outcome — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "status": "works",
+      "evidence": "/appeals/outcome — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
+      "note": "no time is promised"
     },
     "BM-30": {
       "status": "works",
@@ -620,6 +620,11 @@
       "status": "partly",
       "evidence": "/milestones/[id] — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
       "note": "F3: opens only for a milestone he reached; shares to the Wins wall or outside. Crew waits for crews (M7)"
+    },
+    "N56": {
+      "status": "works",
+      "evidence": "/moderate (Second looks) — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
+      "note": "never the moderator who decided; support line for a changed call waits for MD-03"
     }
   }
 }

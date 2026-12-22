@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { ago, whyNot, loadPost, reply, editWords, switchReplies, removePost, react, save, askRally } from '../../src/lib/post-client';
+import { ago, whyNot, loadPost, reply, editWords, switchReplies, showCounts, removePost, react, save, askRally } from '../../src/lib/post-client';
 
 const answer = (status: number, body: unknown) => vi.fn(async (_url: string, _init?: RequestInit) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status }));
 const f = (m: ReturnType<typeof answer>) => m as unknown as typeof fetch;
@@ -10,6 +10,7 @@ describe('F1: the phone never says done before the server did', () => {
     await reply(f(m), { id: 'p', roomId: 'father' }, 'hi');
     await editWords(f(m), 'p', 'new');
     await switchReplies(f(m), 'p', 'closed');
+    await showCounts(f(m), 'p', true);
     await removePost(f(m), 'p');
     await react(f(m), 'p', 'respect', true);
     await save(f(m), 'p', false);
@@ -18,6 +19,7 @@ describe('F1: the phone never says done before the server did', () => {
       ['POST', '/api/posts', { roomId: 'father', body: 'hi', parentId: 'p' }],
       ['PATCH', '/api/posts/p', { body: 'new' }],
       ['PATCH', '/api/posts/p', { replies: 'closed' }],
+      ['PATCH', '/api/posts/p', { showCounts: true }],
       ['DELETE', '/api/posts/p', null],
       ['POST', '/api/posts/p/react', { kind: 'respect', on: true }],
       ['POST', '/api/saved', { postId: 'p', on: false }],

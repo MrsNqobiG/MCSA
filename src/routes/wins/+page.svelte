@@ -52,7 +52,7 @@
     busy = '';
     if (r.ok) {
       w[key] = on;
-      if (w.own) w.own[kind === 'respect' ? 'respectN' : 'solidarityN'] += on ? 1 : -1;
+      if (w.counts) w.counts[kind === 'respect' ? 'respectN' : 'solidarityN'] += on ? 1 : -1;
     } else toast(whyNot("That didn't save.", r.reason), { kind: 'error' });
   }
 
@@ -109,7 +109,8 @@
                 <button type="button" class="chip" data-action="n96.solidarity" aria-pressed={w.mySolidarity} onclick={() => toggle(w, 'solidarity')}><Icon name={w.mySolidarity ? 'check' : 'heart-handshake'} size={16}/> Solidarity</button>
                 {#if w.othersCanTry && !w.mine}<button type="button" class="chip" data-action="n96.try" disabled={busy === w.id + 'try'} onclick={() => tryToo(w)}><Icon name={w.tried ? 'check' : 'arrow-right'} size={16}/> {w.tried ? 'Try it again' : 'Try this too'}</button>{/if}
               </div>
-              {#if w.own}<p class="who" data-own-counts>{w.own.respectN} Respect · {w.own.solidarityN} Solidarity{#if w.othersCanTry}{` · ${w.own.triedN === 1 ? '1 man is' : `${w.own.triedN} men are`} trying it`}{/if}. Only you see this.</p>{/if}
+              {#if w.counts}<p class="who" data-counts={w.own ? 'own' : 'shown'}>{w.counts.respectN} Respect · {w.counts.solidarityN} Solidarity{#if w.own}{w.own.showCounts ? '. You show these to everyone.' : '. Only you see this.'}{/if}</p>{/if}
+              {#if w.own && w.othersCanTry}<p class="who" data-tried>{w.own.triedN === 1 ? '1 man is' : `${w.own.triedN} men are`} trying it. Only you see this.</p>{/if}
               <div class="row">
                 <a class="quiet" href="/posts/{w.id}">{w.mine ? 'Replies, edit or delete' : 'Replies'}</a>
                 {#if !w.mine}<button type="button" class="quiet" onclick={() => report('post', w.id, w.handle)}>Report</button>{/if}

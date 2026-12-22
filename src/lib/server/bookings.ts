@@ -58,7 +58,7 @@ export async function requestBooking(memberId: string, expertHandle: string, slo
   }
   await auditEvent(memberId, 'booking.requested', { bookingId: rows[0].id, expertId: ex.id });
   const who = (await op.query(`SELECT handle FROM operational.accounts WHERE id = $1`, [memberId])).rows[0];
-  void notify(ex.id, 'Mentions', lines.bookingRequested(who?.handle ?? 'A member', slot.day, slot.time), rows[0].id);
+  void notify(ex.id, 'Mentions', lines.bookingRequested(who?.handle ?? 'A member', slot.day, slot.time), rows[0].id, 'booking_for_you');
   return { ok: true, id: rows[0].id, expertHandle: ex.handle };
 }
 
@@ -91,7 +91,7 @@ export async function decideBooking(expertId: string, bookingId: string, decisio
   if (!r.rowCount) return { ok: false, reason: 'not_yours_or_decided' };
   await auditEvent(expertId, `booking.${decision}`, { bookingId });
   const b = (await getPool('operational').query(`SELECT b.member_account_id, b.day, b.time, a.handle FROM operational.bookings b JOIN operational.accounts a ON a.id = b.expert_account_id WHERE b.id = $1`, [bookingId])).rows[0];
-  if (b) void notify(b.member_account_id, 'Mentions', decision === 'confirmed' ? lines.bookingConfirmed(b.handle, b.day, b.time) : lines.bookingDeclined(b.handle), bookingId);
+  if (b) void notify(b.member_account_id, 'Mentions', decision === 'confirmed' ? lines.bookingConfirmed(b.handle, b.day, b.time) : lines.bookingDeclined(b.handle), bookingId, 'booking');
   return { ok: true };
 }
 

@@ -136,22 +136,3 @@ export function resolveHeldPostReason(kind) {
   };
 }
 
-/**
- * MJ-06 Timeout notice model: strictly one Fireside only; never blocks help.
- * @param {{ roomName?: string, untilLabel?: string, reason?: string, state?: string }} [input]
- */
-export function resolveTimeoutNotice({ roomName = 'Fatherhood', untilLabel = '', reason = '', state = 'active' } = {}) {
-  const cleanRoom = String(roomName || 'Fatherhood').trim().slice(0, 48);
-  const cleanUntil = String(untilLabel ?? '').trim().slice(0, 64) || cfg.mj06.defaultLengthOpen;
-  const cleanReason =
-    String(reason ?? '').trim().slice(0, 240) || 'A room rule was broken in this Fireside (reason recorded by moderator).';
-  const cleanState = state === 'appealed' || state === 'ended' ? state : 'active';
-  return {
-    roomName: cleanRoom,
-    untilLabel: cleanUntil,
-    reason: cleanReason,
-    state: cleanState,
-    oneRoomOnly: true,
-    helpBlocked: false
-  };
-}

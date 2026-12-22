@@ -6035,3 +6035,24 @@ GUARD: `tests/tier1/walls.test.ts`, `tests/e2e/walls.spec.ts`, `tests/unit/clien
 - **Built:** migration 0062 (one row per man per day, with nothing about what he did); `progress.ts`, `progress-client.ts`; `/majita/week`, `/profile/days`, `/profile/milestones`, `/profile/preview`, `/profile/avatar`, `/milestones/[id]`. Check-ins and Help are never counted or read. Plan steps stay on the phone, which adds them itself.
 - **Defects found and fixed:** the app showed a man a different default picture on his own screens than other men saw; the milestone page opened for any milestone, reached or not.
 GUARD: `tests/tier1/progress.test.ts`, `tests/unit/progress-client.test.ts`, `tests/e2e/progress.spec.ts`.
+
+### F3, after review — days, milestones and profile (22 Dec 2026)
+- **Limitation first:** days a Plan step was done use the phone's own clock and time zone. `tools/seed-screens-demo.mjs:55` seeds posts without `is_demo`.
+- **Defects found by the reviewer and fixed:** Plan days on the phone were added into the total the server counted, so one day could count twice (now shown apart); a deleted shoutout still earned "first shoutout"; the member profile could show posts from rooms that must never be named; the migration swallowed its error.
+- **Not changed:** "brothers backed" counts events, not men: that is the operator's own wording.
+GUARD: `tests/tier1/progress.test.ts`, `tests/unit/progress-client.test.ts`, `tests/unit/wire-screens.test.ts`.
+
+### F4 — reaction counts belong to the author (22 Dec 2026)
+- **Limitation first:** the demo posts still show counts. Run in Chromium only.
+- **Built:** migration 0063. The server now leaves the numbers and faces out for everyone but the author, on the feed, rallies, the post page, walls and stickers. The author can show them from the post's options.
+- **Defects found and fixed:** the feed, rally and walls sent the numbers to every man's phone; the rally card showed the count without his own tap; "My grootman" named a made-up man to a signed-in man; the profile still carried the old streak line.
+GUARD: `tests/tier1/own-post.test.ts`, `tests/tier1/walls.test.ts`, `tests/tier1/reactions-membership.test.ts`, `tests/unit/wire-screens.test.ts`, `tests/e2e/own-post.spec.ts`.
+
+### F5 — told why, paused in one room, and a second look (22 Dec 2026)
+- **Limitation first:** the timeout lengths (24 hours, 3 days, 7 days) and the list of rules are stand-ins for the moderation lead to confirm. With one moderator on duty a second look waits, and the page says so without promising a time. A post refused by a pause is not saved, so the safety check never reads it; the refusal always offers Help (for the clinician and the Crisis builder to confirm). Held posts (MJ-09) stay demo. Support for a moderator whose call is changed waits for MD-03.
+- **Built:** migration 0064 (`staff_notices`, `second_looks`, `notifications.why`); `notices.ts`; `/messages/notices`, `/messages/notices/decision`, `/messages/why`, `/firesides/timeout`, `/appeals/new`, `/appeals/outcome` and "Second looks" on `/moderate`. To remove something a moderator must now pick the rule; its words go to the man, never who decided or the staff note.
+- **Operator rules enforced on the server:** the moderator who decided, and the man himself, can never answer the second look; the answer always has a reason; a changed decision puts the post back or lifts the pause.
+- **Size:** first load of "/" is 131.95 of 132 kB, so the next unit that touches the home page must make room first.
+- **Reviewer: 8 findings on F4 and F5, all fixed.** The main ones: a second moderator who had also removed the post on another report could answer the second look, or have his ruling undone unseen; a rally word that was not saved vanished without a word to the man. Also fixed: an old notice said the post was "back up" when it might not be; a hidden count showed as 0 while a rally loaded; the queue told a moderator he had made decisions he had not; the report's id reached the man; hidden sticker counts had no test.
+- **For the operator:** when one ruling removes a post and pauses him, changing the removal leaves the pause until he asks about that too. Recommended: keep it so, since each has its own reason and its own answer.
+GUARD: `tests/tier1/notices.test.ts`, `tests/e2e/notices.spec.ts`, `tests/e2e/reports.spec.ts`, `tests/e2e/rally.spec.ts`, `tests/tier1/reactions-membership.test.ts`.

@@ -14,6 +14,9 @@
     possible_distress: 'AI not used: the post may be about distress. A person reviews this one.'
   };
   const DECISION: Record<string, string> = { removed: 'remove the post', kept: 'keep the post' };
+  import mod from '../../../config/moderation.v0.json';
+  import { whenSA } from '$lib/notices-client';
+  const span = (h: number) => (h < 48 ? `${h} hours` : `${h / 24} days`);
   // L621 (operator walkthrough, 11 Nov): a decision kept the queue's logged reason only on ?/suggest; every form now keeps it, so
   // the queue and its confirmation come back instead of asking "why" again
   const act = (name: string) => `?why=${encodeURIComponent(data.why)}&/${name}`;
@@ -30,6 +33,7 @@
 
   {#if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
   {#if form?.decided}<p class="ok" role="status">Recorded: {form.decided}.</p>{/if}
+  {#if form?.look}<p class="ok" role="status">{form.look === 'changed' ? 'Decision changed. He is told, with your reason.' : 'Decision kept. He is told, with your reason.'}</p>{/if}
   {#if form?.rally}<p class="ok" role="status">Rally {form.rally === 'opened' ? 'opened — words are open on that post' : 'kept to stickers'}.</p>{/if}
   {#if form?.word}<p class="ok" role="status">Word shown.</p>{/if}
   {#if form?.fireside}<p class="ok" role="status">Fireside request {form.fireside === 'approved' ? 'approved: the room is open, held by the moderator you named' : 'declined: he can read your note'}.</p>{/if}
@@ -133,6 +137,28 @@
         </form>
       </article>
     {/each}
+    <!-- F5 (N56): "Ask for a second look". Never your own decision. -->
+    <h2 class="section">Second looks</h2>
+    {#if data.looks.items.length === 0}<p class="empty">Nothing waiting for you.</p>{/if}
+    {#if data.looks.waitingForAnother}<p class="demo" data-waiting-another>{data.looks.waitingForAnother} waiting for another moderator: you decided on {data.looks.waitingForAnother === 1 ? 'it, or it is' : 'them, or they are'} about you.</p>{/if}
+    {#each data.looks.items as l (l.id)}
+      <article class="item" data-look={l.id}>
+        <h3>{l.handle}: {l.kind === 'timeout' ? `paused in ${l.room} until ${l.until ? whenSA(l.until) : ''}` : `${l.what} removed${l.room ? ` in ${l.room}` : ''}`}</h3>
+        <p class="body" class:muted={!l.words}>{l.words ?? '(his words are gone)'}</p>
+        {#each l.before as old, i}<p class="meta">Before edit {i + 1}:</p><p class="body">{old}</p>{/each}
+        <p class="meta">What he was told: {l.reason}{l.note ? ` ${l.note}` : ''}</p>
+        {#each l.staffNotes as sn}<p class="meta">Note from {l.staffNotes.length > 1 ? 'a moderator who removed it' : 'the first moderator'}: {sn}</p>{/each}
+        <p class="reason">He says: {[...l.answers, ...(l.hisNote ? [l.hisNote] : [])].join('. ') || 'nothing more'}</p>
+        <form method="POST" action={act('look')} class="decide">
+          <input type="hidden" name="id" value={l.id} /><input type="hidden" name="rulings" value={l.staffNotes.length} />
+          <label>Your reason (he reads this) <input name="reason" required maxlength="300" /></label>
+          <div class="row">
+            <button name="outcome" value="kept" class="ghost">Keep the decision about {l.handle}</button>
+            <button name="outcome" value="changed">Change the decision about {l.handle}</button>
+          </div>
+        </form>
+      </article>
+    {/each}
     <h2 class="section">Reports</h2>
     {#if data.items.length === 0}<p class="empty">Nothing waiting.</p>{/if}
     {#each data.items as item (item.id)}
@@ -176,6 +202,14 @@
           <input type="hidden" name="id" value={item.id} />
           <label for="note-{item.id}">Your note (logged with your decision)</label>
           <input id="note-{item.id}" name="note" required maxlength="300" />
+          {#if item.kind === 'post' || item.kind === 'shoutout'}
+            <!-- F5: only used when it is removed: the rule's words go to him, then your line -->
+            <label>If you remove it: the rule it broke (he reads this)
+              <select name="rule"><option value="">Pick a rule</option>{#each mod.rules as r (r.id)}<option value={r.id}>{r.label}</option>{/each}</select></label>
+            <label>A line to him (optional) <input name="toHim" maxlength="300" /></label>
+            {#if item.kind === 'post'}<label>Also pause his posting in this one room
+              <select name="timeout"><option value="0">No pause</option>{#each mod.timeoutHours as h (h)}<option value={h}>{span(h)}</option>{/each}</select></label>{/if}
+          {:else}<input type="hidden" name="rule" value="other" /><input type="hidden" name="toHim" value="-" />{/if}
           <div class="row">
             <button name="decision" value="kept" class="ghost">Keep</button>
             <button name="decision" value="removed">Remove{item.kind === 'post' ? ' post' : ''}</button>

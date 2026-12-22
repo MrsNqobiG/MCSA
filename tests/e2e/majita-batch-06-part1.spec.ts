@@ -48,7 +48,7 @@ test('MJ-30, MJ-31 & MJ-32: no numeric scores, no sensitive Firesides on leaderb
   await expect(page.locator('main')).toHaveAttribute('data-blocked', 'true');
 });
 
-test('N11 Ritual, MJ-06 Timeout & MJ-09 Held post: interactive states hold cleanly', async ({ page }) => {
+test('N11 Ritual & MJ-09 Held post: interactive states hold cleanly', async ({ page }) => {
   await page.goto('/firesides/ritual?mod=0');
   await expect(page.locator('[data-no-mod="true"]')).toBeVisible();
 
@@ -56,10 +56,6 @@ test('N11 Ritual, MJ-06 Timeout & MJ-09 Held post: interactive states hold clean
   await page.locator('[data-action="n11.join"]').click();
   await page.locator('[data-action="n11.close"]').click();
   await expect(page.locator('[data-c24="true"]')).toBeVisible();
-
-  await page.goto('/firesides/timeout');
-  await page.locator('[data-action="mj06.appeal"]').click();
-  await expect(page.locator('main')).toHaveAttribute('data-timeout-state', 'appealed');
 
   await page.goto('/posts/held?kind=link&state=removed&reason=Spam+link');
   await page.locator('[data-action="mj09.secondLook"]').click();

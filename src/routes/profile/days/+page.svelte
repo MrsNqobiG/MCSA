@@ -23,10 +23,11 @@
   <main data-screen-code="N27" data-state={got?.state ?? 'loading'}>
     <h1>{copy.title}</h1>
     {#if got?.state === 'ok'}
-      {#if got.days.length}
+      {#if got.days.length || got.planDays}
         <section class="panel">
           <p class="big" data-days-total={got.days.length}>{got.days.length}</p>
           <p class="meta">{copy.lead}</p>
+          {#if got.planDays}<p class="meta" data-plan-days={got.planDays}>{got.planDays === 1 ? '1 more day' : `${got.planDays} more days`} with a Plan step. Your Plans stay on this phone, so that part does too.</p>{/if}
         </section>
         {#each months as m (m.id)}
           <section class="panel" aria-labelledby="n27-{m.id}">

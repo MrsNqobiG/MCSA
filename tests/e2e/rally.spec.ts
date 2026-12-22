@@ -59,6 +59,17 @@ test('ask for a rally → moderator opens words → a peer word is in review unt
   await expect(b.locator('[data-screen-label="A12 Rally moment"]')).toContainText('holding you up, bra');
   await expect(b.locator('[data-screen-label="A12 Rally moment"]')).toContainText('In review');
 
+  // F5: a word that was not saved is still in his box, and he is told why with a way to Help
+  await b.route('**/api/posts', (r) => r.fulfill({ status: 400, json: { ok: false, reason: 'paused', message: 'Not posted: a moderator paused your posting in this room for now.' } }));
+  await b.getByPlaceholder('Say something to him, bra').fill('second word');
+  await b.locator('[data-action="sendComment"]').click();
+  const why = b.locator('[data-host-screen="queued"]');
+  await expect(why).toContainText('a moderator paused your posting');
+  await expect(why.getByRole('link', { name: 'Help' })).toHaveAttribute('href', '/help');
+  await why.getByRole('button', { name: 'Sharp' }).click();
+  await expect(b.getByPlaceholder('Say something to him, bra')).toHaveValue('second word');
+  await b.unroute('**/api/posts');
+
   // the moderator shows it; the badge goes
   await mod.goto('/moderate?why=e2e%20rally%20words');
   const w = mod.locator('article.item', { hasText: 'holding you up, bra' });

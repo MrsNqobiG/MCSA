@@ -11,6 +11,7 @@ import { FIRESIDES, isFireside, firesideRoomsOnce } from './firesides';
 import { ROOMS } from '../mockup/logic.js';
 import { notifyAllowed } from './room-prefs';
 import { trustedSees } from './post-access';
+import { pausedIn } from './notices';
 
 /**
  * Posts + the human-review queue (NODE A6; GBV addendum G1–G2).
@@ -116,7 +117,7 @@ export async function myRooms(accountId: string): Promise<string[]> {
   return rows.map((r) => r.room_id as string);
 }
 
-export type CreatePostResult = { ok: true; postId: string; offeredHelp: boolean } | { ok: false; reason: 'bad_room' | 'empty' | 'bad_visibility' | 'replies_closed' };
+export type CreatePostResult = { ok: true; postId: string; offeredHelp: boolean } | { ok: false; reason: 'bad_room' | 'empty' | 'bad_visibility' | 'replies_closed' | 'paused' };
 
 /** L609 (A5): the composer's three picks; none sent = public, as every post was before */
 export const VISIBILITIES: readonly string[] = ['room', 'public', 'trusted'];
@@ -129,6 +130,8 @@ export async function createPost(input: { accountId: string; roomId: string; bod
   const known = await knownRoom(input.roomId);
   if (!known || (known.wall && !input.wall && !input.parentId)) return { ok: false, reason: 'bad_room' };
   await rooms();
+  // F5 (MJ-06): paused in this ONE room by a moderator; the answer carries the help link like every other (api/posts)
+  if (!input.isDemo && (await pausedIn(input.accountId, input.roomId))) return { ok: false, reason: 'paused' };
   // L417 (security review of L415): a reply must answer a visible top-level post in the SAME room, or nothing is written
   if (input.parentId) {
     const par = await getPool('operational').query(
@@ -180,7 +183,7 @@ export async function createPost(input: { accountId: string; roomId: string; bod
         `SELECT p.account_id, a.handle AS author, r.id AS room_id, r.name AS room, r.sensitive, (SELECT handle FROM operational.accounts WHERE id = $2) AS replier
            FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id JOIN operational.rooms r ON r.id = p.room_id WHERE p.id = $1`, [input.parentId, input.accountId])).rows[0];
       if (p && p.account_id !== input.accountId && (await notifyAllowed(p.account_id, p.room_id))) await notify( // L607: his "Notify me"
-        p.account_id, 'Mentions', lines.reply(p.replier, roomForLine({ id: p.room_id, name: p.room, sensitive: p.sensitive })), postId);
+        p.account_id, 'Mentions', lines.reply(p.replier, roomForLine({ id: p.room_id, name: p.room, sensitive: p.sensitive })), postId, 'your_post');
     })().catch(() => {});
   }
   // the design has no join button: posting in a room is what makes it one of "his" rooms (never a private Fireside)

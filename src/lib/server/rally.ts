@@ -2,7 +2,7 @@ import rallyCfg from '../../../config/rally.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { notify, lines } from './notifications';
-import { trustedSees, notBlocked } from './post-access';
+import { countsSeen, trustedSees, notBlocked } from './post-access';
 
 /**
  * M5.3 — the majita rally. OPERATIONAL store only; this module never reads the clinical store or the
@@ -68,7 +68,7 @@ export async function decideRally(mod: { accountId: string; role: string }, post
         AND (SELECT count(*) FROM operational.post_edits e WHERE e.post_id = posts.id) = $3 RETURNING account_id`, [postId, mod.accountId, editsSeen]); // F1: only for the words he read
   if (!r.rowCount) return { ok: false, reason: 'decided' };
   await auditEvent(mod.accountId, `rally.${decision}`, { postId });
-  if (decision === 'opened') void notify(r.rows[0].account_id, 'Rooms', lines.rallyOpened(), postId);
+  if (decision === 'opened') void notify(r.rows[0].account_id, 'Rooms', lines.rallyOpened(), postId, 'your_rally');
   return { ok: true };
 }
 
@@ -80,8 +80,8 @@ export async function rallyView(accountId: string, postId: string) {
     `SELECT p.id, p.body, p.created_at AS "createdAt", a.handle, r.name AS room, p.room_id AS "roomId", p.rally_opened_at AS "openedAt",
             (SELECT count(*)::int FROM operational.rally_requests q WHERE q.post_id = p.id) AS asked,
             EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id = p.account_id) AS "byAuthor",
-            (SELECT count(*)::int FROM operational.reactions x WHERE x.post_id = p.id AND x.kind = 'solidarity') AS "solidarityN",
-            ARRAY(SELECT a2.handle FROM operational.reactions x JOIN operational.accounts a2 ON a2.id = x.account_id WHERE x.post_id = p.id AND x.kind = 'solidarity' AND ${notBlocked('$2', 'x.account_id')} ORDER BY x.created_at DESC LIMIT 8) AS "solidarityBy"
+            CASE WHEN ${countsSeen('$2')} THEN (SELECT count(*)::int FROM operational.reactions x WHERE x.post_id = p.id AND x.kind = 'solidarity') END AS "solidarityN",
+            ARRAY(SELECT a2.handle FROM operational.reactions x JOIN operational.accounts a2 ON a2.id = x.account_id WHERE x.post_id = p.id AND x.kind = 'solidarity' AND ${countsSeen('$2')} AND ${notBlocked('$2', 'x.account_id')} ORDER BY x.created_at DESC LIMIT 8) AS "solidarityBy"
        FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id JOIN operational.rooms r ON r.id = p.room_id WHERE p.id = $1`, [postId, accountId])).rows[0];
   if (!post || !post.openedAt) return null;
   const t = timing();

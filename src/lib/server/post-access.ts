@@ -31,3 +31,6 @@ const ONE = `NOT p.hidden AND p.deleted_at IS NULL AND NOT p.is_demo AND a.delet
 /** a reply is only as visible as the post it answers */
 export const POST_VISIBLE = `${ONE} AND (p.parent_id IS NULL OR EXISTS (
   SELECT 1 FROM (SELECT p.parent_id AS id) up CROSS JOIN LATERAL (SELECT 1 ${POST_FROM} WHERE p.id = up.id AND ${ONE}) seen))`;
+
+/** F4 (operator, 25 Oct): how many reacted, and who, go to the author, and to others only while he shows them. `p` is the post. */
+export const countsSeen = (viewer: string) => `(p.account_id = ${viewer} OR p.show_counts)`;

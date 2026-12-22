@@ -1,5 +1,5 @@
 // F3 (N27, MJ-23, PF-06, N101): what the server knows he did, plus the steps of his Plans, which never leave this phone.
-// A day with a Plan step done counts as a day he showed up (goals.js, L431).
+// A day with a Plan step done is a day he showed up (goals.js, L431), shown beside the server's total, not inside it.
 import { read, type Failed } from './recovered-client';
 import { loadGoals } from './goals-store.js';
 import { milestoneById } from './do-over-milestones.js';
@@ -8,20 +8,25 @@ import type { Progress, PublicFace } from './server/progress';
 export type { PublicFace };
 type MyMilestone = { id: string; title: string; line: string; on: string };
 export type Mine = {
-  state: 'ok'; days: string[]; milestones: MyMilestone[];
+  state: 'ok';
+  /** the days the server holds: a total that only grows, the same on every phone */
+  days: string[];
+  /** other days, known only from Plan steps on this phone: they go when a Plan or this phone's copy goes, so never in the total */
+  planDays: number;
+  milestones: MyMilestone[];
   week: { days: number; backed: number; steps: number };
   /** his Plans could not be read on this phone, so their steps are missing from the numbers */
   plansUnread: boolean;
 };
 
 export function combine(p: Progress, doneDays: string[], plansUnread = false): Mine {
-  const days = [...new Set([...p.days, ...doneDays])].sort();
+  const planOnly = [...new Set(doneDays)].filter((d) => !p.days.includes(d));
   const steps = [...doneDays].sort();
   const reached = [...p.milestones, ...(steps.length ? [{ kind: 'first-plan-step', reachedOn: steps[0] }] : [])];
   const milestones = reached.flatMap((m) => { const d = milestoneById(m.kind); return d ? [{ ...d, on: m.reachedOn }] : []; });
   return {
-    state: 'ok', days, plansUnread, milestones: milestones.sort((a, b) => b.on.localeCompare(a.on)),
-    week: { days: days.filter((d) => d >= p.weekStart).length, backed: p.backedThisWeek, steps: steps.filter((d) => d >= p.weekStart).length }
+    state: 'ok', days: [...p.days].sort(), planDays: planOnly.length, plansUnread, milestones: milestones.sort((a, b) => b.on.localeCompare(a.on)),
+    week: { days: [...p.days, ...planOnly].filter((d) => d >= p.weekStart).length, backed: p.backedThisWeek, steps: steps.filter((d) => d >= p.weekStart).length }
   };
 }
 

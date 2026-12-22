@@ -36,7 +36,7 @@ test('he opens a post from the feed, answers it, and the author sees the answer;
   await expect(b.page).toHaveURL(new RegExp('/posts/' + id));
   const n8 = b.page.locator('main[data-screen-code="N8"]');
   await expect(n8.locator('.body')).toHaveText('synthetic post by ' + a.handle);
-  await expect(n8.locator('[data-own-counts]')).toHaveCount(0); // counts are the author's alone
+  await expect(n8.locator('[data-counts]')).toHaveCount(0); // counts are the author's alone
 
   await b.page.getByRole('button', { name: 'Post reply' }).click();
   await expect(b.page.getByText('Write a reply first.')).toBeVisible();
@@ -55,7 +55,15 @@ test('he opens a post from the feed, answers it, and the author sees the answer;
   await a.page.goto('/posts/' + id);
   await expect(a.page.locator('.rep-item')).toContainText(b.handle);
   await expect(a.page.locator('.rep-item')).toContainText('I hear you, mfethu');
-  await expect(a.page.locator('[data-own-counts]')).toContainText('1 Respect · 1 Solidarity');
+  await expect(a.page.locator('[data-counts="own"]')).toContainText('1 Respect · 1 Solidarity');
+  for (const [words, seen] of [['Show the reaction counts to everyone', 1], ['Hide the reaction counts', 0]] as const) {
+    await a.page.locator('[data-action="n8.more"]').click();
+    await a.page.getByRole('button', { name: words }).click();
+    await expect(a.page.locator('[data-counts="own"]')).toContainText(seen ? 'You show these' : 'Only you');
+    await b.page.goto('/posts/' + id);
+    await expect(n8.locator('.body')).toBeVisible();
+    await expect(n8.locator('[data-counts="shown"]')).toHaveCount(seen);
+  }
   await b.page.goto('/?screen=saved');
   await b.page.locator('[data-action="sv.open"]').click();
   await expect(b.page).toHaveURL(new RegExp('/posts/' + id));

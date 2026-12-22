@@ -19,6 +19,8 @@
     repliesClosed = false,
     onToggleSave,
     onToggleReplies,
+    countsShown = false,
+    onToggleCounts,
     onOpenReport,
     onBlockAuthor,
     onCopyLink
@@ -34,6 +36,8 @@
     repliesClosed?: boolean;
     onToggleSave?: () => void;
     onToggleReplies?: () => void;
+    countsShown?: boolean;
+    onToggleCounts?: () => void;
     onOpenReport?: () => void;
     onBlockAuthor?: () => void;
     onCopyLink?: () => void;
@@ -93,6 +97,12 @@
         <button type="button" class="act" data-action="mj11.toggleReplies" onclick={handleToggleReplies}>
           <Icon name="message-square-text" {...icon18}/>
           <span>{repliesClosed ? 'Open replies again' : 'Turn replies off'}</span>
+        </button>
+      {/if}
+      {#if onToggleCounts}
+        <button type="button" class="act" data-action="mj11.toggleCounts" onclick={() => { onToggleCounts?.(); open = false; }}>
+          <Icon name={countsShown ? 'eye-off' : 'eye'} {...icon18}/>
+          <span>{countsShown ? 'Hide the reaction counts' : 'Show the reaction counts to everyone'}</span>
         </button>
       {/if}
     {:else}

@@ -1,15 +1,15 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 45,
+    "works": 52,
     "partly": 83,
-    "demo": 34,
+    "demo": 29,
     "listed-built": 16,
     "code+test": 14,
     "code-only": 23,
     "test-only": 14,
-    "not-found": 338,
-    "stub": 7,
+    "not-found": 337,
+    "stub": 6,
     "not-started": 0,
     "blocked": 0,
     "roadmap": 11,
@@ -858,10 +858,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/firesides/timeout — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "evidence": "/firesides/timeout — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
+      "note": "one room only; the lengths (24 hours, 3 days, 7 days) are stand-ins"
     },
     {
       "code": "A5",
@@ -949,7 +949,7 @@
       "status": "works",
       "how": "set by hand",
       "evidence": "/posts/[id] (options on his own post) — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026)",
-      "note": "edit, replies on/off, delete"
+      "note": "edit, replies on/off, delete, show or hide the reaction counts"
     },
     {
       "code": "MJ-12",
@@ -2728,9 +2728,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/messages/notices, /notices/decision, /why — tests/e2e/messages-batch-08-part3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/messages/notices — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
       "note": ""
     },
     {
@@ -2739,9 +2739,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/messages/notices, /notices/decision, /why — tests/e2e/messages-batch-08-part3.spec.ts (chromium pass 19 Dec 2026, production build)",
+      "evidence": "/messages/notices/decision — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
       "note": ""
     },
     {
@@ -2750,10 +2750,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "stub",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/appeals/new — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "no appeals API; Send always disabled"
+      "evidence": "/appeals/new — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
+      "note": "once per decision"
     },
     {
       "code": "MS-21",
@@ -2761,10 +2761,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/appeals/outcome — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "evidence": "/appeals/outcome — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
+      "note": "no time is promised"
     },
     {
       "code": "MS-22",
@@ -2794,10 +2794,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/messages/notices, /notices/decision, /why — tests/e2e/messages-batch-08-part3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "evidence": "/messages/why — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
+      "note": "a line from before 22 Dec says it cannot show where it came from"
     },
     {
       "code": "MS-25",
@@ -5192,10 +5192,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/moderate (Second looks) — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
+      "note": "never the moderator who decided; support line for a changed call waits for MD-03"
     },
     {
       "code": "N57",

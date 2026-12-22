@@ -7,8 +7,6 @@
   import RoomScreen from '../screens/RoomScreen.svelte';
   import RoomSettingsScreen from '../screens/RoomSettingsScreen.svelte';
   import ProfileScreen from '../screens/ProfileScreen.svelte';
-  import DmListScreen from '../screens/DmListScreen.svelte';
-  import DmScreen from '../screens/DmScreen.svelte';
   import NotifsScreen from '../screens/NotifsScreen.svelte';
   import SearchScreen from '../screens/SearchScreen.svelte';
   import SavedScreen from '../screens/SavedScreen.svelte';
@@ -187,12 +185,12 @@
 
 
 {#if v.is.dms}
-<DmListScreen {v} />
+<LaterScreen load={() => import('../screens/DmListScreen.svelte')} {v} />
 {/if}
 
 
 {#if v.is.dm}
-<DmScreen {v} />
+<LaterScreen load={() => import('../screens/DmScreen.svelte')} {v} />
 {/if}
 
 

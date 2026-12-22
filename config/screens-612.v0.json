@@ -22,9 +22,9 @@
       "note": "linked from the landing; the guidance waits for a clinician"
     },
     "A4": {
-      "status": "partly",
-      "evidence": "Home — tests/e2e/home-real.spec.ts, tests/e2e/home-older.spec.ts, tests/tier1/recovery-feed.test.ts (22 Dec 2026)",
-      "note": "F25 and F28: only real posts, older ones a page at a time to the last, honest waiting, empty and failed states. Left: the today card and kept posts for no signal"
+      "status": "works",
+      "evidence": "Home — tests/e2e/today-card.spec.ts, tests/tier1/today.test.ts, tests/e2e/home-real.spec.ts, tests/e2e/home-older.spec.ts, tests/tier1/recovery-feed.test.ts (22 Dec 2026)",
+      "note": "F25, F28, F31: only real posts, older ones to the last, the Today card first, and with no signal the posts this phone last saw, with nothing to press that could not be saved"
     },
     "ON-01": {
       "status": "works",
@@ -197,9 +197,9 @@
       "note": "gone for everyone at once; words are wiped after any open report or safety item on it ends"
     },
     "N9": {
-      "status": "partly",
-      "evidence": "/posts/report — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "real POST /api/reports with timeout; e2e covers the no-post panel"
+      "status": "works",
+      "evidence": "/posts/report and the sheet on Home, a Fireside, a profile and a conversation — tests/e2e/protect-offline.spec.ts, tests/tier1/reports.test.ts, tests/e2e/firesides.spec.ts (22 Dec 2026)",
+      "note": "F30: the report is in the database once; with no signal it is kept on the phone and goes by itself"
     },
     "MJ-15": {
       "status": "works",
@@ -297,9 +297,9 @@
       "note": ""
     },
     "N10": {
-      "status": "partly",
-      "evidence": "/safety/block — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "real POST /api/dm block; e2e mocks 200/401/500/abort; not run against the DB"
+      "status": "works",
+      "evidence": "/safety/block — tests/e2e/protect-offline.spec.ts, tests/e2e/messages-batch-08-part2.spec.ts (22 Dec 2026)",
+      "note": "F30: with no signal it is kept, his phone hides the man at once, and no waiting message to him ever goes"
     },
     "MJ-14": {
       "status": "stub",
@@ -557,14 +557,14 @@
       "note": "F21: one booking moves to a new time in one step; the old time is never lost to a time someone else took; the professional is told and must confirm again"
     },
     "N37": {
-      "status": "partly",
-      "evidence": "/settings/blocked — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
-      "note": "his real list; no offline queue; blocks cover posts and DMs"
+      "status": "works",
+      "evidence": "/settings/blocked — tests/e2e/protect-offline.spec.ts, tests/e2e/recovered-batch-1.spec.ts (22 Dec 2026)",
+      "note": "F30: his real list; with no signal the last one this phone saw, with what still waits"
     },
     "MS-05": {
       "status": "partly",
       "evidence": "/messages/[id]/info — tests/e2e/dm.spec.ts, tests/e2e/mutes.spec.ts (22 Dec 2026)",
-      "note": "Block, mute, report, read receipts, remove and the link to his profile are real (F17 to F20, F29). Left: block or mute with no signal; the worried page it links to is a demo"
+      "note": "Block, mute, report, read receipts, remove and the link to his profile are real; block, mute and report also with no signal (F17 to F20, F29, F30). Left: the worried page it links to is a demo"
     },
     "N32": {
       "status": "partly",
@@ -607,9 +607,9 @@
       "note": "real battery level where the browser shares it, real phone mode; the sheet offered from any screen is not built"
     },
     "MS-14": {
-      "status": "partly",
-      "evidence": "/settings/blocked/unblock?handle= — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
-      "note": "real unblock; the old conversation comes back for both men (operator, 22 Dec 2026; replaces the list's 'don't reopen'); no offline queue"
+      "status": "works",
+      "evidence": "/settings/blocked/unblock?handle= — tests/e2e/protect-offline.spec.ts, tests/e2e/recovered-batch-1.spec.ts (22 Dec 2026)",
+      "note": "real unblock, kept when there is no signal (F30); the old conversation comes back for both men (operator, 22 Dec 2026; replaces the list's 'don't reopen')"
     },
     "ST-25": {
       "status": "partly",
@@ -738,7 +738,7 @@
     },
     "MS-12": {
       "status": "works",
-      "evidence": "/safety/mute — tests/tier1/mutes.test.ts, tests/e2e/mutes.spec.ts (22 Dec 2026)",
+      "evidence": "/safety/mute — tests/tier1/mutes.test.ts, tests/e2e/mutes.spec.ts, tests/e2e/protect-offline.spec.ts (22 Dec 2026)",
       "note": "F19: no notices from him, his posts out of the lists, nobody told. What it covers is a stand-in reading; Net invites are not built, so not covered"
     },
     "MS-13": {

@@ -384,7 +384,7 @@ export function wire(logic, host) {
     if (host && s.screen === 'search' && Array.isArray(v.searchResults)) {
       const q = String(s.x_searchQ ?? '');
       if (host.signedIn()) {
-        v.searchResults = searchResults({ q, tab: s.searchTab ?? 'All', go: (sc, extra) => logic.go(sc, extra), rooms: ROOMS.map((r) => ({ ...r, avs: facesIn(r.id) })), posts: s.posts ?? [], experts: s.x_experts ?? [], tracks: v.tracks ?? [], people: PEOPLE });
+        v.searchResults = searchResults({ q, tab: s.searchTab ?? 'All', go: (sc, extra) => logic.go(sc, extra), rooms: ROOMS.map((r) => ({ ...r, avs: facesIn(r.id) })), posts: (s.posts ?? []).filter((/** @type {any} */ p) => !p.kept), experts: s.x_experts ?? [], tracks: v.tracks ?? [], people: PEOPLE });
         // F25: his own words from this visit only: in memory, never kept on the phone or sent. One counts when it led somewhere.
         const words = q.trim(), past = /** @type {string[]} */ (s.x_searches ?? []);
         v.recentSearches = past;
@@ -674,7 +674,9 @@ export function wire(logic, host) {
       // (Seeded demo posts keep the mock-up's local behaviour — there is nothing to save to.)
       // F25: a signed-in man's Home holds only what men wrote (and his own post while it saves), never the design's sample
       // men; `feed` says what is still missing. The faces on a room are men whose posts he can already read there.
+      v.his = Boolean(host.signedIn()); // F31: the Today card is his own
       v.feed = his ? (s.x_feed ?? 'waiting') : '';
+      v.keptWhen = s.x_keptAt ? shortAgo(new Date(s.x_keptAt).toISOString()) : '';
       v.loadFeed = () => host.loadFeed();
       v.older = s.x_next ? s.x_older || 'more' : ''; // F28
       v.loadOlder = () => host.loadOlder();
@@ -749,7 +751,7 @@ export function wire(logic, host) {
       // holds about him: his handle, his open-room posts already loaded, the rooms they sit in. No invented words.
       const realMember = typeof s.memberId === 'string' && s.memberId.startsWith('u:') ? s.memberId.slice(2) : null;
       if (realMember && v.member) {
-        const his = (s.posts ?? []).filter((/** @type {any} */ p) => p.real && p.who === s.memberId && !SEARCH_HIDDEN_ROOMS(p.roomId ?? '') && !roomsNeverNamed.includes(p.roomId)); // F3: the same rooms his own preview leaves out
+        const his = (s.posts ?? []).filter((/** @type {any} */ p) => p.real && !p.kept && p.who === s.memberId && !SEARCH_HIDDEN_ROOMS(p.roomId ?? '') && !roomsNeverNamed.includes(p.roomId)); // F3: the same rooms his own preview leaves out
         v.member = {
           ...v.member, name: realMember, av: own(PEOPLE_BY, s.memberId)?.av ?? stockAvatar(realMember), mood: STYLE.other.bg, meta: '', bio: '',
           // L607: the rooms he chose to show, from the server (never a sensitive room or a Fireside); none until it answers
@@ -972,8 +974,9 @@ export function putBack(logic, post, id) {
  * @param {string} myHandle
  * @param {string | null} [next] F28: where the next page starts
  * @param {boolean} [older] these go below the ones he has
+ * @param {number} [keptAt] F31: these are the ones his phone kept, from then
  */
-export function applyFeed(logic, posts, myHandle, next = null, older = false) {
+export function applyFeed(logic, posts, myHandle, next = null, older = false, keptAt = 0) {
   if (typeof window === 'undefined') return;
   const noRing = bubbleStyles(logic).other.bg;
   const real = posts.map((p) => {
@@ -981,7 +984,7 @@ export function applyFeed(logic, posts, myHandle, next = null, older = false) {
     if (!p.mine) PEOPLE[who] = { name: p.handle, av: stockAvatar(p.handle), mood: noRing };
     const faces = (handles) => handles.filter((h) => h !== myHandle).map(stockAvatar);
     return {
-      id: 'r:' + p.id, real: true, who, room: p.roomName, roomId: p.roomId, time: shortAgo(p.createdAt), text: p.body,
+      id: 'r:' + p.id, real: true, kept: !!keptAt, who, room: p.roomName, roomId: p.roomId, time: shortAgo(p.createdAt), text: p.body,
       // F4: null from the server means the author has not shown his counts to this reader
       countsHidden: p.respectN === null, respectN: (p.respectN ?? 0) - (p.myRespect ? 1 : 0), solN: (p.solidarityN ?? 0) - (p.mySolidarity ? 1 : 0),
       respectAvs: faces(p.respectBy ?? []), solAvs: faces(p.solidarityBy ?? []),
@@ -1004,5 +1007,5 @@ export function applyFeed(logic, posts, myHandle, next = null, older = false) {
   const saved = (/** @type {any} */ x) => real.some((r) => r.id === x.savedAs);
   const old = older ? logic.state.posts.filter((/** @type {any} */ x) => x.real && !saved({ savedAs: x.id })) : []; // F28: older ones go below what he has
   const own = logic.state.posts.filter((/** @type {any} */ x) => !x.real && !saved(x)); // still sending, or not posted: his own stay on top
-  logic.setState({ posts: [...own.filter((/** @type {any} */ x) => x.pending), ...old, ...real, ...own.filter((/** @type {any} */ x) => !x.pending)], reacted, rallyReqs, savedIds, x_feed: 'ready', x_next: next, ...(older ? {} : { x_older: '' }) });
+  logic.setState({ posts: [...own.filter((/** @type {any} */ x) => x.pending), ...old, ...real, ...own.filter((/** @type {any} */ x) => !x.pending)], reacted, rallyReqs, savedIds, x_feed: keptAt ? 'kept' : 'ready', x_keptAt: keptAt, x_next: next, ...(older ? {} : { x_older: '' }) });
 }

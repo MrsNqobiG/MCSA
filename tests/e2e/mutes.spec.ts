@@ -43,14 +43,17 @@ test('MS-12: mute a man: his replies go from the page; Messages and privacy list
   await expect(page.getByRole('heading', { name: 'Men you muted' })).toBeFocused();
   await page.goto('/posts/' + top);
   await expect(page.getByText('words from ' + bro)).toBeVisible();
-  // no answer: it says it can't be sure, and shows what the server holds
+  // F30: no answer: it waits on the phone, says so, and goes by itself
   await page.goto('/safety/mute?handle=' + bro);
   await page.route('**/api/mutes', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue()));
   await page.getByRole('button', { name: `Mute ${bro}` }).click();
-  await expect(page.getByText(/didn't answer/)).toBeVisible();
-  await expect(page.getByRole('heading', { name: `Mute ${bro}?` })).toBeVisible();
-  await page.goto('/safety/mute?handle=nobody_zz_1');
+  await expect(page.getByText(`${bro} will be muted then.`)).toBeVisible();
+  await expect(page.getByRole('heading', { name: `Muting ${bro} is waiting` })).toBeVisible();
+  await clean(page);
   await page.unrouteAll();
+  await page.goto('/goals'); // any page sends it
+  await expect.poll(() => page.evaluate(async () => (await (await fetch('/api/mutes')).json()).muted)).toEqual([bro]);
+  await page.goto('/safety/mute?handle=nobody_zz_1');
   await page.getByRole('button', { name: 'Mute nobody_zz_1' }).click();
   await expect(page.getByText("Not saved. We can't find him.")).toBeVisible();
   await ctx.close();

@@ -10,16 +10,20 @@
   import ReportSheet from '$lib/components/ReportSheet.svelte';
   import { goto } from '$app/navigation';
   import { ConfirmDialog } from '$lib/look/kit/index.js';
-  import { leave } from '$lib/message-store';
+  import { leave, onPhone } from '$lib/message-store';
   import { MET, why } from '$lib/talk-client';
   import { loadThreadInfo, type ThreadInfo } from '$lib/recovered-client';
 
   let info = $state<ThreadInfo | null>(null);
   let open = $state(false);
+  let him = $state(''); // F30: no answer: who this phone says the conversation is with, so he can still block, mute and report
 
   async function load() {
     info = null;
-    info = await loadThreadInfo(fetch, page.params.id ?? '');
+    const id = page.params.id ?? '';
+    info = await loadThreadInfo(fetch, id);
+    const kept = info.state === 'error' ? await onPhone().catch(() => null) : null;
+    him = kept?.threads.find((t) => t.id === id)?.handle ?? kept?.waiting.flatMap((w) => (w.kind !== 'receipts' && w.thread === id ? [w.handle] : []))[0] ?? '';
   }
   let asking = $state(false), busy = $state(false), said = $state('');
   async function remove() {
@@ -63,6 +67,13 @@
         {:else if info.state === 'not_found'}<p>We can't find that conversation.</p>
         {:else}<p>Couldn't get the details just now. Check your signal and try again.</p>{/if}
       </div>
+      {#if him}
+        <nav class="panel" aria-label="What you can do with no signal">
+          <a class="row" href="/safety/block?handle={encodeURIComponent(him)}"><Icon name="shield" size={18} /><span>Block {him}</span></a>
+          <a class="row" href="/safety/mute?handle={encodeURIComponent(him)}"><Icon name="bell-off" size={18} /><span>Mute or unmute</span></a>
+          <button type="button" class="row" data-action="ms05.report" onclick={() => (open = true)}><Icon name="flag" size={18} /><span>Report a rule break</span></button>
+        </nav>
+      {/if}
       {#if info?.state === 'error'}<button type="button" class="lk-btn ghost wide" onclick={load}>Try again</button>{/if}
       {#if info?.state === 'signed_out'}<a class="lk-btn wide" href="/signin">Sign in</a>{/if}
     {/if}
@@ -70,7 +81,7 @@
   </main>
 </LookPage>
 
-{#if info?.state === 'ok'}<ReportSheet bind:open kind="dm" ref={info.handle} targetHandle={info.handle} />{/if}
+{#if info?.state === 'ok'}<ReportSheet bind:open kind="dm" ref={info.handle} targetHandle={info.handle} />{:else if him}<ReportSheet bind:open kind="dm" ref={him} targetHandle={him} />{/if}
 {#if info?.state === 'ok'}<ConfirmDialog bind:open={asking} title="Remove this conversation from your inbox?" description="Everything in it so far goes from your inbox for good. {info.handle} keeps his copy, and is not told. If he writes again, you see only the new messages." confirm="Remove conversation" cancel="Keep it" onconfirm={remove} />{/if}
 
 <style>

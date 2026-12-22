@@ -26,7 +26,8 @@ describe('sound: only after the server confirmed, never on help or crisis', () =
     expect(page[at[1]].trim()).toMatch(/^play\('send'\);/);
     expect(page[at[1] - 1].trim()).toMatch(/^if \(r\.state === 'done'\) \{/);
     // and both words mean the server said ok (message-store.ts)
-    const store = readFileSync('src/lib/message-store.ts', 'utf8');
+    const whole = readFileSync('src/lib/message-store.ts', 'utf8');
+    const store = whole.slice(whole.indexOf('export const sendWaiting'), whole.indexOf('/** Before a newest page is read')); // F30 added blocks and reports above it; they play nothing
     expect(store).toMatch(/if \(r\.ok \|\| \(w\.kind === 'delete' && r\.reason === 'message_gone'\)\) \{\n\s+went\.done\.push\(id\);/);
     expect(store.match(/state: (r\.ok \? )?'done'(?! \|)/g)).toEqual(["state: r.ok ? 'done'", "state: 'done'"]);
     expect(store).toMatch(/went\.done\.includes\(id\)\) return \{ state: 'done'/);

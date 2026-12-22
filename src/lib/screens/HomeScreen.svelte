@@ -12,6 +12,7 @@
   import Brand from '$lib/look/Brand.svelte';
   import { photos } from '$lib/look/mode.svelte.js';
   let { v } = $props();
+  const Today = () => import('$lib/look/TodayCard.svelte');
 </script>
 
 <div class="lk" data-screen-label="A4 Home feed" data-motion>
@@ -25,6 +26,7 @@
     </div>
     <div class="head"><div class="lk-title" role="heading" aria-level="1">Majita</div><p class="lk-hand">{v.homeSub}</p></div>
 
+    {#if v.his}{#await Today() then T}<T.default />{:catch}<p class="lk-note">We could not get what is waiting for you. Check your signal.</p>{/await}{/if}
     <button class="lk-card today" class:lk-dark-zone={photos()} data-action="openCheckin" onclick={v.openCheckin}>
       <Photo slot="today" w={720} h={420} eager />
       <span class="lk-on-photo row">
@@ -47,6 +49,7 @@
     </button>
     <nav class="lk-chips doors" aria-label="More in Majita"><a class="lk-chip" href="/majita/week">Your week</a><a class="lk-chip" href="/wins">Wins wall</a><a class="lk-chip" href="/pass-it-down">Pass it down</a><a class="lk-chip" href="/majita/new-brothers">New majita</a><a class="lk-chip" href="/crews">Crews</a><a class="lk-chip" href="/challenges">Challenges</a></nav>
 
+    {#if v.feed === 'kept'}<p class="lk-note" role="status">We could not get new posts. These are the ones this phone last saw, {v.keptWhen}.</p>{/if}
     <div class="thread" role="list">
     {#each v.posts as p}
       <div class="post" role="listitem" tabindex="-1">
@@ -60,14 +63,14 @@
             <span class="dot" aria-hidden="true">·</span>
             <span class="time">{p.time}</span>
           </div>
-          <button class="body" data-action="p.open" onclick={p.open}>{p.text}</button>
-          {#if p.rally}
+          {#if p.kept}<p class="body">{p.text}</p>{:else}<button class="body" data-action="p.open" onclick={p.open}>{p.text}</button>{/if}
+          {#if p.rally && !p.kept}
             <button class="rally" data-action="p.open" onclick={p.open}>
               <span class="faces">{#each p.rallyAvs as a}<img src={a} alt="" width="22" height="22" />{/each}</span>
               <span class="rl">{p.rallyLabel}</span><span class="open">Words open here ›</span>
             </button>
           {/if}
-          {#if p.pending}<p class="lk-meta">{p.savedAs ? 'Posted.' : p.again ? 'Not posted.' : 'Sending…'}</p>{#if p.again}<button class="report" data-action="again" onclick={p.again}>Try again</button><button class="report" data-action="drop" onclick={p.drop}>Remove</button>{/if}{:else}<div class="acts">
+          {#if p.kept}<!-- nothing to press: it could not be saved -->{:else if p.pending}<p class="lk-meta">{p.savedAs ? 'Posted.' : p.again ? 'Not posted.' : 'Sending…'}</p>{#if p.again}<button class="report" data-action="again" onclick={p.again}>Try again</button><button class="report" data-action="drop" onclick={p.drop}>Remove</button>{/if}{:else}<div class="acts">
             <button class="react" class:on={p.respectBorder === 'var(--t-text)'} aria-pressed={p.respectBorder === 'var(--t-text)'} data-action="p.respect" onclick={p.respect}>
               <span class="rw">Respect</span>{#if p.respectN !== null}<span class="n">{p.respectN}</span>{/if}
               {#if p.respectAvs.length}<span class="faces">{#each p.respectAvs as a}<img src={a} alt="" width="20" height="20" />{/each}</span>{/if}
@@ -87,10 +90,10 @@
             <button class="more" data-action="p.sticker" onclick={p.sticker}>Sticker</button>
           </div>
           {/if}
-          {#if p.canRequest}
+          {#if p.canRequest && !p.kept}
             <button class="ask" class:mine={p.reqBorder === 'var(--t-text)'} data-action="p.requestRally" onclick={p.requestRally}><Icon name="users" size={17} />{p.reqLabel}</button>
           {/if}
-          {#if p.showReq}<div class="req lk-meta"><i></i>{p.reqStatus}</div>{/if}
+          {#if p.showReq && !p.kept}<div class="req lk-meta"><i></i>{p.reqStatus}</div>{/if}
         </div>
       </div>
     {/each}
@@ -104,7 +107,7 @@
       {:else if v.feed === 'ready' && v.posts.length && !v.older}<p class="lk-note">You're up to date. There are no older posts.</p>{/if}
     </div>
     {#if v.feed === 'ready' && v.older}<button class="lk-btn again" aria-disabled={v.older === 'again'} data-action="loadOlder" onclick={v.loadOlder}>Show older posts</button>{/if}
-    {#if v.feed === 'failed' || v.feed === 'again'}<button class="lk-btn again" aria-disabled={v.feed === 'again'} data-action="loadFeed" onclick={v.loadFeed}>Try again</button>
+    {#if v.feed === 'failed' || v.feed === 'kept' || v.feed === 'again'}<button class="lk-btn again" aria-disabled={v.feed === 'again'} data-action="loadFeed" onclick={v.loadFeed}>Try again</button>
     {:else if v.feed === 'ready' && !v.posts.length}<EmptyState icon="users" text="No posts yet. Find your Fireside, or write the first one." action="findRooms" cta="Find your Fireside" onclick={v.findRooms} />{/if}
     <p class="lk-note">Your rooms first, newest first. Nothing here is ranked.</p>
   </div>
@@ -142,6 +145,7 @@
   .room { min-height: 48px; display: inline-flex; align-items: center; border: 0; background: transparent; padding: 0; font-weight: 600; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
   .time { white-space: nowrap; }
   .verified { font: 700 calc(9.5px * var(--lk-a)) / 1 var(--lk-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-accent); background: var(--t-wash); padding: 5px 7px; border-radius: 3px; }
+  p.body { margin: 0; }
   .body { display: block; width: 100%; border: 0; background: transparent; padding: 0 0 4px; text-align: left; font-size: calc(16.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); text-wrap: pretty; }
   .rally { margin-top: 10px; display: flex; align-items: center; gap: var(--rel-sm); flex-wrap: wrap; width: 100%; min-height: 52px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-card); background: var(--t-wash); text-align: left; }
   .rally .rl { flex: 1 1 calc(160px * var(--lk-a)); min-width: 0; font: 500 calc(18px * var(--lk-a)) / 1.15 var(--lk-display); color: var(--t-text); }

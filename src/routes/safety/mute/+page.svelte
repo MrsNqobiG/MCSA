@@ -6,25 +6,29 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
-  import { loadQuiet, mute, notSaved, type Quiet } from '$lib/mutes-client';
+  import { change, loadMen, type Men } from '$lib/blocks-client';
+  import { notYet } from '$lib/safety-tools.js';
+  import { notSaved } from '$lib/mutes-client';
   import { cleanBlockHandle } from '$lib/safety-tools.js';
 
   const handle = $derived(cleanBlockHandle(page.url.searchParams.get('handle')));
-  let got = $state<Quiet | null>(null);
+  let got = $state<Men | null>(null);
   let busy = $state(false), said = $state('');
-  const muted = $derived(got?.state === 'ok' && !!handle && got.muted.some((h) => h.toLowerCase() === handle.toLowerCase()));
+  const him = $derived(got?.state === 'ok' && handle ? got.men.find((m) => m.handle.toLowerCase() === handle.toLowerCase()) : undefined);
+  const muted = $derived(!!him && him.waits !== 'off');
 
-  async function load() { got = null; got = await loadQuiet(fetch); }
+  async function load() { got = null; got = await loadMen(fetch, 'mute'); }
   onMount(() => { void load(); });
   async function set(on: boolean) {
     if (busy || got?.state !== 'ok' || !handle) return;
     busy = true; said = '';
-    const r = await mute(fetch, handle, on);
-    if (r.ok) got = { ...got, muted: on ? [...got.muted, handle] : got.muted.filter((h) => h.toLowerCase() !== handle.toLowerCase()) };
-    else if (r.reason === 'offline') got = await loadQuiet(fetch); // it may be saved or not: ask what holds
+    const r = await change(fetch, 'mute', got.who, handle, on).catch(() => ({ state: 'refused', reason: '' }));
+    const others = got.men.filter((m) => m !== him), waits = r.state === 'waits';
+    if (r.state === 'done' || waits) got = { ...got, men: on ? [...others, { handle, waits: waits ? 'on' : null }] : waits ? [...others, { handle, waits: 'off' }] : others };
     busy = false;
     await tick();
-    said = r.ok ? (on ? `${handle} is muted. He is not told.` : `${handle} is not muted any more.`) : notSaved(r.reason);
+    said = waits ? `${notYet(r.reason)} ${handle} will be ${on ? 'muted' : 'unmuted'} then.`
+      : r.state === 'done' ? (on ? `${handle} is muted. He is not told.` : `${handle} is not muted any more.`) : notSaved(r.reason);
     await tick(); document.getElementById('mute-said')?.focus();
   }
 </script>
@@ -39,7 +43,7 @@
     <h1>Mute someone</h1>
     <p>Open Mute from a man's profile or a conversation, so we know who you mean.</p>
   {:else if got?.state === 'ok'}
-    <h1>{muted ? `${handle} is muted` : `Mute ${handle}?`}</h1>
+    <h1>{him?.waits === 'on' ? `Muting ${handle} is waiting` : muted ? `${handle} is muted` : `Mute ${handle}?`}</h1>
     <ul>
       <li>You get no notices about what he does: messages, replies, reactions, shoutouts, or asking to talk or to back a Plan. If you asked him something, you still hear his answer.</li>
       <li>His posts and replies stay out of your feed, the Firesides, the walls and rallies.</li>

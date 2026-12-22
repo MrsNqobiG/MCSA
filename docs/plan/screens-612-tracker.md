@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 120 |
-| partly works | 67 |
+| works (checked) | 127 |
+| partly works | 60 |
 | demo only | 7 |
 | built per the list on 1 Nov (unchecked since) | 15 |
 | named in code and tests (unchecked) | 14 |
@@ -26,11 +26,11 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | §1 A man's first visit: install, welcome and onboarding | 13 | 11 | 0 | 2 | 4 | 2 | 8 | 3 | 1 | 0 | 5 |
-| §2 Majita: the brotherhood | 44 | 5 | 2 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
+| §2 Majita: the brotherhood | 46 | 3 | 2 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 13 | 21 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 6 |
 | §4 Help: the human safety net | 8 | 4 | 0 | 0 | 6 | 3 | 1 | 31 | 0 | 0 | 2 |
-| §5 Messages and safety tools | 20 | 7 | 0 | 1 | 1 | 0 | 1 | 3 | 0 | 0 | 2 |
-| §6 Profile and Settings | 13 | 14 | 1 | 2 | 0 | 4 | 0 | 21 | 0 | 2 | 2 |
+| §5 Messages and safety tools | 24 | 3 | 0 | 1 | 1 | 0 | 1 | 3 | 0 | 0 | 2 |
+| §6 Profile and Settings | 14 | 13 | 1 | 2 | 0 | 4 | 0 | 21 | 0 | 2 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 51 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 3 |
@@ -96,7 +96,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
-| A4 | Majita home (feed) | [B] changed | partly works | mock-up inventory, set by hand | Home — tests/e2e/home-real.spec.ts, tests/e2e/home-older.spec.ts, tests/tier1/recovery-feed.test.ts (22 Dec 2026) — F25 and F28: only real posts, older ones a page at a time to the last, honest waiting, empty and failed states. Left: the today card and kept posts for no signal |
+| A4 | Majita home (feed) | [B] changed | works (checked) | mock-up inventory, set by hand | Home — tests/e2e/today-card.spec.ts, tests/tier1/today.test.ts, tests/e2e/home-real.spec.ts, tests/e2e/home-older.spec.ts, tests/tier1/recovery-feed.test.ts (22 Dec 2026) — F25, F28, F31: only real posts, older ones to the last, the Today card first, and with no signal the posts this phone last saw, with nothing to press that could not be saved |
 | N100 | New majita strip / welcome card | [D] changed | partly works | set by hand | /welcome/card + /majita/new-brothers — tests/e2e/welcome-card.spec.ts (sees it, shares it, is welcomed, takes it back), tests/tier1/welcome.test.ts — F11. The card and the strip work. F23: a card opens his profile. Missing: nothing is queued offline (it says so); no line from a grootman on duty (grootman design); after joining he finds it in Your places and on the strip, not through the walk-out (N99) |
 | A16 | Search | [B] changed | partly works | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | A26 | Notifications | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
@@ -134,7 +134,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MJ-11 | Your post: options | [D] changed | works (checked) | set by hand | /posts/[id] (options on his own post) — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026) — edit, replies on/off, delete, show or hide the reaction counts |
 | MJ-12 | Edit post | [D] keep | works (checked) | set by hand | /posts/[id]/edit — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026) — 15-minute window is a stand-in (config/one-post.v0.json) until the operator sets it; earlier words are staff-only |
 | MJ-13 | Delete post | [D] keep | works (checked) | set by hand | /posts/[id]/delete — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026) — gone for everyone at once; words are wiped after any open report or safety item on it ends |
-| N9 | Report a post [B text; flow P] | [-] keep | partly works | set by hand | /posts/report — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) — real POST /api/reports with timeout; e2e covers the no-post panel |
+| N9 | Report a post [B text; flow P] | [-] keep | works (checked) | set by hand | /posts/report and the sheet on Home, a Fireside, a profile and a conversation — tests/e2e/protect-offline.spec.ts, tests/tier1/reports.test.ts, tests/e2e/firesides.spec.ts (22 Dec 2026) — F30: the report is in the database once; with no signal it is kept on the phone and goes by itself |
 | MJ-14 | "I'm worried about him" | [D] keep | skeleton only: hidden, not built (still to do) | set by hand | /worried — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build) — plain page; sending a worry is NOT connected |
 | MJ-15 | Ask for a rally | [D] changed | works (checked) | set by hand | /rally/request — tests/e2e/rally.spec.ts, tests/tier1/rally.test.ts (22 Dec 2026) — three asks a day is a stand-in |
 | MJ-16 | "Brothers want to back you | [-] open a rally?" [D] — keep | works (checked) | set by hand | /rally/confirm — tests/e2e/rally.spec.ts, tests/tier1/rally.test.ts (22 Dec 2026) — after his yes a moderator opens the words; a moderator's own offer waits for MD-12 |
@@ -291,7 +291,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MS-03 | "Can we talk?" received | [D] changed | works (checked) | set by hand | /messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: Yes, Not now, Block or report; no Fireside named |
 | MS-04 | Request outcome (sender's view) [D accepted; P otherwise] | [-] keep | works (checked) | set by hand | /messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: yes opens the conversation; every other end reads closed, with no reason |
 | A20 | DM thread (conversation) | [B] changed | partly works | mock-up inventory, set by hand | /messages/[id] — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026) — F17, F18, F20: real thread, sent once, edit, delete, read marks; with no signal what he writes waits on the phone and goes once, in order. Left: stickers, voice, and opening a conversation page fresh with no signal at all. The heavy-words offer is CLINICIAN-UNSIGNED |
-| MS-05 | Conversation info | [P] changed | partly works | set by hand | /messages/[id]/info — tests/e2e/dm.spec.ts, tests/e2e/mutes.spec.ts (22 Dec 2026) — Block, mute, report, read receipts, remove and the link to his profile are real (F17 to F20, F29). Left: block or mute with no signal; the worried page it links to is a demo |
+| MS-05 | Conversation info | [P] changed | partly works | set by hand | /messages/[id]/info — tests/e2e/dm.spec.ts, tests/e2e/mutes.spec.ts (22 Dec 2026) — Block, mute, report, read receipts, remove and the link to his profile are real; block, mute and report also with no signal (F17 to F20, F29, F30). Left: the worried page it links to is a demo |
 | MS-06 | Message actions sheet | [D] keep | works (checked) | set by hand | /messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F18: a button on each message, not a long press only; Edit goes when the time is up. No sticker or voice actions |
 | MS-07 | Edit a message | [D] keep | works (checked) | set by hand | /messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F18: 15 minutes (stand-in); when the time runs out his words go to the box to send as new. With no signal it says so and keeps his words. No staff page shows the words before an edit |
 | MS-08 | Delete a message | [D] keep | works (checked) | set by hand | /messages/[id] — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026) — F18, F20: gone for both men; with no signal it waits, and he can still keep the message |
@@ -299,12 +299,12 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | A6 | Sticker picker in a DM [B picker; D in DMs] | [-] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | MS-10 | Voice input: first-use notice | [-] MERGED into X-18 | removed or merged | list disposition | MERGED into X-18 |
 | MS-11 | Heavy-words nudge (writer's side) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) | src/routes/messages/[id]/+page.svelte |
-| MS-12 | Mute | [D] keep | works (checked) | set by hand | /safety/mute — tests/tier1/mutes.test.ts, tests/e2e/mutes.spec.ts (22 Dec 2026) — F19: no notices from him, his posts out of the lists, nobody told. What it covers is a stand-in reading; Net invites are not built, so not covered |
-| N10 | Block confirm [B in A15] | [-] changed | partly works | set by hand | /safety/block — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build) — real POST /api/dm block; e2e mocks 200/401/500/abort; not run against the DB |
+| MS-12 | Mute | [D] keep | works (checked) | set by hand | /safety/mute — tests/tier1/mutes.test.ts, tests/e2e/mutes.spec.ts, tests/e2e/protect-offline.spec.ts (22 Dec 2026) — F19: no notices from him, his posts out of the lists, nobody told. What it covers is a stand-in reading; Net invites are not built, so not covered |
+| N10 | Block confirm [B in A15] | [-] changed | works (checked) | set by hand | /safety/block — tests/e2e/protect-offline.spec.ts, tests/e2e/messages-batch-08-part2.spec.ts (22 Dec 2026) — F30: with no signal it is kept, his phone hides the man at once, and no waiting message to him ever goes |
 | MS-13 | Blocked a crew mate | [D] keep | works (checked) | set by hand | /safety/block — tests/tier1/mutes.test.ts, tests/e2e/crews.spec.ts (22 Dec 2026) — F19: after a block, each crew the two share, with Stay or Leave or move. Says nothing where that would show he was blocked himself |
-| N37 | Blocked list | [B] changed | partly works | set by hand | /settings/blocked — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16) — his real list; no offline queue; blocks cover posts and DMs |
-| MS-14 | Unblock confirm | [P] changed | partly works | set by hand | /settings/blocked/unblock?handle= — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16) — real unblock; the old conversation comes back for both men (operator, 22 Dec 2026; replaces the list's 'don't reopen'); no offline queue |
-| N9 | Report sheet [B text; flow P] | [-] keep | partly works | set by hand | /posts/report — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) — real POST /api/reports with timeout; e2e covers the no-post panel |
+| N37 | Blocked list | [B] changed | works (checked) | set by hand | /settings/blocked — tests/e2e/protect-offline.spec.ts, tests/e2e/recovered-batch-1.spec.ts (22 Dec 2026) — F30: his real list; with no signal the last one this phone saw, with what still waits |
+| MS-14 | Unblock confirm | [P] changed | works (checked) | set by hand | /settings/blocked/unblock?handle= — tests/e2e/protect-offline.spec.ts, tests/e2e/recovered-batch-1.spec.ts (22 Dec 2026) — real unblock, kept when there is no signal (F30); the old conversation comes back for both men (operator, 22 Dec 2026; replaces the list's 'don't reopen') |
+| N9 | Report sheet [B text; flow P] | [-] keep | works (checked) | set by hand | /posts/report and the sheet on Home, a Fireside, a profile and a conversation — tests/e2e/protect-offline.spec.ts, tests/tier1/reports.test.ts, tests/e2e/firesides.spec.ts (22 Dec 2026) — F30: the report is in the database once; with no signal it is kept on the phone and goes by itself |
 | MS-15 | Report sent | [D] keep | named in code and tests (unchecked) | text search | src/lib/components/ReportSheet.svelte, tests/e2e/own-post.spec.ts |
 | MS-16 | "I'm worried about him" | [D] keep | not found in code | text search |  |
 | MS-17 | Worried: sent | [D] keep | not found in code | text search |  |
@@ -366,7 +366,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N33 | Access log | [P] changed | not found in code | text search |  |
 | N34 | Consent receipts | [P] keep | not found in code | text search |  |
 | ST-19 | Receipt detail | [P] keep | not found in code | text search |  |
-| N37 | Blocked list | [B] changed | partly works | set by hand | /settings/blocked — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16) — his real list; no offline queue; blocks cover posts and DMs |
+| N37 | Blocked list | [B] changed | works (checked) | set by hand | /settings/blocked — tests/e2e/protect-offline.spec.ts, tests/e2e/recovered-batch-1.spec.ts (22 Dec 2026) — F30: his real list; with no signal the last one this phone saw, with what still waits |
 | N35 | Download my data | [B] changed | partly works | set by hand | /settings/download-data — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — real /api/me/export; no re-confirm step |
 | ST-20 | Sponsor code | [D] changed | not found in code | text search |  |
 | ST-21 | PIN and quick exit | [D] changed | not found in code | text search |  |

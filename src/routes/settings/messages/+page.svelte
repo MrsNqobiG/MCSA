@@ -6,7 +6,10 @@
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
   import { Toggle } from '$lib/look/kit/index.js';
-  import { loadQuiet, mute, notSaved, saveCounts, type Quiet } from '$lib/mutes-client';
+  import { notYet } from '$lib/safety-tools.js';
+  import { change } from '$lib/blocks-client';
+  import { whoHere } from '$lib/message-store';
+  import { loadQuiet, notSaved, saveCounts, type Quiet } from '$lib/mutes-client';
 
   let got = $state<Quiet | null>(null);
   let shown = $state(false); // where the switch stands
@@ -28,13 +31,12 @@
   async function unmute(h: string) {
     if (busy || got?.state !== 'ok') return;
     busy = true; said = '';
-    const r = await mute(fetch, h, false);
-    if (r.ok) got = { ...got, muted: got.muted.filter((x) => x !== h) };
-    else if (r.reason === 'offline') got = await loadQuiet(fetch);
+    const r = await change(fetch, 'mute', await whoHere(fetch), h, false).catch(() => ({ state: 'refused', reason: '' })), ok = r.state === 'done';
+    if (ok && got?.state === 'ok') got = { ...got, muted: got.muted.filter((x) => x !== h) };
     busy = false;
     await tick();
-    said = r.ok ? `${h} is not muted any more.` : notSaved(r.reason);
-    if (r.ok) { await tick(); document.getElementById('muted-h')?.focus(); }
+    said = ok ? `${h} is not muted any more.` : r.state === 'waits' ? `${notYet(r.reason)} Until then ${h} stays muted.` : notSaved(r.reason);
+    if (ok) { await tick(); document.getElementById('muted-h')?.focus(); }
   }
 </script>
 

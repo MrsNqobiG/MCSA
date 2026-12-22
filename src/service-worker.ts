@@ -28,9 +28,10 @@ const APP_URL = '/';
 // phone's encrypted store (src/lib/private-store.js).
 // F16: Better Man's home, look-back, challenge list and tool list, kept on every phone at install, so having them says
 // nothing about who opened what. F17: the inbox page too (his messages come through /api/*). F22: the four pages linked from the first screen, for everybody at install.
+// F30: block, mute, unblock and report too: a man must be able to protect himself with no signal.
 // Never one Better Man tool's or challenge's page: that would say it.
-const PRECACHED_PAGES = ['/access', '/tools', '/journal', '/goals', '/better-man', '/better-man/lookback', '/better-man/challenges', '/better-man/tools', '/messages', '/welcome/story', '/welcome/about', '/welcome/someone-else', '/welcome/under-18'];
-const KEPT_PAGE = /^\/(access|tools|journal|goals|tools\/[a-z]{1,16}|messages|welcome\/(story|about|someone-else|under-18)|better-man(\/(lookback|challenges|tools))?)$/; // never /firesides: even an empty page kept would tell the next person on a shared phone (L414 review)
+const PRECACHED_PAGES = ['/access', '/tools', '/journal', '/goals', '/better-man', '/better-man/lookback', '/better-man/challenges', '/better-man/tools', '/messages', '/welcome/story', '/welcome/about', '/welcome/someone-else', '/welcome/under-18', '/safety/block', '/safety/mute', '/settings/blocked', '/settings/blocked/unblock', '/posts/report'];
+const KEPT_PAGE = /^\/(access|tools|journal|goals|tools\/[a-z]{1,16}|messages|welcome\/(story|about|someone-else|under-18)|better-man(\/(lookback|challenges|tools))?|safety\/(block|mute)|settings\/blocked(\/unblock)?|posts\/report)$/; // never /firesides: even an empty page kept would tell the next person on a shared phone (L414 review)
 
 // Avatar art (~6.5 MB) is NEVER pre-downloaded — prepaid data. It is cached on demand below.
 /**
@@ -198,9 +199,9 @@ self.addEventListener('fetch', (event) => {
           if (failedAnswer(res.status)) { answeredBadly = true; throw new Error('failed answer'); }
           // the app page (any ?screen=) and the few KEPT_PAGE pages are kept under their own address for the next open with
           // no signal; never a redirect or an error page, never any other route (staff and sign-in pages stay online-only)
-          if ((url.pathname === APP_URL || KEPT_PAGE.test(url.pathname)) && res.ok && !res.redirected && res.type === 'basic') {
+          if ((url.pathname === APP_URL || (KEPT_PAGE.test(url.pathname) && !url.search)) && res.ok && !res.redirected && res.type === 'basic') {
             const copy = res.clone();
-            const key = url.pathname === APP_URL ? event.request : url.pathname; // a kept page has one entry, whatever its ?query
+            const key = url.pathname === APP_URL ? event.request : url.pathname; // a kept page has one entry; F30: never one opened with a ?query, whose HTML may name a man
             event.waitUntil(caches.open(SHELL).then((c) => c.put(key, copy)).catch(() => {}));
           }
           return res;

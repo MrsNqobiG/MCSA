@@ -6312,3 +6312,22 @@ GUARD: `tests/e2e/home-older.spec.ts`, `tests/tier1/recovery-feed.test.ts`
 - **A test that was wrong:** the challenge test in `tests/e2e/better-man.spec.ts` pressed Back before the next page had opened, because the same words are a heading on both pages. It now waits for the page's own main heading.
 - **Checks:** with F26.
 GUARD: `tests/e2e/first-visit.spec.ts`, `tests/e2e/late-screen-help.spec.ts`, `tests/e2e/crisis-path.spec.ts`, `tests/e2e/home-real.spec.ts`, `tests/e2e/dm.spec.ts`
+
+### F30 — Block, mute and report with no signal (N10, N37, MS-14, N9; more of MS-05, MS-12) (22 Dec 2026)
+- **Limitation first:** what waits goes only while MCSA is open on his phone and he stays signed in there; logging out removes it, and the page says so. If a block keeps failing on the server's side, he still sees that man's posts on Home until it goes. If he is signed out he is asked to sign in; it is not kept. That the phone keeps these is a storage row for the operator to confirm.
+- **What works:** he can block, unblock, mute, unmute and report with no signal, from every place that had the button, also the first time he uses this phone. It is kept encrypted on his phone and goes by itself: when he opens any page, when signal or the app comes back, and three more times. His phone hides a blocked man at once. The page says "Blocked" or "Thanks" only when the server did it. If the server refuses one later, he is told once, on whatever page he is.
+- **What he wrote to a man he then blocks never goes**, not even after he unblocks him. It is marked in his inbox instead.
+- **Another man on the same phone:** each item carries the handle of the man who made it, and the server refuses it for anyone else.
+- **Reports:** one open report from one man about one thing. The same one again adds nothing; new words are added to it, or become a second report when there is no room, so nothing he said is dropped.
+- **Review:** one independent review, 14 findings. The two worst, both fixed: on a fresh phone a report from Home was not kept; and an item that was gone from the phone was taken as done.
+- **Checks:** with F31.
+GUARD: `tests/e2e/protect-offline.spec.ts`, `tests/tier1/reports.test.ts`, `tests/e2e/mutes.spec.ts`, `tests/unit/sw-kept-pages.test.ts`
+
+### F31 — The Today card, and Home with no signal (A4) (22 Dec 2026)
+- **Limitation first:** it refreshes when he opens Home or comes back to the app, not by itself while he looks at it. With no signal he sees the newest page only, at most 30 posts, and cannot react or reply. The storage row is for the operator to confirm.
+- **What works:** the first thing on Home is what waits on him: a session, a huddle, a notice, a request to talk, a rally ask, a co-sign, his welcome card. Each opens the page where he deals with it, and then goes. His own next step is read on his phone and never sent. No professional is named and none of his private words are shown, because the man next to him can see Home.
+- **With no signal:** Home shows the posts this phone last saw and says when that was. Nothing can be pressed there that could not be saved. The support room, Mental Health, Faith, private Firesides and crews are never kept. A man he blocks or mutes is taken out at once. All of it goes when he logs out, when the server says he is signed out, or when another man signs in.
+- **Review:** one independent review of F30's fixes and F31, 8 findings, all fixed. The worst: a man blocked with no signal could come back on Home for a moment when signal returned.
+- **Size:** the two old message screens are now fetched only when opened, so Home stays inside its limit.
+- **Checks:** full Chromium run on F30 and F31 together: 1,042 passed, 2 failed. Both were faults in older tests, not in the app: one counted every record on the phone, the other jumped ahead before a tap was saved. After that run the review's findings were fixed; the specs around them were run again (158 passed); the full run was not repeated. Unit and database tests: 2,556 passed, 2 skipped, 1 todo, and one test whose example screen is no longer unfinished was corrected. 26 of 26 audits. Home page 131.45 of 132 kB. Not run: mutation, coverage, Semgrep, Firefox and WebKit
+GUARD: `tests/e2e/today-card.spec.ts`, `tests/tier1/today.test.ts`, `tests/e2e/home-real.spec.ts`

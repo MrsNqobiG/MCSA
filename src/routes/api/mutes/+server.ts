@@ -10,14 +10,15 @@ export const GET: RequestHandler = async ({ locals }) => {
   if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401 });
   const id = locals.session.accountId;
   const [muted, counts] = await Promise.all([mutedMen(id), countsDefault(id)]);
-  return json({ ok: true, muted, counts });
+  return json({ ok: true, me: locals.session.handle, muted, counts });
 };
 
 export const POST: RequestHandler = async ({ locals, request }) => {
   if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401 });
   if (await limited(`mute:${locals.session.accountId}`, 60, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 });
-  const parsed = z.object({ handle: z.string().regex(HANDLE_RE), on: z.boolean() }).safeParse(await request.json().catch(() => null));
+  const parsed = z.object({ handle: z.string().regex(HANDLE_RE), on: z.boolean(), as: z.string().max(24).optional() }).safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ ok: false, reason: 'bad_request' }, { status: 400 });
+  if (parsed.data.as !== undefined && parsed.data.as !== locals.session.handle) return json({ ok: false, reason: 'other_man' }, { status: 409 });
   const r = await setMute(locals.session.accountId, parsed.data.handle, parsed.data.on);
   return json(r, { status: r.ok ? 200 : 404 });
 };

@@ -69,8 +69,7 @@
     ],
     "noteLabel": "Optional brief note for moderators",
     "submitLabel": "Send report",
-    "submittedNotice": "Report received. Nobody is told who reported.",
-    "offlineNote": "No signal: the report was not sent. Try again when you have signal."
+    "submittedNotice": "Report received. Nobody is told who reported."
   },
   "mj15": {
     "title": "Ask for a rally",

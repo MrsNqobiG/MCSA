@@ -124,6 +124,7 @@ test('N94, N95: a solo challenge from Start to the end of its weeks; kept encryp
   await page.getByRole('button', { name: 'Leave the challenge' }).click();
   await expect(page.getByRole('status')).toHaveText('You left quietly. Nobody is told.');
   await page.getByRole('button', { name: 'Carry on' }).click();
+  await expect(page.getByRole('status')).toHaveText('Back in.');
   await expect(page.locator('.big')).toHaveText('1');
   await page.clock.setSystemTime(new Date('2026-12-22T09:00:00'));
   await page.reload();

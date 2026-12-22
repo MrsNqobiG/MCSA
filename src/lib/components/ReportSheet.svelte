@@ -8,6 +8,7 @@
   import Icon from '$lib/look/Icon.svelte';
   import { Sheet, Field } from '$lib/look/kit/index.js';
   import { REPORT_CATEGORIES, buildReportReason, reportOutcome } from '$lib/safety-tools.js';
+  import { fileReport } from '$lib/report-client';
 
   let {
     open = $bindable(false),
@@ -58,26 +59,9 @@
     }
     busy = true;
     result = null;
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 12000);
-    let status: number | null = null;
-    let body: unknown = null;
-    try {
-      const res = await fetch('/api/reports', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ kind, ref, reason }),
-        signal: ctrl.signal
-      });
-      status = res.status;
-      body = await res.json().catch(() => null);
-    } catch {
-      status = null;
-    } finally {
-      clearTimeout(timer);
-      busy = false;
-    }
-    result = reportOutcome(status, body);
+    try { result = await fileReport(fetch, kind, ref, null, reason); } catch { result = reportOutcome('refused', ''); }
+    busy = false;
+    if (result.state === 'waits') { category = ''; value = ''; }
     if (result.state === 'sent') {
       const chosen = category;
       category = '';
@@ -88,7 +72,7 @@
 </script>
 
 <Sheet bind:open {...sheetProps}>
-  {#if result?.state === 'sent'}
+  {#if result?.state === 'sent' || result?.state === 'waits'}
     <div class="rep" data-screen-code="MS-15" role="status" aria-live="polite">
       <p class="ok">{result.line}</p>
       {#if targetHandle}

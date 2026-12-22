@@ -19,7 +19,7 @@ export const MODERATORS: ReadonlySet<string> = new Set(['moderator', 'admin']);
 export async function fileReport(
   accountId: string,
   input: { kind: TargetKind; ref: string; roomId?: string | null; reason?: string | null }
-): Promise<{ ok: true } | { ok: false; reason: 'not_found' | 'bad_request' }> {
+): Promise<{ ok: true; already?: true } | { ok: false; reason: 'not_found' | 'bad_request' }> {
   const op = getPool('operational');
   let isDemo = false;
   if (input.kind === 'post') {
@@ -35,12 +35,30 @@ export async function fileReport(
     const { rows } = await op.query('SELECT 1 FROM operational.accounts WHERE lower(handle) = lower($1)', [input.ref]);
     isDemo = !rows.length;
   }
-  const { rows } = await op.query(
-    `INSERT INTO operational.reports (reporter_account_id, target_kind, target_ref, room_id, reason, is_demo_target)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-    [accountId, input.kind, input.ref, input.roomId ?? null, input.reason?.trim() || null, isDemo]
-  );
-  await auditEvent(accountId, 'report.filed', { reportId: rows[0].id, kind: input.kind }); // ids only, never the reason
+  // F30: one open report from one man about one thing. The same one again (he forgot, or the first answer got lost) adds no
+  // second row; his new words are added to it, and when there is no room
+  // for them they are a report of their own, so nothing he said is dropped
+  const reason = input.reason?.trim() || null;
+  const db = await op.connect();
+  let id: string;
+  try {
+    await db.query('BEGIN');
+    await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`report:${accountId}:${input.kind}:${input.ref.toLowerCase()}`]);
+    const first = (await db.query(
+      `SELECT id, reason FROM operational.reports WHERE reporter_account_id = $1 AND target_kind = $2 AND lower(target_ref) = lower($3) AND status = 'open' ORDER BY created_at DESC LIMIT 1 FOR UPDATE`,
+      [accountId, input.kind, input.ref])).rows[0] as { id: string; reason: string | null } | undefined;
+    const both = [first?.reason, reason].filter(Boolean).join(' / '), told = !reason || first?.reason?.includes(reason) === true;
+    if (first && (told || both.length <= 300)) {
+      if (!told) await db.query('UPDATE operational.reports SET reason = $2 WHERE id = $1', [first.id, both]);
+      await db.query('COMMIT');
+      return { ok: true, already: true };
+    }
+    id = (await db.query(
+      `INSERT INTO operational.reports (reporter_account_id, target_kind, target_ref, room_id, reason, is_demo_target)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`, [accountId, input.kind, input.ref, input.roomId ?? null, reason, isDemo])).rows[0].id;
+    await db.query('COMMIT');
+  } catch (e) { await db.query('ROLLBACK').catch(() => {}); throw e; } finally { db.release(); }
+  await auditEvent(accountId, 'report.filed', { reportId: id, kind: input.kind }); // ids only, never the reason
   return { ok: true };
 }
 

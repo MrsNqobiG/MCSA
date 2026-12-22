@@ -5,14 +5,14 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import EmptyState from '$lib/look/EmptyState.svelte';
-  import { loadBlocks, type Blocks } from '$lib/blocks-client';
+  import { loadMen, type Men } from '$lib/blocks-client';
 
-  let result = $state<Blocks | null>(null);
+  let result = $state<Men | null>(null);
   async function load() {
     result = null;
-    result = await loadBlocks(fetch);
+    result = await loadMen(fetch, 'block');
   }
-  onMount(load);
+  onMount(() => { void load(); const again = () => { if (result?.state !== 'ok' || result.old) void load(); }; addEventListener('online', again); return () => removeEventListener('online', again); });
 </script>
 
 <svelte:head><title>Blocked list · Settings</title></svelte:head>
@@ -30,19 +30,22 @@
         <p>Sign in to see your blocked list. Help never needs an account.</p>
       {:else if result.state === 'error'}
         <p>Couldn't get your list just now. Your blocks still work. Check your signal and try again.</p>
-      {:else if result.handles.length === 0}
+      {:else if result.old}
+        <p>{result.old > 1 ? "MCSA didn't answer. This is your list as this phone last saw it." : "Couldn't get your list just now. Your blocks still work. Check your signal and try again."}</p>
+      {:else if result.men.length === 0}
         <EmptyState icon="eye-off" text="Nobody blocked." />
       {/if}
     </div>
-    {#if result?.state === 'error'}<button type="button" class="lk-btn ghost wide" onclick={load}>Try again</button>{/if}
+    {#if result?.state === 'error' || (result?.state === 'ok' && result.old)}<button type="button" class="lk-btn ghost wide" onclick={load}>Try again</button>{/if}
     {#if result?.state === 'signed_out'}<a class="lk-btn wide" href="/signin">Sign in</a>{/if}
 
-    {#if result?.state === 'ok' && result.handles.length > 0}
+    {#if result?.state === 'ok' && result.men.length > 0}
       <ul class="list" aria-label="Men you blocked">
-        {#each result.handles as h (h)}
+        {#each result.men as { handle: h, waits } (h)}
           <li class="panel">
-            <span class="who">{h}</span>
-            <a class="lk-btn ghost" href="/settings/blocked/unblock?handle={encodeURIComponent(h)}" aria-label="Unblock {h}">Unblock</a>
+            <span class="who">{h}{#if waits}<span class="wait">{waits === 'on' ? 'Block waiting to go' : 'Unblock waiting to go'}</span>{/if}</span>
+            {#if waits === 'off'}<a class="lk-btn ghost" href="/safety/block?handle={encodeURIComponent(h)}" aria-label="Keep {h} blocked">Keep blocked</a>
+            {:else}<a class="lk-btn ghost" href="/settings/blocked/unblock?handle={encodeURIComponent(h)}" aria-label="Unblock {h}">Unblock</a>{/if}
           </li>
         {/each}
       </ul>
@@ -56,6 +59,7 @@
   .blocked-list { display: flex; flex-direction: column; gap: var(--rel-md); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .panel { padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .wait { display: block; font-weight: 400; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
   .who { font-weight: 700; font-size: calc(15.5px * var(--lk-a)); overflow-wrap: anywhere; min-width: 0; }
   .panel .lk-btn { min-height: 48px; }
   .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }

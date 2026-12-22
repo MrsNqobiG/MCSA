@@ -9,6 +9,8 @@
   import { Component, INDEX } from './mockup/logic.js';
   import Phone from './mockup/Phone.svelte';
   import { wire, applyFeed, putBack, addCommunityRooms } from './mockup-runtime/wire.js';
+  import { SEARCH_HIDDEN_ROOMS } from './mockup-runtime/search.js';
+  import { roomsNeverNamed } from '../../config/notifications.v0.json';
   import { matchAvatars, presetSrc, stockAvatar, PRESET_KEY } from './avatar-describe.js';
   import Icon from '$lib/look/Icon.svelte';
   import copyOverrides from '../../config/copy-overrides.v0.json';
@@ -80,15 +82,15 @@
   // M6 report control: what he is reporting, his optional words, and the outcome shown to him
   let rep = $state(null);
   let repReason = $state('');
-  let repDone = $state('');
+  let repDone = $state(''), repWaits = $state(false);
   let repDemo = $state(false);
   async function sendReport() {
     if (!rep) return;
     busy = true; notice = '';
     try {
-      const res = await api('/api/reports', { kind: rep.kind, ref: rep.ref, roomId: rep.roomId ?? null, reason: repReason.trim() || null });
-      if (res?.ok) { repDone = 'sent'; rep = null; repReason = ''; }
-      else notice = res?.reason === 'signed_out' ? 'Sign in first.' : 'That did not work. Try again.';
+      const r = await (await import('./report-client')).fileReport(fetch, rep.kind, rep.ref, rep.roomId ?? null, repReason.trim() || null, myHandle);
+      if (r.state === 'sent' || r.state === 'waits') { repDone = r.line; repWaits = r.state === 'waits'; rep = null; repReason = ''; }
+      else notice = r.line;
     } catch { notice = 'Could not reach us. Try again — the help page still works.'; }
     finally { busy = false; }
   }
@@ -379,13 +381,15 @@
     openDm: (handle) => { if (!signedIn) { del = 'signin'; return; } location.assign('/messages/ask?handle=' + encodeURIComponent(handle)); },
     blockDm: async (handle, on) => {
       if (on) { location.assign('/safety/block?handle=' + encodeURIComponent(handle)); return true; } // F19: the block page says what it does, and asks about a crew they share (N10, MS-13)
+      if (!myHandle) { location.assign('/settings/blocked/unblock?handle=' + encodeURIComponent(handle)); return true; } // F30: that page finds out who he is
       // review U11: A15 shows the block as busy while it travels (no second tap, no guessed label)
       const mem = (/** @type {Record<string, unknown>} */ x) => { if (logic.state.x_member?.[handle]) logic.setState({ x_member: { ...logic.state.x_member, [handle]: { ...logic.state.x_member[handle], ...x } } }); };
       mem({ busy: true, said: '' });
       try {
-        const r = await api('/api/dm', { block: handle, on: false });
+        const r = await (await import('./message-store')).actSafe(fetch, { kind: 'block', who: myHandle, at: Date.now(), handle, on: false });
         mem({ busy: false });
-        if (r?.ok) {
+        if (r.state === 'waits') { mem({ said: (await import('./safety-tools.js')).notYet(r.reason) + ' Until then he stays blocked.' }); return false; }
+        if (r.state === 'done') {
           // U11: A15 shows the same truth
           mem({ blocked: false, said: copyOverrides.additions.memberUnblocked.value });
           return true;
@@ -590,9 +594,14 @@
     if (n !== feeds) return;
     if (f?.ok && reacting) { late = true; return; } // a Respect is on its way: read again once it has landed
     if (f?.ok && r !== reacts) return loadFeed();
-    if (f?.ok) applyFeed(logic, f.posts, myHandle, f.next);
-    else logic.setState({ x_feed: f?.reason === 'signed_out' ? 'signed_out' : 'failed' });
+    if (f?.ok) {
+      applyFeed(logic, f.posts, myHandle, f.next);
+      void his.then((m) => m?.keepPosts(myHandle, f.posts, (/** @type {string} */ id) => SEARCH_HIDDEN_ROOMS(id) || roomsNeverNamed.includes(id))).catch(() => {});
+    } else { logic.setState({ x_feed: f?.reason === 'signed_out' ? 'signed_out' : 'failed' }); if (f?.reason !== 'signed_out') void showKept(); }
   }
+  let his = /** @type {Promise<typeof import('./message-store') | null>} */ (Promise.resolve(null)); // this phone may keep things for him once this is done
+  /** F31: no answer: the posts this phone last saw, if he has none on the screen */
+  const showKept = () => import('./message-store').then((m) => m.showPosts(logic, applyFeed)).catch(() => {});
   /** F28: the next page of Home, below what he has; one that a newer Home overtook is dropped */
   async function loadOlder() {
     const at = logic.state.x_next, n = logic.state.posts.filter((/** @type {any} */ p) => p.real).length;
@@ -610,7 +619,11 @@
   }
   /** what only the server knows about him; read at the start and again when he has just joined */
   function loadHis() {
-    void loadFeed();
+    his = import('./message-store').then((m) => m.settle(fetch, myHandle).then(() => m)).catch(() => null);
+    let first = false; // a block or mute that waits goes before Home is read, so he does not see that man again
+    try { first = localStorage.getItem('mcsa.later.v1') !== null; } catch { /* storage may be blocked */ }
+    if (first) void his.then(() => loadFeed()); else void loadFeed();
+    // another man's kept inbox and unsent messages go from this phone once the server names him; F30: also when he has just joined
     // L613/L624 (N7): rooms opened from approved Fireside requests join the room list, for signed-in men only
     void loadCommunity();
     // M5.1/M5.2: his notifications (server-composed lines) and how far he got in Learn
@@ -767,7 +780,7 @@
       sessionFailed = true;
       hinted = !signedIn && await Promise.race([signedInHint(), new Promise((r) => setTimeout(() => r(false), 1500))]).catch(() => false);
       markSessionKnown();
-      if (hinted) logic.setState({ x_feed: 'failed' }); // re-render: HELP's "I'm not safe" may now show
+      if (hinted) { logic.setState({ x_feed: 'failed' }); void showKept(); } // re-render: HELP's "I'm not safe" may now show
       window.addEventListener('online', recheck, { once: true }); // ask again when signal returns (the browser's own event; no polling)
     };
     again = recheck;
@@ -777,7 +790,6 @@
       rechecking = true;
       api('/api/me').then(onMe, afterFailedCheck).catch(() => {}).finally(() => { rechecking = false; }); // a fault in onMe is not a failed check
     }
-    const mails = (/** @type {string | null} */ who) => import('./message-store').then((m) => m.onlyFor(who)).catch(() => {});
     const onMe = (/** @type {any} */ me) => { // /api/me's answer, as untyped as `api()` returns it
       // L302: a sign-up that already succeeded on this page (submitJoin) is never undone by a late start-up answer
       if (signedIn && !me?.signedIn) { markSessionKnown(); return; }
@@ -789,8 +801,9 @@
       hinted = false;
       if (!signedIn) {
         forgetSignedIn().catch(() => {});
-        void mails(null);
+        import('./message-store').then((m) => m.onlyFor(null)).catch(() => {});
         markSessionKnown();
+        logic.setState({ posts: logic.state.posts.filter((/** @type {any} */ p) => !p.kept) }); // F31: what his phone kept is not for whoever is here now
         if (wasHinted) {
           // L309 review: kept on the hint, but the server says he is signed out here now. It can never go as his, so stop,
           // drop the kept copy, and say so plainly: never leave "it goes when there's signal" on screen.
@@ -803,9 +816,9 @@
         }
         return;
       }
+      if (!myHandle) logic.setState({ posts: logic.state.posts.filter((/** @type {any} */ p) => !p.kept) }); // F31: his real ones come now
       if (myHandle && myHandle.toLowerCase() !== String(me.handle ?? '').toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); } // review: never another man's "Sent."
       myHandle = me.handle ?? '';
-      void mails(myHandle); // F20: another man's kept inbox and unsent messages go from this phone once the server names him
       hintWrite = rememberSignedIn(myHandle).catch(() => {}); // a tag of his handle on this phone, never the handle or the session
       // L66: his switches are restored AT ONCE — the A7 "I'm not safe" button reads the Crisis-features
       // switch to decide whether to raise a ticket, and nothing may delay that (a G1 flush placed
@@ -1055,8 +1068,8 @@
         <div class="foot"><button class="primary" onclick={() => { repDemo = false; }}>Sharp</button></div>
       {:else}
         <div class="head" role="status">
-          <h1>Received.</h1>
-          <p>Room moderators see reports, not rooms.</p>
+          <h1>{repWaits ? 'Kept on this phone.' : 'Received.'}</h1>
+          <p>{repDone}</p>
         </div>
         <div class="foot"><button class="primary" onclick={() => { repDone = ''; }}>Sharp</button></div>
       {/if}

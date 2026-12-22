@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 120,
-    "partly": 67,
+    "works": 127,
+    "partly": 60,
     "demo": 7,
     "listed-built": 15,
     "code+test": 14,
@@ -561,10 +561,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "partly",
+      "status": "works",
       "how": "mock-up inventory, set by hand",
-      "evidence": "Home — tests/e2e/home-real.spec.ts, tests/e2e/home-older.spec.ts, tests/tier1/recovery-feed.test.ts (22 Dec 2026)",
-      "note": "F25 and F28: only real posts, older ones a page at a time to the last, honest waiting, empty and failed states. Left: the today card and kept posts for no signal"
+      "evidence": "Home — tests/e2e/today-card.spec.ts, tests/tier1/today.test.ts, tests/e2e/home-real.spec.ts, tests/e2e/home-older.spec.ts, tests/tier1/recovery-feed.test.ts (22 Dec 2026)",
+      "note": "F25, F28, F31: only real posts, older ones to the last, the Today card first, and with no signal the posts this phone last saw, with nothing to press that could not be saved"
     },
     {
       "code": "N100",
@@ -979,10 +979,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/posts/report — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "real POST /api/reports with timeout; e2e covers the no-post panel"
+      "evidence": "/posts/report and the sheet on Home, a Fireside, a profile and a conversation — tests/e2e/protect-offline.spec.ts, tests/tier1/reports.test.ts, tests/e2e/firesides.spec.ts (22 Dec 2026)",
+      "note": "F30: the report is in the database once; with no signal it is kept on the phone and goes by itself"
     },
     {
       "code": "MJ-14",
@@ -2544,7 +2544,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/messages/[id]/info — tests/e2e/dm.spec.ts, tests/e2e/mutes.spec.ts (22 Dec 2026)",
-      "note": "Block, mute, report, read receipts, remove and the link to his profile are real (F17 to F20, F29). Left: block or mute with no signal; the worried page it links to is a demo"
+      "note": "Block, mute, report, read receipts, remove and the link to his profile are real; block, mute and report also with no signal (F17 to F20, F29, F30). Left: the worried page it links to is a demo"
     },
     {
       "code": "MS-06",
@@ -2631,7 +2631,7 @@
       "section": "§5 Messages and safety tools",
       "status": "works",
       "how": "set by hand",
-      "evidence": "/safety/mute — tests/tier1/mutes.test.ts, tests/e2e/mutes.spec.ts (22 Dec 2026)",
+      "evidence": "/safety/mute — tests/tier1/mutes.test.ts, tests/e2e/mutes.spec.ts, tests/e2e/protect-offline.spec.ts (22 Dec 2026)",
       "note": "F19: no notices from him, his posts out of the lists, nobody told. What it covers is a stand-in reading; Net invites are not built, so not covered"
     },
     {
@@ -2640,10 +2640,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/safety/block — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "real POST /api/dm block; e2e mocks 200/401/500/abort; not run against the DB"
+      "evidence": "/safety/block — tests/e2e/protect-offline.spec.ts, tests/e2e/messages-batch-08-part2.spec.ts (22 Dec 2026)",
+      "note": "F30: with no signal it is kept, his phone hides the man at once, and no waiting message to him ever goes"
     },
     {
       "code": "MS-13",
@@ -2662,10 +2662,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/settings/blocked — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
-      "note": "his real list; no offline queue; blocks cover posts and DMs"
+      "evidence": "/settings/blocked — tests/e2e/protect-offline.spec.ts, tests/e2e/recovered-batch-1.spec.ts (22 Dec 2026)",
+      "note": "F30: his real list; with no signal the last one this phone saw, with what still waits"
     },
     {
       "code": "MS-14",
@@ -2673,10 +2673,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/settings/blocked/unblock?handle= — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
-      "note": "real unblock; the old conversation comes back for both men (operator, 22 Dec 2026; replaces the list's 'don't reopen'); no offline queue"
+      "evidence": "/settings/blocked/unblock?handle= — tests/e2e/protect-offline.spec.ts, tests/e2e/recovered-batch-1.spec.ts (22 Dec 2026)",
+      "note": "real unblock, kept when there is no signal (F30); the old conversation comes back for both men (operator, 22 Dec 2026; replaces the list's 'don't reopen')"
     },
     {
       "code": "N9",
@@ -2684,10 +2684,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/posts/report — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "real POST /api/reports with timeout; e2e covers the no-post panel"
+      "evidence": "/posts/report and the sheet on Home, a Fireside, a profile and a conversation — tests/e2e/protect-offline.spec.ts, tests/tier1/reports.test.ts, tests/e2e/firesides.spec.ts (22 Dec 2026)",
+      "note": "F30: the report is in the database once; with no signal it is kept on the phone and goes by itself"
     },
     {
       "code": "MS-15",
@@ -3311,10 +3311,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/settings/blocked — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
-      "note": "his real list; no offline queue; blocks cover posts and DMs"
+      "evidence": "/settings/blocked — tests/e2e/protect-offline.spec.ts, tests/e2e/recovered-batch-1.spec.ts (22 Dec 2026)",
+      "note": "F30: his real list; with no signal the last one this phone saw, with what still waits"
     },
     {
       "code": "N35",

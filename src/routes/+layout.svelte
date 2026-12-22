@@ -9,7 +9,7 @@
   // F24: a new version took over while this page was open (N82), or the help card this phone had kept is gone (N83).
   let bar: Promise<typeof import('$lib/app-notice')> | undefined;
   const ready = () => (bar ??= import('$lib/app-notice'));
-  const tell = (kind: 'update' | 'cleared' | 'install') => ready().then((m) => m.tell(kind)).catch(() => { bar = undefined; });
+  const tell = (kind: 'update' | 'cleared' | 'install' | 'refused') => ready().then((m) => m.tell(kind)).catch(() => { bar = undefined; });
   onMount(() => {
     const sw = navigator.serviceWorker, KEPT = 'mcsa.kept.v1';
     if (!sw) return;
@@ -60,6 +60,21 @@
     addEventListener('storage', onStorage);
     addEventListener('mcsa:access', apply);
     return () => { removeEventListener('storage', onStorage); removeEventListener('mcsa:access', apply); };
+  });
+
+  // F30: a block, mute or report that had no signal waits on this phone; it goes from whatever page he is on: when a page
+  // opens, when signal or the app comes back, and three more times, further and further apart
+  onMount(() => {
+    let tries = 0, timer: ReturnType<typeof setTimeout> | undefined, last = -Infinity;
+    const waits = () => { try { return localStorage.getItem('mcsa.later.v1') !== null; } catch { return false; } };
+    const later = () => {
+      if (document.visibilityState !== 'visible' || !waits() || performance.now() - last < 5000) return;
+      last = performance.now(); clearTimeout(timer);
+      void import('$lib/message-store').then((m) => m.sendLater(fetch)).catch(() => false).then((refused) => { if (refused) void tell('refused'); else if (waits() && tries < 3) timer = setTimeout(later, 60_000 * 5 ** tries++); });
+    };
+    const signal = () => { last = -Infinity; tries = 0; later(); };
+    later(); addEventListener('online', signal); document.addEventListener('visibilitychange', later);
+    return () => { clearTimeout(timer); removeEventListener('online', signal); document.removeEventListener('visibilitychange', later); };
   });
 </script>
 

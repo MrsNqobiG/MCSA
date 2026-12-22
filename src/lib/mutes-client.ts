@@ -6,7 +6,6 @@ export async function loadQuiet(f: typeof fetch): Promise<Quiet> {
   const r = await read(f, '/api/mutes');
   return r.state !== 'ok' ? r : Array.isArray(r.body.muted) ? { state: 'ok', muted: r.body.muted.map(String), counts: r.body.counts === true } : { state: 'error' };
 }
-export const mute = (f: typeof fetch, handle: string, on: boolean): Promise<Sent> => send(f, 'POST', '/api/mutes', { handle, on });
 export const saveCounts = (f: typeof fetch, counts: boolean): Promise<Sent> => send(f, 'PATCH', '/api/mutes', { counts });
 
 export const notSaved = (reason: string): string =>

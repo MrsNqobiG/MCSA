@@ -515,8 +515,10 @@ test('F20: another man on this phone, or nobody signed in, never sees the kept i
   await expect(page.getByRole('link', { name: new RegExp(bro) })).toBeVisible();
   await expect.poll(async () => (await kept(page)).n).toBe(1);
   // someone else signs in, lands on Home, and has no signal when he opens his inbox
+  await page.waitForLoadState('networkidle'); await page.waitForTimeout(500); // the page has finished writing
+  const his = (await kept(page)).raw;
   await signup(page, name('dz_'));
-  await page.goto('/?screen=home'); await expect.poll(async () => (await kept(page)).n).toBe(0);
+  await page.goto('/?screen=home'); await expect.poll(async () => (await kept(page)).raw.includes(his)).toBe(false); // F31: only the new man's own last-seen posts may be there
   await cut(); await page.goto('/messages');
   await expect(page.locator('main')).toHaveAttribute('data-state', 'error');
   await expect(page.locator('body')).not.toContainText(bro);

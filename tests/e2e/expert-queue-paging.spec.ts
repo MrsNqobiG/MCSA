@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import pg from 'pg';
 import fs from 'node:fs';
-import { signInAsSyntheticExpert } from './targets';
+import { signInAsSyntheticExpert, submitForm } from './targets';
 
 /**
  * L301 (post-demo prompt, workstream 1 item 2; light gate L141-148 blocker): the expert's queue showed at most 50 open
@@ -109,8 +109,7 @@ test('past 50 open tickets: the line counts them all, in order, and every one is
         const next = ex.locator('a.next-page');
         if ((await next.count()) === 0) break;
         expect(pages, 'paging ends').toBeLessThan(100);
-        await next.click();
-        await ex.waitForLoadState('domcontentloaded');
+        await submitForm(ex, next); // L728: wait for the new page's load, not the old page's
         expect((await totals(ex)).total, 'the line is the same on every page').toBe(after.total);
       }
       const seen = new Set(order.map((r) => r.id));
@@ -124,8 +123,7 @@ test('past 50 open tickets: the line counts them all, in order, and every one is
 
       // walk back one page: Previous shows exactly the page before
       const last = pages;
-      await ex.locator('a.prev-page').click();
-      await ex.waitForLoadState('domcontentloaded');
+      await submitForm(ex, ex.locator('a.prev-page'));
       expect((await rowsOn(ex)).map((r) => r.id)).toEqual(pageIds[last - 2]);
 
       // a page number past the end shows the last page, the same tickets

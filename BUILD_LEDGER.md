@@ -5901,3 +5901,10 @@ After the Crisis PR landed (operator's order, "Land Crisis PR first"), main was 
 FINDING: none new. The merge carries L727's trim, so the merged client JS is checked against main's 250 kB budget below.
 Checks on the merged tree (fresh DB): vitest 1884 passed; `audit:all` 27/27; ci-pins and secret-scan PASS; size-limit all client JS 248.32 of 250 kB; Chromium e2e on crisis-path, help-csp, offline, sw-proxy-errors, expert-refresh, access-settings, no-mid-word-breaks, consent, rally and composer-early-words: 115 passed. Gameday not run locally (it needs a database whose name marks it disposable); CI runs it.
 GUARD: the existing guards of each side, run on the merged tree: `tests/e2e/expert-refresh.spec.ts`, `tests/e2e/access-settings.spec.ts`, `tests/unit/client-copy.test.ts` and `.size-limit.cjs`.
+
+## L728 — e2e waited for the old page after a click that loads a new one (22 Dec 2026)
+**DEFECT (test):** on `19581e2`, mobile-safari failed `expert-view-claimed` "only rule: not his ticket → 403…": `page.evaluate: TypeError: Load failed` at the first `postView` after a claim.
+- Cause: the claim is a plain POST form. The test clicked Claim, then called `waitForLoadState('domcontentloaded')`. The page being left had already reached that state, so the wait returned at once, and the next `fetch` ran in a document WebKit was tearing down. The app is unchanged by this; the claim itself worked.
+- Fix: those five sites use `submitForm` (`tests/e2e/targets.ts`), which waits for the new page's own `load` event. They are the two claims in `expert-view-claimed`, the claim in `expert-live-banner`, and Next and Previous in `expert-queue-paging`.
+GUARD: `tests/unit/e2e-click-then-loadstate.test.ts`, which fails on any e2e spec where a `.click()` line is followed by `waitForLoadState(`. Seeded 22 Dec: with the old `expert-view-claimed.spec.ts` restored, it FAILS and names lines 32 and 72 (the second one my own first search missed). Fixed: PASS.
+Checks: Chromium, the three specs `--repeat-each=3`: 24 passed. WebKit isn't installed in this container, so CI's mobile-safari and webkit jobs are the check there.

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { signInAsSyntheticExpert } from './targets';
-import { findOpenTicket, openTotal } from './expert-queue';
+import { findOpenTicket } from './expert-queue';
 
 /**
  * L147 — found by the spoken-path rehearsal (L145): "Check for new tickets" did nothing with JavaScript on. SvelteKit
@@ -32,22 +32,23 @@ test('an on-call expert taps Check for new tickets and the waiting ticket appear
     return status as string;
   };
 
-  // L320: the queue is paged (L301), and CI's database holds hundreds of open tickets, so the rows on page 1 do not
-  // change when one more arrives. The whole queue's count line does, and the new ticket must be reachable by its id.
-  // The count is a live queue's, not this spec's: a ticket another spec claimed comes back when its lease runs out
-  // (ST5), so it can rise by more than one. The fault this guards (L147: the tap fetched nothing) leaves it EXACTLY as
-  // it was, so "it went up" catches it (mutation-checked in L320), and "reachable by id" proves the new one is there.
-  const before = await openTotal(ex);
+  // L320: the queue is paged (L301), so the new ticket is found through the page's own "Next" links.
+  // L724: the fault this guards (L147: the tap fetched nothing) is checked DIRECTLY: the tap must ask the server for the
+  // queue again (a GET for /expert, page or data). The open-ticket count is NOT compared: it is the whole live queue's,
+  // and expert-queue-paging raises and then closes 55 tickets in parallel, which moved it from 64 to 10 under this spec
+  // (mobile-chrome, PR #4 CI). "Reachable by id" still proves the new ticket is on the refreshed queue.
+  const tap = async () => {
+    const asked = ex.waitForRequest((r) => r.method() === 'GET' && new URL(r.url()).pathname.startsWith('/expert'), { timeout: 10_000 });
+    await ex.locator('form.refresh button').click();
+    await asked;
+    await ex.waitForLoadState('domcontentloaded');
+  };
   const first = await raise();
-  expect(await openTotal(ex), 'it does not update by itself').toBe(before);
-  await ex.locator('form.refresh button').click();
-  await expect.poll(() => openTotal(ex)).toBeGreaterThan(before);
+  await tap();
   await findOpenTicket(ex, first);
 
   const second = await raise(); // the second tap is on a page whose address already carries "?page=" or ends in "?"
-  const shown = await openTotal(ex); // what this page says now: a tap that fetches nothing leaves exactly this
-  await ex.locator('form.refresh button').click();
-  await expect.poll(() => openTotal(ex)).toBeGreaterThan(shown);
+  await tap();
   await findOpenTicket(ex, second);
   await exCtx.close();
 });

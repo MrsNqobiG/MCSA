@@ -5717,3 +5717,8 @@ GUARD: `tests/unit/no-remote-functions.test.ts` (4 pass).
 - Fix: `pickVoices` (`src/lib/access-prefs.js`) keeps the first voice for each voiceURI.
 - The help path is untouched: `/help` and the crisis card don't use this list.
 GUARD: `tests/unit/access-prefs.test.ts` ("lists each voiceURI once") and `tests/e2e/access-settings.spec.ts` ("a phone that lists two voices under one name still gets the settings"). Seeded 22 Dec: with the duplicate check removed, both FAIL; restored, both PASS (access-settings + theme-switch on Chromium: 21 passed).
+
+## L724 — expert-refresh measured a queue another spec was changing; it now checks the fault directly (22 Dec 2026)
+**DEFECT (test race, found by PR #4 CI on mobile-chrome and mobile-safari):** `expert-refresh` read the whole live queue's open-ticket count before and after its tap, and expected it to rise. `expert-queue-paging` ran alongside it in the same project (tests 253 and 254). That spec raises 55 tickets and then closes them, so the count moved from 64 (55 + the test's own) to 10, and the test failed through no fault of the app. This race does not depend on the SvelteKit version; PR #3 just never hit it.
+- Fix: the fault this spec guards (L147: "Check for new tickets" fetched nothing) is now checked directly. Each tap must send a GET for `/expert`, and each new ticket must be reachable by its id. No shared count is compared.
+GUARD: `tests/e2e/expert-refresh.spec.ts` itself, seeded 22 Dec. With `data-sveltekit-reload` removed from the refresh form (the L147 fault), it FAILS (no request within 10 s). Restored, it PASSES, including twice in parallel with `expert-queue-paging` (`--workers=2 --repeat-each=2`).

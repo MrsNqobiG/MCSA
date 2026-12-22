@@ -117,7 +117,7 @@ jobs:
       # L83: the formal model of the crisis ticket (Alloy 6, MIT). The model is generated from the same state table the
       # Tier-1 model test drives the real code with; --check fails if it is stale. The Alloy jar comes from Maven
       # Central and must match a pinned SHA-256 before it runs.
-      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: '21' }
       - id: formal
         continue-on-error: true

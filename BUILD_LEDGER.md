@@ -5921,3 +5921,10 @@ Limits first: only Chromium runs here, so Firefox and WebKit wait for CI. The wo
 GUARD: `tests/unit/passkeys-no-outbound.test.ts` (no request while neither metadata service is started; no code in src or tools touches them). Seeded 22 Dec: a file in src/lib/server importing one makes it FAIL. For fast-check, the four files themselves: `tests/unit/triage-properties.test.ts`, `tests/tier1/triage-properties.test.ts`, `tests/tier1/crisis-ticket-model.test.ts`, `tests/tier1/gc1-help-adversarial.test.ts`, which fail when the import gives nothing.
 Checks: fresh database, vitest 1888 passed; `audit:all` 27/27; ci-pins PASS; Chromium e2e on passkeys, recovery-feed and crisis-path: 59 passed. An earlier run on a reused database failed one test in `reports.test.ts`; it passed on the fresh one.
 Left out: #6 (Node 26 image; CI and every test run on Node 22, and the Dockerfile is the Screens lane's) and #17 (dev-tools group; its own CI is red).
+
+## L730 — the rooms screen's START ONE pill had a spoken name without its own words (22 Dec 2026)
+**DEFECT:** the pill shows "START ONE" and was named "Start a Fireside". A man using voice control who says what he sees gets no match (WCAG 2.5.3, label in name). Found by axe 4.14 in Dependabot #17: the same six tests red in all four browsers. axe 4.13 did not report it.
+- Fix: `src/lib/MockupApp.svelte`, the spoken name is now "Start one: a Fireside". Nothing on screen changes. Like the pill's other wording, it is ⟦COPY-UNREVIEWED⟧.
+- `@axe-core/playwright` 4.13.0 → 4.14.1 comes with it, taken out of #17, so the check that found this stays.
+GUARD: `tests/e2e/a11y.spec.ts` and `tests/e2e/look-modes.spec.ts` on axe 4.14.1. Before the fix: 6 failures, all this pill. After: none.
+Checks: Chromium, a11y + look-modes + screens-firesides: 72 passed, 1 failed. The failure is landmark-unique on /moderate, seen before in L722 and L727; it shows only once the local queue holds many items.

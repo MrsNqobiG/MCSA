@@ -67,17 +67,19 @@ test('nothing yet, then a post and a Plan step: his week, his days and his miles
   await a.ctx.close();
 });
 
-test('sharing outside MCSA copies the words with no handle and no link', async ({ browser, baseURL, browserName }) => {
-  test.skip(browserName !== 'chromium', 'clipboard reading needs a permission only Chromium has');
+test('sharing outside MCSA copies the words with no handle and no link', async ({ browser, baseURL }) => {
   const a = await man(browser, baseURL!);
-  await a.ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
   await nineDays(a.handle);
   await send(a.page, 'POST', '/api/posts', { roomId: 'father', body: 'here today' });
   await a.page.goto('/milestones/ten-days');
-  await a.page.evaluate(() => Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }));
+  await a.page.evaluate(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+    // reading the clipboard back needs a permission only Chromium has, so in every browser the page's own copy call is caught instead
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t: string) => { document.documentElement.dataset.copied = t; } }, configurable: true });
+  });
   await a.page.locator('[data-action="n101.outside"]').click();
   await expect(a.page.locator('[data-kit="toaster"]')).toContainText('Copied');
-  expect(await a.page.evaluate(() => navigator.clipboard.readText())).toBe("10 days showing up — Men's Conference SA.");
+  expect(await a.page.evaluate(() => document.documentElement.dataset.copied)).toBe("10 days showing up — Men's Conference SA.");
   await a.ctx.close();
 });
 

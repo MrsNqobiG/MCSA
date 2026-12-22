@@ -125,6 +125,24 @@ test.describe('with the database', () => {
     await clean(a);
   });
 
+  test('what the moderator types before the page is ready is kept, not put back to the starting words', async ({ page }) => {
+    test.skip(!(await signInAsDemoModerator(page)), 'NO SEED_MOD_PASSPHRASE — this leg DID NOT RUN');
+    const id = 'c-' + Array.from({ length: 10 }, () => Math.floor(Math.random() * 16).toString(16)).join(''), name = 'Slow Phone ' + rnd().slice(0, 4);
+    await db.query(`INSERT INTO operational.rooms (id, name, description, tier, community, held_by) SELECT $1, $2, 'x', 'open', true, id FROM operational.accounts WHERE handle = 'Mod_demo'`, [id, name]);
+    let go = () => {};
+    const held = new Promise<void>((r) => { go = r; });
+    await page.route('**/_app/immutable/**/*.js', async (r) => { await held; await r.continue(); }); // the page is drawn; its scripts are still on their way
+    await page.goto('/moderate?why=e2e%20slow', { waitUntil: 'commit' });
+    const item = page.locator('article.item', { has: page.getByRole('heading', { name, exact: true }) });
+    await item.getByLabel('Rules, one per line').fill('Typed early.');
+    await item.getByLabel('Opening question 1').fill('Asked early?');
+    const rules = item.getByLabel('Rules, one per line');
+    go();
+    await expect.poll(() => rules.evaluate((el) => (el as HTMLTextAreaElement).defaultValue), { timeout: 15_000 }).toBe(''); // the script has taken the page over: it moves the starting words out of the markup
+    await expect(item.getByLabel('Rules, one per line')).toHaveValue('Typed early.');
+    await expect(item.getByLabel('Opening question 1')).toHaveValue('Asked early?');
+    await db.query('DELETE FROM operational.rooms WHERE id = $1', [id]);
+  });
   test('a busy Fireside shows its newest messages, and joining offers its rules once', async ({ page }) => {
     const h = 'wn_' + rnd(); await signup(page, h);
     const id = 'c-' + Array.from({ length: 10 }, () => Math.floor(Math.random() * 16).toString(16)).join(''), name = 'Busy ' + rnd().slice(0, 4);

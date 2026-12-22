@@ -38,7 +38,7 @@
     {:else}
       <PageState state={got?.state ?? 'loading'} what="your notices" retry={load}/>
     {/if}
-    <a class="row-link" href="/?screen=dms">Back to Inbox</a>
+    <a class="row-link" href="/messages">Back to Inbox</a>
   </main>
 </LookPage>
 

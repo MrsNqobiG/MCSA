@@ -6,17 +6,22 @@ import { execSync } from 'node:child_process';
 // where the server said yes. A screen never plays one itself (the U7 send tone played on the tap: reviewer FAIL).
 describe('sound: only after the server confirmed, never on help or crisis', () => {
   const app = readFileSync('src/lib/MockupApp.svelte', 'utf8').split('\n');
-  it('only the host (and S1, for the switch) use the sound module', () => {
+  it('only the host, the page of one conversation (F17) and S1, for the switch, use the sound module', () => {
     const users = execSync("git grep -l 'sound.svelte' -- src", { encoding: 'utf8' }).trim().split('\n').sort();
-    expect(users).toEqual(['src/lib/MockupApp.svelte', 'src/lib/screens/SettingsScreen.svelte']);
+    expect(users).toEqual(['src/lib/MockupApp.svelte', 'src/lib/screens/SettingsScreen.svelte', 'src/routes/messages/[id]/+page.svelte']);
   });
   it('every play() in the host sits right after a confirmed reply (r?.ok / res?.ok)', () => {
     const calls = app.map((l, i) => [l, i] as const).filter(([l]) => /\bplay\('/.test(l));
-    expect(calls.map(([l]) => l.match(/play\('(\w+)'\)/)?.[1]).sort()).toEqual(['react', 'send', 'send']);
+    expect(calls.map(([l]) => l.match(/play\('(\w+)'\)/)?.[1]).sort()).toEqual(['react', 'send']);
     for (const [line, i] of calls) {
       const before = [app[i - 2], app[i - 1], line.slice(0, line.indexOf('play('))].join('\n');
       expect(before, `play() at MockupApp.svelte:${i + 1}`).toMatch(/(r|res)\?\.ok/);
     }
+  });
+  it('the message tone (F17) plays only after the server took the message', () => {
+    const page = readFileSync('src/routes/messages/[id]/+page.svelte', 'utf8').split('\n').filter((l) => /\bplay\('/.test(l));
+    expect(page).toHaveLength(1);
+    expect(page[0]).toMatch(/if \(r\?\.ok\) play\('send'\)/);
   });
   it('no tone for joining a room (support-room membership can imply health status; review U8)', () => {
     expect(app.join('\n')).not.toMatch(/play\('join'\)/);

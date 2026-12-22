@@ -1,4 +1,6 @@
 import { backersExport } from './plan-backers';
+import { talkExport } from './talk';
+import { listBlocked } from './dm';
 import { fundExport, keepYesesOf } from './brothers-fund';
 import type pg from 'pg';
 import { runOnce } from './run-once';
@@ -98,6 +100,11 @@ export async function exportData(accountId: string) {
        JOIN operational.accounts a ON a.id = CASE WHEN s.from_id = $1 THEN s.to_id ELSE s.from_id END WHERE $1 IN (s.from_id, s.to_id) ORDER BY s.said_at`, [accountId])).rows;
   const planCosigns = await backersExport(accountId); // F12
   const brothersFund = await fundExport(accountId); // F15
+  const talkRequests = await talkExport(accountId); // F17
+  const messagesYouWrote = (await op.query( // F17: his own words; what other men wrote to him is theirs, and stays in his inbox
+    `SELECT a.handle AS "to", m.body, m.created_at AS at FROM operational.dm_messages m JOIN operational.dm_threads t ON t.id = m.thread_id
+       JOIN operational.accounts a ON a.id = CASE WHEN t.a_id = $1 THEN t.b_id ELSE t.a_id END WHERE m.sender_id = $1 ORDER BY m.created_at`, [accountId])).rows;
+  const menYouBlocked = await listBlocked(accountId);
   const expertProfile = (await op.query(`SELECT profession, years_band, languages, registration_number_enc, submitted_at FROM operational.expert_profiles WHERE account_id = $1`, [accountId])).rows[0] ?? null;
   const expertFile = expertProfile ? {
     profession: expertProfile.profession, years: expertProfile.years_band, languages: expertProfile.languages,
@@ -137,8 +144,8 @@ export async function exportData(accountId: string) {
   await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length });
   return {
     generatedAt: new Date().toISOString(),
-    notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. If another man told staff something that involves you, that part is left out to protect him.',
-    account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages,
+    notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy.',
+    account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, talkRequests, messagesYouWrote, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages,
     postsShownToAReviewer: reviewed, grootman,
     accessLog
   };

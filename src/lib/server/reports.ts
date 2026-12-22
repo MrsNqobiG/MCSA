@@ -31,9 +31,9 @@ export async function fileReport(
     if (!UUID.test(input.ref) || !(await op.query(`SELECT 1 FROM operational.shoutouts WHERE id = $1 AND NOT removed AND deleted_at IS NULL AND (to_id = $2 OR shown_on <> 'private')`, [input.ref, accountId])).rowCount) return { ok: false, reason: 'not_found' };
   } else {
     if (!input.ref || input.ref.length > 64) return { ok: false, reason: 'bad_request' };
-    // member/DM targets are the design's demo people until DMs and profiles are wired — say so on the row
+    // a name nobody has is one of the design's sample people: the row says so. F17: a real man's conversation is a real report
     const { rows } = await op.query('SELECT 1 FROM operational.accounts WHERE lower(handle) = lower($1)', [input.ref]);
-    isDemo = input.kind === 'dm' || !rows.length;
+    isDemo = !rows.length;
   }
   const { rows } = await op.query(
     `INSERT INTO operational.reports (reporter_account_id, target_kind, target_ref, room_id, reason, is_demo_target)
@@ -97,7 +97,9 @@ export async function decideReport(
     );
     if (!rows.length) { await client.query('ROLLBACK'); return { ok: false, reason: 'not_found' }; }
     const { target_kind: kind, target_ref: ref } = rows[0];
-    if (decision === 'removed' && told && (kind === 'post' || kind === 'shoutout')) {
+    // nothing here takes away a private message or a man, so a decision never says it did (F17)
+    if (decision === 'removed' && kind !== 'post' && kind !== 'shoutout') { await client.query('ROLLBACK'); return { ok: false, reason: 'bad_request' }; }
+    if (decision === 'removed' && told) {
       const was = (await client.query(kind === 'post'
         ? `SELECT account_id, room_id, hidden AS gone, is_demo FROM operational.posts WHERE id::text = $1 FOR UPDATE`
         : `SELECT from_id AS account_id, NULL AS room_id, removed AS gone, false AS is_demo FROM operational.shoutouts WHERE id::text = $1 FOR UPDATE`, [ref])).rows[0];

@@ -44,6 +44,9 @@ export const lines = {
   helpful: () => 'The man who asked says your answer helped him.',
   shoutout: (handle: string) => `${handle} sent you a shoutout. Only you can see it.`,
   welcome: (handle: string) => `${handle} says: Aweh, welcome.`,
+  talkAsked: (handle: string) => `${handle} asked if you can talk.`,
+  talkYes: (handle: string) => `${handle} said yes. Your conversation is open.`,
+  message: (handle: string) => `${handle} sent you a message.`,
   fund: () => `The brother's fund has news for you.`,
   backAsked: (handle: string) => `${handle} asked you to back a Plan.`,
   backed: (handle: string) => `${handle} co-signed your Plan.`,
@@ -94,6 +97,15 @@ export async function notifyReaction(postId: string): Promise<void> {
   } catch { log.error('notify_failed', {}); }
 }
 
+/** F17: ONE line per conversation, made new again by the next message; never a word of the message. */
+export async function notifyMessage(accountId: string, threadId: string, from: string): Promise<void> {
+  try {
+    await getPool('operational').query(
+      `INSERT INTO operational.notifications (account_id, kind, text, ref, why) VALUES ($1, 'Mentions', $2, $3, 'message')
+       ON CONFLICT (account_id, ref) WHERE why = 'message' DO UPDATE SET created_at = now(), read_at = NULL`, [accountId, lines.message(from), threadId]);
+  } catch { log.error('notify_failed', {}); }
+}
+
 /** F5 (A26): where a line leads, from what brought it; null when there is no page for it. A post opens as its own page (N8). */
 export function hrefFor(why: Why | null, ref: string | null): string | null {
   switch (why) {
@@ -106,6 +118,8 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'staff_notice': case 'second_look': return '/messages/notices';
     case 'shoutout': return '/shoutouts';
     case 'backAsked': return '/cosign';
+    case 'talk_ask': return ref ? `/messages/requests/${ref}` : '/messages';
+    case 'talk_yes': case 'message': return ref ? `/messages/${ref}` : '/messages';
     case 'fund': return '/better-man/brothers-fund';
     case 'backAnswer': return '/better-man/plans';
     case 'welcome': return '/majita/new-brothers';

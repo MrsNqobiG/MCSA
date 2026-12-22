@@ -165,7 +165,7 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  *           pickCredential: (kind: string) => void, submitExpert: (resume: () => void) => void, openExpertView: () => void,
  *           requestBooking: (b: {expertHandle: string, mode: string, day: string, time: string}) => void,
  *           setOnCall: (active: boolean) => void,
- *           openPost: (postId: string) => void,
+ *           openPost: (postId: string) => void, openInbox: () => void,
  *           loadRoomPrefs: (roomId: string) => void, saveRoomPref: (roomId: string, key: string, on: boolean) => void,
  *           loadMember: (handle: string) => void, info: (text: string, title?: string) => void,
  *           blockDm: (handle: string, on: boolean) => Promise<boolean>,
@@ -188,7 +188,7 @@ export function wire(logic, host) {
   const BOOK = bookTimeStyles(logic);
   // L48: renderVals runs inside the host's $derived — loading a rally or a thread from here must be
   // deferred (a state write during derivation throws), and asked for once, not on every render.
-  let pendingRally = null, pendingDm = null;
+  let pendingRally = null;
   /** L607: asked once per room / per member, deferred out of the render @type {Set<string>} */
   const asked = new Set();
   const askOnce = (/** @type {string} */ key, /** @type {() => void} */ fn) => { if (asked.has(key)) return; asked.add(key); queueMicrotask(fn); };
@@ -336,43 +336,11 @@ export function wire(logic, host) {
         };
       }
     }
-    // DMs (M5.4): the inbox, the lock and the thread are the server's once he is signed in. The design's
-    // distress nudge on a draft (dmDistress) stays exactly as designed — it runs on the phone.
-    if (host && s.x_dm) {
-      const dm = s.x_dm; // { unlocked, marks[5], threads[] }
-      const noRing = STYLE.other.bg;
-      const onC = v.unlockMarks?.[0]?.color, offC = v.unlockMarks?.[v.unlockMarks.length - 1]?.color; // the design's own two colours
-      // L49: the earned unlock gates OPENING a thread, never SEEING one: a man who was messaged must be able
-      // to read it, and Report or Block it, even before his own inbox has unlocked
-      const canSee = dm.unlocked || (dm.threads?.length ?? 0) > 0;
-      v.dmLocked = !canSee; v.dmOpen = canSee;
-      v.unlockMarks = (dm.marks ?? []).map((m) => ({ color: m ? onC : offC }));
-      const filter = s.dmFilter ?? 'All';
-      v.dmThreads = dm.threads.filter((t) => filter === 'All' || (filter === 'Unread' && t.unread) || (filter === 'Grootman' && t.expert)).map((t) => {
-        const who = 'u:' + t.handle;
-        PEOPLE[who] = PEOPLE[who] ?? { name: t.handle, av: stockAvatar(t.handle), mood: noRing };
-        return { id: who, time: shortAgo(t.lastAt), last: t.last, name: t.handle, av: PEOPLE[who].av, mood: PEOPLE[who].mood, open: () => logic.go('dm', { dmId: who }) };
-      });
-      if (typeof s.dmId === 'string' && s.dmId.startsWith('u:')) {
-        const handle = s.dmId.slice(2);
-        if (s.x_dmFor !== handle && pendingDm !== handle) { pendingDm = handle; queueMicrotask(() => host.openDm(handle)); } // once per thread; the host writes x_dmThread + x_dmFor
-        const t = s.x_dmThread;
-        const p = PEOPLE[s.dmId] ?? { name: handle, av: stockAvatar(handle), mood: noRing };
-        v.dmPerson = { ...p, metIn: t && s.x_dmFor === handle ? t.metIn : '…' };
-        v.dmInfoHref = t && s.x_dmFor === handle ? '/messages/' + t.threadId + '/info' : ''; // MS-05 (G34): a real thread only
-        v.dmMsgsLoaded = Boolean(t && s.x_dmFor === handle); // U3: A20 shows "no messages yet" only once the thread has loaded, never while it loads
-        v.dmMsgs = t && s.x_dmFor === handle ? t.messages.map((m) => ({ text: m.body, dir: m.mine ? STYLE.mine.dir : STYLE.other.dir, bg: m.mine ? STYLE.mine.bg : STYLE.other.bg, fg: m.mine ? STYLE.mine.fg : STYLE.other.fg })) : [];
-        v.sendDm = () => { const text = (s.dmText ?? '').trim(); if (!text || !t) return; logic.setState({ dmText: '' }); host.sendDm(t.threadId, text, handle); };
-        v.blockDmLabel = t?.blocked ? copyOverrides.additions.dmUnblock.value : copyOverrides.additions.dmBlock.value;
-        v.blockDm = () => host.blockDm(handle, !t?.blocked);
-        v.reportDm = () => host.report({ kind: 'dm', ref: handle, roomId: null });
-      }
-    }
     if (v.blockDmLabel === undefined) { v.blockDmLabel = copyOverrides.additions.dmBlock.value; v.blockDm = () => host && host.reportDemo(); }
     // A23 → a thread with a REAL expert (expert-first DMs); a demo expert has nothing to open
     v.messageExpert = () => {
       const ex = typeof s.expertId === 'string' && s.expertId.startsWith('real:') ? s.expertId.slice(5) : null;
-      if (host && ex) host.openDm(ex, true); else if (host) host.reportDemo();
+      if (host && ex) host.openDm(ex); else if (host) host.reportDemo();
     };
     // A24 (L611): a REAL expert's calendar from the server: the next five real days, and the times he cannot take marked off
     // (already booked, or too soon to reach). A demo expert keeps the design's sample days; Confirm books nothing for him.
@@ -754,7 +722,7 @@ export function wire(logic, host) {
           // L607: the rooms he chose to show, from the server (never a sensitive room or a Fireside); none until it answers
           rooms: (own(s.x_memberRooms, realMember) ?? []).map((/** @type {string} */ id) => ROOMS.find((r) => r.id === id)?.name).filter(Boolean),
           posts: his.slice(0, 10).map((/** @type {any} */ p) => ({ room: p.room, time: p.time, text: p.text })),
-          message: () => host.openDm(realMember, true)
+          message: () => host.openDm(realMember)
         };
         // U11 (A15): Block is his real block (the same one A20 uses), its label from the server's answer; the rooms say
         // when they are loading, failed or empty; Give Respect says where respect lives (on a post) instead of doing nothing
@@ -884,6 +852,7 @@ export function wire(logic, host) {
   if (host) {
     const baseGo = logic.go;
     logic.go = (/** @type {string} */ screen, /** @type {Record<string, unknown>} */ extra = {}) => {
+      if ((screen === 'dms' || screen === 'dm') && host.signedIn()) { host.openInbox(); return; } // F17
       const from = logic.state.screen;
       if (screen === 'search' && from !== 'search') extra = { ...extra, x_searchQ: '' }; // L600: a fresh search starts empty
       if (from === 'consent' && screen === 'avatar' && !host.signedIn()) {

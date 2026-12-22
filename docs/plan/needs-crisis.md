@@ -12,3 +12,5 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 3. **`tests/e2e/expert-queue-paging.spec.ts`** counts a queue that other tests also fill, so it can be off by one in a full run.
 4. **A consent record for showing a Plan to a brother (F12).** Today his yes, the time and the wording version are kept with the request, and in the audit log when he asks and when he takes it back.
    - Needed if the lawyer wants it: a `plan_backer` purpose in the consent records, as the grootman share has.
+5. **`/recover`: a handle typed before the page is ready is wiped.** The field uses `value={...}`, which puts the starting value back when the page's script starts (proved on `/moderate` in F17, where the moderator's own words were lost).
+   - Fix: `defaultValue={form?.handle ?? ''}` in `src/routes/recover/+page.svelte`. Guard to copy: "what the moderator types before the page is ready is kept" in `tests/e2e/fireside-weekly.spec.ts`.

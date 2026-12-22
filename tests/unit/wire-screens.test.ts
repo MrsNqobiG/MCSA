@@ -94,7 +94,7 @@ describe('W3 A15 Member: Report sends his handle, never a display name', () => {
     const { logic, calls, v } = harness({ start: 'member' });
     logic.setState({ memberId: 'u:Lindani_7' });
     v().member.message();
-    expect(calls).toEqual([['openDm', 'Lindani_7', true]]);
+    expect(calls).toEqual([['openDm', 'Lindani_7']]);
   });
 });
 

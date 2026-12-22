@@ -91,6 +91,15 @@ describe.skipIf(!HAVE_DB)('report control + enforcement queue (Tier 1)', () => {
     expect(await reports.fileReport(reporter.accountId, { kind: 'dm', ref: 'thabo' })).toEqual({ ok: true });
     const dm = (await op.query(`SELECT is_demo_target FROM operational.reports WHERE reporter_account_id = $1 AND target_kind = 'dm'`, [reporter.accountId])).rows[0];
     expect(dm.is_demo_target).toBe(true);
+    // F17: a real man's conversation is a real report, never labelled demo; the row names him and holds none of the messages
+    const real = (await op.query(`SELECT handle FROM operational.accounts WHERE id = $1`, [reporter.accountId])).rows[0].handle as string;
+    expect(await reports.fileReport(reporter.accountId, { kind: 'dm', ref: real })).toEqual({ ok: true });
+    expect((await op.query(`SELECT is_demo_target FROM operational.reports WHERE target_kind = 'dm' AND target_ref = $1`, [real])).rows).toEqual([{ is_demo_target: false }]);
+    // F17: nothing here removes a private message, so it can't be recorded as removed; closing it works
+    const dmReport = (await op.query(`SELECT id FROM operational.reports WHERE target_kind = 'dm' AND target_ref = $1`, [real])).rows[0].id;
+    const m = { accountId: mod.id, role: 'moderator' };
+    expect(await reports.decideReport(m, dmReport, 'removed', 'n', { rule: 'hate' })).toEqual({ ok: false, reason: 'bad_request' });
+    expect(await reports.decideReport(m, dmReport, 'kept', 'spoke to no one, nothing to act on')).toEqual({ ok: true });
     expect(await reports.fileReport(reporter.accountId, { kind: 'post', ref: '00000000-0000-4000-8000-000000000000' })).toEqual({ ok: false, reason: 'not_found' });
   });
 

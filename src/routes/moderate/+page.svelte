@@ -1,10 +1,13 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import AppLink from '$lib/AppLink.svelte';
   // Moderator surface: plain copy, no kasi voice. This is the ENFORCEMENT queue only — reports
   // men filed. Distress disclosures are on /review and cannot appear here.
   let { data, form } = $props();
+  // bound, not written between the tags: words typed before the page's script is ready are kept (CI, mobile Safari: the starting rules came back over his); the inputs below use defaultValue for the same reason
+  let rules = $state<Record<string, string>>(untrack(() => Object.fromEntries(data.held.map((r) => [r.id, r.rules.join('\n')]))));
   const what = (k: string) => (k === 'post' ? 'a post' : k === 'member' ? 'a member profile' : k === 'shoutout' ? 'a shoutout' : 'a private message thread');
   // L75: plain words for why the assistant was not used (⟦COPY-UNREVIEWED⟧)
   const SKIP: Record<string, string> = {
@@ -126,7 +129,7 @@
           <h3>{room.name}</h3>
           <form method="POST" action={act('rules')} class="decide">
             <input type="hidden" name="roomId" value={room.id} />
-            <label>Rules, one per line <textarea name="rules" rows="4">{room.rules.join('\n')}</textarea></label>
+            <label>Rules, one per line <textarea name="rules" rows="4" bind:value={rules[room.id]}></textarea></label>
             <button>Save rules for {room.name}</button>
           </form>
           <h4>Pins</h4>
@@ -153,10 +156,10 @@
           <form method="POST" action={act('ritual')} class="decide">
             <input type="hidden" name="roomId" value={room.id} />
             <label>Day <select name="weekday">{#each ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as d, i (d)}<option value={i} selected={room.weekly?.day === d}>{d}</option>{/each}</select></label>
-            <label>Time (South African time, HH:MM) <input name="time" pattern="[0-2][0-9]:[0-5][0-9]" value={room.weekly?.time ?? '19:00'} required /></label>
-            <label>Opening question 1 <input name="q1" maxlength="160" value={room.weekly?.questions[0] ?? ''} required /></label>
-            <label>Opening question 2 <input name="q2" maxlength="160" value={room.weekly?.questions[1] ?? ''} required /></label>
-            <label>Opening question 3 <input name="q3" maxlength="160" value={room.weekly?.questions[2] ?? ''} required /></label>
+            <label>Time (South African time, HH:MM) <input name="time" pattern="[0-2][0-9]:[0-5][0-9]" defaultValue={room.weekly?.time ?? '19:00'} required /></label>
+            <label>Opening question 1 <input name="q1" maxlength="160" defaultValue={room.weekly?.questions[0] ?? ''} required /></label>
+            <label>Opening question 2 <input name="q2" maxlength="160" defaultValue={room.weekly?.questions[1] ?? ''} required /></label>
+            <label>Opening question 3 <input name="q3" maxlength="160" defaultValue={room.weekly?.questions[2] ?? ''} required /></label>
             <button>Save the weekly Fireside for {room.name}</button>
           </form>
         </article>
@@ -226,6 +229,7 @@
           <p class="body muted">(post no longer available)</p>
         {:else}
           <p class="body muted">Target: {item.ref}</p>
+          {#if item.kind === 'dm'}<p class="meta">You can't see private messages. Decide on what the reporter wrote.</p>{/if}
         {/if}
         {#if item.reason}<p class="reason">Reporter wrote: {item.reason}</p>{/if}
         {#if data.ai && item.kind === 'post'}
@@ -264,8 +268,10 @@
               <select name="timeout"><option value="0">No pause</option>{#each mod.timeoutHours as h (h)}<option value={h}>{span(h)}</option>{/each}</select></label>{/if}
           {:else}<input type="hidden" name="rule" value="other" /><input type="hidden" name="toHim" value="-" />{/if}
           <div class="row">
-            <button name="decision" value="kept" class="ghost">Keep</button>
-            <button name="decision" value="removed">Remove{item.kind === 'post' ? ' post' : ''}</button>
+            {#if item.kind === 'post' || item.kind === 'shoutout'}
+              <button name="decision" value="kept" class="ghost">Keep</button>
+              <button name="decision" value="removed">Remove{item.kind === 'post' ? ' post' : ''}</button>
+            {:else}<button name="decision" value="kept">Close this report</button>{/if}
           </div>
         </form>
       </article>

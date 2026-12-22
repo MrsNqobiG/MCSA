@@ -70,7 +70,7 @@
       <section class="panel highlight" role="status" aria-live="polite">
         <p class="body">{result.line} Neither of you can message the other, and neither of you sees the other's posts.</p>
         <p class="meta">To undo it, open his profile and tap Unblock.</p>
-        <a class="lk-btn wide" href="/?screen=dms">Back to Inbox</a>
+        <a class="lk-btn wide" href="/messages">Back to Inbox</a>
       </section>
     {:else}
       <h1>Block @{handle}?</h1>
@@ -94,7 +94,7 @@
           <button type="button" class="lk-btn wide" data-action="n10.block" disabled={!mounted || busy} onclick={() => (open = true)}>
             {busy ? 'Blocking…' : `Block @${handle}`}
           </button>
-          <a class="lk-btn ghost wide" href="/?screen=dms">Cancel</a>
+          <a class="lk-btn ghost wide" href="/messages">Cancel</a>
         </div>
       </section>
     {/if}

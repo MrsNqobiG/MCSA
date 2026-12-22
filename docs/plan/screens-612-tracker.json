@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 91,
-    "partly": 78,
+    "works": 94,
+    "partly": 80,
     "demo": 7,
-    "listed-built": 16,
+    "listed-built": 15,
     "code+test": 14,
     "code-only": 23,
     "test-only": 11,
-    "not-found": 329,
+    "not-found": 325,
     "stub": 5,
     "not-started": 0,
     "blocked": 0,
@@ -2464,10 +2464,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "works",
-      "how": "mock-up inventory",
-      "evidence": "docs/plan/screen-inventory-2026-11-09.md",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/messages — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: real conversations, requests and filters; was marked works on 9 Nov, before the request step was decided. No last-seen list or queue with no signal yet (F18)"
     },
     {
       "code": "A21",
@@ -2475,10 +2475,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "src/routes/api/dm/+server.ts, tests/evidence/screens.spec.ts",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/messages — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: the server's own unlock; Find a Fireside"
     },
     {
       "code": "MS-01",
@@ -2486,10 +2486,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/messages/ask — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: only after a reply or reaction between the two; daily limit and waiting time are stand-ins. With no signal it says so and keeps his line; it does not queue. Not yet reached from GM-17"
     },
     {
       "code": "MS-02",
@@ -2497,10 +2497,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: waiting, and Withdraw"
     },
     {
       "code": "MS-03",
@@ -2508,10 +2508,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: Yes, Not now, Block or report; no Fireside named"
     },
     {
       "code": "MS-04",
@@ -2519,10 +2519,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: yes opens the conversation; every other end reads closed, with no reason"
     },
     {
       "code": "A20",
@@ -2530,10 +2530,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "works",
-      "how": "mock-up inventory",
-      "evidence": "docs/plan/screen-inventory-2026-11-09.md",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: real thread, sent once after a lost answer, older messages in pages; no delivered or seen marks, edit, delete or offline queue yet (F18); heavy-words offer CLINICIAN-UNSIGNED"
     },
     {
       "code": "MS-05",
@@ -2620,7 +2620,7 @@
       "section": "§5 Messages and safety tools",
       "status": "listed-built",
       "how": "list tag [B] (1 Nov)",
-      "evidence": "",
+      "evidence": "src/routes/messages/[id]/+page.svelte",
       "note": ""
     },
     {

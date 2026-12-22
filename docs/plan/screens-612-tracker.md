@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 91 |
-| partly works | 78 |
+| works (checked) | 94 |
+| partly works | 80 |
 | demo only | 7 |
-| built per the list on 1 Nov (unchecked since) | 16 |
+| built per the list on 1 Nov (unchecked since) | 15 |
 | named in code and tests (unchecked) | 14 |
 | named in code, no test (unchecked) | 23 |
 | named in a test only | 11 |
-| not found in code | 329 |
+| not found in code | 325 |
 | skeleton only: hidden, not built (still to do) | 5 |
 | roadmap, not in scope now | 11 |
 | removed or merged | 27 |
@@ -29,7 +29,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §2 Majita: the brotherhood | 43 | 6 | 2 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 12 | 22 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 6 |
 | §4 Help: the human safety net | 5 | 3 | 0 | 0 | 6 | 4 | 1 | 34 | 0 | 0 | 2 |
-| §5 Messages and safety tools | 9 | 6 | 0 | 2 | 1 | 0 | 2 | 13 | 0 | 0 | 2 |
+| §5 Messages and safety tools | 12 | 8 | 0 | 1 | 1 | 0 | 2 | 9 | 0 | 0 | 2 |
 | §6 Profile and Settings | 10 | 15 | 1 | 2 | 0 | 3 | 0 | 24 | 0 | 2 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 51 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 2 | 2 |
@@ -284,13 +284,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
-| A19 | Inbox | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| A21 | Inbox locked | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) | src/routes/api/dm/+server.ts, tests/evidence/screens.spec.ts |
-| MS-01 | "Can we talk?" request: send | [D] changed | not found in code | text search |  |
-| MS-02 | Request sent | [D] keep | not found in code | text search |  |
-| MS-03 | "Can we talk?" received | [D] changed | not found in code | text search |  |
-| MS-04 | Request outcome (sender's view) [D accepted; P otherwise] | [-] keep | not found in code | text search |  |
-| A20 | DM thread (conversation) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
+| A19 | Inbox | [B] changed | partly works | set by hand | /messages — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: real conversations, requests and filters; was marked works on 9 Nov, before the request step was decided. No last-seen list or queue with no signal yet (F18) |
+| A21 | Inbox locked | [B] changed | works (checked) | set by hand | /messages — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: the server's own unlock; Find a Fireside |
+| MS-01 | "Can we talk?" request: send | [D] changed | works (checked) | set by hand | /messages/ask — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: only after a reply or reaction between the two; daily limit and waiting time are stand-ins. With no signal it says so and keeps his line; it does not queue. Not yet reached from GM-17 |
+| MS-02 | Request sent | [D] keep | works (checked) | set by hand | /messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: waiting, and Withdraw |
+| MS-03 | "Can we talk?" received | [D] changed | works (checked) | set by hand | /messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: Yes, Not now, Block or report; no Fireside named |
+| MS-04 | Request outcome (sender's view) [D accepted; P otherwise] | [-] keep | works (checked) | set by hand | /messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: yes opens the conversation; every other end reads closed, with no reason |
+| A20 | DM thread (conversation) | [B] changed | partly works | set by hand | /messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: real thread, sent once after a lost answer, older messages in pages; no delivered or seen marks, edit, delete or offline queue yet (F18); heavy-words offer CLINICIAN-UNSIGNED |
 | MS-05 | Conversation info | [P] changed | partly works | set by hand | /messages/[id]/info — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — real thread, block and report; no mute, read receipts, delete, profile link or offline queue; the worried page it links to is a demo |
 | MS-06 | Message actions sheet | [D] keep | not found in code | text search |  |
 | MS-07 | Edit a message | [D] keep | not found in code | text search |  |
@@ -298,7 +298,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MS-09 | Read receipts switch | [D] keep | not found in code | text search |  |
 | A6 | Sticker picker in a DM [B picker; D in DMs] | [-] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | MS-10 | Voice input: first-use notice | [-] MERGED into X-18 | removed or merged | list disposition | MERGED into X-18 |
-| MS-11 | Heavy-words nudge (writer's side) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
+| MS-11 | Heavy-words nudge (writer's side) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) | src/routes/messages/[id]/+page.svelte |
 | MS-12 | Mute | [D] keep | not found in code | text search |  |
 | N10 | Block confirm [B in A15] | [-] changed | partly works | set by hand | /safety/block — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build) — real POST /api/dm block; e2e mocks 200/401/500/abort; not run against the DB |
 | MS-13 | Blocked a crew mate | [D] keep | not found in code | text search |  |

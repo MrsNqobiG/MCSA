@@ -685,6 +685,41 @@
       "status": "partly",
       "evidence": "/better-man/tools/patterns — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026)",
       "note": "F16: his own counts with the reason, on, off and reset. \"Share with my pro\" not built: the regulatory adviser must look first; thresholds are stand-ins"
+    },
+    "A19": {
+      "status": "partly",
+      "evidence": "/messages — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: real conversations, requests and filters; was marked works on 9 Nov, before the request step was decided. No last-seen list or queue with no signal yet (F18)"
+    },
+    "A20": {
+      "status": "partly",
+      "evidence": "/messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: real thread, sent once after a lost answer, older messages in pages; no delivered or seen marks, edit, delete or offline queue yet (F18); heavy-words offer CLINICIAN-UNSIGNED"
+    },
+    "A21": {
+      "status": "works",
+      "evidence": "/messages — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: the server's own unlock; Find a Fireside"
+    },
+    "MS-01": {
+      "status": "works",
+      "evidence": "/messages/ask — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: only after a reply or reaction between the two; daily limit and waiting time are stand-ins. With no signal it says so and keeps his line; it does not queue. Not yet reached from GM-17"
+    },
+    "MS-02": {
+      "status": "works",
+      "evidence": "/messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: waiting, and Withdraw"
+    },
+    "MS-03": {
+      "status": "works",
+      "evidence": "/messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: Yes, Not now, Block or report; no Fireside named"
+    },
+    "MS-04": {
+      "status": "works",
+      "evidence": "/messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
+      "note": "F17: yes opens the conversation; every other end reads closed, with no reason"
     }
   }
 }

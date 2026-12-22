@@ -333,10 +333,10 @@
         const now = Date.now();
         const next = list.filter((b) => b.status === 'confirmed' && b.startsAt && Date.parse(b.startsAt) > now - 3600_000).sort((a, b) => Date.parse(a.startsAt ?? '') - Date.parse(b.startsAt ?? ''))[0] ?? list[0];
         if (!next) { infoTitle = 'Session'; infoNotice = copyOverrides.additions.sessionNone.value; return; }
-        await loadDms();
-        const thread = (logic.state.x_dm?.threads ?? []).find((/** @type {{ handle: string }} */ t) => t.handle.toLowerCase() === next.memberHandle.toLowerCase());
+        const box = await api('/api/dm');
+        const thread = (box?.ok ? box.threads : []).find((/** @type {{ handle: string }} */ t) => t.handle.toLowerCase() === next.memberHandle.toLowerCase());
         if (!thread) { infoTitle = 'Session'; infoNotice = copyOverrides.additions.sessionNotYet.value.replace('{handle}', next.memberHandle); return; }
-        logic.go('dm', { dmId: 'u:' + thread.handle });
+        location.assign('/messages/' + thread.id);
       } catch { infoTitle = 'Session'; infoNotice = copyOverrides.additions.bookingFailed.value; }
     },
     // L611 (A24): a real expert's next five days and which times are off
@@ -357,25 +357,9 @@
       } catch { infoTitle = 'Stickers'; infoNotice = copyOverrides.additions.bookingFailed.value; }
     },
     markNotificationsRead: () => { api('/api/notifications', {}).catch(() => {}); },
-    // M5.4: DMs with the safety design — the server decides who may open a thread; the host only shows why not
-    openDm: async (handle, navigate = false) => {
-      if (!signedIn) { del = 'signin'; return; }
-      logic.setState({ x_dmFor: handle, x_dmThread: null });
-      try {
-        // L50: a thread he already has (e.g. one another man opened) is just loaded — the open rules apply only to a new thread
-        const known = (logic.state.x_dm?.threads ?? []).find((t) => t.handle.toLowerCase() === String(handle).toLowerCase());
-        const r = known ? { ok: true, threadId: known.id } : await api('/api/dm', { handle });
-        if (!r?.ok) { notice = ''; bookNotice = copyOverrides.additions[r?.reason === 'locked' ? 'dmLockedNotice' : r?.reason === 'not_met' ? 'dmNotMetNotice' : r?.reason === 'staff_never_initiates' ? 'dmStaffNotice' : r?.reason === 'blocked' ? 'dmBlockedNotice' : 'bookingFailed'].value; if (navigate) logic.go('dms'); return; }
-        const t = await api('/api/dm/' + encodeURIComponent(r.threadId));
-        if (t?.ok) logic.setState({ x_dmThread: t, x_dmFor: handle });
-        if (navigate) logic.go('dm', { dmId: 'u:' + handle });
-        loadDms();
-      } catch { bookNotice = copyOverrides.additions.bookingFailed.value; }
-    },
-    sendDm: async (threadId, body, handle) => {
-      try { const r = await api('/api/dm/' + encodeURIComponent(threadId), { body }); if (r?.ok) { play('send'); const t = await api('/api/dm/' + encodeURIComponent(threadId)); if (t?.ok) logic.setState({ x_dmThread: t, x_dmFor: handle }); loadDms(); } else if (r?.reason === 'blocked' || r?.reason === 'unavailable') bookNotice = copyOverrides.additions[r.reason === 'blocked' ? 'dmBlockedNotice' : 'dmUnavailableNotice'].value; }
-      catch { bookNotice = copyOverrides.additions.bookingFailed.value; }
-    },
+    // F17: a signed-in man's messages are their own pages (/messages); the server decides who may write to whom
+    openInbox: () => { location.assign('/messages'); },
+    openDm: (handle) => { if (!signedIn) { del = 'signin'; return; } location.assign('/messages/ask?handle=' + encodeURIComponent(handle)); },
     blockDm: async (handle, on) => {
       // review U11: A15 shows the block as busy while it travels (no second tap, no guessed label)
       const mem = (/** @type {Record<string, unknown>} */ x) => { if (logic.state.x_member?.[handle]) logic.setState({ x_member: { ...logic.state.x_member, [handle]: { ...logic.state.x_member[handle], ...x } } }); };
@@ -384,10 +368,8 @@
         const r = await api('/api/dm', { block: handle, on });
         mem({ busy: false });
         if (r?.ok) {
-          const cur = logic.state.x_dmThread; if (cur && (!cur.handle || cur.handle === handle)) logic.setState({ x_dmThread: { ...cur, blocked: on } }); // review U11: only his thread
           // U11: A15 shows the same truth
           mem({ blocked: on, said: (on ? copyOverrides.additions.memberBlocked : copyOverrides.additions.memberUnblocked).value });
-          loadDms();
           return true;
         }
       } catch { /* unchanged */ }
@@ -580,10 +562,6 @@
     if (seq !== savedSeq) return;
     logic.setState({ x_saved: r?.ok ? { state: 'ok', posts: r.posts ?? [] } : { state: 'error', posts: logic.state.x_saved?.posts ?? [] } });
   }
-  async function loadDms() {
-    const r = await api('/api/dm').catch(() => null);
-    if (r?.ok) logic.setState({ x_dm: { unlocked: r.unlocked, marks: r.marks, threads: r.threads ?? [] } });
-  }
   // the design shows "Today" / a weekday / a date beside each notification
   function sinceLabel(iso) {
     const d = new Date(iso), now = new Date();
@@ -763,7 +741,6 @@
       flushQueue().then(async (r) => { if (r.sent) { const again = await api('/api/me').catch(() => null); if (again?.signedIn) applyMe(again); } });
       window.addEventListener('online', () => { flushQueue(); void sync.drain(); }); // the browser's own event; no polling
       api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
-      loadDms(); // M5.4
       // L613/L624 (N7): rooms opened from approved Fireside requests join the room list, for signed-in men only
       void loadCommunity();
       // M5.1/M5.2: his notifications (server-composed lines) and how far he got in Learn
@@ -771,6 +748,7 @@
       api('/api/learn/progress').then((r) => { if (r?.ok && r.progress) logic.setState({ lessonDone: { ...Object.fromEntries(Object.keys(logic.state.lessonDone ?? {}).map((k) => [k, 0])), ...r.progress } }); }).catch(() => {});
       if (me.role === 'expert') { loadExpertStatus(); api('/api/expert/oncall').then((r) => { if (r?.ok && r.onCall) logic.setState({ x_onCall: r.onCall, onCall: !!r.onCall.active }); }).catch(() => {}); }
       if (logic.state.screen === 'room') loadRoom(logic.state.roomId ?? 'father'); // deep link straight into a room
+      if (logic.state.screen === 'dms' || logic.state.screen === 'dm') { location.replace('/messages'); return; } // F17: an old link to the inbox
       if (logic.state.screen === 'saved') void loadSaved(); // U9: deep link straight into A17
     };
     // no answer (no signal): numbers only, unless the hint says he was signed in here (L309: then his request is kept)

@@ -32,7 +32,7 @@ export async function send(fetchFn: typeof fetch, method: 'POST' | 'PATCH' | 'DE
   }
 }
 
-export type ThreadInfo = { state: 'ok'; handle: string; met: string; blockedByMe: boolean } | Failed;
+export type ThreadInfo = { state: 'ok'; handle: string; met: string | null; blockedByMe: boolean } | Failed;
 export async function loadThreadInfo(fetchFn: typeof fetch, id: string): Promise<ThreadInfo> {
   const r = await read(fetchFn, `/api/dm/${encodeURIComponent(id)}/info`);
   if (r.state !== 'ok') return r;

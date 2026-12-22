@@ -50,6 +50,8 @@ export const TARGETS: Target[] = [
   { name: '/better-man/courses/extra', url: '/better-man/courses/extra', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/better-man/journal/privacy', url: '/better-man/journal/privacy', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/better-man/tools/patterns', url: '/better-man/tools/patterns', group: 'native' }, // F16: BM-41
+  { name: '/messages', url: '/messages', group: 'native' }, // F17: A19, A21
+  { name: '/messages/ask', url: '/messages/ask?handle=nobody_here_zz', group: 'native' }, // F17: MS-01
   { name: '/better-man/lookback', url: '/better-man/lookback', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/better-man/man-power/terms', url: '/better-man/man-power/terms', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/better-man/plans', url: '/better-man/plans', group: 'native' }, // Gemini screens review 19 Dec (route with no id)

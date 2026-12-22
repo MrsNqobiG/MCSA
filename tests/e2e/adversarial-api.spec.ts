@@ -48,6 +48,8 @@ const ENDPOINTS: { path: string; body: (h: unknown) => unknown; expect?: number[
   { path: '/api/crisis/tickets', body: (h) => ({ source: h, hint: h, text: h }) },
   { path: '/api/telemetry/net', body: (h) => ({ event: h, deviceClass: h }) },
   { path: '/api/profile/avatar', body: (h) => ({ recipe: h }) },
+  { path: '/api/dm/requests', body: (h) => ({ handle: h, note: h }) }, // F17
+  { path: '/api/dm/requests/00000000-0000-4000-8000-000000000000', body: (h) => ({ say: h }) },
   { path: '/api/me/delete', body: (h) => ({ confirm: h }) }
 ];
 const okStatus = (s: number) => s >= 400 && s < 500;
@@ -110,4 +112,19 @@ test('cross-site POST is refused and a signed-out session cannot be replayed', a
   const replay = await request.post('/api/consent', { data: { purpose: 'app_experience', granted: true }, headers: { cookie: `${session!.name}=${session!.value}`, origin: BASE } });
   expect(replay.status()).toBe(401);
   await ctx.close();
+});
+
+test('hostile words from a signed-in man to the message APIs are refused or stored as words, never a server error', async ({ page }) => { // F17
+  await page.goto('/help');
+  test.skip(!(await (await page.request.get('/api/health')).json()).accounts, 'NO DATABASE — this leg DID NOT RUN');
+  const post = (url: string, body: unknown) => page.evaluate(async ([u, b]) => (await fetch(u as string, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).status, [url, body] as const);
+  expect(await post('/api/auth/signup', { handle: 'av_' + Math.random().toString(36).slice(2, 9), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] })).toBe(200);
+  const none = '00000000-0000-4000-8000-000000000000';
+  for (const h of ['a\u0000b', "x' OR 1=1 --", '../../etc', '<b>', '', 7, null, { a: 1 }, 'z'.repeat(5000)]) {
+    for (const [url, body] of [['/api/dm/requests', { handle: h, note: h }], ['/api/dm/requests', { handle: 'nobody_here_zz', note: h }], [`/api/dm/requests/${none}`, { say: h }], [`/api/dm/${none}`, { body: h, clientRef: h }], [`/api/dm/${none}`, { body: h }]] as const) {
+      const status = await post(url, body);
+      expect([400, 404], `${url} ${JSON.stringify(body).slice(0, 60)} → ${status}`).toContain(status);
+    }
+    if (h !== null) expect([400, 404]).toContain(await page.evaluate(async (q) => (await fetch('/api/dm/requests?handle=' + encodeURIComponent(q))).status, String(h)));
+  }
 });

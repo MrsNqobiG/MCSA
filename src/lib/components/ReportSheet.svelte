@@ -36,7 +36,7 @@
   };
   const fieldProps = $derived({
     name: 'reportNote',
-    label: 'Optional brief note for moderators',
+    label: kind === 'dm' ? 'What did he write? Moderators cannot see your messages' : 'Optional brief note for moderators',
     multiline: true,
     maxlength: NOTE_MAX,
     error: errorText || undefined

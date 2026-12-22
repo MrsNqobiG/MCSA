@@ -27,9 +27,9 @@ const APP_URL = '/';
 // L430-L431: /journal and /goals too. Their pages are the same for everyone; his entries and goals live only in the
 // phone's encrypted store (src/lib/private-store.js).
 // F16: Better Man's home, look-back, challenge list and tool list, kept on every phone at install, so having them says
-// nothing about who opened what. Never one Better Man tool's or challenge's page: that would say it.
-const PRECACHED_PAGES = ['/access', '/tools', '/journal', '/goals', '/better-man', '/better-man/lookback', '/better-man/challenges', '/better-man/tools'];
-const KEPT_PAGE = /^\/(access|tools|journal|goals|tools\/[a-z]{1,16}|better-man(\/(lookback|challenges|tools))?)$/; // never /firesides: even an empty page kept would tell the next person on a shared phone (L414 review)
+// nothing about who opened what. F17: the inbox page too (his messages come through /api/*). Never one Better Man tool's or challenge's page: that would say it.
+const PRECACHED_PAGES = ['/access', '/tools', '/journal', '/goals', '/better-man', '/better-man/lookback', '/better-man/challenges', '/better-man/tools', '/messages'];
+const KEPT_PAGE = /^\/(access|tools|journal|goals|tools\/[a-z]{1,16}|messages|better-man(\/(lookback|challenges|tools))?)$/; // never /firesides: even an empty page kept would tell the next person on a shared phone (L414 review)
 
 // Avatar art (~6.5 MB) is NEVER pre-downloaded — prepaid data. It is cached on demand below.
 /**

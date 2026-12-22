@@ -113,6 +113,10 @@
         </button>
       {/if}
 
+      <a class="act" href="/messages/ask?handle={encodeURIComponent(authorHandle)}" data-action="mj10.ask">
+        <Icon name="message-square-text" {...icon18}/>
+        <span>Ask if you can talk</span>
+      </a>
       <a class="act" href="/worried" data-action="mj10.worried">
         <Icon name="heart-handshake" {...icon18}/>
         <span>I'm worried about him</span>

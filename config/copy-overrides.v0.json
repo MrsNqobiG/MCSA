@@ -90,26 +90,6 @@
       "value": "Unblock",
       "status": "COPY-UNREVIEWED — new"
     },
-    "dmLockedNotice": {
-      "value": "Your inbox opens once you've been in the rooms a bit — post in a room first.",
-      "status": "COPY-UNREVIEWED — new; mirrors the design's A21 line"
-    },
-    "dmNotMetNotice": {
-      "value": "You can only message majita you've already talked with in a room.",
-      "status": "COPY-UNREVIEWED — new; mirrors the design's A21 line"
-    },
-    "dmStaffNotice": {
-      "value": "An expert answers a thread a man opens; he doesn't open one.",
-      "status": "COPY-UNREVIEWED — new; the MDR leaves expert-initiated contact OPEN"
-    },
-    "dmUnavailableNotice": {
-      "value": "Not sent. You can't message this person now.",
-      "status": "COPY-UNREVIEWED — G35 (Screens and look, 22 Dec 2026): shown when the other man blocked him or is deleting his account; it never says which. Wording proposed by the build; the operator may change it."
-    },
-    "dmBlockedNotice": {
-      "value": "This thread is blocked. Nothing gets through either way.",
-      "status": "COPY-UNREVIEWED — new"
-    },
     "expertRealBio": {
       "value": "Verified by hand: a person checked this expert's registration with the council. What they help with and the languages they work in come from their own file.",
       "status": "COPY-UNREVIEWED — new; the design's expert bios are demo people. Shown for REAL verified experts on A23."

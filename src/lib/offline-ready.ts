@@ -12,6 +12,7 @@ export const PARTS = [
   { path: '/better-man/lookback', label: 'The weekly look-back' },
   { path: '/better-man/challenges', label: 'The solo challenges list' },
   { path: '/better-man/tools', label: 'The tools list' },
+  { path: '/messages', label: 'Your inbox page' },
   { path: '/access', label: 'Accessibility settings' }
 ] as const;
 

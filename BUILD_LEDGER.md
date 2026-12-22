@@ -5988,3 +5988,10 @@ GUARD: `tests/tier1/dm.test.ts` (after an unblock both men have the thread and i
 - **Finding, not fixed:** the message screen (A20) uses a flag that is true for a block in EITHER direction, so a blocked man with the conversation still open can see "Unblock" and learn he was blocked. It needs its own change to `messages()` in `dm.ts`.
 - **Tests changed for the new behaviour:** `journeys.spec.ts` (Notifications is a link now) and `look-kit.test.ts` (the row's words).
 GUARD: `tests/e2e/recovered-batch-2.spec.ts`, `tests/unit/recovered-batch-2.test.ts`, `tests/tier1/dm.test.ts` (MS-05), `tests/tier1/room-prefs.test.ts` (N32).
+
+### G35 — a blocked man is no longer told he was blocked (22 Dec 2026)
+- **Limitation first:** the conversation still leaves a blocked man's inbox, as before, and he can no longer send. He may guess; the app no longer says it. A conversation also disappears when the other man is deleting his account.
+- **Defect (found in G34, older than it):** three giveaways on the message screen (A20): the button read "Unblock"; sending said "This thread is blocked"; and the "Met in" line changed. Trying to open a new conversation also answered `blocked`.
+- **Fixed:** `dm.ts` reports a block only to the man who made it. The blocked man's message is refused as `unavailable` ("Not sent. You can't message this person now."), and opening a conversation answers the same as for a handle that does not exist.
+- **Also changed:** a message to a man who is deleting his account is now refused with the same `unavailable`, where before it was accepted. The block itself still works both ways.
+GUARD: `tests/tier1/dm.test.ts` (G35 lines), `tests/e2e/dm.spec.ts`.

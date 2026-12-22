@@ -102,6 +102,10 @@
       "value": "An expert answers a thread a man opens; he doesn't open one.",
       "status": "COPY-UNREVIEWED — new; the MDR leaves expert-initiated contact OPEN"
     },
+    "dmUnavailableNotice": {
+      "value": "Not sent. You can't message this person now.",
+      "status": "COPY-UNREVIEWED — G35 (Screens and look, 22 Dec 2026): shown when the other man blocked him or is deleting his account; it never says which. Wording proposed by the build; the operator may change it."
+    },
     "dmBlockedNotice": {
       "value": "This thread is blocked. Nothing gets through either way.",
       "status": "COPY-UNREVIEWED — new"

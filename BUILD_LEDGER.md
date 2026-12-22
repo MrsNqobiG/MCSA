@@ -6063,3 +6063,9 @@ Not done yet: a moderator can't offer a rally nobody asked for, close an open on
 - The server refuses to open a rally without his yes. `/moderate` shows whether he answered, answered ones first. Before a rally opens, other men no longer see that anyone asked.
 - Review found 8 points; 7 fixed. The two that mattered: a man could be left never asked while the moderator read "He was asked"; and a rally could open on an edit that was still saving when the moderator tapped.
 GUARD: `tests/tier1/rally.test.ts` (asked once, no opening without yes, his no unseen, ask taken back, deleted post, edit during an opening), `tests/e2e/rally.spec.ts` (the whole journey at 320 px, with axe).
+
+### G38 — the Downloads test in WebKit (22 Dec 2026)
+- **Limitation first:** WebKit cannot run here, so this is proven only in Chromium and mobile Chrome until CI runs it. The cause is a guess: with the service worker off, WebKit's test session found an empty picture store after a reload. If the page itself is wrong on WebKit, the test still fails.
+- **CI on `4ce5e5c`:** the ON-03 fix (G37) passes in WebKit and mobile Safari, and the first-load budget passes. `recovered-batch-3.spec.ts` BM-06 failed in both.
+- **Changed:** the test opts in to the worker, as on a real phone, and leaves and returns inside the app instead of reloading. What it checks is unchanged.
+GUARD: `tests/e2e/recovered-batch-3.spec.ts`.

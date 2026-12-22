@@ -129,6 +129,19 @@ export async function messages(meId: string, threadId: string) {
   return { threadId, handle: other?.handle ?? '', expert: other ? isExpert(other) : false, metIn, blocked: isBlocked, messages: rows };
 }
 
+/**
+ * MS-05 — who the thread is with, for a participant only. Unlike messages() it reads no message and marks nothing read.
+ * `blockedByMe` is HIS block only (never that the other man blocked him); Δ082: the room he was met in is never named.
+ */
+export async function threadInfo(meId: string, threadId: string): Promise<{ handle: string; met: 'expert' | 'reached_out' | 'fireside'; blockedByMe: boolean } | null> {
+  const t = await participant(meId, threadId);
+  if (!t) return null;
+  const [me, other] = await Promise.all([account('id', meId), account('id', t.other_id)]);
+  if (!me || !other || other.deleted) return null;
+  const mine = await getPool('operational').query(`SELECT 1 FROM operational.dm_blocks WHERE blocker_id = $1 AND blocked_id = $2`, [meId, other.id]);
+  return { handle: other.handle, met: isExpert(other) ? 'expert' : isStaff(me) ? 'reached_out' : 'fireside', blockedByMe: (mine.rowCount ?? 0) > 0 };
+}
+
 export async function send(meId: string, threadId: string, body: string): Promise<{ ok: true; id: string } | { ok: false; reason: string }> {
   const text = body.trim();
   if (!text) return { ok: false, reason: 'empty' };

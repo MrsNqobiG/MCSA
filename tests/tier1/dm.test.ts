@@ -97,8 +97,15 @@ describe.skipIf(!HAVE_DB)('direct messages with the safety design (Tier 1)', () 
     const threadId = (t as { threadId: string }).threadId;
     expect(await dm.send(a.accountId, threadId, 'hi bra')).toMatchObject({ ok: true });
     expect((await dm.threads(b.accountId))[0]).toMatchObject({ id: threadId, handle: a.handle, unread: true, expert: false });
+    // MS-05 (G34): conversation info names no room, marks nothing read, and is for the two men only
+    expect(await dm.threadInfo(b.accountId, threadId)).toEqual({ handle: a.handle, met: 'fireside', blockedByMe: false });
+    expect((await dm.threads(b.accountId))[0].unread).toBe(true);
+    expect(await dm.threadInfo(c.accountId, threadId)).toBeNull();
+    expect(await dm.threadInfo(b.accountId, 'not-an-id')).toBeNull();
     // block: nothing gets through either way, and the thread leaves both inboxes
     expect(await dm.setBlock(b.accountId, a.handle, true)).toEqual({ ok: true, blocked: true });
+    expect((await dm.threadInfo(b.accountId, threadId))!.blockedByMe).toBe(true);
+    expect((await dm.threadInfo(a.accountId, threadId))!.blockedByMe).toBe(false); // he is never told he was blocked
     expect(await dm.send(a.accountId, threadId, 'still there?')).toEqual({ ok: false, reason: 'blocked' });
     expect(await dm.send(b.accountId, threadId, 'no')).toEqual({ ok: false, reason: 'blocked' });
     expect(await dm.openThread(a.accountId, b.handle)).toEqual({ ok: false, reason: 'blocked' });

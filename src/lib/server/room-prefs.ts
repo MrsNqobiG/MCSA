@@ -54,6 +54,21 @@ export async function setPref(accountId: string, roomId: string, key: PrefKey, o
   return { ok: true, prefs: fromRow(rows[0], roomId) };
 }
 
+/** N32: his rooms with "Notify me" on or off, in the order he joined. Never a private Fireside (as myRooms, L415). */
+export async function notifyByRoom(accountId: string): Promise<{ id: string; name: string; notify: boolean }[]> {
+  const { rows } = await getPool('operational').query(
+    `SELECT m.room_id, p.notify FROM operational.room_members m
+       JOIN operational.rooms r ON r.id = m.room_id
+       LEFT JOIN operational.room_prefs p ON p.account_id = m.account_id AND p.room_id = m.room_id
+      WHERE m.account_id = $1 AND r.tier <> 'private' ORDER BY m.joined_at`, [accountId]);
+  const out: { id: string; name: string; notify: boolean }[] = [];
+  for (const r of rows) {
+    const cfg = await knownRoom(r.room_id);
+    if (cfg) out.push({ id: r.room_id, name: cfg.name, notify: r.notify ?? DEFAULT_PREFS.notify });
+  }
+  return out;
+}
+
 /** "Notify me": may a room-related line (a reaction on his post, a reply to it) reach him? Fails open to the default. */
 export async function notifyAllowed(accountId: string, roomId: string): Promise<boolean> {
   try { return (await getPrefs(accountId, roomId)).notify; } catch { return DEFAULT_PREFS.notify; }

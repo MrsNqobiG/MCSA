@@ -1,0 +1,47 @@
+// G34 (MS-05, N32): reads and one switch for the pages recovered in batch 2. A failure is an 'error' state, never an empty
+// answer, and a switch counts as saved only when the server sends the saved value back.
+const TIMEOUT_MS = 12_000;
+type Failed = { state: 'signed_out' } | { state: 'not_found' } | { state: 'error' };
+
+async function read(fetchFn: typeof fetch, url: string): Promise<{ state: 'ok'; body: Record<string, unknown> } | Failed> {
+  try {
+    const r = await fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (r.status === 401) return { state: 'signed_out' };
+    if (r.status === 404) return { state: 'not_found' };
+    const body = await r.json();
+    return r.ok && body?.ok === true ? { state: 'ok', body } : { state: 'error' };
+  } catch {
+    return { state: 'error' };
+  }
+}
+
+export type ThreadInfo = { state: 'ok'; handle: string; met: string; blockedByMe: boolean } | Failed;
+export async function loadThreadInfo(fetchFn: typeof fetch, id: string): Promise<ThreadInfo> {
+  const r = await read(fetchFn, `/api/dm/${encodeURIComponent(id)}/info`);
+  if (r.state !== 'ok') return r;
+  const { handle, met, blockedByMe } = r.body;
+  return typeof handle === 'string' && handle ? { state: 'ok', handle, met: String(met), blockedByMe: blockedByMe === true } : { state: 'error' };
+}
+
+export type RoomSwitch = { id: string; name: string; notify: boolean };
+export async function loadRoomSwitches(fetchFn: typeof fetch): Promise<{ state: 'ok'; rooms: RoomSwitch[] } | Failed> {
+  const r = await read(fetchFn, '/api/notifications/rooms');
+  if (r.state !== 'ok') return r;
+  return Array.isArray(r.body.rooms) ? { state: 'ok', rooms: r.body.rooms as RoomSwitch[] } : { state: 'error' };
+}
+
+/** The value the server saved, or null when nothing is known to be saved. */
+export async function saveRoomNotify(fetchFn: typeof fetch, roomId: string, on: boolean): Promise<boolean | null> {
+  try {
+    const r = await fetchFn('/api/rooms/prefs', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ roomId, key: 'notify', on }),
+      signal: AbortSignal.timeout(TIMEOUT_MS)
+    });
+    const j = await r.json();
+    return r.ok && j?.ok === true && typeof j.prefs?.notify === 'boolean' ? j.prefs.notify : null;
+  } catch {
+    return null;
+  }
+}

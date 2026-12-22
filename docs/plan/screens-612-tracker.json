@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 33,
-    "partly": 68,
+    "partly": 72,
     "demo": 50,
     "listed-built": 16,
     "code+test": 14,
     "code-only": 26,
-    "test-only": 15,
-    "not-found": 345,
+    "test-only": 14,
+    "not-found": 342,
     "stub": 7,
     "not-started": 0,
     "blocked": 0,
@@ -44,10 +44,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "test-only",
-      "how": "text search",
-      "evidence": "tests/unit/batch-03-part2.test.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/ready — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "reads what is really kept on the phone; the first-visit banner on Landing is not built"
     },
     {
       "code": "N1",
@@ -2541,10 +2541,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/messages/[id]/info — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "real thread, block and report; no mute, read receipts, delete, profile link or offline queue; the worried page it links to is a demo"
     },
     {
       "code": "MS-06",
@@ -3135,10 +3135,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/notifications — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "per-room switches are real (the same Notify me as Room settings); quiet hours, push, supportive messages and SMS are named on the page as not built"
     },
     {
       "code": "ST-09",
@@ -3245,10 +3245,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/backup — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
+      "note": "says there is no backup and points to the journal export; no backup service exists and goals cannot be exported"
     },
     {
       "code": "ST-17",

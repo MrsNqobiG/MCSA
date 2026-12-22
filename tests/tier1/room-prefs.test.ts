@@ -40,6 +40,18 @@ describe.skipIf(!HAVE_DB)('room settings (A18)', () => {
     return async () => { await op.end(); };
   });
 
+  it('N32 (G34): his rooms with their notify switch; never a room he is not in, never a private Fireside', async () => {
+    const a = await join();
+    await posts.createPost({ accountId: a.accountId, roomId: 'father', body: 'in the room' });
+    await op.query(`INSERT INTO operational.room_members (account_id, room_id) VALUES ($1, 'father') ON CONFLICT DO NOTHING`, [a.accountId]);
+    const fs = await import('../../src/lib/server/firesides');
+    const priv = fs.FIRESIDES.find((f) => !f.adultsOnly) ?? fs.FIRESIDES[0];
+    expect(await fs.joinFireside(a.accountId, priv.id, { consented: true, adult: true })).toEqual({ ok: true });
+    expect(await prefs.notifyByRoom(a.accountId)).toEqual([{ id: 'father', name: 'Fatherhood', notify: true }]);
+    await prefs.setPref(a.accountId, 'father', 'notify', false);
+    expect((await prefs.notifyByRoom(a.accountId))[0].notify).toBe(false);
+  });
+
   it('defaults: notify on, colour OFF (hidden by default), on my profile', async () => {
     const a = await join();
     expect(await prefs.getPrefs(a.accountId, 'father')).toEqual({ notify: true, moodRing: false, showOnProfile: true });

@@ -42,7 +42,8 @@ async function helpIsOneTap(page: Page) {
 test('signed out: Settings shows no doors, and what is not built is marked, not tappable', async ({ page }) => {
   await page.goto('/?screen=settings');
   await expect(page.getByRole('navigation', { name: 'Your places' })).toHaveCount(0);
-  for (const row of ['account', 'notifications']) {
+  await expect(page.locator('[data-notifications-link]')).toHaveAttribute('href', '/settings/notifications'); // G34: built
+  for (const row of ['account']) {
     const soon = page.locator(`[data-soon="${row}"]`);
     await expect(soon).toContainText('Coming soon');
     expect(await soon.evaluate((e) => e.tagName)).toBe('DIV'); // not a button that does nothing

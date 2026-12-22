@@ -5979,3 +5979,12 @@ GUARD: `tests/e2e/offline-cold-open.spec.ts`.
 - **Changed:** nothing in the app; `dm.ts` and the unblock page already did and said this. The tracker note and the page comment now carry the decision.
 - **Not done:** `handoff/docs/claude/MCSA_Screens_List_v1.md` keeps its old wording, and `operator/OPERATOR_DECISIONS_2026-10-19.md` has no entry yet.
 GUARD: `tests/tier1/dm.test.ts` (after an unblock both men have the thread and its messages again).
+
+### G34 — recovered Gemini pages, batch 2: conversation info, notifications, ready without signal, backup (22 Dec 2026)
+- **Limitation first:** all four are "partly" in the tracker. Not built, and said so on the pages: mute, read receipts, deleting a conversation, quiet hours, push, supportive messages, SMS reminders, any backup, and exporting goals. The first-visit "getting ready" banner on Landing is not built. The "I'm worried about him" link leads to a demo page (MJ-14). Run here in Chromium and mobile Chrome only; Firefox and the Safari engines run in CI.
+- **Built:** `/messages/[id]/info` (MS-05), `/settings/notifications` (N32), `/welcome/ready` (ON-03), `/settings/backup` (ST-16). Links added from the message screen, Settings and the journal. The Settings "Notifications" row said "Coming soon"; it now opens the page.
+- **Left out of Gemini's drafts:** every setting saved only on the phone with a "saved" message, "Syncing your journal", demo handles, preview switches, and links to pages that do not exist.
+- **Privacy:** conversation info reads no message and marks nothing read, never names the room (Δ082), and shows only a block HE made. Private Firesides are not in the room list.
+- **Finding, not fixed:** the message screen (A20) uses a flag that is true for a block in EITHER direction, so a blocked man with the conversation still open can see "Unblock" and learn he was blocked. It needs its own change to `messages()` in `dm.ts`.
+- **Tests changed for the new behaviour:** `journeys.spec.ts` (Notifications is a link now) and `look-kit.test.ts` (the row's words).
+GUARD: `tests/e2e/recovered-batch-2.spec.ts`, `tests/unit/recovered-batch-2.test.ts`, `tests/tier1/dm.test.ts` (MS-05), `tests/tier1/room-prefs.test.ts` (N32).

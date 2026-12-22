@@ -2,6 +2,8 @@
 
 **Recovered so far (batch 1, G28):** `settings/blocked`, `settings/blocked/unblock`, `settings/area`, `profile/pros`.
 
+**Batch 2 (G34):** `messages/[id]/info`, `settings/notifications`, `welcome/ready`, `settings/backup`.
+
 Every page marked "dropped" in `dispositions.md`, except those Crisis is rebuilding. The tables below are the plan; only the pages named above are built.
 
 It was sorted from the review-group reports, the pages' headings, stored keys and network calls, the 612 list and the current routes and endpoints. Not every page was re-read in full; each is read again before it is rebuilt.

@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 33 |
-| partly works | 68 |
+| partly works | 72 |
 | demo only | 50 |
 | built per the list on 1 Nov (unchecked since) | 16 |
 | named in code and tests (unchecked) | 14 |
 | named in code, no test (unchecked) | 26 |
-| named in a test only | 15 |
-| not found in code | 345 |
+| named in a test only | 14 |
+| not found in code | 342 |
 | skeleton only: hidden, not built (still to do) | 7 |
 | roadmap, not in scope now | 11 |
 | removed or merged | 27 |
@@ -25,12 +25,12 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 4 | 17 | 0 | 2 | 4 | 3 | 10 | 3 | 1 | 0 | 5 |
+| §1 A man's first visit: install, welcome and onboarding | 4 | 18 | 0 | 2 | 4 | 3 | 9 | 3 | 1 | 0 | 5 |
 | §2 Majita: the brotherhood | 7 | 7 | 37 | 1 | 2 | 1 | 0 | 3 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 3 | 22 | 3 | 0 | 0 | 8 | 0 | 12 | 4 | 0 | 6 |
 | §4 Help: the human safety net | 5 | 3 | 0 | 0 | 6 | 4 | 1 | 34 | 0 | 0 | 2 |
-| §5 Messages and safety tools | 4 | 4 | 4 | 2 | 1 | 0 | 2 | 15 | 1 | 0 | 2 |
-| §6 Profile and Settings | 5 | 8 | 6 | 2 | 0 | 3 | 2 | 29 | 0 | 2 | 2 |
+| §5 Messages and safety tools | 4 | 5 | 4 | 2 | 1 | 0 | 2 | 14 | 1 | 0 | 2 |
+| §6 Profile and Settings | 5 | 10 | 6 | 2 | 0 | 3 | 2 | 27 | 0 | 2 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 52 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 2 | 2 |
 | §9 Moderators | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 34 | 0 | 0 | 3 |
@@ -44,7 +44,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|---|---|---|---|
 | ON-01 | Install prompt | [D] changed | partly works | set by hand | /welcome/install — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
 | ON-02 | Add to home screen on iPhone | [P] changed | partly works | set by hand | /welcome/install/iphone — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
-| ON-03 | Getting your phone ready | [P] keep | named in a test only | text search | tests/unit/batch-03-part2.test.ts |
+| ON-03 | Getting your phone ready | [P] keep | partly works | set by hand | /welcome/ready — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — reads what is really kept on the phone; the first-visit banner on Landing is not built |
 | N1 | Splash / app start | [P] changed | not found in code | text search |  |
 | A0 | Landing | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | ON-27 | 18+ confirmation | [D] NEW | partly works | set by hand | /welcome/age — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — 18+ gate page; help first, 320 px, axe |
@@ -291,7 +291,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MS-03 | "Can we talk?" received | [D] changed | not found in code | text search |  |
 | MS-04 | Request outcome (sender's view) [D accepted; P otherwise] | [-] keep | not found in code | text search |  |
 | A20 | DM thread (conversation) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| MS-05 | Conversation info | [P] changed | not found in code | text search |  |
+| MS-05 | Conversation info | [P] changed | partly works | set by hand | /messages/[id]/info — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — real thread, block and report; no mute, read receipts, delete, profile link or offline queue; the worried page it links to is a demo |
 | MS-06 | Message actions sheet | [D] keep | not found in code | text search |  |
 | MS-07 | Edit a message | [D] keep | not found in code | text search |  |
 | MS-08 | Delete a message | [D] keep | not found in code | text search |  |
@@ -350,7 +350,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-06 | Messages and privacy | [D] changed | not found in code | text search |  |
 | ST-07 | Turn off read receipts? | [D] keep | not found in code | text search |  |
 | ST-08 | Who sees my mood ring | [D] changed | not found in code | text search |  |
-| N32 | Notifications and quiet hours | [D] changed | not found in code | text search |  |
+| N32 | Notifications and quiet hours | [D] changed | partly works | set by hand | /settings/notifications — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — per-room switches are real (the same Notify me as Room settings); quiet hours, push, supportive messages and SMS are named on the page as not built |
 | ST-09 | SMS reminders | [D] keep | not found in code | text search |  |
 | S2 | Privacy centre | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | ST-10 | Research: your say | [D] changed | not found in code | text search |  |
@@ -360,7 +360,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-26 | Research prompt (micro-survey) | [D] NEW | named in code, no test (unchecked) | text search | src/lib/components/ResearchMicroSurveySheet.svelte |
 | ST-14 | Your data helped | [P] keep | not found in code | text search |  |
 | ST-15 | Today's mood on the map | [D] changed | not found in code | text search |  |
-| ST-16 | Back up my journal and goals | [D] keep | not found in code | text search |  |
+| ST-16 | Back up my journal and goals | [D] keep | partly works | set by hand | /settings/backup — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — says there is no backup and points to the journal export; no backup service exists and goals cannot be exported |
 | ST-17 | Dead-zone forecast | [D] keep | not found in code | text search |  |
 | ST-18 | Who can see my details | [P] keep | not found in code | text search |  |
 | N33 | Access log | [P] changed | not found in code | text search |  |

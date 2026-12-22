@@ -91,7 +91,7 @@ export const actions: Actions = {
     const decision = String(form.get('decision') ?? '');
     if (decision !== 'opened' && decision !== 'declined') return fail(400, { message: 'Open words or keep it to stickers — nothing else exists here.' });
     const res = await decideRally({ accountId: me.accountId, role: me.role }, postId, decision, Number(form.get('edits') ?? 0));
-    if (!res.ok) return fail(400, { message: 'That request was already decided, or he changed his words since you read them. Look again.' });
+    if (!res.ok) return fail(400, { message: 'Not done: it was already decided, he has not said yes, or he changed his words since you read them. Look again.' });
     return { rally: decision };
   },
   word: async ({ locals, request }) => {

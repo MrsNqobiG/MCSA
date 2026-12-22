@@ -36,7 +36,7 @@ const REACTIONS = `
   ARRAY(SELECT a2.handle FROM operational.reactions x JOIN operational.accounts a2 ON a2.id = x.account_id
          WHERE x.post_id = p.id AND x.kind = 'solidarity' AND ${countsSeen('$1')} AND ${notBlocked('$1', 'x.account_id')} ORDER BY x.created_at DESC LIMIT 3) AS solidarity_by,
   p.rally_opened_at,
-  (SELECT count(*)::int FROM operational.rally_requests q WHERE q.post_id = p.id) AS rally_asked,
+  (SELECT count(*)::int FROM operational.rally_requests q WHERE q.post_id = p.id AND (p.rally_opened_at IS NOT NULL OR q.account_id = $1)) AS rally_asked, -- F6: before it is open, only his own ask
   EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id = $1) AS my_rally_request,
   EXISTS (SELECT 1 FROM operational.saved_posts sp WHERE sp.post_id = p.id AND sp.account_id = $1) AS my_saved`;
 

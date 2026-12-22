@@ -1,9 +1,9 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 52,
+    "works": 54,
     "partly": 83,
-    "demo": 29,
+    "demo": 27,
     "listed-built": 16,
     "code+test": 14,
     "code-only": 23,
@@ -1001,10 +1001,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/rally/request, confirm — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "evidence": "/rally/request — tests/e2e/rally.spec.ts, tests/tier1/rally.test.ts (22 Dec 2026)",
+      "note": "three asks a day is a stand-in"
     },
     {
       "code": "MJ-16",
@@ -1012,10 +1012,10 @@
       "tag": "-",
       "disposition": "open a rally?\" [D] — keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/rally/request, confirm — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "evidence": "/rally/confirm — tests/e2e/rally.spec.ts, tests/tier1/rally.test.ts (22 Dec 2026)",
+      "note": "after his yes a moderator opens the words; a moderator's own offer waits for MD-12"
     },
     {
       "code": "A12",

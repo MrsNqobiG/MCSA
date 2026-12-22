@@ -43,6 +43,7 @@ export const lines = {
   reply: (handle: string, room: string | null) => (room ? `${handle} answered your post in ${room}.` : `${handle} answered your post.`),
   helpful: () => 'The man who asked says your answer helped him.',
   shoutout: (handle: string) => `${handle} sent you a shoutout. Only you can see it.`,
+  rallyAsk: () => 'Brothers want to back you on something you posted. Nothing happens unless you say yes.',
   rallyOpened: () => 'A moderator opened a rally on your post. Words open there.',
   staffNotice: () => 'A moderator made a decision about something you posted. The reason is in Staff notices.',
   secondLook: () => 'A second moderator has looked again. The answer is in Staff notices.',
@@ -72,6 +73,7 @@ export async function notifyReaction(postId: string): Promise<void> {
 export function hrefFor(why: Why | null, ref: string | null): string | null {
   switch (why) {
     case 'your_post': case 'your_answer': case 'your_rally': return ref ? `/posts/${ref}` : null;
+    case 'rally_ask': return ref ? `/rally/confirm?post=${ref}` : null;
     case 'staff_notice': case 'second_look': return '/messages/notices';
     case 'shoutout': return '/shoutouts';
     case 'booking': return '/profile/pros';

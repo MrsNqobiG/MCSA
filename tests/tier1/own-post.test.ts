@@ -344,6 +344,7 @@ describe.skipIf(!HAVE_DB)('a post, its replies, and its author (N8, MJ-10..13)',
     const a = await join(), b = await join(), mod = { accountId: (await join()).accountId, role: 'moderator' };
     const p = await write(a, { body: 'please rally' });
     await rally.requestRally(b.accountId, p, true);
+    await rally.answerRally(a.accountId, p, true); // F6: nothing opens without his yes
     const seen = (await rally.openRallyRequests()).find((x) => x.id === p)!.edits;
     await one.editPost(a.accountId, p, 'something else');
     expect(await rally.decideRally(mod, p, 'opened', seen)).toEqual({ ok: false, reason: 'decided' });

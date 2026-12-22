@@ -42,7 +42,7 @@ export async function exportData(accountId: string) {
   const roomSettings = (await op.query(
     `SELECT room_id AS "roomId", notify, mood_ring AS "moodRing", show_on_profile AS "showOnProfile", updated_at AS "updatedAt" FROM operational.room_prefs WHERE account_id = $1 ORDER BY room_id`, [accountId])).rows;
   const posts = (await op.query(
-    `SELECT id, room_id, body, created_at, edited_at, replies_closed, show_counts, deleted_at, wiped_at FROM operational.posts WHERE account_id = $1 ORDER BY created_at`, [accountId])).rows;
+    `SELECT id, room_id, body, created_at, edited_at, replies_closed, show_counts, rally_answer, rally_answered_at, deleted_at, wiped_at FROM operational.posts WHERE account_id = $1 ORDER BY created_at`, [accountId])).rows;
 
   // F1: his own earlier words, kept when he edited a post (shown to nobody but him and a staff moderator)
   const postEdits = (await op.query(

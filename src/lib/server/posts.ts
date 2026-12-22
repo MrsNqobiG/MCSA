@@ -174,6 +174,7 @@ export async function createPost(input: { accountId: string; roomId: string; bod
   // M5.3: "Ask for a rally on this" — the author's own request; a moderator decides (rally.ts)
   if (input.rally && !input.parentId) {
     await getPool('operational').query(`INSERT INTO operational.rally_requests (post_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [postId, input.accountId]);
+    await getPool('operational').query(`UPDATE operational.posts SET rally_answer = 'yes', rally_answered_at = now() WHERE id = $1`, [postId]); // F6: asking for his own is his yes
     await auditEvent(input.accountId, 'rally.requested', { postId });
   }
   // M5.1: a reply tells the parent's author — handle and room, never the text

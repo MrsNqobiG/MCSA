@@ -3,8 +3,6 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import {
-  resolveRallyConsent,
-  validateRallyRequest,
   validateReportSubmission
 } from '../../src/lib/posts-rally-wins.js';
 
@@ -37,30 +35,6 @@ describe('Batch 06 part 2: two-queue reporting, worry routing, and Rally consent
       reporterHiddenFromAuthor: true
     });
     // Reviewed 19 Dec: MJ-14's care-queue helper was removed (no endpoint; /worried is a plain not-connected page).
-  });
-
-  it('requires author consent before any Rally opens (MJ-15/16) and excludes crisis tickets', () => {
-    expect(validateRallyRequest({ isCrisisTicket: true })).toEqual({
-      ok: false,
-      reason: 'not_allowed_on_crisis_ticket'
-    });
-    expect(validateRallyRequest({ note: 'Backing you today' })).toMatchObject({
-      ok: true,
-      status: 'awaiting_author_yes',
-      autoOpened: false
-    });
-    expect(resolveRallyConsent('yes')).toEqual({
-      active: true,
-      silent: false,
-      canCloseAnyTime: true,
-      showsPublicCount: false
-    });
-    expect(resolveRallyConsent('no')).toEqual({
-      active: false,
-      silent: true,
-      canCloseAnyTime: true,
-      showsPublicCount: false
-    });
   });
 
   it('enforces plain crisis rules on MJ-14 and kit/token/scaled-font/HelpLink rules on themed files', () => {

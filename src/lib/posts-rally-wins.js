@@ -2,7 +2,6 @@
 // Enforces two-queue separation (worry NEVER enters enforcement), author-consent-first Rally,
 // zero-ranking Wins wall, and deterministic heavy-words pre-sort (no AI).
 import cfg from '../../config/posts-rally-wins.v0.json';
-import { hasHeavyWordsInText } from './onboarding-part2.js';
 
 export const POSTS_RALLY_WINS = cfg;
 
@@ -33,33 +32,4 @@ export function validateReportSubmission({ category, note = '' }) {
     note: cleanNote,
     reporterHiddenFromAuthor: true
   };
-}
-
-/**
- * MJ-15 Ask for a rally — never allowed on crisis tickets; always waits for author's explicit yes.
- * @param {{ isCrisisTicket?: boolean, note?: unknown }} input
- */
-export function validateRallyRequest({ isCrisisTicket = false, note = '' } = {}) {
-  if (isCrisisTicket) {
-    return { ok: /** @type {const} */ (false), reason: 'not_allowed_on_crisis_ticket' };
-  }
-  const cleanNote = typeof note === 'string' ? note.trim().slice(0, 240) : '';
-  return {
-    ok: /** @type {const} */ (true),
-    status: 'awaiting_author_yes',
-    note: cleanNote,
-    heavyWords: hasHeavyWordsInText(cleanNote),
-    autoOpened: false
-  };
-}
-
-/**
- * MJ-16 Rally author consent decision.
- * @param {'yes' | 'no'} decision
- */
-export function resolveRallyConsent(decision) {
-  if (decision === 'yes') {
-    return { active: true, silent: false, canCloseAnyTime: true, showsPublicCount: false };
-  }
-  return { active: false, silent: true, canCloseAnyTime: true, showsPublicCount: false };
 }

@@ -20,7 +20,8 @@ export const showCounts = (f: typeof fetch, id: string, on: boolean): Promise<Se
 export const removePost = (f: typeof fetch, id: string): Promise<Sent> => send(f, 'DELETE', url(id));
 export const react = (f: typeof fetch, id: string, kind: 'respect' | 'solidarity', on: boolean): Promise<Sent> => send(f, 'POST', `${url(id)}/react`, { kind, on });
 export const save = (f: typeof fetch, id: string, on: boolean): Promise<Sent> => send(f, 'POST', '/api/saved', { postId: id, on });
-export const askRally = (f: typeof fetch, id: string): Promise<Sent> => send(f, 'POST', `/api/rally/${encodeURIComponent(id)}`, { on: true });
+export const askRally = (f: typeof fetch, id: string, on = true): Promise<Sent> => send(f, 'POST', `/api/rally/${encodeURIComponent(id)}`, { on });
+export const answerRally = (f: typeof fetch, id: string, yes: boolean): Promise<Sent> => send(f, 'POST', `/api/rally/${encodeURIComponent(id)}/answer`, { yes });
 
 const WHY: Record<string, string> = {
   signed_out: 'You are signed out. Sign in and try again.',
@@ -34,6 +35,8 @@ const WHY: Record<string, string> = {
   stays_closed: 'Replies stay closed on this post.',
   declined: 'A moderator already looked at this and kept it to stickers.',
   already_open: 'The rally is already open.',
+  decided: 'A moderator already decided on this one.',
+  daily_cap: 'You have asked for as many rallies as you can in one day. Try again tomorrow.',
   busy: 'The app is busy. Try again in a few seconds.'
 };
 /** What to tell him when a change did not go through: what did not happen, then one next step. With no answer from the server

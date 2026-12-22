@@ -74,29 +74,22 @@
   },
   "mj15": {
     "title": "Ask for a rally",
-    "lead": "A rally invites brothers to back a man quietly with encouraging words and gentle stickers — only if he says yes first.",
-    "consentRule": "Nothing opens until @{handle} taps 'Yes, open this rally'. If he taps 'Not now', nobody is notified.",
-    "previewHeading": "What @{handle} will see",
-    "previewLine": "A brother would like to open a quiet rally around your post so the majita can back you. Open to it?",
-    "noteLabel": "Optional opening line for the rally",
-    "sendLabel": "Ask @{handle}",
-    "sentNotice": "Request sent to @{handle}. The rally opens only if he says yes."
+    "lead": "In a rally, majita back one man with a few words under his post. A moderator decides whether to open it. Words from other men show as In review until a moderator has read them.",
+    "consentRule": "He'll be asked first. Nothing goes public without his yes.",
+    "ownRule": "Asking for it is your yes. You can take it back until a moderator opens it.",
+    "privacy": "He won't see who asked.",
+    "sendLabel": "Send request",
+    "sent": "Your request is with a moderator.",
+    "sentHim": "He is asked privately. We don't tell you what he answers."
   },
   "mj16": {
-    "consentTitle": "Open a rally around your post?",
-    "consentLead": "A brother asked to open a quiet rally so the majita can back you. Only you decide.",
-    "yesLabel": "Yes, open this rally",
-    "noLabel": "Not now (quietly)",
-    "declinedNotice": "Declined quietly. Nothing was opened and nobody was told.",
-    "liveTitle": "Brotherhood rally",
-    "liveLead": "Quiet backing for @{handle}. No public count pressure — just brothers showing up.",
-    "backingOptions": [
-      "Standing with you, mfethu",
-      "Proud of how you handled this",
-      "Here if you need a brother"
-    ],
-    "closeLabel": "Close this rally",
-    "closedNotice": "Rally closed by the author. Thank you to everyone who showed up."
+    "title": "Brothers want to back you. Open a rally?",
+    "lead": "A brother asked us for a rally on this post, so more majita can back you with a few words. Only you decide.",
+    "yesLabel": "Yes",
+    "noLabel": "Not now",
+    "saidYes": "You said yes. A moderator decides now. If he opens it, you get a notification.",
+    "saidNo": "You said not now. Nothing happens and nobody is told.",
+    "change": "You can change your answer until a moderator has decided."
   },
   "n96": {
     "title": "Wins wall",

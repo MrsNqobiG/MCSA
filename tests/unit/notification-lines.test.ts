@@ -30,6 +30,7 @@ const samples: Record<keyof typeof lines, () => string[]> = {
   helpful: () => [lines.helpful()],
   shoutout: () => [lines.shoutout('Thabo_Rise')],
   rallyOpened: () => [lines.rallyOpened()],
+  rallyAsk: () => [lines.rallyAsk()],
   staffNotice: () => [lines.staffNotice()],
   secondLook: () => [lines.secondLook()],
   bookingConfirmed: () => [lines.bookingConfirmed('Dr Mokoena', 'Thursday', '7pm')],

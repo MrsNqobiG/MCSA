@@ -6,8 +6,8 @@ import AxeBuilder from '@axe-core/playwright';
  */
 const ROUTES = [
   ['/posts/report', 'N9'],
-  ['/rally/request?handle=Member001_demo', 'MJ-15'],
-  ['/rally/confirm?mode=consent&handle=Member001_demo', 'MJ-16'],
+  ['/rally/request', 'MJ-15'],
+  ['/rally/confirm', 'MJ-16'],
   ['/wins', 'N96']
 ] as const;
 
@@ -34,12 +34,4 @@ test('N9 Report: without a post it says so instead of faking a report; the worry
   await expect(page.locator('[data-report-state="no-post"]')).toBeVisible();
   await page.locator('[data-action="n9.worried"]').click();
   await expect(page).toHaveURL(/\/worried\?handle=Member001_demo/);
-});
-
-test('MJ-15/MJ-16 Rally: author-yes opens rally and can close', async ({ page }) => {
-  await page.goto('/rally/confirm?mode=consent&handle=Member001_demo');
-  await page.locator('[data-action="mj16.yes"]').click();
-  await expect(page.locator('main')).toHaveAttribute('data-rally-state', 'live');
-  await page.locator('[data-action="mj16.close"]').click();
-  await expect(page.locator('main')).toHaveAttribute('data-rally-state', 'closed');
 });

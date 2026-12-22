@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { signInAsDemoModerator } from './targets';
 
 /**
@@ -11,6 +12,58 @@ async function signup(page: Page, handle: string) {
   await page.goto('/help');
   return page.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] }) })).status, handle);
 }
+
+test('F6: a brother asks for a rally; the man says yes; only then can the moderator open it', async ({ browser }) => {
+  const ctx = async () => (await browser.newContext({ viewport: { width: 320, height: 640 } })).newPage();
+  const man = await ctx(), bro = await ctx();
+  const health = await (await man.request.get('/api/health')).json();
+  test.skip(!health.accounts || !process.env.SEED_MOD_PASSPHRASE, 'NO DATABASE / no SEED_MOD_PASSPHRASE — this leg DID NOT RUN');
+  const him = 'ry_' + Math.random().toString(36).slice(2, 10), his = 'rz_' + Math.random().toString(36).slice(2, 10), marker = 'back me ' + him;
+  expect(await signup(man, him)).toBe(200);
+  expect(await signup(bro, his)).toBe(200);
+  const id = await man.evaluate(async (body) => (await (await fetch('/api/posts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ roomId: 'father', body }) })).json()).postId, marker);
+  const clean = async (p: Page) => {
+    expect(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    expect((await new AxeBuilder({ page: p }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  };
+
+  await bro.goto('/posts/' + id);
+  await bro.locator('[data-action="n8.rally"]').click();
+  await expect(bro.locator('main')).toContainText('Nothing goes public without his yes.');
+  await clean(bro);
+  await bro.getByRole('button', { name: 'Send request' }).click();
+  await expect(bro.locator('main')).toContainText('Your request is with a moderator.');
+  await bro.reload();
+  await expect(bro.locator('main[data-screen-code="MJ-15"]')).toHaveAttribute('data-rally-ask', 'asked');
+
+  const mod = await (await browser.newContext()).newPage();
+  expect(await signInAsDemoModerator(mod)).toBe(true);
+  await mod.goto('/moderate?why=e2e');
+  const rq = mod.locator('article.rally', { hasText: marker });
+  await expect(rq.locator('[data-said-yes="false"]')).toBeVisible();
+  await expect(rq.getByRole('button', { name: /^Open words/ })).toBeDisabled();
+
+  // the brother can't answer for him
+  await bro.goto('/rally/confirm?post=' + id);
+  await expect(bro.locator('main')).toHaveAttribute('data-state', 'not_found');
+
+  await man.goto('/?screen=notifs');
+  await man.locator('[data-notif-open]', { hasText: 'Brothers want to back you' }).click();
+  const ask = man.locator('main[data-screen-code="MJ-16"]');
+  await expect(ask).not.toContainText(his);
+  await clean(man);
+  await man.getByRole('button', { name: 'Not now' }).click();
+  await expect(ask).toHaveAttribute('data-answer', 'no');
+  await man.getByRole('button', { name: 'Yes', exact: true }).click();
+  await man.reload();
+  await expect(ask).toHaveAttribute('data-answer', 'yes');
+
+  await mod.goto('/moderate?why=e2e');
+  await rq.getByRole('button', { name: /^Open words/ }).click();
+  await expect(mod.getByRole('status').first()).toContainText(/opened/);
+  await bro.goto('/posts/' + id);
+  await expect(bro.locator('main')).toContainText('A rally is open');
+});
 
 test('ask for a rally → moderator opens words → a peer word is in review until shown', async ({ page, browser }) => {
   const health = await (await page.request.get('/api/health')).json();

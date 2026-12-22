@@ -32,7 +32,8 @@ export interface OnePost {
   maxLength: number; replies: 'open' | 'closed'; items: Reply[]; more: string | null;
   /** hidden (null) from everyone but the author, unless he shows them (operator, 25 Oct; F4) */
   counts: { respectN: number; solidarityN: number } | null;
-  own: { showCounts: boolean; canEdit: boolean; editUntil: string; canReopen: boolean } | null;
+  own: { /** MJ-16: a brother asked and he can answer; what he said, if anything */ rally: { asked: boolean; answer: 'yes' | 'no' | null };
+    showCounts: boolean; canEdit: boolean; editUntil: string; canReopen: boolean } | null;
 }
 
 /** a win or a question stays as short as it was when he posted it */
@@ -49,7 +50,7 @@ export async function onePost(viewer: string, postId: string, after?: string | n
   const op = getPool('operational');
   const p = (await op.query(
     `SELECT p.id, p.parent_id, a.handle, p.room_id, r.name AS room_name, p.body, p.created_at, p.edited_at, (p.account_id = $1) AS mine,
-            (p.replies_closed OR r.tier = 'sensitive') AS closed, r.tier, r.wall, p.show_counts, p.rally_opened_at, p.rally_declined_at,
+            (p.replies_closed OR r.tier = 'sensitive') AS closed, r.tier, r.wall, p.show_counts, p.rally_opened_at, p.rally_declined_at, p.rally_asked_at, p.rally_answer,
             EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id = $1) AS my_ask,
             p.created_at + make_interval(mins => $3) AS edit_until, p.created_at + make_interval(mins => $3) > now() AS in_window,
             EXISTS (SELECT 1 FROM operational.reactions x WHERE x.post_id = p.id AND x.account_id = $1 AND x.kind = 'respect') AS my_respect,
@@ -77,10 +78,11 @@ export async function onePost(viewer: string, postId: string, after?: string | n
   return {
     id: p.id, parentId: p.parent_id, handle: p.handle, roomId: p.room_id, roomName: p.room_name, body: p.body, createdAt: p.created_at.toISOString(),
     edited: p.edited_at !== null, mine: p.mine, myRespect: p.my_respect, mySolidarity: p.my_solidarity, mySaved: p.my_saved, rallyOpen,
-    rallyAsk: rallyOpen || p.parent_id || p.rally_declined_at || p.wall ? 'closed' : p.my_ask ? 'asked' : 'can',
+    rallyAsk: rallyOpen || p.parent_id || p.rally_declined_at || p.wall ? 'closed' : p.my_ask || (p.mine && p.rally_answer === 'yes') ? 'asked' : 'can',
     maxLength: maxLength(p.room_id, p.parent_id), replies: p.closed ? 'closed' : 'open', items, more,
     counts: p.mine || p.show_counts ? { respectN: p.respect_n, solidarityN: p.solidarity_n } : null,
     own: p.mine ? {
+      rally: { asked: !rallyOpen && !p.rally_declined_at && p.rally_asked_at !== null, answer: p.rally_answer },
       showCounts: p.show_counts, canEdit: p.in_window && !rallyOpen, editUntil: p.edit_until.toISOString(),
       canReopen: p.tier !== 'sensitive' && !(p.closed && (await safetyItem(postId, false)))
     } : null

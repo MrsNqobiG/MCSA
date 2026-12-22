@@ -17,7 +17,7 @@
   import { refForContent } from '$lib/client-ref.js';
   import { CREWS_COMMUNITY } from '$lib/crews-community.js';
   import { markHelpful } from '$lib/walls-client';
-  import { loadPost, reply, switchReplies, showCounts, react, save, askRally, whyNot, ago, type Loaded, type OnePost } from '$lib/post-client';
+  import { loadPost, reply, switchReplies, showCounts, react, save, whyNot, ago, type Loaded, type OnePost } from '$lib/post-client';
 
   const copy = POSTS_RALLY_WINS.n8;
   const id = $derived(page.params.id ?? '');
@@ -75,11 +75,6 @@
     const own = post.own, on = !own.showCounts;
     void act('counts', () => showCounts(fetch, post.id, on), () => { set({ own: { ...own, showCounts: on } }); toast(on ? 'Everyone who sees this post now sees the counts.' : 'Only you see the counts now.', { kind: 'done' }); }, 'Nothing changed.');
   }
-  function ask() {
-    if (!post) return;
-    void act('rally', () => askRally(fetch, post.id), () => set({ rallyAsk: 'asked' }), 'Your request was not sent.');
-  }
-
   async function sendReply(event: SubmitEvent) {
     event.preventDefault();
     if (!post || sending) return;
@@ -153,9 +148,10 @@
           {#if post.rallyOpen}
             <a class="chip" href="/?screen=home"><Icon name="megaphone" size={16}/> A rally is open. See it on the feed</a>
           {:else if post.rallyAsk !== 'closed'}
-            <button type="button" class="chip" disabled={post.rallyAsk === 'asked'} data-action="n8.rally" onclick={ask}><Icon name={post.rallyAsk === 'asked' ? 'check' : 'megaphone'} size={16}/> {post.rallyAsk === 'asked' ? 'Asked. A moderator decides' : copy.rallyLabel}</button>
+            <a class="chip" href="/rally/request?post={post.id}" data-action="n8.rally"><Icon name={post.rallyAsk === 'asked' ? 'check' : 'megaphone'} size={16}/> {post.rallyAsk === 'asked' ? 'Rally asked' : copy.rallyLabel}</a>
           {/if}
         </div>
+        {#if post.own?.rally.asked}<a class="lk-btn ghost wide" href="/rally/confirm?post={post.id}" data-action="n8.rallyAnswer">{post.own.rally.answer ? 'Your answer about a rally' : 'Brothers want to back you'}</a>{/if}
         {#if post.counts}<p class="meta" data-counts={post.own ? 'own' : 'shown'}>{post.counts.respectN} Respect · {post.counts.solidarityN} Solidarity{#if post.own}{post.own.showCounts ? '. You show these to everyone.' : `. ${copy.ownCounts}`}{/if}</p>{/if}
       </article>
 

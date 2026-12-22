@@ -15,8 +15,9 @@ Exactly what may persist on the phone, and what logout/deletion wipes (CLAUDE.md
 | Language choice, reduced-motion pref | localStorage | No | Non-personal conveniences |
 | Session | httpOnly cookie only | n/a | Never in JS-readable storage |
 | **His journal and unsaved journal drafts, goals and Plan notes, look-back days, finished lessons, solo challenges and which tools helped** (row added 22 Dec 2026, F16; ⟦OPERATOR TO CONFIRM⟧: it records what later operator decisions ask for, chiefly 25 Oct "Answers feed: his own on-phone insights") | IndexedDB, one database each (`src/lib/private-store.js`), AES-GCM under a **non-extractable** key; never sent; gone at log-out, deletion and wipe | Yes | He wrote or tapped them for himself. **Not kept:** how he feels after a tool (1 to 5), his note there, and anything opened from the heavy-day card. |
+| **His inbox as last seen, and messages, deletes and the read-receipts switch made with no signal** (row added 22 Dec 2026, F20; ⟦OPERATOR TO CONFIRM⟧: it records the screen list's A19 "last-seen list encrypted; new messages queue" and the decision on Q51) | IndexedDB `mcsa-messages` (`src/lib/message-store.ts`), plus one localStorage flag (`mcsa.messages.off.v1`: "a receipts-off waits", no name, no words), AES-GCM under a **non-extractable** key; each waiting item goes to the server once and leaves the phone; the other man's words are kept only as the last line of each conversation, never the conversation itself; gone at log-out, deletion and wipe, and when another man's inbox opens on this phone | Yes | So he can see who he is talking to and write with no signal |
 
-**Default no** for everything else — specifically: no clinical values beyond the sync queue, no DM drafts persisted, no analytics buffering with identifiers, no location anything.
+**Default no** for everything else — specifically: no clinical values beyond the sync queue, no unsent DM drafts persisted (only a message he pressed Send on, row above), no analytics buffering with identifiers, no location anything.
 
 ## What logout wipes
 

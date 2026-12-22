@@ -702,6 +702,7 @@
       rechecking = true;
       api('/api/me').then(onMe, afterFailedCheck).catch(() => {}).finally(() => { rechecking = false; }); // a fault in onMe is not a failed check
     }
+    const mails = (/** @type {string | null} */ who) => import('./message-store').then((m) => m.onlyFor(who)).catch(() => {});
     const onMe = (/** @type {any} */ me) => { // /api/me's answer, as untyped as `api()` returns it
       // L302: a sign-up that already succeeded on this page (submitJoin) is never undone by a late start-up answer
       if (signedIn && !me?.signedIn) { markSessionKnown(); return; }
@@ -713,6 +714,7 @@
       hinted = false;
       if (!signedIn) {
         forgetSignedIn().catch(() => {});
+        void mails(null);
         markSessionKnown();
         if (wasHinted) {
           // L309 review: kept on the hint, but the server says he is signed out here now. It can never go as his, so stop,
@@ -728,6 +730,7 @@
       }
       if (myHandle && myHandle.toLowerCase() !== String(me.handle ?? '').toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); } // review: never another man's "Sent."
       myHandle = me.handle ?? '';
+      void mails(myHandle); // F20: another man's kept inbox and unsent messages go from this phone once the server names him
       hintWrite = rememberSignedIn(myHandle).catch(() => {}); // a tag of his handle on this phone, never the handle or the session
       // L66: his switches are restored AT ONCE — the A7 "I'm not safe" button reads the Crisis-features
       // switch to decide whether to raise a ticket, and nothing may delay that (a G1 flush placed

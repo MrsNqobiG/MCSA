@@ -19,9 +19,17 @@ describe('sound: only after the server confirmed, never on help or crisis', () =
     }
   });
   it('the message tone (F17) plays only after the server took the message', () => {
-    const page = readFileSync('src/routes/messages/[id]/+page.svelte', 'utf8').split('\n').filter((l) => /\bplay\('/.test(l));
-    expect(page).toHaveLength(1);
-    expect(page[0]).toMatch(/if \(r\?\.ok\) play\('send'\)/);
+    const page = readFileSync('src/routes/messages/[id]/+page.svelte', 'utf8').split('\n');
+    const at = page.flatMap((l, i) => (/\bplay\('/.test(l) ? [i] : []));
+    expect(at).toHaveLength(2); // F20: what waited and has gone, and the one he just sent. Never for "not sent yet".
+    expect(page[at[0]].trim()).toBe("if (w.sent.length) play('send');");
+    expect(page[at[1]].trim()).toMatch(/^play\('send'\);/);
+    expect(page[at[1] - 1].trim()).toMatch(/^if \(r\.state === 'done'\) \{/);
+    // and both words mean the server said ok (message-store.ts)
+    const store = readFileSync('src/lib/message-store.ts', 'utf8');
+    expect(store).toMatch(/if \(r\.ok \|\| \(w\.kind === 'delete' && r\.reason === 'message_gone'\)\) \{\n\s+went\.done\.push\(id\);/);
+    expect(store.match(/state: (r\.ok \? )?'done'(?! \|)/g)).toEqual(["state: r.ok ? 'done'", "state: 'done'"]);
+    expect(store).toMatch(/went\.done\.includes\(id\)\) return \{ state: 'done'/);
   });
   it('no tone for joining a room (support-room membership can imply health status; review U8)', () => {
     expect(app.join('\n')).not.toMatch(/play\('join'\)/);

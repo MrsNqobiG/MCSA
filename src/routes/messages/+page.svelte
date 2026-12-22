@@ -2,14 +2,15 @@
      own for signed-in men, from GET /api/dm. Filters: All, Brothers, MCSA & experts (operator, 25 Oct, Q37). The lock gates
      starting a conversation, never reading one he already has. -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
   import { ago } from '$lib/post-client';
-  import { loadInbox, type Inbox } from '$lib/talk-client';
+  import { keepInbox, mark, onlyFor, onPhone, sendWaiting, takeBack, tell, waitingFor, type Kept } from '$lib/message-store';
+  import { loadInbox, why, type Inbox } from '$lib/talk-client';
 
   const FILTERS = [['all', 'All'], ['brothers', 'Brothers'], ['staff', 'MCSA & experts']] as const;
   let box = $state<Inbox | null>(null);
@@ -19,13 +20,54 @@
   const asks = $derived(box?.state === 'ok' && filter !== 'staff' ? box.requests : []);
   const locked = $derived(box?.state === 'ok' && !box.unlocked);
 
-  async function load() { const b = await loadInbox(fetch); if (b.state === 'ok' || box?.state !== 'ok') box = b; }
+  let away = $state(0); // no answer from MCSA: when this phone last saw the inbox
+  let last = 0; // the last time it really loaded, on this page
+  let waits = $state<Map<string, string>>(new Map()); // conversations with a message that hasn't gone
+  const tags = (all: Kept[]) => new Map(all.flatMap((w) => (w.kind === 'send' ? [[w.thread, w.no ? 'Not sent' : 'Not sent yet'] as const] : [])));
+  let stuck = $state<Extract<Kept, { kind: 'send' }>[]>([]); // a clear no: shown here, because the conversation may not be in the list any more
+  function show(all: Kept[]) { waits = tags(all); stuck = all.flatMap((w) => (w.kind === 'send' && w.no ? [w] : [])); }
+  async function letGo(id: number) {
+    const ok = await takeBack(id).then(() => true, () => false);
+    if (ok) stuck = stuck.filter((w) => w.id !== id);
+    await tick(); document.getElementById('inbox-h')?.focus();
+    await say(ok ? 'Gone from this phone.' : "This phone couldn't do that. Try again in a moment.");
+  }
+  async function say(words: string) { said = ''; await tick(); said = words; }
+  let run = 0;
+  async function load(asked = false) {
+    const nth = ++run, at = mark(), b = await loadInbox(fetch);
+    if (nth !== run) return;
+    if (b.state === 'ok') {
+      box = b; away = 0; last = Date.now();
+      await keepInbox(b.me, b.threads, b.unlocked, at).catch(() => {}); // and anything of another man goes from this phone
+      const w = await sendWaiting(fetch, b.me).catch(() => null);
+      show(await waitingFor(b.me).catch(() => []));
+      if (w && tell(w)) {
+        await say(tell(w));
+        const now = await loadInbox(fetch);
+        if (nth === run && now.state === 'ok') { box = now; await keepInbox(now.me, now.threads, now.unlocked, at).catch(() => {}); }
+      } else if (asked) await say('Your inbox is up to date.');
+      if (asked) document.getElementById('inbox-h')?.focus(); // the button he pressed has gone
+    } else if (b.state === 'error') {
+      if (last) away = last;
+      else if (!away) {
+        const p = await onPhone().catch(() => null);
+        if (nth !== run) return;
+        if (p?.at) { box = { state: 'ok', me: p.who, unlocked: p.unlocked, marks: [], threads: p.threads, requests: [], canAsk: false }; away = p.at; show(p.waiting); } else box = b;
+      }
+      if (asked && away) await say('Still no answer from MCSA.');
+    } else { // a real answer: the phone's copy is not shown over it
+      if (b.state === 'signed_out') await onlyFor(null).catch(() => {});
+      box = b; away = last = 0; show([]);
+    }
+  }
   onMount(() => {
     void load();
     if (page.url.searchParams.has('removed')) { said = 'Removed from your inbox. He is not told.'; void goto('/messages', { replace: true, shallow: true }); } // said once: not again when he reloads
     const back = () => { if (document.visibilityState === 'visible') void load(); };
     document.addEventListener('visibilitychange', back);
-    return () => document.removeEventListener('visibilitychange', back);
+    window.addEventListener('online', back);
+    return () => { document.removeEventListener('visibilitychange', back); window.removeEventListener('online', back); };
   });
 </script>
 
@@ -34,12 +76,20 @@
 <HelpLink />
 <LookPage>
 <main class="inbox" data-screen-code={locked && !rows.length ? 'A21' : 'A19'} data-state={box?.state ?? 'loading'}>
-  <h1>Inbox</h1>
+  <h1 id="inbox-h" tabindex="-1">Inbox</h1>
   <p role="status" class="said">{said}</p>
+  <p role="status" class="old">{#if away}MCSA didn't answer. This is your inbox as this phone last saw it, {ago(new Date(away).toISOString())}.{#if !last}{' '}"Can we talk?" requests are not shown.{/if}{/if}</p>
+  {#if away}<button type="button" class="lk-btn ghost wide" onclick={() => load(true)}>Try again</button>{/if}
   {#if box?.state === 'ok'}
     <div class="lk-seg filters" role="group" aria-label="Show">
       {#each FILTERS as [id, label] (id)}<button type="button" aria-pressed={filter === id} onclick={() => (filter = id)}>{label}</button>{/each}
     </div>
+    {#if stuck.length}
+      <section aria-labelledby="stuck"><h2 id="stuck">Not sent</h2>
+        <ul class="list">{#each stuck as w (w.id)}<li class="panel"><p><b>To {w.handle}</b></p><p class="words">{w.body}</p><p class="small">{why(w.no ?? '')}</p>
+          <button type="button" class="lk-btn ghost sm" onclick={() => letGo(w.id)}>Remove<span class="vh"> what you wrote to {w.handle}</span></button></li>{/each}</ul>
+      </section>
+    {/if}
     {#if asks.length}
       <section aria-labelledby="asks"><h2 id="asks">Can we talk?</h2>
         <ul class="list">
@@ -50,7 +100,7 @@
     {#if rows.length}
       <section aria-labelledby="talks"><h2 id="talks">Conversations</h2>
         <ul class="list">
-          {#each rows as t (t.id)}<li><a href="/messages/{t.id}" class:unread={t.unread}><span class="top"><b>{t.handle}</b>{#if t.expert}<span class="tag">Pro</span>{/if}{#if t.unread}<span class="tag">New</span>{/if}<time datetime={t.lastAt}>{ago(t.lastAt)}</time></span><span class="last">{t.last || 'No messages yet.'}</span></a></li>{/each}
+          {#each rows as t (t.id)}<li><a href="/messages/{t.id}" class:unread={t.unread}><span class="top"><b>{t.handle}</b>{#if t.expert}<span class="tag">Pro</span>{/if}{#if t.unread}<span class="tag">New</span>{/if}{#if waits.has(t.id)}<span class="tag">{waits.get(t.id)}</span>{/if}<time datetime={t.lastAt}>{ago(t.lastAt)}</time></span><span class="last">{t.last || 'No messages yet.'}</span></a></li>{/each}
         </ul>
       </section>
     {:else if filter !== 'staff' && !asks.length}
@@ -76,7 +126,10 @@
 
 <style>
   .said { margin: 0; font-weight: 700; }
-  .said:empty { position: absolute; }
+  .words { overflow-wrap: anywhere; white-space: pre-wrap; }
+  .old { margin: 0; }
+  .said:empty, .old:empty { position: absolute; }
+  h1:focus { outline: none; }
   .inbox { display: flex; flex-direction: column; gap: var(--rel-md); }
   .filters { flex-wrap: wrap; }
   .filters button { min-height: 48px; padding: 0 14px; }
@@ -94,4 +147,5 @@
   .small { color: var(--t-muted); font-size: calc(14px * var(--lk-a)); line-height: 1.5; }
   .links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
   .links a { display: inline-flex; align-items: center; min-height: 48px; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

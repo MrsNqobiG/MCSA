@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 101 |
-| partly works | 82 |
+| works (checked) | 104 |
+| partly works | 79 |
 | demo only | 7 |
 | built per the list on 1 Nov (unchecked since) | 15 |
 | named in code and tests (unchecked) | 14 |
@@ -29,7 +29,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §2 Majita: the brotherhood | 43 | 6 | 2 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 12 | 22 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 6 |
 | §4 Help: the human safety net | 5 | 3 | 0 | 0 | 6 | 4 | 1 | 34 | 0 | 0 | 2 |
-| §5 Messages and safety tools | 17 | 10 | 0 | 1 | 1 | 0 | 1 | 3 | 0 | 0 | 2 |
+| §5 Messages and safety tools | 20 | 7 | 0 | 1 | 1 | 0 | 1 | 3 | 0 | 0 | 2 |
 | §6 Profile and Settings | 12 | 15 | 1 | 2 | 0 | 4 | 0 | 21 | 0 | 2 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 51 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 2 | 2 |
@@ -284,18 +284,18 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
-| A19 | Inbox | [B] changed | partly works | set by hand | /messages — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: real conversations, requests and filters; was marked works on 9 Nov, before the request step was decided. No last-seen list or queue with no signal yet (F20) |
+| A19 | Inbox | [B] changed | works (checked) | set by hand | /messages — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026) — F17, F18, F20: with no signal, his last inbox from this phone (sealed, gone at log-out). "Can we talk?" requests are not kept for that |
 | A21 | Inbox locked | [B] changed | works (checked) | set by hand | /messages — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: the server's own unlock; Find a Fireside |
 | MS-01 | "Can we talk?" request: send | [D] changed | works (checked) | set by hand | /messages/ask — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: only after a reply or reaction between the two; daily limit and waiting time are stand-ins. With no signal it says so and keeps his line; it does not queue. Not yet reached from GM-17 |
 | MS-02 | Request sent | [D] keep | works (checked) | set by hand | /messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: waiting, and Withdraw |
 | MS-03 | "Can we talk?" received | [D] changed | works (checked) | set by hand | /messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: Yes, Not now, Block or report; no Fireside named |
 | MS-04 | Request outcome (sender's view) [D accepted; P otherwise] | [-] keep | works (checked) | set by hand | /messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: yes opens the conversation; every other end reads closed, with no reason |
-| A20 | DM thread (conversation) | [B] changed | partly works | set by hand | /messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17, F18: real thread, sent once after a lost answer, older messages in pages, Sent, Delivered and Read, edit and delete. No stickers, voice or offline queue yet (F20); heavy-words offer CLINICIAN-UNSIGNED |
-| MS-05 | Conversation info | [P] changed | partly works | set by hand | /messages/[id]/info — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — real thread, block, report, read receipts and remove (F18); mute (F19); no profile link or offline queue; the worried page it links to is a demo |
+| A20 | DM thread (conversation) | [B] changed | partly works | set by hand | /messages/[id] — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026) — F17, F18, F20: real thread, sent once, edit, delete, read marks; with no signal what he writes waits on the phone and goes once, in order. Left: stickers, voice, and opening a conversation page fresh with no signal at all. The heavy-words offer is CLINICIAN-UNSIGNED |
+| MS-05 | Conversation info | [P] changed | partly works | set by hand | /messages/[id]/info — tests/e2e/dm.spec.ts, tests/e2e/mutes.spec.ts (22 Dec 2026) — Block, mute, report, read receipts and remove are real (F17 to F20). Left: a link to his profile, and block or mute with no signal; the worried page it links to is a demo |
 | MS-06 | Message actions sheet | [D] keep | works (checked) | set by hand | /messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F18: a button on each message, not a long press only; Edit goes when the time is up. No sticker or voice actions |
 | MS-07 | Edit a message | [D] keep | works (checked) | set by hand | /messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F18: 15 minutes (stand-in); when the time runs out his words go to the box to send as new. With no signal it says so and keeps his words. No staff page shows the words before an edit |
-| MS-08 | Delete a message | [D] keep | partly works | set by hand | /messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F18: gone for both at once, any time. Not queued with no signal yet (F20) |
-| MS-09 | Read receipts switch | [D] keep | partly works | set by hand | /messages/receipts — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F18: on by default, two-way, asks before turning off. Not queued with no signal yet (F20) |
+| MS-08 | Delete a message | [D] keep | works (checked) | set by hand | /messages/[id] — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026) — F18, F20: gone for both men; with no signal it waits, and he can still keep the message |
+| MS-09 | Read receipts switch | [D] keep | works (checked) | set by hand | /messages/receipts — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026) — F18, F20: works both ways; with no signal the choice waits, and no conversation opens before "off" is saved |
 | A6 | Sticker picker in a DM [B picker; D in DMs] | [-] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | MS-10 | Voice input: first-use notice | [-] MERGED into X-18 | removed or merged | list disposition | MERGED into X-18 |
 | MS-11 | Heavy-words nudge (writer's side) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) | src/routes/messages/[id]/+page.svelte |

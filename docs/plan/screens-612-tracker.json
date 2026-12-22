@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 101,
-    "partly": 82,
+    "works": 104,
+    "partly": 79,
     "demo": 7,
     "listed-built": 15,
     "code+test": 14,
@@ -2464,10 +2464,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§5 Messages and safety tools",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/messages — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
-      "note": "F17: real conversations, requests and filters; was marked works on 9 Nov, before the request step was decided. No last-seen list or queue with no signal yet (F20)"
+      "evidence": "/messages — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026)",
+      "note": "F17, F18, F20: with no signal, his last inbox from this phone (sealed, gone at log-out). \"Can we talk?\" requests are not kept for that"
     },
     {
       "code": "A21",
@@ -2532,8 +2532,8 @@
       "section": "§5 Messages and safety tools",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
-      "note": "F17, F18: real thread, sent once after a lost answer, older messages in pages, Sent, Delivered and Read, edit and delete. No stickers, voice or offline queue yet (F20); heavy-words offer CLINICIAN-UNSIGNED"
+      "evidence": "/messages/[id] — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026)",
+      "note": "F17, F18, F20: real thread, sent once, edit, delete, read marks; with no signal what he writes waits on the phone and goes once, in order. Left: stickers, voice, and opening a conversation page fresh with no signal at all. The heavy-words offer is CLINICIAN-UNSIGNED"
     },
     {
       "code": "MS-05",
@@ -2543,8 +2543,8 @@
       "section": "§5 Messages and safety tools",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/messages/[id]/info — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
-      "note": "real thread, block, report, read receipts and remove (F18); mute (F19); no profile link or offline queue; the worried page it links to is a demo"
+      "evidence": "/messages/[id]/info — tests/e2e/dm.spec.ts, tests/e2e/mutes.spec.ts (22 Dec 2026)",
+      "note": "Block, mute, report, read receipts and remove are real (F17 to F20). Left: a link to his profile, and block or mute with no signal; the worried page it links to is a demo"
     },
     {
       "code": "MS-06",
@@ -2574,10 +2574,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
-      "note": "F18: gone for both at once, any time. Not queued with no signal yet (F20)"
+      "evidence": "/messages/[id] — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026)",
+      "note": "F18, F20: gone for both men; with no signal it waits, and he can still keep the message"
     },
     {
       "code": "MS-09",
@@ -2585,10 +2585,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/messages/receipts — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026)",
-      "note": "F18: on by default, two-way, asks before turning off. Not queued with no signal yet (F20)"
+      "evidence": "/messages/receipts — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026)",
+      "note": "F18, F20: works both ways; with no signal the choice waits, and no conversation opens before \"off\" is saved"
     },
     {
       "code": "A6",

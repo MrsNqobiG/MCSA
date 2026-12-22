@@ -11,7 +11,7 @@ const Body = z.union([z.object({ handle: z.string().min(3).max(24) }), z.object(
 export const GET: RequestHandler = async ({ locals }) => {
   if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401 });
   const [unlock, list, asks] = await Promise.all([unlockState(locals.session.accountId), threads(locals.session.accountId), requests(locals.session.accountId)]);
-  return json({ ok: true, unlocked: unlock.unlocked, marks: unlock.marks, threads: list, requests: asks, canAsk: locals.session.role === 'member' });
+  return json({ ok: true, me: locals.session.handle, unlocked: unlock.unlocked, marks: unlock.marks, threads: list, requests: asks, canAsk: locals.session.role === 'member' });
 };
 
 export const POST: RequestHandler = async ({ locals, request }) => {

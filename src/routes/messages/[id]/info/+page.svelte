@@ -1,6 +1,6 @@
 <!-- MS-05 Conversation info (layout first drafted by Gemini, batch 08; recovered 22 Dec 2026, G34). Who the thread is with,
      from GET /api/dm/[id]/info, which marks nothing read. Block and Report are the real ones. MS-25: removing
-     it from his own inbox is F18. Mute has no backend yet (F19), so it is not offered. -->
+     it from his own inbox is F18. Mute is F19. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { page } from '$app/state';
@@ -10,7 +10,8 @@
   import ReportSheet from '$lib/components/ReportSheet.svelte';
   import { goto } from '$app/navigation';
   import { ConfirmDialog } from '$lib/look/kit/index.js';
-  import { MET, removeThread, why } from '$lib/talk-client';
+  import { leave } from '$lib/message-store';
+  import { MET, why } from '$lib/talk-client';
   import { loadThreadInfo, type ThreadInfo } from '$lib/recovered-client';
 
   let info = $state<ThreadInfo | null>(null);
@@ -24,7 +25,7 @@
   async function remove() {
     if (busy) return;
     busy = true; said = '';
-    const r = await removeThread(fetch, page.params.id ?? '');
+    const id = page.params.id ?? '', r = await leave(fetch, id); // F20: a message still waiting here must not bring it back
     busy = false;
     if (r.ok) await goto('/messages?removed=1'); else said = r.reason === 'offline' ? why('offline') : `Not removed. ${why(r.reason)}`;
   }

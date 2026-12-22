@@ -73,17 +73,17 @@ test('ask, yes, write, block: the whole way on two phones', async ({ page, brows
   await page.reload();
   await page.getByRole('link', { name: 'Open the conversation' }).click();
   await expect(page.getByRole('list', { name: 'Messages' })).toContainText('Sharp. Tonight?');
-  // his words stay in the box when nothing answers, and land once when he tries again
+  // F20: it arrived but the answer was lost: it waits on the phone, and is on the server once when he checks again
   const url = page.url().replace(/.*\/messages\//, '**/api/dm/');
   let first = true;
   await page.route(url, async (r) => { if (r.request().method() === 'POST' && first) { first = false; await r.fetch(); return r.abort(); } return r.continue(); }); // it arrived; the answer was lost
   const box = page.getByLabel(`Message ${bro}`);
   await box.fill('Yes, at eight');
   await page.getByRole('button', { name: 'Send' }).click();
-  await expect(page.getByText(/we can't say if that went through/)).toBeVisible();
-  await expect(box).toHaveValue('Yes, at eight');
-  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByText('Not sent yet. It is kept on this phone.')).toBeVisible();
   await expect(box).toHaveValue('');
+  await page.getByRole('button', { name: 'Check for new messages' }).click();
+  await expect(page.getByText('Your waiting message is sent.')).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: 'Yes, at eight' })).toHaveCount(1);
   // heavy words: offered on the phone, nobody told
   await box.fill(`Today ${heavyTerm}.`);
@@ -272,19 +272,36 @@ test('MS-09, ST-07: Sent, Delivered, Read; turning receipts off asks first, is s
   await b.reload();
   await expect(flip).not.toBeChecked();
   await mark('Delivered');
-  // saved, but the answer was lost: the switch shows what the server holds, not a guess
-  await b.route('**/api/dm/receipts', async (r) => { if (r.request().method() === 'PATCH') { await r.fetch(); await r.abort(); } else await r.continue(); });
-  await flip.click();
-  await expect(b.getByText(/didn't answer/)).toBeVisible();
-  await expect(flip).toBeChecked();
-  await b.unrouteAll();
-  await flip.click(); await b.getByRole('button', { name: 'Turn off' }).click();
-  await expect(b.getByText('Saved. Read receipts are off.')).toBeVisible();
-  // a change that did not reach the server moves the switch back and says so
+  // F20: no answer: his choice waits on this phone, says so, also after he comes back, and is saved when there is signal
   await b.route('**/api/dm/receipts', (r) => (r.request().method() === 'PATCH' ? r.abort() : r.continue()));
   await flip.click();
-  await expect(b.getByText(/didn't answer/)).toBeVisible();
+  await expect(b.getByText('Not saved yet. It goes the next time you open your messages with signal.')).toBeVisible();
+  await expect(flip).toBeChecked();
+  expect((await (await b.request.get('/api/dm/receipts')).json()).on).toBe(false);
+  await b.reload();
+  await expect(b.getByText('Your last change is not saved yet.', { exact: false })).toBeVisible();
+  await expect(flip).toBeChecked();
+  await clean(b);
+  // he changes his mind, still with no signal: only the last choice counts
+  await flip.click(); await b.getByRole('button', { name: 'Turn off' }).click();
+  await expect(b.getByText('Not saved yet. It goes the next time you open your messages with signal.')).toBeVisible();
   await expect(flip).not.toBeChecked();
+  // the server has him "on" (put there from another phone); a conversation stays closed until "off" is saved, or the other man would see Read
+  expect((await b.request.patch('/api/dm/receipts', { data: { on: true }, headers: { origin: new URL(b.url()).origin } })).status()).toBe(200);
+  await page.goto(url); await page.getByLabel(`Message ${bro}`).fill('third line'); await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByText('Sent.', { exact: true })).toBeVisible();
+  await b.goto('/messages'); await expect(b.getByRole('heading', { name: 'Conversations' })).toBeVisible(); // the phone knows the conversation
+  await b.goto(url);
+  await expect(b.getByText(/Your change to read receipts isn't saved yet/)).toBeVisible();
+  await expect(b.locator('.words')).toHaveCount(0);
+  await mark('Delivered');
+  // with no answer at all he still sees his switch and can move it
+  await b.unrouteAll(); await b.route('**/api/dm/receipts', (r) => r.abort());
+  await b.goto('/messages/receipts'); await expect(flip).not.toBeChecked();
+  await b.unrouteAll(); await b.goto(url);
+  await expect(b.locator('.words', { hasText: 'third line' })).toBeVisible();
+  expect((await (await b.request.get('/api/dm/receipts')).json()).on).toBe(false);
+  await mark('Delivered');
   await ctx.close();
 });
 
@@ -308,5 +325,274 @@ test('MS-25: removing a conversation takes it out of his inbox only', async ({ p
   await page.getByRole('link', { name: new RegExp(bro) }).click();
   await expect(page.locator('.words', { hasText: 'are you there?' })).toBeVisible();
   await expect(page.locator('.words', { hasText: 'first line' })).toHaveCount(0);
+  await ctx.close();
+});
+
+/** what is in the phone's message store, as stored (sealed), and how many */
+const kept = (p: Page) => p.evaluate(async () => {
+  if (!(await indexedDB.databases()).some((d) => d.name === 'mcsa-messages')) return { n: 0, raw: '' };
+  const d: IDBDatabase = await new Promise((ok) => { const r = indexedDB.open('mcsa-messages'); r.onsuccess = () => ok(r.result); });
+  const all: { iv: Uint8Array; ct: Uint8Array }[] = await new Promise((ok) => { const r = d.transaction('entries').objectStore('entries').getAll(); r.onsuccess = () => ok(r.result); });
+  d.close(); return { n: all.length, raw: all.map((x) => JSON.stringify(x, (_, v) => (v instanceof Uint8Array ? new TextDecoder('latin1').decode(v) : v))).join('') };
+});
+
+test('F20, A19, A20: with no signal he sees his last inbox, writes and deletes; it waits sealed on the phone and goes once, in order, when signal is back', async ({ page, browser }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  await page.setViewportSize({ width: 320, height: 700 });
+  const ctx = await browser.newContext(); const b = await ctx.newPage();
+  const { me, bro, url } = await talking(page, b);
+  await page.goto('/messages');
+  await expect(page.getByRole('link', { name: new RegExp(bro) })).toBeVisible();
+  await expect.poll(async () => (await kept(page)).n).toBe(1);
+  await page.evaluate(() => navigator.serviceWorker.ready); // the app is on the phone
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  await page.context().setOffline(true);
+  // the inbox page itself is already open: he goes into the conversation from it
+  await page.getByRole('link', { name: new RegExp(bro) }).click();
+  await expect(page.getByRole('heading', { name: bro })).toBeVisible();
+  await expect(page.getByText(/MCSA didn't answer, so what you two wrote isn't on the screen/)).toBeVisible();
+  const box = page.getByLabel(`Message ${bro}`);
+  for (const words of ['one with no signal', 'two with no signal', 'three, a mistake']) {
+    await box.fill(words); await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.getByRole('listitem').filter({ hasText: words })).toContainText('Not sent yet');
+    await expect(box).toHaveValue('');
+  }
+  await clean(page);
+  const store = await kept(page);
+  expect(store.n).toBe(4); expect(store.raw).not.toContain('signal'); expect(store.raw).not.toContain(bro); // sealed, not plain
+  await page.getByRole('button', { name: /^Take back three, a mistake/ }).click();
+  await expect(box).toHaveValue('three, a mistake'); await box.fill('');
+  await expect(page.getByRole('listitem')).toHaveCount(2);
+  await expect(page.getByText(/^Taken back\. It may have got through/)).toBeVisible();
+  // back to the inbox: as last seen, and it says so
+  await page.getByRole('link', { name: 'Inbox', exact: true }).click();
+  await expect(page.getByText(/This is your inbox as this phone last saw it/)).toBeVisible();
+  await expect(page.getByRole('link', { name: new RegExp(bro) })).toContainText('Not sent yet');
+  await clean(page);
+  expect((await (await b.request.get('/api/dm/' + url.split('/').pop())).json()).messages).toHaveLength(1); // nothing reached the server
+  await page.context().setOffline(false);
+  await expect(page.getByText('2 waiting messages are sent.')).toBeVisible();
+  await expect(page.getByText('Not sent yet')).toHaveCount(0);
+  await b.goto(url);
+  await expect(b.locator('.words')).toHaveText(['first line', 'one with no signal', 'two with no signal']);
+  expect((await kept(page)).n).toBe(1);
+  // a delete with no signal
+  await page.goto(url);
+  await expect(page.locator('.words', { hasText: 'two with no signal' })).toBeVisible();
+  await page.context().setOffline(true);
+  await opts(page, 'two with no signal').click();
+  await page.getByRole('button', { name: 'Delete message' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete message' }).click();
+  await expect(page.getByText('Not deleted yet. It goes the next time you open your messages with signal.')).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'two with no signal' })).toContainText('Not deleted yet');
+  await page.context().setOffline(false);
+  await expect(page.getByText('What you deleted is gone for both of you.')).toBeVisible();
+  await b.reload();
+  await expect(b.getByText('Message deleted')).toBeVisible();
+  expect(me).toBeTruthy(); await ctx.close();
+});
+
+test('F20: a message that waits goes only as the man who wrote it, a refused one says so, and log-out takes it off the phone', async ({ page, browser }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  const ctx = await browser.newContext(); const b = await ctx.newPage();
+  const { me, bro, url } = await talking(page, b);
+  await page.goto('/messages'); await expect.poll(async () => (await kept(page)).n).toBe(1);
+  await page.goto(url);
+  const hold = async (words: string) => {
+    await page.route('**/api/dm/*', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue()));
+    await page.getByLabel(`Message ${bro}`).fill(words); await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.getByRole('listitem').filter({ hasText: words })).toContainText('Not sent yet');
+    await page.unrouteAll();
+  };
+  await hold('too late for this');
+  // he is blocked before it goes: it is refused, and says no more than any refusal does
+  expect((await send(b, '/api/dm', { block: me, on: true })).status).toBe(200);
+  await page.getByRole('button', { name: 'Check for new messages' }).click();
+  const line = page.getByRole('listitem').filter({ hasText: 'too late for this' });
+  await expect(line).toContainText("Not sent. You can't message this person now.");
+  await expect(page.locator('body')).not.toContainText(/blocked/i);
+  await line.getByRole('button', { name: /^Take back/ }).click();
+  await expect(line).toHaveCount(0);
+  expect((await send(b, '/api/dm', { block: me, on: false })).status).toBe(200);
+  await hold('mine alone');
+  // someone else signs in on this phone without him logging out: nothing of his is shown or sent, and it goes from the phone
+  const other = name('dq_');
+  await signup(page, other);
+  await page.goto('/messages');
+  await expect(page.locator('main')).toHaveAttribute('data-screen-code', 'A21'); // a new man's own inbox
+  await expect(page.getByText(bro)).toHaveCount(0);
+  await expect.poll(async () => (await kept(page)).n).toBe(1); // the new man's own list
+  expect((await (await b.request.get('/api/dm/' + url.split('/').pop())).json()).messages).toHaveLength(1);
+  // log-out
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
+  await page.locator('[data-action="logOut"]').click();
+  await page.waitForURL((u) => u.pathname === '/' && !u.search);
+  await expect.poll(async () => page.evaluate(async () => (await indexedDB.databases()).some((d) => d.name === 'mcsa-messages'))).toBe(false);
+  await ctx.close();
+});
+
+test('F20: busy keeps a message waiting; taken back and sent again lands once; a removed conversation stays removed; signed out shows nothing', async ({ page, browser }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  const ctx = await browser.newContext(); const b = await ctx.newPage();
+  const { bro, url } = await talking(page, b);
+  const id = url.split('/').pop()!, his = async () => (await (await b.request.get('/api/dm/' + id)).json()).messages.map((m: { body: string }) => m.body);
+  await page.goto('/messages'); await expect.poll(async () => (await kept(page)).n).toBe(1);
+  await page.goto(url);
+  const box = page.getByLabel(`Message ${bro}`), go = page.getByRole('button', { name: 'Send', exact: true });
+  const line = (w: string) => page.getByRole('listitem').filter({ hasText: w });
+  const post = (how: (r: import('@playwright/test').Route) => Promise<void>) => page.route('**/api/dm/*', (r) => (r.request().method() === 'POST' ? how(r) : r.continue()));
+  // the server is busy: it waits, and goes on his own tap
+  await post((r) => r.fulfill({ status: 503, json: { ok: false, reason: 'busy' } }));
+  await box.fill('while busy'); await go.click();
+  await expect(line('while busy')).toContainText('Not sent yet');
+  await page.unrouteAll();
+  await page.getByRole('button', { name: 'Try to send it now' }).click();
+  await expect(line('while busy')).toContainText('Sent');
+  await expect(line('while busy')).toHaveCount(1);
+  // it landed, the answer was lost, he takes it back and sends the same words: once on the server
+  await post(async (r) => { await r.fetch(); await r.abort(); });
+  await box.fill('landed once'); await go.click();
+  await expect(line('landed once')).toContainText('Not sent yet');
+  await page.getByRole('button', { name: /^Take back landed once/ }).click();
+  await expect(box).toHaveValue('landed once');
+  await page.unrouteAll(); await go.click();
+  await expect(page.getByText('Sent.', { exact: true })).toBeVisible();
+  expect(await his()).toEqual(['first line', 'while busy', 'landed once']);
+  // one waits; he removes the conversation: it never goes and the conversation does not come back
+  await post((r) => r.abort());
+  await box.fill('never this'); await go.click();
+  await expect(line('never this')).toContainText('Not sent yet');
+  await page.getByRole('link', { name: /Report, block and more/ }).click();
+  await page.getByRole('button', { name: 'Remove from my inbox' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: /Remove/ }).click();
+  await expect(page.getByText('Removed from your inbox. He is not told.')).toBeVisible();
+  await page.unrouteAll(); await page.reload();
+  await expect(page.locator('main')).toHaveAttribute('data-state', 'ok');
+  await expect(page.getByRole('link', { name: new RegExp(bro) })).toHaveCount(0);
+  expect(await his()).not.toContain('never this');
+  // the wrong man: refused, and nothing changed
+  const as = { headers: { origin: new URL(page.url()).origin } };
+  expect((await page.request.post('/api/dm/' + id, { ...as, data: { body: 'as another', as: bro } })).status()).toBe(409);
+  expect((await page.request.patch('/api/dm/receipts', { ...as, data: { on: false, as: bro } })).status()).toBe(409);
+  const own = (await (await b.request.get('/api/dm/' + id)).json()).messages[0].id;
+  expect((await page.request.delete(`/api/dm/${id}/messages/${own}?as=${bro}`, as)).status()).toBe(409);
+  expect(await his()).toEqual(['first line', 'while busy', 'landed once']);
+  await ctx.close();
+});
+
+test('F20: another man on this phone, or nobody signed in, never sees the kept inbox, with signal or without', async ({ page, browser }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  const ctx = await browser.newContext(); const b = await ctx.newPage();
+  const { bro } = await talking(page, b);
+  const cut = () => page.route('**/api/dm**', (r) => r.abort());
+  await page.goto('/messages'); await expect(page.getByRole('link', { name: new RegExp(bro) })).toBeVisible();
+  await expect.poll(async () => (await kept(page)).n).toBe(1);
+  // no answer: his own last inbox. Then a real "signed out" takes it off the screen, and it does not come back without signal
+  await cut(); await page.reload();
+  await expect(page.getByText(/This is your inbox as this phone last saw it/)).toBeVisible();
+  await expect(page.getByRole('link', { name: new RegExp(bro) })).toBeVisible();
+  await page.unrouteAll();
+  const cookies = await page.context().cookies(); await page.context().clearCookies();
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.locator('main')).toHaveAttribute('data-state', 'signed_out');
+  await cut(); await page.reload();
+  await expect(page.locator('main')).toHaveAttribute('data-state', 'error');
+  await expect(page.locator('body')).not.toContainText(bro);
+  // he signs in again: it is his again
+  await page.unrouteAll(); await page.context().addCookies(cookies); await page.goto('/messages');
+  await expect(page.getByRole('link', { name: new RegExp(bro) })).toBeVisible();
+  await expect.poll(async () => (await kept(page)).n).toBe(1);
+  // someone else signs in, lands on Home, and has no signal when he opens his inbox
+  await signup(page, name('dz_'));
+  await page.goto('/?screen=home'); await expect.poll(async () => (await kept(page)).n).toBe(0);
+  await cut(); await page.goto('/messages');
+  await expect(page.locator('main')).toHaveAttribute('data-state', 'error');
+  await expect(page.locator('body')).not.toContainText(bro);
+  await ctx.close();
+});
+
+test('F20: a phone that can not keep things still sends and reads', async ({ page, browser }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  const ctx = await browser.newContext(); const b = await ctx.newPage();
+  const { bro, url } = await talking(page, b);
+  await page.addInitScript(() => { const open = indexedDB.open.bind(indexedDB); IDBFactory.prototype.open = function (n: string, v?: number) { return n === 'mcsa-messages' ? ({} as IDBOpenDBRequest) : open(n, v); }; }); // it never answers
+  await page.goto('/messages'); await expect(page.getByRole('link', { name: new RegExp(bro) })).toBeVisible();
+  await page.goto(url); await expect(page.locator('.words', { hasText: 'first line' })).toBeVisible();
+  const box = page.getByLabel(`Message ${bro}`);
+  await box.fill('still goes'); await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByText('Sent.', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await page.route('**/api/dm/*', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue()));
+  await box.fill('kept in the box'); await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByText(/Your words are still in the box. Sending them again is safe/)).toBeVisible();
+  await expect(box).toHaveValue('kept in the box');
+  await ctx.close();
+});
+
+test('F20: after log-out in another tab nothing is written back, and a real "signed out" keeps his words in the box', async ({ page, browser }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  const ctx = await browser.newContext(); const b = await ctx.newPage();
+  const { bro, url } = await talking(page, b);
+  await page.goto('/messages'); await expect.poll(async () => (await kept(page)).n).toBe(1);
+  await page.goto(url);
+  const box = page.getByLabel(`Message ${bro}`), go = page.getByRole('button', { name: 'Send', exact: true });
+  await expect(page.locator('.words', { hasText: 'first line' })).toBeVisible();
+  const two = await page.context().newPage(); await two.goto('/help');
+  const cookies = await page.context().cookies(); await page.context().clearCookies();
+  await two.evaluate(async () => { localStorage.clear(); await new Promise((r) => { const d = indexedDB.deleteDatabase('mcsa-messages'); d.onsuccess = d.onerror = r; }); }); // what log-out does on this phone
+  await box.fill('after log-out'); await go.click();
+  await expect(page.getByText('Not sent. You are signed out. Sign in and try again. Your words are still in the box.')).toBeVisible();
+  await expect(box).toHaveValue('after log-out');
+  expect((await kept(page)).n).toBe(0);
+  // no signal, still the old page: it can't be kept, and he is told
+  await page.route('**/api/dm**', (r) => r.abort()); await page.route('**/api/dm/*', (r) => r.abort());
+  await go.click(); await expect(page.getByText(/Your words are still in the box. Sending them again is safe/)).toBeVisible();
+  expect((await kept(page)).n).toBe(0);
+  // signed in again: it goes
+  await page.unrouteAll(); await page.context().addCookies(cookies);
+  await go.click(); await expect(page.getByText('Sent.', { exact: true })).toBeVisible();
+  await ctx.close();
+});
+
+test('F20: a removal with no answer stops what waits; "Keep it" is honest; what he takes back survives a page change', async ({ page, browser }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  const ctx = await browser.newContext(); const b = await ctx.newPage();
+  const { bro, url } = await talking(page, b);
+  const id = url.split('/').pop()!, his = async () => (await (await b.request.get('/api/dm/' + id)).json()).messages.map((m: { body: string }) => m.body);
+  await page.goto('/messages'); await expect.poll(async () => (await kept(page)).n).toBe(1);
+  await page.goto(url);
+  const box = page.getByLabel(`Message ${bro}`), go = page.getByRole('button', { name: 'Send', exact: true });
+  // the delete lands, its answer is lost, then he taps Keep it
+  await box.fill('to delete'); await go.click(); await expect(page.getByText('Sent.', { exact: true })).toBeVisible();
+  await page.route('**/api/dm/*/messages/*', async (r) => { await r.fetch(); await r.abort(); });
+  await opts(page, 'to delete').click(); await page.getByRole('button', { name: /^Delete/ }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: /^Delete/ }).click();
+  await expect(page.getByText('Not deleted yet', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /^Keep it/ }).click();
+  await expect(page.getByText('Too late: it has been deleted.')).toBeVisible();
+  await page.unrouteAll();
+  // one waits; the removal gets no answer: it never goes, and he can read it in his inbox
+  await page.route('**/api/dm/*', (r) => (r.request().method() === 'GET' ? r.continue() : r.abort()));
+  await box.fill('stopped one'); await go.click(); await expect(page.getByText('Not sent yet. It is kept on this phone.')).toBeVisible();
+  await page.getByRole('link', { name: /Report, block and more/ }).click();
+  await page.getByRole('button', { name: 'Remove from my inbox' }).click(); await page.getByRole('alertdialog').getByRole('button', { name: /Remove/ }).click();
+  await expect(page.getByText(/MCSA didn't answer/)).toBeVisible();
+  await page.unrouteAll(); await page.goto('/messages');
+  const not = page.getByRole('region', { name: 'Not sent' });
+  await expect(not).toContainText('stopped one'); await expect(not).toContainText('You removed this conversation before it went.');
+  expect(await his()).not.toContain('stopped one');
+  await clean(page);
+  // taken back into the box, and still there after another page
+  await page.goto(url); await page.getByRole('button', { name: /^Take back stopped one/ }).click(); await expect(box).toHaveValue('stopped one');
+  await page.getByRole('link', { name: /Report, block and more/ }).click(); await expect(page.locator('main')).toHaveAttribute('data-screen-code', 'MS-05'); await page.goBack(); await expect(box).toHaveValue('stopped one');
+  // "off" waits and his session ends: the conversation says signed out, not a copy from the phone
+  await page.route('**/api/dm/receipts', (r) => (r.request().method() === 'PATCH' ? r.abort() : r.continue()));
+  await page.goto('/messages/receipts'); await page.getByRole('switch').click(); await page.getByRole('button', { name: 'Turn off' }).click();
+  await expect(page.getByText(/^Not saved yet/)).toBeVisible();
+  await page.unrouteAll(); const cookies = await page.context().cookies(); await page.context().clearCookies();
+  await page.goto(url); await expect(page.locator('main')).toHaveAttribute('data-state', 'signed_out'); await expect(page.locator('body')).not.toContainText(bro);
+  // he signs in and opens the conversation first: "off" is saved before anything is marked Read
+  await page.context().addCookies(cookies); await page.goto(url);
+  await expect(page.locator('.words', { hasText: 'first line' })).toBeVisible();
+  expect((await (await page.request.get('/api/dm/receipts')).json()).on).toBe(false);
   await ctx.close();
 });

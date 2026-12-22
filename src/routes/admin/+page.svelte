@@ -18,6 +18,7 @@
     { href: '/', title: 'Back to the app', what: 'The rooms, as members see them.', live: false }
   ];
   const people = $derived([
+    { href: '/admin/fund', title: "Brother's fund", what: data.fundWaiting ? `${data.fundWaiting} waiting for an answer.` : 'Nobody waiting.', live: data.fundWaiting > 0 },
     { href: '/verify', title: 'Experts waiting for a check', what: data.pendingExperts ? `${data.pendingExperts} application${data.pendingExperts === 1 ? '' : 's'} waiting for a person.` : 'None waiting. A person verifies every expert.', live: true }
   ]);
 </script>

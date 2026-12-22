@@ -18,8 +18,11 @@ describe('Man Power terms and the brother\'s fund copy', () => {
     expect(BETTER_MAN_MORE.manPowerTermsNote).toMatch(/LEGAL-UNSIGNED.*NEEDS-SOURCE/); // the marks are for us
     expect(JSON.stringify(t)).not.toMatch(/⟦|UNSIGNED|NEEDS-SOURCE/); // and never on a man's screen
   });
-  it('says plainly that asking the fund is not connected', () => {
-    expect(BETTER_MAN_MORE.brothersFund.notConnected).toMatch(/nothing was sent/);
+  it('the fund says when it is empty, who sees a request, and what a named brother is told (F15)', () => {
+    const f = BETTER_MAN_MORE.brothersFund;
+    expect(f.empty).toMatch(/asking is closed/);
+    expect(f.privacyNote).toBe('Only staff see who asked.');
+    expect(f.named).toMatch(/hears only of a yes, and we never tell him who named him/);
   });
   it('carries no invented resources, demo pros or real-organisation links', () => {
     const all = JSON.stringify(BETTER_MAN_MORE);

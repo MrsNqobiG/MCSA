@@ -29,6 +29,7 @@ const samples: Record<keyof typeof lines, () => string[]> = {
   reply: () => allRooms.map((r) => lines.reply('Thabo_Rise', roomForLine(r))),
   helpful: () => [lines.helpful()],
   shoutout: () => [lines.shoutout('Thabo_Rise')],
+  fund: () => [lines.fund()],
   backAsked: () => [lines.backAsked('Thabo_Rise')],
   backed: () => [lines.backed('Thabo_Rise')],
   backTweak: () => [lines.backTweak('Thabo_Rise')],

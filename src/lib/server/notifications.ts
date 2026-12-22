@@ -44,6 +44,7 @@ export const lines = {
   helpful: () => 'The man who asked says your answer helped him.',
   shoutout: (handle: string) => `${handle} sent you a shoutout. Only you can see it.`,
   welcome: (handle: string) => `${handle} says: Aweh, welcome.`,
+  fund: () => `The brother's fund has news for you.`,
   backAsked: (handle: string) => `${handle} asked you to back a Plan.`,
   backed: (handle: string) => `${handle} co-signed your Plan.`,
   backTweak: (handle: string) => `${handle} suggested a small change to your Plan.`,
@@ -105,6 +106,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'staff_notice': case 'second_look': return '/messages/notices';
     case 'shoutout': return '/shoutouts';
     case 'backAsked': return '/cosign';
+    case 'fund': return '/better-man/brothers-fund';
     case 'backAnswer': return '/better-man/plans';
     case 'welcome': return '/majita/new-brothers';
     case 'booking': return '/profile/pros';

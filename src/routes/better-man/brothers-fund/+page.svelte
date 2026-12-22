@@ -1,42 +1,133 @@
-<!-- BM-45 · Ask the brother's fund (private) [D] (Screens List §3; Δ049, Δ090, Δ186). Reviewed and rebuilt from Gemini
-     batch 14, 19 Dec 2026. What the fund is → what it can pay for → "not connected yet". There is no server route for fund
-     requests, so this page sends nothing and says so: Gemini's version showed "request sent quietly" for a request kept
-     only in the phone's plain storage (rule: no fake success). Allocating the fund is human-only (Δ044). -->
+<!-- BM-45 · Ask the brother's fund (private), and BM-46 · Nominate a brother (private) [D] (Screens List §3; Δ044, Δ049, Δ186).
+     F15: a real request, read and decided by an admin (AD-17, /admin/fund). Closed, and it says so, while the fund is empty.
+     A brother who was named is told only of a yes, and never that he was named. Works without JavaScript. -->
 <script lang="ts">
+  import { tick, untrack } from 'svelte';
+  import { enhance } from '$app/forms';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { BETTER_MAN_MORE } from '$lib/better-man-more.js';
+  import type { SubmitFunction } from './$types';
 
   const copy = BETTER_MAN_MORE.brothersFund;
+  const WHAT = { ticket: 'A ticket', course: 'A course' };
+  let { data, form } = $props();
+  let busy = $state(false), lost = $state(false);
+  // his words, each form its own: kept through every answer but a yes to that form
+  const back = (b: boolean) => untrack(() => (form && 'note' in form && form.forBrother === b ? String(form.note) : ''));
+  let mine = $state(back(false)), his = $state(back(true)), brother = $state('');
+  const waiting = $derived(data.asks.some((a) => a.open));
+  const send: SubmitFunction = ({ cancel, action, formData }) => {
+    if (busy) { cancel(); return; }
+    busy = true; lost = false;
+    return async ({ result, update }) => {
+      if (result.type === 'error') lost = true;
+      // a refusal means this page may be out of date; after "no answer" it stays, so the same try again counts once
+      else await update({ reset: result.type === 'success', refreshAll: result.type !== 'failure' || result.status !== 503 });
+      if (result.type === 'success' && action.search === '?/ask') { if (formData.has('brother')) { his = ''; brother = ''; } else mine = ''; }
+      busy = false; await tick(); document.getElementById('fund-said')?.focus();
+    };
+  };
 </script>
 
-<svelte:head><title>Ask the brother's fund · Men's Conference SA</title></svelte:head>
+<svelte:head><title>The brother's fund · Men's Conference SA</title></svelte:head>
+
+{#snippet what(question: string)}
+  <fieldset><legend>{question}</legend>
+    {#each copy.items as item (item.id)}<label class="pick"><input type="radio" name="what" value={item.what} required /> <span>{item.label}</span></label>{/each}
+  </fieldset>
+{/snippet}
 
 <HelpLink />
 <LookPage>
-<main class="fund" data-screen-code="BM-45">
+<main class="fund" data-screen-code="BM-45" data-state={data.state}>
   <h1>{copy.title}</h1>
   <p class="lede">{copy.lead}</p>
-  <section class="panel" aria-labelledby="pay-h">
-    <h2 id="pay-h">What it can pay for</h2>
-    <ul>
-      {#each copy.items as item (item.id)}<li>{item.label}</li>{/each}
-    </ul>
-    <p class="meta">{copy.privacyNote}</p>
-  </section>
-  <p class="notice" role="status">{copy.notConnected}</p>
+  {#if lost}<p id="fund-said" class="said" role="alert" tabindex="-1">MCSA didn't answer, so we can't say if that was sent. Check your signal, then load this page again.</p>
+  {:else if form?.message}<p id="fund-said" class="said" role={form.bad ? 'alert' : 'status'} tabindex="-1">{form.message}</p>{/if}
+
+  {#if data.state === 'signed_out'}
+    <p>Sign in to ask. <a href="/signin?next=%2Fbetter-man%2Fbrothers-fund">Sign in</a></p>
+  {:else if data.state === 'staff'}
+    <p>The fund is for members. Admins answer requests on the <a href="/admin/fund">fund desk</a>.</p>
+  {:else if data.state === 'failed'}
+    <p role="alert">MCSA could not load the fund. Nothing is lost. <a href="/better-man/brothers-fund">Try again</a></p>
+  {:else}
+    {#if data.asks.length}
+      <section aria-labelledby="mine-h">
+        <h2 id="mine-h">For you</h2>
+        <ul>
+          {#each data.asks as a, i (a.id ?? i)}
+            <li><p><b>{WHAT[a.what]}</b><span>{a.outcome === 'funded' ? 'Yes from the fund' : a.outcome === 'declined' ? 'Not this time' : 'With staff'}</span></p>
+              {#if a.answer}<p class="answer">{a.answer}</p>{/if}
+              {#if a.open && a.id}<form method="POST" action="?/takeBack" use:enhance={send}><input type="hidden" name="id" value={a.id} /><button type="submit" class="lk-btn ghost sm" disabled={busy}>Take it back</button></form>{/if}</li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+    {#if data.named.length}
+      <section aria-labelledby="named-h">
+        <h2 id="named-h">Brothers you named</h2>
+        <ul>
+          {#each data.named as a (a.id)}
+            <li><p><b>{a.brother}</b><span>{WHAT[a.what]}{' · '}{a.open ? 'With staff' : 'Staff have looked at it'}</span></p>
+              {#if a.open}<form method="POST" action="?/takeBack" use:enhance={send}><input type="hidden" name="id" value={a.id} /><button type="submit" class="lk-btn ghost sm" aria-label="Take back your request for {a.brother}" disabled={busy}>Take it back</button></form>{/if}</li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+
+    {#if !data.hasMoney}
+      <p class="notice" role="note">{copy.empty}</p>
+    {:else}
+      <section aria-labelledby="ask-h">
+        <h2 id="ask-h">Ask for yourself</h2>
+        {#if waiting}<p>Your request is with staff. You can ask again after they answer.</p>
+        {:else}
+          <form method="POST" action="?/ask" class="ask" use:enhance={send}>
+            {@render what('What do you need?')}
+            <label for="fund-note">{copy.askNote}</label>
+            <textarea id="fund-note" name="note" rows="3" maxlength="300" bind:value={mine}></textarea>
+            <p class="meta">{copy.privacyNote} A person decides, never a computer.</p>
+            <button type="submit" class="lk-btn wide" aria-disabled={busy}>{busy ? 'Sending…' : 'Ask privately'}</button>
+          </form>
+        {/if}
+      </section>
+      {#if data.brothers.length}
+        <section aria-labelledby="name-h">
+          <h2 id="name-h">Name a brother</h2>
+          <form method="POST" action="?/ask" class="ask" use:enhance={send}>
+            <label for="fund-who">Which brother?</label>
+            <select id="fund-who" name="brother" required bind:value={brother}><option value="">Pick a brother</option>{#each data.brothers as b (b)}<option value={b}>{b}</option>{/each}</select>
+            {@render what('What does he need?')}
+            <label for="fund-why">{copy.askNote}</label>
+            <textarea id="fund-why" name="note" rows="3" maxlength="300" bind:value={his}></textarea>
+            <p class="meta">{copy.named} A person decides, never a computer.</p>
+            <button type="submit" class="lk-btn wide" aria-disabled={busy}>{busy ? 'Sending…' : 'Nominate privately'}</button>
+          </form>
+        </section>
+      {/if}
+    {/if}
+  {/if}
   <p class="links"><a href="/better-man/courses">Free courses</a> <a href="/better-man">Better Man</a></p>
 </main>
 </LookPage>
 
 <style>
-  .fund { display: flex; flex-direction: column; gap: var(--rel-md); }
-  h1, .lede { margin: 0; }
-  h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  ul { margin: 0; padding-left: 20px; }
-  .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-weight: 600; }
-  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
-  .links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; }
-  .links a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); }
+  .said { font-weight: 700; }
+  section, .ask { display: flex; flex-direction: column; gap: 12px; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  li { padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); display: flex; flex-direction: column; gap: 10px; }
+  li p { margin: 0; overflow-wrap: anywhere; }
+  li p:first-child { display: flex; flex-direction: column; gap: 4px; }
+  li span, .meta { color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }
+  .answer { white-space: pre-wrap; }
+  .notice { margin: 0; padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-wash); }
+  fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
+  .ask > label { font-weight: 700; }
+  .pick { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: var(--lk-radius-btn); background: var(--t-surface); }
+  .pick input { width: 24px; height: 24px; flex: none; accent-color: var(--t-accent); }
+  .links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+  .links a { display: inline-flex; align-items: center; min-height: 48px; }
 </style>

@@ -8,15 +8,15 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 85 |
+| works (checked) | 88 |
 | partly works | 80 |
 | demo only | 7 |
 | built per the list on 1 Nov (unchecked since) | 16 |
 | named in code and tests (unchecked) | 14 |
 | named in code, no test (unchecked) | 24 |
 | named in a test only | 11 |
-| not found in code | 331 |
-| skeleton only: hidden, not built (still to do) | 6 |
+| not found in code | 329 |
+| skeleton only: hidden, not built (still to do) | 5 |
 | roadmap, not in scope now | 11 |
 | removed or merged | 27 |
 | **all** | **612** |
@@ -27,14 +27,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | §1 A man's first visit: install, welcome and onboarding | 5 | 19 | 0 | 2 | 4 | 2 | 8 | 3 | 1 | 0 | 5 |
 | §2 Majita: the brotherhood | 43 | 6 | 2 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 7 | 24 | 4 | 0 | 0 | 7 | 0 | 6 | 4 | 0 | 6 |
+| §3 Better Man: growth, learning and Man Power | 9 | 24 | 4 | 0 | 0 | 7 | 0 | 5 | 3 | 0 | 6 |
 | §4 Help: the human safety net | 5 | 3 | 0 | 0 | 6 | 4 | 1 | 34 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 9 | 6 | 0 | 2 | 1 | 0 | 2 | 13 | 0 | 0 | 2 |
 | §6 Profile and Settings | 10 | 15 | 1 | 2 | 0 | 3 | 0 | 24 | 0 | 2 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 51 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 48 | 0 | 5 | 3 |
+| §10 Admin, partners, sponsors and research | 1 | 0 | 0 | 0 | 1 | 1 | 0 | 47 | 0 | 5 | 3 |
 | §11 Screens and states that cut across every journey | 0 | 4 | 0 | 7 | 0 | 1 | 0 | 37 | 0 | 1 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 |
 
@@ -208,8 +208,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | BM-18 | Recorded talk player | [D] keep | named in code, no test (unchecked) | text search | src/lib/better-man-more.js, src/routes/events/[id]/rsvp/+page.svelte |
 | BM-40 | Better Man: Pros | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
 | N12 | Events and conferences | [P] changed | named in code, no test (unchecked) | text search | src/routes/events/+page.svelte, src/routes/events/[id]/+page.svelte |
-| BM-45 | Ask the brother's fund (private) | [D] NEW | skeleton only: hidden, not built (still to do) | set by hand | /better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — "coming soon" / not connected |
-| BM-46 | Nominate a brother (private) | [D] NEW | not found in code | text search |  |
+| BM-45 | Ask the brother's fund (private) | [D] NEW | works (checked) | set by hand | /better-man/brothers-fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026) — F15: he asks, an admin decides, he reads the answer. Closed while the fund is empty. Not queued offline. No money moves in the app |
+| BM-46 | Nominate a brother (private) | [D] NEW | works (checked) | set by hand | /better-man/brothers-fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026) — F15: he names a crew brother, his grootman or his mentee; only a yes reaches the brother, never who named him. Not queued offline |
 | BM-19 | Event check-in (Man Power) | [P] changed | named in code, no test (unchecked) | text search | src/routes/events/+page.svelte |
 | BM-20 | Man Power wallet | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | BM-21 | How Man Power works | [-] REMOVED | removed or merged | list disposition | REMOVED |
@@ -617,7 +617,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | SP-04 | Session pool counts | [D] changed | not found in code | text search |  |
 | SP-05 | Group-total report download | [P] changed | not found in code | text search |  |
 | SP-06 | General pool (CSR and grants) [D pool; P screen] | [-] keep | not found in code | text search |  |
-| AD-17 | Brother's fund requests | [D] NEW | not found in code | text search |  |
+| AD-17 | Brother's fund requests | [D] NEW | works (checked) | set by hand | /admin/fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026) — F15: balance typed in by staff, one answer per request. Criteria for choosing are an open operator decision |
 | RS-01 | Research console home | [D] changed | not found in code | text search |  |
 | RS-02 | Study register and ethics gate | [D] changed | not found in code | text search |  |
 | RS-03 | Synthetic twin workspace | [D] changed | not found in code | text search |  |

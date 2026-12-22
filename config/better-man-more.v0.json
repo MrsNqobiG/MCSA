@@ -23,14 +23,19 @@
     "items": [
       {
         "id": "bf-ticket",
-        "label": "A conference or event ticket"
+        "label": "A conference or event ticket",
+        "what": "ticket"
       },
       {
         "id": "bf-course",
-        "label": "An optional extra course, once there are any"
+        "label": "An optional extra course, once there are any",
+        "what": "course"
       }
     ],
-    "notConnected": "Asking isn't connected yet in this build: nothing can be sent from this page, so nothing was sent."
+    "maxNamed": 3,
+    "empty": "There's no money in the fund right now, so asking is closed. It opens when a sponsor adds some.",
+    "askNote": "Why, in a line or two (optional)",
+    "named": "Only staff see who you named, and that it was you. He hears only of a yes, and we never tell him who named him. In a small crew he may guess."
   },
   "events": [
     {

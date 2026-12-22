@@ -462,9 +462,9 @@
       "note": "\"coming soon\" / not connected"
     },
     "BM-45": {
-      "status": "stub",
-      "evidence": "/better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "\"coming soon\" / not connected"
+      "status": "works",
+      "evidence": "/better-man/brothers-fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026)",
+      "note": "F15: he asks, an admin decides, he reads the answer. Closed while the fund is empty. Not queued offline. No money moves in the app"
     },
     "N82": {
       "status": "partly",
@@ -670,6 +670,16 @@
       "status": "demo",
       "evidence": "/better-man/courses — tests/e2e/courses.spec.ts, tests/unit/courses-store.test.ts",
       "note": "F14: his progress, Carry on and \"see again\" are real, on the phone. The courses are DEMO copy; no filter, no download"
+    },
+    "BM-46": {
+      "status": "works",
+      "evidence": "/better-man/brothers-fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026)",
+      "note": "F15: he names a crew brother, his grootman or his mentee; only a yes reaches the brother, never who named him. Not queued offline"
+    },
+    "AD-17": {
+      "status": "works",
+      "evidence": "/admin/fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026)",
+      "note": "F15: balance typed in by staff, one answer per request. Criteria for choosing are an open operator decision"
     }
   }
 }

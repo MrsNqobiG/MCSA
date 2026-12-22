@@ -1,15 +1,15 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 85,
+    "works": 88,
     "partly": 80,
     "demo": 7,
     "listed-built": 16,
     "code+test": 14,
     "code-only": 24,
     "test-only": 11,
-    "not-found": 331,
-    "stub": 6,
+    "not-found": 329,
+    "stub": 5,
     "not-started": 0,
     "blocked": 0,
     "roadmap": 11,
@@ -1738,10 +1738,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "stub",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "\"coming soon\" / not connected"
+      "evidence": "/better-man/brothers-fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026)",
+      "note": "F15: he asks, an admin decides, he reads the answer. Closed while the fund is empty. Not queued offline. No money moves in the app"
     },
     {
       "code": "BM-46",
@@ -1749,10 +1749,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/better-man/brothers-fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026)",
+      "note": "F15: he names a crew brother, his grootman or his mentee; only a yes reaches the brother, never who named him. Not queued offline"
     },
     {
       "code": "BM-19",
@@ -5852,10 +5852,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/admin/fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026)",
+      "note": "F15: balance typed in by staff, one answer per request. Criteria for choosing are an open operator decision"
     },
     {
       "code": "RS-01",

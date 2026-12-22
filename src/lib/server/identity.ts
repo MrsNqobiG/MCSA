@@ -4,14 +4,15 @@ import { getPool } from './db';
 import { env } from './env';
 import { auditEvent } from './audit';
 import { createSession } from './auth';
-import { ACK_PURPOSES, SWITCH_PURPOSES, ALL_PURPOSES, wordings, type Purpose } from './consent-wording';
+import { ACK_PURPOSES, SWITCH_PURPOSES, ONCE_PURPOSES, ALL_PURPOSES, wordings, type Purpose } from './consent-wording';
 
 /**
  * Pseudonymous identity + consent (Gate 0.4 as revised; Data-Lifecycle types 1 & 3).
  * No real name, no phone, no email required. Five one-time recovery codes, shown once,
  * stored only as argon2id hashes. Consent is append-only history.
  */
-const HANDLE_RE = /^[A-Za-z0-9_]{3,24}$/;
+import { HANDLE_RE } from './handle';
+export { canonicalHandle } from './handle';
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12;
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O/1/I/L lookalikes
 
@@ -108,13 +109,49 @@ export async function recordConsent(accountId: string, purpose: string, granted:
   await auditEvent(accountId, 'consent.changed', { purpose, granted });
 }
 
+/**
+ * L133 (N2): a Yes asked in the moment, for ONE request, identified by the request's own clientRef (required). At most
+ * one row per (account, request), enforced by a unique index (migration 0030) so the in-app attempt and the queue flush
+ * racing with the same request still write one. captured_at is when he said Yes (the phone's tap time, bounded: not in the future, not older than a day),
+ * not when a kept copy finally arrived. Returns whether a row was written (the audit event only then).
+ */
+export async function recordOnceConsent(accountId: string, purpose: 'crisis_request_once', ref: string, askedAt: Date | null): Promise<boolean> {
+  const word = wordings().get(purpose)!;
+  const op = getPool('operational');
+  await op.query(`INSERT INTO operational.consent_wordings (version, purpose, wording) VALUES ($1, $2, $3) ON CONFLICT (version) DO NOTHING`, [word.version, purpose, word.wording]);
+  const at = askedAt && askedAt.getTime() <= Date.now() && askedAt.getTime() > Date.now() - 24 * 3600 * 1000 ? askedAt : new Date();
+  const { rowCount } = await op.query(
+    `INSERT INTO operational.consent_records (account_id, purpose, granted, wording_version, captured_at, derived_from, source)
+     VALUES ($1, $2, true, $3, $4, $5, 'asked-in-the-moment')
+     ON CONFLICT (account_id, purpose, derived_from) WHERE purpose = 'crisis_request_once' AND derived_from IS NOT NULL DO NOTHING`,
+    [accountId, purpose, word.version, at.toISOString(), ref]
+  );
+  if (rowCount) await auditEvent(accountId, 'consent.changed', { purpose, granted: true, once: true });
+  return Boolean(rowCount);
+}
+
+/** Current state per purpose. A once-only Yes (L133) is never a standing consent, so it is not part of this view. */
 export async function currentConsents(accountId: string): Promise<Record<string, boolean>> {
   const { rows } = await getPool('operational').query(
     `SELECT DISTINCT ON (purpose) purpose, granted FROM operational.consent_records
-      WHERE account_id = $1 ORDER BY purpose, id DESC`,
-    [accountId]
+      WHERE account_id = $1 AND purpose <> ALL($2::text[]) ORDER BY purpose, id DESC`,
+    [accountId, [...ONCE_PURPOSES]]
   );
   return Object.fromEntries(rows.map((r) => [r.purpose, r.granted]));
+}
+
+/**
+ * L709 (s11(2)(b)): his LATEST special_info_feelings record — the current grant state, the wording version he actually
+ * agreed to (the s11 proof, from his own row, not the current copy hash), and when. Drives the privacy-centre control
+ * that lets him see, withdraw and give this special-information consent again. null when he has no such record.
+ */
+export async function feelingsConsent(accountId: string): Promise<{ granted: boolean; wordingVersion: string; at: string } | null> {
+  const { rows } = await getPool('operational').query(
+    `SELECT granted, wording_version AS "wordingVersion", at
+       FROM operational.consent_records WHERE account_id = $1 AND purpose = 'special_info_feelings' ORDER BY id DESC LIMIT 1`,
+    [accountId]
+  );
+  return rows[0] ? { granted: rows[0].granted, wordingVersion: rows[0].wordingVersion, at: new Date(rows[0].at).toISOString() } : null;
 }
 
 /** Withdrawal propagates because every health-data path asks THIS, live, every time. */

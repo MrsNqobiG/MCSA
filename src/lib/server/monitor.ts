@@ -1,4 +1,5 @@
 import cfg from '../../../config/monitor.v0.json';
+import { runOnce } from './run-once';
 import { getPool, storeConfigured } from './db';
 import { log } from './log';
 import { snapshotAndReset } from './metrics';
@@ -24,8 +25,13 @@ let lastTickAt: number | null = null; // LF2: the heartbeat an EXTERNAL check re
 
 export async function monitorTick(now: Date = new Date()): Promise<number> {
   if (!storeConfigured('monitor')) return 0;
-  const pool = getPool('monitor');
-  const q = (sql: string, params?: unknown[]) => pool.query(sql, params);
+  // L96: one tick at a time across every process; its incident and evidence-pack writes are check-then-insert
+  const run = await runOnce('monitor', 'monitor-tick', (client) => tickOnce(client, now));
+  return run.ran ? run.result : 0;
+}
+
+async function tickOnce(client: import('pg').PoolClient, now: Date): Promise<number> {
+  const q = (sql: string, params?: unknown[]) => client.query(sql, params);
   const alerts = await runDetectors({ q, now, cfg, metrics: snapshotAndReset() });
   lastTickAt = Date.now();
   for (const a of alerts) {

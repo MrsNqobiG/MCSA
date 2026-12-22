@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { NUMBERS } from './lines';
 
 /**
  * A7 "I'm not safe right now" (operator decision 23 Sep): the numbers show at once for everyone; a
@@ -6,7 +7,6 @@ import { test, expect, type Page } from '@playwright/test';
  * experts. Signed out, or consent off: numbers only, no request at all (the help path stays data-free,
  * Data-Lifecycle type 6). Needs the database for the ticket itself.
  */
-const NUMBERS = 'a[href="tel:0800567567"]';
 const signup = (page: Page, consents: boolean[]) => page.evaluate(async ([c]) => {
   const handle = 'a7_' + Math.random().toString(36).slice(2, 8);
   const r = await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: c }) });

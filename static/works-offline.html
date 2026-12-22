@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What works with no signal · Men's Conference SA</title>
+<!-- L409 (post-demo workstream 5 item 5). A plain page, no JavaScript, precached by the service worker with the other
+     static files, so it opens with no signal after one visit. It lists ONLY what a test has proven, each with where and
+     how, and says plainly what needs signal. Source: the claims table in docs/submission/DEMO_SCRIPT.md and the ledger
+     (L88, L131, L185–L187, L401). Update it only from a passing test, never from intent. -->
+</head>
+<body>
+<p><a href="/help">I need help now</a></p>
+<main>
+<h1>What works with no signal</h1>
+<p>After you have opened the app once with signal, these work with no signal at all. Each one was checked by an automated test in a phone-sized browser with its network cut (the tests are named in the build record). None has been checked on an iPhone yet, or on a real phone in airplane mode.</p>
+
+<h2>Works with no signal</h2>
+<ul>
+<li><strong>The help card</strong> (<a href="/help">/help</a>): every number, ready to tap. It needs no account and no data.</li>
+<li><strong>The app opens</strong> on the screen you ask for, from your phone.</li>
+<li><strong>"I'm not safe right now"</strong>, if the app had finished loading with signal first: the numbers come at once, and the request is kept on your phone, locked with a key that stays on the phone, and sent when the signal is back. It never says "sent" before it is.</li>
+<li><strong>A check-in</strong> is kept on your phone and sent when the signal is back.</li>
+<li><strong>Your reading and seeing settings</strong> (text size, contrast, calm screen) still apply.</li>
+</ul>
+
+<h2>Needs signal</h2>
+<ul>
+<li>Signing in, joining and getting back into your account.</li>
+<li>Seeing new posts and messages, and sending a post or a message.</li>
+<li>Staff pages (experts and moderators).</li>
+<li>Opening the app for the very first time.</li>
+<li>If you open the app with no signal and press "I'm not safe right now", you get the numbers, but nothing is kept to send later. Use a number.</li>
+</ul>
+
+<h2>How this was tested</h2>
+<p>Chrome and Firefox on a computer, set to a phone's size, and Chrome's Android phone mode, with the network switched off by the test. Not yet: an iPhone, Safari, the app added to a home screen, or a real phone in airplane mode.</p>
+
+<p><a href="/">Back to the app</a></p>
+</main>
+</body>
+</html>

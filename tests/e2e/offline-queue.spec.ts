@@ -26,7 +26,9 @@ async function join(page: Page) {
 }
 
 /** the server's view, asked from outside the (possibly offline) browser, with his session cookie */
-const server = async (page: Page, path: string) => (await page.request.get(path)).json();
+// L77: a fresh connection each time — reusing a kept-alive socket the server had just closed gave ECONNRESET
+// on Firefox (the test's own out-of-band request, not the browser's)
+const server = async (page: Page, path: string) => (await page.request.get(path, { headers: { connection: 'close' } })).json();
 
 async function open(page: Page, query: string) {
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/' + query)]);
@@ -92,6 +94,54 @@ test('check-in with no signal: kept, never shown as sent, and sent when signal r
   expect((await queue(page)).n).toBe(0);
 });
 
+test.describe('flush order (L92, Step-up item 2: crisis → consent → check-in)', () => {
+// the request log is the page's own; the worker is off so every engine reports the page's requests the same way
+test.use({ serviceWorkers: 'block' });
+test('queued in the order check-in, consent: sent in the order consent, check-in', async ({ page, context }) => {
+  await join(page);
+  await open(page, '?screen=privacy&overlay=checkin'); // both controls on one screen: the check-in over the privacy centre
+  await expect(page.locator('[data-screen-label="A9 Daily check-in"]')).toBeVisible();
+  await context.setOffline(true);
+  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); // first: a check-in ("Okay")
+  await expect(page.locator('[data-host-screen="queued"]')).toContainText('not sent yet');
+  await page.locator('[data-host-screen="queued"] button').click(); // he dismisses the notice ("Sharp"), as he would
+  await page.locator('[data-action="c.toggle"]').nth(2).click(); // then: a consent change (Research: on)
+  await expect.poll(async () => (await queue(page)).n).toBe(2);
+  const sent: string[] = [];
+  page.on('request', (r) => { const p = new URL(r.url()).pathname; if (r.method() === 'POST' && (p === '/api/consent' || p === '/api/checkin')) sent.push(p); });
+  await context.setOffline(false); // the browser's online event flushes the queue
+  await expect.poll(() => sent.length).toBeGreaterThanOrEqual(2);
+  expect(sent.slice(0, 2)).toEqual(['/api/consent', '/api/checkin']);
+  await expect.poll(async () => (await queue(page)).n).toBe(0);
+});
+});
+
+test.describe('queued writes belong to the man who made them (L94; pre-mortem B3, Amendment 02 Phase 1 item 14)', () => {
+test.use({ serviceWorkers: 'block' });
+test('another man signs in on the same phone before signal returns: nothing queued by the first is sent under his name', async ({ page, context }) => {
+  await join(page); // man A
+  await open(page, '?screen=privacy&overlay=checkin');
+  await context.setOffline(true);
+  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); // A's check-in, kept on the phone
+  await expect(page.locator('[data-host-screen="queued"]')).toContainText('not sent yet');
+  expect((await queue(page)).n).toBe(1);
+  // still offline, and without A logging out, man B signs up on this browser: his session cookie replaces A's,
+  // while the open page still believes A is signed in (the stale-page case the server check exists for)
+  const su = await page.request.post('/api/auth/signup', { data: { handle: 'oqb_' + Math.random().toString(36).slice(2, 10), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }, headers: { origin: new URL(page.url()).origin } });
+  expect(su.status()).toBe(200);
+  const answers: number[] = [];
+  page.on('response', (r) => { if (new URL(r.url()).pathname === '/api/checkin' && r.request().method() === 'POST') answers.push(r.status()); });
+  await context.setOffline(false); // the online event flushes, with B's cookie
+  await expect.poll(async () => (await queue(page)).n).toBe(0); // A's item is gone from the phone…
+  for (const s of answers) expect(s, 'any send of it was refused, never stored').toBe(409);
+  expect((await server(page, '/api/me')).checkedInToday).toBe(false); // …and nothing landed on B's account
+});
+});
+
+test.describe('with the consent endpoint faked by request routing', () => {
+// L77: see slow-response.spec.ts — on WebKit a service-worker-controlled page bypasses Playwright's routing,
+// so the worker is off for this test; the queue under test lives in the page, not the worker.
+test.use({ serviceWorkers: 'block' });
 test('log-out wipes the queue and its key (approved storage policy)', async ({ page }) => {
   await join(page);
   await open(page, '?screen=settings');
@@ -107,4 +157,5 @@ test('log-out wipes the queue and its key (approved storage policy)', async ({ p
   await page.locator('[data-action="logOut"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   expect((await queue(page)).exists).toBe(false);
+});
 });

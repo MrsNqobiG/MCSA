@@ -10,6 +10,10 @@ import { TARGETS } from './targets';
  * listed, with a reason, in config/a11y-known.v0.json under rule "text-spacing".
  */
 const OVERRIDE = `* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }`;
+// L359: /help now sends a strict Content-Security-Policy (its own style block by hash), which refuses a style tag the
+// PAGE adds. The 1.4.12 override is a USER's stylesheet (an extension, a reader setting), which browsers apply
+// whatever the page's policy says; bypassing the page CSP here is how a user agent behaves, not a weaker check.
+test.use({ bypassCSP: true });
 const known: { target: string; rule: string }[] = JSON.parse(fs.readFileSync(new URL('../../config/a11y-known.v0.json', import.meta.url), 'utf8')).known;
 
 test('text spacing override clips nothing on any screen at 320 px', async ({ page }) => {
@@ -17,10 +21,14 @@ test('text spacing override clips nothing on any screen at 320 px', async ({ pag
   await page.setViewportSize({ width: 320, height: 640 });
   const rows: string[] = [];
   const unexpected: string[] = [];
+  // J2: the result must not depend on which specs ran before (a long verified-expert handle from another spec clipped A22
+  // in CI and passed on a fresh database). Every run now meets one long handle with no place to break.
+  await page.route('**/api/experts', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, experts: [{ handle: 'a11y_expert_longhandle_0123456789', profession: 'Counsellor', languages: ['English', 'isiZulu'] }] }) }));
   for (const { name, url } of TARGETS) {
     await page.goto(url);
     await page.addStyleTag({ content: OVERRIDE });
     await page.waitForTimeout(150);
+    if (name === 'experts') await expect(page.getByText('a11y_expert_longhandle_0123456789'), 'the long handle is really on A22 (the stub took effect)').toBeVisible();
     const r = await page.evaluate(() => {
       const clipped: string[] = [];
       for (const el of document.querySelectorAll<HTMLElement>('body *')) {
@@ -31,7 +39,7 @@ test('text spacing override clips nothing on any screen at 320 px', async ({ pag
         // the phone frame itself scrolls its screens; skip elements that are the scroll root
         if (el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0) clipped.push(`${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : ''} "${(el.textContent ?? '').trim().slice(0, 30)}" (${el.scrollWidth}>${el.clientWidth}px wide)`);
       }
-      return { overflow: document.documentElement.scrollWidth > window.innerWidth, clipped: clipped.slice(0, 5), n: clipped.length };
+      return { overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth, clipped: clipped.slice(0, 5), n: clipped.length };
     });
     rows.push(`${name.padEnd(36)} ${r.overflow ? 'OVERFLOW' : 'fits   '} ${r.n ? `${r.n} clipped: ${r.clipped.join('; ')}` : '—'}`);
     const listed = known.some((k) => k.target === name && k.rule === 'text-spacing');

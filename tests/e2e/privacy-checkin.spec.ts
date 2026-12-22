@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
+import { submitForm } from './targets';
 
 /**
  * CLAUDE.md §6 audits `consent-gate` and `popia-endpoints`, plus the check-in, driven
@@ -39,7 +40,7 @@ test('A9 check-in: a mood tap is saved, and the day is remembered after a reload
   await expect(page.locator('[data-screen-label="A9 Daily check-in"]')).toHaveCount(0); // closes exactly as designed
   expect((await call(page, '/api/me')).json.checkedInToday).toBe(true);
   await open(page, '?screen=home');
-  await expect(page.locator('[data-screen-label="A4 Home feed"]')).toContainText('Sharp. See you tomorrow.'); // the design's own checked-in title
+  await expect(page.locator('[data-screen-label="A4 Home feed"]')).toContainText('Checked in. See you tomorrow.'); // L122: the design said "Sharp" whatever mood he picked
 });
 
 test('A9 "Not today": skipping saves nothing — no penalty, no nag (NODE A10)', async ({ page }) => {
@@ -114,8 +115,7 @@ test('popia-endpoints: "Download your data" delivers his data; "Delete your data
   await page.goto('/signin');
   await page.fill('input[name="handle"]', handle);
   await page.fill('input[name="passphrase"]', 'correct horse battery');
-  await page.locator('form button').click();
-  await page.waitForLoadState('load');
+  await submitForm(page, page.locator('form button'));
   // if sign-in did not land, say what the page says instead of timing out silently
   expect(page.url(), `sign-in stayed on ${page.url()} — page says: ${(await page.locator('body').innerText()).slice(0, 300)}`).toMatch(/screen=home/);
   const me = (await call(page, '/api/me')).json;
@@ -125,6 +125,8 @@ test('popia-endpoints: "Download your data" delivers his data; "Delete your data
   expect((await call(page, '/api/me')).json.deletionRequestedAt).toBeNull();
 });
 
+test.describe('the service worker itself', () => {
+test.use({ serviceWorkers: 'allow' }); // L77: on in every engine for this test (WebKit projects default to off)
 test('S1 "Log out": signs out, and the crisis card is STILL cached afterwards (approved storage policy)', async ({ page }) => {
   await join(page);
   await page.goto('/help'); // make sure the card is in the cache
@@ -136,4 +138,5 @@ test('S1 "Log out": signs out, and the crisis card is STILL cached afterwards (a
   const sw = await page.evaluate(async () => Boolean(await navigator.serviceWorker?.getRegistration?.()));
   test.skip(!sw, 'no service worker (dev server) — the cache half DID NOT RUN');
   expect(cardCached).toBe(true);
+});
 });

@@ -29,3 +29,72 @@ button {
     transition: none !important;
   }
 }
+
+/* L401 — his accessibility settings (N31), set as attributes on <html> by src/lib/access-prefs.js from this phone's
+   storage only. With none set, nothing below applies. The help and crisis screens (plain by rule, CLAUDE.md §2) and the
+   help link are left out of every rule that changes layout or font; they may only get bigger (the text-size seam) or
+   higher in contrast. Code-like text (recovery codes, MFA keys) keeps its monospace so l/I/1 and O/0 stay apart. */
+/* text size. The app's screens scale through the converter's text-size seam (--access-text in every font size).
+   Native pages (sign-in, recovery, directory, staff pages) set fixed px sizes in their own styles, so they are scaled
+   the way the browser's own zoom does it: the page reflows at the larger size instead of being cut off (WCAG 1.4.4,
+   1.4.10). Never the app shell (it scales itself) and never /help (static, no JavaScript, untouched). */
+html[data-access-text='1.15'] body:not(:has(.phone)) { zoom: 1.15; }
+html[data-access-text='1.3'] body:not(:has(.phone)) { zoom: 1.3; }
+html[data-access-text='1.5'] body:not(:has(.phone)) { zoom: 1.5; }
+html[data-access-text='1.75'] body:not(:has(.phone)) { zoom: 1.75; }
+html[data-access-text='2'] body:not(:has(.phone)) { zoom: 2; }
+/* the zoom does the scaling on these pages: shared components that also use --access-text must not double it */
+html[data-access-text] body:not(:has(.phone)) {
+  --access-text: 1;
+}
+/* calm screen: no animation or movement (the reduced-motion rule above, on his say-so) */
+html[data-access-calm] *,
+html[data-access-calm] *::before,
+html[data-access-calm] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+/* easier reading: the WCAG 1.4.12 spacing values (not on the help or crisis screens, nor the help link) */
+html[data-access-spacing='wide'] body *:not(:is(.phone[data-screen='help'], .phone[data-screen='crisis'], .help-first, .help-link) *):not(:is(.help-first, .help-link, .phone[data-screen='help'], .phone[data-screen='crisis'])) {
+  line-height: 1.5 !important;
+  letter-spacing: 0.12em !important;
+  word-spacing: 0.16em !important;
+}
+html[data-access-spacing='wide'] body p:not(:is(.phone[data-screen='help'], .phone[data-screen='crisis']) *) {
+  margin-block-end: 2em !important;
+}
+html[data-access-lines='short'] body :is(p, li, dd, blockquote) {
+  max-inline-size: 60ch;
+}
+/* his choice of font: the phone's own (code-like text keeps monospace) */
+html[data-access-font='phone'] body,
+html[data-access-font='phone'] body *:not(:is(code, kbd, samp, pre, .codes li, .key, .uri, [data-mono])) {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
+}
+/* high contrast, both themes, from the existing tokens only: muted text and lines take the text colour.
+   This reaches the plain help and crisis screens on purpose: it only raises their contrast. */
+html[data-access-contrast='high'] {
+  --muted: var(--ink);
+  --line: var(--ink);
+}
+html[data-access-contrast='high'] .phone {
+  --t-muted: var(--t-text);
+  --t-line: var(--t-text);
+}
+html[data-access-contrast='high'] a:focus-visible,
+html[data-access-contrast='high'] button:focus-visible {
+  outline-width: 4px;
+}
+/* focus mode: parts a screen marks as secondary are hidden — never on the help or crisis screens, never the help link */
+html[data-access-focus] [data-access-secondary]:not(:is(.phone[data-screen='help'], .phone[data-screen='crisis']) *):not(.help-first) {
+  display: none !important;
+}
+/* R3: Battery saver — no animation or movement, like the calm screen (the 19 Oct record: "No animations or sound") */
+html[data-mode='saver'] *,
+html[data-mode='saver'] *::before,
+html[data-mode='saver'] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

@@ -1,0 +1,22 @@
+{
+  "_note": "L90: every measurable target the v2 build is checked against, in one place, so specs read thresholds from here and never from literals. status 'locked' = an operator LOCKED rule; 'decided' = an operator decision; 'proposal' = waiting on the operator (Amendment 02 Phase 0, decision 4) — reported as 'measured against a proposed target', never as 'meets the target'. Sources: handoff/docs/claude/MCSA_Emergency_Targets_Research_v1.md (EMT), MCSA_CANONICAL_DECISIONS.md (CAN), CLAUDE.md, AMENDMENT_02 §0.",
+  "targets": {
+    "EMT-T1": { "status": "locked", "what": "Help reachable in 3 taps or fewer, offline, from every screen", "maxTaps": 3, "coverage": "100% of routes", "source": "CLAUDE.md §2; CAN 28 Oct" },
+    "EMT-T2": { "status": "proposal", "what": "Help card shows fast offline and cold; the size and no-JS parts are locked", "maxBytes": 51200, "maxScripts": 0, "p95CachedMs": 1000, "p95ColdHarshMs": 2500, "lockedParts": ["maxBytes", "maxScripts"], "source": "EMT T2; CLAUDE.md §2 (50 KB, JS off)" },
+    "EMT-T3": { "status": "proposal", "what": "One tap from the help card opens the dialler; works with the server down and no data", "maxTaps": 1, "source": "EMT T3" },
+    "EMT-T4": { "status": "proposal", "what": "App screens on a throttled mid-range phone profile, p90", "lcpMs": 2000, "inpMs": 100, "cls": 0.05, "percentile": 90, "cpuSlowdown": 4, "network": "lighthouse-3g", "source": "EMT T4 (beats Core Web Vitals 2.5 s / 200 ms / 0.1 at p75)" },
+    "EMT-T5": { "status": "proposal", "what": "Tap to 'Sent to the on-call team' with signal; offline shows the clock state at once and sends after signal returns", "p99WithSignalMs": 2000, "afterSignalMs": 10000, "limit": "after-signal send only while the app is open (no Background Sync on Safari)", "source": "EMT T5" },
+    "EMT-T6": { "status": "proposal", "what": "Under fault injection (lost replies, two tabs, flaky network)", "lostHelpRequests": 0, "duplicateCrisisTickets": 0, "source": "EMT T6" },
+    "EMT-T7": { "status": "proposal", "what": "Help-request service uptime per month; the card and dialler need no server", "monthlyUptime": 0.9995, "measurable": false, "why": "needs hosting with per-minute synthetic checks (§12.2); not measurable on a laptop", "source": "EMT T7 (Claude's figure, unsourced)" },
+    "EMT-T8": { "status": "proposal", "what": "Contrast on help and crisis screens AAA, AA elsewhere", "helpMinRatio": 7, "elsewhereMinRatio": 4.5, "source": "EMT T8; CLAUDE.md §2 (AA decided 23 Sep)" },
+    "EMT-H1": { "status": "proposal", "what": "Time for a person to claim 'I'm not safe'", "medianS": 30, "p90S": 60, "escalatedByS": 120, "needs": "a named on-call rota", "source": "EMT H1" },
+    "EMT-H2": { "status": "proposal", "what": "Help requests claimed by a person before escalation ends", "claimedRatio": 0.95, "numbersShownRatio": 1, "needs": "a named on-call rota", "source": "EMT H2" },
+    "EMT-H3": { "status": "proposal", "what": "Overnight or unanswered requests followed up by the first on-duty counsellor", "withinH": 12, "needs": "a named on-call rota", "source": "EMT H3" },
+    "EMT-H4": { "status": "proposal", "what": "Check-in after crisis contact, if he agreed to contact", "withinH": 24, "needs": "clinician", "source": "EMT H4" },
+    "SPIKE": { "status": "open", "what": "Spike size the system must handle", "proposal": "10x the pilot's busiest hour, set after the pilot", "source": "EMT; START §5" },
+    "JS-ROUTE": { "status": "decided", "what": "App JavaScript, gzipped", "initialRouteBytes": 153600, "shellBytes": 307200, "source": "Gate 0 C2 (scripts/audit/bundle-budget.mjs)" },
+    "FONTS": { "status": "proposal", "what": "Web fonts total; never on help screens", "maxBytes": 102400, "source": "UI_Build_Prompt_v1" },
+    "TOUCH": { "status": "decided", "what": "Touch target minimum", "minPx": 48, "source": "CLAUDE.md §9; Master Plan C-44" },
+    "INP-CRISIS": { "status": "decided", "what": "Crisis-path tap latency at 4x CPU (existing L87 test)", "maxMs": 200, "source": "tests/e2e/interaction-latency.spec.ts (web.dev 'good' INP)" }
+  }
+}

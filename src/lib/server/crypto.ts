@@ -1,18 +1,109 @@
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
-import { env } from './env';
+import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'node:crypto';
+import { env, parseFieldKeys } from './env';
 
 /**
- * Field-level AES-256-GCM for the clinical store (Data-Lifecycle t4/t6).
- * Wire format: iv(12) || authTag(16) || ciphertext. The key lives only in
- * CLINICAL_FIELD_KEY (separate from DB credentials) and never reaches the database.
- * Never roll your own crypto — this is Node's built-in AES-GCM, standard layout.
+ * Field-level AES-256-GCM for the clinical store (Data-Lifecycle t4/t6). Keys live only in the environment
+ * (separate from DB credentials) and never reach the database.
+ * Never roll your own crypto — this is Node's built-in AES-GCM and HKDF, standard layout.
+ *
+ * Current format, MCS2 (security brief WP-3, data self-defence D1), permanent once rows exist:
+ *   "MCS2"(4) || keyId(1) || iv(12) || tag(16) || ct
+ *   key  = HKDF-SHA256(ikm = FIELD_KEYS[keyId], salt = "mcsa-field-v2", info = purpose), 32 bytes
+ *   AAD  = "mcsa:v2:" + purpose + ":" + rowRef (UTF-8)
+ * One purpose names one column and is never shared, so the purpose binds the table too:
+ *   crisis.ticket.content  clinical tickets, content
+ *   clinical.checkin.mood  clinical check-ins, mood
+ *   expert.registration    expert profiles, registration number (rowRef: the account id)
+ *   auth.totp_secret       accounts, TOTP secret (rowRef: the account id)
+ *   auth.mfa_pending       the short-lived MFA tokens, not stored. rowRef and the two token kinds are settled in WP-4d (#84):
+ *                          the account id sits inside the sealed token, so it cannot be the rowRef as the brief words it
+ * A new purpose is a code change here and a new test, never a value from a caller. It must also be kept out of the
+ * v1 fallback in open(): v1 has no binding, so an old value could otherwise be copied into the new column (#44).
+ *
+ * Legacy format, v1: iv(12) || tag(16) || ct under CLINICAL_FIELD_KEY, with no binding to row or purpose.
+ * open() still reads it unless ALLOW_LEGACY_FIELD_FORMAT=false (WP-5 turns it off once no v1 row is left).
+ * Until then, whoever can write to the database can swap a v1 value in from another row.
  */
+export const FIELD_PURPOSES = Object.freeze([
+  'crisis.ticket.content',
+  'care.message.content', // #44: a care-thread message body, sealed to its message id
+  'clinical.checkin.mood',
+  'expert.registration',
+  'auth.totp_secret',
+  'auth.mfa_pending'
+] as const);
+export type FieldPurpose = (typeof FIELD_PURPOSES)[number];
+/** Purposes born after v2: no legitimate v1 row exists, so open() never tries the unbound v1 reader for them (#44). */
+const V2_ONLY: ReadonlySet<FieldPurpose> = new Set<FieldPurpose>(['care.message.content']);
+
+const MAGIC = Buffer.from('MCS2', 'latin1');
+const IV_BYTES = 12;
+const TAG_BYTES = 16;
+const V2_BODY = MAGIC.length + 1 + IV_BYTES; // where the tag starts
+
+function keyRing(): { active: number; keys: Map<number, Buffer> } {
+  const e = env();
+  if (e.FIELD_KEYS) return { active: Number(e.FIELD_ACTIVE_KEY_ID), keys: parseFieldKeys(e.FIELD_KEYS) };
+  return { active: 1, keys: new Map(e.CLINICAL_FIELD_KEY ? [[1, Buffer.from(e.CLINICAL_FIELD_KEY, 'hex')]] : []) };
+}
+
+function checkBinding(purpose: FieldPurpose, rowRef: string) {
+  if (!FIELD_PURPOSES.includes(purpose)) throw new Error('unknown field purpose');
+  if (typeof rowRef !== 'string' || !rowRef) throw new Error('row reference required');
+}
+
+const subkey = (master: Buffer, purpose: FieldPurpose) => Buffer.from(hkdfSync('sha256', master, 'mcsa-field-v2', purpose, 32));
+const associatedData = (purpose: FieldPurpose, rowRef: string) => Buffer.from(`mcsa:v2:${purpose}:${rowRef}`, 'utf8');
+
+export function seal(purpose: FieldPurpose, rowRef: string, plaintext: string): Buffer {
+  checkBinding(purpose, rowRef);
+  const { active, keys } = keyRing();
+  const master = keys.get(active);
+  if (!master) throw new Error('no field key configured');
+  const iv = randomBytes(IV_BYTES);
+  const cipher = createCipheriv('aes-256-gcm', subkey(master, purpose), iv);
+  cipher.setAAD(associatedData(purpose, rowRef));
+  const ct = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
+  return Buffer.concat([MAGIC, Buffer.from([active]), iv, cipher.getAuthTag(), ct]);
+}
+
+function openV2(purpose: FieldPurpose, rowRef: string, blob: Buffer): string | null {
+  if (blob.length < V2_BODY + TAG_BYTES || !blob.subarray(0, MAGIC.length).equals(MAGIC)) return null;
+  const master = keyRing().keys.get(blob[MAGIC.length]);
+  if (!master) return null;
+  try {
+    const decipher = createDecipheriv('aes-256-gcm', subkey(master, purpose), blob.subarray(MAGIC.length + 1, V2_BODY), { authTagLength: TAG_BYTES }); // L367 (semgrep gcm-no-tag-length): Node refuses any other tag length itself
+    decipher.setAAD(associatedData(purpose, rowRef));
+    decipher.setAuthTag(blob.subarray(V2_BODY, V2_BODY + TAG_BYTES));
+    return Buffer.concat([decipher.update(blob.subarray(V2_BODY + TAG_BYTES)), decipher.final()]).toString('utf8');
+  } catch {
+    return null;
+  }
+}
+
+/** Tries MCS2, then v1 (a v1 value can start with "MCS2" by chance; GCM makes a wrong parse fail safely). */
+export function open(purpose: FieldPurpose, rowRef: string, blob: Buffer): string {
+  checkBinding(purpose, rowRef);
+  if (!Buffer.isBuffer(blob)) throw new Error('field could not be opened');
+  const v2 = openV2(purpose, rowRef, blob);
+  if (v2 !== null) return v2;
+  if (env().ALLOW_LEGACY_FIELD_FORMAT !== 'false' && !V2_ONLY.has(purpose)) {
+    try {
+      return decryptField(blob);
+    } catch {
+      // falls through to the one failure below, which names no text, row or key
+    }
+  }
+  throw new Error('field could not be opened');
+}
+
 function key(): Buffer {
   const k = env().CLINICAL_FIELD_KEY;
   if (!k) throw new Error('CLINICAL_FIELD_KEY not configured');
   return Buffer.from(k, 'hex');
 }
 
+/** @deprecated v1 format, not bound to a row or purpose. New fields use seal(); call sites move in WP-4. */
 export function encryptField(plaintext: string): Buffer {
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', key(), iv);
@@ -20,11 +111,16 @@ export function encryptField(plaintext: string): Buffer {
   return Buffer.concat([iv, cipher.getAuthTag(), ct]);
 }
 
+/**
+ * @deprecated v1 format. New reads use open(); call sites move in WP-4.
+ * authTagLength: every real v1 value has a 16-byte tag, but GCM alone takes one cut to 4 bytes (Node before 26), and mfa.ts
+ * reads a value from a cookie the holder controls. This is the one change to the v1 code; it changes no stored value.
+ */
 export function decryptField(blob: Buffer): string {
   const iv = blob.subarray(0, 12);
   const tag = blob.subarray(12, 28);
   const ct = blob.subarray(28);
-  const decipher = createDecipheriv('aes-256-gcm', key(), iv);
+  const decipher = createDecipheriv('aes-256-gcm', key(), iv, { authTagLength: TAG_BYTES });
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(ct), decipher.final()]).toString('utf8');
 }

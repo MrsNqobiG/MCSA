@@ -2,9 +2,10 @@
 // Mirrors db/migrations/0012_directory.sql. A missing value is null — never guessed.
 import { z } from 'zod';
 
-export const STATUSES = ['extracted', 'auto-accepted', 'human-verified', 'dead'];
+/** @public read by tools/directory-verify.mjs and scripts/audit/extraction-accuracy.mjs through a dynamic import Knip cannot follow */
 export const VERDICTS = ['correct', 'corrected', 'dead', 'wrong'];
 /** Non-contact fields: the ONLY fields confidence routing may auto-accept. A number is never one of them. */
+/** @public read by tools/directory-verify.mjs and scripts/audit/extraction-accuracy.mjs through a dynamic import Knip cannot follow */
 export const NON_CONTACT_FIELDS = ['province', 'languages', 'cost', 'hours', 'walkInOrReferral'];
 
 /** @param {import("zod").ZodTypeAny} value */
@@ -16,7 +17,7 @@ const field = (value) =>
     raw: z.string().max(400).nullable() // the source text it was read from, so a disputed value can be re-derived
   });
 
-export const contactNumber = z.object({
+const contactNumber = z.object({
   value: z.string().regex(/^\+?[0-9 ]{5,20}$/),
   kind: z.enum(['voice', 'whatsapp']),
   confidence: z.number().min(0).max(1),
@@ -46,6 +47,7 @@ const publishedField = z.object({
   value: z.union([z.string(), z.array(z.string())]).nullable(),
   state: z.enum(['human-verified', 'auto-accepted'])
 });
+/** @public read by tools/directory-verify.mjs and scripts/audit/extraction-accuracy.mjs through a dynamic import Knip cannot follow */
 export const publishedRecord = z.object({
   id: z.string(),
   organisation: z.string(),

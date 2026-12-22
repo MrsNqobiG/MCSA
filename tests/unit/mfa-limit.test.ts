@@ -1,16 +1,24 @@
-import { describe, it, expect } from 'vitest';
-import { limited, overLimit } from '../../src/lib/server/http';
+import { describe, it, expect, vi, beforeAll } from 'vitest';
 
 /**
  * L51 — the code step's limit counts FAILED codes only. Before, every attempt counted, so a
  * moderator signing in honestly seven times in five minutes was locked out with a correct code.
+ * L95: the limiter is shared and async (src/lib/server/ratelimit.ts); the same rules hold.
  */
 describe('failure-only limit (L51)', () => {
-  it('reading the bucket never counts; six failures lock; other keys are untouched', () => {
+  let limited: typeof import('../../src/lib/server/ratelimit').limited;
+  let overLimit: typeof import('../../src/lib/server/ratelimit').overLimit;
+  beforeAll(async () => {
+    // the real limits, whatever the test runner's scale (L95): the SvelteKit env module is mocked, not process.env
+    vi.resetModules();
+    vi.doMock('$env/dynamic/private', () => ({ env: { ...process.env, RATE_LIMIT_MULTIPLIER: '1' } }));
+    ({ limited, overLimit } = await import('../../src/lib/server/ratelimit'));
+  });
+  it('reading the bucket never counts; six failures lock; other keys are untouched', async () => {
     const k = 'mfa:test-' + Math.random();
-    for (let i = 0; i < 50; i++) expect(overLimit(k, 6)).toBe(false); // honest sign-ins: read only
-    for (let i = 0; i < 6; i++) { expect(overLimit(k, 6)).toBe(false); limited(k, 6, 60_000); } // six wrong codes
-    expect(overLimit(k, 6)).toBe(true);
-    expect(overLimit('mfa:someone-else-' + Math.random(), 6)).toBe(false);
+    for (let i = 0; i < 50; i++) expect(await overLimit(k, 6)).toBe(false); // honest sign-ins: read only
+    for (let i = 0; i < 6; i++) { expect(await overLimit(k, 6)).toBe(false); await limited(k, 6, 60_000); } // six wrong codes
+    expect(await overLimit(k, 6)).toBe(true);
+    expect(await overLimit('mfa:someone-else-' + Math.random(), 6)).toBe(false);
   });
 });

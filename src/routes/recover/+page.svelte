@@ -1,5 +1,6 @@
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
   // The mock-up has no recovery screen (nor a sign-in one) — this follows the same idiom as
   // the host's handle step. Copy is new → ⟦COPY-UNREVIEWED⟧.
   let { form } = $props();
@@ -9,6 +10,7 @@
 
 <HelpLink />
 
+<LookPage>
 <main class="native">
   {#if form?.codes}
     <h1>Keep these safe.</h1>
@@ -44,20 +46,9 @@
     <a class="quiet" href="/signin">I remember it — sign in</a>
   {/if}
 </main>
+</LookPage>
 
 <style>
-  .native { max-width: 480px; margin-inline: auto; padding: 16px 22px 40px; display: flex; flex-direction: column; gap: 14px; }
-  h1 { font-size: 30px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; margin: 18px 0 0; }
-  .sub { color: var(--muted); margin: 0; font-size: 15px; text-wrap: pretty; }
   .left { margin: 0; font-weight: 700; }
-  .err { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--paper); border: 1.5px solid var(--ink); font-size: 14px; }
   .fields { display: flex; flex-direction: column; gap: 14px; }
-  label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
-  input { height: 52px; border: 1.5px solid var(--wash); border-radius: 14px; padding: 0 14px; font-size: 17px; font-family: inherit; color: var(--ink); background: var(--white); }
-  .primary, .ghost { height: 54px; width: 100%; border-radius: 14px; font-size: 17px; font-weight: 600; font-family: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; text-decoration: none; }
-  .primary { border: 0; background: var(--ink); color: var(--white); }
-  .ghost { height: 48px; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); font-size: 15px; font-weight: 500; }
-  .quiet { min-height: 48px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 14px; }
-  .codes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  .codes li { font-family: ui-monospace, Menlo, monospace; font-size: 18px; letter-spacing: 0.06em; text-align: center; padding: 12px; border-radius: 12px; background: var(--paper); user-select: all; }
 </style>

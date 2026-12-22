@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { NUMBERS } from './lines';
 
 /**
  * Onboarding, end to end through the converted mock-up's own controls, against the real
@@ -16,13 +17,19 @@ test('a man can join: consent is recorded as chosen, codes shown once, avatar sa
   await page.locator('[data-action="goPopiaMember"]').click();
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'popia');
 
-  // the CTA does nothing until all three acknowledgements are ticked
-  await page.locator('[data-action="popiaContinue"]').click();
+  // the CTA does nothing until all three acknowledgements are ticked — AND it must LOOK inactive while so
+  // (quality-gate F1, 21 Nov: the website-look restyle must not make the dead-tap button look enabled).
+  const popiaCta = page.locator('[data-action="popiaContinue"]');
+  await expect(popiaCta).toHaveAttribute('aria-disabled', 'true');
+  // the user CAN physically tap the inactive CTA (force past Playwright's aria-disabled actionability gate);
+  // the click gate (if(popiaOk)) must no-op — no navigation off A2, no error.
+  await popiaCta.click({ force: true });
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'popia');
   const checks = page.locator('[data-action="pc.toggle"]');
   await expect(checks).toHaveCount(3);
   for (let i = 0; i < 3; i++) await checks.nth(i).click();
-  await page.locator('[data-action="popiaContinue"]').click();
+  await expect(popiaCta).toHaveAttribute('aria-disabled', 'false'); // now visibly active
+  await popiaCta.click();
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'consent');
 
   // A2b defaults: app + crisis ON, research + messages OFF. Turn research ON (3rd switch).
@@ -45,7 +52,7 @@ test('a man can join: consent is recorded as chosen, codes shown once, avatar sa
 
   // asking for help mid-way must NOT discard the codes
   await page.locator('.help-badge').click();
-  await expect(page.locator('a[href="tel:0800567567"]').first()).toBeVisible();
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
   await page.locator('[data-action="back"]').first().click();
   await expect(codes).toHaveCount(5);
 
@@ -79,4 +86,20 @@ test('a man can join: consent is recorded as chosen, codes shown once, avatar sa
 test('API writes from another origin are refused', async ({ request }) => {
   const res = await request.post('/api/auth/signup', { data: {}, headers: { origin: 'https://evil.example' } });
   expect(res.status()).toBe(403);
+});
+
+// L117 (L88 note; Phase 4): a man who is already signed in opens the app on Home, not on the Landing page.
+// A deep link (?screen=) is always honoured, and a signed-out visitor still sees Landing.
+test('signed in: opening the app lands on Home; a deep link is honoured; signed out stays on Landing', async ({ page }) => {
+  const health = await (await page.request.get('/api/health')).json();
+  test.skip(!health.accounts, 'NO DATABASE — this leg DID NOT RUN');
+  await page.goto('/');
+  await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'landing'); // signed out
+  const handle = 'home_' + Math.random().toString(36).slice(2, 10);
+  const st = await page.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) })).status, handle);
+  expect(st).toBe(200);
+  await page.goto('/');
+  await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'home');
+  await page.goto('/?screen=rooms');
+  await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'rooms'); // a deep link wins
 });

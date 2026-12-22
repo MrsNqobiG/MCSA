@@ -4,6 +4,54 @@
 
 Every claim below is one of: **REAL** (runs against the real backend, tested), **STUBBED** (mechanism exists, value or piece missing), **FAKED-FOR-DEMO** (the design's seeded demo behaviour, labelled "DEMO DATA" on screen), **NOT BUILT**.
 
+## 0. v2 update, 8 November 2026 — read before everything below
+
+Sections 1–10 are the 22 September report, kept as written. Where they are now wrong, this section wins. The evidence for this section is `BUILD_LEDGER.md` L89–L123 (the v2 build, branch `build/v2-refresh`, not pushed).
+
+**Lines below that are no longer true:**
+- *"A claimed Tier-1 ticket does not yet expire if the expert who claimed it loses connection"* (the ST-NOW sentence in §5's staff-trust line): that gap closed with ST5 (L53). A claim is now a lease; if it lapses, the ticket returns to the queue and the backup is alerted, and the five `claim-lease` tests passed on a local PostgreSQL again on 8 Nov (L142). **What is still limited about it:** the lease length (600 s) is a CLINICIAN-UNSIGNED placeholder; no alert reaches an expert's phone, because no real sender is approved; and the on-call experts are demo accounts.
+- *"Rate limiting is per-process"* (§2, M2): limits are now shared across server processes in the database, with keys hashed (L95). Under attack they get **stricter**, never looser (L98–L111). Help requests are never limited, only marked as a burst (L95).
+- *"Broadcast is a database state + a dashboard, not a push or a queue worker"* (§2, M1): a Tier-1 alert outbox now exists (L101): push → SMS → escalation, one alert per expert per step, a new round when a claim lapses (L108). **But nothing delivers it**: only the tests use a fake sender. On the demo server alerts wait as pending, and no phone is alerted until a real provider is approved (§12.3). A monitor detector flags alerts that sit undelivered; no screen shows that, and it does not page anyone.
+- *"The machine this was built on cannot run the database or the browser tests"* (§1.8): since 7 Nov it runs PostgreSQL 16 and the Chromium suite locally (L89). Firefox, WebKit and the two phone emulations are not run in parallel locally (8 GB of memory is not enough); on 8 November each was run alone (L130).
+- *"§12.2 lifted 23 Sep for one Fly.io app"* (§7): on 8 Nov the operator answered **no push, no hosting** for this build. Nothing is deployed.
+- **CI evidence after 2 October is unsupported.** A line in CI's report step has been broken since commit `e3942a1` (2 Oct): a JavaScript replacement string containing `$'` spliced a later line into a quoted grep pattern in `.github/workflows/ci.yml`. So no CI run since then can have passed that gate, and any "CI green" claim after 2 October in this report or the ledger is not evidence. Repaired locally in L124, and `ci-pins` now runs `bash -n` on every `run:` block; **no CI run has happened since** (nothing is pushed). Local results in the ledger are real. Until 8 November they covered Chromium only; on 8 November each other engine was run alone (L130): the Android phone emulation and Firefox pass, and on WebKit (Safari's engine) the offline tests cannot complete a navigation in the test tool, so offline use is unproven on iPhone.
+
+**False or unconfirmed lines still on screen** (each with where it lives; **fixed** means removed in L122):
+
+| Line | Where | Status |
+|---|---|---|
+| "Your crisis numbers were re-checked. All current." | demo notification (`logic.js`) | **fixed L122** |
+| "Men's Conference SA NPC" (notice footer and "Who we are") | A2 notice | **fixed L122**: no company name is recorded, so none is invented ("company registration in progress") |
+| "Full notice, all three languages" | A2 notice | **fixed L122** |
+| "Nothing you agree to here can be used against you" | A2 notice | **fixed L122** (a promise nobody has checked) |
+| "Moderator · supervised weekly" | A18 room settings | **fixed L122** (no cadence is decided) |
+| "Add a photo (optional)" | A5 composer | **fixed L122** (the LOCKED media rule) |
+| A 5- and 6-day streak bar | Home, profile, check-in | **fixed L122** (invented; against the 17 Oct no-streaks decision) |
+| "Sharp. See you tomorrow." after any mood | Home check-in card | **fixed L122** ("Checked in. See you tomorrow.") |
+| "Numbers checked 4 September 2026" | the help card and A8 | **still on screen.** The check cannot be evidenced, and every proposed replacement wording was refuted (Master Plan #13), so none is invented. Say it aloud in every demo. |
+| "Gone in 30 days" | S2 privacy centre (delete) | **still on screen.** Matches the 30-day grace the backend runs; the undo window is a lawyer item |
+| "… 12 months after your last visit, then delete it" | A2 notice, "Your rights" section (`logic.js`) | **fixed L134**: the notice now says how long data is kept is not decided yet (a lawyer sets it) |
+| "… hosting is in South Africa; nothing leaves the country without your separate consent" | A2 notice, "Who sees it" section (`logic.js`) | **fixed L134**: the notice now says the app is not hosted yet and will say where data is kept before it goes live |
+| A member can open a DM with any verified expert | `src/lib/server/dm.ts` (`isExpert(other)` → allowed) | **contradicts the 19 Oct decision** ("no open DMs from men to pros") and the 31 Oct cap of 3 "Ask an expert" questions. Open work item |
+| "Read, correct, download or delete your data at any time from Settings" | privacy notice, "Your rights" (`logic.js`) | **fixed L134**: the notice now says correcting it is not built yet |
+| "I'm not safe" with Crisis features off: numbers only, no person told | `src/lib/mockup-runtime/wire.js` | **built L133**: signed in with the switch off, he is asked in the moment ("Send this to the on-call team?"); a Yes records a single-use consent with the words shown. The words and the consent reading are CLINICIAN-UNSIGNED and lawyer-unconfirmed. Signed out: numbers only |
+| "The whole app opens with no signal" | demo script and claims (until 8 Nov) | **overstated, corrected L128; fixed L131**: an address not opened with signal opened on Landing, and the cold-open test checked only that some app screen opened. Since L131 each address opens on its own screen, and the test asserts it |
+| "Remember your rooms and your streak" | App experience switch (A2b, S2), recorded as his consent wording (`logic.js`) | **still on screen (found 8 Nov, L146).** Streaks were removed in L122; this line was not. Changing it changes the recorded consent wording, so it waits for the lawyer's wording pass. Say it aloud if shown |
+| "Lets the composer offer help when words get heavy" | Crisis features switch (A2b, S2), recorded as his consent wording | **incomplete (found 8 Nov, L146).** This switch also decides whether his "I'm not safe" tap reaches the on-call team under his name. Same wording pass |
+| The health consent has no switch; "withdrawal is one tap" | S2 privacy centre; §2 M2 of this report | **overstated (found 8 Nov, L146).** One tap takes back the four switches. Only the API can withdraw the health consent, and then a mood tap is refused while the card still says "Checked in". Both are open build work |
+| "Full notice at …/privacy" | A2 footer | **still on screen (found 8 Nov, L146).** No full notice exists yet |
+| "Help page always shows all three" | S1 | **stale (found 8 Nov, L146).** The app has five languages; the card's heading shows three |
+| "A copy of everything, in plain files" | S2 | **overstated (found 8 Nov, L146).** It is one JSON download |
+| "The map only ever sees your province" | S2 | **unproven (found 8 Nov, L146).** The map is demo content |
+| "Notifications: Once a day, batched" | S1 | **no record behind it (found 8 Nov, L146)** |
+| "Free. 24 hours." | above every line on A8 | **unchecked (found 8 Nov, L146).** No person has checked any number |
+| "A person checked this expert's registration with the council" | A23, after /verify | **false in the demo (found 8 Nov, L146).** No council has been called |
+| A wrong crisis number on the card | `tools/gen-crisis-card.mjs` | **procedure built L132** (`docs/runbooks/crisis-number-change.md`): a row is withdrawn only on a recorded failed check by a person, never automatically, and the card can never be empty. **Limit:** a phone that never comes back online keeps its old cached card. |
+
+**Not claimed anywhere:** that records have per-record keys ("designed to …" only); any accuracy rate from a small sample (the rule of three: with no misses in n, say only that the miss rate is probably below about 3 in n).
+
+**Accuracy, said honestly:** the target is that **no man is left without help because a machine missed him**. The keyword pre-sort is therefore only ever a way to raise a post to a person, never the safety net itself. Measured on synthetic posts (`docs/demo/redteam-presort.md`, clinician-unreviewed), it caught **44 of 91** expected positives and **none** of the 9 misspelt, 16 SMS-style or 17 indirect lines. What stands behind it: the always-visible help button, the Report control on every post, and the human queues. A spelling-tolerant matcher is later work (worklist #50).
+
 ## 1. Read this first — what is weaker than it looks
 
 1. **It is not deployed.** Deployment and any paid/cloud resource are a hard stop (§12.2) that was never lifted. The app runs from a build on a laptop and in CI. There is no public URL. Section 7 lists exactly what deployment needs.
@@ -12,7 +60,7 @@ Every claim below is one of: **REAL** (runs against the real backend, tested), *
 4. **Most screens are still the design's demo.** Of 40 mock-up screens, the flows wired to the real backend are: landing, role fork, POPIA notice, consent switches, (handle + recovery codes — added), avatar builder save, home feed, composer, room, room discovery, room settings (join/leave only), check-in, help, crisis routing, settings (log out), privacy centre. Everything else renders exactly as designed but runs on seeded data.
 5. **Nothing legal is signed.** POPIA work is a reasoned engineering reading, not legal advice. The 30-day deletion grace period is the design's own words ("Gone in 30 days"); the design's POPIA notice also says "we keep data for 12 months after your last visit" and "our hosting is in South Africa" — **nothing in the backend deletes anything at 12 months, and hosting is nowhere yet.** The operator chose to leave those words as designed. They must be made true, or changed, before any real man reads them.
 6. **Three source documents the constitution relies on never arrived** (Build & Platform Plan, Visual System, Screen Design System). Everything citing them is tagged `⟦NEEDS-SOURCE⟧`; colours come from the mock-up itself as the interim authority. Seven research PDFs are image-only and were never read by the build.
-7. **No real-device testing, no TalkBack pass, no large-font pass, no load test, no penetration test, no native-speaker review** of the isiXhosa/isiZulu strings. Automated accessibility checks (axe, contrast recomputed) ran on all 46 screens/pages at 320 px in headless Chromium only — see §9a.
+7. **No real-device testing, no TalkBack pass, no large-font pass, no load test, no penetration test, no native-speaker review** of the isiXhosa/isiZulu strings. Automated accessibility checks (axe, contrast recomputed) run on every screen and page at 320 px. Since 1 Oct (ledger L77) every browser test runs on five engines: Chromium, Firefox and WebKit (Safari's engine) on desktop, plus Pixel 7 and iPhone 15 *emulation*, over HTTPS — see §9a. Emulation is not a phone: it is the engine at a phone's size with touch, nothing more. The WebKit run found two real Safari bugs: a consent switch half-covered, and the help link out of Safari's Tab order. Both are fixed (L77).
 8. **The machine this was built on cannot run the database or the browser tests** (RAM-starved, no PostgreSQL). Every database-backed result in this report comes from CI on GitHub's runners against PostgreSQL 16. That is real evidence, but it means nobody has clicked through the signed-in flows by hand on a phone.
 
 ## 2. Per milestone
@@ -109,8 +157,8 @@ The build carries `Dockerfile`, `fly.toml` (region `jnb`, a mounted volume for t
       - Under a Lighthouse-3G profile, the numbers show at once, both on a cold help card and after "I'm not safe right now". They stay on screen when the link drops mid-request, and nothing claims help was sent (checked in English only).
       - **The service worker's own requests are not slowed by this throttling,** so timings for anything it serves are optimistic.
       - A first visit fetches about 0.9 MB, and the app takes 5.5 s on 3G before it is usable. The help card is 2 KB.
-      - Packet loss and a "harsh" profile are untested until sourced values exist.
-    - **F-009 (open):** the "I'm not safe" ticket is sent once, with no retry. On a lossy link it can be lost silently; the numbers still show. The fix needs its own crisis-path brief.
+      - Packet loss is untested (CDP cannot emulate it; tools/netem.md). The "harsh" profile now runs on a published, cited preset (WebPageTest 2G: 800 ms, 280/256 kbps; ledger L78). It is **not** South African field data.
+    - **F-009 (open):** the "I'm not safe" ticket is sent once, with no retry. On a lossy link it can be lost silently; the numbers still show. The fix needs its own crisis-path brief.  The brief is written and awaits approval: `docs/proposals/crisis-ticket-retry.md`.
     - **Staff passkeys (L74, 1 Oct).** Staff can sign in with a passkey (fingerprint, face or screen lock) instead of, or as well as, the 6-digit code. It is proven with real WebAuthn ceremonies from a virtual authenticator, including replay refusal. **Not tested on a real phone.** Members don't have passkeys: that waits for the shared-phone review.
     - **G3 held for the operator:** the installed app's name and icon are a shared-phone safety decision (audit plan U26), not a placeholder to pick. The manifest still has no icons, so the app is not installable.
     - **Decided by the operator, 1 Oct (L72):** a check-in that waited offline for hours **still escalates**, routed as usual and carrying its age to the human. A clinician's confirmation is still recommended.

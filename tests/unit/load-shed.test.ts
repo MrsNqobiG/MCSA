@@ -50,11 +50,32 @@ describe('load shedding (AD2)', () => {
     }
   });
 
+  // L137 (worklist #25, A2-P1-04b): the expert's claim view and the man's own session check are never shed. Under
+  // strain an expert must still reach the queue to claim a help request, and the phone's "is he signed in?" check
+  // (GET /api/me) decides whether his "I'm not safe" raises a ticket at all (L67).
+  it('the expert view and GET /api/me are never shed, at any lag', () => {
+    for (const lag of [0, 1000, 60_000, Number.MAX_SAFE_INTEGER]) {
+      for (const p of ['/expert', '/expert/', '/expert/anything']) for (const m of ['GET', 'POST']) expect(decide(p, m, lag, c), `${m} ${p} at ${lag} ms`).toBeNull();
+      expect(decide('/api/me', 'GET', lag, c), `GET /api/me at ${lag} ms`).toBeNull();
+    }
+  });
+  it('only GET /api/me is exempt: its export and other writes still shed, and so do look-alike paths', () => {
+    const lag = Number.MAX_SAFE_INTEGER;
+    expect(decide('/api/me/export', 'GET', lag, c)).toBe('everything_else');
+    expect(decide('/api/me', 'POST', lag, c)).toBe('everything_else');
+    expect(decide('/api/me', 'DELETE', lag, c)).toBe('everything_else');
+    expect(decide('/api/meetings', 'GET', lag, c)).toBe('everything_else');
+    expect(decide('/expertise', 'GET', lag, c)).toBe('everything_else');
+    expect(decide('/api/experts', 'GET', lag, c)).toBe('everything_else');
+  });
+
   it('a config that names the man\'s path, or breaks the order, is refused', () => {
     const bad = (mut: (x: any) => void) => { const x = JSON.parse(JSON.stringify(cfg)); mut(x); return () => loadShedConfig(x); };
     expect(bad((x) => x.tiers[0].prefixes.push('/help'))).toThrow(/man's path/);
     expect(bad((x) => x.tiers[1].prefixes.push('/api/crisis/'))).toThrow(/man's path/);
     expect(bad((x) => x.tiers[1].prefixes.push('/api'))).toThrow(/man's path/); // would cover /api/crisis
+    expect(bad((x) => x.tiers[1].prefixes.push('/expert'))).toThrow(/man's path/); // L137
+    expect(bad((x) => x.tiers[1].prefixes.push('/api/me'))).toThrow(/man's path/); // L137
     expect(bad((x) => x.tiers.reverse())).toThrow(/order is fixed/);
     expect(bad((x) => { x.tiers[1].aboveLagMs = 100; })).toThrow(/greater than/);
     expect(NEVER_SHED).toContain('/help');

@@ -1,0 +1,88 @@
+{
+  "generatedBy": "tools/gen-look-images.mjs",
+  "source": "Projects/mcsaworld/public/editorial/cut (the website's generated photographs; no real person)",
+  "formats": [
+    "avif q45",
+    "webp q62"
+  ],
+  "slots": {
+    "today": {
+      "from": "window-mountain.webp",
+      "width": 720,
+      "height": 420,
+      "avifBytes": 4011,
+      "webpBytes": 4896
+    },
+    "room-father": {
+      "from": "laughing-white-shirt.webp",
+      "width": 340,
+      "height": 420,
+      "avifBytes": 10627,
+      "webpBytes": 17760
+    },
+    "room-mind": {
+      "from": "listening-face.webp",
+      "width": 340,
+      "height": 420,
+      "avifBytes": 5980,
+      "webpBytes": 9324
+    },
+    "room-rel": {
+      "from": "flight-conversation-sm.webp",
+      "width": 340,
+      "height": 420,
+      "avifBytes": 7130,
+      "webpBytes": 11398
+    },
+    "room-growth": {
+      "from": "hardhat-thinking.webp",
+      "width": 340,
+      "height": 420,
+      "avifBytes": 8540,
+      "webpBytes": 14482
+    },
+    "room-money": {
+      "from": "hands-blueprint.webp",
+      "width": 340,
+      "height": 420,
+      "avifBytes": 7773,
+      "webpBytes": 11764
+    },
+    "room-faith": {
+      "from": "sunrise.webp",
+      "width": 340,
+      "height": 420,
+      "avifBytes": 2867,
+      "webpBytes": 3762
+    },
+    "room-bmj": {
+      "from": "open-hand.webp",
+      "width": 720,
+      "height": 360,
+      "avifBytes": 6942,
+      "webpBytes": 10494
+    },
+    "learn-head": {
+      "from": "mountain-dusk.webp",
+      "width": 720,
+      "height": 520,
+      "avifBytes": 12796,
+      "webpBytes": 19030
+    },
+    "profile-band": {
+      "from": "candle-table.webp",
+      "width": 720,
+      "height": 400,
+      "avifBytes": 18206,
+      "webpBytes": 30580
+    },
+    "mode-best": {
+      "from": "flight-rooftop-sm.webp",
+      "width": 112,
+      "height": 112,
+      "avifBytes": 1425,
+      "webpBytes": 1958
+    }
+  },
+  "version": "254843cca4"
+}

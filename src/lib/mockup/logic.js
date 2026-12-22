@@ -7,11 +7,11 @@ import { DCLogic } from '../mockup-runtime/dclogic.js';
 
 const R = p => '/' + p;
 const A = n => R(`avatars/a${n}.png`);
-const INK='#2B1D14', MUTED='#6C513E', LINE='#80634A', ACCENT='#846241', TINT='#C4A484', WASH='#DCC9B2', PAPER='#F0E8DE';
+const INK='var(--t-text)', MUTED='var(--t-muted)', LINE='var(--t-line)', ACCENT='var(--t-accent)', TINT='var(--t-tint)', WASH='var(--t-wash)', PAPER='var(--t-page)';
 const MOODS = [
   {id:'heavy', label:'Heavy', color:'#5A6478', mouthH:'11px', mouthT:'rotate(180deg) translateY(-4px)'},
-  {id:'low', label:'Low', color:'#80634A', mouthH:'6px', mouthT:'rotate(180deg) translateY(-2px)'},
-  {id:'okay', label:'Okay', color:'#C4A484', mouthH:'3px', mouthT:'none'},
+  {id:'low', label:'Low', color:'var(--t-line)', mouthH:'6px', mouthT:'rotate(180deg) translateY(-2px)'},
+  {id:'okay', label:'Okay', color:'var(--t-tint)', mouthH:'3px', mouthT:'none'},
   {id:'good', label:'Sharp', color:'#7E8B5A', mouthH:'8px', mouthT:'none'},
   {id:'strong', label:'Strong', color:'#4E7A63', mouthH:'12px', mouthT:'none'},
 ];
@@ -93,7 +93,7 @@ class Component extends DCLogic {
     const ov = { checkin: s.overlay==='checkin', sticker: s.overlay==='sticker' };
     const mood = MOODS.find(m=>m.id===s.moodId);
     const t = LANG[s.lang];
-    const seg = (on) => ({ bg: on ? INK : 'transparent', fg: on ? '#fff' : MUTED, border: on ? INK : WASH });
+    const seg = (on) => ({ bg: on ? INK : 'transparent', fg: on ? 'var(--t-surface)' : MUTED, border: on ? INK : WASH });
 
     const RING = [M.good, M.okay, M.strong, M.low, M.okay, M.heavy, M.good, M.strong, M.okay, M.good];
     const FACES = [A(1),R('avatars/parts/k-hair-9.png'),A(2),R('avatars/parts/k-beard-6.png'),A(3),R('avatars/parts/k-hair-22.png'), A(4),R('avatars/parts/k-hat-3.png'),A(5),R('avatars/parts/k-hair-14.png'),A(6),R('avatars/parts/k-beard-11.png'), R('avatars/parts/k-hair-2.png'),A(7),R('avatars/parts/k-age-4.png'),A(8),R('avatars/parts/k-hair-27.png'),A(9), R('avatars/parts/k-hat-6.png'),A(10),R('avatars/parts/k-hair-17.png'),R('avatars/parts/k-beard-2.png'),R('avatars/parts/k-hair-31.png'),R('avatars/parts/k-hat-0.png')];
@@ -121,7 +121,7 @@ class Component extends DCLogic {
       5: P('cloth',['T-shirt','Hoodie','Polo','Denim','Bomber','Tracksuit','Puffer','Utility','Workwear','Hi-vis','Jersey','Soccer jersey','Rugby jersey','Overall','Superhero','Armour']),
       6: P('extra',['Earrings','Hoop','Nose ring','Eyebrow slit','Scar','Freckles','Earbuds','Headphones','Necklace','Gold chain','Dog tags','Bandana','Mask black','Mask blue','Mask green','Mask red']),
     };
-    const avOptions = (avOpts[s.avCat]||[]).map((o,i)=>{ const on = (s.avSel[s.avCat] ?? 0)===i; const blank = (s.avCat===4 && i===0); return { ...o, isColor: !!o.color || blank, color: o.color || '#fff', isImg: !o.color && !blank, bg: o.color ? PAPER : '#fff', border: on ? INK : (o.color ? PAPER : WASH), fg: on ? INK : MUTED, pick:()=>this.setState(st=>({avSel:{...st.avSel,[st.avCat]:i}})) }; });
+    const avOptions = (avOpts[s.avCat]||[]).map((o,i)=>{ const on = (s.avSel[s.avCat] ?? 0)===i; const blank = (s.avCat===4 && i===0); return { ...o, isColor: !!o.color || blank, color: o.color || 'var(--t-surface)', isImg: !o.color && !blank, bg: o.color ? PAPER : 'var(--t-surface)', border: on ? INK : (o.color ? PAPER : WASH), fg: on ? INK : MUTED, pick:()=>this.setState(st=>({avSel:{...st.avSel,[st.avCat]:i}})) }; });
     const me = { head: R('avatars/hero.png') };
 
     const streakN = s.checkedIn ? 6 : 5;
@@ -138,10 +138,10 @@ class Component extends DCLogic {
         respectN: po.respectN + (r.respect?1:0), solN: po.solN + (r.sol?1:0),
         respectAvs: (r.respect ? [...po.respectAvs.slice(0,2), own] : po.respectAvs.slice(0,3)),
         solAvs: (r.sol ? [...po.solAvs.slice(0,2), own] : po.solAvs.slice(0,3)),
-        respectBg: r.respect ? PAPER : '#fff', respectBorder: r.respect ? INK : WASH,
-        solBg: r.sol ? PAPER : '#fff', solBorder: r.sol ? INK : WASH,
+        respectBg: r.respect ? PAPER : 'var(--t-surface)', respectBorder: r.respect ? INK : WASH,
+        solBg: r.sol ? PAPER : 'var(--t-surface)', solBorder: r.sol ? INK : WASH,
         canRequest: !po.rally && po.who!=='me', ...(()=>{ const rq = s.rallyReqs[po.id] || {n:0, mine:false}; const n = rq.n + (rq.mine?1:0); return {
-          reqLabel: rq.mine ? 'Rally asked' : 'Ask for a rally', reqBorder: rq.mine ? INK : WASH, reqBg: rq.mine ? PAPER : '#fff', reqFg: rq.mine ? INK : MUTED,
+          reqLabel: rq.mine ? 'Rally asked' : 'Ask for a rally', reqBorder: rq.mine ? INK : WASH, reqBg: rq.mine ? PAPER : 'var(--t-surface)', reqFg: rq.mine ? INK : MUTED,
           showReq: n>0 || po.rallyRequested, reqStatus: po.rallyRequested ? 'You asked for a rally · a moderator is looking' : (n===1 ? (rq.mine ? 'You asked for a rally for him · moderator reviewing' : '1 brother asked for a rally · moderator reviewing') : `${n} majita asked for a rally for him · moderator reviewing`),
           requestRally: () => this.setState(st=>({ rallyReqs:{...st.rallyReqs, [po.id]:{...(st.rallyReqs[po.id]||{n:0}), mine:!rq.mine}} })) }; })(),
         rallyAvs: po.solAvs.slice(0,4), rallyLabel: `${po.solN + (r.sol?1:0)} majita have his back`,
@@ -157,8 +157,8 @@ class Component extends DCLogic {
 
     const distress = LEX.some(w => s.text.toLowerCase().includes(w));
     const canShare = s.text.trim().length>0 && s.roomPick;
-    const roomPicks = ROOMS.map(r => ({ ...r, avs: r.avs.slice(0,3), pick:()=>this.setState({roomPick:r.id}), bg: s.roomPick===r.id ? PAPER : '#fff', border: s.roomPick===r.id ? INK : WASH }));
-    const feelings = [['heavy','Struggling'],['okay','Okay'],['good','Sharp']].map(([id,label])=>({ label, color: M[id], pick:()=>this.setState({feeling:id}), bg: s.feeling===id ? PAPER : '#fff', border: s.feeling===id ? INK : WASH }));
+    const roomPicks = ROOMS.map(r => ({ ...r, avs: r.avs.slice(0,3), pick:()=>this.setState({roomPick:r.id}), bg: s.roomPick===r.id ? PAPER : 'var(--t-surface)', border: s.roomPick===r.id ? INK : WASH }));
+    const feelings = [['heavy','Struggling'],['okay','Okay'],['good','Sharp']].map(([id,label])=>({ label, color: M[id], pick:()=>this.setState({feeling:id}), bg: s.feeling===id ? PAPER : 'var(--t-surface)', border: s.feeling===id ? INK : WASH }));
     const visOpts = ['Room','Public','Trusted'].map(v=>({ label:v, pick:()=>this.setState({visibility:v}), ...seg(s.visibility===v) }));
     const visHint = { Room:'Only the room you pick. Default.', Public:'Every room\u2019s feed. Your handle, never your name.', Trusted:'Your grootman and majita you\u2019ve messaged.' }[s.visibility];
     const share = () => { if(!canShare) return; const room = ROOMS.find(r=>r.id===s.roomPick);
@@ -180,7 +180,7 @@ class Component extends DCLogic {
       father:[['lebo','Anyone else\u2019s kid started asking about money? Mine wants to know why we don\u2019t have a car.'],['thabo','Mine did at 7. I told him the truth, gently. He was fine. I wasn\u2019t.'],['me','Told mine we take the taxi so we can talk more. He bought it. Half true.'],['papa','Half true is still true. Well done.']],
       mind:[['zakes','Didn\u2019t sleep again.'],['sipho','Same. Third night.'],['mokoena','Neither of you has to fix that tonight. Put the phone face down at 3, drink water, lie down anyway. Tomorrow we talk about the pattern.'],['me','Going to try that.']],
     };
-    const room = { ...roomObj, avs: roomObj.avs.slice(0,4), msgs: (roomMsgsBy[roomObj.id]||roomMsgsBy.father).map(([w,text])=>{ const who=PEOPLE[w]; const me=w==='me'; return { name: who.name, av: who.av, mood: who.mood, text, dir: me?'row-reverse':'row', align: me?'right':'left', bg: me?INK:PAPER, fg: me?'#fff':INK }; }) };
+    const room = { ...roomObj, avs: roomObj.avs.slice(0,4), msgs: (roomMsgsBy[roomObj.id]||roomMsgsBy.father).map(([w,text])=>{ const who=PEOPLE[w]; const me=w==='me'; return { name: who.name, av: who.av, mood: who.mood, text, dir: me?'row-reverse':'row', align: me?'right':'left', bg: me?INK:PAPER, fg: me?'var(--t-surface)':INK }; }) };
     const roomTabs = [['feed','Feed'],['members','Members'],['resources','Resources']].map(([id,label])=>({ label, pick:()=>this.setState({roomTab:id}), fg: s.roomTab===id ? INK : LINE, line: s.roomTab===id ? INK : 'transparent' }));
     const roomIs = { feed: s.roomTab==='feed', members: s.roomTab==='members', resources: s.roomTab==='resources' };
     const roomMembers = roomObj.avs.map(av => { const who = Object.values(PEOPLE).find(p=>p.av===av) || PEOPLE.thabo; return { name: who.name, av, mood: who.mood, role: who.expert ? 'Verified expert' : who.name==='James' ? 'Grootman' : 'Member' }; });
@@ -189,7 +189,7 @@ class Component extends DCLogic {
       {kind:'Listen', title:'Fatherhood voice notes · 12 min', by:'Recorded in this room, with consent'},
       {kind:'Number', title:'Fathers 4 Justice SA helpline', by:'Checked 4 Sep 2026'},
     ];
-    const roomTiles = ROOMS.map((r,i)=>({ ...r, bg: i%2===0 ? PAPER : '#F6F1EA', open:()=>this.go('room',{roomId:r.id}) }));
+    const roomTiles = ROOMS.map((r,i)=>({ ...r, bg: i%2===0 ? PAPER : 'var(--t-soft)', open:()=>this.go('room',{roomId:r.id}) }));
     const myRooms = ROOMS.slice(0,3).map(r=>({ name:r.name, avs:r.avs.slice(0,3), open:()=>this.go('room',{roomId:r.id}) }));
 
     const TRACKS = [
@@ -227,7 +227,7 @@ class Component extends DCLogic {
     const lessonNext = () => this.setState(st => { const done = Math.max(st.lessonDone[tr.id]||0, st.step+1); const ld = {...st.lessonDone, [tr.id]: done}; return last ? { lessonDone: ld, screen:'learn', hist: st.hist.slice(0,-1) } : { lessonDone: ld, step: st.step+1 }; });
     const lessonPrev = () => this.setState(st => st.step===0 ? { screen:'learn', hist: st.hist.slice(0,-1) } : { step: st.step-1 });
     const member = (()=>{ const p = PEOPLE[s.memberId]; return { ...p, meta: 'Soweto · here since March 2026', bio: 'Three weeks sober. Father of one. Learning to say the hard thing out loud.',
-      rooms: ['Fatherhood','Money & Work'], msgLabel: 'Message', msgBg: INK, msgFg: '#fff',
+      rooms: ['Fatherhood','Money & Work'], msgLabel: 'Message', msgBg: INK, msgFg: 'var(--t-surface)',
       message: ()=>this.go('dm',{dmId:s.memberId}),
       posts: [{room:'Fatherhood', time:'2h', text:'Three weeks sober today. My daughter noticed before I said anything.'},{room:'Money & Work', time:'3d', text:'Phoned the bank. Took nine minutes. Should have done it in March.'}] }; })();
     const searchTabs = ['All','Rooms','Majita','Posts'].map(f=>({ label:f, pick:()=>this.setState({searchTab:f}), ...seg(s.searchTab===f) }));
@@ -272,16 +272,16 @@ class Component extends DCLogic {
     const expertFilters = ['All','Mental health','Money','Family','isiZulu'].map(f=>({ label:f, pick:()=>this.setState({expertFilter:f}), ...seg(s.expertFilter===f) }));
     const expertList = Object.entries(EXPERTS).map(([id,e])=>({ ...e, open:()=>this.go('expertProfile',{expertId:id}) }));
     const expert = EXPERTS[s.expertId] || EXPERTS.mokoena;
-    const bookModes = ['Call','Video','Text'].map(m=>({ label:m, pick:()=>this.setState({bookMode:m}), bg: s.bookMode===m ? PAPER : '#fff', border: s.bookMode===m ? INK : WASH }));
-    const bookDays = [['Mon','15'],['Tue','16'],['Wed','17'],['Thu','18'],['Fri','19']].map(([dow,d],i)=>({ dow, d, pick:()=>this.setState({bookDay:i}), bg: s.bookDay===i ? PAPER : '#fff', border: s.bookDay===i ? INK : WASH }));
-    const bookTimes = ['08:00','10:00','12:00','14:00','16:00','18:00'].map((t2,i)=>{ const off = i===2 || i===4; const on = s.bookTime===i; return { label:t2, pick:()=> off ? null : this.setState({bookTime:i}), bg: on ? INK : (off ? PAPER : '#fff'), fg: on ? '#fff' : (off ? '#B7A08A' : INK), border: on ? INK : WASH }; });
+    const bookModes = ['Call','Video','Text'].map(m=>({ label:m, pick:()=>this.setState({bookMode:m}), bg: s.bookMode===m ? PAPER : 'var(--t-surface)', border: s.bookMode===m ? INK : WASH }));
+    const bookDays = [['Mon','15'],['Tue','16'],['Wed','17'],['Thu','18'],['Fri','19']].map(([dow,d],i)=>({ dow, d, pick:()=>this.setState({bookDay:i}), bg: s.bookDay===i ? PAPER : 'var(--t-surface)', border: s.bookDay===i ? INK : WASH }));
+    const bookTimes = ['08:00','10:00','12:00','14:00','16:00','18:00'].map((t2,i)=>{ const off = i===2 || i===4; const on = s.bookTime===i; return { label:t2, off, pick:()=> off ? null : this.setState({bookTime:i}), bg: on ? INK : (off ? PAPER : 'var(--t-surface)'), fg: on ? 'var(--t-surface)' : (off ? 'var(--t-muted)' : INK), border: on ? INK : WASH }; });
     const booked = s.bookTime!==null;
     const sessionMsgs = [
       {me:false, text:'Tried the phone-down thing. Two nights out of three.'},
       {me:true, text:'Two out of three is the week working, not the week failing. What happened on the third night?'},
       {me:false, text:'My boy was up. Then I was up.'},
       {me:true, text:'Then that night wasn\u2019t about sleep. We can talk about him at six.'},
-    ].map(m=>({ text:m.text, dir: m.me?'row-reverse':'row', bg: m.me?INK:PAPER, fg: m.me?'#fff':INK }));
+    ].map(m=>({ text:m.text, dir: m.me?'row-reverse':'row', bg: m.me?INK:PAPER, fg: m.me?'var(--t-surface)':INK }));
     const healthRooms = [
       {name:'Fatherhood', mods:'2 moderators', state:'Steady', a:'Posts up 8%', b:'Reports 0', c:'Last mod visit: today', bars:[30,44,38,52,60,48,56,62,50,58,66,54,60,64]},
       {name:'Mental Health', mods:'3 moderators', state:'Busy', a:'Posts up 34%', b:'Reports 2', c:'Last mod visit: today', bars:[40,52,58,64,70,76,72,80,86,90,84,92,96,88]},
@@ -292,7 +292,7 @@ class Component extends DCLogic {
       {title:'Room moderator handles it', sub:'Remove the reply, tell the author why. Default.'},
       {title:'Safety team', sub:'Repeat behaviour, or a threat. Account paused while reviewed.'},
       {title:'Outside help', sub:'Immediate danger. Named person calls, with the man told first where possible.'},
-    ].map((p,i)=>({ ...p, pick:()=>this.setState({escalationPath:i}), bg: s.escalationPath===i ? PAPER : '#fff', border: s.escalationPath===i ? INK : WASH }));
+    ].map((p,i)=>({ ...p, pick:()=>this.setState({escalationPath:i}), bg: s.escalationPath===i ? PAPER : 'var(--t-surface)', border: s.escalationPath===i ? INK : WASH }));
     const escalationTrail = [
       {time:'14:02', text:'Reported by two men in Relationships.'},
       {time:'14:04', text:'Auto-hidden pending review. Author notified it was hidden, not why.'},
@@ -300,7 +300,7 @@ class Component extends DCLogic {
     ];
     const stats = [['24','Posts'],['128','Respect given'],['3','Rooms']].map(([n,label],i)=>({ n, label, line: i===0 ? 'transparent' : WASH }));
     const rp = posts.find(x=>x.id===(s.rallyId||2)) || posts.find(x=>x.rally) || posts[1];
-    const rallyPost = { ...rp, solBg: (s.reacted[rp.id]||{}).sol ? PAPER : '#fff' };
+    const rallyPost = { ...rp, solBg: (s.reacted[rp.id]||{}).sol ? PAPER : 'var(--t-surface)' };
     const rallyOrigin = rp.requestedBy || 'Opened by the routing rule';
     const rallyCluster = rp.rallyAvs.concat([A(9),A(7),A(2),A(4)]).slice(0,8);
     const timing = p.rallyTiming ?? 'tiered';
@@ -317,7 +317,7 @@ class Component extends DCLogic {
     ].filter(d => s.dmFilter==='All' || (s.dmFilter==='Unread' && d.id!=='mokoena') || (s.dmFilter==='Grootman' && d.id==='james')).map(d=>({ ...d, ...PEOPLE[d.id], open:()=>this.go('dm',{dmId:d.id}) }));
     const dmFilters = ['All','Unread','Grootman'].map(f=>({ label:f, pick:()=>this.setState({dmFilter:f}), ...seg(s.dmFilter===f) }));
     const dmPerson = { ...PEOPLE[s.dmId], metIn: s.dmId==='james' ? 'the mentor programme' : s.dmId==='mokoena' ? 'Mental Health (he reached out)' : 'Fatherhood' };
-    const dmMsgs = (s.dmMsgs[s.dmId]||[]).map(m=>({ text:m.text, dir: m.me?'row-reverse':'row', bg: m.me?INK:PAPER, fg: m.me?'#fff':INK }));
+    const dmMsgs = (s.dmMsgs[s.dmId]||[]).map(m=>({ text:m.text, dir: m.me?'row-reverse':'row', bg: m.me?INK:PAPER, fg: m.me?'var(--t-surface)':INK }));
     const dmDistress = LEX.some(w => s.dmText.toLowerCase().includes(w));
     const sendDm = () => { if(!s.dmText.trim()) return; this.setState(st=>({ dmMsgs:{...st.dmMsgs, [st.dmId]:[...(st.dmMsgs[st.dmId]||[]), {me:true, text:st.dmText}]}, dmText:'' })); };
 
@@ -356,7 +356,7 @@ class Component extends DCLogic {
     ].map(r => { const po = s.posts.find(p=>p.id===r.id); const who = PEOPLE[po.who]; const d = s.modDecisions[r.id]; return { ...r, name: who.name, av: who.av, text: po.text, open: !d, decided: !!d, decision: d==='yes' ? 'Words opened · experts notified' : 'Kept to stickers · requester told why',
       approve:()=>this.setState(st=>({ modDecisions:{...st.modDecisions,[r.id]:'yes'}, posts: st.posts.map(p=>p.id===r.id ? {...p, rally:true, requestedBy: r.by} : p) })), decline:()=>this.setState(st=>({ modDecisions:{...st.modDecisions,[r.id]:'no'} })) }; });
     const modStats = [['1.2k','Posts today','health'],['3','Open reports','mod'],['2','Rally requests','mod']].map(([n,label,to])=>({n,label,go:()=>this.go(to)}));
-    const modFilters = ['All','Harassment','Spam','Self-report'].map(f=>{ const on = s.modFilter===f; return { label:f, pick:()=>this.setState({modFilter:f}), bg: on ? INK : PAPER, fg: on ? '#fff' : MUTED, border: on ? INK : PAPER }; });
+    const modFilters = ['All','Harassment','Spam','Self-report'].map(f=>{ const on = s.modFilter===f; return { label:f, pick:()=>this.setState({modFilter:f}), bg: on ? INK : PAPER, fg: on ? 'var(--t-surface)' : MUTED, border: on ? INK : PAPER }; });
     const modQueue = [
       {kind:'Harassment', time:'12m', where:'Relationships', text:'"Men like you are why she left." \u2014 reply under a post about custody.', big:true},
       {kind:'Spam', time:'1h', where:'Money & Work', text:'Loan offer with a WhatsApp number, posted in three rooms.'},
@@ -372,14 +372,14 @@ class Component extends DCLogic {
       {title:'Professional certificate', sub:'Degree or diploma'},
       {title:'ID document', sub:'SA ID or passport'},
       {title:'Proof of practice', sub:'HPCSA / SACSSP card or letterhead'},
-    ].map((d,i)=>({ ...d, toggle:()=>this.setState(st=>{ const v=[...st.verif]; v[i]=!v[i]; return {verif:v}; }), border: s.verif[i] ? INK : WASH, bg: s.verif[i] ? PAPER : '#fff', state: s.verif[i] ? 'Attached' : 'Upload', stateFg: s.verif[i] ? INK : ACCENT }));
+    ].map((d,i)=>({ ...d, toggle:()=>this.setState(st=>{ const v=[...st.verif]; v[i]=!v[i]; return {verif:v}; }), border: s.verif[i] ? INK : WASH, bg: s.verif[i] ? PAPER : 'var(--t-surface)', state: s.verif[i] ? 'Attached' : 'Upload', stateFg: s.verif[i] ? INK : ACCENT }));
     const allDocs = s.verif.every(Boolean);
     const verifSteps = [
       {title:'Documents received', sub:'Today, 14:02', done:true},
       {title:'Under review', sub:'A verification officer has your file', done:true, current:true},
       {title:'Registration check', sub:'We phone the council, not a website', done:false},
       {title:'Decision', sub:'Within five working days', done:false, last:true},
-    ].map(v=>({ ...v, dot: v.done ? INK : '#fff', ring: v.done ? INK : WASH, fg: v.done ? INK : MUTED, lineH: v.last ? '0px' : '30px', lineC: v.done && !v.current ? INK : WASH }));
+    ].map(v=>({ ...v, dot: v.done ? INK : 'var(--t-surface)', ring: v.done ? INK : WASH, fg: v.done ? INK : MUTED, lineH: v.last ? '0px' : '30px', lineC: v.done && !v.current ? INK : WASH }));
     const popiaSections = [
       {title:'Who we are', body:'Men\u2019s Conference SA NPC runs this app. We are the responsible party under the Protection of Personal Information Act, 2013.'},
       {title:'What we collect', body:'A handle, an avatar, the province you pick, your posts and reactions, and your daily check-in. No real name, no phone contacts, no location from your device.'},
@@ -392,10 +392,10 @@ class Component extends DCLogic {
       'I am 18 or older and I\u2019m agreeing for myself.',
       'I\u2019ve read this and I understand what MCSA does with my information.',
       'I explicitly consent to MCSA processing how I\u2019m feeling (special personal information) for the purposes above.',
-    ].map((label,i)=>({ label, toggle:()=>this.setState(st=>{ const p=[...st.popia]; p[i]=!p[i]; return {popia:p}; }), border: s.popia[i] ? INK : WASH, bg: s.popia[i] ? PAPER : '#fff', boxBg: s.popia[i] ? INK : '#fff' }));
+    ].map((label,i)=>({ label, toggle:()=>this.setState(st=>{ const p=[...st.popia]; p[i]=!p[i]; return {popia:p}; }), border: s.popia[i] ? INK : WASH, bg: s.popia[i] ? PAPER : 'var(--t-surface)', boxBg: s.popia[i] ? INK : 'var(--t-surface)' }));
     const popiaOk = s.popia.every(Boolean);
-    const roles = [['member','Member','home'],['expert','Expert','expert'],['moderator','Moderator','mod']].map(([id,label,screen])=>({ label, pick:()=>this.setState({role:id, screen, hist:[], overlay:null}), bg: s.role===id ? '#fff' : 'transparent', fg: s.role===id ? INK : MUTED }));
-    const index = INDEX.map(([code,id,label])=>{ const on = s.screen===id || (id==='checkin'&&ov.checkin) || (id==='sticker'&&ov.sticker); return { code, label, bg: on ? '#fff' : 'transparent', fg: on ? INK : MUTED, weight: on ? 600 : 400, go: () => {
+    const roles = [['member','Member','home'],['expert','Expert','expert'],['moderator','Moderator','mod']].map(([id,label,screen])=>({ label, pick:()=>this.setState({role:id, screen, hist:[], overlay:null}), bg: s.role===id ? 'var(--t-surface)' : 'transparent', fg: s.role===id ? INK : MUTED }));
+    const index = INDEX.map(([code,id,label])=>{ const on = s.screen===id || (id==='checkin'&&ov.checkin) || (id==='sticker'&&ov.sticker); return { code, label, bg: on ? 'var(--t-surface)' : 'transparent', fg: on ? INK : MUTED, weight: on ? 600 : 400, go: () => {
       if(id==='checkin') this.setState({screen:'home', overlay:'checkin'});
       else if(id==='sticker') this.setState({screen:'home', overlay:'sticker'});
       else this.setState({screen:id, hist: id==='landing' ? [] : ['home'], overlay:null, role: id==='expert'||id==='session'||id.startsWith('pro')?'expert':(id==='mod'||id==='health'||id==='escalation')?'moderator':'member'});
@@ -405,21 +405,21 @@ class Component extends DCLogic {
       showPanels: !p.boardMode, wrapPad: p.boardMode ? '0' : '36px 32px 60px', wrapMinH: p.boardMode ? '0' : '100vh',
       heroAv: R('avatars/hero.png'),
       is, ov, mood, t, wallRows, tracks, learnNext, learnSummary, lesson, lessonNext, lessonPrev, goLearn: ()=>this.go('learn'), langs, consents, moods, avCats, avOptions, streakMarks, streakLabel, checkinTitle, homeSub,
-      posts, emojis, text: s.text, onText: e=>this.setState({text:e.target.value}), distress, roomPicks, share, shareBg: canShare ? INK : WASH, shareFg: canShare ? '#fff' : MUTED,
+      posts, emojis, text: s.text, onText: e=>this.setState({text:e.target.value}), distress, roomPicks, share, shareBg: canShare ? INK : WASH, shareFg: canShare ? 'var(--t-surface)' : MUTED,
       lines, room, roomTiles, myRooms, rallyPost, rallyCluster, rallyTimingLabel, rallyComments, comment: s.comment, onComment: e=>this.setState({comment:e.target.value}), sendComment,
       dmLocked, dmOpen: !dmLocked, lockedAvs:[A(1),A(3),A(9),A(6)], unlockMarks: [INK,INK,WASH,WASH,WASH].map(c=>({color:c})), dmThreads, dmPerson, dmMsgs, dmDistress, dmText: s.dmText, onDmText: e=>this.setState({dmText:e.target.value}), sendDm,
       callMarks: [INK,INK,INK,ACCENT,WASH,WASH].map(c=>({color:c})), notifs, tabs, stickerTabs, stickers, recentStickers,
-      expertQueue, modQueue, onCallLabel: s.onCall ? 'On call' : 'Off', onCallBg: s.onCall ? INK : 'transparent', onCallFg: s.onCall ? '#fff' : INK, toggleOnCall: ()=>this.setState(st=>({onCall:!st.onCall})),
-      popiaSections, popiaChecks, popiaBg: popiaOk ? INK : WASH, popiaFg: popiaOk ? '#fff' : MUTED, popiaCta: s.consentFor==='pro' ? 'I agree — verify me' : 'I agree — take me in',
+      expertQueue, modQueue, onCallLabel: s.onCall ? 'On call' : 'Off', onCallBg: s.onCall ? INK : 'transparent', onCallFg: s.onCall ? 'var(--t-surface)' : INK, toggleOnCall: ()=>this.setState(st=>({onCall:!st.onCall})),
+      popiaSections, popiaChecks, popiaBg: popiaOk ? INK : WASH, popiaFg: popiaOk ? 'var(--t-surface)' : MUTED, popiaCta: s.consentFor==='pro' ? 'I agree — verify me' : 'I agree — take me in',
       popiaContinue: ()=>{ if(popiaOk) this.go(s.consentFor==='pro' ? 'pro1' : 'consent'); },
       goPopiaMember: ()=>this.go('popia',{consentFor:'member'}), goPopiaPro: ()=>this.go('popia',{consentFor:'pro', role:'expert'}),
-      toggleReqRally: ()=>this.setState(st=>({reqRally:!st.reqRally})), reqBorder: s.reqRally ? INK : WASH, reqBg: s.reqRally ? PAPER : '#fff', reqTrack: s.reqRally ? INK : WASH, reqKnob: s.reqRally ? '23px' : '3px',
+      toggleReqRally: ()=>this.setState(st=>({reqRally:!st.reqRally})), reqBorder: s.reqRally ? INK : WASH, reqBg: s.reqRally ? PAPER : 'var(--t-surface)', reqTrack: s.reqRally ? INK : WASH, reqKnob: s.reqRally ? '23px' : '3px',
       rallyOrigin, rallyRequests,
       member, searchTabs, recentSearches, searchResults, saved, roomSettings, expertFilters, expertList, expert,
-      bookModes, bookDays, bookTimes, bookBg: booked ? INK : WASH, bookFg: booked ? '#fff' : MUTED, bookLabel: booked ? 'Confirm session' : 'Pick a time',
+      bookModes, bookDays, bookTimes, bookBg: booked ? INK : WASH, bookFg: booked ? 'var(--t-surface)' : MUTED, bookLabel: booked ? 'Confirm session' : 'Pick a time',
       goBook: ()=>this.go('book'), sessionMsgs, healthRooms, escalationPaths, escalationTrail,
       roles, index, feelings, visOpts, visHint, roomTabs, roomIs, roomMembers, roomResources, stats, dmFilters, notifFilters, markRead, modStats, modFilters,
-      professions, yearsOpts, proLangs, proReg: pro.reg, onProReg: e=>setPro({reg:e.target.value}), verifDocs, pro2Bg: allDocs ? INK : WASH, pro2Fg: allDocs ? '#fff' : MUTED,
+      professions, yearsOpts, proLangs, proReg: pro.reg, onProReg: e=>setPro({reg:e.target.value}), verifDocs, pro2Bg: allDocs ? INK : WASH, pro2Fg: allDocs ? 'var(--t-surface)' : MUTED,
       verifSteps, goPro: ()=>this.go('pro1',{role:'expert'}), goPro2: ()=>this.go('pro2'), goPro3: ()=>{ if(allDocs) this.go('pro3'); }, goExpert: ()=>this.go('expert',{hist:[]}), goSettings: ()=>this.go('settings'), goPrivacy: ()=>this.go('privacy'), goSearch: ()=>this.go('search'), goSaved: ()=>this.go('saved'), goExperts: ()=>this.go('experts'), goRoomSettings: ()=>this.go('roomSettings'), goSession: ()=>this.go('session'), goEscalation: ()=>this.go('escalation'), goHealth: ()=>this.go('health'),
       back: this.back, goRole: ()=>this.go('role'), goConsent: ()=>this.go('consent'), goAvatar: ()=>this.go('avatar'), goHome: ()=>this.go('home',{hist:[]}), goHelp: ()=>this.go('help'), goCrisis: ()=>this.go('crisis'), goComposer: ()=>this.go('composer'), goNotifs: ()=>this.go('notifs'), goRooms: ()=>this.go('rooms',{hist:[]}), goBigBro: ()=>this.go('bigbro'), goMap: ()=>this.go('map'), goDmJames: ()=>this.go('dm',{dmId:'james'}),
       openCheckin: ()=>this.setState({overlay:'checkin'}), closeOverlay: ()=>this.setState({overlay:null}),

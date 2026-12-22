@@ -46,20 +46,28 @@ export type OpenReport = {
 
 /** Open reports, oldest first, with the reported post's text where the target is a post. Reporter ids are never returned. */
 export async function openReports(limit = 50): Promise<OpenReport[]> {
+  return (await openReportsWithSubjects(limit)).items;
+}
+
+/** L350: the same list, plus the account ids of the men whose post or profile is shown (for his access log only; never sent to a page). */
+export async function openReportsWithSubjects(limit = 50): Promise<{ items: OpenReport[]; subjects: string[]; reporters: string[] }> {
   const op = getPool('operational');
   const { rows } = await op.query(
     `SELECT r.id, r.created_at, r.target_kind, r.target_ref, r.room_id, r.reason, r.is_demo_target,
-            p.body AS post_body, a.handle AS post_handle
+            p.body AS post_body, a.handle AS post_handle, COALESCE(p.account_id, m.id)::text AS subject, r.reporter_account_id::text AS reporter
        FROM operational.reports r
        LEFT JOIN operational.posts p ON r.target_kind = 'post' AND p.id::text = r.target_ref
        LEFT JOIN operational.accounts a ON a.id = p.account_id
+       LEFT JOIN operational.accounts m ON r.target_kind = 'member' AND lower(m.handle) = lower(r.target_ref) AND m.created_at <= r.created_at -- never a later account that took the same handle
       WHERE r.status = 'open' ORDER BY r.created_at LIMIT $1`,
     [Math.min(limit, 200)]
   );
-  return rows.map((r: Record<string, any>) => ({
+  const items = rows.map((r: Record<string, any>) => ({
     id: r.id, createdAt: (r.created_at as Date).toISOString(), kind: r.target_kind, ref: r.target_ref, roomId: r.room_id,
     reason: r.reason, isDemo: r.is_demo_target, target: r.post_body != null ? { body: r.post_body, handle: r.post_handle } : null
   }));
+  const ids = (k: string) => rows.map((r: Record<string, any>) => r[k] as string | null).filter((x): x is string => !!x);
+  return { items, subjects: ids('subject'), reporters: ids('reporter') }; // the reporter's own words (the reason) are on the screen too
 }
 
 /** A moderator's decision. 'removed' on a post hides it from every feed and room — the ONLY writer of posts.hidden. */
@@ -90,4 +98,54 @@ export async function decideReport(
   }
   await auditEvent(moderator.accountId, 'report.decided', { reportId, decision }); // never the note
   return { ok: true };
+}
+
+export type DecidedReport = {
+  id: string; filedAt: string; kind: TargetKind; ref: string; reason: string | null; isDemo: boolean;
+  decision: Decision; decidedAt: string; decidedBy: string | null; note: string;
+};
+const DECIDED_CURSOR = /^d([1-9]\d{0,17})\.([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+
+/**
+ * GH2: the moderators' decision log — decided reports only, newest decision first, who (his handle),
+ * when, what and the note he wrote. The enforcement queue only: nothing on the distress side is
+ * read here. The reporter is never returned, nor any account id. Paged by an opaque keyset cursor
+ * (decided_at in microseconds + the report id); a cursor that does not parse is refused.
+ */
+export async function decidedReports(
+  me: { accountId: string; role: string }, opts: { limit?: number; before?: string } = {}
+): Promise<{ items: DecidedReport[]; next: string | null; subjects: string[] }> {
+  if (!MODERATORS.has(me.role)) throw new Error('forbidden');
+  let at: string | null = null, rid: string | null = null;
+  if (opts.before !== undefined) {
+    const m = DECIDED_CURSOR.exec(opts.before);
+    if (!m) throw new Error('bad cursor');
+    at = m[1]; rid = m[2];
+  }
+  const limit = Math.max(1, Math.min(200, Math.floor(opts.limit ?? 50)));
+  const { rows } = await getPool('operational').query(
+    `SELECT r.id, r.created_at, r.target_kind, r.target_ref, r.reason, r.is_demo_target, r.status, r.decided_at,
+            r.decision_note, d.handle AS decided_by,
+            (extract(epoch FROM r.decided_at) * 1000000)::bigint::text AS k,
+            COALESCE(p.account_id, m.id)::text AS subject
+       FROM operational.reports r
+       LEFT JOIN operational.accounts d ON d.id = r.decided_by
+       LEFT JOIN operational.posts p ON r.target_kind = 'post' AND p.id::text = r.target_ref
+       LEFT JOIN operational.accounts m ON r.target_kind = 'member' AND lower(m.handle) = lower(r.target_ref) AND m.created_at <= r.created_at
+      WHERE r.status <> 'open'
+        AND ($1::bigint IS NULL OR ((extract(epoch FROM r.decided_at) * 1000000)::bigint, r.id) < ($1::bigint, $2::uuid))
+      ORDER BY (extract(epoch FROM r.decided_at) * 1000000)::bigint DESC, r.id DESC
+      LIMIT $3`,
+    [at, rid, limit + 1]
+  );
+  const page = rows.slice(0, limit);
+  const items: DecidedReport[] = page.map((r: Record<string, any>) => ({
+    id: r.id, filedAt: (r.created_at as Date).toISOString(), kind: r.target_kind, ref: r.target_ref, reason: r.reason,
+    isDemo: r.is_demo_target, decision: r.status, decidedAt: (r.decided_at as Date).toISOString(),
+    decidedBy: r.decided_by ?? null, note: r.decision_note
+  }));
+  const last = page[page.length - 1] as Record<string, any> | undefined;
+  const next = rows.length > limit && last ? `d${last.k}.${last.id}` : null;
+  const subjects = page.map((r: Record<string, any>) => r.subject as string | null).filter((x): x is string => !!x);
+  return { items, next, subjects };
 }

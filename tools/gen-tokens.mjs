@@ -11,8 +11,59 @@ import { loadPalette } from './palette.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const src = loadPalette(); // tokens.json ⊕ docs/extracted/overrides/tokens.override.json
-const outDir = path.join(ROOT, 'src', 'lib', 'generated');
+const outDir = process.env.GEN_TOKENS_OUT || path.join(ROOT, 'src', 'lib', 'generated'); // GEN_TOKENS_OUT: a test regenerates into a temp folder and compares
 fs.mkdirSync(outDir, { recursive: true });
+
+/**
+ * L149: the website's look. `.phone` carries the theme so staff and native pages are unchanged in this slice. Inside it,
+ * the older names (--ink, --white…) follow the theme, so the host panels match. Help and crisis screens stay plain:
+ * light, the phone's own fonts, high contrast (operator, 6 Nov).
+ */
+function themeCss() {
+  const theme = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'extracted', 'overrides', 'theme.website.json'), 'utf8'));
+  const vars = (k) => theme.map.map((m) => `  --t-${m.name}: ${m[k]};`).join('\n');
+  // v2 (10 Nov): every website token too, both modes, for the website's components (buttons, cards, tags)
+  const web = (k) => Object.entries(theme.website ?? {}).map(([n, v]) => `  --w-${n}: ${v[k]};`).join('\n') +
+    // L425: the website's golden-ratio spacing (DESIGN.md §4, in em so a gap grows with its text) and its house ease (§7)
+    (k === 'light' ? '\n' + [['3xs', 0.146], ['2xs', 0.236], ['xs', 0.382], ['sm', 0.618], ['md', 1], ['lg', 1.618], ['xl', 2.618], ['2xl', 4.236], ['3xl', 6.854], ['4xl', 11.09]].map(([n, v]) => `  --rel-${n}: ${v}em;`).join('\n') + '\n  --w-ease-house: cubic-bezier(0.16, 1, 0.3, 1);' : '');
+  const old = `  --ink: var(--t-text);\n  --white: var(--t-surface);\n  --paper: var(--t-page);\n  --muted: var(--t-muted);\n  --line: var(--t-line);\n  --accent: var(--t-accent);\n  --tint: var(--t-tint);\n  --wash: var(--t-wash);\n  background: var(--t-page);\n  color: var(--t-text);`;
+  // L426: help and crisis keep their own plain palette in both modes (theme.website.json "plain"), never the switch's
+  const plainVars = theme.map.map((m) => `  --t-${m.name}: ${theme.plain?.[m.name] ?? m.light};`).join('\n');
+  const plainFont =`  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;`;
+  const f = fontsCss();
+  // R1 (operator, 11 Nov: "my light mode the default and have a clear ready dark mode"): light is the default block,
+  // dark the [data-theme="dark"] option. Both are complete palettes; neither inherits from the other.
+  // R2: the photo zone (the website's .dark-zone) — type on a photograph is light on a dark scrim in BOTH themes, so
+  // these take the website's dark column and never change with the switch.
+  const zone = ['ink', 'ink-2', 'paper', 'sand', 'glow', 'ember-text'].map((n) => `  --z-${n}: ${theme.website[n].dark};`).join('\n');
+  return `${f.faces}.phone {\n${vars('light')}\n${web('light')}\n${zone}\n${old}\n${f.body}\n  color-scheme: light;\n}\n[data-theme="dark"] .phone {\n${vars('dark')}\n${web('dark')}\n  color-scheme: dark;\n}\n${f.themed}.phone[data-screen="crisis"], .phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n.phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n[data-plain]:not(.phone [data-plain]) {\n${plainVars}\n${plainFont}\n  background: var(--t-surface);\n  color: var(--t-text);\n}\n`;
+  // ^ session B (11 Nov): [data-plain] on native pages (the /journal heavy-day card) takes the same plain palette as A7/A8,
+  //   never theme-switched (emitted last, after the dark block).
+}
+
+/**
+ * L182: the website's typefaces (config/fonts.v0.json; operator 6 Nov and 9 Nov). Served by the app itself, never a
+ * font host. Titles and labels are picked out of the generated screens by their own markup, and every such rule
+ * excludes the help and crisis screens, which keep the phone's own fonts (the .phone[data-screen] rule below also
+ * resets the body font there).
+ */
+function fontsCss() {
+  const rec = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'fonts.v0.json'), 'utf8'));
+  const faces = rec.files.map((x) => `@font-face {\n  font-family: "${x.family}";\n  src: url("/fonts/${x.file}") format("woff2");\n  font-weight: ${x.weight};\n  font-style: normal;\n  font-display: swap;\n}\n`).join('');
+  const themed = ':not([data-screen="crisis"]):not([data-screen="help"])';
+  return {
+    faces,
+    body: `  font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;`,
+    themed:
+      // an uppercase label that is also marked as a heading ("Recent searches", A16) stays a label (review of L182)
+      `.phone${themed} [role="heading"][aria-level="1"]:not([style*="text-transform:uppercase"]) {\n  font-family: "Cormorant Garamond", Georgia, serif;\n  font-synthesis: none;\n}\n` +
+      `.phone${themed} [style*="text-transform:uppercase"] {\n  font-family: "Montserrat", "DM Sans", sans-serif;\n}\n` +
+      // crisis wording inside a themed screen (the composer's distress card, marked by tools/convert-mockup.mjs) stays
+      // plain; !important so no title or label rule above can win inside it
+      `.phone [data-plain], .phone [data-plain] * {\n  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;\n}\n`
+  };
+}
 
 const palette = src.palette; // { INK, MUTED, LINE, ACCENT, TINT, WASH, PAPER }
 const moods = src.moods; // [{ id, label, color, mouthH, mouthT }]
@@ -34,8 +85,53 @@ ${Object.entries(palette).map(([k, v]) => `  --${k.toLowerCase()}: ${v};`).join(
 ${moods.map((m) => `  --mood-${m.id}: ${m.color};`).join('\n')}
   --white: #fff;
 }
-`;
+${themeCss()}`;
 
 fs.writeFileSync(path.join(outDir, 'tokens.ts'), ts);
 fs.writeFileSync(path.join(outDir, 'tokens.css'), css);
+
+/**
+ * K1 (operator, 29 Nov: "speed up the website look"; the staff refusal page: "Website look, 5 languages"). The website
+ * look for a page the SERVER builds as a string: no script, one style block allowed by its hash (src/lib/server/staff-gate.ts).
+ * It styles that page's own markup (body, main, nav, section, h1, p, a.go, .note) from the same theme file as the app,
+ * so no colour is retyped. Light only: with no script the page cannot read the theme he chose on his phone, and light is
+ * the app's default. The help links (in nav) stay plain: the plain palette and the system font, like every help surface.
+ * The two faces come from the app's own /fonts (allow them with LOOK_STATIC_CSP_FONT_SRC); without that the page falls
+ * back to Georgia and the system font and is still complete.
+ */
+function staticLook() {
+  const theme = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'extracted', 'overrides', 'theme.website.json'), 'utf8'));
+  const t = Object.fromEntries(theme.map.map((m) => [m.name, String(m.light).toLowerCase()]));
+  const w = Object.fromEntries(Object.entries(theme.website).map(([n, v]) => [n, String(v.light).toLowerCase()]));
+  const plain = Object.fromEntries(Object.entries(theme.plain).filter(([k]) => k !== 'why').map(([k, v]) => [k, String(v).toLowerCase()]));
+  const fonts = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'fonts.v0.json'), 'utf8'));
+  const face = (family) => {
+    const x = (fonts.files ?? []).find((f) => f.family === family);
+    if (!x) throw new Error(`gen-tokens: config/fonts.v0.json has no "${family}" (the static look needs it)`);
+    return `@font-face{font-family:"${x.family}";src:url("/fonts/${x.file}") format("woff2");font-weight:${x.weight};font-style:normal;font-display:swap}`;
+  };
+  const sys = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+  const lift = `0 1px 2px color-mix(in srgb,${w['copper-deep']} 8%,transparent),0 10px 30px -14px color-mix(in srgb,${w['copper-deep']} 30%,transparent)`;
+  const cssText = face('DM Sans') + face('Cormorant Garamond') +
+    `body{margin:0;padding:16px;background:${t.page};color:${t.text};font-family:"DM Sans",${sys};line-height:1.5}` +
+    `main{max-width:40rem;margin:0 auto}` +
+    `nav p{margin:0 0 8px}` +
+    `nav a.go{display:flex;align-items:center;min-height:48px;padding:6px 14px;box-sizing:border-box;border:2px solid ${plain.text};border-radius:3px;background:${plain.surface};color:${plain.text};font-family:${sys};font-weight:700;text-decoration:none}` +
+    `section{margin-top:16px;padding:22px 20px;border-radius:3px;background:${t.surface};box-shadow:${lift}}` +
+    `h1{margin:0 0 10px;font:500 1.9rem/1.15 "Cormorant Garamond",Georgia,serif;font-synthesis:none;overflow-wrap:anywhere}` +
+    `p{margin:0 0 10px}` +
+    `section a.go{display:inline-flex;align-items:center;justify-content:center;min-height:52px;margin-top:6px;padding:0 22px;border-radius:3px;background:${t.text};color:${t.surface};font-weight:600;text-decoration:none}` +
+    `a.go:focus-visible{outline:3px solid ${w.ember};outline-offset:3px}` +
+    `nav a.go:focus-visible{outline-color:${plain.text}}` + // review (J6): the help links' ring stays plain too, never the accent
+
+    `.note{color:${t.muted};font-size:.9rem}` +
+    `main>.note{margin:14px 4px 0}`;
+  return `// GENERATED by tools/gen-tokens.mjs from docs/extracted/overrides/theme.website.json and config/fonts.v0.json — do not edit.
+// K1: the website look for a script-less, server-built page (the staff refusal page). Use it as the page's ONE style
+// block; hash that block for style-src, and add LOOK_STATIC_CSP_FONT_SRC to the page's policy so its two faces may load.
+export const LOOK_STATIC_CSS = ${JSON.stringify(cssText)};
+export const LOOK_STATIC_CSP_FONT_SRC = "font-src 'self'";
+`;
+}
+fs.writeFileSync(path.join(outDir, 'look-static.ts'), staticLook());
 console.log(`OK: tokens module generated (${Object.keys(palette).length} palette + ${moods.length} mood colours${src.superseded.length ? `; ${src.superseded.length} override(s) applied` : ''})`);

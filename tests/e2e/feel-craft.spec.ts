@@ -1,0 +1,50 @@
+import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
+
+/**
+ * U1b (UI/UX audit 6 Dec; operator "expensive without being expensive"): the cheap craft layer in every mode. A screen
+ * change eases in (short, transform + opacity only, nothing to download); NEVER in Battery saver, Calm screen or reduced
+ * motion, and never on help or crisis (plain, LOCKED). Every tappable row and pick answers a press.
+ */
+const anim = (page: import('@playwright/test').Page) => page.evaluate(() => {
+  const el = document.querySelector<HTMLElement>('.phone .lk');
+  return el ? (getComputedStyle(el).transitionProperty.includes('opacity') ? 'eases-in' : 'none') : 'no .lk';
+});
+
+test('a screen change eases in, in Best experience and Offline-ready', async ({ page }) => {
+  await page.goto('/?screen=rooms');
+  expect(await anim(page)).toBe('eases-in');
+  await page.evaluate(() => document.documentElement.setAttribute('data-mode', 'offline'));
+  expect(await anim(page)).toBe('eases-in');
+});
+
+test('no screen motion in Battery saver, with Calm screen, or with reduced motion', async ({ page, browser }) => {
+  await page.goto('/?screen=rooms');
+  await page.evaluate(() => document.documentElement.setAttribute('data-mode', 'saver'));
+  expect(await anim(page)).toBe('none');
+  await page.evaluate(() => { document.documentElement.removeAttribute('data-mode'); document.documentElement.setAttribute('data-access-calm', ''); });
+  expect(await anim(page)).toBe('none');
+  const ctx = await browser.newContext({ reducedMotion: 'reduce', ignoreHTTPSErrors: true });
+  const p2 = await ctx.newPage();
+  await p2.goto('/?screen=rooms');
+  expect(await anim(p2)).toBe('none');
+  await ctx.close();
+});
+
+test('help and crisis have no screen motion at all (plain, LOCKED)', async ({ page }) => {
+  for (const s of ['help', 'crisis']) {
+    await page.goto(`/?screen=${s}`);
+    const names = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.phone > *, .phone .lk')].filter((e) => e.matches('.lk') || getComputedStyle(e).animationName !== 'none').map((e) => e.className));
+    expect(names, s).toEqual([]);
+  }
+});
+
+test('every tappable row and pick in the look has a press state', () => {
+  const css = fs.readFileSync('src/lib/look/look.css', 'utf8');
+  const press = css.match(/@media \(prefers-reduced-motion: no-preference\)[\s\S]*?\n}\n/)?.[0] ?? '';
+  expect(css).toMatch(/\.lk :is\([^)]*\.lk-row[^)]*\.pick[^)]*\):active/);
+  expect(press, 'the screen ease-in only without reduced motion').toContain('@starting-style');
+  expect(css, 'no keyframes: motion only as a transition on his action (the approved look)').not.toMatch(/@keyframes|animation:/);
+  expect(css, 'a screen with a plain help or distress card never fades in').toMatch(/\.phone \.lk:not\(:has\(\[data-plain\]\)\)/);
+  expect(css, 'a chosen pick keeps its contrast while pressed').toMatch(/\.pick:not\(\[aria-pressed="true"\]\):active/);
+});

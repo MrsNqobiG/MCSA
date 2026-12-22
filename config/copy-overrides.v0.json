@@ -2,6 +2,30 @@
   "version": "v0",
   "note": "Operator decisions that change the mock-up's own words. The originals stay captured in src/lib/mockup/copy-defaults.json; an override here wins. An empty string removes the element.",
   "overrides": {
+    "popiaLead": {
+      "value": "Plain language, on purpose.",
+      "decision": "L122 (8 Nov 2026; Amendment 02 MPr2-N): the design's second sentence, \"Nothing you agree to here can be used against you\", is a promise nobody has checked (lawyer item). Removing it invents nothing. COPY-UNREVIEWED."
+    },
+    "popiaFooter": {
+      "value": "Responsible party: Men's Conference SA (company registration in progress). Information Officer: privacy@mcsa.org.za. You can complain to the Information Regulator (South Africa) at any time. Full notice at mcsa.org.za/privacy.",
+      "decision": "L122 (8 Nov 2026; MP #12, P4-X2): the design said \"Men's Conference SA NPC\" — no registered company name is recorded (registration was lodged 6/7 Oct, Amendment 02 §4), so none is invented; and \"all three languages\" — the app has five and no full notice exists in any yet. COPY-UNREVIEWED; the lawyer and the Information Officer review it."
+    },
+    "whoWeAre": {
+      "value": "Men’s Conference SA runs this app (company registration in progress). We are the responsible party under the Protection of Personal Information Act, 2013.",
+      "decision": "L122 (8 Nov 2026): the same NPC correction as popiaFooter, in the notice's 'Who we are' section. COPY-UNREVIEWED."
+    },
+    "moderatorTag": {
+      "value": "Moderator",
+      "decision": "L122 (8 Nov 2026; FR-supervised): the design said \"Moderator · supervised weekly\" — no supervision cadence is decided. COPY-UNREVIEWED."
+    },
+    "streakLabel": {
+      "value": "No streaks here.",
+      "decision": "L122 (8 Nov 2026; EE-M5 demo part): the design's 5- and 6-day streak was invented and against the 17 Oct no-streaks decision. Nothing is counted; a real 'days you showed up' history is later work. COPY-UNREVIEWED."
+    },
+    "checkedInTitle": {
+      "value": "Checked in. See you tomorrow.",
+      "decision": "L122 (8 Nov 2026): the design said \"Sharp. See you tomorrow.\" after any mood, including the heaviest. COPY-UNREVIEWED."
+    },
     "e2Retention": {
       "value": "Three documents. Reviewed by hand, then kept for accountability — how long is pending sign-off.",
       "decision": "operator, 23 Sep 2026 (staff-trust addendum SC5): the design said \"Reviewed by hand within five days, then deleted\", which contradicted the documents' \"kept for accountability\" (CLAUDE.md blind spot #9). Chosen: change the copy; no deletion behaviour is built. COPY-UNREVIEWED until the lawyer reads it."
@@ -9,15 +33,79 @@
     "routeNote": {
       "value": "",
       "decision": "operator, 22 Sep 2026: \"drop the sentence\" — the mock-up said \"This stays on your phone. Nobody was notified.\"; heavy words now reach the human distress queue (NODE A6), so the sentence would be false."
+    },
+    "whoSeesIt": {
+      "value": "Room moderators see reports, not rooms. Verified experts see what you post publicly and what you send them. This app is not hosted yet: today it runs on a test computer. Before it goes live, this notice will say where your data is kept.",
+      "decision": "L134 (worklist N5; Amendment 02 A2-P1-12; Trust & Maintenance §6: \"a promise found false: change the words the same day\"). The design said \"our hosting is in South Africa\" (nothing is hosted: operator 8 Nov, no hosting), \"we keep data for 12 months after your last visit, then delete it\" (nothing deletes at 12 months; retention durations are OPEN for the lawyer, CLAUDE.md §5: never invent one) and \"Read, correct, download or delete\" (correcting is not built). These say only what is true today. COPY-UNREVIEWED."
+    },
+    "yourRights": {
+      "value": "Read, download or delete your data at any time from Settings (correcting it is not built yet). Withdraw consent whenever you like — the help page keeps working. How long we keep your data is not decided yet: a lawyer sets it, and this notice will say.",
+      "decision": "L134 (worklist N5; Amendment 02 A2-P1-12; Trust & Maintenance §6: \"a promise found false: change the words the same day\"). The design said \"our hosting is in South Africa\" (nothing is hosted: operator 8 Nov, no hosting), \"we keep data for 12 months after your last visit, then delete it\" (nothing deletes at 12 months; retention durations are OPEN for the lawyer, CLAUDE.md §5: never invent one) and \"Read, correct, download or delete\" (correcting is not built). These say only what is true today. COPY-UNREVIEWED."
+    },
+    "helpSubline": {
+      "value": "",
+      "decision": "L304 (operator, 10 Nov 2026: the help card's lines \"without hours\"): A8's \"Free. 24 hours.\" under the help heading claims hours and cost that no person has confirmed by phone (CLAUDE.md §12.4; HONESTY_REPORT.md lists it as unchecked). Empty: the line is dropped until a person confirms each line's hours and cost. COPY-UNREVIEWED."
     }
   },
   "additions": {
-    "dmBlock": { "value": "Block", "status": "COPY-UNREVIEWED — new; the design has no block control, the MDR requires an easy one" },
-    "dmUnblock": { "value": "Unblock", "status": "COPY-UNREVIEWED — new" },
-    "dmLockedNotice": { "value": "Your inbox opens once you've been in the rooms a bit — post in a room first.", "status": "COPY-UNREVIEWED — new; mirrors the design's A21 line" },
-    "dmNotMetNotice": { "value": "You can only message majita you've already talked with in a room.", "status": "COPY-UNREVIEWED — new; mirrors the design's A21 line" },
-    "dmStaffNotice": { "value": "An expert answers a thread a man opens; he doesn't open one.", "status": "COPY-UNREVIEWED — new; the MDR leaves expert-initiated contact OPEN" },
-    "dmBlockedNotice": { "value": "This thread is blocked. Nothing gets through either way.", "status": "COPY-UNREVIEWED — new" },
+    "feelingsTitle": { "value": "How you're feeling", "status": "⟦NEEDS-SOURCE⟧ L709 (23 Nov): the privacy-centre card for the special-information consent. COPY-UNREVIEWED (clinician + lawyer)." },
+    "feelingsOn": { "value": "On. MCSA can record your daily check-ins (how you're feeling).", "status": "⟦NEEDS-SOURCE⟧ L709 — states only what the single gated path (checkin.ts) does: record the check-in. The downstream uses (the mood ring, aggregate counts) are named in the A2 'Special personal information' notice, shown again on the re-grant panel. COPY-UNREVIEWED." },
+    "feelingsOff": { "value": "Withdrawn. MCSA is not recording your check-ins.", "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED." },
+    "feelingsVersionLabel": { "value": "The exact words you agreed to (version)", "status": "⟦NEEDS-SOURCE⟧ L709 — labels the wording version shown for transparency (s11 proof). COPY-UNREVIEWED." },
+    "feelingsWithdrawCta": { "value": "Withdraw this consent", "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED." },
+    "feelingsGrantCta": { "value": "Give this consent again", "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED." },
+    "feelingsWithdrawTitle": { "value": "Stop MCSA recording how you feel?", "status": "⟦NEEDS-SOURCE⟧ L709 — the one honest confirmation. COPY-UNREVIEWED." },
+    "feelingsWithdrawBody": { "value": "Your check-ins will be turned away from now on. What you've already saved stays until you delete your data. The help page keeps working, always.", "status": "⟦NEEDS-SOURCE⟧ L709 — the last clause is the sourced yourRights promise; the rest states only what withdrawal proves (the check-in gate, no erasure). COPY-UNREVIEWED (clinician + lawyer)." },
+    "feelingsWithdrawConfirm": { "value": "Withdraw", "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED." },
+    "feelingsKeep": { "value": "Keep it on", "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED." },
+    "feelingsGrantTitle": { "value": "Give this consent again", "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED." },
+    "feelingsGrantLead": { "value": "This is special personal information. Giving it again is explicit — tick it, then confirm.", "status": "⟦NEEDS-SOURCE⟧ L709 — the grant is an explicit act (the A2 sentence itself is bound from popiaChecks, never retyped). COPY-UNREVIEWED." },
+    "feelingsGrantConfirm": { "value": "Give consent again", "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED." },
+    "feelingsNotNow": { "value": "Not now", "status": "⟦NEEDS-SOURCE⟧ L709. COPY-UNREVIEWED." },
+    "ticketSending": {
+      "value": "Sending to the on-call team. The numbers above work right now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact."
+    },
+    "ticketSent": {
+      "value": "Sent to the on-call team.",
+      "status": "canonical 7 Nov (tick model): shown only after the server confirms the request. \"Seen by a counsellor\" is OPEN for the clinician and not built."
+    },
+    "ticketQueued": {
+      "value": "Saved on this phone, not sent yet. It goes to the on-call team when there's signal. Please use a number above now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact."
+    },
+    "ticketSignedOut": {
+      "value": "Not sent: you're signed out on this phone. Please use a number above now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L309, offline session hint): a request kept on the phone's hint, when signal returns and the server says nobody is signed in here, so it can never go as his. Plain crisis voice, no kasi. Never promises contact."
+    },
+    "ticketNotSaved": {
+      "value": "Not sent: no connection, and this phone could not keep it. Please use a number above now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact."
+    },
+    "dmBlock": {
+      "value": "Block",
+      "status": "COPY-UNREVIEWED — new; the design has no block control, the MDR requires an easy one"
+    },
+    "dmUnblock": {
+      "value": "Unblock",
+      "status": "COPY-UNREVIEWED — new"
+    },
+    "dmLockedNotice": {
+      "value": "Your inbox opens once you've been in the rooms a bit — post in a room first.",
+      "status": "COPY-UNREVIEWED — new; mirrors the design's A21 line"
+    },
+    "dmNotMetNotice": {
+      "value": "You can only message majita you've already talked with in a room.",
+      "status": "COPY-UNREVIEWED — new; mirrors the design's A21 line"
+    },
+    "dmStaffNotice": {
+      "value": "An expert answers a thread a man opens; he doesn't open one.",
+      "status": "COPY-UNREVIEWED — new; the MDR leaves expert-initiated contact OPEN"
+    },
+    "dmBlockedNotice": {
+      "value": "This thread is blocked. Nothing gets through either way.",
+      "status": "COPY-UNREVIEWED — new"
+    },
     "expertRealBio": {
       "value": "Verified by hand: a person checked this expert's registration with the council. What they help with and the languages they work in come from their own file.",
       "status": "COPY-UNREVIEWED — new; the design's expert bios are demo people. Shown for REAL verified experts on A23."
@@ -53,6 +141,116 @@
     "joinPill": {
       "value": "JOIN",
       "status": "COPY-UNREVIEWED — the room-screen pill, in the HELP badge idiom"
-    }
+    },
+    "askNowQuestion": {
+      "value": "Send this to the on-call team? They will see that it came from you.",
+      "status": "L133 (N2): operator 24 Oct, decisions line 279, asked for: \"Send this to an on-call counsellor?\" Yes/No. Changed to \"the on-call team\" to match the canonical 7 Nov status line, and because the roster is verified experts of several professions, not counsellors. It promises no reply (the care thread is not built). COPY-UNREVIEWED; CLINICIAN-UNSIGNED; lawyer to confirm a Yes in the moment is valid consent."
+    },
+    "askNowYes": {
+      "value": "Yes, send it",
+      "status": "L133 (N2): operator 24 Oct, decisions line 279, asked for: \"Send this to an on-call counsellor?\" Yes/No. Changed to \"the on-call team\" to match the canonical 7 Nov status line, and because the roster is verified experts of several professions, not counsellors. It promises no reply (the care thread is not built). COPY-UNREVIEWED; CLINICIAN-UNSIGNED; lawyer to confirm a Yes in the moment is valid consent."
+    },
+    "askNowNo": {
+      "value": "No, just the numbers",
+      "status": "L133 (N2): operator 24 Oct, decisions line 279, asked for: \"Send this to an on-call counsellor?\" Yes/No. Changed to \"the on-call team\" to match the canonical 7 Nov status line, and because the roster is verified experts of several professions, not counsellors. It promises no reply (the care thread is not built). COPY-UNREVIEWED; CLINICIAN-UNSIGNED; lawyer to confirm a Yes in the moment is valid consent."
+    },
+    "profileNoRooms": {
+      "value": "No rooms yet. Find one",
+      "status": "COPY-UNREVIEWED — L601 (session C): A14 \"Your rooms\" when he has joined none; opens the rooms list"
+    },
+    "roomDmSwitch": {
+      "value": "Messages aren't set per room. Only men you've talked with can message you, and you can block anyone from the chat itself.",
+      "status": "COPY-UNREVIEWED — L607 (session C): A18 \"Let members message me\" is not a per-room setting; DMs follow their own safety design (MDR)"
+    },
+    "roomNeverOnProfile": {
+      "value": "This room never shows on your profile. Nobody outside it can see you are here.",
+      "status": "COPY-UNREVIEWED — L607 (session C): A18 in a sensitive room or a private Fireside"
+    },
+    "moodRingSaved": {
+      "value": "Saved for this room. Other men do not see anyone's colour yet; when that is switched on, yours shows only in rooms where this is on.",
+      "status": "COPY-UNREVIEWED — L607 (session C): A18 colour switch turned on; no man's colour is shown to others anywhere yet (Appendix #3)"
+    },
+    "stickersStaff": {
+      "value": "Experts and staff answer in words, not stickers. Stickers are for the majita.",
+      "status": "COPY-UNREVIEWED — L608 (session C): A6 for an expert or admin (MDR: experts never send stickers)"
+    },
+    "bookingSlotTaken": {
+      "value": "That time was just taken. Pick another one.",
+      "status": "COPY-UNREVIEWED — L611 (session C): A24 when the server refuses a time another booking holds"
+    },
+    "sessionNone": {
+      "value": "No sessions booked yet. Requests show on your expert page.",
+      "status": "COPY-UNREVIEWED — L612 (session C): E4 \"Session\" for an expert with no booking"
+    },
+    "sessionNotYet": {
+      "value": "{handle} has not written yet. Staff never message first: the thread opens when he does, and it shows in your inbox.",
+      "status": "COPY-UNREVIEWED — L612 (session C): E4 \"Session\" before the member has opened a thread (MDR: staff never initiate)"
+    },
+    "fsReqLead": {
+      "value": "Ask for a new Fireside. A moderator reads it, and if it opens, one of them holds it. Name it for a part of life, never a diagnosis.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 lead line"
+    },
+    "fsReqSent": {
+      "value": "Sent. A moderator decides; you will see the answer here and in your notifications.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 after sending"
+    },
+    "fsReqBadName": {
+      "value": "Use 3 to 40 letters and spaces for the name.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 name refused"
+    },
+    "fsReqTooMany": {
+      "value": "You have three requests waiting already. Give the moderators a little time.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 three open"
+    },
+    "fsReqMembersOnly": {
+      "value": "Fireside requests come from members.",
+      "status": "COPY-UNREVIEWED — L613 (session C): N7 staff account"
+    },
+    "roomNoHolder": {
+      "value": "No moderator yet",
+      "status": "COPY-UNREVIEWED — L620 (session C): A18 \"Held by\" when no moderator holds the room"
+    },
+    "roomNoHolderTag": {
+      "value": "House rules apply until a moderator holds this room.",
+      "status": "COPY-UNREVIEWED — L620 (session C): A18 under \"No moderator yet\""
+    },
+    "stickerSent": {
+      "value": "Sticker sent.",
+      "status": "COPY-UNREVIEWED — L623 (session C): A6 success line (Feaster audit point 4, operator 7 Nov: every action gets an honest success state)"
+    },
+    "roomHolderMembersOnly": {
+      "value": "Who holds this room is shown to its members.",
+      "status": "COPY-UNREVIEWED — L626 (session C): A18 in a sensitive room he is not in"
+    },
+    "emptyFilter": { "value": "Nothing under {filter} right now.", "status": "COPY-UNREVIEWED — U3 (Screens and look, 8 Dec 2026, UI audit gap 4): A19 Inbox / A26 Notifications when the chosen filter has nothing; {filter} is the filter's own label. Wording proposed by the build, no fact in it; the operator may change it." },
+    "emptyShowAll": { "value": "Show all", "status": "COPY-UNREVIEWED — U3 (Screens and look, 8 Dec 2026, UI audit gap 4): the button under emptyFilter; picks the All filter. Wording proposed by the build, no fact in it; the operator may change it." },
+    "inboxEmpty": { "value": "No messages yet.", "status": "COPY-UNREVIEWED — U3 (Screens and look, 8 Dec 2026, UI audit gap 4): A19 Inbox, All filter, no threads; no claim about where messages come from (the note under it already says: majita met in a room, or an expert who reached out first). Wording proposed by the build, no fact in it; the operator may change it." },
+    "inboxEmptyCta": { "value": "Find a room", "status": "COPY-UNREVIEWED — U3 (Screens and look, 8 Dec 2026, UI audit gap 4): the button under inboxEmpty; the design's own goRooms (same words as A21's button). Wording proposed by the build, no fact in it; the operator may change it." },
+    "dmThreadEmpty": { "value": "No messages yet. Say something when you're ready.", "status": "COPY-UNREVIEWED — U3 (Screens and look, 8 Dec 2026, UI audit gap 4): A20 a conversation with no messages. Wording proposed by the build, no fact in it; the operator may change it." },
+    "notifsEmpty": { "value": "All quiet for now.", "status": "COPY-UNREVIEWED — U3 (Screens and look, 8 Dec 2026, UI audit gap 4): A26 Notifications, All filter, nothing to show. Wording proposed by the build, no fact in it; the operator may change it." },
+    "savedEmpty": { "value": "Nothing saved yet.", "status": "COPY-UNREVIEWED — U3 (Screens and look, 8 Dec 2026, UI audit gap 4): A17 Saved with nothing in it; no 'tap to save' hint, because saving a post is not built. Wording proposed by the build, no fact in it; the operator may change it." },
+    "soundsName": { "value": "Sounds", "status": "COPY-UNREVIEWED — U7 (Screens and look, 8 Dec 2026): S1 opt-in sounds switch, Best experience only, off by default. Wording proposed by the build, no fact in it; the operator may change it." },
+    "soundsWhat": { "value": "A soft tap when your reaction or message goes through. Best experience only.", "status": "COPY-UNREVIEWED — U7 (Screens and look, 8 Dec 2026): S1 opt-in sounds switch, Best experience only, off by default. Wording proposed by the build, no fact in it; the operator may change it." },
+    "saveLabel": { "value": "Save", "status": "COPY-UNREVIEWED — U9 (Screens and look, 8 Dec 2026): A17 Saved made real. Wording proposed by the build, no fact in it; the operator may change it." },
+    "saveFailed": { "value": "That didn't save. Try again when you have signal.", "status": "COPY-UNREVIEWED — U9 (Screens and look, 8 Dec 2026): A17 Saved made real. Wording proposed by the build, no fact in it; the operator may change it." },
+    "savedLoading": { "value": "Getting your saved posts…", "status": "COPY-UNREVIEWED — U9 (Screens and look, 8 Dec 2026): A17 Saved made real. Wording proposed by the build, no fact in it; the operator may change it." },
+    "savedError": { "value": "Couldn't load your saved posts. Check your signal and try again.", "status": "COPY-UNREVIEWED — U9 (Screens and look, 8 Dec 2026): A17 Saved made real. Wording proposed by the build, no fact in it; the operator may change it." },
+    "savedRetry": { "value": "Try again", "status": "COPY-UNREVIEWED — U9 (Screens and look, 8 Dec 2026): A17 Saved made real. Wording proposed by the build, no fact in it; the operator may change it." },
+    "savedRemove": { "value": "Remove", "status": "COPY-UNREVIEWED — U9 (Screens and look, 8 Dec 2026): A17 Saved made real. Wording proposed by the build, no fact in it; the operator may change it." },
+    "memberRoomsLoading": { "value": "Getting the rooms he shows…", "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it." },
+    "memberRoomsError": { "value": "Couldn't load his rooms. Check your signal and try again.", "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it." },
+    "memberRoomsRetry": { "value": "Try again", "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it." },
+    "memberNoRooms": { "value": "He shows no rooms on his profile.", "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it." },
+    "memberSignIn": { "value": "Sign in to see the rooms he shows.", "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it." },
+    "memberGone": { "value": "This profile isn't available.", "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it." },
+    "memberNoPosts": { "value": "Nothing from him in your feed yet.", "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it." },
+    "memberRespect": { "value": "Respect goes on something he said. Tap Respect under one of his posts.", "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it." },
+    "memberBlocked": { "value": "Blocked. Neither of you can message the other.", "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it." },
+    "memberUnblocked": { "value": "Unblocked.", "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it." },
+    "memberBlockFailed": { "value": "That didn't go through. Try again when you have signal.", "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it." },
+    "memberBlockDemo": { "value": "This is a demo person, so there is no one to block. On a real member, Block stops messages both ways.", "status": "COPY-UNREVIEWED — U11 (Screens and look, 8 Dec 2026): A15 Member profile made real. Wording proposed by the build, no fact in it; the operator may change it." },
+    "consentExplainIntro": { "value": "Each switch, in its own words.", "status": "COPY-UNREVIEWED ⟦LAWYER-UNSIGNED⟧ — U12 (Screens and look, 8 Dec 2026): A2b 'What each one means' (operator 8 Dec: \"plain explainer with an expansion option in a button leading to the full notice\"). Only these labels are new; the explainer repeats the switches' own words and the full notice exactly as A2 shows them." },
+    "consentNoticeShow": { "value": "Read the full notice", "status": "COPY-UNREVIEWED ⟦LAWYER-UNSIGNED⟧ — U12 (Screens and look, 8 Dec 2026): A2b 'What each one means' (operator 8 Dec: \"plain explainer with an expansion option in a button leading to the full notice\"). Only these labels are new; the explainer repeats the switches' own words and the full notice exactly as A2 shows them." },
+    "consentNoticeHide": { "value": "Hide the full notice", "status": "COPY-UNREVIEWED ⟦LAWYER-UNSIGNED⟧ — U12 (Screens and look, 8 Dec 2026): A2b 'What each one means' (operator 8 Dec: \"plain explainer with an expansion option in a button leading to the full notice\"). Only these labels are new; the explainer repeats the switches' own words and the full notice exactly as A2 shows them." }
   }
 }

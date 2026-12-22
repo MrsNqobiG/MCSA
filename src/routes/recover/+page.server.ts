@@ -2,7 +2,9 @@ import { fail } from '@sveltejs/kit';
 import type { Actions } from './$types';
 import { recoverWithCode, regenerateRecoveryCodes } from '$lib/server/identity';
 import { storeConfigured } from '$lib/server/db';
-import { limited, setSessionCookie } from '$lib/server/http';
+import { setSessionCookie } from '$lib/server/http';
+import { limited } from '$lib/server/ratelimit';
+import { canonicalHandle } from '$lib/server/handle';
 
 /**
  * Recovery (Gate 0.4 as revised): handle + any unused recovery code + a new passphrase.
@@ -18,7 +20,9 @@ export const actions: Actions = {
     const code = String(form.get('code') ?? '').trim().slice(0, 40);
     const newPassphrase = String(form.get('passphrase') ?? '');
     if (newPassphrase.length < 8) return fail(400, { message: 'Make the new passphrase at least 8 characters.', handle });
-    if (limited(`recover:${handle.toLowerCase()}`, 3, 60 * 60 * 1000)) return fail(429, { message: 'Too many tries for this handle. Wait an hour and try again.', handle });
+    const canon = canonicalHandle(handle); // L112: a handle that cannot exist gets the same one message, before any limiter key
+    if (!canon) return fail(400, { message: 'That handle and code do not match, or the code has been used already.', handle });
+    if (await limited(`recover:${canon}`, 3, 60 * 60 * 1000)) return fail(429, { message: 'Too many tries for this handle. Wait an hour and try again.', handle });
     const res = await recoverWithCode({ handle, code, newPassphrase });
     // one message for every failure — never reveal whether the handle exists
     if (!res.ok) return fail(400, { message: 'That handle and code do not match, or the code has been used already.', handle });

@@ -1,5 +1,7 @@
 <script lang="ts">
+  import LookPage from '$lib/look/LookPage.svelte';
   import HelpLink from '$lib/HelpLink.svelte';
+  import AppLink from '$lib/AppLink.svelte';
   // Moderator surface: plain copy, no kasi voice. This is the ENFORCEMENT queue only — reports
   // men filed. Distress disclosures are on /review and cannot appear here.
   let { data, form } = $props();
@@ -12,12 +14,16 @@
     possible_distress: 'AI not used: the post may be about distress. A person reviews this one.'
   };
   const DECISION: Record<string, string> = { removed: 'remove the post', kept: 'keep the post' };
+  // L621 (operator walkthrough, 11 Nov): a decision kept the queue's logged reason only on ?/suggest; every form now keeps it, so
+  // the queue and its confirmation come back instead of asking "why" again
+  const act = (name: string) => `?why=${encodeURIComponent(data.why)}&/${name}`;
 </script>
 
 <svelte:head><title>Reports queue</title></svelte:head>
 
 <HelpLink />
 
+<LookPage>
 <main class="native">
   <h1>Reports queue</h1>
   <p class="demo">Prototype. Reports men filed with the Report button. A room moderator reads reports, not the room. Distress is handled elsewhere, by a different queue this page cannot see.</p>
@@ -26,6 +32,11 @@
   {#if form?.decided}<p class="ok" role="status">Recorded: {form.decided}.</p>{/if}
   {#if form?.rally}<p class="ok" role="status">Rally {form.rally === 'opened' ? 'opened — words are open on that post' : 'kept to stickers'}.</p>{/if}
   {#if form?.word}<p class="ok" role="status">Word shown.</p>{/if}
+  {#if form?.fireside}<p class="ok" role="status">Fireside request {form.fireside === 'approved' ? 'approved: the room is open, held by the moderator you named' : 'declined: he can read your note'}.</p>{/if}
+  {#if form?.rules}<p class="ok" role="status">Rules saved.</p>{/if}
+  {#if form?.pinned}<p class="ok" role="status">Pinned.</p>{/if}
+  {#if form?.unpinned}<p class="ok" role="status">Unpinned.</p>{/if}
+  {#if form?.ritual}<p class="ok" role="status">Weekly Fireside saved.</p>{/if}
 
   {#if data.needsWhy}
     <form method="GET" class="why">
@@ -34,6 +45,68 @@
       <button>Open queue</button>
     </form>
   {:else}
+    <p><a href="/moderate/decisions">Decisions on reports (the log)</a></p>
+    <!-- L613 (N7): "Start a Fireside" requests. A person decides; an approval names the moderator who holds the room (Δ077).
+         Names are life-and-interest words, never diagnosis (Δ138): that is your call, not the app's. -->
+    <h2 class="section">Fireside requests</h2>
+    {#if data.requests.length === 0}<p class="empty">No Fireside requests.</p>{/if}
+    {#each data.requests as fr (fr.id)}
+      <article class="item">
+        <h3>{fr.name} · asked by {fr.handle} · {fr.language}</h3>
+        <p class="body">{fr.purpose}</p>
+        <p class="demo">Life-and-interest words, never a diagnosis. If the name needs work, decline with a note that says so.</p>
+        <form method="POST" action={act('fireside')} class="decide">
+          <input type="hidden" name="id" value={fr.id} />
+          <label>Moderator who will hold it (handle) <input name="moderator" maxlength="24" autocomplete="off" /></label>
+          <label>Note he will read <input name="note" maxlength="300" required /></label>
+          <label>If approved: the line men will see under the room's name (his purpose above stays private) <input name="description" maxlength="300" /></label>
+          <div class="row">
+            <button name="decision" value="approved">Approve and open {fr.name}</button>
+            <button name="decision" value="declined" class="ghost">Decline {fr.name}</button>
+          </div>
+        </form>
+      </article>
+    {/each}
+    {#if data.held.length}
+      <!-- L613 (MJ-04, N11): the rooms you hold: rules, pins, the weekly Fireside -->
+      <h2 class="section">Rooms you hold</h2>
+      {#each data.held as room (room.id)}
+        <article class="item">
+          <h3>{room.name}</h3>
+          <form method="POST" action={act('rules')} class="decide">
+            <input type="hidden" name="roomId" value={room.id} />
+            <label>Rules, one per line <textarea name="rules" rows="4">{room.rules.join('\n')}</textarea></label>
+            <button>Save rules for {room.name}</button>
+          </form>
+          <h4>Pins</h4>
+          {#if room.pins.length === 0}<p class="empty">Nothing pinned.</p>{/if}
+          {#each room.pins as p (p.id)}
+            <form method="POST" action={act('unpin')} class="row">
+              <input type="hidden" name="id" value={p.id} />
+              <span class="body">{p.title}</span>
+              <button class="ghost">Unpin "{p.title}"</button>
+            </form>
+          {/each}
+          <form method="POST" action={act('pin')} class="decide">
+            <input type="hidden" name="roomId" value={room.id} />
+            <label>Pin a resource: title <input name="title" maxlength="120" required /></label>
+            <label>Link (optional, https://) <input name="url" maxlength="500" inputmode="url" /></label>
+            <button>Pin to {room.name}</button>
+          </form>
+          <h4>Weekly Fireside</h4>
+          {#if room.weekly}<p class="body">{room.weekly.day} {room.weekly.time} · {room.weekly.state === 'live' ? 'live now' : room.weekly.state === 'no_moderator' ? 'waits for its moderator' : room.weekly.state}</p>{/if}
+          <form method="POST" action={act('ritual')} class="decide">
+            <input type="hidden" name="roomId" value={room.id} />
+            <label>Day <select name="weekday">{#each ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as d, i (d)}<option value={i} selected={room.weekly?.day === d}>{d}</option>{/each}</select></label>
+            <label>Time (South African time, HH:MM) <input name="time" pattern="[0-2][0-9]:[0-5][0-9]" value={room.weekly?.time ?? '19:00'} required /></label>
+            <label>Opening question 1 <input name="q1" maxlength="160" value={room.weekly?.questions[0] ?? ''} required /></label>
+            <label>Opening question 2 <input name="q2" maxlength="160" value={room.weekly?.questions[1] ?? ''} required /></label>
+            <label>Opening question 3 <input name="q3" maxlength="160" value={room.weekly?.questions[2] ?? ''} required /></label>
+            <button>Save the weekly Fireside for {room.name}</button>
+          </form>
+        </article>
+      {/each}
+    {/if}
     <!-- M5.3: the design's D2 queue for real — rally requests (Open words / Keep it to stickers) -->
     <h2 class="section">Rally requests</h2>
     {#if data.rallies.length === 0}<p class="empty">No rally requests.</p>{/if}
@@ -41,7 +114,7 @@
       <article class="item rally">
         <h3>{rq.handle} · {rq.room} · {rq.asked} {rq.asked === 1 ? 'man' : 'majita'} asked{rq.byAuthor ? ' (including him)' : ''}</h3>
         <p class="body">{rq.body}</p>
-        <form method="POST" action="?/rally" class="row">
+        <form method="POST" action={act('rally')} class="row">
           <input type="hidden" name="postId" value={rq.id} />
           <button name="decision" value="opened">Open words for {rq.handle}</button>
           <button name="decision" value="declined" class="ghost">Keep {rq.handle}'s to stickers</button>
@@ -55,7 +128,7 @@
       <article class="item">
         <h3>{w.handle} on "{w.postExcerpt}"</h3>
         <p class="body">{w.body}</p>
-        <form method="POST" action="?/word" class="row">
+        <form method="POST" action={act('word')} class="row">
           <input type="hidden" name="id" value={w.id} />
           <button>Show {w.handle}'s word</button>
         </form>
@@ -65,7 +138,7 @@
     {#if data.items.length === 0}<p class="empty">Nothing waiting.</p>{/if}
     {#each data.items as item (item.id)}
       <article class="item">
-        <h2>Report about {what(item.kind)}{item.isDemo ? ' (demo content)' : ''}</h2>
+        <h2 id="report-{item.id}">Report about {what(item.kind)}{item.isDemo ? ' (demo content)' : ''}</h2>
         <p class="meta">Filed {new Date(item.createdAt).toLocaleString()}{item.roomId ? ` · room ${item.roomId}` : ''}</p>
         {#if item.target}
           <p class="body">{item.target.body}</p>
@@ -79,7 +152,8 @@
         {#if data.ai && item.kind === 'post'}
           {@const s = data.suggestions[item.id]}
           <!-- L75: advice from an AI model, labelled as such; the decision below is the moderator's -->
-          <section class="ai" aria-label="AI suggestion">
+          <section class="ai" aria-labelledby="ai-{item.id} report-{item.id}"><!-- J6/J7: each landmark named by its own visible words ("AI suggestion" + the report's heading), so two are never alike -->
+            <span id="ai-{item.id}" class="sr-only">AI suggestion for:</span>
             {#if !s}
               <!-- keeps his logged reason in the address, so the queue comes back after the request -->
               <form method="POST" action={`?why=${encodeURIComponent(data.why)}&/suggest`}>
@@ -98,7 +172,7 @@
             {/if}
           </section>
         {/if}
-        <form method="POST" action="?/decide" class="decide">
+        <form method="POST" action={act('decide')} class="decide">
           <input type="hidden" name="id" value={item.id} />
           <label for="note-{item.id}">Your note (logged with your decision)</label>
           <input id="note-{item.id}" name="note" required maxlength="300" />
@@ -110,28 +184,29 @@
       </article>
     {/each}
   {/if}
+  <AppLink />
 </main>
+</LookPage>
 
 <style>
-  .native { max-width: 480px; margin-inline: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-  h1 { font-size: 24px; margin: 0; }
-  h2 { font-size: 16px; margin: 0; }
-  h2.section { font-size: 18px; margin: 8px 0 0; }
-  h3 { font-size: 15px; margin: 0; overflow-wrap: anywhere; }
-  .demo { color: var(--line); font-size: 12px; border: 1px dashed var(--wash); border-radius: 10px; padding: 8px 10px; margin: 0; }
-  .why, .decide { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-  label { font-size: 14px; color: var(--muted); }
-  input { min-height: 48px; border: 1px solid var(--wash); border-radius: 12px; padding: 0 12px; font-size: 16px; min-width: 0; width: 100%; box-sizing: border-box; }
-  button { min-height: 48px; padding: 0 18px; border-radius: 12px; border: none; background: var(--ink); color: var(--white); font-weight: 700; font-size: 14px; }
-  button.ghost { background: var(--white); color: var(--ink); border: 1.5px solid var(--ink); }
+  /* U2d: the look comes from the shared page shell (look.css .lk-page); here only this page's own parts */
+  .demo { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-card); box-shadow: inset 0 0 0 1px var(--lk-hair); color: var(--t-muted); font-size: calc(13px * var(--lk-a)); }
+  .why, .decide { display: grid; gap: 8px; min-width: 0; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; }
-  .empty, .muted { color: var(--muted); }
-  .item { background: var(--white); border: 1px solid var(--wash); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
-  .meta, .reason { margin: 0; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
-  .body { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
-  .err { color: var(--ink); background: var(--wash); border-radius: 10px; padding: 10px 12px; margin: 0; }
-  .ok { color: var(--muted); margin: 0; }
-  .ai { border: 1px solid var(--wash); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
-  .ai p { margin: 0; font-size: 14px; }
-  .ai-label { color: var(--ink); }
+  .empty, .muted, .ok { color: var(--t-muted); }
+  .ok { margin: 0; }
+  .item { padding: 16px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: grid; gap: 10px; min-width: 0; }
+  .meta, .reason { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); overflow-wrap: break-word; }
+  .body { margin: 0; font-size: calc(16px * var(--lk-a)); overflow-wrap: break-word; }
+  button { min-height: 48px; padding: 0 20px; border: 0; border-radius: var(--lk-radius-btn); background: var(--w-ember); color: var(--w-on-ember); font: 700 calc(12px * var(--lk-a)) / 1 var(--lk-label); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
+  button.ghost { background: var(--t-wash); color: var(--t-text); }
+  input, textarea, select { width: 100%; box-sizing: border-box; min-width: 0; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  h2.section { margin: 10px 0 0; }
+  .item h2 { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  h3 { margin: 0; font-size: calc(15px * var(--lk-a)); overflow-wrap: break-word; }
+  textarea { min-height: 140px; resize: vertical; padding: 12px 14px; }
+  .ai { padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-page); box-shadow: inset 0 0 0 1px var(--lk-hair); display: grid; gap: 6px; }
+  .ai p { margin: 0; font-size: calc(14px * var(--lk-a)); }
+  .ai-label { color: var(--t-text); }
 </style>

@@ -29,7 +29,7 @@ Only a drill on the host itself shows those.
 
 ## The key is not in the backup — back it up separately
 
-The clinical fields (mood, crisis text, registration numbers) are stored encrypted with `CLINICAL_FIELD_KEY`. A database backup holds only ciphertext.
+The clinical fields (mood, crisis text, registration numbers) are stored encrypted with `CLINICAL_FIELD_KEY` and, once a key ring is set, every key in `FIELD_KEYS`: back up all of them. A database backup holds only ciphertext.
 - **Backup without the key:** the clinical records are unreadable forever.
 - **Key without the backup:** nothing to read.
 

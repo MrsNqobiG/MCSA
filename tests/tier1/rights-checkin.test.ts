@@ -20,6 +20,7 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
   let checkin: typeof import('../../src/lib/server/checkin');
   let rights: typeof import('../../src/lib/server/rights');
   let triage: typeof import('../../src/lib/server/triage');
+  let care: typeof import('../../src/lib/server/care');
   let op: pg.Pool, cl: pg.Pool, au: pg.Pool;
 
   const join = async () => {
@@ -36,6 +37,7 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
     checkin = await import('../../src/lib/server/checkin');
     rights = await import('../../src/lib/server/rights');
     triage = await import('../../src/lib/server/triage');
+    care = await import('../../src/lib/server/care');
     op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
     cl = new pg.Pool({ connectionString: process.env.PG_URL_CLINICAL });
     au = new pg.Pool({ connectionString: process.env.PG_URL_AUDIT });
@@ -66,6 +68,17 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
     expect((await op.query('SELECT hidden FROM operational.posts WHERE id = $1', [res.postId])).rows[0].hidden).toBe(false);
   });
 
+  it('L303: moods stored through the real check-in path are all one size, and the export gives back the bare word', async () => {
+    const a = await join();
+    const b = await join();
+    await checkin.storeCheckin(a.accountId, 'okay');
+    await checkin.storeCheckin(b.accountId, 'strong');
+    const len = async (acc: string) => (await cl.query('SELECT octet_length(mood_enc) AS n FROM clinical.checkins WHERE account_ref = $1', [acc])).rows[0].n as number;
+    expect(await len(a.accountId), 'a short mood and a long one are stored at the same size').toBe(await len(b.accountId));
+    const data = await rights.exportData(b.accountId);
+    expect(data.checkIns[0].mood, 'no padding in what he is given').toBe('strong');
+  });
+
   it('s23 access: the export holds what we hold — decrypted for HIM — never secrets, and the access itself is logged', async () => {
     const me = await join();
     await checkin.storeCheckin(me.accountId, 'good');
@@ -84,12 +97,33 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
     expect(logged).toBe(1);
   });
 
+  it('#44 s23: the export carries his whole care thread — his lines and the expert replies, by role, decrypted, no expert identity', async () => {
+    const me = await join();
+    const expert = randomBytes(16).toString('hex').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+    const t = await triage.raiseTicket({ raisedBy: me.accountId, source: 'help', hint: 'not_safe' });
+    await cl.query(`UPDATE clinical.crisis_tickets SET status = 'claimed', claimed_by = $2, lease_until = now() + interval '10 min' WHERE id = $1`, [t.ticketId, expert]);
+    expect((await care.postCareMessage({ ticketId: t.ticketId, senderId: me.accountId, text: 'mine, sealed' })).ok).toBe(true);
+    expect((await care.postCareMessage({ ticketId: t.ticketId, senderId: expert, text: 'the reply' })).ok).toBe(true);
+    const data = await rights.exportData(me.accountId);
+    expect(data.careMessages.map((m: { from: string; text: string }) => [m.from, m.text])).toEqual([['you', 'mine, sealed'], ['the on-call expert', 'the reply']]);
+    const all = JSON.stringify(data);
+    expect(all).not.toContain('MCS2');
+    expect(all).not.toContain(expert); // the expert's identity never leaves in his export
+  });
+
   it('s24 deletion: request revokes sessions; nothing is purged inside the grace period; after it, EVERYTHING is gone (direct DB reads)', async () => {
     const me = await join();
     await checkin.storeCheckin(me.accountId, 'okay');
     const p = await posts.createPost({ accountId: me.accountId, roomId: 'bmj', body: 'He hits my mother when he drinks.' });
     if (!p.ok) throw new Error('post failed');
     await posts.joinRoom(me.accountId, 'bmj');
+    // #44: his care thread (his line and an expert's reply) on a ticket that is closed, so the hold does not apply
+    const tk = await triage.raiseTicket({ raisedBy: me.accountId, source: 'help', hint: 'not_safe' });
+    const ex = '00000000-0000-4000-8000-00000000e044';
+    await cl.query(`UPDATE clinical.crisis_tickets SET status = 'claimed', claimed_by = $2, lease_until = now() + interval '10 min' WHERE id = $1`, [tk.ticketId, ex]);
+    expect((await care.postCareMessage({ ticketId: tk.ticketId, senderId: me.accountId, text: 'gone with me' })).ok).toBe(true);
+    expect((await care.postCareMessage({ ticketId: tk.ticketId, senderId: ex, text: 'and the reply' })).ok).toBe(true);
+    await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = $1`, [tk.ticketId]);
 
     await rights.requestDeletion(me.accountId);
     expect(await auth.getSession(me.sessionId)).toBeNull();
@@ -110,10 +144,13 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
       [op, 'SELECT 1 FROM operational.profiles WHERE account_id = $1'],
       [cl, 'SELECT 1 FROM clinical.checkins WHERE account_ref = $1'],
       [cl, 'SELECT 1 FROM clinical.review_items WHERE account_ref = $1'],
-      [cl, 'SELECT 1 FROM clinical.crisis_tickets WHERE raised_by = $1']
+      [cl, 'SELECT 1 FROM clinical.crisis_tickets WHERE raised_by = $1'],
+      [cl, 'SELECT 1 FROM clinical.care_messages WHERE sender_ref = $1']
     ] as [pg.Pool, string][]) {
       expect((await pool.query(sql, [me.accountId])).rowCount, sql).toBe(0);
     }
+    // the whole thread went with his ticket, the expert's reply included (ON DELETE CASCADE)
+    expect((await cl.query('SELECT 1 FROM clinical.care_messages WHERE ticket_id = $1', [tk.ticketId])).rowCount).toBe(0);
     expect(await auth.signIn(me.handle, 'correct horse battery')).toBeNull(); // the identity link is genuinely gone
   });
 

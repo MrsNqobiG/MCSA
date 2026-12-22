@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { NUMBERS } from './lines';
 import { TARGETS, STAFF_TARGETS, MODERATOR_TARGETS, signInAsSyntheticExpert, signInAsDemoModerator, type Target } from './targets';
 
 /**
@@ -9,7 +10,6 @@ import { TARGETS, STAFF_TARGETS, MODERATOR_TARGETS, signInAsSyntheticExpert, sig
  * A help control = the design's Help tab or goHelp button, the host badge, or any link to /help.
  */
 const CAP = 200;
-const NUMBERS = 'a[href="tel:0800567567"]';
 const isHelpControl = (page: Page) => page.evaluate(() => {
   const el = document.activeElement as HTMLElement | null;
   if (!el || el === document.body) return false;

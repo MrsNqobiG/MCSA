@@ -1,5 +1,7 @@
 <script lang="ts">
+  import LookPage from '$lib/look/LookPage.svelte';
   import HelpLink from '$lib/HelpLink.svelte';
+  import AppLink from '$lib/AppLink.svelte';
   // Verification staff surface: plain copy, no kasi voice. Shows what a verifier needs and nothing
   // a member could ever see. Every document link is an audited privileged read.
   let { data, form } = $props();
@@ -10,6 +12,7 @@
 
 <HelpLink />
 
+<LookPage>
 <main class="native">
   <h1>Verify experts</h1>
   <p class="demo">Prototype. A person checks the documents and phones the council. Your decision and your note are logged. Documents are kept for accountability; how long is pending sign-off.</p>
@@ -31,7 +34,18 @@
         <h2>{item.handle}{item.status === 'declined' ? ' (resubmitted after a decline)' : ''}</h2>
         <p class="meta">Submitted {item.submittedAt ? new Date(item.submittedAt).toLocaleString() : '—'}</p>
         <p class="body">{item.profession} · {item.years} years · {item.languages.join(', ') || 'no languages listed'}</p>
-        <p class="body">Registration number given: <span class="reg">{item.registration || '(none)'}</span> — phone the council, not a website.</p>
+        {#if !item.hasRegistration}
+          <p class="body">No registration number given.</p>
+        {:else if form?.revealed?.accountId === item.accountId}
+          <p class="body">Registration number given: <span class="reg">{form?.revealed?.registration}</span> — phone the council, not a website. (This read is logged.)</p>
+        {:else}
+          <!-- L362: one number at a time, on request, logged with the queue's reason; never all of them on opening the queue -->
+          <form method="POST" action={`?/reveal&why=${encodeURIComponent(data.why)}`} class="reveal">
+            <input type="hidden" name="accountId" value={item.accountId} />
+            <input type="hidden" name="why" value={data.why} />
+            <button class="ghost">Show registration number for {item.handle}</button>
+          </form>
+        {/if}
         <ul class="docs">
           {#each item.documents as d (d.id)}
             <li><a href={`/api/verify/credentials/${d.id}`} target="_blank" rel="noopener noreferrer">{kindLabel(d.kind)}</a> <span class="meta">({d.mime.replace('application/', '').replace('image/', '')}, {Math.round(d.bytes / 1024)} KB)</span></li>
@@ -51,27 +65,26 @@
     {/each}
     </ul>
   {/if}
+  <AppLink />
 </main>
+</LookPage>
 
 <style>
-  .native { max-width: 480px; margin-inline: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-  h1 { font-size: 24px; margin: 0; }
-  h2 { font-size: 16px; margin: 0; overflow-wrap: anywhere; }
-  .demo { color: var(--line); font-size: 12px; border: 1px dashed var(--wash); border-radius: 10px; padding: 8px 10px; margin: 0; }
-  .why, .decide { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-  label { font-size: 14px; color: var(--muted); }
-  input { min-height: 48px; border: 1px solid var(--wash); border-radius: 12px; padding: 0 12px; font-size: 16px; min-width: 0; width: 100%; box-sizing: border-box; }
-  button { min-height: 48px; padding: 0 18px; border-radius: 12px; border: none; background: var(--ink); color: var(--white); font-weight: 700; font-size: 14px; }
-  button.ghost { background: var(--white); color: var(--ink); border: 1.5px solid var(--ink); }
+  /* U2d: the look comes from the shared page shell (look.css .lk-page); here only this page's own parts */
+  .demo { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-card); box-shadow: inset 0 0 0 1px var(--lk-hair); color: var(--t-muted); font-size: calc(13px * var(--lk-a)); }
+  .why, .decide { display: grid; gap: 8px; min-width: 0; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; }
-  .empty { color: var(--muted); }
-  .items, .docs { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+  .empty, .muted, .ok { color: var(--t-muted); }
+  .ok { margin: 0; }
+  .item { padding: 16px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: grid; gap: 10px; min-width: 0; }
+  .meta, .reason { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); overflow-wrap: break-word; }
+  .body { margin: 0; font-size: calc(16px * var(--lk-a)); overflow-wrap: break-word; }
+  button { min-height: 48px; padding: 0 20px; border: 0; border-radius: var(--lk-radius-btn); background: var(--w-ember); color: var(--w-on-ember); font: 700 calc(12px * var(--lk-a)) / 1 var(--lk-label); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
+  button.ghost { background: var(--t-wash); color: var(--t-text); }
+  input, textarea, select { width: 100%; box-sizing: border-box; min-width: 0; }
+  .items, .docs { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
   .docs { gap: 6px; }
-  .docs a { color: var(--ink); min-height: 48px; display: inline-flex; align-items: center; }
-  .item { background: var(--white); border: 1px solid var(--wash); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
-  .meta { margin: 0; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
-  .body { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+  .docs a { min-height: 48px; display: inline-flex; align-items: center; }
+  .item h2 { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); overflow-wrap: break-word; }
   .reg { font-variant-numeric: tabular-nums; }
-  .err { color: var(--ink); background: var(--wash); border-radius: 10px; padding: 10px 12px; margin: 0; }
-  .ok { color: var(--muted); margin: 0; }
 </style>

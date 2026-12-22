@@ -13,8 +13,8 @@ import { log } from '../log';
  * evaluation. Fail-open: any error, refusal, timeout or invalid output returns null and the queue works as before.
  */
 import { askModel, MODEL, PROMPT_VERSION, CATEGORIES, Output } from './prompt.js';
-export { MODEL, PROMPT_VERSION, CATEGORIES };
-export type Suggestion = z.infer<typeof Output>;
+export { PROMPT_VERSION };
+type Suggestion = z.infer<typeof Output>;
 
 export interface ModerationProvider {
   readonly name: 'anthropic' | 'fake';
@@ -46,7 +46,7 @@ const anthropicProvider: ModerationProvider = {
  * Deterministic stand-in for tests and CI (no key, no cost, no network). It is NOT a model and says so in
  * every answer; the gate refuses AI_MODE=live with it.
  */
-export const fakeProvider: ModerationProvider = {
+const fakeProvider: ModerationProvider = {
   name: 'fake',
   model: 'fake-deterministic',
   async suggest(postText) {

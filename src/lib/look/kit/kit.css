@@ -1,0 +1,104 @@
+/* K1 (operator 13 Dec: "add all five … make sure they're on brand … it cannot be obvious that we used free things").
+   The kit's interactive parts take their behaviour (focus, keyboard, screen reader, outside-tap) from Bits UI and their
+   whole look from here: the approved look's tokens, 3px corners, the warm lift, 48px targets, text that follows his
+   size setting. No library styling ships (Bits UI is headless). Same rules as look.css (tests/unit/look-kit.test.ts):
+   tokens only, no blur, motion only on his action and never with reduced motion, Battery saver or Calm screen.
+   Never used by the help or crisis screens (tests/unit/ui-kit.test.ts). Portalled parts sit in a "phone lk lk-layer" box:
+   the tokens are scoped to .phone, so a sheet moved to <body> would otherwise lose every colour. */
+
+.lk.lk-layer { position: fixed; inset: auto; display: block; isolation: auto; background: none; z-index: 60; }
+
+/* help is never dimmed or covered by a kit layer (LOCKED: help reachable from anywhere). Same rule the check-in sheet
+   keeps: the layer sits over the screen, the help link over the layer; a tap on it closes the layer and goes to help. */
+body:has(.lk-layer .lk-scrimbg) .help-link { position: relative; z-index: 64; }
+body:has(.lk-layer .lk-scrimbg) .help-first { z-index: 64; }
+
+/* scrim: a darkened page, never a blur (blur costs cheap phones) */
+.lk-scrimbg { position: fixed; inset: 0; z-index: 59; background: color-mix(in srgb, var(--z-ink) 58%, transparent); }
+
+/* sheet: rises from the bottom, the app's main overlay shape */
+.lk-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain;
+  margin-inline: auto; max-width: 520px; padding: 10px 20px calc(24px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0;
+  background: var(--t-surface); color: var(--t-text); box-shadow: var(--lk-lift-hi); }
+.lk-sheet .grip { width: 44px; height: 5px; margin: 0 auto 14px; border-radius: 999px; background: var(--lk-hair); }
+.lk-sheet:not(.lk-actions) :is(h2, [data-dialog-title]), .lk-dialog :is(h2, [data-alert-dialog-title]) { font: 500 calc(28px * var(--lk-a)) / 1.05 var(--lk-display); font-synthesis: none; color: var(--t-text); }
+.lk-sheet .desc, .lk-dialog .desc { margin-top: 6px; color: var(--t-muted); font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
+.lk-sheet .body, .lk-dialog .body { margin-top: 18px; display: flex; flex-direction: column; gap: var(--rel-sm); }
+.lk-sheet .close, .lk-dialog .close { position: absolute; top: 10px; right: 10px; }
+
+/* dialog: centred, for a decision that needs a yes or no */
+.lk-dialog { position: fixed; left: 50%; top: 50%; z-index: 60; translate: -50% -50%; width: min(92vw, 420px); max-height: 86dvh; overflow-y: auto;
+  padding: 26px 22px 22px; border-radius: var(--lk-radius-card); background: var(--t-surface); color: var(--t-text); box-shadow: var(--lk-lift-hi); }
+.lk-dialog .acts { margin-top: 22px; display: flex; flex-direction: column; gap: var(--rel-xs); }
+
+/* tabs: tracked labels with an ember rule under the chosen one (meaning by weight and rule, not colour alone) */
+.lk-tabs [data-tabs-list] { display: flex; gap: var(--rel-2xs); padding: 0 var(--lk-inset, 16px); overflow-x: auto; scrollbar-width: none; box-shadow: inset 0 -1px 0 var(--lk-hair); }
+.lk-tabs [data-tabs-trigger] { min-height: 48px; padding: 0 14px; flex: none; border: 0; background: transparent; color: var(--t-muted);
+  font: 700 calc(11.5px * var(--lk-a)) / 1 var(--lk-label); letter-spacing: 0.14em; text-transform: uppercase; box-shadow: inset 0 -3px 0 transparent; }
+.lk-tabs [data-tabs-trigger][data-state="active"] { color: var(--t-text); box-shadow: inset 0 -3px 0 var(--w-ember); }
+.lk-tabs [data-tabs-content] { padding-top: 14px; }
+
+/* action sheet: the menu's rows, the danger row last and bold */
+.lk-actions .lk-label { display: block; padding: 0 4px 10px; font-family: var(--lk-label); }
+.lk-actions .lk-rows { margin: 0 -8px 12px; }
+.lk-actions .lk-row { min-height: 56px; border-radius: var(--lk-radius-btn); }
+.lk-actions .lk-row.danger { color: var(--w-ember-text); }
+.lk-actions .lk-row.danger b { font-weight: 700; }
+.lk-actions .lk-row:disabled { color: var(--t-muted); cursor: default; }
+.lk-actions hr { height: 1px; margin: 6px 12px; border: 0; background: var(--lk-hair); }
+
+/* picker trigger looks like the look's inputs */
+.lk-select-wrap { position: relative; }
+.lk-select-wrap .chev { position: absolute; right: 14px; top: 50%; translate: 0 -50%; pointer-events: none; color: var(--t-muted); display: grid; }
+.lk-select { appearance: none; text-align: left; text-align-last: left; min-height: 52px; width: 100%; padding: 0 44px 0 14px; border: 0; border-radius: var(--lk-radius-btn);
+  background: var(--t-surface); box-shadow: inset 0 0 0 1.5px var(--lk-hair); color: var(--t-text); font: 400 calc(16px * var(--lk-a)) / 1.3 "DM Sans", system-ui, sans-serif; text-align: left; }
+.lk-select.empty { color: var(--t-muted); }
+.lk-select option { color: var(--t-text); background: var(--t-surface); }
+.lk-field { display: flex; flex-direction: column; gap: 7px; }
+.lk-field > .lab { font: 600 calc(13.5px * var(--lk-a)) / 1.3 "DM Sans", system-ui, sans-serif; color: var(--t-text); }
+.lk-field > .hint { color: var(--t-muted); font-size: calc(13px * var(--lk-a)); line-height: 1.4; }
+.lk-field > .err { color: var(--t-text); font-size: calc(13.5px * var(--lk-a)); line-height: 1.4; padding-left: 10px; box-shadow: inset 3px 0 0 var(--w-ember); }
+.lk-field input:not([type="checkbox"]):not([type="radio"]), .lk-field textarea { min-height: 52px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-surface);
+  box-shadow: inset 0 0 0 1.5px var(--lk-hair); color: var(--t-text); font: 400 calc(16.5px * var(--lk-a)) / 1.3 "DM Sans", system-ui, sans-serif; }
+.lk-field textarea { padding: 12px 14px; min-height: 120px; resize: vertical; }
+.lk .lk-field :is(input, textarea, select)[aria-invalid="true"][name] { box-shadow: inset 0 0 0 2px var(--w-ember); } /* outranks the page shell's input edge */
+
+/* a form: room between fields, the button set apart */
+.lk-form { display: flex; flex-direction: column; gap: 20px; }
+.lk-form > .lk-btn { margin-top: 6px; }
+.lk-page { --lk-inset: 0px; }
+
+/* switch: a word beside it always says on or off (never position or colour alone) */
+.lk-switch { display: flex; align-items: center; gap: var(--rel-md); min-height: 56px; width: 100%; }
+.lk-switch .tx { flex: 1; min-width: 0; }
+.lk-switch .tx b { display: block; font-weight: 600; font-size: calc(15.5px * var(--lk-a)); line-height: 1.3; }
+.lk-switch .tx small { display: block; margin-top: 2px; color: var(--t-muted); font-size: calc(13px * var(--lk-a)); line-height: 1.35; }
+.lk-switch .state { color: var(--t-muted); font: 700 calc(10.5px * var(--lk-a)) / 1 var(--lk-label); letter-spacing: 0.16em; text-transform: uppercase; min-width: 3ch; text-align: right; }
+.lk-switch [data-switch-root] { position: relative; flex: none; width: 52px; height: 32px; padding: 0; border: 0; border-radius: 999px; background: var(--t-wash);
+  box-shadow: inset 0 0 0 1.5px var(--lk-hair); /* 32px tall drawn, but the whole row is the 56px target */ }
+.lk-switch [data-switch-root][data-state="checked"] { background: var(--w-ember); box-shadow: none; }
+.lk-switch [data-switch-thumb] { position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--t-surface); box-shadow: var(--lk-lift); }
+.lk-switch [data-switch-thumb][data-state="checked"] { translate: 20px 0; }
+
+/* a toast: one line, says what happened, never covers the help link */
+.lk.lk-layer.lk-toasts { position: fixed; left: 0; right: 0; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 62; display: grid; justify-items: center; gap: 8px; padding: 0 16px; pointer-events: none; }
+.lk-toast { pointer-events: auto; max-width: 480px; display: flex; align-items: center; gap: var(--rel-sm); padding: 12px 16px; border-radius: var(--lk-radius-card);
+  background: var(--z-ink); color: var(--z-paper); box-shadow: var(--lk-lift-hi); font-size: calc(14.5px * var(--lk-a)); line-height: 1.4; }
+.lk-toast .mark { color: var(--z-ember-text); display: grid; place-items: center; }
+
+/* the sent-state button (7 Nov: honest waiting, done and failed states; the words change, not only a spinner) */
+.lk-btn[data-state="waiting"] { opacity: 0.8; cursor: progress; }
+.lk-btn[data-state="done"] { background: var(--t-text); color: var(--t-surface); }
+
+/* motion: Best experience only, on his action only, never reduced motion / Calm screen / Battery saver */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-mode]):not([data-access-calm]) .lk-sheet { transition: translate 320ms var(--lk-spring, cubic-bezier(0.34, 1.56, 0.64, 1)); }
+  @starting-style { html:not([data-mode]):not([data-access-calm]) .lk-sheet { translate: 0 40px; } }
+  html:not([data-mode]):not([data-access-calm]) :is(.lk-dialog, .lk-toast) { transition: opacity 160ms var(--w-ease-house), scale 200ms var(--w-ease-house); }
+  @starting-style { html:not([data-mode]):not([data-access-calm]) :is(.lk-dialog, .lk-toast) { opacity: 0; scale: 0.97; } }
+  html:not([data-mode]):not([data-access-calm]) .lk-scrimbg { transition: opacity 200ms var(--w-ease-house); }
+  @starting-style { html:not([data-mode]):not([data-access-calm]) .lk-scrimbg { opacity: 0; } }
+  html:not([data-mode="saver"]):not([data-access-calm]) .lk-switch [data-switch-thumb] { transition: translate 180ms var(--w-ease-house); }
+  html:not([data-mode="saver"]):not([data-access-calm]) .lk-tabs [data-tabs-trigger] { transition: box-shadow 200ms var(--w-ease-house), color 200ms var(--w-ease-house); }
+}
+.lk :focus-visible { outline: 3px solid var(--w-glow); outline-offset: 2px; }

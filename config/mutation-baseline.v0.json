@@ -1,0 +1,60 @@
+{
+  "version": "v0",
+  "status": "L85, 2 Oct 2026. Each score is a MEASURED StrykerJS mutation score (killed or timed-out mutants / all mutants) for the module, from tools/mutation-run.mjs. A later run may not fall below it (a ratchet); raise it when surviving mutants are killed by new tests. Never set by choice.",
+  "modules": {
+    "lexicon": {
+      "score": 84,
+      "measured": "2026-10-02",
+      "where": "local Windows, PostgreSQL 16, tools/mutation-run.mjs"
+    },
+    "ai-governance": {
+      "score": 78,
+      "measured": "2026-10-02",
+      "where": "local Windows, PostgreSQL 16, tools/mutation-run.mjs"
+    },
+    "clinical-signature": {
+      "score": 75,
+      "measured": "2026-10-02",
+      "where": "local Windows, PostgreSQL 16, tools/mutation-run.mjs"
+    },
+    "triage": {
+      "score": null,
+      "note": "not measured yet — the weekly mutation workflow measures it; a baseline is set from that measurement, never chosen"
+    },
+    "checkin": {
+      "score": null,
+      "note": "not measured yet — the weekly mutation workflow measures it; a baseline is set from that measurement, never chosen"
+    },
+    "crypto": {
+      "score": null,
+      "note": "not measured yet — the weekly mutation workflow measures it; a baseline is set from that measurement, never chosen"
+    },
+    "authz": {
+      "score": 83.9,
+      "measured": "2026-10-02",
+      "where": "local Windows, PostgreSQL 16, tools/mutation-run.mjs"
+    },
+    "auth": {
+      "score": null,
+      "note": "not measured yet — the weekly mutation workflow measures it; a baseline is set from that measurement, never chosen"
+    },
+    "mfa": {
+      "score": 61.5,
+      "measured": "2026-10-02",
+      "where": "local Windows, PostgreSQL 16, tools/mutation-run.mjs"
+    },
+    "passkeys": {
+      "score": 40.9,
+      "measured": "2026-10-02",
+      "where": "local Windows, PostgreSQL 16, tools/mutation-run.mjs"
+    },
+    "identity": {
+      "score": null,
+      "note": "not measured yet — the weekly mutation workflow measures it; a baseline is set from that measurement, never chosen"
+    },
+    "moderation-assist": {
+      "score": null,
+      "note": "not measured yet — the weekly mutation workflow measures it; a baseline is set from that measurement, never chosen"
+    }
+  }
+}

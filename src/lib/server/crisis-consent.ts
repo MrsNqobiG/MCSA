@@ -1,0 +1,37 @@
+import { hasConsent, recordOnceConsent } from './identity';
+import { wordings } from './consent-wording';
+
+/**
+ * L133 (worklist N2; operator 24 Oct, decisions file line 279): whose is this "I'm not safe" request?
+ * Identity is attached to a crisis ticket ONLY with his specific consent (POPIA s26/s27; operator 23 Sep):
+ *   - his standing Crisis-features switch, read live at every attempt (L93); or
+ *   - a Yes to the question asked in the moment, recorded FIRST as a single-use consent ('crisis_request_once') with
+ *     the exact words he saw. It never turns his standing switch on, and nothing but this route can record it.
+ * Signed out, he is never asked: nobody could reach him, so there is nothing to consent to (the numbers are on screen).
+ * A failed lookup or a failed record is "try again" (store_unavailable), never a silent "no" (L93).
+ * The question's words, and whether a Yes in the moment is valid consent for special personal information, are
+ * CLINICIAN-UNSIGNED and lawyer-unconfirmed (the operator's own condition).
+ */
+export type TicketIdentity = { ok: true; raisedBy: string | null } | { ok: false; reason: 'consent_required' | 'signed_out' | 'store_unavailable' };
+
+export function askNowWording(): string {
+  return wordings().get('crisis_request_once')!.wording;
+}
+
+export async function ticketIdentity(input: { accountId: string | null; consented: boolean; askedNow: boolean; ref?: string | null; askedAt?: Date | null }): Promise<TicketIdentity> {
+  const { accountId, consented, askedNow } = input;
+  if (!accountId) return consented || askedNow ? { ok: false, reason: 'signed_out' } : { ok: true, raisedBy: null };
+  let standing: boolean;
+  try { standing = await hasConsent(accountId, 'crisis_features'); } catch { return { ok: false, reason: 'store_unavailable' }; }
+  if (standing) return { ok: true, raisedBy: accountId };
+  if (askedNow) {
+    // A Yes belongs to ONE request, so it needs that request's own ref (the phone always sends one). Without it nothing is
+    // recorded and the ticket is raised as the help path always could — anonymous: never a refusal of help.
+    if (!input.ref) return { ok: true, raisedBy: null };
+    // one record per request, stamped when he said Yes — retries, a kept copy and a race never add another
+    try { await recordOnceConsent(accountId, 'crisis_request_once', input.ref, input.askedAt ?? null); } catch { return { ok: false, reason: 'store_unavailable' }; }
+    return { ok: true, raisedBy: accountId };
+  }
+  if (consented) return { ok: false, reason: 'consent_required' };
+  return { ok: true, raisedBy: null }; // the help path's old fail-open: an anonymous ticket
+}

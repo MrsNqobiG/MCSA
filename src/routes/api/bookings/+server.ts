@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
 import { requestBooking, myBookings, cancelBooking, MODES } from '$lib/server/bookings';
-import { limited } from '$lib/server/http';
+import { limited } from '$lib/server/ratelimit';
 
 /** A24 — a member asks a verified expert for a session (POST), sees his own requests (GET), cancels one (POST with cancel). */
 const Body = z.union([
@@ -17,7 +17,7 @@ export const GET: RequestHandler = async ({ locals }) => {
 
 export const POST: RequestHandler = async ({ request, locals }) => {
   if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401 });
-  if (limited(`booking:${locals.session.accountId}`, 10, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 });
+  if (await limited(`booking:${locals.session.accountId}`, 10, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 });
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ ok: false, reason: 'bad_request' }, { status: 400 });
   if ('cancel' in parsed.data) {

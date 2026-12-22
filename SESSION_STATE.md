@@ -1,14 +1,83 @@
+# SESSION_STATE — START HERE (updated 10 Nov 2026 ~01:10 SAST by session 1; everything below the first rule is older)
+
+**Newest first. The demo is today, 10 Nov, and runs on the NEW-LOOK link** (operator, ~00:09, recorded on `build/ui-refresh` `0b7d418`): session 2 owns the demo build, the link start and DEMO_SCRIPT sections 1c (No signal) and 1d (Security). Before the show: reset the demo database and restart the link (runbook; the passphrases change on reset).
+
+**Session 1 (9–10 Nov), all committed, not pushed, on `build/v2-refresh` = `565667d` (fast-forwarded from `build/v2-next`):**
+- **Commits.**
+  - Step 1: L156 #55, honest audit counts.
+  - Step 2: L159, the check-in race.
+  - L161 #30: the heaviest face opens the help card. The operator chose "Include #30 in the demo".
+  - Step 3: L162, /help on the link without the password; the lockout still asks; READY only when connected; LINK DOWN and BACK.
+  - Step 4: L163, a proxy's answer no longer deletes the kept help request.
+  - Step 5: L164, the service worker never passes a proxy error page; staff pages wait 30 s and never become the help card. This was the operator's "Fix (1) only".
+  - Step 6: L165, the consent-switch race; his newest move wins.
+  - Step 7: the merge.
+  - L166, then L167: 1c/1d written, then taken back for session 2.
+- **Reviews and regressions.**
+  - Every class A loop had the operator's 2-agent review, RED seen first, and its own full regression.
+  - Last full: r8, GREEN: audits 23/23, Tier-1 + unit 486/486, Chromium 253/253 (`.claude/worktrees/v2-next/scripts/dev/r8-*.log`).
+- **Over the current link** (`gather-usually-welcome-acid…`, emulation, not a phone): `tests/demo/link-proof.spec.ts` 6/6. On `mcsa_demo_cloud`: `scripts/dev/db-proof.mjs` (the monitoring login is refused posts and moods; a check-in is ciphertext).
+- **Operator answers recorded word for word** in `operator/OPERATOR_ANSWERS_2026-11-08.md`:
+  - #30 in the demo;
+  - queue fix (1) only, with the cut at 50 waiting;
+  - the 9 Nov regression rule;
+  - the offline and security asks.
+
+**Open, found by session 1 (each needs a worklist row; the tracker was session 2's today):**
+1. **Check-in size leaks the mood:** the v1 field format is unpadded, 28 bytes + the word. Fix with fixed-length padding; class A, after the demo.
+2. `tests/tier1/mfa.test.ts:86-94` is a timing flake at the 30 s step boundary. It is a test defect, not a replay hole: pin otplib's epoch.
+3. The consent move and "I'm not safe" both made before the session check: the switch can read off on screen while the server holds on (L165 OPEN).
+4. `saveOrQueue` treats a 4xx as settled, so a consent or check-in can be lost silently. Use `classifyAnswer` for live sends.
+5. The expert queue is cut at 50 with no paging. The operator chose after the demo; it also flakes `expert-refresh` in targeted runs.
+6. With no signal at start-up, "I'm not safe" keeps nothing: the offline session hint (post-demo prompt, workstream 5, needs the operator's yes).
+7. Sign-in/recovery are not staff pages (an expert offline gets the help card): an operator decision.
+8. The consent switches have no `role="switch"` state.
+
+**Session 2 (from `docs/plan/SESSION_2_NOTES_2026-11-09.md` on `build/ui-refresh`):**
+- Done: the screen inventory (L180: WORKS 18, PARTLY 11, DEMO ONLY 11); the website fonts (L182, licences read); 40 avatar pictures (L183); offline and security proofs for the new look (L185, L186).
+- Its wiring loops W1–W8 waited for `wire.js`, which is now free.
+- Found, not fixed: the Report chip cut off on Home; the "VERIFIED" badge font; the fonts in the precache.
+
+**After the demo:** `C:\Users\nqobi\Projects\Claude outputs\MCSA_v2_Handoff\POST_DEMO_BUILD_PROMPT_2026-11-10.md`. Session A takes workstream 1 (crisis path), ledger L300+. Session B takes workstreams 2–4, ledger L400+. Ask the operator its two Fireside questions and the S1–S6 question first.
+
+**Machine:** about 700 MB of 7.8 GB RAM was free most of the night. r1 crashed on it (Chromium "Target crashed"). Use the heavy-work lock (`C:\Users\nqobi\Projects\mcsa-heavy.lock`) and close other apps before a regression.
+
+---
+
+# SESSION_STATE — START HERE (updated 8 Nov 2026, v2 build; everything below the rule is older history)
+
+Ultracode policy (8 Nov): declare MODE A/B/C before SPEC, by files touched; it outranks the Ultracode reminder; full text in operator/OPERATOR_ANSWERS_2026-11-08.md; after-week starts 2026-11-09, report due 2026-11-16.
+
+**Newest, 8 Nov evening (read this first):** L141–L148 are committed locally, not pushed, **quality gate pending** (run `.claude/workflows/quality-gate.js`, fix its findings, then one full regression alone; the last one was 205/206, the timing test passing 10/10 when re-run alone). Then follow `docs/plan/TERMINAL_PROMPT_2026-11-08.md` from Job 2. Corrections to the lines below: #28 is not next before the demo (it goes on `build/after-demo`); #29 is done; #59 and #60 are only partial. Demo: `mcsa_demo_cloud` and `mcsa_demo` are built and pass the preflight. **The link has never been run:** the operator must start `node tools/demo-link.mjs --env .env.demo-cloud --port 3001 --gate 3011 --name current` (a tool safety check refused to let Claude open a public tunnel), so the tunnel and gate are unproven end to end. Cloudflare on `mcsa.space` and hosting `b467b27` are on hold (worktree `.claude/worktrees/hosted-oct20`, not online). `mcsa.space` is at Hostinger with a live site and email: untouched.
+
+**Where the work is:** branch `build/v2-refresh`, in a Claude Code cloud session since 8 Nov (operator's choice). Plan: `docs/plan/v2-worklist.md` (320 ordered items, plus N1–N5 at its end). Record: `BUILD_LEDGER.md`, latest L140. Statuses: `docs/plan/v2-tracker.md`. Operator's answers: `operator/OPERATOR_ANSWERS_2026-11-08.md` and `operator/OPERATOR_DECISIONS_2026-10-19.md`.
+
+**Done on 8 Nov (L122–L140):** worklist #1–#13 (honest copy, demo script, honesty report, USB runbook, deck outline, technical summary), #22 (withdraw a wrong crisis row), #24–#27 (property tests, never-shed, game day), #53, #56, #59, #60, N1–N5. #8 ran (L130): Chromium, Firefox and Mobile Chrome pass; **offline is unproven on WebKit**. #23 is half done (`tests/e2e/slow-network.spec.ts` not changed).
+
+**Next, in order:** #28 DG2 (one tab sends at a time), #29 lock-screen matrix, then down the worklist. **#29 has a known finding:** `src/lib/server/notifications.ts` puts the room's name in the Respect and reply lines, so a sensitive room's name could reach a lock screen. The fix: a pure helper that names a room only if it is not `sensitive`, otherwise the line drops the name; a unit test over every notification and alert line; and the matrix document. #14–#21 are optional demo stretch items.
+
+**How to run checks:** `scripts/dev/README.md`. One run at a time, or they kill each other's database connections.
+
+**Not available in the cloud:** `Projects/mcsaworld` (the website source Phase 5's look needs), a real Android phone, `handoff/ACCOUNTS.md`. Ask the operator before Phase 5.
+
+**Stops that still hold:** deployment or paid resources; a dependency not already approved; crisis-number verification; weakening a LOCKED rule; grootman/mentor designs (CLAUDE.md §12). Push only at milestone ends, with `[skip ci]` until the operator confirms the GitHub spending stop. Commit as MrsNqobiG <mmope.nsl15@gmail.com> with no AI co-author lines (operator's standing rule).
+
+---
+
 # SESSION_STATE — updated 23 Sep 2026 (extra days to the portal close: the operator lifted the freeze — work on `build/25sep`, merge to `main` only at a green CI checkpoint, last merge by 25 Sep 20:00 SAST, then re-freeze)
+
+> **READ FIRST (19 Oct 2026):** `operator/OPERATOR_DECISIONS_2026-10-19.md` holds the operator's latest decisions. Where this file or any other doc disagrees with it, that file wins. The LOCKED rules below are unchanged.
+
 
 ## What works (with evidence)
 
 - **1 Oct 2026 — MERGED.** `main` = `cf0768a` (tag `checkpoint-2026-10-01`) = `build/st5` L53–L70. GitHub CI run 36801515541: every step green (install, depaudit, migrate, provision, seed, fault, image, build, 18 audits, Tier-1, e2e 99/99, load, game day). The first run (36798815196) failed one a11y check that only Linux fonts trigger; fixed in L70.
-- **1 Oct (L72–L74):** operator decisions recorded; SBOM in CI (merged, `c2f8a3c`); staff passkeys built (L74; e2e 107 passed, 4 skipped; Tier-1 134/134); then the moderator AI behind the legal gate (L75: built; synthetic only; accuracy run awaits the operator).
+- **1 Oct (L72–L74):** operator decisions recorded; SBOM in CI (merged, `c2f8a3c`); staff passkeys built (L74; e2e 107 passed, 4 skipped; Tier-1 134/134); then the moderator AI behind the legal gate (L75: built; synthetic only; accuracy run awaits the operator). **All merged: `main` = `90ca044`, every CI run green.**
 - **1 Oct (L71): slow-network tests built — merged to `main` at `45d4804` (CI run 36803667284 all green).**
   - Hard checks pass on Lighthouse 3G; `harsh` is skipped until sourced values exist.
   - The service worker's own requests are NOT throttled.
   - First report in the ledger and the CI output.
-  - F-009 (the crisis ticket has no retry) is open for the operator.
+  - F-009 (the crisis ticket has no retry) is open for the operator; brief written 1 Oct (`docs/proposals/crisis-ticket-retry.md`, a STOP).
 
 - **30 Sep:** the benchmark register v1.1 is filed (`operator/BENCHMARKS_v1.1.md`), and the gap report is written (`docs/benchmarks/gap-report.md`). It found four gaps no record mentioned (G1–G4, honesty report §8 item 12); none is fixed yet. **Operator decision:** push `build/st5` once after the Actions minutes reset on 1 Oct, and merge to `main` only if every job is green.
 - **30 Sep (later):**
@@ -107,13 +176,33 @@ All **seven** card numbers still need a human re-dial. **10111 and 10177 have no
 3. Avatar art at ~96 px WebP (landing now downloads ~1 MB of avatar PNGs on first visit) (~3–5 KB each) — the supplied PNGs total ~500 KB, too heavy for the landing on prepaid data; no image tooling in the approved deps.
 4. The three missing docs (§1a).
 
-## Next build work (operator order, 23 Sep: safety + evidence first, then screens)
+## Next build work (as of 2 Oct 2026)
 
-1. Read the CI run for `dbd8d7b`; fill the two ⟦…⟧ placeholders in L36/L37 and §9b from its logs; **merge `build/25sep` → `main` at that green checkpoint** (last merge 25 Sep 20:00 SAST).
-2. ~~Experts E1–E5 (M3)~~ — done 23 Sep (L39–L42) except the SC1 notice step (STOP), load ordering (ST7 STOP), E4 rally/sessions/stats and E5 (design demo).
-3. ~~M5 screens~~ — done 23 Sep (L43–L45): notifications, learn, rally, DMs with the MDR safety design; A25 is a proposal (docs/proposals/bigbro-mentorship.md, §12.6 STOP).
-4. Accessibility remainder: A5 image inventory, C2/C3, D2 field-keyed errors, D3 JS-required report, E8, G3, G4, G6, B1 settings inventory → approval.
-5. AD2 proposal; the external heartbeat check as an ops note; HO/E7 notes.
+**Where it stands.**
+- **`build/st5` @ `8c95a56`** (pushed). CI run 36984205762 had every step green on all five browsers: Chromium 163, Firefox / WebKit / Pixel 7 / iPhone 15 150 each, 0 skipped.
+- **Not merged:** pushes to `main` are blocked for the build agent.
+- **`e3942a1`** (L82–L83, Alloy in CI) was pushed but had not published a CI result after about 90 minutes. Suspected cause: **GitHub Actions minutes**. The repository is private, and the five-browser matrix uses about 100 runner-minutes per push. The operator should check the Actions page.
+- **Local commits not pushed:** `dc1735b` L84 (ASVS map), `f928864` L85 (Stryker), `3af6aea` L86 (Scorecard and provenance), `6d6ef0a` L87 (interaction latency).
+
+**Waiting on the operator:**
+1. Merge: fast-forward `main` to the last green SHA (`8c95a56`, or later once green).
+2. Actions minutes:
+   - check the usage;
+   - decide whether the four extra browser jobs run on every push or only nightly / before a merge.
+3. ASVS open items (ledger L84, `docs/standards/asvs-5.0-map.md`):
+   - the recovery-vs-MFA decision (H5);
+   - the idle-timeout length;
+   - flood resistance for the ticket API;
+   - `ADDRESS_HEADER` for Fly;
+   - re-authentication for security changes.
+4. Signed provenance (SLSA L2): GitHub Enterprise, or public Sigstore (a privacy decision).
+5. The F-009 brief (`docs/proposals/crisis-ticket-retry.md`); the AI eval spend; the lawyer items; the earlier items below.
+
+**Build next (no decision needed):**
+- run the Alloy model in CI (first run pending);
+- measure the six unmeasured mutation modules (weekly workflow);
+- kill the surviving mutants in passkeys (41%) and MFA (62%) with Tier-1 tests;
+- LINDDUN / STRIDE, OWASP LLM Top 10 2025 and the NIST AI 600-1 maps for the AI assistant (plan U7 remainder).
 
 ## Tooling notes for the next session
 

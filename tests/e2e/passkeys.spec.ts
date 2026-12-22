@@ -2,16 +2,31 @@ import { test, expect, type Page } from '@playwright/test';
 import { signInAsSyntheticExpert } from './targets';
 
 /**
- * L74 — staff passkeys, end to end, with Chromium's VIRTUAL authenticator (CDP WebAuthn domain; it
- * performs a real WebAuthn ceremony with real keys, so the server's verification is exercised for real).
+ * L74 — staff passkeys, end to end, with a VIRTUAL authenticator that performs a real WebAuthn ceremony with
+ * real keys, so the server's verification is exercised for real. L77: Playwright's own
+ * `browserContext.credentials` (all engines) replaced Chromium's CDP WebAuthn domain, so this runs on every
+ * browser project.
  * Staff only (operator, 1 Oct). Needs the database and the seeded moderator (the expert must be verified
  * by a person first) — skips loudly otherwise.
  */
 async function virtualAuthenticator(page: Page) {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('WebAuthn.enable');
-  await cdp.send('WebAuthn.addVirtualAuthenticator', {
-    options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true }
+  await page.context().credentials.install(); // before the WebAuthn page is loaded (Playwright docs)
+  // L77 — a TOOL gap, not an app one: on WebKit, Playwright 1.63's virtual authenticator exposes
+  // `PublicKeyCredential` as a plain object (its three static methods only), not a constructor, so
+  // @simplewebauthn/browser's support check (`typeof PublicKeyCredential === 'function'`) refuses before
+  // any ceremony. Where — and only where — the stand-in is an object, wrap it in a function carrying the
+  // same statics. The ceremony, our client and the server's verification are then the real ones. Real
+  // Safari has the constructor; this adapter switches itself off if a later Playwright does too.
+  await page.context().addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>;
+    const stand = w.PublicKeyCredential as Record<string, unknown> | undefined;
+    if (!stand || typeof stand === 'function') return;
+    const ctor = function PublicKeyCredential() { throw new TypeError('Illegal constructor'); } as unknown as Record<string, unknown>;
+    for (const k of Object.getOwnPropertyNames(stand)) {
+      const v = stand[k];
+      ctor[k] = typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(stand) : v;
+    }
+    w.PublicKeyCredential = ctor;
   });
 }
 
@@ -77,6 +92,15 @@ test('a passkey ALONE is a second factor: set up instead of a code, and sign-in 
   await page.locator('[data-passkey-signin]').click();
   await page.waitForURL(/\/signin\/next|\/expert|\/\?screen=/);
   expect((await page.goto('/expert'))?.status()).toBe(200);
+});
+
+test('a browser without passkeys is told so plainly — never "cancelled" (L77)', async ({ page }) => {
+  const handle = await signInAsSyntheticExpert(page);
+  test.skip(!handle, 'NO DATABASE or no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+  await page.context().addInitScript(() => { delete (window as unknown as Record<string, unknown>).PublicKeyCredential; });
+  await page.goto('/mfa/enrol');
+  await page.locator('[data-passkey-enrol]').click();
+  await expect(page.getByText('This browser cannot use passkeys. Use the 6-digit code instead.')).toBeVisible();
 });
 
 test('a member cannot enrol a passkey (staff only, operator 1 Oct)', async ({ page }) => {

@@ -1,0 +1,67 @@
+name: mutation
+# L82: StrykerJS mutation testing (tools/mutation-run.mjs), one job per module, each with its OWN database —
+# weekly and on demand, never on every push: a full pass is hours of Actions minutes. A module that scores
+# below its measured baseline (config/mutation-baseline.v0.json) fails its job.
+on:
+  schedule:
+    - cron: '17 2 * * 1' # Mondays 02:17 UTC (04:17 SAST)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: 'true'
+  AGE_POLICY: 18_PLUS
+  CLINICAL_RULES_MODE: demo
+  AI_MODE: synthetic
+  AI_PROVIDER: fake
+  SESSION_SECRET: ci-session-secret-32-chars-minimum-x
+  CLINICAL_FIELD_KEY: 6a09e667f3bcc908b2fb1366ea957d3e3adec17512775099da2f590b0667322a
+  PG_URL_OWNER: postgres://mcsa_owner:ci-owner-pass@localhost:5432/mcsa
+  PG_URL_OPERATIONAL: postgres://mcsa_op:ci-op-pass@localhost:5432/mcsa
+  PG_URL_CLINICAL: postgres://mcsa_cl:ci-cl-pass@localhost:5432/mcsa
+  PG_URL_ANALYTICS: postgres://mcsa_an:ci-an-pass@localhost:5432/mcsa
+  PG_URL_AUDIT: postgres://mcsa_au:ci-au-pass@localhost:5432/mcsa
+  PG_URL_CHANNEL: postgres://mcsa_ch:ci-ch-pass@localhost:5432/mcsa
+  PG_URL_MONITOR: postgres://mcsa_mon:ci-mon-pass@localhost:5432/mcsa
+  SEED_MOD_PASSPHRASE: ci-mod-${{ github.run_id }}-synthetic
+  SEED_MFA_SECRET: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [lexicon, ai-governance, clinical-signature, triage, checkin, crypto, authz, auth, mfa, passkeys, identity, moderation-assist]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: mcsa_owner
+          POSTGRES_PASSWORD: ci-owner-pass
+          POSTGRES_DB: mcsa
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22, cache: npm }
+      - run: npm install -g npm@11.21.3 && npm ci # L716: npm 10 refuses this lockfile
+      - run: npm run migrate && npm run provision:db && node tools/seed-demo.mjs && node tools/seed-gbv-demo.mjs
+      - name: mutation test ${{ matrix.module }}
+        run: node tools/mutation-run.mjs ${{ matrix.module }}
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with: { name: 'mutation-${{ matrix.module }}', path: 'reports/mutation', retention-days: 30 }

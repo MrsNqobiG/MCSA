@@ -1,5 +1,6 @@
 import { getPool } from './db';
-import { roomConfig } from './posts';
+import { knownRoom } from './posts';
+import { trustedSees } from './post-access';
 
 /**
  * The feed (NODE A5): ordered deterministically — joined rooms first, then newest first.
@@ -19,6 +20,8 @@ export interface FeedPost {
   respectBy: string[]; solidarityBy: string[];
   /** M5.3 rally: opened by a moderator; how many men asked; whether I asked */
   rallyOpenedAt: string | null; rallyAsked: number; myRallyRequest: boolean;
+  /** U9: he saved it (A17); only ever his own flag, never a count */
+  mySaved: boolean;
 }
 
 // Counts only (NODE A9). These columns are DISPLAY data: the ORDER BY below never reads them.
@@ -33,7 +36,16 @@ const REACTIONS = `
          WHERE x.post_id = p.id AND x.kind = 'solidarity' ORDER BY x.created_at DESC LIMIT 3) AS solidarity_by,
   p.rally_opened_at,
   (SELECT count(*)::int FROM operational.rally_requests q WHERE q.post_id = p.id) AS rally_asked,
-  EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id = $1) AS my_rally_request`;
+  EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id = $1) AS my_rally_request,
+  EXISTS (SELECT 1 FROM operational.saved_posts sp WHERE sp.post_id = p.id AND sp.account_id = $1) AS my_saved`;
+
+/**
+ * L609 (A5): who may see a post by its visibility. His own always. 'trusted': a man he has messaged (he sent a message in
+ * their thread) and neither has blocked the other. 'room' and 'public' are decided per place: the home feed (VISIBLE_ON_HOME) and the room itself.
+ */
+const SEES = trustedSees('$1'); // L618: the one rule, shared (post-access.ts)
+/** on Home a 'room' post reaches the room's members only ("Only the room you pick"); in the room itself, anyone who opens it */
+const VISIBLE_ON_HOME = `(p.visibility <> 'room' OR m.account_id IS NOT NULL OR p.account_id = $1)`;
 
 const BASE = `
   FROM operational.posts p
@@ -41,7 +53,8 @@ const BASE = `
   JOIN operational.rooms r ON r.id = p.room_id
   LEFT JOIN operational.room_members m ON m.room_id = p.room_id AND m.account_id = $1
  WHERE p.parent_id IS NULL AND NOT p.hidden AND p.deleted_at IS NULL AND NOT p.is_demo
-   AND a.deletion_requested_at IS NULL`;
+   AND a.deletion_requested_at IS NULL
+   AND ${SEES}`;
 
 const shape = (r: Record<string, unknown>): FeedPost => ({
   id: r.id as string,
@@ -59,7 +72,8 @@ const shape = (r: Record<string, unknown>): FeedPost => ({
   solidarityBy: r.solidarity_by as string[],
   rallyOpenedAt: r.rally_opened_at ? (r.rally_opened_at as Date).toISOString() : null,
   rallyAsked: r.rally_asked as number,
-  myRallyRequest: r.my_rally_request as boolean
+  myRallyRequest: r.my_rally_request as boolean,
+  mySaved: r.my_saved as boolean
 });
 
 export async function feedFor(accountId: string, opts: { limit?: number; before?: string } = {}): Promise<FeedPost[]> {
@@ -69,6 +83,8 @@ export async function feedFor(accountId: string, opts: { limit?: number; before?
             ${REACTIONS}
      ${BASE}
        AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $1)
+       AND r.tier <> 'private' -- L415: a private Fireside is never on the home feed, his own included (a shared screen)
+       AND ${VISIBLE_ON_HOME}
        AND ($3::timestamptz IS NULL OR p.created_at < $3)
      ORDER BY (m.account_id IS NOT NULL) DESC, p.created_at DESC
      LIMIT $2`,
@@ -79,7 +95,7 @@ export async function feedFor(accountId: string, opts: { limit?: number; before?
 
 /** A room's own posts, oldest first (it reads as a conversation). A sensitive room is readable only by its members. */
 export async function roomPosts(accountId: string, roomId: string, limit = 100): Promise<FeedPost[]> {
-  const cfg = roomConfig(roomId);
+  const cfg = await knownRoom(roomId);
   if (!cfg) return [];
   const { rows } = await getPool('operational').query(
     `SELECT p.id, p.body, p.room_id, r.name AS room_name, p.created_at, a.handle, (p.account_id = $1) AS mine,

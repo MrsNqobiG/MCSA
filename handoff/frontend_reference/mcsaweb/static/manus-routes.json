@@ -1,0 +1,14 @@
+{
+  "routes": [
+    { "path": "/", "title": "MCSA Home" },
+    { "path": "/show-up", "title": "Show up" },
+    { "path": "/majita", "title": "Majita" },
+    { "path": "/grow", "title": "Better Man" },
+    { "path": "/messages", "title": "Messages" },
+    { "path": "/settings", "title": "Settings" },
+    { "path": "/profile", "title": "Profile & Settings" },
+    { "path": "/help", "title": "Help" },
+    { "path": "/pro", "title": "For Pros" },
+    { "path": "/staff", "title": "Staff" }
+  ]
+}

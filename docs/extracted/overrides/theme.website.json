@@ -1,0 +1,162 @@
+{
+  "version": 2,
+  "decidedBy": "operator",
+  "decidedOn": "2026-11-10",
+  "why": "The operator, 10 Nov: \"i told you to use the manus ui and make it look like the website\" and \"how to we get a light mode\". Every value is the website's own (Projects/mcsaworld/DESIGN.md §2 and src/app/globals.css @theme and [data-theme=\"light\"]), both the Dark and the Light column. v1 (6 Nov) took the dark values only and kept the app's old light palette; v2 replaces it. Help and crisis screens keep their own high-contrast plain palette in both modes (CLAUDE.md §2), set in tools/gen-tokens.mjs, not here.",
+  "source": "Projects/mcsaworld/DESIGN.md §2; Projects/mcsaworld/src/app/globals.css (read 10 Nov 2026; not edited)",
+  "website": {
+    "ink": {
+      "dark": "#0c0806",
+      "light": "#f7f0e6",
+      "role": "Page background"
+    },
+    "ink-2": {
+      "dark": "#140e0a",
+      "light": "#efe4d6",
+      "role": "Raised section, cards"
+    },
+    "ink-3": {
+      "dark": "#1d1510",
+      "light": "#e6d7c4",
+      "role": "Card surface, ghost button"
+    },
+    "ink-4": {
+      "dark": "#2a1f17",
+      "light": "#dac7b0",
+      "role": "Hover surface"
+    },
+    "paper": {
+      "dark": "#f3eadf",
+      "light": "#1b120c",
+      "role": "Headlines, primary text"
+    },
+    "sand": {
+      "dark": "#d8c8b4",
+      "light": "#4b3a2e",
+      "role": "Body text"
+    },
+    "muted": {
+      "dark": "#a8988a",
+      "light": "#6f5f53",
+      "role": "Secondary text (never below 4.5:1)"
+    },
+    "ember": {
+      "dark": "#a6724e",
+      "light": "#85573a",
+      "role": "Cognac: the accent. Buttons, accent lines, links"
+    },
+    "glow": {
+      "dark": "#cf9c74",
+      "light": "#93603f",
+      "role": "Hover and highlight of ember"
+    },
+    "copper": {
+      "dark": "#8a5b3b",
+      "light": "#6a432b",
+      "role": "Rules, rings, decorative lines"
+    },
+    "copper-deep": {
+      "dark": "#66412a",
+      "light": "#4f311f",
+      "role": "Deep warm shade"
+    },
+    "on-ember": {
+      "dark": "#0c0806",
+      "light": "#fbf6ef",
+      "role": "Text on an ember fill"
+    },
+    "ember-text": {
+      "dark": "#cf9c74",
+      "light": "#85573a",
+      "role": "Small cognac text on cognac tints"
+    }
+  },
+  "roles": "The mock-up's nine colours (from) become the app's nine roles (name); each role takes one website token, the same token in both modes, so dark and light are the website's two columns of one design.",
+  "map": [
+    {
+      "from": "#F0E8DE",
+      "name": "page",
+      "token": "ink",
+      "dark": "#0c0806",
+      "light": "#f7f0e6"
+    },
+    {
+      "from": "#FFF",
+      "name": "surface",
+      "token": "ink-2",
+      "dark": "#140e0a",
+      "light": "#fffaf4",
+      "lightDeparture": {
+        "why": "Cards sit lighter than the page in light mode, so small secondary and cognac text on a card stays above 4.5:1 (the website's light card #efe4d6 holds it, but #fffaf4 gives more headroom and reads as raised paper). Shown in the approved design pass, docs/design/website-pass-2026-11-11 (contrast per pair in its README).",
+        "approved": "operator, 11 Nov 2026, in chat: \"Yes, roll it out\" (the design pass)"
+      }
+    },
+    {
+      "from": "#2B1D14",
+      "name": "text",
+      "token": "paper",
+      "dark": "#f3eadf",
+      "light": "#1b120c"
+    },
+    {
+      "from": "#6C513E",
+      "name": "muted",
+      "token": "muted (dark) / sand (light)",
+      "dark": "#a8988a",
+      "light": "#4b3a2e",
+      "note": "DESIGN.md §2: muted is never below 4.5:1. The website's light muted (#6f5f53) is 4.33:1 on its ink-3 (#e6d7c4), which the app uses under small text (chips, inputs); the website never puts muted there. So in light the app's secondary text takes the website's sand (#4b3a2e, 7.66:1 on ink-3). The one departure from the website's light tokens; listed for the operator."
+    },
+    {
+      "from": "#80634A",
+      "name": "line",
+      "token": "muted",
+      "dark": "#a8988a",
+      "light": "#6f5f53",
+      "note": "the mock-up uses this colour for small text as well as lines, so it takes the website's AA-safe secondary text colour; decorative rules use --w-copper"
+    },
+    {
+      "from": "#846241",
+      "name": "accent",
+      "token": "ember-text (dark) / copper (light)",
+      "dark": "#cf9c74",
+      "light": "#6a432b",
+      "note": "The website's light ember-text (#85573a) is 4.35:1 on its ink-3 (#e6d7c4), which the app uses under small accent text; its light copper (#6a432b) is 6.07:1 there and stays in the cognac family. A departure from the website's light tokens, for AA; listed for the operator. Buttons still use the website's ember fill with on-ember text (5.71:1)."
+    },
+    {
+      "from": "#C4A484",
+      "name": "tint",
+      "token": "copper-deep / ink-4",
+      "dark": "#66412a",
+      "light": "#dac7b0",
+      "note": "a warm fill under text: the deep warm shade in dark, the website's warm hover surface in light (copper-deep in light is near-black, which would invert the fill)"
+    },
+    {
+      "from": "#DCC9B2",
+      "name": "wash",
+      "token": "ink-3",
+      "dark": "#1d1510",
+      "light": "#e6d7c4"
+    },
+    {
+      "from": "#F6F1EA",
+      "name": "soft",
+      "token": "ink-4",
+      "dark": "#2a1f17",
+      "light": "#dac7b0"
+    }
+  ],
+  "plain": {
+    "why": "The help and crisis screens (A7, A8, the heavy-day card) keep their own plain, high-contrast palette in both modes (CLAUDE.md §2; WEBSITE_LOOK_PROMPT step 1). These are the values they had before v2, unchanged; the light/dark switch never reaches them (L426).",
+    "page": "#F0E8DE",
+    "surface": "#FFFFFF",
+    "text": "#2B1D14",
+    "muted": "#6C513E",
+    "line": "#6C513E",
+    "accent": "#6C513E",
+    "tint": "#E8D9C6",
+    "wash": "#DCC9B2",
+    "soft": "#F6F1EA"
+  },
+  "decidedOn2": "2026-11-11",
+  "r1": "Operator, 11 Nov: light is the default, dark the option; surface light #fffaf4 (approved design pass)."
+}

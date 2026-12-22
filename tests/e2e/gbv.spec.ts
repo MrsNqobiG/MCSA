@@ -28,9 +28,15 @@ test('G2: GBV wording gets the plain GBV card — no "Nobody was notified" promi
   await page.goto('/?screen=composer');
   const box = page.locator('textarea').first();
 
-  await box.fill(GBV_TEXT);
   const screen = page.locator('[data-screen-label="A5 Composer + routing"]');
-  await expect(screen).toContainText('If things are hard at home');
+  // GC10 (mobile-safari, intermittent): a fill straight after goto can land before Svelte has wired the textarea, so the
+  // text sits unread — a man types after the page is ready. Fill and look again until it holds; a real fault fails every
+  // attempt and still fails the test (no fixed sleep, no skip).
+  await expect(async () => {
+    await box.fill('');
+    await box.fill(GBV_TEXT);
+    await expect(screen).toContainText('If things are hard at home', { timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
   await expect(screen).toContainText('Your post is going up either way');
   await expect(screen).not.toContainText('Nobody was notified'); // a human-review item IS created — so we do not say this
   await expect(screen).not.toContainText(/flagged/i);

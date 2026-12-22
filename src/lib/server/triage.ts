@@ -3,6 +3,8 @@ import { getPool } from './db';
 import { encryptField } from './crypto';
 import { auditEvent } from './audit';
 import { log } from './log';
+import type pg from 'pg';
+import { runOnce } from './run-once';
 
 /**
  * The crisis spine (M1). Human-gated by construction: the lexicon PRE-SORTS ONLY —
@@ -26,42 +28,69 @@ export function defaultTier(source: TicketSource, hint?: string): number | null 
   return null; // unassessed → human queue decides
 }
 
-export async function raiseTicket(opts: {
+export type RaiseOpts = {
   raisedBy: string | null;
   source: TicketSource;
   hint?: string;
   text?: string;
   /** extra routing facts for the human, kept in the clinical store's event (never the audit log) — e.g. G1's queuedSeconds */
-  meta?: { queuedSeconds?: number };
-}): Promise<{ ticketId: string; tier: number | null; broadcast: boolean }> {
-  const clinical = getPool('clinical');
+  /** L95 floodGroup: a burst from one source, labelled for the humans (src/lib/server/flood.ts); it never changes routing */
+  meta?: { queuedSeconds?: number; attemptedSeconds?: number; floodGroup?: string };
+  /** L91 DG1: a one-time uuid from the phone; the same ref sent twice is one ticket (absent: never de-duplicated) */
+  clientRef?: string;
+};
+export type Raised = { ticketId: string; tier: number | null; broadcast: boolean; created: boolean };
+type Q = Pick<pg.PoolClient, 'query'>;
+
+/**
+ * L91: the clinical half of raising a ticket, on the caller's connection so it can share a transaction (a check-in and
+ * the ticket it raises commit together, or not at all). With a clientRef, a repeat is a no-op that returns the first
+ * ticket (created: false). The audit writes go to another store, so they run AFTER the caller commits: auditRaised().
+ */
+export async function insertTicket(q: Q, opts: RaiseOpts): Promise<Raised> {
   const tier = defaultTier(opts.source, opts.hint);
   const contentEnc = opts.text ? encryptField(opts.text) : null;
   const isTier1 = tier === 1;
   const timeoutAt = isTier1 ? new Date(Date.now() + triageCfg.tier1TimeoutSeconds * 1000) : null;
+  const ref = opts.clientRef ?? null;
 
-  const { rows } = await clinical.query(
-    `INSERT INTO clinical.crisis_tickets (raised_by, source, severity_tier, content_enc, status, timeout_at)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-    [opts.raisedBy, opts.source, tier, contentEnc, isTier1 ? 'broadcast' : 'open', timeoutAt]
+  const { rows } = await q.query(
+    `INSERT INTO clinical.crisis_tickets (raised_by, source, severity_tier, content_enc, status, timeout_at, client_ref)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
+     ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`,
+    [opts.raisedBy, opts.source, tier, contentEnc, isTier1 ? 'broadcast' : 'open', timeoutAt, ref]
   );
+  if (!rows.length) {
+    // the same request again (a retry, a lost reply, a second tab): answer with the ticket that already exists
+    const first = await q.query(`SELECT id, severity_tier FROM clinical.crisis_tickets WHERE client_ref = $1`, [ref]);
+    return { ticketId: first.rows[0].id, tier: first.rows[0].severity_tier, broadcast: first.rows[0].severity_tier === 1, created: false };
+  }
   const ticketId: string = rows[0].id;
-
-  await clinical.query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'created', $2)`, [
+  await q.query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'created', $2)`, [
     ticketId,
-    JSON.stringify({ source: opts.source, tier, ...(opts.meta ?? {}) })
+    JSON.stringify({ source: opts.source, tier, ...(opts.hint ? { hint: opts.hint } : {}), ...(opts.meta ?? {}) }) // #44: the hint, so a care thread opens only for his own not_safe
   ]);
+  // Tier-1 broadcast: top-priority, all on-call experts, first-to-claim (NODE A7).
+  if (isTier1) await q.query(`INSERT INTO clinical.ticket_events (ticket_id, kind) VALUES ($1, 'broadcast')`, [ticketId]);
+  return { ticketId, tier, broadcast: isTier1, created: true };
+}
+
+/** The audit half, once the clinical write has committed. A repeat writes nothing: one ticket, one audit trail. */
+export async function auditRaised(raisedBy: string | null, r: Raised): Promise<void> {
+  if (!r.created) return;
   // ids only: source + tier would let a reader of the audit log infer health state (e.g. a
   // 'checkin' ticket implies a heavy mood). The routing detail stays in the clinical store.
-  await auditEvent(opts.raisedBy ?? 'anonymous', 'ticket.created', { ticketId });
-
-  if (isTier1) {
-    // Tier-1 broadcast: top-priority, all on-call experts, first-to-claim (NODE A7).
-    await clinical.query(`INSERT INTO clinical.ticket_events (ticket_id, kind) VALUES ($1, 'broadcast')`, [ticketId]);
-    await auditEvent('system', 'ticket.broadcast', { ticketId });
-    log.info('tier1_broadcast', { ticketId });
+  await auditEvent(raisedBy ?? 'anonymous', 'ticket.created', { ticketId: r.ticketId });
+  if (r.broadcast) {
+    await auditEvent('system', 'ticket.broadcast', { ticketId: r.ticketId });
+    log.info('tier1_broadcast', { ticketId: r.ticketId });
   }
-  return { ticketId, tier, broadcast: isTier1 };
+}
+
+export async function raiseTicket(opts: RaiseOpts): Promise<{ ticketId: string; tier: number | null; broadcast: boolean }> {
+  const r = await insertTicket(getPool('clinical'), opts);
+  await auditRaised(opts.raisedBy, r);
+  return { ticketId: r.ticketId, tier: r.tier, broadcast: r.broadcast };
 }
 
 /** ST5: the claim lease length (CLINICIAN-UNSIGNED placeholder in config/triage.v0.json). */
@@ -91,6 +120,25 @@ export async function claimTicket(ticketId: string, expertId: string): Promise<b
     await auditEvent(expertId, 'ticket.claimed', { ticketId });
   }
   return won;
+}
+
+const TICKET_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * L127 (E-133): what the claim tap tells the expert. A repeat claim by the SAME expert (double tap, slow line,
+ * resubmitted form) is his claim, never "another expert claimed it first", and writes nothing more: claimTicket's
+ * conditional UPDATE lets exactly one claim through, so only the winner writes the event and the audit entry.
+ * "taken" only when another expert holds it now; "gone" when it is not claimed by anyone (back in the queue after a
+ * lapsed lease, closed, or no such ticket) — so he is never told someone else has a ticket he could claim. A
+ * malformed id is "gone", never a server error.
+ */
+export async function claimResult(ticketId: string, expertId: string): Promise<'won' | 'yours' | 'taken' | 'gone'> {
+  if (!TICKET_ID.test(ticketId)) return 'gone';
+  if (await claimTicket(ticketId, expertId)) return 'won';
+  const { rows } = await getPool('clinical').query(
+    `SELECT claimed_by FROM clinical.crisis_tickets WHERE id = $1 AND status = 'claimed'`, [ticketId]);
+  if (!rows.length) return 'gone';
+  return rows[0].claimed_by === expertId ? 'yours' : 'taken';
 }
 
 /**
@@ -124,6 +172,55 @@ export async function recordProgress(ticketId: string, expertId: string, kind: P
   return { ok: false, reason: (lapsed.rowCount ?? 0) > 0 ? 'returned' : 'not_yours' };
 }
 
+/**
+ * L368 (security review F4; operator 11 Nov, "recommend and assume my agreement"): an expert whose reads are HELD
+ * cannot read the words of the ticket he claimed, and while his claim stood no other expert could either; recording
+ * first contact even renewed it. So when the guard refuses him, that ticket goes straight back to the queue the way a
+ * lapsed lease does (L108/ST5): claim cleared, a new alert round, Tier-1 to the backup roster at once, and his own
+ * "returned" list shows it. Only his own claimed ticket, only while it is still his. Writes no words, reads none.
+ */
+export async function handBackHeld(ticketId: string, expertId: string): Promise<boolean> {
+  if (!TICKET_ID.test(ticketId)) return false;
+  const { rows } = await getPool('clinical').query(
+    `WITH back AS (
+       UPDATE clinical.crisis_tickets t
+          SET status = CASE WHEN t.severity_tier = 1 THEN 'fallback' ELSE 'open' END,
+              claimed_by = NULL, claimed_at = NULL, lease_until = NULL,
+              timeout_at = CASE WHEN t.severity_tier = 1 THEN now() ELSE t.timeout_at END,
+              alert_round = t.alert_round + 1, round_started_at = now()
+        WHERE t.id = $1 AND t.status = 'claimed' AND t.claimed_by = $2
+          -- L368 review: never mid-contact. If he has already read this ticket or recorded contact on this claim, he is
+          -- with the man: the refusal stops his next read, and the claim stays his
+          AND NOT EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.at >= t.claimed_at
+                            AND (e.kind = 'progress' OR (e.kind = 'decrypted' AND e.meta->>'by' = $2::text)))
+        RETURNING t.id, t.severity_tier
+     ), ev AS (
+       INSERT INTO clinical.ticket_events (ticket_id, kind, meta)
+       SELECT b.id, v.kind, CASE WHEN v.kind = 'lease_lapsed' THEN jsonb_build_object('expertId', $2::text, 'reason', 'held') ELSE '{}'::jsonb END
+         FROM back b CROSS JOIN (VALUES (1, 'lease_lapsed'), (2, 'fallback')) AS v(o, kind)
+        WHERE v.kind = 'lease_lapsed' OR b.severity_tier = 1
+        ORDER BY b.id, v.o
+       RETURNING 1
+     )
+     SELECT id, severity_tier FROM back`,
+    [ticketId, expertId]
+  );
+  if (!rows.length) return false;
+  // the same entries as a lapsed lease (sweepOnce), with the reason
+  await auditEvent('system', 'ticket.lease_lapsed', { ticketId, reason: 'held' });
+  await auditEvent('system', 'ticket.returned', { ticketId, reason: 'held' });
+  if (rows[0].severity_tier === 1) log.warn('tier1_claims_returned', { count: 1 });
+  return true;
+}
+
+/** L368 review: the tickets handed back from THIS expert because he was held (he must not claim them again while held). */
+export async function heldOutOf(ticketId: string, expertId: string): Promise<boolean> {
+  if (!TICKET_ID.test(ticketId)) return false;
+  return ((await getPool('clinical').query(
+    `SELECT 1 FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'lease_lapsed' AND meta->>'expertId' = $2 AND meta->>'reason' = 'held' LIMIT 1`,
+    [ticketId, expertId])).rowCount ?? 0) > 0;
+}
+
 /** ST5: the claims of HIS that returned to the queue in the last day — ticket ids and times only. */
 export async function returnedFor(expertId: string): Promise<{ ticketId: string; at: string }[]> {
   const { rows } = await getPool('clinical').query(
@@ -141,7 +238,22 @@ export async function returnedFor(expertId: string): Promise<{ ticketId: string;
  * by the interval in hooks (no client polling — data-cost respect).
  */
 export async function sweepTimeouts(): Promise<number> {
-  const clinical = getPool('clinical');
+  // L96: one sweep at a time across every process (pg_try_advisory_xact_lock); a second copy skips this tick
+  const run = await runOnce('clinical', 'tier1-sweep', (clinical) => sweepOnce(clinical));
+  if (!run.ran) return 0;
+  const { rows, returned } = run.result;
+  // audit entries go to another store, so they follow the committed sweep — one per ticket, never doubled
+  for (const r of rows) await auditEvent('system', 'ticket.timeout_fallback', { ticketId: r.id });
+  if (rows.length) log.warn('tier1_timeouts_swept', { count: rows.length });
+  for (const r of returned) {
+    await auditEvent('system', 'ticket.lease_lapsed', { ticketId: r.id });
+    await auditEvent('system', 'ticket.returned', { ticketId: r.id });
+  }
+  if (returned.length) log.warn('tier1_claims_returned', { count: returned.length });
+  return rows.length + returned.length;
+}
+
+async function sweepOnce(clinical: pg.PoolClient): Promise<{ rows: { id: string }[]; returned: { id: string }[] }> {
   // L47: the status flip and BOTH events for every swept ticket are one statement. Before, each ticket's
   // events and audit entry were written one at a time, so after a burst a new ticket's fallback event
   // (which the fallback_fired detector reads) waited behind the whole backlog. Audit entries follow,
@@ -160,8 +272,6 @@ export async function sweepTimeouts(): Promise<number> {
      )
      SELECT id FROM swept`
   );
-  for (const r of rows) await auditEvent('system', 'ticket.timeout_fallback', { ticketId: r.id });
-  if (rows.length) log.warn('tier1_timeouts_swept', { count: rows.length });
 
   // ST5: lapsed claim leases. A claimed Tier-1 ticket with no progress within the lease RETURNS: to
   // everything downstream it is an unclaimed ticket past its timeout (status fallback, claim cleared,
@@ -177,7 +287,8 @@ export async function sweepTimeouts(): Promise<number> {
         FOR UPDATE SKIP LOCKED
      ), back AS (
        UPDATE clinical.crisis_tickets t
-          SET status = 'fallback', claimed_by = NULL, claimed_at = NULL, lease_until = NULL, timeout_at = now()
+          SET status = 'fallback', claimed_by = NULL, claimed_at = NULL, lease_until = NULL, timeout_at = now(),
+              alert_round = t.alert_round + 1, round_started_at = now() -- L108: a new alert round begins
          FROM due WHERE t.id = due.id
        RETURNING t.id, due.claimed_by
      ), ev AS (
@@ -190,10 +301,5 @@ export async function sweepTimeouts(): Promise<number> {
      SELECT id FROM back`,
     [claimLeaseSeconds()]
   );
-  for (const r of returned) {
-    await auditEvent('system', 'ticket.lease_lapsed', { ticketId: r.id });
-    await auditEvent('system', 'ticket.returned', { ticketId: r.id });
-  }
-  if (returned.length) log.warn('tier1_claims_returned', { count: returned.length });
-  return rows.length + returned.length;
+  return { rows, returned };
 }

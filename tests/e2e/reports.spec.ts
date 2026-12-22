@@ -34,8 +34,8 @@ test('a man reports a post with a button; the moderator removes it; the distress
   const card = page.locator('.phone', { hasText: body });
   await expect(card).toBeVisible();
   // the control is a BUTTON with visible text, inside the post's own action row (E4)
-  const reportBtn = page.locator('[data-action="p.report"]').filter({ has: page.locator('xpath=ancestor::*[contains(., "' + body + '")]') }).first();
-  const btn = (await reportBtn.count()) ? reportBtn : page.locator('[data-action="p.report"]').first();
+  // L77: HIS post's Report button, found by the post's text — never "the first post" (another test's post can be newer)
+  const btn = page.locator('[data-action="p.open"]', { hasText: body }).locator('xpath=..').locator('[data-action="p.report"]');
   await expect(btn).toHaveText('Report');
   await btn.click();
   await expect(page.locator('[data-host-screen="report"]')).toContainText('Room moderators see reports, not rooms.');
@@ -49,7 +49,7 @@ test('a man reports a post with a button; the moderator removes it; the distress
   // the moderator, through the real sign-in form
   const mctx = await browser.newContext();
   const mod = await mctx.newPage();
-  expect(await signInAsDemoModerator(mod)).toBe(true); // through the real form, then the second factor (M3.4)
+  expect(await signInAsDemoModerator(mod, { fresh: true })).toBe(true); // through the real form, then the second factor (M3.4)
   await mod.goto('/moderate?why=e2e%20report%20test');
   const item = mod.locator('article.item', { hasText: body });
   await expect(item).toBeVisible();

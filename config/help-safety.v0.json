@@ -1,0 +1,42 @@
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Plain copy for /help/numbers (HP-01) and /help/someone-else (N22). From Gemini batch 01, cut to the two screens brought in (GC1); no helpline number lives here — they come from docs/extracted/crisis-lines.json via src/lib/generated/crisis-lines.ts. None has had the §12.4 human re-dial yet.",
+  "checkNotes": {
+    "helplineUnchecked": "Not yet checked by phone.",
+    "emergencyUnchecked": "Official source and date check pending (§12.4).",
+    "audioUnchecked": "These numbers haven't been checked yet. Recorded audio will be added after the human checks are done."
+  },
+  "hp01": {
+    "title": "All help numbers",
+    "lead": "Tap any number to open your phone dialler right away. No account and no data needed.",
+    "groups": {
+      "talk": "Talk",
+      "text": "Text or WhatsApp",
+      "danger": "Someone is in danger"
+    },
+    "copyLabel": "Copy number",
+    "copiedLabel": "Copied",
+    "copyFailedLabel": "Could not copy. Write the number down or tap it to call.",
+    "listenHeading": "Listen to these numbers",
+    "readAloudLabel": "Read the numbers aloud",
+    "stopReadingLabel": "Stop reading",
+    "noVoiceNote": "This phone has no voice ready for this language. The numbers above work right now.",
+    "offlineCardLink": "Open the simple offline help card"
+  },
+  "n22": {
+    "title": "Someone else is in danger",
+    "lead": "Tap police or ambulance below to open your dialler right away. Nothing here is recorded or sent by MCSA.",
+    "whatToSayHeading": "What to say (draft guidance, ⟦CLINICIAN-UNSIGNED⟧)",
+    "whatToSay": [
+      "Where you are: street name, nearest landmark, or area.",
+      "What happened and whether anyone is hurt right now.",
+      "Whether there is immediate danger so responders can stay safe."
+    ],
+    "cantStayHeading": "Can't stay on the line? (draft guidance, ⟦CLINICIAN-UNSIGNED⟧)",
+    "cantStay": [
+      "Say your exact location first before anything else.",
+      "If it is unsafe to speak, keep the call open if you can, or move to safety first and call back."
+    ],
+    "gbvHeading": "Violence or abuse at home"
+  }
+}

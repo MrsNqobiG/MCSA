@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { NUMBERS } from './lines';
 import { TARGETS } from './targets';
 
 /**
@@ -8,7 +9,6 @@ import { TARGETS } from './targets';
  * the geometric collision check L13 described but never had as a test.
  */
 const BADGE_SCREENS = ['role', 'consent', 'avatar', 'pro3', 'expert', 'health', 'mod'];
-const NUMBERS = 'a[href="tel:0800567567"]';
 type Box = { x: number; y: number; w: number; h: number };
 const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 

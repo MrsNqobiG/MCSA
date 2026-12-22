@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
+import { BASE } from './base';
 
 /**
  * Operator language addendum v1.3 — five languages, no silent fallback, no invented words.
@@ -51,7 +52,7 @@ test('unreviewed CRISIS words carry the marker in the app, and the card explains
 });
 
 test('short phone (360×640): the landing scrolls, so the language pills are reachable', async ({ browser }) => {
-  const ctx = await browser.newContext({ viewport: { width: 360, height: 640 }, baseURL: 'http://localhost:4173' });
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 640 }, baseURL: BASE });
   const page = await ctx.newPage();
   await page.goto('/');
   const last = page.locator('[data-action="l.pick"]').last();

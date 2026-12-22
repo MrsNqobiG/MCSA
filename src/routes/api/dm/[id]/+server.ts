@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
 import { messages, send } from '$lib/server/dm';
-import { limited } from '$lib/server/http';
+import { limited } from '$lib/server/ratelimit';
 
 /** A20 — one thread's messages (GET, participant only) and a new message (POST { body }). */
 export const GET: RequestHandler = async ({ locals, params }) => {
@@ -14,7 +14,7 @@ export const GET: RequestHandler = async ({ locals, params }) => {
 
 export const POST: RequestHandler = async ({ locals, params, request }) => {
   if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401 });
-  if (limited(`dm-send:${locals.session.accountId}`, 60, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 });
+  if (await limited(`dm-send:${locals.session.accountId}`, 60, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 });
   const parsed = z.object({ body: z.string().min(1).max(2000) }).safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ ok: false, reason: 'bad_request' }, { status: 400 });
   const res = await send(locals.session.accountId, params.id, parsed.data.body);

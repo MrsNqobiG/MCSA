@@ -54,6 +54,13 @@ const DETECTORS = {
           AND timeout_at + make_interval(secs => $2) < $1`, [now, c.graceSeconds]);
     return rows[0].n > 0 ? { unclaimedPastTimeout: rows[0].n } : null;
   },
+  // L101: a Tier-1 alert still undelivered after the grace period means no person may have been told (pre-mortem A5).
+  // Counts only. Fires while no sender is approved (ALERT_SENDER=none) — that is the honest state, and it pages.
+  async alerts_undelivered({ q, now, c }) {
+    const { rows } = await q(
+      `SELECT count(*)::int AS n FROM clinical.alert_outbox WHERE status = 'pending' AND created_at + make_interval(secs => $2) < $1`, [now, c.graceSeconds]);
+    return rows[0].n > 0 ? { undeliveredAlerts: rows[0].n } : null;
+  },
   async fallback_fired({ q, now, c }) {
     const { rows } = await q(
       `SELECT count(*)::int AS n FROM clinical.ticket_events WHERE kind = 'fallback' AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1`,
@@ -86,8 +93,9 @@ const DETECTORS = {
     const f = metrics?.failOpen;
     if (!f) return null;
     // L62: + dropped database connections (a restart/failover the pool survived — a person should know)
-    const n = (f.sweep_failed ?? 0) + (f.deletion_sweep_failed ?? 0) + (f.audit_drain_failed ?? 0) + (f.ensure_rooms_failed ?? 0) + (f.db_connection_dropped ?? 0);
-    return n >= c.threshold ? { sweepFailures: f.sweep_failed ?? 0, deletionSweepFailures: f.deletion_sweep_failed ?? 0, auditDrainFailures: f.audit_drain_failed ?? 0, roomBootstrapFailures: f.ensure_rooms_failed ?? 0, dbConnectionsDropped: f.db_connection_dropped ?? 0 } : null;
+    // L95/L96: + the shared limiter falling back to per-process counts, and a failed rate-bucket purge
+    const n = (f.sweep_failed ?? 0) + (f.deletion_sweep_failed ?? 0) + (f.audit_drain_failed ?? 0) + (f.ensure_rooms_failed ?? 0) + (f.db_connection_dropped ?? 0) + (f.limiter_local_fallback ?? 0) + (f.rate_bucket_purge_failed ?? 0) + (f.decrypt_guard_unavailable ?? 0); // L352: a blind decryption guard is a failure a person must see
+    return n >= c.threshold ? { sweepFailures: f.sweep_failed ?? 0, deletionSweepFailures: f.deletion_sweep_failed ?? 0, auditDrainFailures: f.audit_drain_failed ?? 0, roomBootstrapFailures: f.ensure_rooms_failed ?? 0, dbConnectionsDropped: f.db_connection_dropped ?? 0, limiterLocalFallbacks: f.limiter_local_fallback ?? 0, rateBucketPurgeFailures: f.rate_bucket_purge_failed ?? 0, decryptGuardBlind: f.decrypt_guard_unavailable ?? 0 } : null;
   },
   // AD2: load shedding happened this window. Two detectors, two classes: shedding art or the feed
   // is a degradation a person reviews; shedding the app itself means men could not open it — page.

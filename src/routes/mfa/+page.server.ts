@@ -3,7 +3,8 @@ import type { Actions, PageServerLoad } from './$types';
 import { isPendingExpert } from '$lib/server/authz';
 import { completeSignIn, hasTotp, openPending } from '$lib/server/mfa';
 import { hasPasskey } from '$lib/server/passkeys';
-import { limited, overLimit, setSessionCookie } from '$lib/server/http';
+import { setSessionCookie } from '$lib/server/http';
+import { overLimit, guardedAttempt } from '$lib/server/ratelimit';
 import { storeConfigured } from '$lib/server/db';
 
 /**
@@ -29,12 +30,15 @@ export const actions: Actions = {
     const p = openPending<Pending>(cookies.get('mcsa_mfa'));
     if (!p) throw redirect(303, '/signin');
     // L51: only FAILED codes count — six wrong codes in five minutes lock the account's code step; an honest sign-in never uses the budget
-    if (overLimit(`mfa:${p.accountId}`, 6)) return fail(429, { message: 'Too many codes tried. Wait five minutes and sign in again.' });
+    if (await overLimit(`mfa:${p.accountId}`, 6)) return fail(429, { message: 'Too many codes tried. Wait five minutes and sign in again.' });
     const form = await request.formData();
     const code = String(form.get('code') ?? '').trim().slice(0, 12);
     if (!/^\d{6,8}$/.test(code.replace(/\s+/g, ''))) return fail(400, { message: 'Enter the 6-digit code from your authenticator app.' });
-    const res = await completeSignIn(p.accountId, code);
-    if (!res.ok) { limited(`mfa:${p.accountId}`, 6, 5 * 60 * 1000); return fail(400, { message: 'That code did not match, or it was already used. Wait for the next one and try again.' }); }
+    // L105: the try is reserved BEFORE the code is checked (refunded on success), so a burst cannot get past six
+    const g = await guardedAttempt(`mfa:${p.accountId}`, 6, 5 * 60 * 1000, () => completeSignIn(p.accountId, code));
+    if (g.limited) return fail(429, { message: 'Too many codes tried. Wait five minutes and sign in again.' });
+    const res = g.result;
+    if (!res.ok) return fail(400, { message: 'That code did not match, or it was already used. Wait for the next one and try again.' });
     cookies.delete('mcsa_mfa', { path: '/' });
     setSessionCookie(cookies, res.sessionId);
     throw redirect(303, '/signin/next');

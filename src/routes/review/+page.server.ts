@@ -3,6 +3,7 @@ import { requireStaff, type StaffRole } from '$lib/server/authz';
 import type { Actions, PageServerLoad } from './$types';
 import { getPool } from '$lib/server/db';
 import { auditEvent } from '$lib/server/audit';
+import { recordStaffRead } from '$lib/server/staff-read';
 import gbv from '../../../config/gbv.v0.json';
 
 /**
@@ -29,13 +30,15 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const posts = items.length
     ? (
         await getPool('operational').query(
-          `SELECT p.id, p.body, p.room_id, p.is_demo, a.handle FROM operational.posts p
+          `SELECT p.id, p.body, p.room_id, p.is_demo, a.handle, p.account_id::text AS author FROM operational.posts p
              JOIN operational.accounts a ON a.id = p.account_id WHERE p.id = ANY($1)`,
           [items.map((i) => i.post_ref)]
         )
       ).rows
     : [];
-  const byId = new Map(posts.map((p) => [p.id, p]));
+  // L350: each man whose post is on this screen sees this read in "Who has seen my record" (N33)
+  await recordStaffRead(me, posts.map((p) => p.author as string), 'distress_review');
+  const byId = new Map(posts.map((p) => [p.id, { body: p.body as string, handle: p.handle as string, is_demo: p.is_demo as boolean }])); // never the author's id
   return {
     needsWhy: false,
     legalOpenBanner: gbv.reviewerBanner.legalOpen,

@@ -24,7 +24,7 @@ test('directory: renders what was published, states its own state, passes axe, a
   await expect(page.locator('main a[href^="tel:"], main a[href^="https://wa.me/"]')).toHaveCount(dialled);
   await expect(page.locator('.state.pending')).toHaveCount(records.filter((r) => r.numberState !== 'dialled').length);
 
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   const axe = await new AxeBuilder({ page }).analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 });

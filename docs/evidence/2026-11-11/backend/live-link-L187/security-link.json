@@ -1,0 +1,17 @@
+{
+  "linkRefusesWithoutPassword": {
+    "passed": true,
+    "detail": "/ → 401, /api/me → 401, /help → 200 with 6 phone links",
+    "where": "the demo link"
+  },
+  "memberLocked": {
+    "passed": true,
+    "detail": "wrong passphrases answered 400,400,400,400,400,429; limited at attempt 6; the right passphrase then → 429",
+    "where": "the demo link"
+  },
+  "staffDelayed": {
+    "passed": false,
+    "detail": "Mod_demo, six wrong passphrases: 400 in 4339 ms; 400 in 4240 ms; 400 in 4430 ms; 400 in 4245 ms; 400 in 4269 ms; 400 in 4417 ms",
+    "where": "the demo link"
+  }
+}

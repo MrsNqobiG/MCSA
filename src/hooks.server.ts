@@ -6,6 +6,8 @@ import { sweepTimeouts } from './lib/server/triage';
 import { log } from './lib/server/log';
 import { ensureRooms } from './lib/server/posts';
 import { purgeDueDeletions } from './lib/server/rights';
+import { purgeRateBuckets } from './lib/server/ratelimit';
+import { outboxTick } from './lib/server/alert-outbox';
 import { monitorTick, monitorTickSeconds } from './lib/server/monitor';
 import { recordTicketEndpoint, recordFailOpen, recordShed, setLagGauge } from './lib/server/metrics';
 import { drainAuditQueue } from './lib/server/audit-queue';
@@ -35,6 +37,12 @@ function initOnce() {
       sweepTimeouts().catch(() => { log.error('sweep_failed', {}); recordFailOpen('sweep_failed'); });
     }, 30_000).unref();
   }
+  // L101: the Tier-1 alert outbox (push → sms → escalation); run once at a time across servers
+  if (storeConfigured('clinical') && storeConfigured('operational')) {
+    setInterval(() => {
+      outboxTick().catch(() => { log.error('alert_outbox_failed', {}); recordFailOpen('sweep_failed'); });
+    }, 10_000).unref();
+  }
   // AD1: buffered audit events are replayed in order whenever the audit store answers again
   if (storeConfigured('audit')) {
     setInterval(() => {
@@ -47,6 +55,8 @@ function initOnce() {
   if (storeConfigured('operational') && storeConfigured('clinical')) {
     setInterval(() => {
       purgeDueDeletions().catch(() => { log.error('deletion_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); });
+      // L96: ended rate-limit windows go too (run once at a time, like every sweep here)
+      purgeRateBuckets().catch(() => { log.error('rate_bucket_purge_failed', {}); recordFailOpen('rate_bucket_purge_failed'); });
     }, 60 * 60 * 1000).unref();
   }
   // Block M: the monitor runs BESIDE the sweeper, observe-and-alert only, on its own
@@ -64,6 +74,27 @@ function initOnce() {
  * svelte.config.js (nonce-based, no unsafe-inline). Permissions-Policy denies
  * camera/mic/geolocation outright — the app never asks for them.
  */
+/** L359: one place for the headers every answer carries, so the early answers below (busy, cross-origin) get them too. */
+function secure(response: Response): Response {
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  // same-origin, NOT no-referrer: under no-referrer browsers send `Origin: null` on plain form
+  // posts, which SvelteKit's CSRF check rightly rejects — it broke every sign-in form.
+  // same-origin still sends nothing at all to any other site.
+  response.headers.set('Referrer-Policy', 'same-origin');
+  response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  response.headers.set('X-Frame-Options', 'DENY');
+  // L365 (ASVS 5.0 V3.4.6): an answer with no policy of its own (the JSON API) still says no site may frame it.
+  // Pages keep SvelteKit's nonce policy and /help its own; neither is touched here.
+  if (!response.headers.has('Content-Security-Policy')) response.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
+  return response;
+}
+// L365 (ASVS 5.0 V14.3.2): staff pages and the privacy centre can show a registration number, a man's words or his own
+// access list; the browser must not keep them. Their page data (__data.json) sits under the same paths.
+const NO_STORE = /^\/(verify|admin|expert|moderate|review|privacy)(\/|$)/;
+// the busy page and the cross-origin refusal hold no script, style or image, so they get the strictest policy
+const PLAIN_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+
 export const handle: Handle = async ({ event, resolve }) => {
   initOnce();
 
@@ -74,9 +105,9 @@ export const handle: Handle = async ({ event, resolve }) => {
     recordShed(shedTier);
     const retry = String(SHED.retryAfterSeconds);
     if (event.url.pathname.startsWith('/api/')) {
-      return new Response(JSON.stringify({ ok: false, reason: 'busy', tier: shedTier, helpUrl: '/help' }), { status: 503, headers: { 'content-type': 'application/json', 'retry-after': retry, 'cache-control': 'no-store' } });
+      return secure(new Response(JSON.stringify({ ok: false, reason: 'busy', tier: shedTier, helpUrl: '/help' }), { status: 503, headers: { 'content-type': 'application/json', 'retry-after': retry, 'cache-control': 'no-store', 'content-security-policy': PLAIN_CSP } }));
     }
-    return new Response(BUSY_HTML, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'retry-after': retry, 'cache-control': 'no-store' } });
+    return secure(new Response(BUSY_HTML, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'retry-after': retry, 'cache-control': 'no-store', 'content-security-policy': PLAIN_CSP } }));
   }
 
   // CSRF (CLAUDE.md §4): SvelteKit already origin-checks form posts; JSON API writes get
@@ -84,10 +115,10 @@ export const handle: Handle = async ({ event, resolve }) => {
   if (event.url.pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(event.request.method)) {
     const origin = event.request.headers.get('origin');
     if (origin !== event.url.origin) {
-      return new Response(JSON.stringify({ ok: false, reason: 'cross_origin', helpUrl: '/help' }), {
+      return secure(new Response(JSON.stringify({ ok: false, reason: 'cross_origin', helpUrl: '/help' }), {
         status: 403,
-        headers: { 'content-type': 'application/json' }
-      });
+        headers: { 'content-type': 'application/json', 'content-security-policy': PLAIN_CSP }
+      }));
     }
   }
   try {
@@ -101,13 +132,6 @@ export const handle: Handle = async ({ event, resolve }) => {
   // then reset the connection under the client — ECONNRESET instead of a 4xx. Drain it before answering.
   if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {});
   if (event.request.method === 'POST' && event.url.pathname === '/api/crisis/tickets') recordTicketEndpoint(response.status);
-  response.headers.set('X-Content-Type-Options', 'nosniff');
-  // same-origin, NOT no-referrer: under no-referrer browsers send `Origin: null` on plain form
-  // posts, which SvelteKit's CSRF check rightly rejects — it broke every sign-in form.
-  // same-origin still sends nothing at all to any other site.
-  response.headers.set('Referrer-Policy', 'same-origin');
-  response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
-  response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-  response.headers.set('X-Frame-Options', 'DENY');
-  return response;
+  if (NO_STORE.test(event.url.pathname)) response.headers.set('Cache-Control', 'private, no-store');
+  return secure(response);
 };

@@ -1,0 +1,63 @@
+{
+  "_note": "L182. The website's typefaces in the app (operator, 6 Nov: 'the website's typefaces … licences checked before the files are added'; 9 Nov: 'Yes, download'). Each licence was read in full before its file was added (SIL Open Font License 1.1; no Reserved Font Name in any copyright line). Help and crisis screens keep the phone's own fonts (CLAUDE.md §2). tools/gen-tokens.mjs reads this file; tests/unit/fonts.test.ts checks every byte.",
+  "decidedBy": "operator",
+  "decidedOn": "2026-11-09",
+  "budgetBytes": 81920,
+  "files": [
+    {
+      "file": "dm-sans-latin-wght-normal.woff2",
+      "family": "DM Sans",
+      "weight": "100 1000",
+      "use": "body text on every themed screen (the website's --font-sans)",
+      "source": "https://cdn.jsdelivr.net/npm/@fontsource-variable/dm-sans@5.3.0/files/dm-sans-latin-wght-normal.woff2",
+      "sha256": "9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543",
+      "licence": "DM-Sans-LICENSE.txt",
+      "licenceSource": "https://cdn.jsdelivr.net/npm/@fontsource-variable/dm-sans@5.3.0/LICENSE",
+      "copyright": "Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)",
+      "reservedNames": []
+    },
+    {
+      "file": "cormorant-garamond-latin-500-normal.woff2",
+      "family": "Cormorant Garamond",
+      "weight": "500",
+      "use": "screen titles (the website's --font-display, weight 500 as on the website)",
+      "source": "https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/files/cormorant-garamond-latin-500-normal.woff2",
+      "sha256": "8197bf53615ddc8c423f444c7f0eec63b7fa0ba093fcfbec60dfdd28429b0fc8",
+      "licence": "Cormorant-Garamond-LICENSE.txt",
+      "licenceSource": "https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.3.0/LICENSE",
+      "copyright": "Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)",
+      "reservedNames": []
+    },
+    {
+      "file": "montserrat-latin-700-normal.woff2",
+      "family": "Montserrat",
+      "weight": "700",
+      "use": "uppercase labels (the website's --font-label); one weight only, to save data",
+      "source": "https://cdn.jsdelivr.net/npm/@fontsource/montserrat@5.3.0/files/montserrat-latin-700-normal.woff2",
+      "sha256": "f9d9e65b15372cebcafc3acd1e664a564c5c4b23278de4d5760de9a13c530371",
+      "sourceNote": "Copied from the website repo (Projects/mcsaworld/src/fonts, commit 092eefc); byte-identical to the Fontsource 5.3.0 file at the source URL, checked 9 Nov 2026.",
+      "licence": "Montserrat-LICENSE.txt",
+      "licenceSource": "Projects/mcsaworld/src/fonts/Montserrat-OFL.txt",
+      "copyright": "Copyright 2011 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat)",
+      "reservedNames": []
+    },
+    {
+      "file": "caveat-brush-latin-400-subset.woff2",
+      "family": "Caveat Brush",
+      "weight": "400",
+      "use": "the handwritten second line of a headline (the website's --font-caveat). Best experience ONLY: Offline-ready and Battery saver never request it (operator, 11 Nov).",
+      "onlyInMode": "best",
+      "source": "https://cdn.jsdelivr.net/npm/@fontsource/caveat-brush@5.2.8/files/caveat-brush-latin-400-normal.woff2",
+      "sourceSha256": "1e1ef30f8b69c21206603097ad0ba68591539af68214f7cfb2fbd23991accd48",
+      "sourceNote": "Byte-identical to the website's own copy (Projects/mcsaworld/public/fonts/caveat-brush-latin.woff2), checked 11 Nov 2026.",
+      "subset": "pyftsubset (fontTools 4.60.1) --text=\"A-Z a-z 0-9 space . , ' ’ ? ! - – — : ; & ( )\" --flavor=woff2 --layout-features=kern. A Modified Version under OFL 1.1 §4 (allowed: the font declares no Reserved Font Name), shipped with the licence beside it.",
+      "sha256": "cf5d08c69c7669b7ae88d162d801adc7ce6b61a6e23c9164be42340965e8c2a5",
+      "licence": "Caveat-Brush-LICENSE.txt",
+      "licenceSource": "https://cdn.jsdelivr.net/npm/@fontsource/caveat-brush@5.2.8/LICENSE",
+      "copyright": "Copyright 2015 Google Inc. All Rights Reserved.",
+      "reservedNames": []
+    }
+  ],
+  "bestBudgetBytes": 102400,
+  "bestBudgetDecision": "Operator, 11 Nov 2026 (in chat): \"raise budget for best experience but keep 80 for the modes that would benefit most from it\". budgetBytes (80 KB) is every font a phone in Offline-ready or Battery saver can ever download; bestBudgetBytes (100 KB) adds the Best-experience-only faces."
+}

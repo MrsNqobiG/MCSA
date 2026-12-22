@@ -1,7 +1,8 @@
 import rallyCfg from '../../../config/rally.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
-import { notify } from './notifications';
+import { notify, lines } from './notifications';
+import { trustedSees } from './post-access';
 
 /**
  * M5.3 — the majita rally. OPERATIONAL store only; this module never reads the clinical store or the
@@ -23,7 +24,7 @@ async function visible(accountId: string, postId: string): Promise<boolean> {
     `SELECT 1 FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id JOIN operational.rooms r ON r.id = p.room_id
        LEFT JOIN operational.room_members m ON m.room_id = p.room_id AND m.account_id = $1
       WHERE p.id = $2 AND p.parent_id IS NULL AND NOT p.hidden AND p.deleted_at IS NULL AND a.deletion_requested_at IS NULL
-        AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $1)`, [accountId, postId]);
+        AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $1) AND ${trustedSees('$1')}`, [accountId, postId]); // L618
   return (r.rowCount ?? 0) > 0;
 }
 
@@ -47,13 +48,13 @@ export async function requestRally(accountId: string, postId: string, on: boolea
 /** For the moderator: posts men asked a rally on, undecided. The post body is shown — the moderator decides on it. */
 export async function openRallyRequests() {
   const { rows } = await getPool('operational').query(
-    `SELECT p.id, p.body, r.name AS room, a.handle, p.created_at AS "createdAt", count(q.account_id)::int AS asked,
+    `SELECT p.id, p.body, r.name AS room, a.handle, p.account_id::text AS author, p.created_at AS "createdAt", count(q.account_id)::int AS asked,
             bool_or(q.account_id = p.account_id) AS "byAuthor"
        FROM operational.posts p JOIN operational.rally_requests q ON q.post_id = p.id
        JOIN operational.accounts a ON a.id = p.account_id JOIN operational.rooms r ON r.id = p.room_id
       WHERE p.rally_opened_at IS NULL AND p.rally_declined_at IS NULL AND NOT p.hidden AND p.deleted_at IS NULL
       GROUP BY p.id, r.name, a.handle ORDER BY min(q.created_at) LIMIT 50`);
-  return rows;
+  return rows; // `author` is for the access log (L350) only; the moderator page strips it
 }
 
 export async function decideRally(mod: { accountId: string; role: string }, postId: string, decision: 'opened' | 'declined'): Promise<{ ok: true } | { ok: false; reason: string }> {
@@ -64,7 +65,7 @@ export async function decideRally(mod: { accountId: string; role: string }, post
     `UPDATE operational.posts SET ${col} = now(), rally_decided_by = $2 WHERE id = $1 AND rally_opened_at IS NULL AND rally_declined_at IS NULL RETURNING account_id`, [postId, mod.accountId]);
   if (!r.rowCount) return { ok: false, reason: 'decided' };
   await auditEvent(mod.accountId, `rally.${decision}`, { postId });
-  if (decision === 'opened') void notify(r.rows[0].account_id, 'Rooms', 'A moderator opened a rally on your post. Words open there.', postId);
+  if (decision === 'opened') void notify(r.rows[0].account_id, 'Rooms', lines.rallyOpened(), postId);
   return { ok: true };
 }
 
@@ -97,7 +98,7 @@ export async function rallyView(accountId: string, postId: string) {
 /** For the moderator: peers' words on open rallies not yet seen. */
 export async function wordsInReview() {
   const { rows } = await getPool('operational').query(
-    `SELECT c.id, c.body, c.created_at AS "createdAt", a.handle, p.id AS "postId", left(p.body, 80) AS "postExcerpt"
+    `SELECT c.id, c.body, c.created_at AS "createdAt", a.handle, c.account_id::text AS author, p.account_id::text AS "postAuthor", p.id AS "postId", left(p.body, 80) AS "postExcerpt"
        FROM operational.posts c JOIN operational.posts p ON p.id = c.parent_id JOIN operational.accounts a ON a.id = c.account_id
       WHERE p.rally_opened_at IS NOT NULL AND c.reviewed_at IS NULL AND NOT c.hidden AND c.deleted_at IS NULL
         AND NOT (a.role IN ('moderator', 'admin') OR (a.role = 'expert' AND a.expert_status = 'verified'))

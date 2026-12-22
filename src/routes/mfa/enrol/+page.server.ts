@@ -2,7 +2,8 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { isStaff } from '$lib/server/authz';
 import { beginEnrolment, confirmEnrolment, hasMfa, mfaRequiredFor, openPending, sealPending } from '$lib/server/mfa';
-import { limited, setSessionCookie } from '$lib/server/http';
+import { setSessionCookie } from '$lib/server/http';
+import { limited } from '$lib/server/ratelimit';
 
 /**
  * MFA enrolment for privileged roles (M3.4). Reached by a signed-in verified expert, moderator or
@@ -33,7 +34,7 @@ export const actions: Actions = {
     if (!isStaff(locals.session, STAFF) || !mfaRequiredFor(locals.session)) throw error(403, 'privileged role required');
     const p = openPending<Enrol>(cookies.get('mcsa_mfa_enrol'));
     if (!p || p.accountId !== locals.session.accountId) return fail(400, { message: 'This set-up expired. Reload the page for a fresh key.' });
-    if (limited(`mfa-enrol:${locals.session.accountId}`, 8, 10 * 60 * 1000)) return fail(429, { message: 'Too many tries. Wait ten minutes.' });
+    if (await limited(`mfa-enrol:${locals.session.accountId}`, 8, 10 * 60 * 1000)) return fail(429, { message: 'Too many tries. Wait ten minutes.' });
     const form = await request.formData();
     const code = String(form.get('code') ?? '').trim().slice(0, 12);
     if (!/^\d{6,8}$/.test(code.replace(/\s+/g, ''))) return fail(400, { message: 'Enter the 6-digit code your app shows for MCSA.' });

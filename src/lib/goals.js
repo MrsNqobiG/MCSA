@@ -1,0 +1,80 @@
+/**
+ * goals.js — L431, Better Man → My goals (N91/N92; Brotherhood Growth spec §3, Better Me Journal spec §2). Pure rules.
+ * A goal is a theme, his own words and a next tiny step written as an if-then plan ("When ___, I will ___."). He answers
+ * Done or Not today; nothing resets, nothing is lost, there is no run count; every day with a Done counts once towards
+ * "days you showed up". He can pause a goal with one tap. Sunday brings a 30-second look-back. Stored only on his phone,
+ * encrypted (journal-store.js). No AI, no scoring of him.
+ */
+import cfg from '../../config/goals.v0.json';
+
+export const THEMES = Object.freeze(cfg.themes.map((t) => Object.freeze({ ...t, starters: Object.freeze([...t.starters]) })));
+export const LOOK_BACK = cfg.lookBack;
+export const NOT_BUILT_ON_PAGE = cfg.notBuiltOnPage;
+
+/** @typedef {{ when: string, will: string }} Step */
+/** @typedef {{ day: string, outcome: 'done' | 'not_today', at: number }} Tick */
+/** @typedef {{ theme: string, title: string, step: Step, status: 'active' | 'paused', created: number, log: Tick[] }} Goal */
+
+export const MAX_WORDS = 300; // characters per field: enough for a goal or a step, never an essay
+const clean = (/** @type {unknown} */ s) => {
+  const t = String(s ?? '').trim();
+  if (t.length > MAX_WORDS) throw new Error(`Keep it under ${MAX_WORDS} characters.`);
+  return t;
+};
+
+/** his phone's own calendar day, YYYY-MM-DD @param {number} at */
+export function dayOf(at) {
+  const d = new Date(at);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** @param {{ when: unknown, will: unknown }} s @returns {Step} */
+function stepOf(s) {
+  const when = clean(s.when), will = clean(s.will);
+  if (!when) throw new Error('Say when: a time or a place.');
+  if (!will) throw new Error('Say the tiny step you will take.');
+  return { when, will };
+}
+
+/** @param {{ theme: string, title: string, when: string, will: string }} input @returns {Goal} */
+export function newGoal(input, now = Date.now()) {
+  if (!THEMES.some((t) => t.id === input.theme)) throw new Error('Pick a theme.');
+  const title = clean(input.title);
+  if (!title) throw new Error('Write the goal in your own words, or pick one.');
+  return { theme: input.theme, title, step: stepOf(input), status: 'active', created: now, log: [] };
+}
+
+/** @param {Step} step */
+export const ifThen = (step) => `When ${step.when}, I will ${step.will.replace(/[.!]+$/, '')}.`;
+
+/** One answer per goal per day; a second answer the same day replaces the first. @param {Goal} g @param {'done' | 'not_today'} outcome */
+export function tick(g, outcome, at = Date.now()) {
+  if (g.status === 'paused') throw new Error('This goal is paused. Pick it up again first.');
+  if (outcome !== 'done' && outcome !== 'not_today') throw new Error('unknown answer');
+  const d = dayOf(at);
+  return { ...g, log: [...g.log.filter((l) => l.day !== d), { day: d, outcome, at }] };
+}
+
+/** @param {Goal} g @param {{ when: string, will: string }} step */
+export const changeStep = (g, step) => ({ ...g, step: stepOf(step) });
+
+/** @param {Goal} g @param {boolean} paused */
+export const setPaused = (g, paused) => ({ ...g, status: /** @type {'active' | 'paused'} */ (paused ? 'paused' : 'active') });
+
+/** @param {Goal} g @param {number} at */
+export const doneOn = (g, at) => g.log.some((l) => l.day === dayOf(at) && l.outcome === 'done');
+
+/** distinct days with at least one Done, across all his goals @param {Goal[]} goals */
+export const daysShowedUp = (goals) => new Set(goals.flatMap((g) => g.log.filter((l) => l.outcome === 'done').map((l) => l.day))).size;
+
+/** @typedef {{ day: string, worked: string, next: string }} LookBack */
+
+/** due on the look-back weekday (Sunday) unless done that same day @param {LookBack | null} last @param {number} now */
+export const lookBackDue = (last, now = Date.now()) => new Date(now).getDay() === LOOK_BACK.day && last?.day !== dayOf(now);
+
+/** @param {{ worked: string, next: string }} answers @returns {LookBack} */
+export function recordLookBack(answers, now = Date.now()) {
+  const worked = clean(answers.worked), next = clean(answers.next);
+  if (!worked && !next) throw new Error('Answer one of the two, or skip it this week.');
+  return { day: dayOf(now), worked, next };
+}

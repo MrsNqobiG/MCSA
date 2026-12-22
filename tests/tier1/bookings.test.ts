@@ -64,8 +64,9 @@ describe.skipIf(!HAVE_DB)('bookings and on-call (Tier 1)', () => {
   it('at most three open requests per member', async () => {
     const m = await account('member');
     const ex = await account('expert', true);
-    for (let i = 0; i < 3; i++) expect((await bk.requestBooking(m.accountId, ex.handle, { mode: 'Text', day: 'Mon 15', time: '08:00' })).ok).toBe(true);
-    expect(await bk.requestBooking(m.accountId, ex.handle, { mode: 'Text', day: 'Mon 15', time: '08:00' })).toEqual({ ok: false, reason: 'too_many_open' });
+    // L97: three DIFFERENT moments (one moment twice is now a clash — tests/tier1/booking-times.test.ts)
+    for (const time of ['08:00', '10:00', '14:00']) expect((await bk.requestBooking(m.accountId, ex.handle, { mode: 'Text', day: 'Mon 15', time })).ok).toBe(true);
+    expect(await bk.requestBooking(m.accountId, ex.handle, { mode: 'Text', day: 'Mon 15', time: '18:00' })).toEqual({ ok: false, reason: 'too_many_open' });
   });
 
   it('the on-call switch: verified experts only, their own row, audited', async () => {

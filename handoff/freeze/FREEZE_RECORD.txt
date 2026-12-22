@@ -1,0 +1,13 @@
+MCSA freeze record — 2026-11-07T10:55:27Z
+Folder: Projects/MCSA (left untouched from here on)
+Branch: build/st5
+HEAD: b467b27141e630226614d1ea2818dd81eca8fb22
+Remote: https://github.com/MrsNqobiG/MCSA.git
+
+git status --short:
+ M operator/OPERATOR_DECISIONS_2026-10-19.md
+?? .claude/settings.local.json
+?? docs/consolidation/
+
+sha256 of the uncommitted tracked change:
+a5e970708c86f791f9c3c6e61077c8fea5acfad2f1246122141ae3480b4706e3  operator/OPERATOR_DECISIONS_2026-10-19.md

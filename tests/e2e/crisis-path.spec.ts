@@ -1,4 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
+import { BASE } from './base';
+import { TELS, TEXT_LINE, NUMBERS } from './lines';
+import { test as signalTest, openFresh } from './signal';
 
 /**
  * crisis-path audit (CLAUDE.md §6). The UI is the converted mock-up, so this walks the
@@ -6,7 +9,7 @@ import { test, expect, type Page } from '@playwright/test';
  * of the mock-up's screens, the numbers must be on screen within 3 taps. Plus the card
  * guarantees: ≤50 KB, zero <script>, JS-off, offline from the service-worker cache.
  */
-const EXPECTED_TELS = ['tel:0800567567', 'tel:0800456789', 'tel:0861322322', 'tel:10111', 'tel:10177'];
+const EXPECTED_TELS = TELS; // read from docs/extracted/crisis-lines.json, never typed (L90)
 
 const MOCKUP_SCREENS = [
   'landing', 'role', 'popia', 'consent', 'avatar', 'home', 'composer', 'crisis', 'help', 'room', 'rooms',
@@ -14,9 +17,11 @@ const MOCKUP_SCREENS = [
   'expertProfile', 'book', 'bigbro', 'notifs', 'learn', 'lesson', 'settings', 'privacy', 'pro1', 'pro2',
   'pro3', 'expert', 'session', 'health', 'mod', 'escalation'
 ];
-const NATIVE_PAGES = ['/signin', '/expert'];
+// L135 (N4): every native page, signed out (a staff page then shows its refusal or redirects — that page must carry help
+// too). Signed-in staff pages are covered for keyboard reachability by scan-steps.spec.ts.
+const NATIVE_PAGES = ['/signin', '/expert', '/directory', '/recover', '/review', '/moderate', '/verify', '/mfa', '/mfa/enrol'];
 
-const numbersVisible = (page: Page) => page.locator('a[href="tel:0800567567"]').first().isVisible();
+const numbersVisible = (page: Page) => page.locator(NUMBERS).first().isVisible();
 
 /** One tap toward help using only controls the design provides. Returns what was tapped. */
 async function tapTowardHelp(page: Page): Promise<string | null> {
@@ -45,23 +50,23 @@ test('the crisis card: ≤50 KB, zero scripts, all six links present', async ({ 
   expect((await res!.body()).byteLength).toBeLessThanOrEqual(50 * 1024);
   expect(await page.locator('script').count()).toBe(0);
   for (const tel of EXPECTED_TELS) await expect(page.locator(`a[href="${tel}"]`)).toBeVisible();
-  await expect(page.locator('a[href="https://wa.me/27768822775"]')).toBeVisible();
+  await expect(page.locator(`a[href="${TEXT_LINE}"]`)).toBeVisible();
 });
 
 test('crisis card renders with JavaScript disabled', async ({ browser }) => {
   const ctx = await browser.newContext({ javaScriptEnabled: false });
   const page = await ctx.newPage();
-  await page.goto('http://localhost:4173/help');
-  await expect(page.locator('a[href="tel:0800567567"]')).toBeVisible();
+  await page.goto(BASE + '/help');
+  await expect(page.locator(NUMBERS)).toBeVisible();
   await ctx.close();
 });
 
 test('JS disabled: the app itself still offers a working route to the numbers', async ({ browser }) => {
   const ctx = await browser.newContext({ javaScriptEnabled: false });
   const page = await ctx.newPage();
-  await page.goto('http://localhost:4173/');
+  await page.goto(BASE + '/');
   await page.locator('noscript a[href="/help"], a.nojs-help').first().click();
-  await expect(page.locator('a[href="tel:0800567567"]')).toBeVisible();
+  await expect(page.locator(NUMBERS)).toBeVisible();
   await ctx.close();
 });
 
@@ -83,7 +88,7 @@ for (const url of NATIVE_PAGES) {
   test(`numbers within 3 taps from native page ${url}`, async ({ page }) => {
     await page.goto(url);
     await page.locator('a[href="/help"]').first().click();
-    await expect(page.locator('a[href="tel:0800567567"]')).toBeVisible();
+    await expect(page.locator(NUMBERS)).toBeVisible();
   });
 }
 
@@ -91,14 +96,16 @@ test('320px: no horizontal overflow on the crisis surfaces', async ({ browser })
   const ctx = await browser.newContext({ viewport: { width: 320, height: 640 } });
   const page = await ctx.newPage();
   for (const s of ['/', '/?screen=crisis', '/?screen=help', '/help']) {
-    await page.goto(`http://localhost:4173${s}`);
+    await page.goto(`${BASE}${s}`);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     expect(overflow, `${s} overflows at 320px`).toBe(false);
   }
   await ctx.close();
 });
 
-test('offline: card served from service-worker cache', async ({ page, context }) => {
+test.describe('the service worker itself', () => {
+signalTest.use({ serviceWorkers: 'allow' }); // L77: on in every engine for this test (WebKit projects default to off)
+signalTest('offline: card served from service-worker cache', async ({ page, signal }) => {
   await page.goto('/');
   const swReady = await page.evaluate(async () => {
     if (!('serviceWorker' in navigator)) return false;
@@ -110,8 +117,11 @@ test('offline: card served from service-worker cache', async ({ page, context })
   });
   test.skip(!swReady, 'NO SERVICE WORKER (dev server?) — the offline leg DID NOT RUN; run against npm run preview');
   await page.goto('/help');
-  await context.setOffline(true);
-  await page.reload();
-  await expect(page.locator('a[href="tel:0800567567"]')).toBeVisible();
-  await context.setOffline(false);
+  expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller)), 'the worker controls the help page').toBe(true);
+  // GC17: the connection itself is cut, so this is one proof in every engine (WebKit used to step down to reading the cache)
+  await signal.cut(page);
+  await openFresh(page, '/help?offline=1');
+  expect(new URL(page.url()).search).toBe('?offline=1');
+  await expect(page.locator(NUMBERS)).toBeVisible();
+});
 });

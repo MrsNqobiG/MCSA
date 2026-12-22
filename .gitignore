@@ -1,5 +1,5 @@
 # Dependencies & build
-node_modules/
+node_modules
 dist/
 build/
 coverage/
@@ -20,6 +20,8 @@ tmp/
 *.log
 .svelte-kit/
 test-results/
+# L77: the throwaway localhost TLS certificate for browser tests (tools/dev-cert.mjs)
+.certs/
 playwright-report/
 
 # Third-party pages fetched by tools/extract-directory.mjs: not ours to republish
@@ -27,3 +29,14 @@ docs/extracted/directory/cache/
 
 # AD1: the durable audit-write queue lives on the server disk, never in git
 data/
+.stryker-tmp/
+reports/
+
+# The operator's pack is in git since 8 Nov 2026 (private repo; operator chose this for cloud sessions) — except the accounts list.
+handoff/ACCOUNTS.md
+.mutation-slots/
+
+# K2 tool reports (local only)
+.lighthouseci/
+test-results/lhci/
+test-results/unlighthouse/

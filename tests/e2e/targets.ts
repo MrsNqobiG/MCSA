@@ -72,6 +72,7 @@ export const TARGETS: Target[] = [
   { name: '/crews', url: '/crews', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/crews/browse', url: '/crews/browse', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/crews/charter', url: '/crews/charter', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/crews/first', url: '/crews/first', group: 'native' }, // F8 ON-15
   { name: '/crews/join', url: '/crews/join', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/crews/start', url: '/crews/start', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/events', url: '/events', group: 'native' }, // Gemini screens review 19 Dec (route with no id)

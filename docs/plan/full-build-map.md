@@ -29,7 +29,7 @@ Stores: **Op** operational, **Cl** clinical, **Phone** on his phone only. No new
 | M4 | Wins, pass it down, shoutouts | N96, MJ-17, N97, N102, N103 | built (F2, crew parts F7) | Op | – |
 | M5 | Ask an expert (with the expert's inbox) | HP-20 to HP-23, PR-20, PR-21 | demo | Cl | answers need a verified expert on duty |
 | M6 | Rally: ask, and the author's yes | MJ-15, MJ-16 | built (F6) | Op | – |
-| M7 | Crews: browse, join, start, page, huddle, goal, awards, leave, merge | N86 to N90, MJ-18 to MJ-21, MJ-33 to MJ-35, ON-15 | built (F7) except huddle, awards and merge (F8) | Op | crew guide rules wait for grootman approval |
+| M7 | Crews: browse, join, start, page, huddle, goal, awards, leave, merge | N86 to N90, MJ-18 to MJ-21, MJ-33 to MJ-35, ON-15 | built (F7, F8) | Op | crew guide rules wait for grootman approval |
 | M8 | Man Power and Fireside challenges | MJ-25 to MJ-32, PF-03, PF-05, BM-24, BM-25 | demo | Op | – |
 | M9 | Firesides: request, rules, weekly ritual | N7, MJ-04, N11 | server real, pages partly demo | Op | – |
 | M10 | New brothers strip and welcome card | N100, ON-18 | card real, strip demo | Op | – |

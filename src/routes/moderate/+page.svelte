@@ -36,7 +36,7 @@
   {#if form?.look}<p class="ok" role="status">{form.look === 'changed' ? 'Decision changed. He is told, with your reason.' : 'Decision kept. He is told, with your reason.'}</p>{/if}
   {#if form?.rally}<p class="ok" role="status">Rally {form.rally === 'opened' ? 'opened — words are open on that post' : 'kept to stickers'}.</p>{/if}
   {#if form?.word}<p class="ok" role="status">Word shown.</p>{/if}
-  {#if form?.crew}<p class="ok" role="status">{form.crew === 'yes' ? 'The crew is open and you hold it.' : form.crew === 'held' ? 'You hold that crew now.' : form.crew === 'offered' ? 'Offered. He decides.' : 'Declined. He can read your reason.'}</p>{/if}
+  {#if form?.crew}<p class="ok" role="status">{form.crew === 'yes' ? 'The crew is open and you hold it.' : form.crew === 'held' ? 'You hold that crew now.' : form.crew === 'offered' ? 'Offered. He decides.' : form.crew === 'name_yes' ? 'Crews can use that name.' : form.crew === 'name_no' ? 'That name is out. Any man who has it now gets another one.' : 'Declined. He can read your reason.'}</p>{/if}
   {#if form?.fireside}<p class="ok" role="status">Fireside request {form.fireside === 'approved' ? 'approved: the room is open, held by the moderator you named' : 'declined: he can read your note'}.</p>{/if}
   {#if form?.rules}<p class="ok" role="status">Rules saved.</p>{/if}
   {#if form?.pinned}<p class="ok" role="status">Pinned.</p>{/if}
@@ -82,6 +82,16 @@
         </form>
       </article>
     {/each}
+    {#if data.names.length}
+      <h3>Names for the crew awards</h3>
+      <p class="meta">Read each one. No jokes about bodies, money, race, faith or mental health. Awards start when three names are in use.</p>
+      {#each data.names as n (n.name)}
+        <form method="POST" action={act('awardName')} class="item award-name">
+          <input type="hidden" name="name" value={n.name} /><p>{n.name} <strong>{n.ok === null ? 'Not read yet' : n.ok ? 'In use' : 'Left out'}</strong></p>
+          <div class="row"><button name="decision" value="yes" aria-label="Use: {n.name}">Use it</button><button name="decision" value="no" class="ghost" aria-label="Leave out: {n.name}">Leave it out</button></div>
+        </form>
+      {/each}
+    {/if}
     {#if data.waits.length}
       <h3>Men waiting for a crew</h3>
       <ul>{#each data.waits as w (w.theme + w.language + w.time)}<li>{w.n} for {w.theme}, {w.language}, {w.time}</li>{/each}</ul>

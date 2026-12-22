@@ -58,11 +58,16 @@ export async function exportData(accountId: string) {
   // F7: his crews, in his own choices; never the other men in them
   const rowsOf = async (sql: string) => (await op.query(sql, [accountId])).rows;
   const crews = {
-    joined: await rowsOf(`SELECT w.name, m.crew_id AS "crewId", m.agreed_at AS "agreedAt", m.charter_version AS "charterVersion", m.hide_row AS "hideRow", m.mute_nudges AS "muteNudges", m.wants_move_at AS "askedToMoveAt" FROM operational.crew_members m JOIN operational.crews w ON w.id = m.crew_id WHERE m.account_id = $1 ORDER BY m.agreed_at`),
+    joined: await rowsOf(`SELECT w.name, m.crew_id AS "crewId", m.agreed_at AS "agreedAt", m.charter_version AS "charterVersion", m.hide_row AS "hideRow", m.mute_nudges AS "muteNudges", m.awards_since AS "awardsOnSince", m.stay_until::text AS "stayAsWeAreUntil", m.wants_move_at AS "askedToMoveAt" FROM operational.crew_members m JOIN operational.crews w ON w.id = m.crew_id WHERE m.account_id = $1 ORDER BY m.agreed_at`),
     asked: await rowsOf(`SELECT name, theme, language, huddle_time AS "huddleTime", province, extra_line AS "extraLine", status, reason, captured_at AS at FROM operational.crews WHERE requested_by = $1 ORDER BY captured_at`),
     waiting: await rowsOf(`SELECT theme, language, huddle_time AS "huddleTime", province, captured_at AS at FROM operational.crew_waits WHERE account_id = $1`),
     goalsPicked: await rowsOf(`SELECT crew_id AS "crewId", week::text, goal FROM operational.crew_goals WHERE set_by = $1 ORDER BY week`),
     goalsDone: await rowsOf(`SELECT crew_id AS "crewId", week::text FROM operational.crew_goal_ticks WHERE account_id = $1 ORDER BY week`),
+    huddles: await rowsOf(`SELECT crew_id AS "crewId", day::text, first_at AS "from", last_at AS "to" FROM operational.crew_huddle_presence WHERE account_id = $1 ORDER BY day`),
+    huddlesNotOpened: await rowsOf(`SELECT crew_id AS "crewId", day::text FROM operational.crew_huddle_passes WHERE account_id = $1 ORDER BY day`),
+    huddlesOpenedOrClosed: await rowsOf(`SELECT crew_id AS "crewId", day::text, opener_id = $1 AS "yourTurn", CASE WHEN closed_by = $1 THEN closed_at END AS "closedAt" FROM operational.crew_huddles WHERE $1 IN (opener_id, closed_by) ORDER BY day`),
+    awards: await rowsOf(`SELECT crew_id AS "crewId", month::text, name FROM operational.crew_awards WHERE account_id = $1 ORDER BY month`),
+    awardsSuggested: await rowsOf(`SELECT crew_id AS "crewId", month::text, name FROM operational.crew_award_picks WHERE from_id = $1 ORDER BY month`),
     missedYouSent: await rowsOf(`SELECT crew_id AS "crewId", week::text FROM operational.crew_nudges WHERE from_id = $1 ORDER BY week`)
   };
   const milestones = (await op.query(`SELECT kind, reached_on::text AS "reachedOn" FROM operational.milestones WHERE account_id = $1 ORDER BY reached_on`, [accountId])).rows;

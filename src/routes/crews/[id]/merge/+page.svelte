@@ -1,71 +1,62 @@
-<!-- Batch 07 · MJ-20 Crew merge offer [D].
-     Built with LookPage and the kit (Toaster, toast).
-     Nobody moves without his explicit yes; any crew size may keep running.
-     Reviewed 19 Dec: demo only — the answer is not sent, and the result says so. -->
+<!-- MJ-20 Crew merge offer. F8 (22 Dec 2026): real, /api/crews/[id]/merge. His yes moves him alone; any size may keep running. -->
 <script lang="ts">
+  import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { Toaster, toast } from '$lib/look/kit/index.js';
-  import { DEMO_CREWS } from '$lib/crews-community.js';
-  import { resolveCrewMergeChoice } from '$lib/crews-live.js';
+  import PageState from '$lib/look/PageState.svelte';
+  import { page } from '$app/state';
+  import CrewCard from '$lib/look/CrewCard.svelte';
+  import { goto } from '$app/navigation';
+  import { CREWS_COMMUNITY } from '$lib/crews-community.js';
+  import { answerOffer, crewWhyNot, loadOffer } from '$lib/crews-client';
 
-  let { data } = $props();
-  const crew = $derived(data.crew);
-  const similarCrew = $derived(DEMO_CREWS.find((c) => c.id !== crew.id && !c.full) ?? DEMO_CREWS[1]);
-
-  let outcome = $state('');
-
-  function decide(choice: 'join' | 'stay') {
-    const res = resolveCrewMergeChoice(choice);
-    outcome = `Demo only: your answer was not sent. ${res.message}`;
-    toast('Demo only: nothing was sent.', { kind: 'info' });
+  const id = $derived(page.params.id ?? '');
+  let got = $state<Awaited<ReturnType<typeof loadOffer>> | null>(null);
+  const offer = $derived(got?.state === 'ok' ? got.offer : null);
+  let error = $state(''), busy = $state(false), refused: string[] = [], stayed = $state(false);
+  async function load() { got = null; got = await loadOffer(fetch, id, refused); }
+  onMount(() => { void load(); });
+  async function answer(yes: boolean) {
+    if (!offer || busy) return;
+    busy = true; error = '';
+    const to = offer.id;
+    const r = await answerOffer(fetch, id, yes ? { to, agreed: true } : { stay: true });
+    if (r.ok && yes) { await goto('/crews/' + to); return; }
+    if (!r.ok && r.reason === 'not_open') { refused.push(to); await load(); error = 'You are still in your crew. That one has no place for you right now.'; busy = false; return; }
+    if (r.ok) stayed = true; else error = crewWhyNot('Nothing changed. You are still in your crew.', r.reason);
+    busy = false;
   }
 </script>
 
-<svelte:head><title>Crew merge offer · {crew.name}</title></svelte:head>
+<svelte:head><title>Join another crew? · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
 <LookPage>
-  <main class="merge" data-screen-code="MJ-20">
-    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
-    <h1>Join a nearby crew?</h1>
-    <p class="lede">
-      Your crew currently has fewer than 4 active brothers. Nobody moves without saying yes, and any crew size can keep running.
-    </p>
-
-    <section class="panel highlight">
-      <p class="lk-label">Similar crew offered</p>
-      <h2>{similarCrew.name}</h2>
-      <p class="meta">{similarCrew.themeLabel} · {similarCrew.language} · {similarCrew.time}</p>
-      <p class="meta">Guide: {similarCrew.guideType}</p>
-    </section>
-
-    {#if outcome}
-      <section class="panel" role="status" aria-live="polite" data-merge-answered="true">
-        <p class="body"><strong>{outcome}</strong></p>
-        <a class="lk-btn wide" href="/crews/{crew.id}">Back to crew page</a>
+  <main class="merge" data-screen-code="MJ-20" data-state={stayed ? 'stayed' : got?.state ?? 'loading'}>
+    <h1>Join another crew?</h1>
+    {#if stayed}<section class="panel" role="status"><h2>You stay as you are</h2><p>A crew of any size can carry on.</p><a class="lk-btn wide" href="/crews/{id}">Back to the crew</a></section>
+    {:else if offer}
+      <p class="lede">Your crew is small right now. This one is like it and has a place open.</p>
+      <CrewCard crew={offer}/>
+      <section class="panel" aria-labelledby="mj20-c">
+        <h2 id="mj20-c">Their charter</h2>
+        <ul class="rules">{#each CREWS_COMMUNITY.crews.charterRules as r (r)}<li>{r}</li>{/each}{#if offer.extraLine}<li>{offer.extraLine}</li>{/if}</ul>
+        <p>If you say yes, you leave your crew and join this one. The other men decide for themselves, and nobody is told what you chose.</p>
       </section>
-    {:else}
-      <div class="acts">
-        <button type="button" class="lk-btn wide" data-action="mj20.join" onclick={() => decide('join')}>
-          Join them
-        </button>
-        <button type="button" class="lk-btn ghost wide" data-action="mj20.stay" onclick={() => decide('stay')}>
-          Stay as we are
-        </button>
-      </div>
-    {/if}
+      {#if error}<p class="err" role="alert">{error}</p>{/if}
+      <button type="button" class="lk-btn wide" data-action="mj20.join" disabled={busy} onclick={() => answer(true)}>I agree, join them</button>
+      <button type="button" class="lk-btn ghost wide" data-action="mj20.stay" disabled={busy} onclick={() => answer(false)}>Stay as we are</button>
+    {:else if got?.state === 'ok'}<p class="panel" role="status">{#if error}{error}{' '}{/if}There is no crew to offer you right now. Yours can carry on at any size.</p>
+    {:else}<PageState state={got?.state ?? 'loading'} what="the offer" retry={load}/>{/if}
+    <p class="small"><a href="/crews/{id}">Back to the crew</a></p>
   </main>
 </LookPage>
-<Toaster/>
 
 <style>
   .merge { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
-  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
-  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
-  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
-  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .panel { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
+  .rules { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
 </style>

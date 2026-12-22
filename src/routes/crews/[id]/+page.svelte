@@ -11,7 +11,7 @@
   import { refForContent } from '$lib/client-ref.js';
   import { ago } from '$lib/post-client';
   import { CREWS_COMMUNITY } from '$lib/crews-community.js';
-  import { crewWhyNot, loadCrew, missedYou, say, setMine, type CrewPage } from '$lib/crews-client';
+  import { crewWhyNot, loadCrew, missedYou, say, setMine, whenSA, type CrewPage } from '$lib/crews-client';
 
   const id = $derived(page.params.id ?? '');
   let got = $state<Awaited<ReturnType<typeof loadCrew>> | null>(null);
@@ -71,6 +71,16 @@
     {#if crew}
       <h1>{crew.name}</h1>
       <p class="lede">{crew.theme} · {crew.language} · {crew.time}</p>
+      {#if crew.smallCrew}<aside class="panel" aria-label="An offer"><p>Your crew is small right now. There is another one like it.</p><a class="lk-btn ghost wide" href="/crews/{id}/merge">See the other crew</a></aside>{/if}
+      {#if crew.huddle}
+        <section class="panel" aria-labelledby="n89-h">
+          <h2 id="n89-h">Huddle</h2>
+          <p>{crew.huddle.state === 'live' ? 'On right now.' : crew.huddle.state === 'ended' ? 'Done for this week.' : whenSA(crew.huddle.startsAt)}</p>
+          {#if crew.huddle.state !== 'ended' && crew.huddle.opener}<p>{crew.huddle.opener.me ? 'You open this one.' : `${crew.huddle.opener.handle ?? 'One of your brothers'} opens.`}</p>{/if}
+          <a class="lk-btn wide" class:ghost={crew.huddle.state !== 'live'} href="/crews/{id}/huddle">{crew.huddle.state === 'live' ? 'Go in' : 'Open the huddle'}</a>
+          <a class="lk-btn ghost wide" href="/crews/{id}/awards">Monthly awards</a>
+        </section>
+      {/if}
       <section class="panel" aria-labelledby="n89-g">
         <h2 id="n89-g">This week's goal</h2>
         {#if crew.goal}

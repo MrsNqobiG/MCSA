@@ -31,18 +31,18 @@ export const picksOk = (p: Picks) => THEMES.has(p.theme) && c.languages.includes
 export interface CrewCard { id: string; name: string; theme: string; sensitive: boolean; language: string; time: string; province: string | null; guide: string; extraLine: string | null }
 /** a moderator who is still one, and is not leaving */
 const HELD = `EXISTS (SELECT 1 FROM operational.accounts h WHERE h.id = w.held_by AND h.role IN ('moderator', 'admin') AND h.deletion_requested_at IS NULL)`;
-const CARD = `w.id, w.name, w.theme, w.language, w.huddle_time, w.province, w.extra_line, ${HELD} AS held`;
+export const CARD = `w.id, w.name, w.theme, w.language, w.huddle_time, w.province, w.extra_line, ${HELD} AS held`;
 type Row = { id: string; name: string; theme: string; language: string; huddle_time: string; province: string | null; extra_line: string | null; held: boolean };
-const card = (r: Row): CrewCard => ({ id: r.id, name: r.name, theme: THEMES.get(r.theme)?.label ?? r.theme, sensitive: THEMES.get(r.theme)?.sensitive === true, language: r.language, time: r.huddle_time, province: r.province, guide: r.held ? c.guideLine : c.noGuideLine, extraLine: r.extra_line });
+export const card = (r: Row): CrewCard => ({ id: r.id, name: r.name, theme: THEMES.get(r.theme)?.label ?? r.theme, sensitive: THEMES.get(r.theme)?.sensitive === true, language: r.language, time: r.huddle_time, province: r.province, guide: r.held ? c.guideLine : c.noGuideLine, extraLine: r.extra_line });
 
 /**
  * What he is shown: held, not full, he is not in it, and nobody in it has blocked him. A block HE made is not used here: he
  * could block a man, see which crew goes, and so learn where that man is. joinCrew alone keeps such a pair apart.
  */
-const FITS = `w.status = 'open' AND ${HELD}
+export const FITS = `w.status = 'open' AND ${HELD}
   AND (SELECT count(*) FROM operational.crew_members n WHERE n.crew_id = w.id) < ${Number(c.maxMembers)}
   AND NOT EXISTS (SELECT 1 FROM operational.crew_members n WHERE n.crew_id = w.id AND (n.account_id = $1 OR EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE b.blocker_id = n.account_id AND b.blocked_id = $1)))`;
-const APART = `NOT EXISTS (SELECT 1 FROM operational.crew_members n WHERE n.crew_id = w.id AND NOT ${notBlocked('$1', 'n.account_id')})`;
+export const APART = `NOT EXISTS (SELECT 1 FROM operational.crew_members n WHERE n.crew_id = w.id AND NOT ${notBlocked('$1', 'n.account_id')})`;
 
 export async function openCrews(accountId: string): Promise<CrewCard[]> {
   const { rows } = await getPool('operational').query(`SELECT ${CARD} FROM operational.crews w WHERE ${FITS} ORDER BY w.name, w.id LIMIT 50`, [accountId]);
@@ -100,21 +100,27 @@ export async function joinCrew(accountId: string, id: string): Promise<{ ok: tru
 /** crews he is in, and one he has asked for: that one puts him in when a moderator says yes. Call with his lock held. */
 const placesTaken = async (client: PoolClient, accountId: string): Promise<number> => (await client.query(
   `SELECT (SELECT count(*) FROM operational.crew_members WHERE account_id = $1)::int + (SELECT count(*) FROM operational.crews WHERE requested_by = $1 AND status = 'requested')::int AS n`, [accountId])).rows[0].n;
-async function addMan(client: PoolClient, id: string, accountId: string, yes: { at: Date; version: string } = { at: new Date(), version: c.charterVersion }) {
+export async function addMan(client: PoolClient, id: string, accountId: string, yes: { at: Date; version: string } = { at: new Date(), version: c.charterVersion }) {
   await client.query(`INSERT INTO operational.crew_members (crew_id, account_id, charter_version, agreed_at) VALUES ($1, $2, $3, $4)`, [id, accountId, yes.version, yes.at]);
   await client.query(`INSERT INTO operational.room_members (room_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [id, accountId]);
   await client.query(`DELETE FROM operational.crew_waits WHERE account_id = $1`, [accountId]);
 }
 
+/** everything a crew holds about him except his messages; the caller owns the transaction */
+export async function removeMan(client: PoolClient, id: string, accountId: string): Promise<boolean> {
+  if (!(await client.query(`DELETE FROM operational.crew_members WHERE crew_id = $1 AND account_id = $2`, [id, accountId])).rowCount) return false;
+  for (const t of ['room_members', 'room_prefs']) await client.query(`DELETE FROM operational.${t} WHERE room_id = $1 AND account_id = $2`, [id, accountId]);
+  for (const t of ['crew_goal_ticks', 'crew_huddle_passes', 'crew_huddle_presence', 'crew_awards']) await client.query(`DELETE FROM operational.${t} WHERE crew_id = $1 AND account_id = $2`, [id, accountId]);
+  await client.query(`DELETE FROM operational.crew_award_picks WHERE crew_id = $1 AND $2 IN (from_id, to_id)`, [id, accountId]);
+  return true;
+}
 /** MJ-21: silent. His messages stay (he can delete them); his ticks and settings go. */
 export async function leaveCrew(accountId: string, id: string): Promise<boolean> {
   const client = await getPool('operational').connect();
   try {
     await client.query('BEGIN');
-    const gone = await client.query(`DELETE FROM operational.crew_members WHERE crew_id = $1 AND account_id = $2`, [id, accountId]);
-    if (!gone.rowCount) { await client.query('ROLLBACK'); return false; }
-    for (const t of ['room_members', 'room_prefs']) await client.query(`DELETE FROM operational.${t} WHERE room_id = $1 AND account_id = $2`, [id, accountId]);
-    await client.query(`DELETE FROM operational.crew_goal_ticks WHERE crew_id = $1 AND account_id = $2`, [id, accountId]);
+    await client.query(`SELECT 1 FROM operational.crews WHERE id = $1 FOR UPDATE`, [id]);
+    if (!(await removeMan(client, id, accountId))) { await client.query('ROLLBACK'); return false; }
     await client.query('COMMIT');
   } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; } finally { client.release(); }
   await auditEvent(accountId, 'room.left', {});
@@ -130,6 +136,7 @@ export async function requestCrew(accountId: string, r: Picks & { name: string; 
   const name = String(r.name ?? '').trim().replace(/\s+/g, ' '), extra = String(r.extraLine ?? '').trim();
   if (!NAME.test(name)) return { ok: false, reason: 'bad_name' };
   if (!picksOk(r) || extra.length > 200) return { ok: false, reason: 'bad_request' };
+  const slot = (c.huddle.slots as Record<string, { weekday: number; minute: number }>)[r.time];
   const id = 'k-' + randomBytes(5).toString('hex');
   const client = await getPool('operational').connect();
   try {
@@ -139,8 +146,8 @@ export async function requestCrew(accountId: string, r: Picks & { name: string; 
       : await placesTaken(client, accountId) >= c.maxCrewsPerMan ? 'too_many' as const : null;
     if (no) { await client.query('ROLLBACK'); return { ok: false, reason: no }; }
     await client.query(
-      `INSERT INTO operational.crews (id, name, theme, language, huddle_time, province, extra_line, code, requested_by, charter_version) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-      [id, name, r.theme, r.language, r.time, r.province, extra || null, newCode(), accountId, c.charterVersion]);
+      `INSERT INTO operational.crews (id, name, theme, language, huddle_time, province, extra_line, code, requested_by, charter_version, huddle_weekday, huddle_minute) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+      [id, name, r.theme, r.language, r.time, r.province, extra || null, newCode(), accountId, c.charterVersion, slot.weekday, slot.minute]);
     await client.query('COMMIT');
   } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; } finally { client.release(); }
   await auditEvent(accountId, 'crew.requested', {}); // never which: a crew's theme can say something about his health
@@ -160,6 +167,14 @@ export async function myCrews(accountId: string) {
 }
 
 export interface CrewMessage { id: string; handle: string; body: string; at: string; mine: boolean; reply: boolean }
+const CHAT = `SELECT p.id, a.handle, p.body, p.created_at, (p.account_id = $1) AS mine, (p.parent_id IS NOT NULL) AS reply, to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') || '_' || p.id AS cursor
+  ${POST_FROM} WHERE p.room_id = $2 AND ${POST_VISIBLE} AND ${notBlocked('$1', 'p.account_id')}`;
+const asMessage = (m: { id: string; handle: string; body: string; created_at: Date; mine: boolean; reply: boolean }): CrewMessage => ({ id: m.id, handle: m.handle, body: m.body, at: m.created_at.toISOString(), mine: m.mine, reply: m.reply });
+/** the crew's messages in one stretch of time (a huddle), oldest first, the newest 100; the caller checked he is in the crew */
+export async function chatRows(accountId: string, id: string, t: { from: Date; to: Date | null }): Promise<CrewMessage[]> {
+  const { rows } = await getPool('operational').query(`${CHAT} AND p.created_at >= $3 AND ($4::timestamptz IS NULL OR p.created_at <= $4) ORDER BY p.created_at DESC, p.id DESC LIMIT 100`, [accountId, id, t.from, t.to]);
+  return rows.reverse().map(asMessage);
+}
 export interface CrewPage extends CrewCard {
   code: string; members: { handle: string; me: boolean }[]; goal: { text: string; done: string[]; mine: boolean } | null;
   me: { hideRow: boolean; muteNudges: boolean; suggest: boolean; wantsMove: boolean };
@@ -182,16 +197,13 @@ export async function crewPage(accountId: string, id: string, before?: string | 
                              JOIN operational.crew_members m ON m.crew_id = t.crew_id AND m.account_id = t.account_id
                             WHERE t.crew_id = g.crew_id AND t.week = g.week AND t.account_id <> $1 AND NOT m.hide_row AND ${notBlocked('$1', 't.account_id')} ORDER BY lower(a.handle)) AS done
                 FROM operational.crew_goals g WHERE g.crew_id = $2 AND g.week = ${WEEK}`, [accountId, id]),
-    op.query(`SELECT p.id, a.handle, p.body, p.created_at, (p.account_id = $1) AS mine, (p.parent_id IS NOT NULL) AS reply, to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') || '_' || p.id AS cursor
-                ${POST_FROM}
-               WHERE p.room_id = $2 AND ${POST_VISIBLE} AND ${notBlocked('$1', 'p.account_id')}
-                 AND ($3::timestamptz IS NULL OR (p.created_at, p.id) < ($3::timestamptz, $4::uuid)) ORDER BY p.created_at DESC, p.id DESC LIMIT ${Number(c.messagesPerPage) + 1}`, [accountId, id, at[0], at[1]])
+    op.query(`${CHAT} AND ($3::timestamptz IS NULL OR (p.created_at, p.id) < ($3::timestamptz, $4::uuid)) ORDER BY p.created_at DESC, p.id DESC LIMIT ${Number(c.messagesPerPage) + 1}`, [accountId, id, at[0], at[1]])
   ]);
   const page = chat.rows.slice(0, c.messagesPerPage), g = goal.rows[0];
   return {
     ...card(w), code: w.code, members: men.rows, goal: g ? { text: g.goal, done: g.done, mine: g.mine } : null,
     me: { hideRow: w.hide_row, muteNudges: w.mute_nudges, suggest: !w.suggestion_done, wantsMove: w.wants_move_at !== null },
-    messages: page.reverse().map((m) => ({ id: m.id, handle: m.handle, body: m.body, at: m.created_at.toISOString(), mine: m.mine, reply: m.reply })),
+    messages: page.reverse().map(asMessage),
     older: chat.rows.length > c.messagesPerPage ? page[0].cursor : null
   };
 }
@@ -206,7 +218,7 @@ export async function setMine(accountId: string, id: string, s: { hideRow?: bool
   return (r.rowCount ?? 0) > 0;
 }
 
-const isIn = async (accountId: string, id: string) => ((await getPool('operational').query(`SELECT 1 FROM operational.crew_members m JOIN operational.crews w ON w.id = m.crew_id AND w.status = 'open' WHERE m.crew_id = $1 AND m.account_id = $2`, [id, accountId])).rowCount ?? 0) > 0;
+export const isIn = async (accountId: string, id: string) => ((await getPool('operational').query(`SELECT 1 FROM operational.crew_members m JOIN operational.crews w ON w.id = m.crew_id AND w.status = 'open' WHERE m.crew_id = $1 AND m.account_id = $2`, [id, accountId])).rowCount ?? 0) > 0;
 
 /** MJ-33: one goal a week, picked from the reviewed list by whoever gets there first. */
 export async function setGoal(accountId: string, id: string, goal: string): Promise<{ ok: true } | { ok: false; reason: 'not_found' | 'bad_request' | 'already_set' }> {

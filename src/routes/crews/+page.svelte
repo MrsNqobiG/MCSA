@@ -31,7 +31,7 @@
     <p class="lede">5 to 8 brothers on one theme, with a huddle every week. Growth and peer support, never therapy.</p>
     {#if got?.state === 'ok'}
       {#each got.crews as c (c.id)}<CrewCard crew={c}><a class="lk-btn wide" href="/crews/{c.id}">Open crew</a></CrewCard>
-      {:else}<p class="panel" role="status">{got.membersOnly ? 'Crews are for members. Staff work with them from the moderators\' page.' : 'You are not in a crew yet.'}</p>{/each}
+      {:else}<p class="panel" role="status">{got.membersOnly ? 'Crews are for members. Staff work with them from the moderators\' page.' : 'You are not in a crew yet.'}{#if !got.membersOnly}{' '}<a href="/crews/first">What a crew is</a>{/if}</p>{/each}
       {#if got.waiting}
         <section class="panel" data-waiting>
           <h2>You are on the wait list</h2>

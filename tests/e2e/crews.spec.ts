@@ -145,7 +145,11 @@ test('match me: no crew fits → the wait list, kept after a reload, and he can 
   const health = await (await page.request.get('/api/health')).json();
   test.skip(!health.accounts, 'NO DATABASE — this leg DID NOT RUN');
   await signup(page, name('cw_'));
-  await page.goto('/crews/join');
+  await page.goto('/crews');
+  await page.getByRole('link', { name: 'What a crew is' }).click();
+  await expect(page.locator('main')).toHaveAttribute('data-screen-code', 'ON-15');
+  await clean(page);
+  await page.getByRole('link', { name: 'Match me' }).click();
   await page.getByRole('button', { name: 'Match me' }).click();
   await expect(page.getByRole('alert')).toContainText('Pick a theme');
   await pick(page, 'Skills & purpose', 'isiXhosa', 'Saturday mornings (08:00)');

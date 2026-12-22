@@ -88,7 +88,7 @@ describe.skipIf(!HAVE_DB)('crews (Tier 1)', () => {
     expect((await crews.myCrews(b.accountId)).waiting).toBeNull();
   });
 
-  it('eight men at most, even when ten join at the same moment; and a man in two crews at most', async () => {
+  it('eight men at most, even when ten join at the same moment', async () => {
     const a = await man(), men = await Promise.all(Array.from({ length: 10 }, () => man()));
     const crewId = await open(a);
     const got = await Promise.all(men.map((m) => crews.joinCrew(m.accountId, crewId)));
@@ -97,6 +97,9 @@ describe.skipIf(!HAVE_DB)('crews (Tier 1)', () => {
     const code = (await crews.crewPage(a.accountId, crewId))!.code;
     const out = men[got.findIndex((r) => !r.ok)];
     expect(await crews.crewByCode(out.accountId, code)).toBeNull(); // a full crew answers like a wrong code
+  });
+
+  it('a man in two crews at most, and one he asked for counts', async () => {
     const two = await open(await man()), three = await open(await man());
     const busy = await man();
     const both = await Promise.all([crews.joinCrew(busy.accountId, two), crews.joinCrew(busy.accountId, three), open(await man()).then((x) => crews.joinCrew(busy.accountId, x))]);

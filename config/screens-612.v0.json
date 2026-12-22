@@ -262,9 +262,9 @@
       "note": "the moderator who holds a crew reads only what is reported, not the chat"
     },
     "N90": {
-      "status": "demo",
-      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "demo crew only; F8 connects it"
+      "status": "works",
+      "evidence": "/crews/[id]/huddle — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026)",
+      "note": "a grootman backup to open it waits for the grootman design; the Wednesday slot for weekday evenings and the 60 minutes are stand-ins"
     },
     "MJ-33": {
       "status": "works",
@@ -272,19 +272,19 @@
       "note": "the list of goals is a stand-in"
     },
     "MJ-34": {
-      "status": "demo",
-      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "demo crew only; F8 connects it"
+      "status": "works",
+      "evidence": "/crews/[id]/awards — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026)",
+      "note": "starts only when a moderator has approved three award names"
     },
     "MJ-35": {
-      "status": "demo",
-      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "demo crew only; F8 connects it"
+      "status": "works",
+      "evidence": "/crews/[id]/awards/suggest — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026)",
+      "note": "grootman awards (GM-28) not built"
     },
     "MJ-20": {
-      "status": "demo",
-      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "demo crew only; F8 connects it"
+      "status": "works",
+      "evidence": "/crews/[id]/merge — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026)",
+      "note": ""
     },
     "MJ-21": {
       "status": "works",
@@ -625,6 +625,11 @@
       "status": "works",
       "evidence": "/moderate (Second looks) — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026)",
       "note": "never the moderator who decided; support line for a changed call waits for MD-03"
+    },
+    "ON-15": {
+      "status": "works",
+      "evidence": "/crews/first — tests/e2e/crews.spec.ts (22 Dec 2026)",
+      "note": ""
     }
   }
 }

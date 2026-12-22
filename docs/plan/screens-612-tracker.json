@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 63,
+    "works": 68,
     "partly": 82,
-    "demo": 19,
+    "demo": 15,
     "listed-built": 16,
-    "code+test": 15,
-    "code-only": 23,
+    "code+test": 14,
+    "code-only": 24,
     "test-only": 13,
-    "not-found": 337,
+    "not-found": 336,
     "stub": 6,
     "not-started": 0,
     "blocked": 0,
@@ -352,9 +352,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/routes/crews/join/+page.svelte, tests/e2e/onboarding-batch-04-part1.spec.ts",
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/crews/first — tests/e2e/crews.spec.ts (22 Dec 2026)",
       "note": ""
     },
     {
@@ -1166,10 +1166,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "demo crew only; F8 connects it"
+      "evidence": "/crews/[id]/huddle — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026)",
+      "note": "a grootman backup to open it waits for the grootman design; the Wednesday slot for weekday evenings and the 60 minutes are stand-ins"
     },
     {
       "code": "MJ-34",
@@ -1177,10 +1177,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "demo crew only; F8 connects it"
+      "evidence": "/crews/[id]/awards — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026)",
+      "note": "starts only when a moderator has approved three award names"
     },
     {
       "code": "MJ-35",
@@ -1188,10 +1188,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "demo crew only; F8 connects it"
+      "evidence": "/crews/[id]/awards/suggest — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026)",
+      "note": "grootman awards (GM-28) not built"
     },
     {
       "code": "MJ-20",
@@ -1199,10 +1199,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "demo crew only; F8 connects it"
+      "evidence": "/crews/[id]/merge — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026)",
+      "note": ""
     },
     {
       "code": "MJ-21",
@@ -3861,9 +3861,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/crews/[id]/awards/suggest/+page.svelte",
       "note": ""
     },
     {

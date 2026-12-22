@@ -125,63 +125,40 @@
       "Help is always one tap away — nothing in a crew ever replaces human crisis care."
     ],
     "privacyNote": "Small-group privacy: no crew-level figures ever leave your crew (groups under 10 are never reported). This charter asks brothers to respect privacy; software cannot enforce what someone repeats outside the app.",
-    "demoCrews": [
-      {
-        "id": "crew-dads-gp",
-        "name": "Thursday Dads (Synthetic)",
-        "themeId": "fatherhood",
-        "themeLabel": "Fatherhood & relationships",
-        "language": "English",
-        "time": "Weekday evenings (19:00)",
-        "province": "Gauteng",
-        "guideType": "Trained member rotating · Grootman backup",
-        "guideHandle": "Member003_demo (backup: GrootmanSipho_demo)",
-        "sensitive": false,
-        "code": "DADS-2026",
-        "full": false
+    "huddle": {
+      "minutes": 60,
+      "presentMinutes": 15,
+      "slots": {
+        "Weekday evenings (19:00)": {
+          "weekday": 3,
+          "minute": 1140
+        },
+        "Saturday mornings (08:00)": {
+          "weekday": 6,
+          "minute": 480
+        },
+        "Sunday afternoons (16:00)": {
+          "weekday": 0,
+          "minute": 960
+        }
       },
-      {
-        "id": "crew-money-wc",
-        "name": "Hustle & Budget (Synthetic)",
-        "themeId": "money",
-        "themeLabel": "Money & hustle",
-        "language": "English",
-        "time": "Saturday mornings (08:00)",
-        "province": "Western Cape",
-        "guideType": "Grootman-guided",
-        "guideHandle": "GrootmanThabo_demo",
-        "sensitive": false,
-        "code": "HUSTLE-2026",
-        "full": false
-      },
-      {
-        "id": "crew-body-kzn",
-        "name": "Walk & Steady (Synthetic)",
-        "themeId": "body",
-        "themeLabel": "Body & fitness",
-        "language": "isiZulu",
-        "time": "Saturday mornings (08:00)",
-        "province": "KwaZulu-Natal",
-        "guideType": "Trained member rotating · Grootman backup",
-        "guideHandle": "Member009_demo (backup: GrootmanBongani_demo)",
-        "sensitive": false,
-        "code": "WALK-2026",
-        "full": true
-      },
-      {
-        "id": "crew-steady-gp",
-        "name": "Cool Heads Circle (Synthetic)",
-        "themeId": "habits",
-        "themeLabel": "Steadier habits & anger",
-        "language": "English",
-        "time": "Sunday afternoons (16:00)",
-        "province": "Gauteng",
-        "guideType": "Grootman-guided",
-        "guideHandle": "GrootmanSipho_demo",
-        "sensitive": true,
-        "code": "STEADY-2026",
-        "full": false
-      }
-    ]
+      "questions": [
+        "How was your week, honestly?",
+        "What is one small win you are carrying in?",
+        "What is your next small step before next week?"
+      ]
+    },
+    "awardNames": [
+      "Most likely to check in quietly when it counts",
+      "Most likely to keep his word all week",
+      "Most likely to bring calm to a heated room",
+      "Most likely to turn up early for the huddle",
+      "Most likely to share a practical plan that works",
+      "Most likely to make the crew laugh after a heavy week"
+    ],
+    "awardNamesNeeded": 3,
+    "mergeBelow": 4,
+    "mergeAskAgainDays": 30,
+    "awardsMinMen": 4
   }
 }

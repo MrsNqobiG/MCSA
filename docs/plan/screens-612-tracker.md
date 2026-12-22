@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 63 |
+| works (checked) | 68 |
 | partly works | 82 |
-| demo only | 19 |
+| demo only | 15 |
 | built per the list on 1 Nov (unchecked since) | 16 |
-| named in code and tests (unchecked) | 15 |
-| named in code, no test (unchecked) | 23 |
+| named in code and tests (unchecked) | 14 |
+| named in code, no test (unchecked) | 24 |
 | named in a test only | 13 |
-| not found in code | 337 |
+| not found in code | 336 |
 | skeleton only: hidden, not built (still to do) | 6 |
 | roadmap, not in scope now | 11 |
 | removed or merged | 27 |
@@ -25,13 +25,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 4 | 19 | 0 | 2 | 5 | 2 | 8 | 3 | 1 | 0 | 5 |
-| §2 Majita: the brotherhood | 28 | 8 | 15 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
+| §1 A man's first visit: install, welcome and onboarding | 5 | 19 | 0 | 2 | 4 | 2 | 8 | 3 | 1 | 0 | 5 |
+| §2 Majita: the brotherhood | 32 | 8 | 11 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 3 | 24 | 3 | 0 | 0 | 7 | 0 | 11 | 4 | 0 | 6 |
 | §4 Help: the human safety net | 5 | 3 | 0 | 0 | 6 | 4 | 1 | 34 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 9 | 6 | 0 | 2 | 1 | 0 | 2 | 13 | 0 | 0 | 2 |
 | §6 Profile and Settings | 8 | 15 | 1 | 2 | 0 | 3 | 2 | 24 | 0 | 2 | 2 |
-| §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 52 | 0 | 1 | 0 |
+| §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 51 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 48 | 0 | 5 | 3 |
@@ -72,7 +72,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N3 | Your spare keys (recovery codes) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) | tests/e2e/onboarding-batch-04-part1.spec.ts |
 | ON-14 | Pick your phone mode | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | N98 | What are you working towards? | [D] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part1.spec.ts |
-| ON-15 | Your first crew | [D] changed | named in code and tests (unchecked) | text search | src/routes/crews/join/+page.svelte, tests/e2e/onboarding-batch-04-part1.spec.ts |
+| ON-15 | Your first crew | [D] changed | works (checked) | set by hand | /crews/first — tests/e2e/crews.spec.ts (22 Dec 2026) |
 | N99 | The walk-out | [D] changed | partly works | set by hand | /welcome/walkout — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
 | N100 | Welcome card ("New Bruuuuu!!") | [D] renamed | partly works | set by hand | /welcome/card + /majita/new-brothers — tests/e2e/onboarding-batch-04-part1..3.spec.ts + tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build) — strip posting not connected; strip data is demo |
 | ON-16 | Quick tour | [-] REMOVED | removed or merged | list disposition | REMOVED |
@@ -151,10 +151,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N88 | Start a crew | [D] changed | works (checked) | set by hand | /crews/start — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026) — who guides a crew waits for the operator's yes on the grootman design; a moderator holds it until then |
 | N89 | Crew page | [D] changed | works (checked) | set by hand | /crews/[id] — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026) — the moderator who holds a crew reads only what is reported, not the chat |
 | MJ-33 | Crew goal | [D] NEW | works (checked) | set by hand | /crews/[id]/goal — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026) — the list of goals is a stand-in |
-| N90 | Crew huddle | [D] changed | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — demo crew only; F8 connects it |
-| MJ-34 | Huddle awards | [D] NEW | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — demo crew only; F8 connects it |
-| MJ-35 | Suggest an award (private) | [D] NEW | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — demo crew only; F8 connects it |
-| MJ-20 | Crew merge offer | [D] keep | demo only | set by hand | /crews/start, [id], huddle, goal, awards, suggest, merge, leave — tests/e2e/majita-batch-07-part2.spec.ts (chromium pass 19 Dec 2026, production build) — demo crew only; F8 connects it |
+| N90 | Crew huddle | [D] changed | works (checked) | set by hand | /crews/[id]/huddle — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026) — a grootman backup to open it waits for the grootman design; the Wednesday slot for weekday evenings and the 60 minutes are stand-ins |
+| MJ-34 | Huddle awards | [D] NEW | works (checked) | set by hand | /crews/[id]/awards — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026) — starts only when a moderator has approved three award names |
+| MJ-35 | Suggest an award (private) | [D] NEW | works (checked) | set by hand | /crews/[id]/awards/suggest — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026) — grootman awards (GM-28) not built |
+| MJ-20 | Crew merge offer | [D] keep | works (checked) | set by hand | /crews/[id]/merge — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts (22 Dec 2026) |
 | MJ-21 | Leave or move crew | [D] keep | works (checked) | set by hand | /crews/[id]/leave — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026) |
 
 ## §3 Better Man: growth, learning and Man Power
@@ -421,7 +421,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | GM-25 | If he's in danger: hand-off card | [P] changed | not found in code | text search |  |
 | GM-26 | After a hand-off: support offer | [P] changed | not found in code | text search |  |
 | GM-27 | Grootman rules | [P] changed | not found in code | text search |  |
-| GM-28 | Grootman awards ("most likely to") | [P] changed | not found in code | text search |  |
+| GM-28 | Grootman awards ("most likely to") | [P] changed | named in code, no test (unchecked) | text search | src/routes/crews/[id]/awards/suggest/+page.svelte |
 | GM-29 | My pay | [P] keep | not found in code | text search |  |
 | GM-30 | My support | [P] changed | not found in code | text search |  |
 | GM-48 | Grootman huddle | [D] NEW | not found in code | text search |  |

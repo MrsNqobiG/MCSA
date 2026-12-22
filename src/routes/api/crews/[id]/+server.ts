@@ -4,13 +4,17 @@ import type { RequestHandler } from './$types';
 import { limited } from '$lib/server/ratelimit';
 import { crewMan, crewNo as no } from '$lib/server/crew-http';
 import { crewPage, setMine } from '$lib/server/crews';
+import { huddle, mergeOffer } from '$lib/server/crew-huddles';
 
 /** N89 — the crew, for the men in it. */
 export const GET: RequestHandler = async ({ locals, params, url }) => {
   const me = crewMan(locals);
   if (me instanceof Response) return me;
   const crew = await crewPage(me.id, params.id, url.searchParams.get('before'));
-  return crew ? json({ ok: true, crew }, { headers: { 'cache-control': 'no-store' } }) : no('not_found');
+  if (!crew) return no('not_found');
+  const [h, offer] = await Promise.all([huddle(me.id, params.id), mergeOffer(me.id, params.id)]);
+  const next = h && { state: h.state, startsAt: h.startsAt, opener: h.opener };
+  return json({ ok: true, crew: { ...crew, huddle: next, smallCrew: offer !== null } }, { headers: { 'cache-control': 'no-store' } });
 };
 const Mine = z.strictObject({ hideRow: z.boolean().optional(), muteNudges: z.boolean().optional(), suggestionDone: z.literal(true).optional() });
 export const PATCH: RequestHandler = async ({ locals, params, request }) => {

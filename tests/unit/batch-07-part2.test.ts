@@ -1,12 +1,7 @@
-// Batch 07, part 2: behaviour tests for crews-live.js + static guards across
+// Batch 07, part 2: static guards (the rules themselves: tests/tier1/crews.test.ts, crew-huddles.test.ts) across
 // N88, N89, MJ-33, N90, MJ-34, MJ-35, MJ-20, and MJ-21.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import {
-  assignMonthlyHuddleAwards,
-  resolveCrewMergeChoice,
-  resolveHuddleOpener
-} from '../../src/lib/crews-live.js';
 
 const PART2_ROUTES = [
   'src/routes/crews/start/+page.svelte',
@@ -20,47 +15,6 @@ const PART2_ROUTES = [
 ] as const;
 
 describe('Batch 07 part 2: crew start, board, goal, huddle, awards, merge, and leave rules', () => {
-  it('hands a huddle to the next man when the guide is away (Δ086, Δ145)', () => {
-    expect(
-      resolveHuddleOpener({
-        guideHandle: 'G',
-        backupHandle: 'B',
-        nextRotaHandle: 'R',
-        guideAbsent: true,
-        backupAbsent: false
-      })
-    ).toMatchObject({ openerHandle: 'B', countsForManPowerAfterMinutes: 15 });
-
-    expect(
-      resolveHuddleOpener({
-        guideHandle: 'G',
-        backupHandle: 'B',
-        nextRotaHandle: 'R',
-        guideAbsent: true,
-        backupAbsent: true
-      }).openerHandle
-    ).toBe('R');
-  });
-
-  it('assigns exactly one award per opted-in man (Δ185), blocks sensitive crews by default, and keeps merge/leave consensual & silent', () => {
-    const sensOff = assignMonthlyHuddleAwards({
-      optedInHandles: ['A', 'B'],
-      sensitiveCrew: true,
-      sensitiveAwardsEnabled: false
-    });
-    expect(sensOff.enabled).toBe(false);
-
-    const awards = assignMonthlyHuddleAwards({ optedInHandles: ['A', 'B', 'C'] });
-    expect(awards.enabled).toBe(true);
-    expect(awards.assignments).toHaveLength(3);
-    expect(awards.aiPicksAward).toBe(false);
-    expect(awards.hasWinner).toBe(false);
-    expect(awards.showsSuggestionCounts).toBe(false);
-
-    expect(resolveCrewMergeChoice('stay').moved).toBe(false);
-    expect(resolveCrewMergeChoice('join').requiresExplicitYes).toBe(true);
-  });
-
   it('keeps HelpLink outside LookPage, enforces kit boundaries, tokens, scaled fonts, and zero typed numbers', () => {
     for (const file of PART2_ROUTES) {
       const src = fs.readFileSync(file, 'utf8');

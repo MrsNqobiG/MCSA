@@ -152,6 +152,17 @@ export async function deletePost(accountId: string, postId: string): Promise<{ o
   return { ok: true };
 }
 
+/** F32: he took it back and his phone can't tell whether it landed. If it had not, a deleted, empty row takes its reference, so
+ *  a copy still on its way finds the reference used and never appears (the unique index decides, whichever comes first). */
+export async function deletePostByRef(accountId: string, clientRef: string, roomId: string): Promise<void> {
+  await getPool('operational').query(
+    `INSERT INTO operational.posts (account_id, room_id, body, client_ref, deleted_at, wiped_at, derived_from)
+     SELECT $1, id, $4, $2, now(), now(), 'taken_back' FROM operational.rooms WHERE id = $3
+     ON CONFLICT (account_id, client_ref) WHERE client_ref IS NOT NULL DO NOTHING`, [accountId, clientRef, roomId, WIPED]);
+  const p = (await getPool('operational').query(`SELECT id FROM operational.posts WHERE account_id = $1 AND client_ref = $2 AND deleted_at IS NULL`, [accountId, clientRef])).rows[0];
+  if (p) await deletePost(accountId, p.id as string);
+}
+
 /** Removes the words and the edit history of one deleted post, unless a review of it is still open. */
 async function wipe(postId: string): Promise<boolean> {
   if (await safetyItem(postId, true)) return false;

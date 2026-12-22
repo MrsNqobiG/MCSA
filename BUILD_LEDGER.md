@@ -6331,3 +6331,22 @@ GUARD: `tests/e2e/protect-offline.spec.ts`, `tests/tier1/reports.test.ts`, `test
 - **Size:** the two old message screens are now fetched only when opened, so Home stays inside its limit.
 - **Checks:** full Chromium run on F30 and F31 together: 1,042 passed, 2 failed. Both were faults in older tests, not in the app: one counted every record on the phone, the other jumped ahead before a tap was saved. After that run the review's findings were fixed; the specs around them were run again (158 passed); the full run was not repeated. Unit and database tests: 2,556 passed, 2 skipped, 1 todo, and one test whose example screen is no longer unfinished was corrected. 26 of 26 audits. Home page 131.45 of 132 kB. Not run: mutation, coverage, Semgrep, Firefox and WebKit
 GUARD: `tests/e2e/today-card.spec.ts`, `tests/tier1/today.test.ts`, `tests/e2e/home-real.spec.ts`
+
+### F32 — A post waits for signal, and a draft is never lost (more of A5) (22 Dec 2026)
+- **Limitation first:** a post goes out whenever signal comes back, also days later, and then shows as new; whether to ask him first after a day is for the operator. It goes only while MCSA is open on his phone and he stays signed in there. This covers posts from the composer; words in a room, a rally or a reply go back in their box as before. A5 stays partly: no sticker in a post, no voice.
+- **What works:** he taps Share and the post is kept encrypted on his phone first, then sent. With no answer, or if he closes the app on "Sending…", Home shows it with "MCSA has not answered yet" and it goes by itself, once, with the room and the audience he chose. What he has not finished is back in the box when he opens the app again.
+- **Take it back:** always works, also with no signal. If the post may already have landed, it is taken down as soon as there is an answer. If he is writing another post, he is told to finish that one first, so neither is lost.
+- **Another man on the same phone, or signed out:** nothing of his is shown or sent. Every post now says whose it is, and the server refuses it for anyone else.
+- **Help:** nothing on the way to Help or on the heavy-words card has changed. The server reads a post when it lands, as always.
+- **Review:** two independent reviews. The first had 10 findings; the worst: closing the app on "Sending…" lost the words, taking back a post while writing another lost it, and a post that had landed could be posted twice. The second read the rework: 2 high, 5 medium and 4 low, among them an old draft wiped unseen on a slow line, a double post when the phone can't keep anything, and a retry every minute for ever. All are fixed; the last fixes had tests, not a third review.
+- **On the server:** a take-back that arrives before the post itself blocks the late copy: a deleted, empty row holds its reference. The day still counts as a day he showed up. A repeat of a post that landed is answered as posted, also after a pause.
+- **Checks:** with F33.
+GUARD: `tests/tier1/post-taken-back.test.ts`, `tests/e2e/post-offline.spec.ts`, `tests/e2e/home-older.spec.ts`, `tests/e2e/home-real.spec.ts`, `tests/e2e/own-post.spec.ts`
+
+### F33 — Search can look through all posts (more of A16) (22 Dec 2026)
+- **Limitation first:** it finds the newest 20 posts with every word he typed; it does not guess at spelling. Not tested with a very large number of posts. Talks and the help directory are not in Search: nothing in them is verified yet.
+- **What works:** what he types is still looked for on his phone only. A button, "Look through all posts", sends the words once, and says so before he presses. The server does not keep or log them.
+- **Who sees what:** the same rules as Home, and stricter: no sensitive Fireside, not even his own posts there, no private Fireside, no crew. A man who blocked him, or whom he muted, is never found.
+- **Words on the screen:** the line under Search now names what it skips, as the screen list asks.
+- **Checks:** Full Chromium 1,052 passed, 2 failed, on the code before the second review; both were older tests that expected the old behaviour, now corrected. After the fixes the specs around them were run again: 176 passed, and `home-older` passed; `post-offline` passed 4 times over (44 of 44). The full run was not repeated. Unit and database tests 2,563 passed, 2 skipped, 1 todo. 26 of 26 audits. Home page 131.58 of 132 kB. Not run: mutation, coverage, Semgrep, Firefox and WebKit here.
+GUARD: `tests/tier1/search-posts.test.ts`, `tests/e2e/screens-search.spec.ts`

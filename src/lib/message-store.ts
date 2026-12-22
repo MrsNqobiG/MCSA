@@ -39,12 +39,15 @@ const guard = async <T>(job: () => Promise<T>): Promise<T> => {
   if (dead) throw new Error('no answer');
   try { return await job(); } catch (e) { if (e instanceof Error && e.message === 'no answer') dead = true; throw e; }
 };
-type Any = Seen | Known | Out | Waiting | Safe | Men | Posts;
+/** F32: a post on its way (`no`: the server's reason; `tried`: it may have landed; `gone`: he took it back after that), and the one he has not finished. post-store.ts */
+export type Post = { kind: 'post'; who: string; at: number; post: { roomId: string; body: string; rally?: boolean; visibility?: string; repliesClosed?: boolean; clientRef: string }; room: string; no?: string; tried?: boolean; gone?: boolean };
+export type Draft = { kind: 'draft'; who: string; at: number; text: string; room: string | null; visibility: string; closed: boolean; rally: boolean };
+type Any = Seen | Known | Out | Waiting | Safe | Men | Posts | Post | Draft;
 /** looking must never make the store: it would come back, empty, right after a log-out took it away */
 const made = async () => { const there = await indexedDB.databases?.().catch(() => null); return !there || there.some((d) => d.name === 'mcsa-messages'); };
-const rows = () => guard(async () => ((await made()) ? (await store.list()).records : []) as unknown as { id: number; value: Any }[]);
-const change = <T>(job: () => Promise<T>): Promise<T> => inTurn('mcsa-messages', () => guard(job));
-const sending = <T>(job: () => Promise<T>): Promise<T> => inTurn('mcsa-messages-send', job);
+export const rows = () => guard(async () => ((await made()) ? (await store.list()).records : []) as unknown as { id: number; value: Any }[]);
+export const change = <T>(job: () => Promise<T>): Promise<T> => inTurn('mcsa-messages', () => guard(job));
+export const sending = <T>(job: () => Promise<T>): Promise<T> => inTurn('mcsa-messages-send', job);
 const waits = (v: Any): v is Waiting => v.kind === 'send' || v.kind === 'delete' || v.kind === 'receipts';
 /** the same thing asked for: one message, one delete, or his one switch */
 const same = (a: Any, b: Waiting): boolean => a.who === b.who && ((a.kind === 'send' && b.kind === 'send' && a.ref === b.ref)
@@ -63,7 +66,7 @@ const add = async (value: Any) => {
   await store.add(value);
   if (marked() !== life) { await store.wipe(); throw new Error('logged out'); } // it happened while this was written
 };
-const put = async (is: (v: Any) => boolean, value: Any) => { const old = (await rows()).filter((r) => is(r.value)); await add(value); for (const r of old) await store.remove(r.id); };
+export const put = async (is: (v: Any) => boolean, value: Any) => { const old = (await rows()).filter((r) => is(r.value)); await add(value); for (const r of old) await store.remove(r.id); };
 
 /** The server has said who is signed in on this phone (null: nobody). Another man's records go; with nobody, his stay sealed and unshown. */
 export const onlyFor = (who: string | null, at?: string | null): Promise<void> => change(async () => {
@@ -73,7 +76,7 @@ export const onlyFor = (who: string | null, at?: string | null): Promise<void> =
   for (const r of all) if (r.value.kind === 'out' || r.value.who !== who) { await store.remove(r.id); if (r.value.kind === 'receipts') setOff(false); }
 });
 /** the server says it is another man's session: everything of this one goes */
-const drop = (who: string) => change(async () => { for (const r of await rows()) if (r.value.who === who) await store.remove(r.id); setOff(false); });
+export const drop = (who: string) => change(async () => { for (const r of await rows()) if (r.value.who === who) await store.remove(r.id); setOff(false); });
 export const keepInbox = async (who: string, threads: Row[], unlocked: boolean, at: string | null): Promise<void> => {
   await onlyFor(who, at);
   await change(() => put((v) => v.kind === 'seen', { kind: 'seen', who, at: Date.now(), threads, unlocked }));
@@ -100,7 +103,8 @@ const sameSafe = (a: Any, b: Safe): boolean => a.who === b.who && (a.kind === 'r
 const safeRows = async (who: string) => (await rows()).flatMap((r) => (isSafe(r.value) && !r.value.no && r.value.who === who ? [{ id: r.id, value: r.value }] : [])).sort((a, b) => a.id - b.id);
 /** something of this kind waits on this phone: +layout.svelte then sends it from whatever page he is on. No name, no words. */
 const LATER = 'mcsa.later.v1';
-const setLater = (on: boolean) => local(() => { if (on) localStorage.setItem(LATER, '1'); else localStorage.removeItem(LATER); }, undefined);
+/** `fresh`: something new was kept just now, so +layout.svelte starts its few tries again; a run that found old things waiting must not */
+export const setLater = (on: boolean, fresh = false) => local(() => { if (on) { localStorage.setItem(LATER, '1'); if (fresh) dispatchEvent(new Event('mcsa:later')); } else localStorage.removeItem(LATER); }, undefined);
 const goSafe = (f: typeof fetch, w: Safe): Promise<Sent> => {
   const as = w.who ? { as: w.who } : {}; // the server refuses it if another man is signed in by then
   return w.kind === 'report' ? send(f, 'POST', '/api/reports', { kind: w.about, ref: w.ref, roomId: w.roomId, reason: w.reason, ...as })
@@ -108,7 +112,9 @@ const goSafe = (f: typeof fetch, w: Safe): Promise<Sent> => {
 };
 /** how each one ended on this page, whichever run sent it, so nobody has to guess from a missing row */
 const ended = new Map<number, { ok: Record<string, unknown> } | { no: string }>();
-const later = () => change(async () => setLater((await rows()).some((r) => isSafe(r.value))));
+export const later = () => change(async () => setLater((await rows()).some((r) => isSafe(r.value) || (r.value.kind === 'post' && !r.value.no))));
+/** inside change(): this record goes, or carries what is new about it */
+export const mend = (id: number, now: { no?: string; tried?: boolean } | null): Promise<unknown> => (now === null ? store.remove(id) : store.update(id, (v) => ({ ...v, ...now })));
 /** oldest first, inside the one sender's turn. Sending one twice changes nothing on the server, so an answer that got lost is no harm. */
 async function safeRun(f: typeof fetch, who: string, tried = new Set<number>()): Promise<string> {
   let why = '';
@@ -135,7 +141,7 @@ export async function actSafe(f: typeof fetch, w: Safe): Promise<SafeDone> {
     if (!w.who) throw new Error('nobody known');
     id = await change(async () => {
       await put((v) => sameSafe(v, w), w);
-      setLater(true);
+      setLater(true, true);
       if (w.kind !== 'report' && w.on) for (const r of await rows()) if (r.value.kind === 'posts') await store.update(r.id, (v) => ({ ...v, list: (v as Posts).list.filter((p) => low(p.handle) !== low(w.handle)) }));
       // what still waits for a man he blocks never goes, not even after he unblocks him: it says so in his inbox
       if (w.kind === 'block' && w.on) for (const r of await rows()) if (r.value.kind === 'send' && r.value.who === w.who && low(r.value.handle) === low(w.handle)) await store.update(r.id, (v) => ({ ...v, no: 'blocked' }));

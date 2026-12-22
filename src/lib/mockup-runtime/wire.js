@@ -149,7 +149,7 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  * @param {{ signedIn: () => boolean,
  *           requestJoin: (payload: {role: string, acks: boolean[], consents: boolean[]}, resume: () => void) => void,
  *           saveAvatar: (recipe: Record<string, number>) => void,
- *           savePost: (post: {roomId: string, body: string, rally?: boolean, visibility?: string, repliesClosed?: boolean}, id?: number, said?: object) => void, loadOlder: () => void,
+ *           takeBack: (row: number, id: string) => void, savePost: (post: {roomId: string, body: string, rally?: boolean, visibility?: string, repliesClosed?: boolean}, id?: number, said?: object) => void, loadOlder: () => void,
  *           saveConsent: (purpose: string, granted: boolean) => void, consentNotSent: () => void, choiceNotSent: (always?: boolean) => void,
  *           saveCheckin: (moodId: string) => void, checkinNotSent: () => void,
  *           downloadData: () => void, requestDelete: () => void, logOut: () => void,
@@ -383,11 +383,14 @@ export function wire(logic, host) {
     // posts already loaded. Signed out: the design's own demo rows, filtered the same way (the screen carries DEMO DATA).
     if (host && s.screen === 'search' && Array.isArray(v.searchResults)) {
       const q = String(s.x_searchQ ?? '');
+      v.searchBox = q;
       if (host.signedIn()) {
         v.searchResults = searchResults({ q, tab: s.searchTab ?? 'All', go: (sc, extra) => logic.go(sc, extra), rooms: ROOMS.map((r) => ({ ...r, avs: facesIn(r.id) })), posts: (s.posts ?? []).filter((/** @type {any} */ p) => !p.kept), experts: s.x_experts ?? [], tracks: v.tracks ?? [], people: PEOPLE });
         // F25: his own words from this visit only: in memory, never kept on the phone or sent. One counts when it led somewhere.
         const words = q.trim(), past = /** @type {string[]} */ (s.x_searches ?? []);
         v.recentSearches = past;
+        v.searchQ = words;
+        v.openPost = (/** @type {string} */ id) => host.openPost(id);
         v.searchAgain = (/** @type {string} */ w) => logic.setState({ x_searchQ: w });
         v.clearSearches = () => logic.setState({ x_searches: [] });
         if (words) v.searchResults = v.searchResults.map((/** @type {any} */ r) => (r.empty ? r : { ...r, open: () => { logic.setState({ x_searches: [words, ...past.filter((w) => w !== words)].slice(0, 5) }); r.open(); } }));
@@ -687,7 +690,7 @@ export function wire(logic, host) {
           const mine = (/** @type {string[]} */ l) => l.map((x) => (x === face ? v.heroAv : x));
           v.posts = v.posts.filter((/** @type {any} */ po) => po.real || po.pending).map((/** @type {any} */ po) => ({
             ...po, respectAvs: mine(po.respectAvs), solAvs: mine(po.solAvs), rallyAvs: mine(po.rallyAvs),
-            ...(po.who === 'me' ? { name: 'You', av: v.heroAv, mood: v.mood.color } : {}), ...(po.pending ? { rally: false, canRequest: false, showReq: false, drop: () => logic.setState((/** @type {any} */ st) => ({ posts: st.posts.filter((/** @type {any} */ x) => x.id !== po.id) })), again: again(po, () => logic.setState((/** @type {any} */ st) => ({ posts: st.posts.map((/** @type {any} */ x) => (x.id === po.id ? { ...x, failed: undefined } : x)) }))) } : {})
+            ...(po.who === 'me' ? { name: 'You', av: v.heroAv, mood: v.mood.color } : {}), ...(po.pending ? { rally: false, canRequest: false, showReq: false, takeBack: po.waits ? () => host.takeBack(po.waits, po.id) : undefined, drop: () => logic.setState((/** @type {any} */ st) => ({ posts: st.posts.filter((/** @type {any} */ x) => x.id !== po.id) })), again: again(po, () => logic.setState((/** @type {any} */ st) => ({ posts: st.posts.map((/** @type {any} */ x) => (x.id === po.id ? { ...x, failed: undefined } : x)) }))) } : {})
           }));
         }
         v.posts = v.posts.map((po) => {
@@ -884,10 +887,9 @@ export function wire(logic, host) {
           // L302: wait for the session check, or a post shared before it answers is silently never saved
           try {
             host.whenSessionKnown(() => {
-              if (host.signedIn()) { host.savePost(post, id); return; }
-              host.choiceNotSent(host.hintedOffline?.());
-              if (host.hintedOffline?.()) putBack(logic, post, id);
-              else set(false); // a visitor trying the sample
+              if (host.signedIn() || host.hintedOffline?.()) { host.savePost(post, id); return; }
+              host.choiceNotSent();
+              set(false); // a visitor trying the sample
             });
           } catch { /* the composer still closes */ }
         }

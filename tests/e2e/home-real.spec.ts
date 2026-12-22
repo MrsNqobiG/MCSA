@@ -39,7 +39,7 @@ test('Home: no sample man; what he shares is saved, and Respect on it at once is
   await a.ctx.close();
 });
 
-test('Home: while it saves it says Sending; when it does not go it leaves Home and his words are back in the box', async ({ browser }) => {
+test('Home: while it saves it says Sending; when it does not go it says so, and he can take his words back into the box', async ({ browser }) => {
   const a = await man(browser, 'hs'), text = 'Not lost ' + uniq();
   let let_go = () => {}; const held = new Promise<void>((ok) => { let_go = ok; });
   await a.page.goto('/?screen=home');
@@ -57,13 +57,14 @@ test('Home: while it saves it says Sending; when it does not go it leaves Home a
   await expect(post).toContainText('You');
   await expect(post.locator('button', { hasText: 'Respect' })).toHaveCount(0);
   let_go();
-  await expect(post).toHaveCount(0);
+  await expect(post).toContainText('MCSA has not answered yet.'); // F32: it waits on his phone
   const told = a.page.locator('[data-host-screen="queued"]');
-  await expect(told).toContainText('Your words are still here.');
+  await expect(told).toContainText('Saved on this phone, not sent yet');
   await told.getByRole('button').first().click();
-  await a.page.locator('[data-action="goComposer"]').click();
+  await post.getByRole('button', { name: 'Take it back' }).click();
   await expect(a.page.locator('textarea').first()).toHaveValue(text);
   await expect(trusted).toHaveAttribute('aria-pressed', 'true'); // F26: sending it again must not show it to more men than he chose
+  await a.page.unroute('**/api/posts');
   const again = a.page.waitForRequest((r) => r.url().endsWith('/api/posts') && r.method() === 'POST');
   await a.page.locator('[data-action="share"]').click();
   expect((await again).postDataJSON()).toMatchObject({ body: text, visibility: 'trusted' });

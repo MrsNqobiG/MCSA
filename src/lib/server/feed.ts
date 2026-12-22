@@ -108,6 +108,20 @@ export async function feedPage(accountId: string, opts: { limit?: number; after?
   return { posts: seen.map(shape), next: rows.length > limit ? (seen.at(-1)!.place as string) : null };
 }
 
+/** F33 (A16): his words in posts everyone on Home may see, newest first. Never a sensitive room (his own included), a private
+ *  Fireside, a crew or a wall. The words are used for this one question: never stored, never logged. */
+export async function searchPosts(accountId: string, words: string, limit = 20): Promise<Pick<FeedPost, 'id' | 'handle' | 'roomName' | 'body' | 'createdAt' | 'mine'>[]> {
+  const each = [...new Set(words.toLowerCase().split(/\s+/).filter(Boolean))].map((w) => '%' + w.replace(/[\\%_]/g, '\\$&') + '%');
+  if (!each.length) return [];
+  const { rows } = await getPool('operational').query(
+    `SELECT p.id, p.body, r.name AS room_name, p.created_at, a.handle, (p.account_id = $1) AS mine
+     ${BASE}
+       AND NOT r.sensitive AND NOT r.wall AND r.tier NOT IN ('private', 'crew') AND ${VISIBLE_ON_HOME}
+       AND p.body ILIKE ALL ($2::text[])
+     ORDER BY p.created_at DESC, p.id DESC LIMIT $3`, [accountId, each, limit]);
+  return rows.map((r) => ({ id: r.id, handle: r.handle, roomName: r.room_name, body: r.body, createdAt: (r.created_at as Date).toISOString(), mine: r.mine }));
+}
+
 /** A room's own posts, oldest first (it reads as a conversation). A sensitive room is readable only by its members. */
 export async function roomPosts(accountId: string, roomId: string, limit = 100, during: { from: string; to: string } | null = null): Promise<FeedPost[]> {
   const cfg = await knownRoom(roomId);

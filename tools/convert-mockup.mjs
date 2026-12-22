@@ -843,7 +843,7 @@ const SCREENS = [
   { cond: 'v.is.dms', label: 'A19 DM list', component: 'DmListScreen', later: true },
   { cond: 'v.is.dm', label: 'A20 DM conversation', component: 'DmScreen', later: true },
   { cond: 'v.is.notifs', label: 'A26 Notifications', component: 'NotifsScreen' },
-  { cond: 'v.is.search', label: 'A16 Search', component: 'SearchScreen' },
+  { cond: 'v.is.search', label: 'A16 Search', component: 'SearchScreen', later: true },
   { cond: 'v.is.saved', label: 'A17 Saved', component: 'SavedScreen' },
   { cond: 'v.is.member', label: 'A15 Member profile', component: 'MemberScreen' },
   { cond: 'v.is.settings', label: 'S1 Settings', component: 'SettingsScreen' },

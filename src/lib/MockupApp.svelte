@@ -65,20 +65,13 @@
     lastScreen = id;
   });
   // L600 (W1): the design draws A16's box with no handler. The host listens on the phone (event delegation, so the generated
-  // markup stays untouched) and keeps the words in x_searchQ; wire.js filters on the phone. Coming back to A16 (Back from
-  // a result) puts his words back in the box, so the box and the list never disagree. Nothing is sent anywhere.
+  // markup stays untouched) and keeps the words in x_searchQ; wire.js filters on the phone. SearchScreen.svelte shows them in
+  // the box again when he comes back. Only its own button sends them anywhere (F33).
   const SEARCH_BOX = '[data-screen-label="A16 Search"] input';
   function onPhoneInput(/** @type {Event} */ e) {
     const t = /** @type {HTMLElement | null} */ (e.target);
     if (t instanceof HTMLInputElement && t.matches(SEARCH_BOX)) logic.setState({ x_searchQ: t.value });
   }
-  $effect(() => {
-    if (v.screenId !== 'search') return;
-    const box = /** @type {HTMLInputElement | null} */ ((/** @type {HTMLElement | null} */ (shell))?.querySelector(SEARCH_BOX) ?? null);
-    const q = logic.state.x_searchQ ?? '';
-    if (box && box.value !== q) box.value = q;
-    if (box && !box.getAttribute('aria-label')) box.setAttribute('aria-label', 'Search rooms, majita, posts');
-  });
   // M6 report control: what he is reporting, his optional words, and the outcome shown to him
   let rep = $state(null);
   let repReason = $state('');
@@ -98,17 +91,32 @@
 
   const whenKnown = (/** @type {() => void} */ fn) => { if (sessionKnown) fn(); else sessionWaiters.push(fn); };
   const lostPosts = new Map(); // F1: words that got no answer keep their one-time reference, so sending them again cannot post them twice
+  const sameWords = (/** @type {any} */ p) => JSON.stringify([p.roomId, p.parentId, p.visibility, p.repliesClosed, p.body]);
   /** @param {string} postId */
   const readRally = (postId) => { api('/api/rally/' + encodeURIComponent(postId)).then((r) => { if (r?.ok && logic.state.x_rallyFor === postId) logic.setState({ x_rally: { post: r.post, timing: r.timing, words: r.words } }); }).catch(() => {}); };
   /** saves a post or a rally word; when it was not saved he is told why, in the server's words @param {any} post */
   async function sendPost(post) {
-    const key = JSON.stringify([post.roomId, post.parentId, post.visibility, post.repliesClosed, post.body]), ref = post.clientRef ??= lostPosts.get(key) ?? newClientRef();
+    const key = sameWords(post), ref = post.clientRef ??= lostPosts.get(key) ?? newClientRef();
     lostPosts.delete(key);
     let r = null;
-    try { r = await api('/api/posts', post); } catch { /* no answer */ }
+    try { r = await api('/api/posts', myHandle ? { ...post, as: myHandle } : post); } catch { /* no answer */ }
     if (!r?.ok) lostPosts.set(key, ref);
     if (!r?.ok) queuedNotice = r?.message ?? (r?.reason === 'signed_out' ? 'Not posted. You are signed out. Your words are still here. Sign in and try again.' : 'Not posted. Your words are still here. Check your signal and try again.');
     return r?.ok ? r.postId || true : false;
+  }
+  /** F32: a post from the composer is kept on this phone before it is sent. null: it waits there @param {any} post @param {any} id */
+  async function keepAndSend(post, id) {
+    const key = sameWords(post), ref = post.clientRef ??= lostPosts.get(key) ?? newClientRef();
+    lostPosts.delete(key);
+    const m = await import('./post-store').catch(() => null);
+    const r = await m?.share(fetch, post, myHandle, logic.state.posts.find((/** @type {any} */ p) => p.id === id)?.room ?? '', () => !!logic.state.text.trim());
+    if (!r || r.state === 'unkept') { if (signedIn) return sendPost(post); queuedNotice = NOT_SENT_LINE; return false; }
+    const why = r.message ?? (r.reason === 'signed_out' ? 'Not posted. You are signed out. Your words are still here. Sign in and try again.' : r.reason === 'gone' ? 'Not posted from this page. Your words are still here. If you share them again, they are posted once.' : 'Not posted. Your words are still here. Try again in a moment.');
+    if (r.state === 'refused') { if (r.reason === 'gone') lostPosts.set(key, ref); queuedNotice = why; return false; }
+    await m?.showWaiting(logic, r.state === 'done' ? undefined : id).catch(() => {}); // others in the line may have gone with it
+    if (r.state === 'done') return r.id || true;
+    queuedNotice = r.state === 'waits' ? QUEUED_LINE : r.reason === 'signed_out' ? 'Not posted yet. You are signed out. This post is kept on this phone and goes when you sign in again.' : why;
+    return null;
   }
   /** fetch with an explicit timeout (CLAUDE.md §4) */
   async function api(path, body) {
@@ -425,7 +433,8 @@
     // the post appears in the feed at once (the mock-up's own behaviour) and is saved behind it. F1: if it was not saved
     // he is told, it leaves his feed, and his words go back in the box; sending again can't post it twice (clientRef).
     savePost: async (/** @type {any} */ post, /** @type {any} */ id, /** @type {any} */ said) => {
-      const sent = await sendPost(post), mine = (/** @type {any} */ p) => p.id === id;
+      const mine = (/** @type {any} */ p) => p.id === id, sent = said ? await sendPost(post) : await keepAndSend(post, id);
+      if (sent === null) return; // it waits
       // F26: when it did not go, his words go back in the box they came from; if he is writing there again, it stays where it is, "Not posted", with Try again
       const room = post.roomId, kept = (/** @type {any} */ p, /** @type {any} */ busy) => (busy?.trim() ? [{ ...p, failed: post }] : []);
       if (said) { // said in a room
@@ -436,6 +445,12 @@
       }
       if (sent) { logic.setState((/** @type {any} */ st) => ({ posts: st.posts.map((/** @type {any} */ p) => (mine(p) ? { ...p, savedAs: 'r:' + sent } : p)) })); void loadFeed(); return; }
       putBack(logic, post, id);
+    },
+    // F32: his words go back in the box; if it had gone meanwhile, Home shows it
+    takeBack: async (/** @type {number} */ row, /** @type {string} */ id) => {
+      if (logic.state.text.trim()) { queuedNotice = 'Not taken back. You are writing another post: share it or clear it first. This one keeps waiting.'; return; }
+      const post = await import('./post-store').then((m) => m.takePost(row)).catch(() => null);
+      if (post) { putBack(logic, post, id); logic.go('composer'); } else { void showWaiting(); void loadFeed(); }
     },
     // G1: no signal → kept on this phone, encrypted, and sent when the app next opens online
     // L165 (step 6 review): his NEWEST move of a switch wins. An older move of the same switch, kept on the phone with no
@@ -596,12 +611,21 @@
     if (f?.ok && r !== reacts) return loadFeed();
     if (f?.ok) {
       applyFeed(logic, f.posts, myHandle, f.next);
-      void his.then((m) => m?.keepPosts(myHandle, f.posts, (/** @type {string} */ id) => SEARCH_HIDDEN_ROOMS(id) || roomsNeverNamed.includes(id))).catch(() => {});
+      void his.then((m) => m?.keepPosts(myHandle, f.posts, quietRoom)).catch(() => {});
     } else { logic.setState({ x_feed: f?.reason === 'signed_out' ? 'signed_out' : 'failed' }); if (f?.reason !== 'signed_out') void showKept(); }
   }
-  let his = /** @type {Promise<typeof import('./message-store') | null>} */ (Promise.resolve(null)); // this phone may keep things for him once this is done
+  const showWaiting = () => import('./post-store').then((m) => m.showWaiting(logic)).catch(() => {});
+  const quietRoom = (/** @type {string} */ id) => SEARCH_HIDDEN_ROOMS(id) || roomsNeverNamed.includes(id);
+  let typing = false; // he has words in a box, or had until a moment ago
+  let his = /** @type {Promise<typeof import('./post-store') | null>} */ (Promise.resolve(null)); // this phone may keep things for him once this is done
   /** F31: no answer: the posts this phone last saw, if he has none on the screen */
-  const showKept = () => import('./message-store').then((m) => m.showPosts(logic, applyFeed)).catch(() => {});
+  const showKept = () => import('./post-store').then((m) => m.showPosts(logic, applyFeed)).catch(() => {});
+  $effect(() => { if (v.unsent || typing) { typing = !!v.unsent; import('./post-store').then((m) => m.typed(logic, myHandle)).catch(() => {}); } }); // F32: what he is writing is kept
+  $effect(() => {
+    const went = () => { void showWaiting(); void loadFeed(); };
+    addEventListener('mcsa:posted', went);
+    return () => removeEventListener('mcsa:posted', went);
+  });
   /** F28: the next page of Home, below what he has; one that a newer Home overtook is dropped */
   async function loadOlder() {
     const at = logic.state.x_next, n = logic.state.posts.filter((/** @type {any} */ p) => p.real).length;
@@ -619,7 +643,7 @@
   }
   /** what only the server knows about him; read at the start and again when he has just joined */
   function loadHis() {
-    his = import('./message-store').then((m) => m.settle(fetch, myHandle).then(() => m)).catch(() => null);
+    his = import('./post-store').then((m) => m.open(fetch, logic, myHandle, quietRoom).then(() => m)).catch(() => null);
     let first = false; // a block or mute that waits goes before Home is read, so he does not see that man again
     try { first = localStorage.getItem('mcsa.later.v1') !== null; } catch { /* storage may be blocked */ }
     if (first) void his.then(() => loadFeed()); else void loadFeed();
@@ -780,7 +804,7 @@
       sessionFailed = true;
       hinted = !signedIn && await Promise.race([signedInHint(), new Promise((r) => setTimeout(() => r(false), 1500))]).catch(() => false);
       markSessionKnown();
-      if (hinted) { logic.setState({ x_feed: 'failed' }); void showKept(); } // re-render: HELP's "I'm not safe" may now show
+      if (hinted) { logic.setState({ x_feed: 'failed' }); void showKept(); his = import('./post-store').then((m) => m.open(fetch, logic, '', quietRoom).then(() => m)).catch(() => null); } // re-render: HELP's "I'm not safe" may now show
       window.addEventListener('online', recheck, { once: true }); // ask again when signal returns (the browser's own event; no polling)
     };
     again = recheck;
@@ -803,7 +827,7 @@
         forgetSignedIn().catch(() => {});
         import('./message-store').then((m) => m.onlyFor(null)).catch(() => {});
         markSessionKnown();
-        logic.setState({ posts: logic.state.posts.filter((/** @type {any} */ p) => !p.kept) }); // F31: what his phone kept is not for whoever is here now
+        import('./post-store').then((m) => m.signedOut(logic)).catch(() => {}); // F31, F32: what his phone kept is not for whoever is here now
         if (wasHinted) {
           // L309 review: kept on the hint, but the server says he is signed out here now. It can never go as his, so stop,
           // drop the kept copy, and say so plainly: never leave "it goes when there's signal" on screen.
@@ -980,7 +1004,7 @@
   {#if queuedNotice && !v.is?.help && !v.is?.crisis}
     <!-- G1: he always knows whether what he just chose reached us. #30: never on top of the numbers or A7; it waits until he leaves them -->
     <div class="panel" data-host-screen="queued">
-      <div class="head" role="status"><h1>{queuedNotice.match(/^Not (posted|joined)/)?.[0] ?? "No connection"}</h1><p>{queuedNotice}</p></div>
+      <div class="head" role="status"><h1>{queuedNotice.match(/^Not (posted|joined|taken back)/)?.[0] ?? "No connection"}</h1><p>{queuedNotice}</p></div>
       <div class="foot">
         {#if queuedNotice.includes('paused')}<a class="secondary" href="/firesides/timeout" target="_blank" rel="noopener">See why</a><a class="secondary" href="/help" data-sveltekit-reload>Help</a>{/if}
         <button class="primary" onclick={() => { queuedNotice = ''; }}>Sharp</button></div>

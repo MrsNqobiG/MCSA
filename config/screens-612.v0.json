@@ -790,6 +790,16 @@
       "status": "partly",
       "evidence": "/bookings/share — tests/e2e/bookings-native.spec.ts, tests/unit/batch-02-part2.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
       "note": "F21: to one brother, a crew, a Fireside or the wall. Missing: the card has words only, no link to Help or the tool; a crew huddle; only a message to a brother waits with no signal"
+    },
+    "A16": {
+      "status": "partly",
+      "evidence": "Search — tests/e2e/screens-search.spec.ts, tests/tier1/search-posts.test.ts, tests/unit/search.test.ts (22 Dec 2026)",
+      "note": "F33: what he types is looked for on his phone; one button looks through all posts he may see, and his words are not kept. Left: talks and the help directory (nothing verified in them yet) and voice"
+    },
+    "A5": {
+      "status": "partly",
+      "evidence": "Composer — tests/e2e/post-offline.spec.ts, tests/e2e/own-post.spec.ts, tests/e2e/home-real.spec.ts, tests/tier1/post-visibility.test.ts (22 Dec 2026)",
+      "note": "F32: a draft is never lost; a post is kept on the phone before it is sent and goes by itself, once. Left: a sticker in a post, voice, and the unsigned line about who can read the wall (it names applicants, who cannot read posts in this build)"
     }
   }
 }

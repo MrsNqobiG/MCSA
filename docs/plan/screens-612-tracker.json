@@ -584,9 +584,9 @@
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
       "status": "partly",
-      "how": "mock-up inventory",
-      "evidence": "docs/plan/screen-inventory-2026-11-09.md",
-      "note": ""
+      "how": "mock-up inventory, set by hand",
+      "evidence": "Search — tests/e2e/screens-search.spec.ts, tests/tier1/search-posts.test.ts, tests/unit/search.test.ts (22 Dec 2026)",
+      "note": "F33: what he types is looked for on his phone; one button looks through all posts he may see, and his words are not kept. Left: talks and the help directory (nothing verified in them yet) and voice"
     },
     {
       "code": "A26",
@@ -870,9 +870,9 @@
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
       "status": "partly",
-      "how": "mock-up inventory",
-      "evidence": "docs/plan/screen-inventory-2026-11-09.md",
-      "note": ""
+      "how": "mock-up inventory, set by hand",
+      "evidence": "Composer — tests/e2e/post-offline.spec.ts, tests/e2e/own-post.spec.ts, tests/e2e/home-real.spec.ts, tests/tier1/post-visibility.test.ts (22 Dec 2026)",
+      "note": "F32: a draft is never lost; a post is kept on the phone before it is sent and goes by itself, once. Left: a sticker in a post, voice, and the unsigned line about who can read the wall (it names applicants, who cannot read posts in this build)"
     },
     {
       "code": "MJ-07",

@@ -16,7 +16,7 @@ export async function read(fetchFn: typeof fetch, url: string): Promise<{ state:
 }
 
 /** A change sent to the server: ok only when it says ok; 'offline' when it never answered, so nothing is known to have changed. */
-export type Sent = { ok: true; body: Record<string, unknown> } | { ok: false; reason: string };
+export type Sent = { ok: true; body: Record<string, unknown> } | { ok: false; reason: string; message?: string };
 export async function send(fetchFn: typeof fetch, method: 'POST' | 'PATCH' | 'DELETE', url: string, body?: unknown): Promise<Sent> {
   try {
     const r = await fetchFn(url, {
@@ -26,7 +26,7 @@ export async function send(fetchFn: typeof fetch, method: 'POST' | 'PATCH' | 'DE
     });
     const j = (await r.json().catch(() => null)) as Record<string, unknown> | null;
     if (r.ok && j?.ok === true) return { ok: true, body: j };
-    return { ok: false, reason: typeof j?.reason === 'string' ? j.reason : 'error' };
+    return { ok: false, reason: typeof j?.reason === 'string' ? j.reason : 'error', ...(typeof j?.message === 'string' ? { message: j.message } : {}) };
   } catch {
     return { ok: false, reason: 'offline' };
   }

@@ -138,6 +138,11 @@ export async function createPost(input: { accountId: string; roomId: string; bod
   const known = await knownRoom(input.roomId);
   if (!known || (known.wall && !input.wall && !input.parentId)) return { ok: false, reason: 'bad_room' };
   await rooms();
+  // F32: the same post, sent again after a lost answer. It is asked first: a pause or closed replies since then must not make it "not posted"
+  if (input.clientRef) {
+    const first = await getPool('operational').query(`SELECT id FROM operational.posts WHERE account_id = $1 AND client_ref = $2`, [input.accountId, input.clientRef]);
+    if (first.rowCount) return { ok: true, postId: first.rows[0].id, offeredHelp: false };
+  }
   // F5 (MJ-06): paused in this ONE room by a moderator; the answer carries the help link like every other (api/posts)
   if (!input.isDemo && (await pausedIn(input.accountId, input.roomId))) return { ok: false, reason: 'paused' };
   // L417 (security review of L415): a reply must answer a visible top-level post in the SAME room, or nothing is written

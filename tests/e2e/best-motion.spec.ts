@@ -78,6 +78,7 @@ test('A20: only the newest message is set to rise, and none when a distress card
   await page.goto('/?screen=dm');
   const screen = page.locator('[data-screen-label="A20 DM conversation"]');
   const bubs = screen.locator('.bub');
+  await expect(bubs.first()).toBeVisible(); // the screen is fetched when he opens it
   const n = await bubs.count();
   expect(n).toBeGreaterThan(1);
   for (let i = 0; i < n - 1; i++) await expect(bubs.nth(i)).not.toHaveCSS('transition-property', /transform/);

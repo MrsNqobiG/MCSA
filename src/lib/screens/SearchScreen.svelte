@@ -2,13 +2,29 @@
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
+  import { send } from '$lib/recovered-client';
   let { v } = $props();
+
+  // F33: what he types stays on his phone. Only this button asks the server, for posts this phone has not got.
+  let asked = $state(''), view = $state(''), found = $state(/** @type {{ id: string, handle: string, roomName: string, body: string, mine: boolean }[]} */ ([]));
+  const here = $derived(v.searchQ && asked === v.searchQ); // the answer is for the words in the box now
+  const wanted = $derived(v.searchTabs.some((/** @type {{ label: string, bg: string }} */ t) => t.bg === 'var(--t-text)' && /^(All|Posts)$/.test(t.label)));
+  async function everywhere() {
+    const words = v.searchQ;
+    if (here && view === 'busy') return;
+    asked = words; view = 'busy'; found = [];
+    const r = await send(fetch, 'POST', '/api/search', { words });
+    if (asked !== words) return; // he asked for something else meanwhile
+    found = r.ok && Array.isArray(r.body.posts) ? r.body.posts : [];
+    view = r.ok ? 'ok' : r.reason === 'rate_limited' || r.reason === 'signed_out' ? r.reason : 'error';
+  }
+  const SAY = /** @type {Record<string, string>} */ ({ busy: 'Looking through all posts…', error: 'We could not look through all posts. Check your signal and try again.', rate_limited: 'That is a lot of searches. Try again in a few minutes.', signed_out: 'You are signed out. Sign in to search all posts.' });
 </script>
 
 <div class="lk" data-screen-label="A16 Search" data-motion>
   <div class="lk-bar back">
     <button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button>
-    <label class="search"><Icon name="search" size={20} /><input placeholder="Search rooms, majita, posts" /></label>
+    <label class="search"><Icon name="search" size={20} /><input placeholder="Search rooms, majita, posts" aria-label="Search rooms, majita, posts" value={v.searchBox ?? ''} /></label>
   </div>
   <div class="lk-seg tabs">{#each v.searchTabs as st}<button aria-pressed={st.bg === 'var(--t-text)'} data-action="st.pick" onclick={st.pick}>{st.label}</button>{/each}</div>
   <div class="lk-scroll" tabindex="0">
@@ -24,7 +40,18 @@
         </button>
       {/each}
     </div>
-    <p class="lk-note">Search never reaches private rooms or messages, and men who blocked you never appear.</p>
+    {#if v.searchQ?.length > 1 && wanted}
+      <section class="all" aria-label="All posts">
+        <button class="lk-btn ghost" data-action="searchAll" aria-disabled={here && view === 'busy'} onclick={everywhere}>Look through all posts</button>
+        <p class="lk-note" role="status">{!here ? 'Only this button sends your words to MCSA. They are not kept.' : view === 'ok' ? (found.length ? `${found.length === 20 ? 'The newest 20' : found.length} ${found.length === 1 ? 'post has' : 'posts have'} these words.` : 'No post you can see has these words.') : SAY[view]}</p>
+        {#if here && found.length}
+          <div class="lk-card lk-rows results">
+            {#each found as p (p.id)}<button class="lk-row" data-action="foundPost" onclick={() => v.openPost(p.id)}><span class="tx"><b>{p.body.length > 90 ? p.body.slice(0, 89).trimEnd() + '…' : p.body}</b><small>{p.mine ? 'You' : p.handle} · {p.roomName}</small></span><span class="lk-label kind">Post</span></button>{/each}
+          </div>
+        {/if}
+      </section>
+    {/if}
+    <p class="lk-note">Search skips crews, messages and sensitive Firesides, and men who blocked you never appear. Looking for help? <a href="/help" data-sveltekit-reload>See the help numbers</a>.</p>
   </div>
 </div>
 
@@ -38,6 +65,10 @@
   .recent { font-size: calc(10.5px * var(--lk-a)); }
   .quiet { box-shadow: none; background: var(--t-wash); cursor: default; }
   .results { margin-top: 16px; }
+  .all { display: flex; flex-direction: column; align-items: stretch; padding: 16px 20px 0; }
+  .all .results { margin: 8px 0 0; width: 100%; }
+  .lk-note a { color: inherit; display: inline-flex; align-items: center; min-height: 48px; }
+  b { overflow-wrap: anywhere; }
   .pic { width: 44px; height: 44px; flex: none; overflow: hidden; background: var(--t-wash); }
   .pic img { width: 100%; height: 100%; display: block; object-fit: cover; }
   .kind { color: var(--t-line); }

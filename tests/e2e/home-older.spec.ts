@@ -71,7 +71,7 @@ test('he speaks in a room between two pages: its posts are not skipped, and "up 
   } finally { await db.query('DELETE FROM operational.posts WHERE body LIKE $1', [tag + '%']); }
 });
 
-test('a post that did not go while he writes the next one stays on Home, and goes once when tried again', async ({ page }) => {
+test('a post that did not go while he writes the next one stays on Home, and goes by itself, once', async ({ page }) => {
   await page.goto('/');
   const tag = 'twice' + Math.random().toString(36).slice(2, 7);
   await page.evaluate(async (h) => { await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) }); }, 'ot_' + Math.random().toString(36).slice(2, 10));
@@ -91,8 +91,8 @@ test('a post that did not go while he writes the next one stays on Home, and goe
   await composer.locator('[data-action="back"]').click();
   await expect(home(page).locator('.post').first()).toContainText(tag);
   const mine = home(page).locator('.post', { hasText: tag });
-  await expect(mine).toContainText('Not posted.');
-  await mine.getByRole('button', { name: 'Try again' }).click();
+  await expect(mine).toContainText('MCSA has not answered yet.'); // F32: it waits on his phone
+  await page.evaluate(() => dispatchEvent(new Event('online')));
   await expect(mine.locator('[data-action="p.respect"]')).toBeVisible();
   await expect(mine).toHaveCount(1);
   expect((await db.query('SELECT 1 FROM operational.posts WHERE body = $1', [tag])).rowCount).toBe(1);

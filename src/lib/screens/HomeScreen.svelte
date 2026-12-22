@@ -70,7 +70,7 @@
               <span class="rl">{p.rallyLabel}</span><span class="open">Words open here ›</span>
             </button>
           {/if}
-          {#if p.kept}<!-- nothing to press: it could not be saved -->{:else if p.pending}<p class="lk-meta">{p.savedAs ? 'Posted.' : p.again ? 'Not posted.' : 'Sending…'}</p>{#if p.again}<button class="report" data-action="again" onclick={p.again}>Try again</button><button class="report" data-action="drop" onclick={p.drop}>Remove</button>{/if}{:else}<div class="acts">
+          {#if p.kept}<!-- nothing to press: it could not be saved -->{:else if p.pending}<p class="lk-meta">{p.says ? p.says : p.savedAs ? 'Posted.' : p.again ? 'Not posted.' : 'Sending…'}</p>{#if p.takeBack}<button class="report" data-action="takeBack" onclick={p.takeBack}>Take it back</button>{/if}{#if p.again}<button class="report" data-action="again" onclick={p.again}>Try again</button><button class="report" data-action="drop" onclick={p.drop}>Remove</button>{/if}{:else}<div class="acts">
             <button class="react" class:on={p.respectBorder === 'var(--t-text)'} aria-pressed={p.respectBorder === 'var(--t-text)'} data-action="p.respect" onclick={p.respect}>
               <span class="rw">Respect</span>{#if p.respectN !== null}<span class="n">{p.respectN}</span>{/if}
               {#if p.respectAvs.length}<span class="faces">{#each p.respectAvs as a}<img src={a} alt="" width="20" height="20" />{/each}</span>{/if}

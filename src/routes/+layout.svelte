@@ -62,7 +62,7 @@
     return () => { removeEventListener('storage', onStorage); removeEventListener('mcsa:access', apply); };
   });
 
-  // F30: a block, mute or report that had no signal waits on this phone; it goes from whatever page he is on: when a page
+  // F30: a block, mute, report (F30) or post (F32) that had no signal waits on this phone; it goes from whatever page he is on: when a page
   // opens, when signal or the app comes back, and three more times, further and further apart
   onMount(() => {
     let tries = 0, timer: ReturnType<typeof setTimeout> | undefined, last = -Infinity;
@@ -70,11 +70,13 @@
     const later = () => {
       if (document.visibilityState !== 'visible' || !waits() || performance.now() - last < 5000) return;
       last = performance.now(); clearTimeout(timer);
-      void import('$lib/message-store').then((m) => m.sendLater(fetch)).catch(() => false).then((refused) => { if (refused) void tell('refused'); else if (waits() && tries < 3) timer = setTimeout(later, 60_000 * 5 ** tries++); });
+      void import('$lib/post-store').then((m) => m.sendAll(fetch)).catch(() => false).then((refused) => { if (refused) void tell('refused'); else if (waits() && tries < 3) timer = setTimeout(later, 60_000 * 5 ** tries++); });
     };
     const signal = () => { last = -Infinity; tries = 0; later(); };
+    const soon = () => { tries = 0; clearTimeout(timer); timer = setTimeout(later, 60_000); }; // something new waits: a slow line gives no sign when it is better
+    addEventListener('mcsa:later', soon);
     later(); addEventListener('online', signal); document.addEventListener('visibilitychange', later);
-    return () => { clearTimeout(timer); removeEventListener('online', signal); document.removeEventListener('visibilitychange', later); };
+    return () => { clearTimeout(timer); removeEventListener('mcsa:later', soon); removeEventListener('online', signal); document.removeEventListener('visibilitychange', later); };
   });
 </script>
 

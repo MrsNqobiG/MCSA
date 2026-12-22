@@ -24,7 +24,7 @@ Stores: **Op** operational, **Cl** clinical, **Phone** on his phone only. No new
 | # | Feature | 612 ids | Today | Store | Blocks |
 |---|---|---|---|---|---|
 | M1 | A post: read, reply, react, save, edit, delete | N8, MJ-10, MJ-11, MJ-12, MJ-13, N9 | built (F1, F30): a report also waits for signal | Op | length of the edit window (config) |
-| M1b | Home, the room list and Search | A4, A5, A11, A16 | partly: only real posts and rooms once signed in (F25), older posts to the last one (F28), words that did not go are kept (F26); the Today card and the last-seen posts with no signal (F31): A4 works. Left: the composer's kept draft (A5), recent searches (A16) | Op | – |
+| M1b | Home, the room list and Search | A4, A5, A11, A16 | partly: only real posts and rooms once signed in (F25), older posts to the last one (F28), words that did not go are kept (F26); the Today card and the last-seen posts with no signal (F31): A4 works. a post waits for signal and a draft is never lost (F32); Search can look through all posts (F33). Left: a sticker in a post, voice (A5), talks and the directory in Search (A16) | Op | – |
 | M2 | Held posts, staff notices, second look, outcome | MJ-06, MJ-09, MS-18, MS-19, MS-20, MS-21, MS-24, N56 | built (F5); MJ-09 still demo | Op | which posts are held is the Crisis session's call |
 | M3 | Your week, days you showed up, milestones, preview | MJ-23, N27, PF-01, PF-02, PF-06, N101 | built (F3); MJ-23, N27, PF-06 work, the rest wait for crews or avatars | Op | – |
 | M4 | Wins, pass it down, shoutouts | N96, MJ-17, N97, N102, N103 | built (F2, crew parts F7) | Op | – |

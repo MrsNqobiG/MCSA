@@ -8,7 +8,6 @@
   import RoomSettingsScreen from '../screens/RoomSettingsScreen.svelte';
   import ProfileScreen from '../screens/ProfileScreen.svelte';
   import NotifsScreen from '../screens/NotifsScreen.svelte';
-  import SearchScreen from '../screens/SearchScreen.svelte';
   import SavedScreen from '../screens/SavedScreen.svelte';
   import MemberScreen from '../screens/MemberScreen.svelte';
   import SettingsScreen from '../screens/SettingsScreen.svelte';
@@ -260,7 +259,7 @@
 
 
 {#if v.is.search}
-<SearchScreen {v} />
+<LaterScreen load={() => import('../screens/SearchScreen.svelte')} {v} />
 {/if}
 
 

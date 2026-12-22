@@ -1,5 +1,6 @@
 import { test, expect, type Page, type Browser } from '@playwright/test';
 import { BASE } from './base';
+import AxeBuilder from '@axe-core/playwright';
 
 /**
  * L600 (W1, A16 Search): the box filters on the phone. Signed in, a real post another man wrote is found by a word in
@@ -81,4 +82,48 @@ test('signed out: the design\'s demo rows filter the same way', async ({ page })
   await page.locator('[data-action="back"]').first().click();
   await page.locator('[data-action="goSearch"]').click();
   await expect(box(page)).toHaveValue(''); // a fresh search starts empty
+});
+
+test('F33: a post this phone has not got is found by the button, and opens; the words go only when he presses it, and never in an address', async ({ browser }) => {
+  const a = await newMan(browser, 'sf'), b = await newMan(browser, 'sh');
+  const word = 'oldword' + Math.random().toString(36).slice(2, 7);
+  const id = (await call(a.page, '/api/posts', { roomId: 'father', body: `Said long ago ${word} ` + 'x'.repeat(120) })).json.postId;
+  await b.page.setViewportSize({ width: 320, height: 640 });
+  await b.page.route('**/api/feed', (r) => r.fulfill({ json: { ok: true, posts: [] } }));
+  await b.page.goto('/?screen=search');
+  const sent: { url: string; body: string | null }[] = [];
+  b.page.on('request', (r) => { if (r.url().includes('/api/search') || r.url().includes(word)) sent.push({ url: new URL(r.url()).pathname, body: r.postData() }); });
+  await box(b.page).fill(word);
+  const all = b.page.getByRole('region', { name: 'All posts' });
+  await expect(all).toContainText('Only this button sends your words to MCSA.');
+  expect(sent).toEqual([]);
+  // no answer: it says so, and he can press again
+  await b.page.route('**/api/search', (r) => r.abort());
+  await all.getByRole('button', { name: 'Look through all posts' }).click();
+  await expect(all.getByRole('status')).toContainText('We could not look through all posts.');
+  await b.page.unroute('**/api/search'); sent.length = 0;
+  await all.getByRole('button', { name: 'Look through all posts' }).click();
+  await expect(all.getByRole('status')).toHaveText('1 post has these words.');
+  expect(sent).toEqual([{ url: '/api/search', body: JSON.stringify({ words: word }) }]);
+  expect(await b.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  expect((await new AxeBuilder({ page: b.page }).include('[data-screen-label="A16 Search"]').options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
+  // other words in the box: the old answer is not shown under them
+  await box(b.page).fill(word + 'z');
+  await expect(all.locator('[data-action="foundPost"]')).toHaveCount(0);
+  await all.getByRole('button', { name: 'Look through all posts' }).click();
+  await expect(all.getByRole('status')).toHaveText('No post you can see has these words.');
+  await box(b.page).fill(word);
+  await all.getByRole('button', { name: 'Look through all posts' }).click();
+  await all.locator('[data-action="foundPost"]').click();
+  await expect(b.page).toHaveURL(new RegExp('/posts/' + id));
+  await expect(b.page.locator('main')).toContainText(word);
+  expect((await call(b.page, '/api/search', { words: 'x' })).status).toBe(400);
+  await a.ctx.close(); await b.ctx.close();
+});
+
+test('F33: signed out, the search over all posts is refused by the server and not offered', async ({ page }) => {
+  await page.goto('/?screen=search');
+  await box(page).fill('sleep');
+  await expect(page.locator('[data-action="searchAll"]')).toHaveCount(0);
+  expect((await call(page, '/api/search', { words: 'sleep' })).status).toBe(401);
 });

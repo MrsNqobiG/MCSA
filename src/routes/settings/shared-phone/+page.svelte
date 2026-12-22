@@ -1,0 +1,57 @@
+<!-- ST-22 Shared phone check-up (first drafted by Gemini, batch 11; recovered 22 Dec 2026, G36). Each row says what is true on
+     this phone now. No "all done" line: the PIN is not asked for yet, and quick exit, a neutral icon and leave-no-trace are not
+     built, so the page never tells a man his phone is safe to share. -->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import Icon from '$lib/look/Icon.svelte';
+  import { readStoredPin } from '$lib/pin-lock.js';
+  import { sound } from '$lib/look/sound.svelte.js';
+  import { look } from '$lib/look/mode.svelte.js';
+
+  let mounted = $state(false);
+  let pin = $state(false);
+  onMount(() => { pin = Boolean(readStoredPin()); mounted = true; });
+
+  const rows = $derived([
+    { id: 'logout', title: 'Log out when you are done', now: 'It removes your journal, goals and settings from this phone. The help numbers stay.', href: '/?screen=settings' },
+    { id: 'sound', title: 'Sounds', now: sound.on && look.mode === 'best' ? 'On. Someone near you could hear the app.' : 'Off.', href: '/?screen=settings' },
+    { id: 'lock', title: 'Lock screen', now: 'Nothing is sent there today.', href: '/messages/lock-preview' },
+    { id: 'files', title: 'Files you save', now: 'Your data file and a journal export stay on the phone after you log out. Delete them yourself.', href: '/settings/download-data' },
+    { id: 'pin', title: 'App PIN', now: `${pin ? 'Set, but not working yet' : 'Not set, and not working yet'}: MCSA doesn't ask for it when it opens.`, href: '/lock/pin' }
+  ]);
+</script>
+
+<svelte:head><title>Shared phone check-up · Settings</title></svelte:head>
+
+<HelpLink />
+<LookPage>
+  <main class="shared" data-screen-code="ST-22" data-state={mounted ? 'ok' : 'loading'}>
+    <h1>Shared phone check-up</h1>
+    <p class="lede">For when someone else uses or unlocks this phone. <strong>Logging out is what protects you today.</strong></p>
+    {#if mounted}
+      <ul class="panel" aria-label="This phone now">
+        {#each rows as r (r.id)}
+          <li><a class="row" href={r.href} data-row={r.id}><span><b>{r.title}</b><small>{r.now}</small></span><Icon name="chevron" size={18} /></a></li>
+        {/each}
+      </ul>
+    {:else}<p role="status">Checking this phone…</p>{/if}
+    <p>MCSA can't block screenshots, and anyone holding your unlocked phone can open your browser.</p>
+    <p class="small">Not built yet: quick exit, a neutral app icon, and an app that leaves no trace.</p>
+    <p><a class="back" href="/?screen=settings">Back to Settings</a></p>
+  </main>
+</LookPage>
+
+<style>
+  .shared { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { list-style: none; margin: 0; padding: 0; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
+  li { border-top: 1px solid var(--t-line); }
+  li:first-child { border-top: 0; }
+  .panel .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 12px 16px; color: var(--t-text); text-decoration: none; }
+  .panel .row :global(svg) { flex: none; }
+  .row span { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .row small { font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
+  .small { color: var(--t-muted); margin: 0; }
+  .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
+</style>

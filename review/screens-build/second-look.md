@@ -4,6 +4,10 @@
 
 **Batch 2 (G34):** `messages/[id]/info`, `settings/notifications`, `welcome/ready`, `settings/backup`.
 
+**Batch 3 (G36):** `profile/edit`, `settings/shared-phone`, `better-man/downloads`, `messages/lock-preview`, `settings/low-battery`.
+
+**Held back:** `welcome/pin-offer` and `welcome/phone-safety` until the app really asks for the PIN; `welcome/back` is a banner on the home feed (Δ055), not a page.
+
 Every page marked "dropped" in `dispositions.md`, except those Crisis is rebuilding. The tables below are the plan; only the pages named above are built.
 
 It was sorted from the review-group reports, the pages' headings, stored keys and network calls, the 612 list and the current routes and endpoints. Not every page was re-read in full; each is read again before it is rebuilt.

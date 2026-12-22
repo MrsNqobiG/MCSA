@@ -106,6 +106,11 @@ export const TARGETS: Target[] = [
   { name: '/session-expired', url: '/session-expired', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/profile/pros', url: '/profile/pros', group: 'native' }, // G28 (route with no id)
   { name: '/settings/area', url: '/settings/area', group: 'native' }, // G28 (route with no id)
+  { name: '/profile/edit', url: '/profile/edit', group: 'native' }, // G36
+  { name: '/settings/shared-phone', url: '/settings/shared-phone', group: 'native' }, // G36
+  { name: '/settings/low-battery', url: '/settings/low-battery', group: 'native' }, // G36
+  { name: '/better-man/downloads', url: '/better-man/downloads', group: 'native' }, // G36
+  { name: '/messages/lock-preview', url: '/messages/lock-preview', group: 'native' }, // G36
   { name: '/settings/notifications', url: '/settings/notifications', group: 'native' }, // G34
   { name: '/settings/backup', url: '/settings/backup', group: 'native' }, // G34
   { name: '/welcome/ready', url: '/welcome/ready', group: 'native' }, // G34

@@ -5995,3 +5995,13 @@ GUARD: `tests/e2e/recovered-batch-2.spec.ts`, `tests/unit/recovered-batch-2.test
 - **Fixed:** `dm.ts` reports a block only to the man who made it. The blocked man's message is refused as `unavailable` ("Not sent. You can't message this person now."), and opening a conversation answers the same as for a handle that does not exist.
 - **Also changed:** a message to a man who is deleting his account is now refused with the same `unavailable`, where before it was accepted. The block itself still works both ways.
 GUARD: `tests/tier1/dm.test.ts` (G35 lines), `tests/e2e/dm.spec.ts`.
+
+### G36 — recovered Gemini pages, batch 3: edit profile, shared phone, downloads, lock-screen preview, low battery (22 Dec 2026)
+- **Limitation first:** all five are "partly". Not built, and said so on the pages: bio, languages and province on a profile; an app PIN that is asked for; quick exit, a neutral icon and leave-no-trace; downloading courses and talks. The low-battery sheet that would appear on any screen is not built and only the tracker says so. Run here in Chromium and mobile Chrome only.
+- **Built:** `/profile/edit` (N14), `/settings/shared-phone` (ST-22), `/better-man/downloads` (BM-06), `/messages/lock-preview` (MS-27), `/settings/low-battery` (ST-03), with links from Profile, Settings, Phone mode and Notifications.
+- **Changed from G34:** the room switches are one component (`RoomSwitches.svelte`) for Notifications and Edit profile. `GET /api/rooms/prefs` with no room now lists all his rooms, and replaces `/api/notifications/rooms`.
+- **Privacy:** private Firesides and rooms never named on a profile (health, faith, sensitive) are not offered on Edit profile. The battery level is read on the phone and not sent.
+- **Left out of Gemini's drafts:** "Profile saved" with nothing saved, a made-up 18% battery, demo downloads with invented sizes, and "This phone is set up for sharing", which would not be true.
+- **Held back:** `welcome/pin-offer` and `welcome/phone-safety` would promise a PIN lock the app does not enforce yet; `welcome/back` is a banner, not a page.
+GUARD: `tests/e2e/recovered-batch-3.spec.ts`, `tests/unit/recovered-batch-3.test.ts`, `tests/tier1/room-prefs.test.ts`.
+- **Checks (22 Dec 2026):** vitest 2214 passed; 26 of 26 audits; full Chromium 905 passed, 1 failed (`help-csp.spec.ts:65`, the service worker was not ready within the test's 8 s while three check suites shared the machine; it then passed 4 of 4 repeats). Load is the likely cause, not proven; the test is unchanged.

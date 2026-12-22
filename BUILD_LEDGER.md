@@ -5960,3 +5960,9 @@ GUARD: `tests/e2e/expert-view-claimed.spec.ts` (waits for the claimed ticket its
 - **App unchanged:** both were test timing.
 - **Checks:** 72 of 72 in Chromium and mobile Chrome (each test three times). Mutation: with both Calm rules removed (`look.css`, `app.css`) the Calm test fails; with only one removed it passes, because the other still stops the motion.
 GUARD: `tests/e2e/feel-craft.spec.ts`, `tests/e2e/messages-batch-08-part2.spec.ts`.
+
+### G31 — two test files taken from PR #1 (22 Dec 2026)
+- **Limitation first:** CI on `c92c1c9` is still red from three things whose fixes are on PR #1 only: evidence download (`admin-evidence-ui`, `lockdown`, both Safari engines) and the gameday drill "connections dropped mid-claim" (help without numbers).
+- **Taken unchanged from `gemini/crisis-build` (GC14):** `crisis-ask-now.spec.ts` (Firefox: it began listening for `/api/me` after the page had opened, so an early answer was missed and the test stalled; my G23 fixed only one of the four places) and `look-modes.spec.ts` (mobile Safari: contrast measured mid-fade).
+- **Held in the same CI run:** G29 and G30's tests passed in all five browser projects. The Firefox crisis-page load error and the WebKit Block stall on `7a8f8bd` did not come back; still unexplained.
+GUARD: `tests/e2e/crisis-ask-now.spec.ts`, `tests/e2e/look-modes.spec.ts`.

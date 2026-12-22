@@ -32,6 +32,8 @@ for (const [theme, mode, width, bigText] of [
     for (const s of [...REBUILT, ...OVERLAYS]) {
       await page.goto(`/?screen=${s}`);
       await page.waitForTimeout(150);
+      // GC14 (CI, mobile Safari): the screen fades in over 180 ms; axe measured the contrast of half-faded text
+      await page.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => null))), new Promise((r) => setTimeout(r, 3000))]).then(() => null));
       if (bigText) await page.evaluate(() => document.documentElement.setAttribute('data-access-text', '2'));
       if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) bad.push(`${s}: overflow at ${width}px`);
       const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();

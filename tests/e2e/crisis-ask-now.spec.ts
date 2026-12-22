@@ -18,9 +18,12 @@ async function signedInSwitchOff(page: Page) {
   test.skip(!health.accounts, 'NO DATABASE — this leg DID NOT RUN');
   await page.goto('/');
   expect(await signup(page, [true, false, false, false])).toBe(200); // Crisis features OFF
-  await page.goto('/?screen=crisis');
-  await page.waitForResponse((r) => r.url().endsWith('/api/me')).catch(() => null);
+  await openAndSettle(page, '/?screen=crisis');
 }
+
+// GC14 (CI, Firefox): wait for /api/me from BEFORE the page opens. Listening only after goto() missed an answer that had
+// already come, and then waited until the whole test timed out.
+const openAndSettle = (page: Page, url: string) => Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me'), { timeout: 30_000 }), page.goto(url)]);
 
 test('switch off, Yes: numbers first, then the question; Yes sends it as his, and "Sent" only after the server confirms', async ({ page }) => {
   await signedInSwitchOff(page);
@@ -56,8 +59,7 @@ test('switch on: no question — the request goes at once, as before', async ({ 
   test.skip(!health.accounts, 'NO DATABASE — this leg DID NOT RUN');
   await page.goto('/');
   expect(await signup(page, [true, true, false, false])).toBe(200);
-  await page.goto('/?screen=crisis');
-  await page.waitForResponse((r) => r.url().endsWith('/api/me')).catch(() => null);
+  await openAndSettle(page, '/?screen=crisis');
   const res = page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets') && r.request().method() === 'POST');
   await page.locator('[data-action="crisisNotSafe"]').click();
   expect((await res).status()).toBe(200);
@@ -71,8 +73,7 @@ test('the phone thought the switch was on, the server says off: he is asked, not
   test.skip(!health.accounts, 'NO DATABASE — this leg DID NOT RUN');
   await page.goto('/');
   expect(await signup(page, [true, true, false, false])).toBe(200);
-  await page.goto('/?screen=crisis');
-  await page.waitForResponse((r) => r.url().endsWith('/api/me')).catch(() => null);
+  await openAndSettle(page, '/?screen=crisis');
   // switched off on another device: the server knows, this page does not
   const off = await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: false }) })).status);
   expect(off).toBe(200);
@@ -87,10 +88,7 @@ test('the phone thought the switch was on, the server says off: he is asked, not
 });
 
 test('signed out: never asked; numbers only', async ({ page }) => {
-  // G23: listen BEFORE opening the page; the answer can arrive before goto returns, and a wait begun after it never ends
-  const me = page.waitForResponse((r) => r.url().endsWith('/api/me'));
-  await page.goto('/?screen=crisis');
-  await me;
+  await openAndSettle(page, '/?screen=crisis');
   await page.locator('[data-action="crisisNotSafe"]').click();
   await expect(page.locator(NUMBERS).first()).toBeVisible();
   await page.waitForTimeout(800);

@@ -105,7 +105,7 @@
     try { r = await api('/api/posts', { ...post, clientRef: ref }); } catch { /* no answer */ }
     lostPost = r?.ok ? null : { key, ref };
     if (!r?.ok) queuedNotice = r?.message ?? 'Not posted. Your words are still in the box. Check your signal and try again.';
-    return !!r?.ok;
+    return r?.ok ? r.postId || true : false;
   }
   /** fetch with an explicit timeout (CLAUDE.md §4) */
   async function api(path, body) {
@@ -281,7 +281,13 @@
     // If the check fails (no signal), fn still runs: he counts as signed out, numbers only.
     whenSessionKnown: (fn) => { if (sessionKnown) fn(); else sessionWaiters.push(fn); },
     // L309: the check failed (no signal) and the hint says someone was signed in on this phone
-    hintedOffline: () => !signedIn && hinted,
+    hintedOffline: () => !signedIn && hinted, loadFeed: async () => {
+      if (logic.state.x_feed === 'again') return;
+      logic.setState({ x_feed: 'again' });
+      if (!signedIn) { again(); return; }
+      await loadFeed();
+      if (logic.state.x_feed === 'ready') /** @type {HTMLElement | null} */ (shell)?.focus({ preventScroll: true }); // the button he pressed is gone
+    },
     requestJoin: (payload, resume) => { error = ''; join = { payload, resume }; },
     // M3: the professional path. Profile → server (registration encrypted there); documents through a
     // real file picker (never a gesture, never a camera); status back into the design's E3 wall.
@@ -407,9 +413,14 @@
     saveAvatar: (recipe) => { const sent = api('/api/profile/avatar', { recipe }).catch(() => {}); if (fresh) { fresh = false; const t = Date.now(), n = taps, hush = isQuiet(); quiet(false); sent.then((r) => { if (r?.ok && !hush && taps === n && Date.now() - t < 5000 && v.screenId === 'home') location.assign('/welcome/walkout'); }); } }, // F22, N99: once, right after he joined; never after Help, late, or with no signal
     // the post appears in the feed at once (the mock-up's own behaviour) and is saved behind it. F1: if it was not saved
     // he is told, it leaves his feed, and his words go back in the box; sending again can't post it twice (clientRef).
-    savePost: async (post) => {
-      if (await sendPost(post)) return;
-      logic.setState((/** @type {any} */ st) => ({ posts: st.posts.filter((/** @type {any} */ p) => !(p.who === 'me' && p.text?.trim() === post.body)), ...(st.text ? {} : { text: post.body, roomPick: post.roomId }) }));
+    savePost: async (post, id) => {
+      const sent = await sendPost(post), mine = (/** @type {any} */ p) => p.id === id;
+      if (id === undefined) { // F25: said in a room: when it did not go, it leaves the room and goes back in that room's box
+        if (!sent) logic.setState((/** @type {any} */ st) => ({ x_roomPosts: { ...st.x_roomPosts, [post.roomId]: (st.x_roomPosts?.[post.roomId] ?? []).filter((/** @type {any} */ p) => p.id || p.body !== post.body) }, ...(st.x_roomText ? {} : { x_roomText: post.body }) }));
+        return;
+      }
+      if (sent) { logic.setState((/** @type {any} */ st) => ({ posts: st.posts.map((/** @type {any} */ p) => (mine(p) ? { ...p, savedAs: 'r:' + sent } : p)) })); void loadFeed(); return; }
+      logic.setState((/** @type {any} */ st) => ({ posts: st.posts.filter((/** @type {any} */ p) => !mine(p)), ...(st.text ? {} : { text: post.body, roomPick: post.roomId }) }));
     },
     // G1: no signal → kept on this phone, encrypted, and sent when the app next opens online
     // L165 (step 6 review): his NEWEST move of a switch wins. An older move of the same switch, kept on the phone with no
@@ -481,17 +492,17 @@
         else if (x && on) void loadSaved();
       } catch { infoTitle = 'Saved'; infoNotice = copyOverrides.additions.saveFailed.value; } finally { savingNow.delete(postId); }
     },
-    react: (postId, kind, on) => api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).then((r) => { if (r?.ok && on) play('react'); return r; }).catch(() => {}), // L603: returns the save, so a rally can re-read its count after it
+    react: (postId, kind, on) => (reacts++, api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).then((r) => { if (r?.ok && on) play('react'); return r; }).catch(() => {}).finally(() => { reacts++; })), // L603: returns the save, so a rally can re-read its count after it
     setMembership: async (roomId, member) => {
       try {
         const res = await api(member ? '/api/rooms/join' : '/api/rooms/leave', { roomId });
-        if (!res?.ok) return;
+        if (!res?.ok) throw 0;
         // L628 (MJ-04): on a JOIN, show the room's rules sheet once (who holds it, the rules, the pins)
         logic.setState({ x_myRooms: res.rooms, ...(member ? { x_rulesSheetFor: roomId } : { x_rulesSheetFor: null }) });
         loadAbout(roomId); // F10: and its rules
-        await loadRoom(roomId); // joining reveals a sensitive room's posts; leaving hides them again
-        api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
-      } catch { /* unchanged on failure */ }
+        void loadRoom(roomId); // joining reveals a sensitive room's posts; leaving hides them again
+        loadFeed();
+      } catch { queuedNotice = member ? 'Not joined. Check your signal and try again.' : 'You are still in this Fireside. Check your signal and try again.'; }
     },
     logOut: async () => {
       await api('/api/auth/signout', {}).catch(() => {});
@@ -540,7 +551,7 @@
   // Ground rule 3: demo data is always labelled. These screens show no seeded people/posts.
   const NO_DEMO_CONTENT = new Set(['landing', 'role', 'popia', 'consent', 'avatar', 'crisis', 'help']);
   // F23: signed in, these hold only what the server sent (his notifications once they have come; a man's page once it is a real man's)
-  const allReal = () => signedIn && (['room', 'settings'].includes(v.screenId) || (v.screenId === 'profile' && logic.state.x_me?.handle) || (v.screenId === 'notifs' && Array.isArray(logic.state.x_notifs)) || (v.screenId === 'member' && String(logic.state.memberId).startsWith('u:')));
+  const allReal = () => (signedIn || (hinted && v.screenId === 'home')) && (['home', 'rooms', 'room', 'settings'].includes(v.screenId) || (v.screenId === 'profile' && logic.state.x_me?.handle) || (v.screenId === 'notifs' && Array.isArray(logic.state.x_notifs)) || (v.screenId === 'member' && String(logic.state.memberId).startsWith('u:')));
   // L425: DEMO ONLY in the screen inventory: built as a design, nothing saved yet. J4 (29 Nov): the list had gone stale; five
   // screens that work (stickers, profile, member, search, the moderator queue's real counts) still said "Not live yet".
   // Now exactly the inventory's DEMO ONLY and ON THE FIRE screens (tests/unit/website-components.test.ts holds the two together).
@@ -556,6 +567,28 @@
   /** a room's rules, pins and weekly Fireside; read again each time he opens it (F10). L626: { denied } for a members-only room */
   function loadAbout(/** @type {string} */ roomId) { api('/api/rooms/' + encodeURIComponent(roomId) + '/about').then((r) => { if (r?.ok) logic.setState({ x_roomAbout: { ...(logic.state.x_roomAbout ?? {}), [roomId]: { heldBy: r.heldBy, rules: r.rules, pins: r.pins, weekly: r.weekly } } }); else if (r?.reason === 'bad_room') logic.setState({ x_roomAbout: { ...(logic.state.x_roomAbout ?? {}), [roomId]: { denied: true } } }); }).catch(() => {}); }
   /** L613/L624 (N7): the rooms opened from requests; x_rooms says whether the list came */
+  /** F25: Home's posts; when they cannot be fetched he is told, and what he already has stays */
+  let feeds = 0, reacts = 0; // only the newest answer counts; one read before a Respect was saved is asked for again
+  /** @returns {Promise<void>} */
+  async function loadFeed() {
+    const n = ++feeds, r = reacts;
+    let f = null;
+    try { f = await api('/api/feed'); } catch { /* no answer */ }
+    if (n !== feeds) return;
+    if (f?.ok && r !== reacts) return loadFeed();
+    if (f?.ok) applyFeed(logic, f.posts, myHandle);
+    else logic.setState({ x_feed: f?.reason === 'signed_out' ? 'signed_out' : 'failed' });
+  }
+  /** what only the server knows about him; read at the start and again when he has just joined */
+  function loadHis() {
+    void loadFeed();
+    // L613/L624 (N7): rooms opened from approved Fireside requests join the room list, for signed-in men only
+    void loadCommunity();
+    // M5.1/M5.2: his notifications (server-composed lines) and how far he got in Learn
+    api('/api/notifications').then((r) => { if (r?.ok) logic.setState({ x_notifs: (r.notifications ?? []).map((n) => ({ ...n, time: sinceLabel(n.createdAt) })) }); }).catch(() => {});
+    api('/api/learn/progress').then((r) => { if (r?.ok && r.progress) logic.setState({ x_learn: true, lessonDone: { ...Object.fromEntries(Object.keys(logic.state.lessonDone ?? {}).map((k) => [k, 0])), ...r.progress } }); }).catch(() => {});
+  }
+  let again = () => {}; // asks who he is once more (set at start-up)
   async function loadCommunity() { try { const r = await api('/api/rooms/community'); if (!r?.ok) throw 0; addCommunityRooms(r.rooms ?? []); logic.setState({ x_rooms: 'ok' }); } catch { logic.setState({ x_rooms: 'failed' }); } }
   async function loadRoom(roomId) {
     try {
@@ -700,9 +733,10 @@
       sessionFailed = true;
       hinted = await Promise.race([signedInHint(), new Promise((r) => setTimeout(() => r(false), 1500))]).catch(() => false);
       markSessionKnown();
-      if (hinted) logic.setState({}); // re-render: HELP's "I'm not safe" may now show
+      if (hinted) logic.setState({ x_feed: 'failed' }); // re-render: HELP's "I'm not safe" may now show
       window.addEventListener('online', recheck, { once: true }); // ask again when signal returns (the browser's own event; no polling)
     };
+    again = recheck;
     let rechecking = false;
     function recheck() {
       if (signedIn || rechecking) return;
@@ -751,12 +785,7 @@
       if (logic.state.screen === 'landing' && !new URL(location.href).searchParams.has('screen')) logic.go('home', { hist: [] });
       flushQueue().then(async (r) => { if (r.sent) { const again = await api('/api/me').catch(() => null); if (again?.signedIn) applyMe(again); } });
       window.addEventListener('online', () => { flushQueue(); void sync.drain(); }); // the browser's own event; no polling
-      api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
-      // L613/L624 (N7): rooms opened from approved Fireside requests join the room list, for signed-in men only
-      void loadCommunity();
-      // M5.1/M5.2: his notifications (server-composed lines) and how far he got in Learn
-      api('/api/notifications').then((r) => { if (r?.ok) logic.setState({ x_notifs: (r.notifications ?? []).map((n) => ({ ...n, time: sinceLabel(n.createdAt) })) }); }).catch(() => {});
-      api('/api/learn/progress').then((r) => { if (r?.ok && r.progress) logic.setState({ x_learn: true, lessonDone: { ...Object.fromEntries(Object.keys(logic.state.lessonDone ?? {}).map((k) => [k, 0])), ...r.progress } }); }).catch(() => {});
+      loadHis();
       if (me.role === 'expert') { loadExpertStatus(); api('/api/expert/oncall').then((r) => { if (r?.ok && r.onCall) logic.setState({ x_onCall: r.onCall, onCall: !!r.onCall.active }); }).catch(() => {}); }
       if (logic.state.screen === 'room') loadRoom(logic.state.roomId ?? 'father'); // deep link straight into a room
       if (logic.state.screen === 'dms' || logic.state.screen === 'dm') { location.replace('/messages'); return; } // F17: an old link to the inbox
@@ -787,6 +816,7 @@
         myHandle = handle.trim(); // L309: his request can be kept as his from this page on, as after a fresh open
         hintWrite = rememberSignedIn(myHandle).catch(() => {});
         codes = res.recoveryCodes;
+        loadHis();
         // J1 (review): a man who has just joined gets his own places, rooms and counts now, not after a reload; never the last account's
         logic.setState({ x_doors: [] });
         api('/api/me').then((me) => { if (me?.signedIn && myHandle === me.handle) applyMe(me); }).catch(() => {});
@@ -903,7 +933,7 @@
   {#if queuedNotice && !v.is?.help && !v.is?.crisis}
     <!-- G1: he always knows whether what he just chose reached us. #30: never on top of the numbers or A7; it waits until he leaves them -->
     <div class="panel" data-host-screen="queued">
-      <div class="head" role="status"><h1>{queuedNotice.startsWith("Not posted") ? "Not posted" : "No connection"}</h1><p>{queuedNotice}</p></div>
+      <div class="head" role="status"><h1>{queuedNotice.match(/^Not (posted|joined)/)?.[0] ?? "No connection"}</h1><p>{queuedNotice}</p></div>
       <div class="foot">
         {#if queuedNotice.includes('paused')}<a class="secondary" href="/firesides/timeout" target="_blank" rel="noopener">See why</a><a class="secondary" href="/help" data-sveltekit-reload>Help</a>{/if}
         <button class="primary" onclick={() => { queuedNotice = ''; }}>Sharp</button></div>

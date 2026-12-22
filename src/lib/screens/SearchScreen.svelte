@@ -12,8 +12,9 @@
   </div>
   <div class="lk-seg tabs">{#each v.searchTabs as st}<button aria-pressed={st.bg === 'var(--t-text)'} data-action="st.pick" onclick={st.pick}>{st.label}</button>{/each}</div>
   <div class="lk-scroll" tabindex="0">
-    <div class="lk-sec"><h2 class="lk-label recent" role="heading" aria-level="1">Recent searches</h2></div>
-    <div class="lk-chips">{#each v.recentSearches as q}<span class="lk-chip quiet">{q}</span>{/each}</div>
+    <div class="lk-sec"><div class="lk-label recent" role="heading" aria-level="1">{v.recentSearches.length ? 'Recent searches' : 'Search'}</div></div>
+    {#if v.recentSearches.length}<div class="lk-chips">{#each v.recentSearches as q}{#if v.searchAgain}<button class="lk-chip" data-action="searchAgain" onclick={() => v.searchAgain(q)}>{q}</button>{:else}<span class="lk-chip quiet">{q}</span>{/if}{/each}
+      {#if v.clearSearches}<button class="lk-chip quiet" data-action="clearSearches" onclick={(e) => { v.clearSearches(); e.currentTarget.closest('.lk')?.querySelector('input')?.focus(); }}>Clear recent searches</button>{/if}</div>{/if}
     <div class="lk-card lk-rows results">
       {#each v.searchResults as r}
         <button class="lk-row" data-action="r.open" onclick={r.open}>

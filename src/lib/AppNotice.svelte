@@ -7,7 +7,7 @@
   const copy = $derived(SYSTEM_RESILIENCE[kind === 'update' ? 'updateBar' : 'clearedBar']);
   let warned = $state('');
   let said = $state(''); // filled after the region exists, so a screen reader reads it out
-  onMount(() => { const t = setTimeout(() => { said = copy.line; }, 50); return () => clearTimeout(t); });
+  onMount(() => { const t = setTimeout(() => { said ||= copy.line; }, 50); return () => clearTimeout(t); });
   /** words in a box that a refresh would lose */
   const typed = () => Boolean(document.querySelector('[data-unsent]')) || [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('textarea, input:not([type="checkbox"], [type="radio"], [type="hidden"])')].some((e) => e.value.trim() !== '' && e.value !== e.defaultValue);
   /** true: he has words here and has not been warned on this page yet */

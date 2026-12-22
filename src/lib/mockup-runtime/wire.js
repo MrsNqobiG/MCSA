@@ -149,7 +149,7 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  * @param {{ signedIn: () => boolean,
  *           requestJoin: (payload: {role: string, acks: boolean[], consents: boolean[]}, resume: () => void) => void,
  *           saveAvatar: (recipe: Record<string, number>) => void,
- *           savePost: (post: {roomId: string, body: string, rally?: boolean, visibility?: string, repliesClosed?: boolean}) => void,
+ *           savePost: (post: {roomId: string, body: string, rally?: boolean, visibility?: string, repliesClosed?: boolean}, id?: number) => void,
  *           saveConsent: (purpose: string, granted: boolean) => void, consentNotSent: () => void, choiceNotSent: () => void,
  *           saveCheckin: (moodId: string) => void, checkinNotSent: () => void,
  *           downloadData: () => void, requestDelete: () => void, logOut: () => void,
@@ -160,7 +160,7 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  *           report: (target: {kind: string, ref: string, roomId: string | null}) => void, reportDemo: () => void,
  *           raiseTicket: (hint: string, opts?: { askedNow?: boolean }) => void,
  *           whenSessionKnown: (fn: () => void) => void,
- *           hintedOffline?: () => boolean,
+ *           hintedOffline?: () => boolean, loadFeed: () => void,
  *           saveExpertProfile: (profile: {profession: string, years: string, registration: string, languages: string[]}) => void,
  *           pickCredential: (kind: string) => void, submitExpert: (resume: () => void) => void, openExpertView: () => void,
  *           requestBooking: (b: {expertHandle: string, mode: string, day: string, time: string}) => void,
@@ -226,6 +226,12 @@ export function wire(logic, host) {
     v.e2Retention = copyOverrides.overrides.e2Retention?.value ?? copyDefaults.e2Retention;
     // L122 (honest copy): the notice's lead and footer, the moderator tag — the override wins, the design's words are the default
     for (const k of /** @type {const} */ (['popiaLead', 'popiaFooter', 'moderatorTag', 'helpSubline'])) v[k] = copyOverrides.overrides[k]?.value ?? copyDefaults[k];
+    // F25: his once he is signed in, or was here last and there is no signal: then nothing of the design's sample is shown as his
+    const his = Boolean(host?.signedIn() || host?.hintedOffline?.());
+    const face = v.heroAv; // the design's own picture of "me", also on his posts and reactions
+    /** men whose posts he can already read in that room @param {string} id */
+    const facesIn = (id) => (SEARCH_HIDDEN_ROOMS(id) ? [] : [...new Set((s.posts ?? []).filter((/** @type {any} */ p) => p.real && p.roomId === id && p.who !== 'me').map((/** @type {any} */ p) => p.who.slice(2)))].slice(0, 4).map(stockAvatar));
+    if (his && !s.x_mood && v.mood) v.mood = { ...v.mood, label: '', color: 'var(--t-line)' }; // a mood he has not picked on this visit is not known here (the server keeps it)
     if (logic.state.x_avatar) v.heroAv = logic.state.x_avatar; // L150: the picture he chose in "Describe your avatar"
     // the 'Who we are' section named a company (NPC) that no record confirms
     // L134: and the two sections that promised what is not true (hosting, a 12-month deletion, correcting his data)
@@ -378,7 +384,13 @@ export function wire(logic, host) {
     if (host && s.screen === 'search' && Array.isArray(v.searchResults)) {
       const q = String(s.x_searchQ ?? '');
       if (host.signedIn()) {
-        v.searchResults = searchResults({ q, tab: s.searchTab ?? 'All', go: (sc, extra) => logic.go(sc, extra), rooms: ROOMS, posts: s.posts ?? [], experts: s.x_experts ?? [], tracks: v.tracks ?? [], people: PEOPLE });
+        v.searchResults = searchResults({ q, tab: s.searchTab ?? 'All', go: (sc, extra) => logic.go(sc, extra), rooms: ROOMS.map((r) => ({ ...r, avs: facesIn(r.id) })), posts: s.posts ?? [], experts: s.x_experts ?? [], tracks: v.tracks ?? [], people: PEOPLE });
+        // F25: his own words from this visit only: in memory, never kept on the phone or sent. One counts when it led somewhere.
+        const words = q.trim(), past = /** @type {string[]} */ (s.x_searches ?? []);
+        v.recentSearches = past;
+        v.searchAgain = (/** @type {string} */ w) => logic.setState({ x_searchQ: w });
+        v.clearSearches = () => logic.setState({ x_searches: [] });
+        if (words) v.searchResults = v.searchResults.map((/** @type {any} */ r) => (r.empty ? r : { ...r, open: () => { logic.setState({ x_searches: [words, ...past.filter((w) => w !== words)].slice(0, 5) }); r.open(); } }));
       } else if (q.trim()) {
         const n = q.trim().toLowerCase();
         const kept = v.searchResults.filter((/** @type {{ title: string, sub: string }} */ r) => (r.title + ' ' + r.sub).toLowerCase().includes(n));
@@ -623,6 +635,7 @@ export function wire(logic, host) {
             // never let the save stop the tap itself (or, on the heaviest face, the numbers) from happening
             try { host.whenSessionKnown(() => { if (host.signedIn()) host.saveCheckin(m.id); else host.checkinNotSent(); }); } catch { /* the tap still closes */ }
             m.pickAndClose();
+            logic.setState({ x_mood: true });
             // #30: on the faces the (unsigned) config lists, the help card comes straight away; it waits for nothing above
             if (triage.checkinEscalates.includes(m.id)) v.goHelp();
           }
@@ -651,18 +664,30 @@ export function wire(logic, host) {
         host.setMembership(key, !(logic.state.x_myRooms ?? []).includes(key));
       };
       v.joinRoom = () => {
-        if (!host.signedIn()) { host.needSignIn(); return; }
-        host.setMembership(logic.state.roomId ?? ROOMS[0].id, true);
+        const id = logic.state.roomId ?? ROOMS[0].id; // F25: a tap before the server has said who he is waits for that answer
+        host.whenSessionKnown(() => { if (host.signedIn()) host.setMembership(id, true); else host.needSignIn(); });
       };
       // Respect / Solidarity on REAL posts: the design's own toggle runs, then it is saved.
       // (Seeded demo posts keep the mock-up's local behaviour — there is nothing to save to.)
+      // F25: a signed-in man's Home holds only what men wrote (and his own post while it saves), never the design's sample
+      // men; `feed` says what is still missing. The faces on a room are men whose posts he can already read there.
+      v.feed = his ? (s.x_feed ?? 'waiting') : '';
+      v.loadFeed = () => host.loadFeed();
+      v.findRooms = () => logic.go('rooms');
+      if (his) for (const list of [v.roomTiles, v.roomPicks]) list?.forEach((/** @type {any} */ r) => { r.avs = facesIn(r.id); });
       if (Array.isArray(v.posts)) {
+        if (his) {
+          const mine = (/** @type {string[]} */ l) => l.map((x) => (x === face ? v.heroAv : x));
+          v.posts = v.posts.filter((/** @type {any} */ po) => po.real || po.pending).map((/** @type {any} */ po) => ({
+            ...po, respectAvs: mine(po.respectAvs), solAvs: mine(po.solAvs), rallyAvs: mine(po.rallyAvs),
+            ...(po.who === 'me' ? { name: 'You', av: v.heroAv, mood: v.mood.color } : {}), ...(po.pending ? { rally: false, canRequest: false, showReq: false } : {})
+          }));
+        }
         v.posts = v.posts.map((po) => {
           if (!po.real) return { ...po, report: () => host.reportDemo() };
           const mine = logic.state.reacted[po.id] ?? {};
           return {
             ...po,
-            ...(po.who === 'me' ? { name: 'You' } : {}), // never the design's demo handle on his own post
             ...(po.countsHidden ? { respectN: null, solN: null, respectAvs: [], solAvs: [], rallyAvs: [], rallyLabel: 'Majita have his back' } : {}),
             open: po.rally ? po.open : () => host.openPost(po.id.slice(2)), // F1 (N8): a post opens as a post, with its replies
             respect: () => { po.respect(); host.react(po.id.slice(2), 'respect', !mine.respect); },
@@ -678,11 +703,12 @@ export function wire(logic, host) {
       }
       // A14 (L601, W2): "Your rooms" are the rooms he joined, never the design's first three. A private Fireside is never
       // listed on his profile (Fireside privacy rule); the counts are his own (x_stats from /api/me), not 24 / 128 / 3.
+      if (his && !s.x_learn && v.learnNext) v.learnNext = { ...v.learnNext, marks: [] };
       if (host.signedIn() && !s.x_learn) v.learnSummary = ''; // F23: never the design's sample progress as his
       if (host.signedIn() && Array.isArray(s.x_myRooms) && Array.isArray(v.myRooms)) {
         // review (L606): the sensitive room is never listed on his profile either, and the count is the rows shown
         const open = s.x_myRooms.filter((/** @type {string} */ id) => !SEARCH_HIDDEN_ROOMS(id));
-        const rows = open.map((/** @type {string} */ id) => ROOMS.find((r) => r.id === id)).filter(Boolean).map((/** @type {any} */ r) => ({ name: r.name, avs: r.avs.slice(0, 3), open: () => logic.go('room', { roomId: r.id }) }));
+        const rows = open.map((/** @type {string} */ id) => ROOMS.find((r) => r.id === id)).filter(Boolean).map((/** @type {any} */ r) => ({ name: r.name, avs: facesIn(r.id).slice(0, 3), open: () => logic.go('room', { roomId: r.id }) }));
         v.myRooms = rows.length ? rows : [{ name: copyOverrides.additions.profileNoRooms?.value ?? 'No rooms yet. Find one', avs: [], open: () => logic.go('rooms') }];
         if (Array.isArray(v.stats)) {
           // never the design's invented 24 / 128: his counts, or a dash while they are not known
@@ -837,14 +863,25 @@ export function wire(logic, host) {
       v.share = () => {
         const body = (s.text ?? '').trim();
         const roomId = s.roomPick;
-        // L302: wait for the session check, or a post shared before it answers is silently never saved
-        const rally = !!s.reqRally;
-        if (body && roomId) {
-          // L609 (A5): his visibility pick goes with it (default: the wall, L619); the server decides who sees it
-          const visibility = ({ Room: 'room', Public: 'public', Trusted: 'trusted' })[/** @type {'Room' | 'Public' | 'Trusted'} */ (s.visibility ?? 'Public')] ?? 'public';
-          try { host.whenSessionKnown(() => { if (host.signedIn()) host.savePost({ roomId, body, rally, visibility, ...(s.x_noReplies ? { repliesClosed: true } : {}) }); else host.choiceNotSent(); }); } catch { /* the composer still closes */ }
-        }
+        // L609 (A5): his visibility pick goes with it (default: the wall, L619); the server decides who sees it
+        const visibility = ({ Room: 'room', Public: 'public', Trusted: 'trusted' })[/** @type {'Room' | 'Public' | 'Trusted'} */ (s.visibility ?? 'Public')] ?? 'public';
+        const post = { roomId, body, rally: !!s.reqRally, visibility, ...(s.x_noReplies ? { repliesClosed: true } : {}) };
         const out = baseShare();
+        if (body && roomId) {
+          // F25: "sending" until the server says it has it; one that could not be sent leaves Home and his words go back in the box
+          const id = logic.state.posts[0]?.id;
+          const set = (/** @type {boolean} */ on) => logic.setState((/** @type {any} */ st) => ({ posts: st.posts.map((/** @type {any} */ p) => (p.id === id ? { ...p, pending: on } : p)) }));
+          set(true);
+          // L302: wait for the session check, or a post shared before it answers is silently never saved
+          try {
+            host.whenSessionKnown(() => {
+              if (host.signedIn()) { host.savePost(post, id); return; }
+              host.choiceNotSent();
+              if (host.hintedOffline?.()) logic.setState((/** @type {any} */ st) => ({ posts: st.posts.filter((/** @type {any} */ p) => p.id !== id), ...(st.text ? {} : { text: body, roomPick: roomId }) }));
+              else set(false); // a visitor trying the sample
+            });
+          } catch { /* the composer still closes */ }
+        }
         logic.setState({ visibility: 'Public', x_noReplies: false }); // L619: the design resets to Room after Share; his next post starts on the wall again
         return out;
       };
@@ -937,5 +974,7 @@ export function applyFeed(logic, posts, myHandle) {
     rallyReqs['r:' + p.id] = { n: p.rallyAsked - (p.myRallyRequest ? 1 : 0), mine: p.myRallyRequest };
     savedIds['r:' + p.id] = !!p.mySaved;
   }
-  logic.setState({ posts: [...real, ...logic.state.posts.filter((x) => !x.real)], reacted, rallyReqs, savedIds });
+  // F25: his own just-shared post gives way to the saved one, so Respect, Save and replies on it are real
+  const saved = (/** @type {any} */ x) => real.some((r) => r.id === x.savedAs);
+  logic.setState({ posts: [...real, ...logic.state.posts.filter((x) => !x.real && !saved(x))], reacted, rallyReqs, savedIds, x_feed: 'ready' });
 }

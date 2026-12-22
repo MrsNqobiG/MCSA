@@ -9,11 +9,14 @@ export function wordingsOnly(cfg) {
   return { overrides: strip(cfg.overrides), additions: strip(cfg.additions) };
 }
 
-// F24: the same for two more files the home page loads. Only these named notes to ourselves go; every value stays as it is.
-const NOTED = /[\\/]config[\\/](gbv|notifications)\.v0\.json$/;
-const NOTES = new Set(['status', '_note', 'operatorDecisions', 'descStatus', 'sensitiveNote', 'roomsNeverNamedNote', 'lockScreenLineNote']);
-/** @param {string} code */
-export const withoutNotes = (code) => JSON.stringify(JSON.parse(code, function (key, value) { return NOTES.has(key) && !Array.isArray(this) ? undefined : value; }));
+// F24, F25: the same for more files the home page loads. Only these named notes to ourselves go; every value stays as it is.
+const NOTED = /[\\/]config[\\/](gbv\.v0|notifications\.v0|triage\.v0|crisis-retry\.v0|lexicon\.v1)\.json$/;
+const NOTES = new Set(['status', '_note', 'operatorDecisions', 'descStatus', 'sensitiveNote', 'roomsNeverNamedNote', 'lockScreenLineNote', 'claimLeaseNote', 'checkinEscalatesNote', 'lateTicketMaxAgeStatus', 'source', 'meaning']);
+/** `note` at the top of a file is ours; deeper down it can be words he reads (gbv routingCard.note). @param {string} code */
+export function withoutNotes(code) {
+  const { note: _ours, ...cfg } = JSON.parse(code);
+  return JSON.stringify(cfg, (key, value) => (NOTES.has(key) ? undefined : value));
+}
 
 export const stripCopyNotes = () => ({
   name: 'mcsa-strip-copy-notes',

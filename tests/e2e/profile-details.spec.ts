@@ -33,7 +33,7 @@ test('his province and languages: nobody sees them until he saves, then another 
   // real men on real pages are not called demo data; the samples on Home still are
   await expect(b.page.locator('.demo-chip')).toHaveCount(0);
   for (const s of ['profile', 'notifs', 'settings']) { await b.page.goto('/?screen=' + s); await expect(b.page.locator('.phone')).toHaveAttribute('data-screen', s); await expect(b.page.locator('.demo-chip'), s).toHaveCount(0); }
-  await b.page.goto('/?screen=home'); await expect(b.page.locator('.demo-chip')).toBeVisible();
+  await b.page.goto('/?screen=learn'); await expect(b.page.locator('.demo-chip')).toBeVisible(); // sample lessons are still labelled
 
   await a.page.goto('/profile/edit');
   const form = a.page.locator('[data-part="details"]'), save = form.getByRole('button', { name: 'Save' });
@@ -108,10 +108,12 @@ test('he joins on the screens and opens his profile at once: it is his, never th
   await page.route('**/api/profile/avatar', (r) => r.abort()); // no walk-out, so no reload
   await page.locator('[data-host-screen="codes"] input[type="checkbox"]').check(); await page.locator('[data-host-screen="codes"] button.primary').click();
   await page.locator('[data-action="goHome"]').first().click();
+  await expect(page.locator('[data-screen-label="A4 Home feed"]').locator('[data-action="p.respect"], [data-empty]').first()).toBeVisible(); // F25: real posts, or none yet; never an endless wait
+  await expect(page.locator('[data-screen-label="A4 Home feed"]')).not.toContainText('Three weeks sober today');
   await page.getByRole('button', { name: 'You', exact: true }).click();
   const p = page.locator('.phone[data-screen="profile"]');
   await expect(p).toContainText(handle);
-  await expect(p).not.toContainText(/RiseTogether|rise_bro|128|James|tracks done/);
+  await expect(p).not.toContainText(/RiseTogether|rise_bro|128|James|[1-9] of \d+ tracks done/);
   await expect(page.locator('.demo-chip')).toHaveCount(0);
 });
 

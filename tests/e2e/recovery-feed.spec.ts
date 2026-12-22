@@ -95,8 +95,8 @@ test('feed: what one man shares through the composer, another man sees — and i
   const feedB = b.page.locator('[data-screen-label="A4 Home feed"]');
   await expect(feedB).toContainText(text);
   await expect(feedB).toContainText(a.handle); // his pseudonym, nothing else
-  await expect(feedB).toContainText('Three weeks sober today'); // the design's seeded posts are still there…
-  await expect(b.page.locator('.demo-chip')).toBeVisible(); // …and still labelled as demo data
+  await expect(feedB).not.toContainText('Three weeks sober today'); // F25: the design's sample men are never on his Home
+  await expect(b.page.locator('.demo-chip')).toHaveCount(0);
 
   await open(a.page, '?screen=home'); // a reload: it came back from the server, not from memory
   await expect(a.page.locator('[data-screen-label="A4 Home feed"]')).toContainText(text);

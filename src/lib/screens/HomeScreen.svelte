@@ -4,6 +4,7 @@
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
   import copy from '../../../config/copy-overrides.v0.json';
   const C = copy.additions;
   import Face from '$lib/look/Face.svelte';
@@ -35,7 +36,7 @@
             <span class="lk-meta">{v.streakLabel}</span>
           </span>
         </span>
-        <span class="mood"><Face id={v.mood.id} color={v.mood.color} />{v.mood.label}</span>
+        {#if v.mood.label}<span class="mood"><Face id={v.mood.id} color={v.mood.color} />{v.mood.label}</span>{/if}
       </span>
     </button>
 
@@ -66,7 +67,7 @@
               <span class="rl">{p.rallyLabel}</span><span class="open">Words open here ›</span>
             </button>
           {/if}
-          <div class="acts">
+          {#if p.pending}<p class="lk-meta">{p.savedAs ? 'Posted.' : 'Sending…'}</p>{:else}<div class="acts">
             <button class="react" class:on={p.respectBorder === 'var(--t-text)'} aria-pressed={p.respectBorder === 'var(--t-text)'} data-action="p.respect" onclick={p.respect}>
               <span class="rw">Respect</span>{#if p.respectN !== null}<span class="n">{p.respectN}</span>{/if}
               {#if p.respectAvs.length}<span class="faces">{#each p.respectAvs as a}<img src={a} alt="" width="20" height="20" />{/each}</span>{/if}
@@ -83,9 +84,9 @@
             <ul class="stk" aria-label="Stickers on this post">{#each p.stickers as st}<li>{st.label}{#if st.n !== null}{' '}<b>{st.n}</b>{/if}</li>{/each}</ul>
           {/if}
           <div class="tray">
-            <div class="emo">{#each v.emojis as e}<button>{e}</button>{/each}</div>
             <button class="more" data-action="p.sticker" onclick={p.sticker}>Sticker</button>
           </div>
+          {/if}
           {#if p.canRequest}
             <button class="ask" class:mine={p.reqBorder === 'var(--t-text)'} data-action="p.requestRally" onclick={p.requestRally}><Icon name="users" size={17} />{p.reqLabel}</button>
           {/if}
@@ -94,6 +95,13 @@
       </div>
     {/each}
     </div>
+    <div class="feed" role="status">
+      {#if v.feed === 'again' || (v.feed === 'waiting' && !v.posts.length)}<p class="lk-note">Getting the posts…</p>
+      {:else if v.feed === 'signed_out'}<p class="lk-note">You are signed out. <a href="/signin">Sign in</a> to see the posts.</p>
+      {:else if v.feed === 'failed'}<p class="lk-note">We could not get the posts. Check your signal and try again.</p>{/if}
+    </div>
+    {#if v.feed === 'failed' || v.feed === 'again'}<button class="lk-btn again" aria-disabled={v.feed === 'again'} data-action="loadFeed" onclick={v.loadFeed}>Try again</button>
+    {:else if v.feed === 'ready' && !v.posts.length}<EmptyState icon="users" text="No posts yet. Find your Fireside, or write the first one." action="findRooms" cta="Find your Fireside" onclick={v.findRooms} />{/if}
     <p class="lk-note">Your rooms first, newest first. Nothing here is ranked.</p>
   </div>
 </div>
@@ -150,9 +158,8 @@
   .stk { display: flex; flex-wrap: wrap; gap: var(--rel-2xs); margin: 8px 0 0; padding: 0; list-style: none; }
   .stk li { min-height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font-size: calc(12.5px * var(--lk-a)); }
   .stk b { font-variant-numeric: tabular-nums; }
+  .again { margin: 0 auto 16px; }
   .tray { display: flex; align-items: center; gap: var(--rel-3xs); margin-top: 2px; }
-  .emo { display: flex; flex-wrap: wrap; flex: 1; min-width: 0; margin-left: -8px; }
-  .emo button { width: 48px; height: 48px; flex-shrink: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; padding: 0; font-size: calc(18px * var(--lk-a)); }
   .doors { margin-top: 12px; }
   .more { min-height: 48px; padding: 0 6px; border: 0; background: transparent; color: var(--t-accent); font-weight: 700; font-size: calc(13.5px * var(--lk-a)); }
   .ask { display: inline-flex; align-items: center; gap: var(--rel-xs); min-height: 48px; padding: 0; border: 0; background: transparent; color: var(--t-muted); font-weight: 600; font-size: calc(13.5px * var(--lk-a)); }

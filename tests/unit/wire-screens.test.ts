@@ -303,7 +303,7 @@ describe('A5 Composer: the visibility pick is sent with Share', () => {
       logic.setState({ text: 'Hard week, majita', roomPick: 'money', visibility: pick, reqRally: false });
       calls.length = 0;
       v().share();
-      expect(calls).toContainEqual(['savePost', { roomId: 'money', body: 'Hard week, majita', rally: false, visibility: sent }]);
+      expect(calls).toContainEqual(['savePost', { roomId: 'money', body: 'Hard week, majita', rally: false, visibility: sent }, expect.any(Number)]);
     });
   }
   // L619: operator decision 25 Oct (OPERATOR_DECISIONS_2026-10-19.md "Default audience (A5/MJ-17)"): posts go to the
@@ -314,7 +314,7 @@ describe('A5 Composer: the visibility pick is sent with Share', () => {
     logic.setState({ text: 'x', roomPick: 'father' });
     calls.length = 0;
     v().share();
-    expect(calls).toContainEqual(['savePost', { roomId: 'father', body: 'x', rally: false, visibility: 'public' }]);
+    expect(calls).toContainEqual(['savePost', { roomId: 'father', body: 'x', rally: false, visibility: 'public' }, expect.any(Number)]);
     expect(logic.state.visibility).toBe('Public');
   });
 });
@@ -592,5 +592,31 @@ describe('S2 feelings consent (L709): state surfaces; signed out shows nothing',
     expect(v().feelingsConsent.granted).toBe(false);
     v().feelingsConsent.grant();
     expect(calls.some((c) => c[0] === 'askGrantFeelings')).toBe(true);
+  });
+});
+
+describe('F25: his Home holds only what men wrote', () => {
+  const share = (h: ReturnType<typeof harness>) => { h.logic.setState({ text: 'Fixed the gate', roomPick: 'father' }); h.v().share(); };
+  it('signed in: no sample post, mood, progress or face, before anything has loaded', () => {
+    const { v } = harness();
+    expect(v().posts).toEqual([]);
+    expect(v().feed).toBe('waiting');
+    expect(v().mood.label).toBe('');
+    expect(v().learnNext.marks).toEqual([]);
+    expect([...v().roomTiles, ...v().roomPicks].flatMap((r: { avs: string[] }) => r.avs)).toEqual([]);
+  });
+  it('his shared post is his, still sending, with no rally or actions of the sample', () => {
+    const h = harness(); share(h);
+    expect(h.v().posts).toMatchObject([{ name: 'You', pending: true, rally: false, canRequest: false }]);
+  });
+  it('a visitor sees the sample; what he tries there is not on his Home after he joins', () => {
+    let signedIn = false;
+    const o = { get signedIn() { return signedIn; } };
+    const h = harness(o);
+    expect(h.v().posts.length).toBeGreaterThan(2);
+    share(h);
+    expect(h.calls.map((c) => c[0])).not.toContain('savePost');
+    signedIn = true;
+    expect(h.v().posts).toEqual([]);
   });
 });

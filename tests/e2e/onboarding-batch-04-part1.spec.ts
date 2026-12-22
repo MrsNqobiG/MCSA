@@ -25,9 +25,10 @@ for (const [url, code] of ROUTES) {
   test(`${code} (${url}): help first, fits 320 px, axe clean`, async ({ page }) => smoke(page, url, code));
 }
 
-test('N100: the card says posting in MCSA is not connected', async ({ page }) => {
+test('N100: signed out, the card asks him to sign in and shares nothing', async ({ page }) => {
   await page.goto('/welcome/card');
-  await expect(page.locator('main[data-screen-code="N100"]')).toContainText('not connected yet');
+  await expect(page.locator('main[data-screen-code="N100"]')).toHaveAttribute('data-state', 'signed_out');
+  await expect(page.locator('[data-action="n100.share"]')).toHaveCount(0);
 });
 
 test('N99: an invalid handle in the URL is not shown', async ({ page }) => {

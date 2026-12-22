@@ -78,6 +78,20 @@ export async function notifyAllowed(accountId: string, roomId: string): Promise<
   try { return (await getPrefs(accountId, roomId)).notify; } catch { return DEFAULT_PREFS.notify; }
 }
 
+/** The rooms each man lets show on his profile, for several men in one query: the one rule, for A15 and the welcome cards (F11). */
+export async function shownRooms(accountIds: string[]): Promise<Map<string, string[]>> {
+  const men = new Map<string, string[]>();
+  if (!accountIds.length) return men;
+  const { rows } = await getPool('operational').query(
+    `SELECT m.account_id, m.room_id FROM operational.room_members m
+       JOIN operational.rooms r ON r.id = m.room_id
+       LEFT JOIN operational.room_prefs p ON p.account_id = m.account_id AND p.room_id = m.room_id
+      WHERE m.account_id = ANY($1::uuid[]) AND r.tier = 'open' AND NOT r.sensitive AND COALESCE(p.show_on_profile, NOT r.community) AND NOT (m.room_id = ANY($2::text[]))
+      ORDER BY m.joined_at`, [accountIds, notifCfg.roomsNeverNamed]);
+  for (const r of rows) if (!neverOnProfile(r.room_id)) men.set(r.account_id, [...(men.get(r.account_id) ?? []), r.room_id]);
+  return men;
+}
+
 /**
  * What another man sees of him on A15: the open rooms he is in and shows. Never a sensitive room or a private Fireside.
  * A man who blocked the viewer, or who asked for deletion, is not found (the design: "men who blocked you never appear").
@@ -90,13 +104,8 @@ export async function profileRooms(viewerId: string, handle: string): Promise<{ 
       WHERE lower(a.handle) = lower($1) AND a.deletion_requested_at IS NULL
         AND NOT EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE b.blocker_id = a.id AND b.blocked_id = $2)`, [handle, viewerId])).rows[0];
   if (!acc) return { ok: false, reason: 'not_found' };
-  const { rows } = await op.query(
-    `SELECT m.room_id FROM operational.room_members m
-       JOIN operational.rooms r ON r.id = m.room_id
-       LEFT JOIN operational.room_prefs p ON p.account_id = m.account_id AND p.room_id = m.room_id
-      WHERE m.account_id = $1 AND r.tier = 'open' AND NOT r.sensitive AND COALESCE(p.show_on_profile, NOT r.community) AND NOT (m.room_id = ANY($2::text[]))
-      ORDER BY m.joined_at`, [acc.id, notifCfg.roomsNeverNamed]);
+  const rooms = (await shownRooms([acc.id])).get(acc.id) ?? [];
   // U11 (A15): whether HE blocked this man, so his Block button shows the truth. Never whether the other man blocked him.
   const blockedByMe = (await op.query(`SELECT 1 FROM operational.dm_blocks WHERE blocker_id = $1 AND blocked_id = $2`, [viewerId, acc.id])).rowCount === 1;
-  return { ok: true, rooms: rows.map((r) => r.room_id as string).filter((id) => !neverOnProfile(id)), blockedByMe };
+  return { ok: true, rooms, blockedByMe };
 }

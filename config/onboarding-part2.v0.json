@@ -29,16 +29,30 @@
   },
   "n100": {
     "title": "Your welcome card",
-    "lead": "See your card first. Nothing posts in your name.",
+    "lead": "You see it first. Nobody else does until you share it.",
     "cardTitle": "New Bruuuuu!! 🔥🔥🔥",
     "spokenCardTitle": "New brother welcome card",
-    "shareOutsideLabel": "Share privacy-safe card outside MCSA",
-    "notConnectedNote": "Posting this card to the New majita strip is not connected yet, so nothing was posted. You can share a card outside MCSA below: it carries no handle and no tracking.",
+    "shareOutsideLabel": "Share outside the app",
     "outsideText": "I joined Men's Conference SA: a pseudonymous brotherhood for South African men.",
     "outsideDoneNotice": "Shared. The card carried no handle and no tracking.",
     "outsideCopiedNotice": "Share text copied. It carries no handle and no tracking.",
     "outsideFailedNotice": "This phone could not open sharing. Nothing was shared.",
-    "demoHandleNote": "Demo handle: the real card shows the handle you picked."
+    "sharedNote": "The other majita can see your card for two weeks. When one of them welcomes you, it shows in Notifications.",
+    "notSharedNote": "Nobody can see this card. It is your call.",
+    "limits": {
+      "offerDays": 30,
+      "stripDays": 14,
+      "stripMax": 30,
+      "status": "OPERATOR to confirm: how long a man counts as new, and how long his card shows"
+    },
+    "cannotShare": {
+      "ran": "Your card has had its two weeks. Nobody can see it now.",
+      "late": "Welcome cards are for a man's first month. Nobody can see this one.",
+      "leaving": "You asked us to delete your account, so nobody can see your card."
+    },
+    "unsureNote": "We can't tell yet if that went through.",
+    "notSavedNote": "Not saved yet. The other majita still see your card as it was.",
+    "outsideClosedNotice": "Nothing was shared."
   },
   "n101": {
     "title": "Milestone reached",

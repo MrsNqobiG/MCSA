@@ -28,14 +28,7 @@ for (const [url, code] of ROUTES) {
   });
 }
 
-test('N100 strip and A13 map reveal: interactive states hold with zero API writes', async ({ page }) => {
-  await page.goto('/majita/new-brothers');
-  await page.locator('[data-action="n100.welcome"]').first().click();
-  await expect(page.locator('[data-action="n100.welcome"]').first()).toHaveAttribute('aria-pressed', 'true');
-
-  // the toast lives in the kit's Toaster (role=status), outside <main>
-  await expect(page.locator('[data-kit="toaster"]')).toContainText('Demo only: nothing was sent');
-
+test('A13 map reveal: interactive states hold with zero API writes', async ({ page }) => {
   await page.goto('/majita/map');
   await expect(page.locator('main')).toHaveAttribute('data-revealed', 'false');
   await page.locator('[data-action="a13.notToday"]').click();

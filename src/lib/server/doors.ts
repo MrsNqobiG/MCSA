@@ -15,6 +15,7 @@ const MAN: Door[] = [
   { href: '/goals', title: 'Goals', what: 'One small step a day. Private unless you share one.' },
   { href: '/firesides', title: 'Firesides', what: 'Smaller private rooms you choose to join.' }
 ];
+const WELCOME: Door = { href: '/welcome/card', title: 'Your welcome card', what: 'You see it first. Share it with the majita, or not.' };
 const YOUR_MEN: Door = { href: '/grootman', title: 'Your men', what: 'The men you walk beside, and the goals they shared with you.' };
 const EXPERT: Door = { href: '/expert', title: 'Expert desk', what: 'Help requests, bookings and on-call.' };
 const MODERATE: Door = { href: '/moderate', title: 'Moderator desk', what: 'Reports, rally requests and Fireside requests.' };
@@ -22,10 +23,11 @@ const REVIEW: Door = { href: '/review', title: 'Distress queue', what: 'Posts a 
 const ADMIN: Door = { href: '/admin', title: 'Admin desk', what: 'Audit chain, decryption monitor, security, expert checks.' };
 const DIRECTORY: Door = { href: '/directory', title: 'Find help near you', what: 'Services by province, language and cost.' };
 
-/** @param facts.mentors whether an active mentorship names him as the grootman (a grootman is a mentorship row, never a role) */
-export function doorsFor(who: Who, facts: { mentors: boolean }): Door[] {
+/** @param facts.newCard a new man who has not shared his welcome card yet (F11).
+ *  @param facts.mentors whether an active mentorship names him as the grootman (a grootman is a mentorship row, never a role) */
+export function doorsFor(who: Who, facts: { mentors: boolean; newCard?: boolean }): Door[] {
   const doors: Door[] = [];
-  if (who.role === 'member') { doors.push(...MAN); if (facts.mentors) doors.push(YOUR_MEN); }
+  if (who.role === 'member') { if (facts.newCard) doors.push(WELCOME); doors.push(...MAN); if (facts.mentors) doors.push(YOUR_MEN); }
   else if (who.role === 'expert') { if (who.expertStatus === 'verified') doors.push(EXPERT, REVIEW); } // a verified expert is a reviewer too (review/+page.server.ts)
   else if (who.role === 'moderator') doors.push(MODERATE, REVIEW);
   else if (who.role === 'admin') doors.push(ADMIN, MODERATE, REVIEW);

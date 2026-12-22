@@ -13,7 +13,6 @@
   const check = $derived(validateHandle(page.url.searchParams.get('handle')));
   const handle = $derived(check.ok ? check.handle : '');
   const fromHelp = $derived(page.url.searchParams.get('from') === 'help');
-  const cardHref = $derived(handle ? `/welcome/card?handle=${encodeURIComponent(handle)}` : '/welcome/card');
 </script>
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
@@ -37,7 +36,7 @@
         <span class="emblem" aria-hidden="true"><Icon name="flame" size={32} /></span>
         <h1>{handle ? copy.cheerLine.replace('{handle}', handle) : copy.cheerLineNoHandle}</h1>
         <p class="body">{copy.subLine}</p>
-        <a class="lk-btn wide" href={cardHref} data-action="n99.firstStep">{copy.firstStepLabel}</a>
+        <a class="lk-btn wide" href="/welcome/card" data-action="n99.firstStep">{copy.firstStepLabel}</a>
       </section>
     {/if}
   </main>

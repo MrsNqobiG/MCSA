@@ -44,7 +44,7 @@
       <span class="words"><span class="lk-meta">Learn · 3 minutes</span><span class="lt">{v.learnNext.title}</span></span>
       <span class="marks" aria-hidden="true">{#each v.learnNext.marks as lm}<i style:background={lm}></i>{/each}</span>
     </button>
-    <nav class="lk-chips doors" aria-label="More in Majita"><a class="lk-chip" href="/majita/week">Your week</a><a class="lk-chip" href="/wins">Wins wall</a><a class="lk-chip" href="/pass-it-down">Pass it down</a><a class="lk-chip" href="/crews">Crews</a><a class="lk-chip" href="/challenges">Challenges</a></nav>
+    <nav class="lk-chips doors" aria-label="More in Majita"><a class="lk-chip" href="/majita/week">Your week</a><a class="lk-chip" href="/wins">Wins wall</a><a class="lk-chip" href="/pass-it-down">Pass it down</a><a class="lk-chip" href="/majita/new-brothers">New majita</a><a class="lk-chip" href="/crews">Crews</a><a class="lk-chip" href="/challenges">Challenges</a></nav>
 
     <div class="thread" role="list">
     {#each v.posts as p}

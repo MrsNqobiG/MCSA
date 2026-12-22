@@ -1,25 +1,38 @@
-<!-- Batch 05 · N100 New majita strip / welcome cards [D].
-     Built with LookPage and the kit (Toaster, toast, Icon).
-     Zero counts shown; brothers tap "Welcome, mfethu" quietly (no rankings or tallies). -->
+<!-- N100 New majita. F11 (22 Dec 2026): real, /api/welcome. Only cards new men chose to share; no counts and no order of merit. -->
 <script lang="ts">
+  import { onMount, tick } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import Icon from '$lib/look/Icon.svelte';
+  import PageState from '$lib/look/PageState.svelte';
   import { Toaster, toast } from '$lib/look/kit/index.js';
+  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+  import { stockAvatar } from '$lib/avatar-describe.js';
+  import { send } from '$lib/recovered-client';
+  import { whyNot } from '$lib/post-client';
+  import { loadWelcome, type Welcome } from '$lib/welcome-client';
 
-  const icon16 = { size: 16 };
-  const newBrothers = [
-    { id: 'nb-1', handle: 'Member011_demo', striving: 'Fatherhood & steady habits', joined: 'Today' },
-    { id: 'nb-2', handle: 'Member012_demo', striving: 'Money & hustle', joined: 'Yesterday' },
-    { id: 'nb-3', handle: 'Member013_demo', striving: 'Brotherhood & fitness', joined: '2 days ago' }
-  ];
-
-  let welcomed: Record<string, boolean> = $state({});
-
-  function sayWelcome(id: string, handle: string) {
-    welcomed = { ...welcomed, [id]: true };
-    // Demo only (review 19 Dec): nothing is sent, so the words say so rather than claiming a welcome went out.
-    toast(`Demo only: nothing was sent to @${handle}.`, { kind: 'info' });
+  let got = $state<Welcome | null>(null), busy = $state('');
+  async function load() { got = null; got = await loadWelcome(fetch); }
+  onMount(() => { void load(); });
+  async function more() {
+    if (busy || got?.state !== 'ok') return;
+    busy = 'more';
+    const last = got.strip.length, next = await loadWelcome(fetch, `?after=${got.strip[last - 1].handle}`);
+    if (next.state === 'ok') {
+      const have = new Set(got.strip.map((m) => m.handle));
+      got = { ...got, strip: [...got.strip, ...next.strip.filter((m) => !have.has(m.handle))], more: next.more };
+      await tick(); document.getElementById(got.strip.length > last ? `man-${got.strip[last].handle}` : 'nb-title')?.focus();
+    } else toast('The next cards did not load. Try again in a moment.', { kind: 'error' });
+    busy = '';
+  }
+  async function welcome(handle: string) {
+    if (busy || got?.state !== 'ok' || got.strip.find((m) => m.handle === handle)?.welcomed) return;
+    busy = handle;
+    const r = await send(fetch, 'POST', '/api/welcome', { welcome: handle });
+    if (r.ok) got = { ...got, strip: got.strip.map((m) => (m.handle === handle ? { ...m, welcomed: true } : m)) };
+    else if (r.reason === 'not_found') { got = { ...got, strip: got.strip.filter((m) => m.handle !== handle) }; await tick(); document.getElementById('nb-title')?.focus(); toast('That card is not here any more.', { kind: 'info' }); }
+    else toast(whyNot('Your welcome was not sent.', r.reason), { kind: 'error' });
+    busy = '';
   }
 </script>
 
@@ -27,46 +40,39 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="new-bros" data-screen-code="N100">
-    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
-    <h1>New majita</h1>
-    <p class="lede">Brothers who chose to share their New Bruuuuu!! card. No counts, no rankings — just a warm welcome.</p>
-
-    <ul class="list" aria-label="New brothers">
-      {#each newBrothers as b (b.id)}
-        <li class="panel highlight">
-          <p class="who">@{b.handle} · {b.joined}</p>
-          <p class="meta">Working towards: {b.striving}</p>
-          <button
-            type="button"
-            class="lk-btn sm"
-            data-action="n100.welcome"
-            aria-pressed={!!welcomed[b.id]}
-            onclick={() => sayWelcome(b.id, b.handle)}
-          >
-            <Icon name="handshake" {...icon16}/>
-            <span>{welcomed[b.id] ? 'Welcomed (demo)' : 'Welcome, mfethu'}</span>
-          </button>
-        </li>
-      {/each}
-    </ul>
-
-    <div class="acts">
-      <a class="lk-btn ghost wide" href="/welcome/card">View or edit my welcome card</a>
-      <a class="lk-btn ghost wide" href="/?screen=home">Back to Majita</a>
-    </div>
+  <main class="new-bros" data-screen-code="N100" data-state={got?.state ?? 'loading'}>
+    <h1 id="nb-title" tabindex="-1">New majita</h1>
+    {#if got?.state === 'ok'}
+      <p class="lede">New men who chose to share their card. No counts, only a welcome.</p>
+      {#if got.strip.length}
+        <ul class="list" aria-label="New majita">
+          {#each got.strip as m (m.handle)}
+            <li class="panel">
+              <p class="big">{ONBOARDING_P2.n100.cardTitle}</p>
+              <div class="man"><img src={stockAvatar(m.handle)} alt="" width="56" height="56"/><div><p class="who" id="man-{m.handle}" tabindex="-1">{m.mine ? 'You' : m.handle}</p>{#if m.rooms.length}<p class="meta">{m.rooms.join(' · ')}</p>{/if}</div></div>
+              {#if m.mine}<a class="lk-btn ghost wide" href="/welcome/card">Your card</a>
+              {:else}<button type="button" class="lk-btn wide" class:ghost={m.welcomed} data-action="n100.welcome" aria-disabled={m.welcomed || busy === m.handle} aria-label="{m.welcomed ? 'You welcomed him' : 'Aweh, welcome'}, {m.handle}" onclick={() => welcome(m.handle)}>{m.welcomed ? 'You welcomed him' : 'Aweh, welcome'}</button>{/if}
+            </li>
+          {/each}
+        </ul>
+        {#if got.more}<button type="button" class="lk-btn ghost wide" data-action="n100.more" aria-disabled={busy === 'more'} onclick={more}>Show more</button>{/if}
+      {:else}<p class="panel" role="status">Nobody new has shared a card in the last two weeks.</p>{/if}
+      {#if got.card.standing === 'open' && !got.card.shared}<a class="lk-btn ghost wide" href="/welcome/card">See your own card</a>{/if}
+    {:else if got?.state === 'members_only'}<p class="panel" role="status">Welcome cards are for members.</p>
+    {:else}<PageState state={got?.state ?? 'loading'} what="the new majita" retry={load}/>{/if}
+    <p class="meta"><a href="/?screen=home">Back to Majita</a></p>
   </main>
 </LookPage>
 <Toaster/>
 
 <style>
   .new-bros { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
-  .who { margin: 0; font-weight: 700; font-size: calc(16px * var(--lk-a)); }
+  .panel { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .big { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .man { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .man img { border-radius: 50%; flex: none; }
+  .who { margin: 0; font-weight: 700; font-size: calc(16px * var(--lk-a)); overflow-wrap: anywhere; }
   .meta { margin: 0; font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
-  .panel button { display: inline-flex; align-items: center; gap: 6px; }
-  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .meta a { display: inline-flex; align-items: center; min-height: 48px; }
 </style>

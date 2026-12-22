@@ -52,7 +52,7 @@ test('signed out: Settings shows no doors, and what is not built is marked, not 
 
 test('a man: Settings → Goals → sets a goal → back to the app', async ({ page, baseURL }) => {
   await signUp(page.context(), baseURL!);
-  expect(await places(page)).toEqual(['/tools', '/journal', '/goals', '/firesides', '/directory']);
+  expect(await places(page)).toEqual(['/welcome/card', '/tools', '/journal', '/goals', '/firesides', '/directory']);
   await door(page, 'Goals').click();
   await expect(page).toHaveURL(/\/goals$/);
   await helpIsOneTap(page);

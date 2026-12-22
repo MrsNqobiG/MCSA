@@ -54,8 +54,5 @@ describe('static guards: N99, N100', () => {
   it('keeps help first and no forbidden patterns; nothing stored; no fake "shared" claim', () => {
     guard(PAGES);
     for (const f of PAGES) expect(fs.readFileSync(f, 'utf8'), f).not.toMatch(/localStorage|toast\(/);
-    const card = fs.readFileSync('src/routes/welcome/card/+page.svelte', 'utf8');
-    expect(card).toMatch(/copy\.notConnectedNote/);
-    expect(card).not.toMatch(/fetch\(/);
   });
 });

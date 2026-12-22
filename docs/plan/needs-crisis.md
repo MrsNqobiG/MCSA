@@ -1,0 +1,12 @@
+# What the full-features build needs from the Crisis & security builder
+
+This branch does not change the crisis path, sign-in, stores or consent. Each need below blocks a feature here.
+
+1. **Majita map (A13), its setting (ST-15) and "You're one of N majita" (ON-18).** They need a real count of today's check-ins.
+   - Needed: when a check-in is stored, add 1 to a daily count by province in the analytics store, with no account id
+     (design: `docs/plan/roles-walkthrough-2026-11-10.md`, "A13 map"). Decide how a man's second check-in that day avoids counting twice.
+   - Needed: a setting to leave the map, and his province if he gives one.
+   - For the operator: counted unless he opts out (19 Oct text) or only if he opts in (10 Nov design). Recommended: only if he opts in, because it is health information.
+   - Until then the map stays labelled as demo data.
+2. **Ask an expert (M5).** His questions and the answers can hold health information, so they belong in the clinical store, which needs a table there.
+3. **`tests/e2e/expert-queue-paging.spec.ts`** counts a queue that other tests also fill, so it can be off by one in a full run.

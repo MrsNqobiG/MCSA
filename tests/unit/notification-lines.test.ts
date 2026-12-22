@@ -29,6 +29,7 @@ const samples: Record<keyof typeof lines, () => string[]> = {
   reply: () => allRooms.map((r) => lines.reply('Thabo_Rise', roomForLine(r))),
   helpful: () => [lines.helpful()],
   shoutout: () => [lines.shoutout('Thabo_Rise')],
+  welcome: () => [lines.welcome('Thabo_Rise')],
   challengeInvite: () => [lines.challengeInvite()],
   challengeStarted: () => [lines.challengeStarted()],
   challengeDone: () => [lines.challengeDone()],

@@ -15,6 +15,9 @@ const hrefs = (role: string, expertStatus = 'none', mentors = false) =>
 describe('doorsFor: one list per role', () => {
   it('a man: his Better Man pages and Firesides, no staff page', () => {
     expect(hrefs('member')).toEqual(['/tools', '/journal', '/goals', '/firesides', '/directory']);
+    const fresh = (role: string) => doorsFor({ role, expertStatus: 'none' }, { mentors: false, newCard: true }).map((d) => d.href);
+    expect(fresh('member')[0]).toBe('/welcome/card'); // F11: a new man is led to it
+    expect(fresh('moderator')).not.toContain('/welcome/card');
   });
   it('a man who mentors someone also gets "Your men"; a man who does not, never', () => {
     expect(hrefs('member', 'none', true)).toContain('/grootman');

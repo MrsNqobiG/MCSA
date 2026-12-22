@@ -52,6 +52,20 @@ async function goOffline(context: BrowserContext, page: Page, browserName: strin
   await goTrulyOffline(context, page, browserName); // L130: one way for every engine, and proven offline
 }
 
+/**
+ * G32: the cached document always starts on Landing and the app then switches to the screen he asked for (seen: Landing
+ * until readyState 'complete'). So wait for that switch; a screen that never comes still fails, with the label that stayed.
+ */
+async function settledLabel(page: Page, right: (label: string) => boolean): Promise<string | null> {
+  let label: string | null = null;
+  for (let i = 0; i < 50; i++) {
+    label = await page.evaluate(() => document.querySelector('[data-screen-label]')?.getAttribute('data-screen-label') ?? null).catch(() => null);
+    if (label && right(label)) break;
+    await page.waitForTimeout(100);
+  }
+  return label;
+}
+
 /** Navigate as his browser does (from the page), then wait for a NEW document. */
 async function offlineOpen(page: Page, url: string): Promise<boolean> {
   await page.evaluate((u) => {
@@ -80,7 +94,7 @@ test('cold open with no signal: every member screen opens as the app, from the c
       test.info().annotations.push({ type: 'not proven on WebKit', description: 'offline navigation not completed by the test tool' });
       return;
     }
-    const label = await page.locator('[data-screen-label]').first().getAttribute('data-screen-label').catch(() => null);
+    const label = await settledLabel(page, (l) => l.startsWith(CODE.get(screen) + ' '));
     // L131 (N3): the screen he asked for, not just any screen (before, an address not opened with signal started on Landing)
     if (!label?.startsWith(CODE.get(screen) + ' ')) failures.push(`${screen} (opened: ${label ?? 'not the app'})`);
   }
@@ -110,7 +124,7 @@ test('cold open with no signal: a page he opened with signal reopens on the SAME
   for (const s of VISITED) {
     const loaded = await offlineOpen(page, `/?screen=${s}`);
     if (!loaded) { expect(browserName).toBe('webkit'); return; }
-    const offline = await page.locator('[data-screen-label]').first().getAttribute('data-screen-label').catch(() => null);
+    const offline = await settledLabel(page, (l) => l === online[s]);
     expect(offline, `screen "${s}" reopened offline`).toBe(online[s]);
   }
 });

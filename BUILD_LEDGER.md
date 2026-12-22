@@ -5966,3 +5966,10 @@ GUARD: `tests/e2e/feel-craft.spec.ts`, `tests/e2e/messages-batch-08-part2.spec.t
 - **Taken unchanged from `gemini/crisis-build` (GC14):** `crisis-ask-now.spec.ts` (Firefox: it began listening for `/api/me` after the page had opened, so an early answer was missed and the test stalled; my G23 fixed only one of the four places) and `look-modes.spec.ts` (mobile Safari: contrast measured mid-fade).
 - **Held in the same CI run:** G29 and G30's tests passed in all five browser projects. The Firefox crisis-page load error and the WebKit Block stall on `7a8f8bd` did not come back; still unexplained.
 GUARD: `tests/e2e/crisis-ask-now.spec.ts`, `tests/e2e/look-modes.spec.ts`.
+
+### G32 — the offline cold-open test waits for the screen he asked for (22 Dec 2026)
+- **Limitation first:** offline, a man sees Landing for a moment before his screen appears: the cached page is always Landing and the app switches it. That is today's behaviour, not changed here.
+- **Failure:** mobile Chrome on `32f1ee6`, once: "learn (opened: A0 Landing)". The test read the screen once, at the first readable moment. Watched in the browser: Landing at `loading`, `interactive` and `complete`, then the right screen (Learn, Home and Crisis alike).
+- **Changed:** the test waits up to 5 s for the right screen. A screen that never opens still fails (checked with an address the app does not know).
+- **Same CI run:** Firefox 861 passed, 0 failed; both G31 tests passed everywhere. Still red until PR #1 lands: evidence download (Safari engines) and the "connections dropped" drill.
+GUARD: `tests/e2e/offline-cold-open.spec.ts`.

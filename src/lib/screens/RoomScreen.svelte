@@ -50,7 +50,7 @@
           <div class="col">
             <div class="who">{m.name}</div>
             <div class="txt">{m.text}</div>
-            <div class="rep"><button class="report" data-action="m.report" onclick={m.report}><Icon name="flag" size={16} />Report</button></div>
+            <div class="rep">{#if m.open}<button class="report" data-action="m.open" onclick={m.open}><Icon name="message" size={16} />Replies</button>{/if}<button class="report" data-action="m.report" onclick={m.report}><Icon name="flag" size={16} />Report</button></div>
           </div>
         </div>
       {/each}

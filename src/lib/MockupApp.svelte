@@ -85,6 +85,8 @@
   let myHandle = '';
 
   /** fetch with an explicit timeout (CLAUDE.md §4) */
+  /** F1: a post that was not saved, so the same words sent again carry the same one-time reference @type {{ body: string, ref: string | undefined } | null} */
+  let lostPost = null;
   async function api(path, body) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 12000);
@@ -397,9 +399,17 @@
       catch { /* unchanged on failure */ }
     },
     saveAvatar: (recipe) => { api('/api/profile/avatar', { recipe }).catch(() => {}); },
-    // the post appears in the feed at once (the mock-up's own behaviour); saving is best-effort
-    // and never blocks or delays what he sees
-    savePost: (post) => { api('/api/posts', post).catch(() => {}); },
+    // the post appears in the feed at once (the mock-up's own behaviour) and is saved behind it. F1: if it was not saved
+    // he is told, it leaves his feed, and his words go back in the box; sending again can't post it twice (clientRef).
+    savePost: async (post) => {
+      const sent = lostPost?.body === post.body ? { ...post, clientRef: lostPost.ref } : { ...post, clientRef: newClientRef() };
+      let r = null;
+      try { r = await api('/api/posts', sent); } catch { /* no answer */ }
+      if (r?.ok) { lostPost = null; return; }
+      lostPost = { body: post.body, ref: sent.clientRef };
+      logic.setState((/** @type {any} */ st) => ({ posts: st.posts.filter((/** @type {any} */ p) => !(p.who === 'me' && p.text?.trim() === post.body)), ...(st.text ? {} : { text: post.body, roomPick: post.roomId }) }));
+      queuedNotice = r?.reason === 'rate_limited' ? 'Not posted: that is a lot in a short time. Your words are still in the box. Try again in a few minutes.' : 'Not posted. Your words are still in the box. Check your signal and try again.';
+    },
     // G1: no signal → kept on this phone, encrypted, and sent when the app next opens online
     // L165 (step 6 review): his NEWEST move of a switch wins. An older move of the same switch, kept on the phone with no
     // signal, is removed first, and the queue's flush waits for that removal (local only, never for the network), so the
@@ -454,6 +464,7 @@
     // bounded schedule with one ref, and the line under the numbers says where it is. Only "not_safe" reaches here.
     raiseTicket: (_hint, opts) => { helpRequester.start(opts); }, // L133: opts.askedNow — he said Yes in the moment
     openRoom: (roomId) => { loadRoom(roomId); },
+    openPost: (postId) => { location.assign('/posts/' + encodeURIComponent(postId)); },
     // U9 (A17 Saved): his list and one post in or out of it. The button changes only once the server said yes.
     loadSaved: () => { void loadSaved(); },
     setSaved: async (postId, on) => {
@@ -892,7 +903,7 @@
   {#if queuedNotice && !v.is?.help && !v.is?.crisis}
     <!-- G1: he always knows whether what he just chose reached us. #30: never on top of the numbers or A7; it waits until he leaves them -->
     <div class="panel" data-host-screen="queued">
-      <div class="head" role="status"><h1>No connection</h1><p>{queuedNotice}</p></div>
+      <div class="head" role="status"><h1>{queuedNotice.startsWith("Not posted") ? "Not posted" : "No connection"}</h1><p>{queuedNotice}</p></div>
       <div class="foot"><button class="primary" onclick={() => { queuedNotice = ''; }}>Sharp</button></div>
     </div>
   {/if}

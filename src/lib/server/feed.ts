@@ -1,6 +1,6 @@
 import { getPool } from './db';
 import { knownRoom } from './posts';
-import { trustedSees } from './post-access';
+import { trustedSees, notBlocked } from './post-access';
 
 /**
  * The feed (NODE A5): ordered deterministically — joined rooms first, then newest first.
@@ -31,9 +31,9 @@ const REACTIONS = `
   EXISTS (SELECT 1 FROM operational.reactions x WHERE x.post_id = p.id AND x.account_id = $1 AND x.kind = 'respect') AS my_respect,
   EXISTS (SELECT 1 FROM operational.reactions x WHERE x.post_id = p.id AND x.account_id = $1 AND x.kind = 'solidarity') AS my_solidarity,
   ARRAY(SELECT a2.handle FROM operational.reactions x JOIN operational.accounts a2 ON a2.id = x.account_id
-         WHERE x.post_id = p.id AND x.kind = 'respect' ORDER BY x.created_at DESC LIMIT 3) AS respect_by,
+         WHERE x.post_id = p.id AND x.kind = 'respect' AND ${notBlocked('$1', 'x.account_id')} ORDER BY x.created_at DESC LIMIT 3) AS respect_by,
   ARRAY(SELECT a2.handle FROM operational.reactions x JOIN operational.accounts a2 ON a2.id = x.account_id
-         WHERE x.post_id = p.id AND x.kind = 'solidarity' ORDER BY x.created_at DESC LIMIT 3) AS solidarity_by,
+         WHERE x.post_id = p.id AND x.kind = 'solidarity' AND ${notBlocked('$1', 'x.account_id')} ORDER BY x.created_at DESC LIMIT 3) AS solidarity_by,
   p.rally_opened_at,
   (SELECT count(*)::int FROM operational.rally_requests q WHERE q.post_id = p.id) AS rally_asked,
   EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id = $1) AS my_rally_request,

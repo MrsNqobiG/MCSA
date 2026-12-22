@@ -8,9 +8,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 33 |
+| works (checked) | 38 |
 | partly works | 72 |
-| demo only | 50 |
+| demo only | 45 |
 | built per the list on 1 Nov (unchecked since) | 16 |
 | named in code and tests (unchecked) | 14 |
 | named in code, no test (unchecked) | 26 |
@@ -26,7 +26,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | §1 A man's first visit: install, welcome and onboarding | 4 | 18 | 0 | 2 | 4 | 3 | 9 | 3 | 1 | 0 | 5 |
-| §2 Majita: the brotherhood | 7 | 7 | 37 | 1 | 2 | 1 | 0 | 3 | 1 | 0 | 1 |
+| §2 Majita: the brotherhood | 12 | 7 | 32 | 1 | 2 | 1 | 0 | 3 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 3 | 22 | 3 | 0 | 0 | 8 | 0 | 12 | 4 | 0 | 6 |
 | §4 Help: the human safety net | 5 | 3 | 0 | 0 | 6 | 4 | 1 | 34 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 4 | 5 | 4 | 2 | 1 | 0 | 2 | 14 | 1 | 0 | 2 |
@@ -129,11 +129,11 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | A6 | Sticker picker | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | MJ-08 | Voice input: first-use notice | [-] MERGED into X-18 | removed or merged | list disposition | MERGED into X-18 |
 | MJ-09 | Post held for a moderator | [D] changed | demo only | set by hand | /posts/held — tests/e2e/majita-batch-06-part1.spec.ts (chromium pass 19 Dec 2026, production build) — copy CLINICIAN-UNSIGNED |
-| N8 | Post view and replies [P screen; replies D] | [-] changed | demo only | set by hand | /posts/[id] (+ actions sheet) — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) — demo post; Report and Block go to the real endpoints |
-| MJ-10 | Post actions (someone else's post) | [D] keep | demo only | set by hand | /posts/[id] (+ actions sheet) — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) — demo post; Report and Block go to the real endpoints |
-| MJ-11 | Your post: options | [D] changed | demo only | set by hand | /posts/[id] (+ actions sheet) — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) — demo post; Report and Block go to the real endpoints |
-| MJ-12 | Edit post | [D] keep | demo only | set by hand | /posts/[id]/edit, delete — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) — no author edit/delete API exists |
-| MJ-13 | Delete post | [D] keep | demo only | set by hand | /posts/[id]/edit, delete — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) — no author edit/delete API exists |
+| N8 | Post view and replies [P screen; replies D] | [-] changed | works (checked) | set by hand | /posts/[id] — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026) — reads one post with its replies; reply, react, save and ask for a rally are saved and read back |
+| MJ-10 | Post actions (someone else's post) | [D] keep | works (checked) | set by hand | /posts/[id] (options on another man's post or reply) — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026) — report and block are real, and save, copy link |
+| MJ-11 | Your post: options | [D] changed | works (checked) | set by hand | /posts/[id] (options on his own post) — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026) — edit, replies on/off, delete |
+| MJ-12 | Edit post | [D] keep | works (checked) | set by hand | /posts/[id]/edit — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026) — 15-minute window is a stand-in (config/one-post.v0.json) until the operator sets it; earlier words are staff-only |
+| MJ-13 | Delete post | [D] keep | works (checked) | set by hand | /posts/[id]/delete — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026) — gone for everyone at once; words are wiped after any open report or safety item on it ends |
 | N9 | Report a post [B text; flow P] | [-] keep | partly works | set by hand | /posts/report — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) — real POST /api/reports with timeout; e2e covers the no-post panel |
 | MJ-14 | "I'm worried about him" | [D] keep | skeleton only: hidden, not built (still to do) | set by hand | /worried — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build) — plain page; sending a worry is NOT connected |
 | MJ-15 | Ask for a rally | [D] changed | demo only | set by hand | /rally/request, confirm — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) |
@@ -305,7 +305,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N37 | Blocked list | [B] changed | partly works | set by hand | /settings/blocked — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16) — his real list; no offline queue; blocks cover posts and DMs |
 | MS-14 | Unblock confirm | [P] changed | partly works | set by hand | /settings/blocked/unblock?handle= — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16) — real unblock; the old conversation comes back for both men (operator, 22 Dec 2026; replaces the list's 'don't reopen'); no offline queue |
 | N9 | Report sheet [B text; flow P] | [-] keep | partly works | set by hand | /posts/report — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build) — real POST /api/reports with timeout; e2e covers the no-post panel |
-| MS-15 | Report sent | [D] keep | named in code and tests (unchecked) | text search | src/lib/components/ReportSheet.svelte, tests/unit/batch-08-part2.test.ts |
+| MS-15 | Report sent | [D] keep | named in code and tests (unchecked) | text search | src/lib/components/ReportSheet.svelte, tests/e2e/own-post.spec.ts |
 | MS-16 | "I'm worried about him" | [D] keep | not found in code | text search |  |
 | MS-17 | Worried: sent | [D] keep | not found in code | text search |  |
 | MS-18 | Staff notices | [D] keep | demo only | set by hand | /messages/notices, /notices/decision, /why — tests/e2e/messages-batch-08-part3.spec.ts (chromium pass 19 Dec 2026, production build) |

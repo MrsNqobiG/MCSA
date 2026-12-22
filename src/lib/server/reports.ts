@@ -41,7 +41,8 @@ export async function fileReport(
 
 export type OpenReport = {
   id: string; createdAt: string; kind: TargetKind; ref: string; roomId: string | null; reason: string | null; isDemo: boolean;
-  target: { body: string; handle: string } | null; // the reported post, read from the operational store
+  /** the reported post, read from the operational store; `before`: what it said before each edit, oldest first (staff only) */
+  target: { body: string; handle: string; before: string[] } | null;
 };
 
 /** Open reports, oldest first, with the reported post's text where the target is a post. Reporter ids are never returned. */
@@ -54,6 +55,7 @@ export async function openReportsWithSubjects(limit = 50): Promise<{ items: Open
   const op = getPool('operational');
   const { rows } = await op.query(
     `SELECT r.id, r.created_at, r.target_kind, r.target_ref, r.room_id, r.reason, r.is_demo_target,
+            ARRAY(SELECT e.old_body FROM operational.post_edits e WHERE e.post_id = p.id ORDER BY e.edited_at) AS before,
             p.body AS post_body, a.handle AS post_handle, COALESCE(p.account_id, m.id)::text AS subject, r.reporter_account_id::text AS reporter
        FROM operational.reports r
        LEFT JOIN operational.posts p ON r.target_kind = 'post' AND p.id::text = r.target_ref
@@ -64,7 +66,7 @@ export async function openReportsWithSubjects(limit = 50): Promise<{ items: Open
   );
   const items = rows.map((r: Record<string, any>) => ({
     id: r.id, createdAt: (r.created_at as Date).toISOString(), kind: r.target_kind, ref: r.target_ref, roomId: r.room_id,
-    reason: r.reason, isDemo: r.is_demo_target, target: r.post_body != null ? { body: r.post_body, handle: r.post_handle } : null
+    reason: r.reason, isDemo: r.is_demo_target, target: r.post_body != null ? { body: r.post_body, handle: r.post_handle, before: r.before } : null
   }));
   const ids = (k: string) => rows.map((r: Record<string, any>) => r[k] as string | null).filter((x): x is string => !!x);
   return { items, subjects: ids('subject'), reporters: ids('reporter') }; // the reporter's own words (the reason) are on the screen too

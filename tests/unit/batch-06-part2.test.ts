@@ -5,9 +5,7 @@ import fs from 'node:fs';
 import {
   DEMO_WINS,
   filterWinsWall,
-  postById,
   resolveRallyConsent,
-  validatePostEdit,
   validateRallyRequest,
   validateReportSubmission
 } from '../../src/lib/posts-rally-wins.js';
@@ -25,18 +23,6 @@ const THEMED_FILES = [
 ] as const;
 
 describe('Batch 06 part 2: two-queue reporting, worry routing, Rally consent, and Wins wall rules', () => {
-  it('validates post edits with heavy-words pre-sort and looks up demo posts cleanly', () => {
-    expect(postById('demo-1')?.room).toBe('Fatherhood');
-    expect(postById('no-such-post')).toBeNull();
-    expect(validatePostEdit({ body: '   ' })).toEqual({ ok: false, reason: 'empty' });
-    expect(validatePostEdit({ body: 'x'.repeat(1501) })).toEqual({ ok: false, reason: 'too_long' });
-    expect(validatePostEdit({ body: 'Feeling tired of everything tonight' })).toMatchObject({
-      ok: true,
-      edited: true,
-      heavyWords: true
-    });
-  });
-
   it('routes a safety worry away from the N9 enforcement queue', () => {
     // A safety worry submitted to N9 must NEVER enter enforcement
     expect(validateReportSubmission({ category: 'worried_safety', note: 'He seems down' })).toEqual({

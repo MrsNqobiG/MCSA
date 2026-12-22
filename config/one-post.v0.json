@@ -1,0 +1,6 @@
+{
+  "version": "v0",
+  "source": "Operator, interaction rules audit: 'delete any time; short edit window; edit history staff-only'. The rule is his; the number of minutes is our default until he sets it (OPEN-OPERATOR).",
+  "editWindowMinutes": 15,
+  "repliesPerPage": 50
+}

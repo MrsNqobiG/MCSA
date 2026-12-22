@@ -88,15 +88,15 @@ export const actions: Actions = {
     const postId = String(form.get('postId') ?? '');
     const decision = String(form.get('decision') ?? '');
     if (decision !== 'opened' && decision !== 'declined') return fail(400, { message: 'Open words or keep it to stickers — nothing else exists here.' });
-    const res = await decideRally({ accountId: me.accountId, role: me.role }, postId, decision);
-    if (!res.ok) return fail(400, { message: 'That rally request was already decided.' });
+    const res = await decideRally({ accountId: me.accountId, role: me.role }, postId, decision, Number(form.get('edits') ?? 0));
+    if (!res.ok) return fail(400, { message: 'That request was already decided, or he changed his words since you read them. Look again.' });
     return { rally: decision };
   },
   word: async ({ locals, request }) => {
     const me = requireStaff(locals, [...MODERATORS] as ('moderator' | 'admin')[], 'moderator role');
     const form = await request.formData();
-    const res = await reviewWord({ accountId: me.accountId, role: me.role }, String(form.get('id') ?? ''));
-    if (!res.ok) return fail(400, { message: 'That word was already shown.' });
+    const res = await reviewWord({ accountId: me.accountId, role: me.role }, String(form.get('id') ?? ''), Number(form.get('edits') ?? 0));
+    if (!res.ok) return fail(400, { message: 'That word was already shown, or he changed it since you read it. Look again.' });
     return { word: 'shown' };
   },
   // L75: a moderator asks for a suggestion on one reported post. It is advice, labelled as AI; the decision stays his.

@@ -114,7 +114,7 @@
         <h3>{rq.handle} · {rq.room} · {rq.asked} {rq.asked === 1 ? 'man' : 'majita'} asked{rq.byAuthor ? ' (including him)' : ''}</h3>
         <p class="body">{rq.body}</p>
         <form method="POST" action={act('rally')} class="row">
-          <input type="hidden" name="postId" value={rq.id} />
+          <input type="hidden" name="postId" value={rq.id} /><input type="hidden" name="edits" value={rq.edits} />
           <button name="decision" value="opened">Open words for {rq.handle}</button>
           <button name="decision" value="declined" class="ghost">Keep {rq.handle}'s to stickers</button>
         </form>
@@ -128,7 +128,7 @@
         <h3>{w.handle} on "{w.postExcerpt}"</h3>
         <p class="body">{w.body}</p>
         <form method="POST" action={act('word')} class="row">
-          <input type="hidden" name="id" value={w.id} />
+          <input type="hidden" name="id" value={w.id} /><input type="hidden" name="edits" value={w.edits} />
           <button>Show {w.handle}'s word</button>
         </form>
       </article>
@@ -142,6 +142,7 @@
         {#if item.target}
           <p class="body">{item.target.body}</p>
           <p class="meta">Posted by {item.target.handle}</p>
+          {#each item.target.before as old, i}<p class="meta">Before edit {i + 1}:</p><p class="body">{old}</p>{/each}
         {:else if item.kind === 'post'}
           <p class="body muted">(post no longer available)</p>
         {:else}

@@ -1,9 +1,9 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 33,
+    "works": 38,
     "partly": 72,
-    "demo": 50,
+    "demo": 45,
     "listed-built": 16,
     "code+test": 14,
     "code-only": 26,
@@ -924,10 +924,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/posts/[id] (+ actions sheet) — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "demo post; Report and Block go to the real endpoints"
+      "evidence": "/posts/[id] — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026)",
+      "note": "reads one post with its replies; reply, react, save and ask for a rally are saved and read back"
     },
     {
       "code": "MJ-10",
@@ -935,10 +935,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/posts/[id] (+ actions sheet) — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "demo post; Report and Block go to the real endpoints"
+      "evidence": "/posts/[id] (options on another man's post or reply) — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026)",
+      "note": "report and block are real, and save, copy link"
     },
     {
       "code": "MJ-11",
@@ -946,10 +946,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/posts/[id] (+ actions sheet) — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "demo post; Report and Block go to the real endpoints"
+      "evidence": "/posts/[id] (options on his own post) — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026)",
+      "note": "edit, replies on/off, delete"
     },
     {
       "code": "MJ-12",
@@ -957,10 +957,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/posts/[id]/edit, delete — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "no author edit/delete API exists"
+      "evidence": "/posts/[id]/edit — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026)",
+      "note": "15-minute window is a stand-in (config/one-post.v0.json) until the operator sets it; earlier words are staff-only"
     },
     {
       "code": "MJ-13",
@@ -968,10 +968,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/posts/[id]/edit, delete — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "no author edit/delete API exists"
+      "evidence": "/posts/[id]/delete — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026)",
+      "note": "gone for everyone at once; words are wiped after any open report or safety item on it ends"
     },
     {
       "code": "N9",
@@ -2697,7 +2697,7 @@
       "section": "§5 Messages and safety tools",
       "status": "code+test",
       "how": "text search",
-      "evidence": "src/lib/components/ReportSheet.svelte, tests/unit/batch-08-part2.test.ts",
+      "evidence": "src/lib/components/ReportSheet.svelte, tests/e2e/own-post.spec.ts",
       "note": ""
     },
     {

@@ -8,17 +8,6 @@ import { hasHeavyWordsInText } from './onboarding-part2.js';
  * @typedef {{
  *   id: string,
  *   handle: string,
- *   role: string,
- *   room: string,
- *   at: string,
- *   body: string,
- *   edited: boolean,
- *   repliesLocked: boolean,
- *   replies: readonly { id: string, handle: string, at: string, body: string }[]
- * }} DemoPostRecord
- * @typedef {{
- *   id: string,
- *   handle: string,
  *   topic: string,
  *   at: string,
  *   text: string,
@@ -27,39 +16,11 @@ import { hasHeavyWordsInText } from './onboarding-part2.js';
  */
 
 export const POSTS_RALLY_WINS = cfg;
-/** @type {readonly DemoPostRecord[]} */
-const DEMO_POSTS = /** @type {DemoPostRecord[]} */ (cfg.n8.demoPosts);
 /** @type {readonly WinItem[]} */
 export const DEMO_WINS = /** @type {WinItem[]} */ (cfg.n96.demoWins);
 
 const VALID_REPORT_CATS = new Set(cfg.n9.categories.map((c) => c.id));
 const VALID_WIN_TOPICS = new Set(cfg.n96.topics);
-
-/**
- * Lookup a synthetic demo post by id (falls back to first demo post when id is 'demo-1').
- * @param {string} id
- * @returns {DemoPostRecord | null}
- */
-export function postById(id) {
-  return DEMO_POSTS.find((p) => p.id === id) ?? null;
-}
-
-/**
- * Validate a post edit or reply at the boundary (MJ-12 / N8).
- * @param {{ body: unknown, maxLen?: number }} input
- */
-export function validatePostEdit({ body, maxLen = cfg.maxPostLength }) {
-  if (typeof body !== 'string') return { ok: /** @type {const} */ (false), reason: 'empty' };
-  const clean = body.trim();
-  if (!clean) return { ok: /** @type {const} */ (false), reason: 'empty' };
-  if (clean.length > maxLen) return { ok: /** @type {const} */ (false), reason: 'too_long' };
-  return {
-    ok: /** @type {const} */ (true),
-    body: clean,
-    edited: true,
-    heavyWords: hasHeavyWordsInText(clean)
-  };
-}
 
 /**
  * N9 Report validation — enforces strict TWO-QUEUE separation:

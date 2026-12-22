@@ -1,9 +1,9 @@
 // G34 (MS-05, N32): reads and one switch for the pages recovered in batch 2. A failure is an 'error' state, never an empty
 // answer, and a switch counts as saved only when the server sends the saved value back.
 const TIMEOUT_MS = 12_000;
-type Failed = { state: 'signed_out' } | { state: 'not_found' } | { state: 'error' };
+export type Failed = { state: 'signed_out' } | { state: 'not_found' } | { state: 'error' };
 
-async function read(fetchFn: typeof fetch, url: string): Promise<{ state: 'ok'; body: Record<string, unknown> } | Failed> {
+export async function read(fetchFn: typeof fetch, url: string): Promise<{ state: 'ok'; body: Record<string, unknown> } | Failed> {
   try {
     const r = await fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (r.status === 401) return { state: 'signed_out' };
@@ -12,6 +12,23 @@ async function read(fetchFn: typeof fetch, url: string): Promise<{ state: 'ok'; 
     return r.ok && body?.ok === true ? { state: 'ok', body } : { state: 'error' };
   } catch {
     return { state: 'error' };
+  }
+}
+
+/** A change sent to the server: ok only when it says ok; 'offline' when it never answered, so nothing is known to have changed. */
+export type Sent = { ok: true; body: Record<string, unknown> } | { ok: false; reason: string };
+export async function send(fetchFn: typeof fetch, method: 'POST' | 'PATCH' | 'DELETE', url: string, body?: unknown): Promise<Sent> {
+  try {
+    const r = await fetchFn(url, {
+      method,
+      ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+      signal: AbortSignal.timeout(TIMEOUT_MS)
+    });
+    const j = (await r.json().catch(() => null)) as Record<string, unknown> | null;
+    if (r.ok && j?.ok === true) return { ok: true, body: j };
+    return { ok: false, reason: typeof j?.reason === 'string' ? j.reason : 'error' };
+  } catch {
+    return { ok: false, reason: 'offline' };
   }
 }
 

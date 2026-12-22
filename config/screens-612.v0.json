@@ -167,29 +167,29 @@
       "note": "copy CLINICIAN-UNSIGNED"
     },
     "N8": {
-      "status": "demo",
-      "evidence": "/posts/[id] (+ actions sheet) — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "demo post; Report and Block go to the real endpoints"
+      "status": "works",
+      "evidence": "/posts/[id] — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026)",
+      "note": "reads one post with its replies; reply, react, save and ask for a rally are saved and read back"
     },
     "MJ-10": {
-      "status": "demo",
-      "evidence": "/posts/[id] (+ actions sheet) — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "demo post; Report and Block go to the real endpoints"
+      "status": "works",
+      "evidence": "/posts/[id] (options on another man's post or reply) — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026)",
+      "note": "report and block are real, and save, copy link"
     },
     "MJ-11": {
-      "status": "demo",
-      "evidence": "/posts/[id] (+ actions sheet) — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "demo post; Report and Block go to the real endpoints"
+      "status": "works",
+      "evidence": "/posts/[id] (options on his own post) — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026)",
+      "note": "edit, replies on/off, delete"
     },
     "MJ-12": {
-      "status": "demo",
-      "evidence": "/posts/[id]/edit, delete — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "no author edit/delete API exists"
+      "status": "works",
+      "evidence": "/posts/[id]/edit — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026)",
+      "note": "15-minute window is a stand-in (config/one-post.v0.json) until the operator sets it; earlier words are staff-only"
     },
     "MJ-13": {
-      "status": "demo",
-      "evidence": "/posts/[id]/edit, delete — tests/e2e/majita-batch-06-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "no author edit/delete API exists"
+      "status": "works",
+      "evidence": "/posts/[id]/delete — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026)",
+      "note": "gone for everyone at once; words are wiped after any open report or safety item on it ends"
     },
     "N9": {
       "status": "partly",

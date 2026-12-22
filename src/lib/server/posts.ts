@@ -4,6 +4,7 @@ import { presortWith } from '../lexicon.js';
 import { getPool } from './db';
 import { hasConsent } from './identity';
 import { auditEvent } from './audit';
+import { log } from './log';
 import { notify, lines, roomForLine } from './notifications';
 import { FIRESIDES, isFireside, firesideRoomsOnce } from './firesides';
 import { ROOMS } from '../mockup/logic.js';
@@ -111,13 +112,13 @@ export async function myRooms(accountId: string): Promise<string[]> {
   return rows.map((r) => r.room_id as string);
 }
 
-export type CreatePostResult = { ok: true; postId: string; offeredHelp: boolean } | { ok: false; reason: 'bad_room' | 'empty' | 'bad_visibility' };
+export type CreatePostResult = { ok: true; postId: string; offeredHelp: boolean } | { ok: false; reason: 'bad_room' | 'empty' | 'bad_visibility' | 'replies_closed' };
 
 /** L609 (A5): the composer's three picks; none sent = public, as every post was before */
 export const VISIBILITIES: readonly string[] = ['room', 'public', 'trusted'];
 export type Visibility = 'room' | 'public' | 'trusted';
 
-export async function createPost(input: { accountId: string; roomId: string; body: string; parentId?: string; isDemo?: boolean; rally?: boolean; visibility?: Visibility }): Promise<CreatePostResult> {
+export async function createPost(input: { accountId: string; roomId: string; body: string; parentId?: string; isDemo?: boolean; rally?: boolean; visibility?: Visibility; repliesClosed?: boolean; clientRef?: string }): Promise<CreatePostResult> {
   const body = input.body.trim();
   if (!body) return { ok: false, reason: 'empty' };
   if (input.visibility !== undefined && !VISIBILITIES.includes(input.visibility)) return { ok: false, reason: 'bad_visibility' };
@@ -126,12 +127,16 @@ export async function createPost(input: { accountId: string; roomId: string; bod
   // L417 (security review of L415): a reply must answer a visible top-level post in the SAME room, or nothing is written
   if (input.parentId) {
     const par = await getPool('operational').query(
-      `SELECT 1 FROM operational.posts p JOIN operational.rooms r ON r.id = p.room_id
+      // F1 (operator): replies are open except in the sensitive room, on heavy-words posts and where he turned them off;
+      // an opened rally takes words either way (each one waits for a moderator, rally.ts)
+      `SELECT (p.rally_opened_at IS NOT NULL OR (NOT p.replies_closed AND r.tier <> 'sensitive')) AS takes_replies
+         FROM operational.posts p JOIN operational.rooms r ON r.id = p.room_id
          LEFT JOIN operational.room_members m ON m.room_id = p.room_id AND m.account_id = $3
         WHERE p.id = $1 AND p.room_id = $2 AND p.parent_id IS NULL AND NOT p.hidden AND p.deleted_at IS NULL
           AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $3) AND ${trustedSees('$3')}`, // L618
       [input.parentId, input.roomId, input.accountId]);
     if (!par.rowCount) return { ok: false, reason: 'bad_room' };
+    if (!par.rows[0].takes_replies) return { ok: false, reason: 'replies_closed' };
   }
   // L415: only a member may post in a private Fireside, and posting never makes him one (that needs his consent)
   const fireside = isFireside(input.roomId);
@@ -143,9 +148,15 @@ export async function createPost(input: { accountId: string; roomId: string; bod
 
   // 1. publish — always, first.
   const { rows } = await getPool('operational').query(
-    `INSERT INTO operational.posts (account_id, room_id, parent_id, body, is_demo, visibility) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-    [input.accountId, input.roomId, input.parentId ?? null, body.slice(0, 5000), input.isDemo === true, input.parentId ? 'public' : (input.visibility ?? 'public')]
+    `INSERT INTO operational.posts (account_id, room_id, parent_id, body, is_demo, visibility, replies_closed, client_ref, presort_due) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true)
+     ON CONFLICT (account_id, client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`,
+    [input.accountId, input.roomId, input.parentId ?? null, body.slice(0, 5000), input.isDemo === true, input.parentId ? 'public' : (input.visibility ?? 'public'),
+      !input.parentId && input.repliesClosed === true, input.clientRef ?? null]
   );
+  if (!rows.length) { // the same post, sent again after a lost answer: it is already here, once
+    const first = await getPool('operational').query(`SELECT id FROM operational.posts WHERE account_id = $1 AND client_ref = $2`, [input.accountId, input.clientRef]);
+    return { ok: true, postId: first.rows[0].id, offeredHelp: false };
+  }
   const postId: string = rows[0].id;
   await auditEvent(input.accountId, 'post.created', { postId }); // no body, no room
   // M5.3: "Ask for a rally on this" — the author's own request; a moderator decides (rally.ts)
@@ -170,20 +181,37 @@ export async function createPost(input: { accountId: string; roomId: string; bod
   );
 
   // 2. pre-sort only with consent; 3. a hit → one human-review item, nothing else.
-  let offeredHelp = false;
-  if (await hasConsent(input.accountId, 'crisis_features')) {
-    // Operator, 22 Sep: "drop the sentence" — the card no longer promises "Nobody was notified",
-    // so ordinary heavy words reach the human distress queue too, as NODE A6 always said.
-    const hit = presort(body);
-    if (hit.categories.length) {
-      offeredHelp = true;
-      const item = await getPool('clinical').query(
-        `INSERT INTO clinical.review_items (post_ref, account_ref, queue, categories, legal_open, lexicon_version)
-         VALUES ($1, $2, 'distress', $3, $4, $5) RETURNING id`,
-        [postId, input.accountId, hit.categories, hit.legalOpen, (lexicon as { version: string }).version]
-      );
-      await auditEvent(input.accountId, 'review.queued', { itemId: item.rows[0].id }); // no category, no content
-    }
-  }
+  const offeredHelp = await presortSafely(input.accountId, postId, body, body.slice(0, 5000));
   return { ok: true, postId, offeredHelp };
+}
+
+/** The post is already live, so a pre-sort that fails never undoes it or tells him it failed: it stays due (retryPresort). */
+export async function presortSafely(accountId: string, postId: string, words: string, live = words): Promise<boolean> {
+  try { return await presortForReview(accountId, postId, words, live); } catch { log.error('presort_failed', {}); return false; }
+}
+
+/**
+ * Steps 2 and 3 above, for a new post and for an edited one (one-post.ts): only with his crisis-features consent, and
+ * only ever ADDING one item for a person to read. An item still waiting that already covers these words is not doubled.
+ * `live` is what the post says now: it stops being due only if that is still what it says (an edit since then waits its own turn).
+ * F1 (operator: "replies open except ... on heavy-words posts"): replies on that post close too. The flag carries no
+ * reason, so no other man can tell it from replies he turned off himself.
+ */
+export async function presortForReview(accountId: string, postId: string, words: string, live = words): Promise<boolean> {
+  const done = () => getPool('operational').query(`UPDATE operational.posts SET presort_due = false WHERE id = $1 AND body = $2`, [postId, live]);
+  if (!(await hasConsent(accountId, 'crisis_features'))) { await done(); return false; }
+  // Operator, 22 Sep: "drop the sentence" — the card no longer promises "Nobody was notified",
+  // so ordinary heavy words reach the human distress queue too, as NODE A6 always said.
+  const hit = presort(words);
+  if (!hit.categories.length) { await done(); return false; }
+  const item = await getPool('clinical').query(
+    `INSERT INTO clinical.review_items (post_ref, account_ref, queue, categories, legal_open, lexicon_version)
+     SELECT $1, $2, 'distress', $3, $4, $5
+      WHERE NOT EXISTS (SELECT 1 FROM clinical.review_items WHERE post_ref = $1 AND queue = 'distress' AND status = 'open' AND categories @> $3)
+     RETURNING id`,
+    [postId, accountId, hit.categories, hit.legalOpen, (lexicon as { version: string }).version]
+  );
+  if (item.rowCount) await auditEvent(accountId, 'review.queued', { itemId: item.rows[0].id }); // no category, no content
+  await getPool('operational').query(`UPDATE operational.posts SET replies_closed = replies_closed OR parent_id IS NULL, presort_due = presort_due AND body <> $2 WHERE id = $1`, [postId, live]);
+  return true;
 }

@@ -5,6 +5,7 @@ import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
 import { log } from './lib/server/log';
 import { ensureRooms } from './lib/server/posts';
+import { wipeDeletedPosts, retryPresort } from './lib/server/one-post';
 import { purgeDueDeletions } from './lib/server/rights';
 import { purgeRateBuckets } from './lib/server/ratelimit';
 import { outboxTick } from './lib/server/alert-outbox';
@@ -48,12 +49,20 @@ function initOnce() {
       drainAuditQueue().catch(() => { log.error('audit_drain_failed', {}); recordFailOpen('audit_drain_failed'); });
     }, 30_000).unref();
   }
+  // F1: posts whose words never got through the pre-sort (the clinical store did not answer) go through it now
+  if (storeConfigured('operational') && storeConfigured('clinical')) {
+    setInterval(() => {
+      retryPresort().catch(() => { log.error('presort_retry_failed', {}); recordFailOpen('sweep_failed'); });
+    }, 60_000).unref();
+  }
   // rooms come from the mock-up's own list + operator-approved additions; idempotent
   if (storeConfigured('operational')) ensureRooms().catch(() => { log.error('ensure_rooms_failed', {}); recordFailOpen('ensure_rooms_failed'); });
   // s24: deletion requests past their grace period are purged (eligibility-checked) hourly
   if (storeConfigured('operational') && storeConfigured('clinical')) {
     setInterval(() => {
       purgeDueDeletions().catch(() => { log.error('deletion_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); });
+      // F1: the words of a post he deleted go once no report or safety item about it is open
+      wipeDeletedPosts().catch(() => { log.error('post_wipe_failed', {}); recordFailOpen('deletion_sweep_failed'); });
       // L96: ended rate-limit windows go too (run once at a time, like every sweep here)
       purgeRateBuckets().catch(() => { log.error('rate_bucket_purge_failed', {}); recordFailOpen('rate_bucket_purge_failed'); });
     }, 60 * 60 * 1000).unref();

@@ -2,7 +2,7 @@ import rallyCfg from '../../../config/rally.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { notify, lines } from './notifications';
-import { trustedSees } from './post-access';
+import { trustedSees, notBlocked } from './post-access';
 
 /**
  * M5.3 — the majita rally. OPERATIONAL store only; this module never reads the clinical store or the
@@ -33,6 +33,7 @@ export async function requestRally(accountId: string, postId: string, on: boolea
   const op = getPool('operational');
   const post = (await op.query(`SELECT rally_opened_at, rally_declined_at FROM operational.posts WHERE id = $1`, [postId])).rows[0];
   if (post.rally_opened_at) return { ok: false, reason: 'already_open' };
+  if (on && post.rally_declined_at) return { ok: false, reason: 'declined' };
   if (on) {
     const today = (await op.query(`SELECT count(*)::int n FROM operational.rally_requests WHERE account_id = $1 AND created_at > now() - interval '1 day'`, [accountId])).rows[0].n;
     if (today >= rallyCfg.maxRequestsPerDay) return { ok: false, reason: 'rate_limited' };
@@ -49,7 +50,8 @@ export async function requestRally(accountId: string, postId: string, on: boolea
 export async function openRallyRequests() {
   const { rows } = await getPool('operational').query(
     `SELECT p.id, p.body, r.name AS room, a.handle, p.account_id::text AS author, p.created_at AS "createdAt", count(q.account_id)::int AS asked,
-            bool_or(q.account_id = p.account_id) AS "byAuthor"
+            bool_or(q.account_id = p.account_id) AS "byAuthor",
+            (SELECT count(*)::int FROM operational.post_edits e WHERE e.post_id = p.id) AS edits
        FROM operational.posts p JOIN operational.rally_requests q ON q.post_id = p.id
        JOIN operational.accounts a ON a.id = p.account_id JOIN operational.rooms r ON r.id = p.room_id
       WHERE p.rally_opened_at IS NULL AND p.rally_declined_at IS NULL AND NOT p.hidden AND p.deleted_at IS NULL
@@ -57,12 +59,13 @@ export async function openRallyRequests() {
   return rows; // `author` is for the access log (L350) only; the moderator page strips it
 }
 
-export async function decideRally(mod: { accountId: string; role: string }, postId: string, decision: 'opened' | 'declined'): Promise<{ ok: true } | { ok: false; reason: string }> {
+export async function decideRally(mod: { accountId: string; role: string }, postId: string, decision: 'opened' | 'declined', editsSeen = 0): Promise<{ ok: true } | { ok: false; reason: string }> {
   if (!['moderator', 'admin'].includes(mod.role)) return { ok: false, reason: 'forbidden' };
   if (!UUID.test(postId)) return { ok: false, reason: 'not_found' };
   const col = decision === 'opened' ? 'rally_opened_at' : 'rally_declined_at';
   const r = await getPool('operational').query(
-    `UPDATE operational.posts SET ${col} = now(), rally_decided_by = $2 WHERE id = $1 AND rally_opened_at IS NULL AND rally_declined_at IS NULL RETURNING account_id`, [postId, mod.accountId]);
+    `UPDATE operational.posts SET ${col} = now(), rally_decided_by = $2 WHERE id = $1 AND rally_opened_at IS NULL AND rally_declined_at IS NULL
+        AND (SELECT count(*) FROM operational.post_edits e WHERE e.post_id = posts.id) = $3 RETURNING account_id`, [postId, mod.accountId, editsSeen]); // F1: only for the words he read
   if (!r.rowCount) return { ok: false, reason: 'decided' };
   await auditEvent(mod.accountId, `rally.${decision}`, { postId });
   if (decision === 'opened') void notify(r.rows[0].account_id, 'Rooms', lines.rallyOpened(), postId);
@@ -78,14 +81,14 @@ export async function rallyView(accountId: string, postId: string) {
             (SELECT count(*)::int FROM operational.rally_requests q WHERE q.post_id = p.id) AS asked,
             EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id = p.account_id) AS "byAuthor",
             (SELECT count(*)::int FROM operational.reactions x WHERE x.post_id = p.id AND x.kind = 'solidarity') AS "solidarityN",
-            ARRAY(SELECT a2.handle FROM operational.reactions x JOIN operational.accounts a2 ON a2.id = x.account_id WHERE x.post_id = p.id AND x.kind = 'solidarity' ORDER BY x.created_at DESC LIMIT 8) AS "solidarityBy"
-       FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id JOIN operational.rooms r ON r.id = p.room_id WHERE p.id = $1`, [postId])).rows[0];
+            ARRAY(SELECT a2.handle FROM operational.reactions x JOIN operational.accounts a2 ON a2.id = x.account_id WHERE x.post_id = p.id AND x.kind = 'solidarity' AND ${notBlocked('$2', 'x.account_id')} ORDER BY x.created_at DESC LIMIT 8) AS "solidarityBy"
+       FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id JOIN operational.rooms r ON r.id = p.room_id WHERE p.id = $1`, [postId, accountId])).rows[0];
   if (!post || !post.openedAt) return null;
   const t = timing();
   const { rows } = await op.query(
     `SELECT c.id, c.body, c.created_at AS "createdAt", a.handle, a.role, a.expert_status AS "expertStatus", c.reviewed_at AS "reviewedAt", (c.account_id = $2) AS mine
        FROM operational.posts c JOIN operational.accounts a ON a.id = c.account_id
-      WHERE c.parent_id = $1 AND NOT c.hidden AND c.deleted_at IS NULL AND a.deletion_requested_at IS NULL ORDER BY c.created_at LIMIT 200`, [postId, accountId]);
+      WHERE c.parent_id = $1 AND NOT c.hidden AND c.deleted_at IS NULL AND a.deletion_requested_at IS NULL AND ${notBlocked('$2', 'c.account_id')} ORDER BY c.created_at LIMIT 200`, [postId, accountId]);
   const words = rows.map((c) => {
     const staff = STAFF.has(c.role) && (c.role !== 'expert' || c.expertStatus === 'verified');
     const badge = staff ? (rallyCfg.staffBadges as Record<string, string>)[c.role === 'admin' ? 'moderator' : c.role] ?? '' : '';
@@ -98,7 +101,8 @@ export async function rallyView(accountId: string, postId: string) {
 /** For the moderator: peers' words on open rallies not yet seen. */
 export async function wordsInReview() {
   const { rows } = await getPool('operational').query(
-    `SELECT c.id, c.body, c.created_at AS "createdAt", a.handle, c.account_id::text AS author, p.account_id::text AS "postAuthor", p.id AS "postId", left(p.body, 80) AS "postExcerpt"
+    `SELECT c.id, c.body, c.created_at AS "createdAt", a.handle, c.account_id::text AS author, p.account_id::text AS "postAuthor", p.id AS "postId", left(p.body, 80) AS "postExcerpt",
+            (SELECT count(*)::int FROM operational.post_edits e WHERE e.post_id = c.id) AS edits
        FROM operational.posts c JOIN operational.posts p ON p.id = c.parent_id JOIN operational.accounts a ON a.id = c.account_id
       WHERE p.rally_opened_at IS NOT NULL AND c.reviewed_at IS NULL AND NOT c.hidden AND c.deleted_at IS NULL
         AND NOT (a.role IN ('moderator', 'admin') OR (a.role = 'expert' AND a.expert_status = 'verified'))
@@ -107,10 +111,11 @@ export async function wordsInReview() {
 }
 
 /** "Show" — the only thing a moderator can do to a word here. Hiding is a report's job (the enforcement queue). */
-export async function reviewWord(mod: { accountId: string; role: string }, wordId: string): Promise<{ ok: true } | { ok: false; reason: string }> {
+export async function reviewWord(mod: { accountId: string; role: string }, wordId: string, editsSeen = 0): Promise<{ ok: true } | { ok: false; reason: string }> {
   if (!['moderator', 'admin'].includes(mod.role)) return { ok: false, reason: 'forbidden' };
   if (!UUID.test(wordId)) return { ok: false, reason: 'not_found' };
-  const r = await getPool('operational').query(`UPDATE operational.posts SET reviewed_at = now(), reviewed_by = $2 WHERE id = $1 AND parent_id IS NOT NULL AND reviewed_at IS NULL RETURNING id`, [wordId, mod.accountId]);
+  const r = await getPool('operational').query(`UPDATE operational.posts SET reviewed_at = now(), reviewed_by = $2 WHERE id = $1 AND parent_id IS NOT NULL AND reviewed_at IS NULL
+        AND (SELECT count(*) FROM operational.post_edits e WHERE e.post_id = posts.id) = $3 RETURNING id`, [wordId, mod.accountId, editsSeen]);
   if (!r.rowCount) return { ok: false, reason: 'not_found' };
   await auditEvent(mod.accountId, 'rally.word_reviewed', { postId: wordId });
   return { ok: true };

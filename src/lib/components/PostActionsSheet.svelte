@@ -1,4 +1,5 @@
 <!-- Batch 06 · MJ-10 (someone else's post) & MJ-11 (your own post) actions sheet (C18), reviewed 19 Dec 2026.
+     F1 (22 Dec): used for a reply too; Edit shows only while it can still be edited.
      A menu only: every action is the caller's callback or a link, so whether it is real is decided by the page that
      mounts it (src/routes/posts/[id], another group). Review: "care team" wording removed — /worried is not connected to
      anyone yet and says so; the description no longer promises it. -->
@@ -12,7 +13,9 @@
     authorHandle,
     isOwn = false,
     saved = false,
-    repliesLockedBySafety = false,
+    isReply = false,
+    canEdit = true,
+    repliesLocked = false,
     repliesClosed = false,
     onToggleSave,
     onToggleReplies,
@@ -25,7 +28,9 @@
     authorHandle: string;
     isOwn?: boolean;
     saved?: boolean;
-    repliesLockedBySafety?: boolean;
+    isReply?: boolean;
+    canEdit?: boolean;
+    repliesLocked?: boolean;
     repliesClosed?: boolean;
     onToggleSave?: () => void;
     onToggleReplies?: () => void;
@@ -34,12 +39,11 @@
     onCopyLink?: () => void;
   } = $props();
 
+  const word = $derived(isReply ? 'reply' : 'post');
   const icon18 = { size: 18 };
   const sheetProps = $derived({
-    title: isOwn ? 'Your post options' : `Options for @${authorHandle}'s post`,
-    description: isOwn
-      ? 'Edit, delete, or adjust replies on your post.'
-      : 'Save, copy link, block, or report a rule break.'
+    title: isOwn ? `Your ${word}` : `${authorHandle}'s ${word}`,
+    description: 'What would you like to do?'
   });
 
   function closeSheet() {
@@ -75,14 +79,16 @@
 <Sheet bind:open {...sheetProps}>
   <div class="sheet-acts" data-screen-code={isOwn ? 'MJ-11' : 'MJ-10'}>
     {#if isOwn}
-      <a class="act" href="/posts/{postId}/edit" data-action="mj11.edit">
-        <Icon name="pencil" {...icon18}/> <span>Edit post</span>
-      </a>
+      {#if canEdit}
+        <a class="act" href="/posts/{postId}/edit" data-action="mj11.edit">
+          <Icon name="pencil" {...icon18}/> <span>Edit {word}</span>
+        </a>
+      {/if}
       <a class="act" href="/posts/{postId}/delete" data-action="mj11.delete">
-        <Icon name="trash-2" {...icon18}/> <span>Delete post</span>
+        <Icon name="trash-2" {...icon18}/> <span>Delete {word}</span>
       </a>
-      {#if repliesLockedBySafety}
-        <p class="note">Replies stay closed on this post by safety rules (gentle stickers and rally remain open).</p>
+      {#if onToggleReplies && repliesClosed && repliesLocked}
+        <p class="note">Replies stay closed on this post. Brothers can still show you Respect or Solidarity.</p>
       {:else if onToggleReplies}
         <button type="button" class="act" data-action="mj11.toggleReplies" onclick={handleToggleReplies}>
           <Icon name="message-square-text" {...icon18}/>
@@ -117,7 +123,7 @@
       {#if onBlockAuthor}
         <button type="button" class="act" data-action="mj10.block" onclick={handleBlockAuthor}>
           <Icon name="eye-off" {...icon18}/>
-          <span>Block @{authorHandle} (both ways)</span>
+          <span>Block {authorHandle} (both ways)</span>
         </button>
       {/if}
     {/if}

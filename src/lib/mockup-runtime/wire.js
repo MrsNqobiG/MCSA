@@ -153,7 +153,7 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  * @param {{ signedIn: () => boolean,
  *           requestJoin: (payload: {role: string, acks: boolean[], consents: boolean[]}, resume: () => void) => void,
  *           saveAvatar: (recipe: Record<string, number>) => void,
- *           savePost: (post: {roomId: string, body: string, rally?: boolean, visibility?: string}) => void,
+ *           savePost: (post: {roomId: string, body: string, rally?: boolean, visibility?: string, repliesClosed?: boolean}) => void,
  *           saveConsent: (purpose: string, granted: boolean) => void, consentNotSent: () => void, choiceNotSent: () => void,
  *           saveCheckin: (moodId: string) => void, checkinNotSent: () => void,
  *           downloadData: () => void, requestDelete: () => void, logOut: () => void,
@@ -169,6 +169,7 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  *           pickCredential: (kind: string) => void, submitExpert: (resume: () => void) => void, openExpertView: () => void,
  *           requestBooking: (b: {expertHandle: string, mode: string, day: string, time: string}) => void,
  *           setOnCall: (active: boolean) => void,
+ *           openPost: (postId: string) => void,
  *           loadRoomPrefs: (roomId: string) => void, saveRoomPref: (roomId: string, key: string, on: boolean) => void,
  *           loadMember: (handle: string) => void, info: (text: string, title?: string) => void,
  *           blockDm: (handle: string, on: boolean) => Promise<boolean>,
@@ -437,7 +438,7 @@ export function wire(logic, host) {
       v.retrySaved = () => host.loadSaved();
       v.saved = x.posts.map((/** @type {{ id: string, handle: string, roomName: string, body: string, parent: boolean, mine: boolean }} */ p) => ({
         id: p.id, name: p.mine ? 'You' : p.handle, av: stockAvatar(p.handle), room: p.roomName, kind: p.parent ? 'Reply' : 'Post', text: p.body,
-        remove: () => host.setSaved(p.id, false)
+        open: () => host.openPost(p.id), remove: () => host.setSaved(p.id, false)
       }));
     }
     if (host && typeof v.goSaved === 'function') { const baseGo = v.goSaved; v.goSaved = () => { baseGo(); if (host.signedIn()) host.loadSaved(); }; }
@@ -491,8 +492,8 @@ export function wire(logic, host) {
           ...v.room.msgs,
           ...realMsgs.map((p) =>
             p.mine
-              ? { ...STYLE.mine, name: 'You', av: v.heroAv, mood: v.mood?.color ?? STYLE.other.bg, text: p.body, report: () => host?.report({ kind: 'post', ref: p.id, roomId: roomKey }) }
-              : { ...STYLE.other, name: p.handle, av: stockAvatar(p.handle), mood: STYLE.other.bg, text: p.body, report: () => host?.report({ kind: 'post', ref: p.id, roomId: roomKey }) }
+              ? { ...STYLE.mine, name: 'You', av: v.heroAv, mood: v.mood?.color ?? STYLE.other.bg, text: p.body, open: () => host?.openPost(p.id), report: () => host?.report({ kind: 'post', ref: p.id, roomId: roomKey }) }
+              : { ...STYLE.other, name: p.handle, av: stockAvatar(p.handle), mood: STYLE.other.bg, text: p.body, open: () => host?.openPost(p.id), report: () => host?.report({ kind: 'post', ref: p.id, roomId: roomKey }) }
           )
         ]
       };
@@ -677,6 +678,7 @@ export function wire(logic, host) {
           const mine = logic.state.reacted[po.id] ?? {};
           return {
             ...po,
+            open: po.rally ? po.open : () => host.openPost(po.id.slice(2)), // F1 (N8): a post opens as a post, with its replies
             respect: () => { po.respect(); host.react(po.id.slice(2), 'respect', !mine.respect); },
             solidarity: () => { po.solidarity(); host.react(po.id.slice(2), 'solidarity', !mine.sol); },
             // U9: keep it to read again (A17). Saved only once the server says so; private to him.
@@ -837,6 +839,9 @@ export function wire(logic, host) {
       v.doors = host.signedIn() && Array.isArray(s.x_doors) ? s.x_doors : [];
     }
 
+    // F1: he may post without replies. Any man can choose it, so replies being off never says a post was flagged.
+    v.noReplies = !!s.x_noReplies;
+    v.toggleNoReplies = () => logic.setState({ x_noReplies: !s.x_noReplies });
     if (host && typeof v.share === 'function') {
       const baseShare = v.share;
       v.share = () => {
@@ -847,10 +852,10 @@ export function wire(logic, host) {
         if (body && roomId) {
           // L609 (A5): his visibility pick goes with it (default: the wall, L619); the server decides who sees it
           const visibility = ({ Room: 'room', Public: 'public', Trusted: 'trusted' })[/** @type {'Room' | 'Public' | 'Trusted'} */ (s.visibility ?? 'Public')] ?? 'public';
-          try { host.whenSessionKnown(() => { if (host.signedIn()) host.savePost({ roomId, body, rally, visibility }); else host.choiceNotSent(); }); } catch { /* the composer still closes */ }
+          try { host.whenSessionKnown(() => { if (host.signedIn()) host.savePost({ roomId, body, rally, visibility, ...(s.x_noReplies ? { repliesClosed: true } : {}) }); else host.choiceNotSent(); }); } catch { /* the composer still closes */ }
         }
         const out = baseShare();
-        logic.setState({ visibility: 'Public' }); // L619: the design resets to Room after Share; his next post starts on the wall again
+        logic.setState({ visibility: 'Public', x_noReplies: false }); // L619: the design resets to Room after Share; his next post starts on the wall again
         return out;
       };
     }

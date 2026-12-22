@@ -2,12 +2,9 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 /**
- * Batch 06, part 2: Playwright behaviour tests for N8, MJ-10, MJ-11, MJ-12, MJ-13, N9, MJ-14, MJ-15, MJ-16, and N96.
+ * Batch 06, part 2: Playwright behaviour tests for N9, MJ-14, MJ-15, MJ-16, and N96. (N8 and MJ-10..13 are real now: tests/e2e/own-post.spec.ts.)
  */
 const ROUTES = [
-  ['/posts/demo-1', 'N8'],
-  ['/posts/demo-1/edit', 'MJ-12'],
-  ['/posts/demo-1/delete', 'MJ-13'],
   ['/posts/report', 'N9'],
   ['/rally/request?handle=Member001_demo', 'MJ-15'],
   ['/rally/confirm?mode=consent&handle=Member001_demo', 'MJ-16'],
@@ -30,31 +27,6 @@ for (const [url, code] of ROUTES) {
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
   });
 }
-
-test('N8 Post detail, MJ-10/MJ-11 sheets, MJ-12 Edit & MJ-13 Delete: replies, locked replies, heavy-words edit, and ConfirmDialog delete', async ({ page }) => {
-  await page.goto('/posts/demo-1');
-  await page.locator('textarea[name="replyBody"]').fill('Good step today, brother.');
-  await page.getByRole('button', { name: 'Post reply' }).click();
-  await expect(page.locator('.replies')).toContainText('Good step today, brother.');
-
-  await page.locator('[data-action="n8.more"]').click();
-  await expect(page.locator('[data-screen-code="MJ-10"]')).toBeVisible();
-  // the sheet has the dialog's icon Close and a footer Close; use the footer one, then prove it closed
-  await page.getByRole('dialog').getByText('Close', { exact: true }).click();
-  await expect(page.locator('[data-screen-code="MJ-10"]')).toHaveCount(0);
-
-  await page.goto('/posts/demo-heavy');
-  await expect(page.locator('[data-replies-locked="true"]')).toBeVisible();
-
-  await page.goto('/posts/demo-1/edit');
-  await page.locator('textarea[name="postBody"]').fill('Honestly I feel alone tonight');
-  await expect(page.locator('.heavy-offer')).toBeVisible();
-
-  await page.goto('/posts/demo-1/delete');
-  await page.locator('[data-action="mj13.delete"]').click();
-  await page.getByRole('button', { name: 'Delete post' }).last().click();
-  await expect(page.locator('main')).toHaveAttribute('data-deleted', 'true');
-});
 
 test('N9 Report: without a post it says so instead of faking a report; the worry link splits off to /worried', async ({ page }) => {
   // Reviewed 19 Dec: /worried is now a plain not-connected page owned by another group; only the split link is checked.

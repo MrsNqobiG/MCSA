@@ -92,9 +92,9 @@
       "note": ""
     },
     "N104": {
-      "status": "partly",
-      "evidence": "/goodbye — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "status": "works",
+      "evidence": "/goodbye — tests/e2e/leaving.spec.ts, tests/tier1/goodbye.test.ts (22 Dec 2026)",
+      "note": "F34: his own counts only if he asks, one question answered without his name and read by an admin, and how to come back. The words are not reviewed"
     },
     "MJ-23": {
       "status": "works",
@@ -800,6 +800,26 @@
       "status": "partly",
       "evidence": "Composer — tests/e2e/post-offline.spec.ts, tests/e2e/own-post.spec.ts, tests/e2e/home-real.spec.ts, tests/tier1/post-visibility.test.ts (22 Dec 2026)",
       "note": "F32: a draft is never lost; a post is kept on the phone before it is sent and goes by itself, once. Left: a sticker in a post, voice, and the unsigned line about who can read the wall (it names applicants, who cannot read posts in this build)"
+    },
+    "N36": {
+      "status": "partly",
+      "evidence": "Privacy centre and /settings/keep-account — tests/e2e/leaving.spec.ts, tests/tier1/goodbye.test.ts, tests/e2e/privacy-checkin.spec.ts (22 Dec 2026)",
+      "note": "F34: he can come back within the 30 days and keep his account, with the date shown. Left: asking for his passphrase before he deletes (docs/plan/needs-crisis.md); the lawyer sets the length"
+    },
+    "N33": {
+      "status": "works",
+      "evidence": "/privacy/access — tests/e2e/access-log.spec.ts, tests/tier1/access-log.test.ts, tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026)",
+      "note": "F35: reached from the privacy centre, in the current look, and in his data file. Never kept on the phone, so it needs signal. The words are not reviewed"
+    },
+    "N34": {
+      "status": "works",
+      "evidence": "/privacy/receipts — tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026)",
+      "note": "F35: every yes and no, with the date we got it. The date of a change made with no signal, and locking the records, are in docs/plan/needs-crisis.md"
+    },
+    "ST-19": {
+      "status": "works",
+      "evidence": "/privacy/receipts/[n] — tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026)",
+      "note": "F35: the answer, whether it still counts, the words kept with it, and a file to keep"
     }
   }
 }

@@ -42,8 +42,11 @@
     {/if}
     <div class="lk-card lk-rows">
       <button class="lk-row" data-action="downloadData" onclick={v.downloadData}><span class="lead"><Icon name="book" /></span><span class="tx"><b>Download your data</b><small>A copy of everything, in plain files</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
+      <a class="lk-row" href="/privacy/access"><span class="lead"><Icon name="eye" /></span><span class="tx"><b>Who has seen your record</b><small>What staff opened, why and when</small></span><span class="chev"><Icon name="chevron" size={18} /></span></a>
+      <a class="lk-row" href="/privacy/receipts"><span class="lead"><Icon name="check" /></span><span class="tx"><b>Your receipts</b><small>Each yes and no you gave us, with the words</small></span><span class="chev"><Icon name="chevron" size={18} /></span></a>
       <a class="lk-row" href="/settings/blocked" data-blocked-link><span class="lead"><Icon name="shield" /></span><span class="tx"><b>Blocked</b><small>Majita you never want to hear from</small></span><span class="chev"><Icon name="chevron" size={18} /></span></a>
-      <button class="lk-row" data-action="deleteData" onclick={v.deleteData}><span class="lead"><Icon name="flag" /></span><span class="tx"><b>Delete your data</b><small>Gone in 30 days. Help page still works after.</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
+      {#if v.leaving}<a class="lk-row" href="/settings/keep-account" data-leaving><span class="lead"><Icon name="flag" /></span><span class="tx"><b>Your account is set to be deleted</b><small>See the day, or keep your account</small></span><span class="chev"><Icon name="chevron" size={18} /></span></a>
+      {:else}<button class="lk-row" data-action="deleteData" onclick={v.deleteData}><span class="lead"><Icon name="flag" /></span><span class="tx"><b>Delete your data</b><small>Gone in 30 days. Help page still works after.</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>{/if}
     </div>
     <p class="lk-note">Every access to your data is logged and you can read that log. The map only ever sees your province.</p>
   </div>

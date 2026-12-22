@@ -1,30 +1,67 @@
-<!-- N104 Goodbye (Gemini batch 11, reviewed 19 Dec 2026). Warm voice, no guilt, and the way to help without an account.
-     Gemini's version showed made-up totals as if they were his, and a feedback box that
-     said "saved" while sending nothing; both are removed (no route exists for either). The words are kept here so this
-     page does not depend on another screen's config. Nothing stored, nothing sent. -->
+<!-- N104 Goodbye (made real in F34, 22 Dec 2026). He comes here from the deletion. His one-time ticket and his own counts come in
+     a ten-minute cookie that scripts can't read, and the server takes it out as soon as this page opens. -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import HeavyOffer from '$lib/look/HeavyOffer.svelte';
+  import { send } from '$lib/recovered-client';
 
   // ⟦COPY-UNREVIEWED⟧
-  const copy = {
-    title: 'Goodbye',
-    thankYou: 'Thanks for every word you gave the brothers here, mfethu. The door stays open.',
-    honestDataNote:
-      'Deleting everything also removes the saved help card from this phone. The help page still opens in any browser, with no account.'
-  };
+  const GAVE = [['day you showed up', 'days you showed up'], ['post you shared', 'posts you shared'], ['answer you gave a brother', 'answers you gave a brother'], ['Respect you gave', 'Respects you gave'], ['shoutout you gave', 'shoutouts you gave']];
+  let { data } = $props();
+  const ticket = $derived(data.ticket), gave = $derived(data.gave.flatMap((n, i) => (n ? [`${n} ${GAVE[i][n === 1 ? 0 : 1]}`] : [])));
+  let shown = $state(false);
+  let words = $state(''), busy = $state(false), sent = $state(false), said = $state('');
+  let list = $state<HTMLElement>(), thanks = $state<HTMLElement>();
+
+  async function answer() {
+    if (busy) return;
+    if (!words.trim()) { said = 'Write a few words first, or just leave it.'; return; }
+    busy = true; said = '';
+    const r = await send(fetch, 'POST', '/api/goodbye', { ticket, words });
+    busy = false;
+    if (r.ok) { sent = true; words = ''; setTimeout(() => thanks?.focus()); return; }
+    said = r.reason === 'offline' ? "MCSA didn't answer. Your words are still here. Check your signal and send again."
+      : r.reason === 'used' ? 'We have an answer from you already.' : 'That did not go. Your words are still here. Try again later, or leave it.';
+  }
 </script>
 
-<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+<svelte:head><title>Goodbye · Men's Conference SA</title></svelte:head>
 
 <HelpLink />
 <LookPage>
-  <main class="goodbye-page" data-screen-code="N104">
-    <h1>{copy.title}</h1>
+  <main class="goodbye-page" data-screen-code="N104" data-state={ticket ? 'left' : 'plain'}>
+    <h1>Goodbye</h1>
 
     <section class="panel highlight">
-      <p class="lead-voice">{copy.thankYou}</p>
-      <p class="meta">{copy.honestDataNote}</p>
+      <p class="lead-voice">Thanks for every word you gave the brothers here, mfethu. The door stays open.</p>
+      {#if gave.length}
+        {#if shown}<ul tabindex="-1" bind:this={list} aria-label="What you gave">{#each gave as g (g)}<li>{g}</li>{/each}</ul>
+        {:else}<button class="lk-btn ghost" onclick={() => { shown = true; setTimeout(() => list?.focus()); }}>See what you gave</button>{/if}
+      {/if}
+    </section>
+
+    {#if ticket}
+      <section class="panel" aria-labelledby="bye-q">
+        {#if sent}<p tabindex="-1" bind:this={thanks} role="status">Thank you. We have it, without your name.</p>
+        {:else}
+          <h2 id="bye-q"><label for="bye-words">Anything we could do better?</label></h2>
+          <p class="meta" id="bye-how">You can skip this. We keep your answer without your name, so we can't find it again for you or answer it. Leave out anything that says who you are.</p>
+          <textarea id="bye-words" rows="4" maxlength="1000" aria-describedby="bye-how" bind:value={words}></textarea>
+          <HeavyOffer text={words} verb="send" />
+          <button class="lk-btn" aria-disabled={busy} onclick={answer}>{busy ? 'Sending…' : 'Send'}</button>
+          <p role="status">{said}</p>
+        {/if}
+      </section>
+    {/if}
+
+    <section class="panel" aria-labelledby="bye-data">
+      <h2 id="bye-data">Your data</h2>
+      {#if ticket}
+        <p>What MCSA kept for you on this phone is gone. Your account is deleted {data.days} days after you asked, or later if a help request is still open.</p>
+        <p>Changed your mind before then? Sign in with your handle and passphrase, and choose to keep it.</p>
+      {:else}<p>If you asked us to delete your account, it goes {data.days} days after you asked, or later if a help request is still open. Before then you can sign in and keep it.</p>{/if}
+      <p>The help page opens in any browser, with no account.</p>
     </section>
 
     <div class="acts">
@@ -38,7 +75,10 @@
   .goodbye-page { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
   .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
-  .lead-voice { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.25 var(--lk-display); color: var(--t-text); }
-  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .panel p, .panel h2 { margin: 0; }
+  ul { margin: 0; padding-left: 20px; }
+  ul:focus, [role='status']:focus { outline: none; }
+  .lead-voice { font: 500 calc(22px * var(--lk-a)) / 1.25 var(--lk-display); color: var(--t-text); }
+  .meta { font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
 </style>

@@ -1,3 +1,4 @@
+import { sweepGoodbyes } from '$lib/server/goodbye';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
@@ -77,6 +78,7 @@ function initOnce() {
       sweepShoutouts().catch(() => { log.error('shoutout_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); });
       closeGroups().catch(() => { log.error('rating_groups_failed', {}); }); // F21
       sweepTalk().catch(() => { log.error('talk_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); });
+      sweepGoodbyes().catch(() => { log.error('goodbye_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); }); // F34
       // L96: ended rate-limit windows go too (run once at a time, like every sweep here)
       purgeRateBuckets().catch(() => { log.error('rate_bucket_purge_failed', {}); recordFailOpen('rate_bucket_purge_failed'); });
     }, 60 * 60 * 1000).unref();

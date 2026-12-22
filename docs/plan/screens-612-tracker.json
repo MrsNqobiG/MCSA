@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 127,
+    "works": 131,
     "partly": 60,
     "demo": 7,
-    "listed-built": 15,
+    "listed-built": 14,
     "code+test": 14,
     "code-only": 23,
     "test-only": 10,
-    "not-found": 313,
+    "not-found": 310,
     "stub": 5,
     "not-started": 0,
     "blocked": 0,
@@ -3278,10 +3278,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/privacy/access — tests/e2e/access-log.spec.ts, tests/tier1/access-log.test.ts, tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026)",
+      "note": "F35: reached from the privacy centre, in the current look, and in his data file. Never kept on the phone, so it needs signal. The words are not reviewed"
     },
     {
       "code": "N34",
@@ -3289,10 +3289,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/privacy/receipts — tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026)",
+      "note": "F35: every yes and no, with the date we got it. The date of a change made with no signal, and locking the records, are in docs/plan/needs-crisis.md"
     },
     {
       "code": "ST-19",
@@ -3300,10 +3300,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/privacy/receipts/[n] — tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026)",
+      "note": "F35: the answer, whether it still counts, the words kept with it, and a file to keep"
     },
     {
       "code": "N37",
@@ -3432,10 +3432,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "Privacy centre and /settings/keep-account — tests/e2e/leaving.spec.ts, tests/tier1/goodbye.test.ts, tests/e2e/privacy-checkin.spec.ts (22 Dec 2026)",
+      "note": "F34: he can come back within the 30 days and keep his account, with the date shown. Left: asking for his passphrase before he deletes (docs/plan/needs-crisis.md); the lawyer sets the length"
     },
     {
       "code": "ST-23",
@@ -3454,10 +3454,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/goodbye — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "evidence": "/goodbye — tests/e2e/leaving.spec.ts, tests/tier1/goodbye.test.ts (22 Dec 2026)",
+      "note": "F34: his own counts only if he asks, one question answered without his name and read by an admin, and how to come back. The words are not reviewed"
     },
     {
       "code": "BM-26",

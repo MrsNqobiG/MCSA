@@ -1,3 +1,4 @@
+import { accessLogFor } from './access-log';
 import { countsDefault, mutedMen } from './mutes';
 import { askedExport, bookingsExport, forgetBookingNotices } from './booking-followups';
 import { backersExport } from './plan-backers';
@@ -143,7 +144,9 @@ export async function exportData(accountId: string) {
   const reviewed = (await cl.query(
     `SELECT post_ref, created_at, categories, status FROM clinical.review_items WHERE account_ref = $1 ORDER BY created_at`, [accountId])).rows;
 
-  // "Every access to your data is logged and you can read that log" (the design's S2 copy)
+  // F35: the same list as "Who has seen your record" (N33), so the file and the page can't differ: role, why and when, never a name
+  const whoHasSeenYourRecord = (await accessLogFor(accountId)).map(({ at, who, purpose }) => ({ at, line: `${who} ${purpose}.` }));
+  // what the audit log holds that he did himself, or that happened to his help requests
   const refs = [accountId, ...ticketRows.map((t) => t.id)];
   const accessLog = (await getPool('audit').query(
     `SELECT at, event_type, (actor = $1) AS by_you FROM audit.log
@@ -159,21 +162,31 @@ export async function exportData(accountId: string) {
     account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages,
     questionsAskedOnce: await askedExport(accountId),
     postsShownToAReviewer: reviewed, grootman,
-    accessLog
+    whoHasSeenYourRecord, accessLog
   };
 }
 
-/** s24 step 1 — the request: recorded, every session revoked at once. */
+/** s24 step 1 — the request: recorded, every session revoked at once. Asking again keeps his first date (F34). */
 export async function requestDeletion(accountId: string): Promise<void> {
   const op = getPool('operational');
-  await op.query(`UPDATE operational.accounts SET deletion_requested_at = now() WHERE id = $1`, [accountId]);
+  await op.query(`UPDATE operational.accounts SET deletion_requested_at = COALESCE(deletion_requested_at, now()) WHERE id = $1`, [accountId]);
   await op.query(`DELETE FROM operational.sessions WHERE account_id = $1`, [accountId]);
   await auditEvent(accountId, 'subject.deletion_requested', { graceDays: retention.deletionGraceDays });
 }
 
-export async function cancelDeletion(accountId: string): Promise<void> {
-  await getPool('operational').query(`UPDATE operational.accounts SET deletion_requested_at = NULL WHERE id = $1`, [accountId]);
+/** F34: when a deletion he asked for becomes final (null: none) */
+export async function deletesOn(accountId: string): Promise<string | null> {
+  const r = (await getPool('operational').query(
+    `SELECT (deletion_requested_at + make_interval(days => $2))::text AS at FROM operational.accounts WHERE id = $1`, [accountId, retention.deletionGraceDays])).rows[0];
+  return r?.at ?? null;
+}
+
+/** false: too late, the purge got there first (it holds the row's lock while it works, so this waits for it and then finds no row) */
+export async function cancelDeletion(accountId: string): Promise<boolean> {
+  const r = await getPool('operational').query(`UPDATE operational.accounts SET deletion_requested_at = NULL WHERE id = $1`, [accountId]);
+  if (!r.rowCount) return false;
   await auditEvent(accountId, 'subject.deletion_cancelled', {});
+  return true;
 }
 
 /**
@@ -200,7 +213,7 @@ async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string
   const cl = getPool('clinical');
   const cutoff = new Date(now.getTime() - retention.deletionGraceDays * 24 * 60 * 60 * 1000);
   const due = (await op.query(
-    `SELECT id FROM operational.accounts WHERE deletion_requested_at IS NOT NULL AND deletion_requested_at <= $1`, [cutoff])).rows;
+    `SELECT id FROM operational.accounts WHERE deletion_requested_at IS NOT NULL AND deletion_requested_at <= $1 FOR UPDATE`, [cutoff])).rows;
   const purged: string[] = [], held: string[] = [];
   for (const { id } of due) {
     if (retention.holds.openCrisisTicket) {

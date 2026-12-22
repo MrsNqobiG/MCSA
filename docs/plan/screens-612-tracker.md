@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 127 |
+| works (checked) | 131 |
 | partly works | 60 |
 | demo only | 7 |
-| built per the list on 1 Nov (unchecked since) | 15 |
+| built per the list on 1 Nov (unchecked since) | 14 |
 | named in code and tests (unchecked) | 14 |
 | named in code, no test (unchecked) | 23 |
 | named in a test only | 10 |
-| not found in code | 313 |
+| not found in code | 310 |
 | skeleton only: hidden, not built (still to do) | 5 |
 | roadmap, not in scope now | 11 |
 | removed or merged | 27 |
@@ -30,7 +30,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §3 Better Man: growth, learning and Man Power | 13 | 21 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 6 |
 | §4 Help: the human safety net | 8 | 4 | 0 | 0 | 6 | 3 | 1 | 31 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 24 | 3 | 0 | 1 | 1 | 0 | 1 | 3 | 0 | 0 | 2 |
-| §6 Profile and Settings | 14 | 13 | 1 | 2 | 0 | 4 | 0 | 21 | 0 | 2 | 2 |
+| §6 Profile and Settings | 18 | 13 | 1 | 1 | 0 | 4 | 0 | 18 | 0 | 2 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 51 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 3 |
@@ -363,9 +363,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-16 | Back up my journal and goals | [D] keep | partly works | set by hand | /settings/backup — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — says there is no backup and points to the journal export; no backup service exists and goals cannot be exported |
 | ST-17 | Dead-zone forecast | [D] keep | not found in code | text search |  |
 | ST-18 | Who can see my details | [P] keep | not found in code | text search |  |
-| N33 | Access log | [P] changed | not found in code | text search |  |
-| N34 | Consent receipts | [P] keep | not found in code | text search |  |
-| ST-19 | Receipt detail | [P] keep | not found in code | text search |  |
+| N33 | Access log | [P] changed | works (checked) | set by hand | /privacy/access — tests/e2e/access-log.spec.ts, tests/tier1/access-log.test.ts, tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026) — F35: reached from the privacy centre, in the current look, and in his data file. Never kept on the phone, so it needs signal. The words are not reviewed |
+| N34 | Consent receipts | [P] keep | works (checked) | set by hand | /privacy/receipts — tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026) — F35: every yes and no, with the date we got it. The date of a change made with no signal, and locking the records, are in docs/plan/needs-crisis.md |
+| ST-19 | Receipt detail | [P] keep | works (checked) | set by hand | /privacy/receipts/[n] — tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026) — F35: the answer, whether it still counts, the words kept with it, and a file to keep |
 | N37 | Blocked list | [B] changed | works (checked) | set by hand | /settings/blocked — tests/e2e/protect-offline.spec.ts, tests/e2e/recovered-batch-1.spec.ts (22 Dec 2026) — F30: his real list; with no signal the last one this phone saw, with what still waits |
 | N35 | Download my data | [B] changed | partly works | set by hand | /settings/download-data — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — real /api/me/export; no re-confirm step |
 | ST-20 | Sponsor code | [D] changed | not found in code | text search |  |
@@ -377,9 +377,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N41 | About and legal | [B] keep | partly works | set by hand | /settings/about — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — company and IO details NEEDS-SOURCE |
 | ST-27 | Contact us | [P] NEW | not found in code | text search |  |
 | N38 | Log out | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
-| N36 | Delete my account | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
+| N36 | Delete my account | [B] changed | partly works | set by hand | Privacy centre and /settings/keep-account — tests/e2e/leaving.spec.ts, tests/tier1/goodbye.test.ts, tests/e2e/privacy-checkin.spec.ts (22 Dec 2026) — F34: he can come back within the 30 days and keep his account, with the date shown. Left: asking for his passphrase before he deletes (docs/plan/needs-crisis.md); the lawyer sets the length |
 | ST-23 | Deletion pending | [D] changed | not found in code | text search |  |
-| N104 | Goodbye | [D] changed | partly works | set by hand | /goodbye — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
+| N104 | Goodbye | [D] changed | works (checked) | set by hand | /goodbye — tests/e2e/leaving.spec.ts, tests/tier1/goodbye.test.ts (22 Dec 2026) — F34: his own counts only if he asks, one question answered without his name and read by an admin, and how to come back. The words are not reviewed |
 | BM-26 | Awards (in Profile) | [D] moved from §3; renamed | not found in code | text search |  |
 | BM-27 | Cast a vote | [P] moved from §3 | named in code, no test (unchecked) | text search | src/lib/settings-account.js |
 | BM-28 | Vote saved and results | [P] moved from §3 | not found in code | text search |  |

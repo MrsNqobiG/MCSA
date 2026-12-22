@@ -20,6 +20,7 @@
   const people = $derived([
     { href: '/admin/fund', title: "Brother's fund", what: data.fundWaiting ? `${data.fundWaiting} waiting for an answer.` : 'Nobody waiting.', live: data.fundWaiting > 0 },
     { href: '/admin/sessions', title: 'Sessions', what: data.sessionsWaiting ? `${data.sessionsWaiting} waiting too long for a professional.` : 'No request is waiting too long.', live: data.sessionsWaiting > 0 },
+    { href: '/admin/goodbyes', title: 'What men said when they left', what: data.goodbyes ? `${data.goodbyes} to read. No names.` : 'Nothing to read.', live: data.goodbyes > 0 },
     { href: '/verify', title: 'Experts waiting for a check', what: data.pendingExperts ? `${data.pendingExperts} application${data.pendingExperts === 1 ? '' : 's'} waiting for a person.` : 'None waiting. A person verifies every expert.', live: true }
   ]);
 </script>

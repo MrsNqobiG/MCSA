@@ -6350,3 +6350,22 @@ GUARD: `tests/tier1/post-taken-back.test.ts`, `tests/e2e/post-offline.spec.ts`, 
 - **Words on the screen:** the line under Search now names what it skips, as the screen list asks.
 - **Checks:** Full Chromium 1,052 passed, 2 failed, on the code before the second review; both were older tests that expected the old behaviour, now corrected. After the fixes the specs around them were run again: 176 passed, and `home-older` passed; `post-offline` passed 4 times over (44 of 44). The full run was not repeated. Unit and database tests 2,563 passed, 2 skipped, 1 todo. 26 of 26 audits. Home page 131.58 of 132 kB. Not run: mutation, coverage, Semgrep, Firefox and WebKit here.
 GUARD: `tests/tier1/search-posts.test.ts`, `tests/e2e/screens-search.spec.ts`
+
+### F34 — He can come back and keep his account, and Goodbye is real (N36, N104) (22 Dec 2026)
+- **Limitation first:** he learns that he can still keep his account only when he opens MCSA again; nobody reminds him, because we hold no phone number or email. His passphrase is not asked before a deletion yet: that belongs to the sign-in builder and is in `docs/plan/needs-crisis.md`.
+- **The fault:** the delete screen says "Sign in again before then and you can cancel". The server could cancel, but no screen offered it. A man who changed his mind would have lost his account after 30 days.
+- **What works:** when he signs in again, a small bar says his account is set to be deleted. One page shows the day, and one button keeps the account.
+- **Goodbye:** he can choose to see what he gave (days, posts, answers, Respect, shoutouts), for him alone. He can answer "Anything we could do better?". The answer is kept without his name and with the month only; an admin reads it and removes it. His counts and the one-time ticket travel in a ten-minute cookie that scripts can't read, never in an address, and it is taken out when the page opens. If few men leave in a month, the month can still point to one of them, so the staff page says not to share the words.
+- **Review (one reviewer, 10 findings, all fixed):** the worst was a false line: "Everything is as you left it", when his journal and goals had gone from the phone. The delete screen now warns him first. Also: the goodbye work can no longer delay the deletion; keeping an account can't collide with the hourly deletion; staff are told at sign-in; the privacy centre shows a planned deletion; asking again no longer restarts the 30 days.
+- **For the lawyer:** how long an answer is kept. Because nothing ties it to him, it can't be given to him or deleted for him later; the page says so before he writes.
+- **Checks:** full Chromium run on F34 before its review fixes 1,061 passed, 1 failed (the tap-to-numbers speed test, while three runs shared the machine; it passed on its own afterwards); then the 206 affected browser tests passed with the fixes and F35 in; unit and database 2,587 passed, 2 skipped, 1 todo; 26 of 26 audits; Home 131.64 kB. The full run was not repeated. Mutation, coverage, Semgrep, Firefox and WebKit were not run here.
+GUARD: `tests/e2e/leaving.spec.ts`, `tests/tier1/goodbye.test.ts`
+
+### F35 — His consent receipts, and who has seen his record (N33, N34, ST-19) (22 Dec 2026)
+- **Limitation first:** a change made with no signal carries the day it reached us, not the day he pressed. The app's own database login could still change a consent record. Both belong to the consent builder and are in `docs/plan/needs-crisis.md`; the screens claim neither.
+- **What works:** from the privacy centre he opens every yes and no he gave, and one receipt with the words kept for it, whether it still counts, and a file to keep. A change still waiting on the phone is said on both pages.
+- **On a phone someone else picks up:** the list calls a help request or a private Fireside "A private choice". The receipt itself names it.
+- **Who has seen his record** existed, but only a line on the About page led to it. It is now in the privacy centre, in the current look, and in the file he downloads.
+- **Review (one reviewer, 11 findings):** six fixed in full. Four belong to the consent builder and are written down, with the screen's words made true meanwhile. The waiting line still can't tell whose change it is on a shared phone, so it doesn't say.
+- **Checks:** the same runs as F34, with both units in; `receipts` and `access-log` passed.
+GUARD: `tests/e2e/receipts.spec.ts`, `tests/tier1/receipts.test.ts`

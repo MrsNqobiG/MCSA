@@ -3,8 +3,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { SYSTEM_RESILIENCE } from '$lib/system-resilience.js';
-  let { kind, close }: { kind: 'update' | 'cleared' | 'install' | 'refused'; close: (went?: boolean) => void } = $props();
-  const copy = $derived(SYSTEM_RESILIENCE[kind === 'update' ? 'updateBar' : kind === 'install' ? 'installBar' : kind === 'refused' ? 'refusedBar' : 'clearedBar']);
+  let { kind, close }: { kind: 'update' | 'cleared' | 'install' | 'refused' | 'leaving'; close: (went?: boolean) => void } = $props();
+  const copy = $derived(SYSTEM_RESILIENCE[kind === 'update' ? 'updateBar' : kind === 'install' ? 'installBar' : kind === 'refused' ? 'refusedBar' : kind === 'leaving' ? 'leavingBar' : 'clearedBar']);
   let warned = $state('');
   let said = $state(''); // filled after the region exists, so a screen reader reads it out
   onMount(() => { const t = setTimeout(() => { said ||= copy.line; }, 50); return () => clearTimeout(t); });
@@ -24,6 +24,7 @@
   <div>
     {#if kind === 'update'}<button type="button" class="go" onclick={refresh}>{warned ? SYSTEM_RESILIENCE.updateBar.anyway : SYSTEM_RESILIENCE.updateBar.action}</button>
     {:else if kind === 'install'}<a class="go" href="/welcome/install" onclick={(e) => { if (hold()) e.preventDefault(); else close(true); }} data-sveltekit-reload>{warned ? SYSTEM_RESILIENCE.clearedBar.anyway : SYSTEM_RESILIENCE.installBar.action}</a>
+    {:else if kind === 'leaving'}<a class="go" href="/settings/keep-account" onclick={(e) => { if (hold()) e.preventDefault(); else close(true); }} data-sveltekit-reload>{warned ? SYSTEM_RESILIENCE.clearedBar.anyway : SYSTEM_RESILIENCE.leavingBar.action}</a>
     {:else if kind === 'cleared'}<a class="go" href="/system/storage-cleared" onclick={(e) => { if (hold()) e.preventDefault(); else close(); }} data-sveltekit-reload>{warned ? SYSTEM_RESILIENCE.clearedBar.anyway : SYSTEM_RESILIENCE.clearedBar.action}</a>{/if}
     <button type="button" onclick={() => close()}>{copy.later}</button>
   </div>

@@ -46,6 +46,12 @@
     "line": "A block, mute or report you made with no signal did not go through. Most often the man, or what you reported, is not here any more.",
     "later": "Close"
   },
+  "leavingBar": {
+    "title": "Your account",
+    "line": "Your account is set to be deleted. You can still keep it.",
+    "action": "Keep my account",
+    "later": "Not now"
+  },
   "installBar": {
     "title": "Add to your home screen",
     "line": "Keep MCSA one tap away: add it to your home screen.",

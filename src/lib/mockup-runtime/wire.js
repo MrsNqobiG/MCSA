@@ -862,6 +862,7 @@ export function wire(logic, host) {
       v.ticketLine = key ? copyOverrides.additions[key].value : '';
       v.downloadData = host.downloadData;
       v.deleteData = host.requestDelete;
+      v.leaving = host.signedIn() && !!s.x_me?.leaving; // F34
       v.logOut = host.logOut;
       // J1: the pages this account can open, exactly as /api/me listed them; none when signed out
       v.doors = host.signedIn() && Array.isArray(s.x_doors) ? s.x_doors : [];

@@ -857,6 +857,7 @@
       flushQueue().then(async (r) => { if (r.sent) { const again = await api('/api/me').catch(() => null); if (again?.signedIn) applyMe(again); } });
       window.addEventListener('online', () => { flushQueue(); void sync.drain(); }); // the browser's own event; no polling
       loadHis();
+      if (me.deletionRequestedAt) import('./app-notice').then((m) => m.tell('leaving')).catch(() => {}); // F34: he asked for deletion, and is back
       if (me.role === 'expert') { loadExpertStatus(); api('/api/expert/oncall').then((r) => { if (r?.ok && r.onCall) logic.setState({ x_onCall: r.onCall, onCall: !!r.onCall.active }); }).catch(() => {}); }
       if (logic.state.screen === 'room') loadRoom(logic.state.roomId ?? 'father'); // deep link straight into a room
       if (logic.state.screen === 'dms' || logic.state.screen === 'dm') { location.replace('/messages'); return; } // F17: an old link to the inbox
@@ -910,7 +911,7 @@
   const applyMe = (/** @type {any} */ me) => logic.setState({
     x_myRooms: me.rooms ?? [],
     x_stats: me.stats ?? null, // L601: his own counts for A14
-    x_me: { handle: me.handle ?? '', joinedAt: me.joinedAt ?? null, scene: me.scene ?? null }, // L620: A14's header
+    x_me: { handle: me.handle ?? '', joinedAt: me.joinedAt ?? null, scene: me.scene ?? null, leaving: !!me.deletionRequestedAt }, // L620: A14's header
     x_doors: Array.isArray(me.doors) ? me.doors : [], // J1: "Your places" on S1
     x_role: me.role ?? 'member', // L608: experts never send stickers (the server decides; the phone says why)
     consents: SWITCHES.map((p, i) => (p in (me.consents ?? {}) ? Boolean(me.consents[p]) : logic.state.consents[i])),
@@ -1106,7 +1107,7 @@
         <div class="head">
           <h1>Delete your data</h1>
           <p>Gone in 30 days. Help page still works after.</p>
-          <p class="more">You will be signed out now. Your handle, posts, check-ins and consent history are removed after the 30 days. Sign in again before then and you can cancel. After that it cannot be undone.</p>
+          <p class="more">You will be signed out now. Your handle, posts, check-ins and consent history are removed after the 30 days. What is only on this phone, like your journal and goals, goes now for good. Sign in again before then and you can cancel. After that it cannot be undone.</p>
         </div>
         {#if notice}<p class="error" role="alert">{notice}</p>{/if}
         <div class="foot">
@@ -1118,7 +1119,7 @@
           <h1>Done.</h1>
           <p>You're signed out and your data is set to be removed. The help page keeps working.</p>
         </div>
-        <div class="foot"><a class="primary link" href="/" data-sveltekit-reload>Back to the start</a></div>
+        <div class="foot"><a class="primary link" href="/goodbye" data-sveltekit-reload>Go on</a></div>
       {:else}
         <div class="head">
           <h1>Sign in first</h1>

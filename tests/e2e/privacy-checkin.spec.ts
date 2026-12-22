@@ -116,8 +116,9 @@ test('popia-endpoints: "Download your data" delivers his data; "Delete your data
   await page.fill('input[name="handle"]', handle);
   await page.fill('input[name="passphrase"]', 'correct horse battery');
   await submitForm(page, page.locator('form button'));
+  // F34: an account set to be deleted is told so first
   // if sign-in did not land, say what the page says instead of timing out silently
-  expect(page.url(), `sign-in stayed on ${page.url()} — page says: ${(await page.locator('body').innerText()).slice(0, 300)}`).toMatch(/screen=home/);
+  expect(page.url(), `sign-in stayed on ${page.url()} — page says: ${(await page.locator('body').innerText()).slice(0, 300)}`).toMatch(/\/settings\/keep-account$/);
   const me = (await call(page, '/api/me')).json;
   expect(me.signedIn).toBe(true);
   expect(me.deletionRequestedAt).not.toBeNull();

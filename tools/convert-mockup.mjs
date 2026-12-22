@@ -859,7 +859,7 @@ const SCREENS = [
   { cond: 'v.is.role', label: 'A1 Role fork', component: 'RoleScreen' },
   { cond: 'v.is.popia', label: 'A2 Informed consent (POPIA)', component: 'PopiaScreen' },
   { cond: 'v.is.consent', label: 'A2b Your data, your call', component: 'ConsentScreen', dropped: [{ href: '#', why: 'the design had an empty link; the full notice opens from a button on the same screen' }] },
-  { cond: 'v.is.privacy', label: 'S2 Privacy centre', component: 'PrivacyScreen' },
+  { cond: 'v.is.privacy', label: 'S2 Privacy centre', component: 'PrivacyScreen', later: true },
   { cond: 'v.is.pro1', label: 'E1 Professional onboarding', component: 'ProOnboardScreen', later: true },
   { cond: 'v.is.pro2', label: 'E2 Verify credentials', component: 'ProVerifyScreen', later: true },
   { cond: 'v.is.pro3', label: 'E3 Verification status', component: 'ProStatusScreen', later: true },

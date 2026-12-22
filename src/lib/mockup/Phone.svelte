@@ -21,7 +21,6 @@
   import RoleScreen from '../screens/RoleScreen.svelte';
   import PopiaScreen from '../screens/PopiaScreen.svelte';
   import ConsentScreen from '../screens/ConsentScreen.svelte';
-  import PrivacyScreen from '../screens/PrivacyScreen.svelte';
   import ExpertDashScreen from '../screens/ExpertDashScreen.svelte';
   import EscalationScreen from '../screens/EscalationScreen.svelte';
   import StickerSheet from '../screens/StickerSheet.svelte';
@@ -249,7 +248,7 @@
 
 
 {#if v.is.privacy}
-<PrivacyScreen {v} />
+<LaterScreen load={() => import('../screens/PrivacyScreen.svelte')} {v} />
 {/if}
 
 

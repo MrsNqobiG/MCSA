@@ -49,7 +49,7 @@ export type AccessLine = { at: string; role: Role; who: string; what: Kind; purp
 const asRole = (r: unknown): Role | null => (r === 'expert' || r === 'moderator' || r === 'admin' ? r : null);
 
 /** His list, newest first (at most `limit` lines). Only reads by someone else; only these columns ever leave. */
-export async function accessLogFor(accountId: string, limit = 200): Promise<AccessLine[]> {
+export async function accessLogFor(accountId: string, limit = 500): Promise<AccessLine[]> {
   if (!UUID.test(accountId)) return [];
   const me = accountId.toLowerCase();
   const tickets = (await getPool('clinical').query(`SELECT id::text AS id FROM clinical.crisis_tickets WHERE raised_by = $1`, [accountId])).rows.map((r) => r.id as string);

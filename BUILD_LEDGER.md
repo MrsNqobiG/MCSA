@@ -5909,6 +5909,12 @@ GUARD: the existing guards of each side, run on the merged tree: `tests/e2e/expe
 GUARD: `tests/unit/e2e-click-then-loadstate.test.ts`, which fails on any e2e spec where a click line is followed by a waitForLoadState line. Seeded 22 Dec: with the old `tests/e2e/expert-view-claimed.spec.ts` restored, it FAILS and names lines 32 and 72 (the second one my own first search missed). Fixed: PASS.
 Checks: Chromium, the three specs `--repeat-each=3`: 24 passed. WebKit isn't installed in this container, so CI's mobile-safari and webkit jobs are the check there.
 
+### GC20 — "home (opened: A0 Landing)" in Firefox on main at 39e2a72: the test read the screen too early (22 Dec)
+- **Cause:** with no signal the worker answers every address with the one kept page, which shows Landing until the app starts and moves to his screen (L131, by design). Measured in Firefox here: 30 to 110 ms. The test read the screen once, as soon as the page opened; GC17 made that read earlier, so this is my regression in the test. In CI it is inferred: the same wrong label on the first screen opened.
+- **Test fix:** it waits up to 10 s for the screen he asked for, then names whatever is shown. An app that never moves still fails: with the L131 line removed, "every member screen" fails and names the wrong screens. "Reopens on the SAME screen" still passes then, so it does not guard L131.
+- **For a man:** offline, Landing can flash before his screen. Unchanged; listed for the Screens lane.
+GUARD: `tests/e2e/offline-cold-open.spec.ts`.
+
 ---
 
 ## L729 — Screens and look builder's entries (G-series), kept together when `main` was merged in (22 Dec 2026)
@@ -6334,3 +6340,7 @@ GUARD: `tests/unit/client-notes.test.ts`, `.size-limit.cjs`, `scripts/audit/type
 - **Limitation:** the totals have little room left, so the next batch of pages will need savings or a new operator decision.
 - **Seeded:** with the totals set to 500 and 90 kB, size-limit FAILS on both; restored, it passes.
 GUARD: `.size-limit.cjs`
+
+### G41 — `main` merged again for PR 18 (22 Dec 2026)
+- `main`'s cold-open test (GC20) replaces this branch's G32 wait, which the G39 merge had dropped. Both ledger entries kept. No app code changed.
+GUARD: `tests/e2e/offline-cold-open.spec.ts`

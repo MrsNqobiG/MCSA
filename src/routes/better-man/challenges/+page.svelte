@@ -4,25 +4,33 @@
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { BETTER_MAN_TOOLS } from '$lib/better-man-tools.js';
+  import { onMount } from 'svelte';
+  import { BETTER_MAN_TOOLS, soloLength, soloPhase, type Solo } from '$lib/better-man-tools.js';
+  import { loadGrowth } from '$lib/growth-store.js';
 
   const challenges = BETTER_MAN_TOOLS.soloChallenges;
+  let solos = $state<Solo[]>([]);
+  let view = $state<'loading' | 'ready' | 'unavailable'>('loading');
+  onMount(async () => { try { solos = (await loadGrowth()).solos; view = 'ready'; } catch { view = 'unavailable'; } });
+  const GO = { new: ['Have a look', 'at'], active: ['Carry on', 'with'], left: ['Go back', 'to'], over: ['See how it went', 'with'] };
+  const phase = (ch: (typeof challenges)[number]) => soloPhase(solos.find((s) => s.id === ch.id), ch, Date.now());
 </script>
 
 <svelte:head><title>Solo challenges · Better Man</title></svelte:head>
 
 <HelpLink />
 <LookPage>
-<main class="solo" data-screen-code="N94">
+<main class="solo" data-screen-code="N94" data-state={view}>
   <h1>Solo challenges</h1>
   <p class="lede">A few weeks, at your own pace. No rankings, no winners, and you can leave any time without anyone knowing.</p>
+  {#if view === 'unavailable'}<p>This browser won't let the app keep anything on the phone (private browsing can do this), so you can read the challenges but not follow one here.</p>{/if}
   <ul class="list" aria-label="Solo challenges">
     {#each challenges as ch (ch.id)}
       <li class="panel">
-        <p class="meta">{ch.theme} · {ch.weeks} weeks</p>
+        <p class="meta">{ch.theme} · {soloLength(ch)}{#if phase(ch) === 'active'}{' · '}<b>You're in this one</b>{/if}</p>
         <h2>{ch.title}</h2>
         <p>{ch.dailyAction}</p>
-        <a class="lk-btn sm" href="/better-man/challenges/{encodeURIComponent(ch.id)}">Start<span class="vh"> {ch.title}</span></a>
+        <a class="lk-btn sm" href="/better-man/challenges/{encodeURIComponent(ch.id)}">{GO[phase(ch)][0]}<span class="vh"> {GO[phase(ch)][1]} {ch.title}</span></a>
       </li>
     {/each}
   </ul>
@@ -32,7 +40,7 @@
 
 <style>
   .solo { display: flex; flex-direction: column; gap: var(--rel-md); }
-  h1, .lede { margin: 0; }
+  .lede { margin: 0; }
   h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }

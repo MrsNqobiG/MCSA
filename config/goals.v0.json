@@ -9,7 +9,7 @@
     { "id": "skills", "name": "Skills & purpose", "starters": ["One lesson this week", "Learn a trade skill", "Volunteer once", "Teach someone something", "Write down my values"] }
   ],
   "sensitiveStarters": { "One alcohol-free day a week": "⟦CLINICIAN-UNSIGNED⟧ (Brotherhood Growth spec §9: sensitive; private by default, as every goal here is)" },
-  "lookBack": { "day": 0, "questions": ["What worked?", "Next step?"] },
+  "lookBack": { "day": 0 },
   "notBuilt": [
     "Make it smaller? (Better Man Excellence §8.4: the operator decides)",
     "Reminders (push notifications; only if he asks)",

@@ -80,14 +80,14 @@
   </section>
 
   <p class="meta">{BETTER_MAN_TOOLS.notHelpLine}</p>
-  <p class="links"><a href="/better-man/tools/{encodeURIComponent(tool.id)}/evidence">Evidence and source</a> <a href="/better-man/tools">All tools</a></p>
+  <p class="links"><a href="/better-man/tools/{encodeURIComponent(tool.id)}/evidence{from}">Evidence and source</a> <a href="/better-man/tools">All tools</a></p>
 </main>
 </LookPage>
 
 <style>
   .player { display: flex; flex-direction: column; gap: var(--rel-md); }
   .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-  h1, .lede { margin: 0; }
+  .lede { margin: 0; }
   .safety { margin: 0; font-weight: 700; }
   .steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: calc(17px * var(--lk-a)); line-height: 1.45; }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); display: flex; flex-direction: column; gap: 10px; }

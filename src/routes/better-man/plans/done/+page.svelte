@@ -44,7 +44,6 @@
     <a class="lk-btn wide" href="/better-man/plans/new">Next step? Start another small Plan</a>
     <a class="lk-btn ghost wide" href="/better-man/plans">Back to My plans</a>
   </div>
-  <p class="meta">Not built here yet: sharing a win with your crew, and the first-Plan milestone card.</p>
 </main>
 </LookPage>
 

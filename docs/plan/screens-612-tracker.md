@@ -8,12 +8,12 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 88 |
-| partly works | 80 |
+| works (checked) | 91 |
+| partly works | 78 |
 | demo only | 7 |
 | built per the list on 1 Nov (unchecked since) | 16 |
 | named in code and tests (unchecked) | 14 |
-| named in code, no test (unchecked) | 24 |
+| named in code, no test (unchecked) | 23 |
 | named in a test only | 11 |
 | not found in code | 329 |
 | skeleton only: hidden, not built (still to do) | 5 |
@@ -27,7 +27,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | §1 A man's first visit: install, welcome and onboarding | 5 | 19 | 0 | 2 | 4 | 2 | 8 | 3 | 1 | 0 | 5 |
 | §2 Majita: the brotherhood | 43 | 6 | 2 | 1 | 2 | 0 | 0 | 4 | 1 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 9 | 24 | 4 | 0 | 0 | 7 | 0 | 5 | 3 | 0 | 6 |
+| §3 Better Man: growth, learning and Man Power | 12 | 22 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 6 |
 | §4 Help: the human safety net | 5 | 3 | 0 | 0 | 6 | 4 | 1 | 34 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 9 | 6 | 0 | 2 | 1 | 0 | 2 | 13 | 0 | 0 | 2 |
 | §6 Profile and Settings | 10 | 15 | 1 | 2 | 0 | 3 | 0 | 24 | 0 | 2 | 2 |
@@ -181,17 +181,17 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | BM-30 | Guided goal journal (WOOP + if-then) | [D] NEW | works (checked) | set by hand | /better-man/plans/[id]/journal — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build) — saved encrypted on the phone; prompts PRO-UNREVIEWED |
 | BM-31 | Task offer (accept or decline) | [D] NEW | skeleton only: hidden, not built (still to do) | set by hand | /better-man/tasks/offer — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build) — no source of offers: empty state; demo build shows a synthetic offer |
 | BM-32 | Confirm a finished task (setter or co-signer) | [D] NEW | skeleton only: hidden, not built (still to do) | set by hand | /better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — "coming soon" / not connected |
-| BM-35 | Tools home | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
-| BM-36 | Tool player (calm shell) | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
-| BM-37 | Tool evidence and source | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
-| BM-38 | After a tool (three short questions) | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
-| BM-39 | "Is this normal?" cards | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
-| BM-41 | My patterns (on his phone) | [D] NEW | named in code, no test (unchecked) | text search | src/routes/better-man/tools/+page.svelte |
+| BM-35 | Tools home | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — tool steps and card wording CLINICIAN-UNSIGNED |
+| BM-36 | Tool player (calm shell) | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — tool steps and card wording CLINICIAN-UNSIGNED |
+| BM-37 | Tool evidence and source | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — tool steps and card wording CLINICIAN-UNSIGNED |
+| BM-38 | After a tool (three short questions) | [D] NEW | partly works | set by hand | /better-man/tools/[id]/after — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026) — F16: the tool and "Did that help?" are kept on the phone. How he feels and his note are not (storage policy needs the operator); no booking offer from a low score or frequent use (thresholds open); no group totals |
+| BM-39 | "Is this normal?" cards | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — tool steps and card wording CLINICIAN-UNSIGNED |
+| BM-41 | My patterns (on his phone) | [D] NEW | partly works | set by hand | /better-man/tools/patterns — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026) — F16: his own counts with the reason, on, off and reset. "Share with my pro" not built: the regulatory adviser must look first; thresholds are stand-ins |
 | N118 | Goal reflection | [-] MERGED into BM-30 | removed or merged | list disposition | MERGED into BM-30 |
 | BM-10 | Plan done | [P] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
-| N93 | Weekly look-back | [D] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
-| N94 | Challenge library | [D] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
-| N95 | Challenge in progress (solo) | [D] changed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
+| N93 | Weekly look-back | [D] changed | works (checked) | set by hand | /better-man/lookback — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts, tests/unit/goals.test.ts (22 Dec 2026) — F16: his week counted on the phone, two questions kept in his journal, done once a week. No reminder |
+| N94 | Challenge library | [D] changed | works (checked) | set by hand | /better-man/challenges — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026) — F16: shows which one he is in; four solo challenges, wording build-written. No alcohol challenge (clinician) |
+| N95 | Challenge in progress (solo) | [D] changed | works (checked) | set by hand | /better-man/challenges/[id] — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026) — F16: start, done, not today, leave, end of the weeks, a win or a Plan; encrypted on the phone |
 | N119 | Journal list | [D] changed | partly works | set by hand | /journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts — F13: his own journal works on the phone, with no signal too. A request from a pro (BM-33), sharing into it (BM-42) and a PIN lock are not built |
 | BM-11 | Journal entry (write and read) | [D] changed | partly works | set by hand | /journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts — F13: write, prompts, unsaved words kept, save, read, delete. No voice input and no read-aloud on this page |
 | BM-12 | Quiet help card (journal) | [D] changed | partly works | set by hand | /journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts — the card shows on his phone only and opens the help card; the numbers are not on the card itself, and N17 and N24 do not exist; wording CLINICIAN-UNSIGNED |

@@ -1,7 +1,7 @@
 <!-- BM-37 · Tool evidence and source [D] (Screens List §3; Coping Toolkit spec §2 "info sheet"). Reviewed from Gemini batch 13,
      19 Dec 2026. What it is → how to do it → evidence level with its source → "not a replacement for help". Evidence lines
      and levels are the spec's own (config/better-man-tools.v0.json); the spec says each figure must be checked against its
-     source before public use. Source links: http/https only, rel="noopener noreferrer". -->
+     source before public use; the wording is CLINICIAN-UNSIGNED. Source links: http/https only, rel="noopener noreferrer". -->
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { page } from '$app/state';
@@ -11,6 +11,7 @@
   import { BETTER_MAN_TOOLS, toolById, toolHref, isSafeSourceUrl } from '$lib/better-man-tools.js';
 
   const tool = $derived(toolById(page.params.id));
+  const from = $derived(page.url.searchParams.get('from') === 'heavy' ? '?from=heavy' : '');
   function readAloud() {
     if (tool) speakLines([tool.name, tool.how, `Evidence: ${tool.evidenceLevel}. ${tool.evidenceText}`, BETTER_MAN_TOOLS.notHelpLine], loadAccess(), { lang: 'en', userContent: false });
   }
@@ -41,10 +42,9 @@
         </ul>
       {/if}
       <p class="meta">{BETTER_MAN_TOOLS.notHelpLine}</p>
-      <p class="meta">Wording waits for a clinician's sign-off.</p>
     </section>
     <button type="button" class="lk-btn ghost wide" onclick={readAloud}>Read aloud</button>
-    <a class="lk-btn wide" href={toolHref(tool)}>Open the tool</a>
+    <a class="lk-btn wide" href={toolHref(tool) + from}>Open the tool</a>
     <p class="links"><a href="/better-man/tools">All tools</a></p>
   {/if}
 </main>

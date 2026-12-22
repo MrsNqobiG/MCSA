@@ -1,35 +1,58 @@
-<!-- N95 · Challenge in progress (solo) [D] (Screens List §3; Δ008, Δ093, Δ123, Δ131). Reviewed and rebuilt from Gemini batch 13,
-     19 Dec 2026. Today's tiny action: Done / Not today → Leave any time (silent). "Done" counts once a day; Not today changes
-     nothing. Kept on this phone in localStorage: only a day count and active/left for a NON-health challenge (the alcohol
-     challenge is not offered); log-out wipes it. The buttons wait for the page's code. No ranking, no winner, no Man Power. -->
+<!-- N95 · Challenge in progress (solo) [D] (Screens List §3; Δ008, Δ093, Δ123, Δ131). F16: Start → Done once a day / Not today →
+     Leave any time (silent) → when the weeks are up, "You did it." with a win to post or a Plan. Kept encrypted on this phone
+     (growth-store.js); log-out wipes it. No ranking, no winner, no Man Power, and a missed day is never counted or shown. -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
+  import { goto } from '$app/navigation';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { dayOf } from '$lib/goals.js';
-  import { SOLO_CHALLENGE_KEY, soloChallengeStep, parseChallengeState } from '$lib/better-man-tools.js';
+  import { soloEnds, soloLength, soloPhase, soloStep, type Solo } from '$lib/better-man-tools.js';
+  import { changeSolo, loadGrowth } from '$lib/growth-store.js';
 
+  type Act = 'start' | 'done' | 'leave' | 'resume';
   let { data } = $props();
   const ch = $derived(data.challenge);
-  const key = $derived(`${SOLO_CHALLENGE_KEY}:${ch.id}`);
-  let progress = $state(parseChallengeState(null));
-  let mounted = $state(false);
+  let view = $state<'loading' | 'ready' | 'unavailable'>('loading');
+  let c = $state<Solo | null>(null);
+  let now = $state(Date.now());
+  let busy = $state(false);
   let status = $state('');
-  const doneToday = $derived(progress.lastDay === dayOf(Date.now()));
+  const phase = $derived(soloPhase(c, ch, now));
+  const doneToday = $derived(!!c?.days.includes(dayOf(now)));
+  const ends = $derived(c ? new Date(soloEnds(c, ch) - 1).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long' }) : '');
+  const days = $derived(c?.days.length ?? 0);
 
+  /** @param {string} id the challenge on the screen; an answer for the one before it is dropped */
+  async function load(id: string) {
+    now = Date.now();
+    try { const x = (await loadGrowth()).solos.find((s) => s.id === id) ?? null; if (id === ch.id) { c = x; view = 'ready'; } } catch { if (id === ch.id) view = 'unavailable'; }
+  }
+  $effect(() => { const id = ch.id; c = null; status = ''; view = 'loading'; load(id); }); // Back can swap one challenge for another without reopening the page
   onMount(() => {
-    try { progress = parseChallengeState(localStorage.getItem(key)); } catch { /* storage blocked: starts fresh */ }
-    mounted = true;
+    const again = () => { if (document.visibilityState === 'visible' && !busy) load(ch.id); }; // past midnight, or changed in another tab
+    const midnight = setInterval(() => { if (dayOf(Date.now()) !== dayOf(now)) again(); }, 30000); // reads this phone's clock only
+    document.addEventListener('visibilitychange', again);
+    return () => { clearInterval(midnight); document.removeEventListener('visibilitychange', again); };
   });
-
-  function act(action: 'done' | 'not_today' | 'leave' | 'resume') {
-    progress = soloChallengeStep(progress, action, dayOf(Date.now()));
+  /** said only when it is so: another tab, or midnight, may have changed it first */
+  const SAID: Record<Act, [string, () => boolean]> = {
+    start: ["You're in. Only this phone knows.", () => phase === 'active'],
+    done: ['Counted for today.', () => phase === 'active' && doneToday],
+    leave: ['You left quietly. Nobody is told.', () => phase === 'left'],
+    resume: ['Back in.', () => phase === 'active']
+  };
+  async function act(a: Act) {
+    if (busy) return;
+    busy = true; status = '';
+    const id = ch.id;
     try {
-      localStorage.setItem(key, JSON.stringify(progress));
-      status = action === 'done' ? 'Counted for today.' : action === 'not_today' ? 'Not today. Nothing changes.' : action === 'leave' ? 'You left quietly. Nobody is told.' : 'Back in.';
-    } catch {
-      status = "This phone won't keep it (private browsing can do this). It counts on this screen only.";
-    }
+      const at = Date.now(), next = await changeSolo(id, (x) => soloStep(x, a, ch, at));
+      if (id !== ch.id) { busy = false; return; }
+      now = at; c = next; view = 'ready'; await tick();
+      status = SAID[a][1]() ? SAID[a][0] : 'This challenge had already changed. This is where it stands now.';
+    } catch { status = "Your phone didn't save that. Nothing changed. Try again."; }
+    busy = false; await tick(); document.getElementById('solo-said')?.focus();
   }
 </script>
 
@@ -37,33 +60,52 @@
 
 <HelpLink />
 <LookPage>
-<main class="solo-ch" data-screen-code="N95" data-status={progress.status}>
-  <p class="meta">{ch.theme} · {ch.weeks} weeks</p>
+<main class="solo-ch" data-screen-code="N95" data-state={view === 'ready' ? phase : view}>
   <h1>{ch.title}</h1>
+  <p class="meta">{ch.theme} · {soloLength(ch)}</p>
   <p class="lede">{ch.dailyAction}</p>
-
-  <section class="panel">
-    <p class="meta">Days you did it</p>
-    <p class="big">{progress.days}</p>
-    {#if progress.status === 'left'}
-      <p>You left this challenge. Your days are still here if you come back.</p>
-      <button type="button" class="lk-btn wide" disabled={!mounted} onclick={() => act('resume')}>Start again</button>
+  <p id="solo-said" class="status" role="status" aria-live="polite" tabindex="-1">{status}</p>
+  {#if view === 'loading'}<p>Opening it on this phone…</p>
+  {:else if view === 'unavailable'}<p>This browser won't let the app keep anything on the phone (private browsing can do this), so a challenge can't be followed here.</p>
+  {:else}
+  <section class="panel" aria-label="Your challenge">
+    {#if phase === 'new'}
+      <p>{soloLength(ch)}, one small thing a day. Leave any time.</p>
+      <button type="button" class="lk-btn wide" disabled={busy} onclick={() => act('start')}>Start</button>
+    {:else if phase === 'over'}
+      <h2>{days && !c?.left ? 'You did it.' : 'The time is up.'}</h2>
+      {#if days}<p>{days} {days === 1 ? 'day' : 'days'} you showed up.</p>{/if}
+      {#if days && !c?.left}
+        <button type="button" class="lk-btn wide" onclick={() => goto('/wins/new', { state: { winText: `I finished ${soloLength(ch)} of "${ch.title}".` } })}>Post a win</button>
+      {/if}
+      <button type="button" class="lk-btn ghost wide" onclick={() => goto('/better-man/plans/new', { state: { planTitle: ch.title } })}>Make it a Plan</button>
+      <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={() => act('start')}>Start again</button>
+      {#if days}<p class="meta">Starting again begins a new count.</p>{/if}
     {:else}
-      <button type="button" class="lk-btn wide" disabled={!mounted || doneToday} onclick={() => act('done')}>{doneToday ? 'Done today' : 'Done'}</button>
-      <button type="button" class="lk-btn ghost wide" disabled={!mounted} onclick={() => act('not_today')}>Not today</button>
-      <button type="button" class="lk-btn ghost wide" disabled={!mounted} onclick={() => act('leave')}>Leave the challenge</button>
+      <p class="meta">Days you did it</p>
+      <p class="big">{days}</p>
+      {#if phase === 'left'}
+        <p>You left this challenge. Your days are still here.</p>
+        <button type="button" class="lk-btn wide" disabled={busy} onclick={() => act('resume')}>Carry on</button>
+      {:else}
+        <p class="meta">Runs until {ends}.</p>
+        <button type="button" class="lk-btn wide" class:ghost={doneToday} disabled={busy || doneToday} onclick={() => act('done')}>{doneToday ? 'Done today' : 'Done'}</button>
+        {#if !doneToday}<button type="button" class="lk-btn ghost wide" onclick={() => (status = 'Not today. Nothing changes.')}>Not today</button>{/if}
+        <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={() => act('leave')}>Leave the challenge</button>
+      {/if}
     {/if}
-    <p class="status" role="status" aria-live="polite">{status}</p>
   </section>
+  {/if}
   <p class="links"><a href="/better-man/challenges">All challenges</a></p>
 </main>
 </LookPage>
 
 <style>
   .solo-ch { display: flex; flex-direction: column; gap: var(--rel-md); }
-  h1, .lede { margin: 0; }
+  .lede { margin: 0; }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
   .panel p { margin: 0; }
+  h2 { margin: 0; font: 500 calc(24px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .big { font-size: calc(36px * var(--lk-a)); font-weight: 700; }
   .status { min-height: 1.2em; font-weight: 600; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }

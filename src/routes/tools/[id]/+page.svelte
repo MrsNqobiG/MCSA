@@ -2,11 +2,13 @@
   // One calm tool (Coping Toolkit spec §2, the shared shell). L406. Stop is always visible; the help link comes first.
   // Calm screen, reduced motion or no JavaScript: words and a count, no movement. Nothing ever flashes: the square eases
   // over whole seconds (scripts/audit/no-flash.mjs). Buzz cues are his choice and never under calm screen.
-  // Nothing is sent; nothing here is kept yet (AFTER.kept is false: what the phone may keep waits for DSP-07).
-  import { onDestroy } from 'svelte';
+  // Nothing is sent. F16: that he used it, and whether it helped, are kept encrypted on this phone (growth-store.js).
+  import { onDestroy, tick as settle } from 'svelte';
+  import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import { phaseAt, rounds, cycleSeconds, SAFETY, NOT_HELP, AFTER, COPY } from '$lib/breathing.js';
   import { load as loadPrefs, canVibrate } from '$lib/access-prefs.js';
+  import { keepUse } from '$lib/growth-store.js';
   let { data } = $props();
   const tool = $derived(data.tool);
 
@@ -24,10 +26,20 @@
   const total = $derived(rounds(tool, minutes || tool.defaultMinutes) * cycleSeconds(tool));
   const secondsLeft = $derived(Math.max(0, Math.ceil(total - elapsed / 1000)));
 
+  const fromHeavy = $derived(page.url.searchParams.get('from') === 'heavy');
+  let told = $state(''); // what happened to his answer, said only once it has happened
+  async function focus(id: string) { await settle(); document.getElementById(id)?.focus(); }
+  async function answer(a: string) {
+    answered = a; told = '';
+    void focus('told');
+    if (fromHeavy) { told = AFTER.heavyNote; return; }
+    try { await keepUse(tool.id, a === 'skipped' ? undefined : a, Date.now()); told = a === 'skipped' ? AFTER.skippedNote : AFTER.keptNote; } catch { told = AFTER.notKeptNote; }
+  }
+
   function tick() {
     elapsed = Date.now() - startedAt;
     const p = phaseAt(tool, elapsed, minutes);
-    if (p.done) { stop(true); return; }
+    if (p.done) { stop(true); void focus('done'); return; }
     if (p.step !== lastStep) {
       lastStep = p.step;
       if (buzz && canVibrate(loadPrefs())) { try { navigator.vibrate?.(60); } catch { /* the words still show */ } }
@@ -43,6 +55,7 @@
     lastStep = -1;
     startedAt = Date.now();
     tick();
+    void focus('stop');
   }
 
   function stop(done = false) {
@@ -62,7 +75,7 @@
 
 <HelpLink />
 <main class="tool">
-  <h1>{tool.name}</h1>
+  <h1 id="tool-name" tabindex="-1">{tool.name}</h1>
   <p class="need">{tool.need}</p>
 
   {#if running}
@@ -72,19 +85,19 @@
       <p class="count" aria-hidden="true">{phase.left}</p>
     </div>
     <p class="left">{Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, '0')} {COPY.toGo}</p>
-    <button type="button" class="stop" onclick={() => stop(false)}>{COPY.stop}</button>
+    <button type="button" id="stop" class="stop" onclick={() => { stop(false); void focus('tool-name'); }}>{COPY.stop}</button>
     <p class="safety">{SAFETY}</p>
   {:else if finished}
     <div class="after">
-      <p class="done" role="status">{COPY.done}</p>
+      <p id="done" tabindex="-1" class="done" role="status">{COPY.done}</p>
       {#if !answered}
         <fieldset>
           <legend>{AFTER.question}</legend>
-          {#each AFTER.answers as a (a)}<button type="button" class="answer" onclick={() => (answered = a)}>{a}</button>{/each}
-          <button type="button" class="skip" onclick={() => (answered = 'skipped')}>Skip</button>
+          {#each AFTER.answers as a (a)}<button type="button" class="answer" onclick={() => answer(a)}>{a}</button>{/each}
+          <button type="button" class="skip" onclick={() => answer('skipped')}>Skip</button>
         </fieldset>
       {:else}
-        <p role="status">{COPY.thanks} {AFTER.keptNote}</p>
+        <p id="told" tabindex="-1" role="status">{COPY.thanks} {told}</p>
       {/if}
       <p>{COPY.helpNow} <a href="/help" data-sveltekit-reload>{COPY.helpCard}</a>.</p>
       <button type="button" class="primary" onclick={() => start(minutes)}>{COPY.again}</button>

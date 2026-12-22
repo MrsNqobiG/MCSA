@@ -1,12 +1,12 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 88,
-    "partly": 80,
+    "works": 91,
+    "partly": 78,
     "demo": 7,
     "listed-built": 16,
     "code+test": 14,
-    "code-only": 24,
+    "code-only": 23,
     "test-only": 11,
     "not-found": 329,
     "stub": 5,
@@ -1444,7 +1444,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+      "note": "tool steps and card wording CLINICIAN-UNSIGNED"
     },
     {
       "code": "BM-36",
@@ -1455,7 +1455,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+      "note": "tool steps and card wording CLINICIAN-UNSIGNED"
     },
     {
       "code": "BM-37",
@@ -1466,7 +1466,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+      "note": "tool steps and card wording CLINICIAN-UNSIGNED"
     },
     {
       "code": "BM-38",
@@ -1476,8 +1476,8 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+      "evidence": "/better-man/tools/[id]/after — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026)",
+      "note": "F16: the tool and \"Did that help?\" are kept on the phone. How he feels and his note are not (storage policy needs the operator); no booking offer from a low score or frequent use (thresholds open); no group totals"
     },
     {
       "code": "BM-39",
@@ -1488,7 +1488,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+      "note": "tool steps and card wording CLINICIAN-UNSIGNED"
     },
     {
       "code": "BM-41",
@@ -1496,10 +1496,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "code-only",
-      "how": "text search",
-      "evidence": "src/routes/better-man/tools/+page.svelte",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/better-man/tools/patterns — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026)",
+      "note": "F16: his own counts with the reason, on, off and reset. \"Share with my pro\" not built: the regulatory adviser must look first; thresholds are stand-ins"
     },
     {
       "code": "N118",
@@ -1529,10 +1529,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+      "evidence": "/better-man/lookback — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts, tests/unit/goals.test.ts (22 Dec 2026)",
+      "note": "F16: his week counted on the phone, two questions kept in his journal, done once a week. No reminder"
     },
     {
       "code": "N94",
@@ -1540,10 +1540,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+      "evidence": "/better-man/challenges — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026)",
+      "note": "F16: shows which one he is in; four solo challenges, wording build-written. No alcohol challenge (clinician)"
     },
     {
       "code": "N95",
@@ -1551,10 +1551,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+      "evidence": "/better-man/challenges/[id] — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026)",
+      "note": "F16: start, done, not today, leave, end of the weeks, a win or a Plan; encrypted on the phone"
     },
     {
       "code": "N119",

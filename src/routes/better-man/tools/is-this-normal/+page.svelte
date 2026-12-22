@@ -1,6 +1,6 @@
 <!-- BM-39 · "Is this normal?" cards [D] (Screens List §3; Δ187). Reviewed from Gemini batch 13, 19 Dec 2026. Cards in plain
      words → each ends with "Talk it through with a pro" (BM-40) and "Talk to a brother". No scores. The card wording is
-     ⟦CLINICIAN-UNSIGNED⟧ and must be clinician-signed and native-reviewed before real use; the page says so. -->
+     ⟦CLINICIAN-UNSIGNED⟧ and must be clinician-signed and native-reviewed before real use (config `status`, not shown to members). -->
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -19,7 +19,6 @@
 <main class="itn" data-screen-code="BM-39">
   <h1>Is this normal?</h1>
   <p class="lede">Plain words on things many men carry quietly. No tests, no scores.</p>
-  <p class="meta">Draft wording: a clinician has not signed these cards yet.</p>
   <ul class="list">
     {#each cards as c (c.id)}
       <li class="panel">

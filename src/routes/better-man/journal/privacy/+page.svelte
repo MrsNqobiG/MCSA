@@ -22,7 +22,6 @@
       <li>{BACKUP_LINE}</li>
     </ul>
   </section>
-  <p class="meta">Not built yet: a professional you see asking to read some entries (you would choose each time, or say no), and a PIN lock.</p>
   <a class="lk-btn wide" href="/journal">Got it: open my journal</a>
 </main>
 </LookPage>

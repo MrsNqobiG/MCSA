@@ -2,7 +2,7 @@
      batch 13, 19 Dec 2026. Tools grouped by need in plain words (no diagnosis), each with its evidence level → "Talk it through
      with a pro" (BM-40) → "Is this normal?" cards (BM-39). Box breathing and cyclic sighing open the existing calm shell
      (/tools/box, /tools/sigh); the others open a step card. Tools earn no Man Power. Evidence levels are the spec's.
-     Removed on review: the "My patterns" link (BM-41 dropped: no encrypted tool log exists) and a medical line about
+     F16: "My patterns" (BM-41) is back, on an encrypted log. Removed on review: a medical line about
      stopping drinking (unsigned medical advice; help is the HelpLink and the help card). -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
@@ -46,13 +46,13 @@
       <a class="lk-btn sm ghost" href="/better-man/tools/is-this-normal">"Is this normal?"</a>
     </div>
   </section>
-  <p class="links"><a href="/better-man">Better Man</a></p>
+  <p class="links"><a href="/better-man/tools/patterns">My patterns</a> <a href="/better-man">Better Man</a></p>
 </main>
 </LookPage>
 
 <style>
   .bm-tools { display: flex; flex-direction: column; gap: var(--rel-md); }
-  h1, .lede { margin: 0; }
+  .lede { margin: 0; }
   h2 { margin: 0 0 8px; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
@@ -61,6 +61,6 @@
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; }
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .links { margin: 0; }
+  .links { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 20px; }
   .links a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); }
 </style>

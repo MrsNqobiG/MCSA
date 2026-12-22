@@ -9,8 +9,8 @@
   import { enhance } from '$app/forms';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { THEMES, LOOK_BACK, newGoal, ifThen, tick, changeStep, setPaused, daysShowedUp, dayOf, lookBackDue, recordLookBack } from '$lib/goals.js';
-  import { loadGoals, addGoal, changeGoal, deletePlan, addLookBack } from '$lib/goals-store.js';
+  import { THEMES, newGoal, ifThen, tick, changeStep, setPaused, daysShowedUp, dayOf, lookBackDue, type LookBack } from '$lib/goals.js';
+  import { loadGoals, addGoal, changeGoal, deletePlan, forgetOldWords } from '$lib/goals-store.js';
   // L433: the ONE thing a goal can do off the phone — a man may opt to share ONE goal with his grootman to co-sign it.
   // Nothing else is ever sent. The share needs his explicit yes (the consent wording below); the server records it.
   import { loadCopies, copiesOf, takeBackCopies, type Copies, type Share } from '$lib/shares-client';
@@ -22,7 +22,8 @@
   let view = $state<'loading' | 'ready' | 'unavailable'>('loading');
   let rows = $state<Row[]>([]);
   let unreadable = $state(0);
-  let lastLookBack = $state<ReturnType<typeof recordLookBack> | null>(null);
+  let lastLookBack = $state<LookBack | null>(null);
+  let oldWords = $state<LookBack[]>([]); // look-backs from before F16
   let today = $state(dayOf(Date.now())); // re-read on every load and when he comes back to the page (past midnight)
   let status = $state('');
   let busy = $state(false);
@@ -33,8 +34,6 @@
   let edit = $state({ when: '', will: '' });
   let editError = $state('');
   let confirming = $state<number | null>(null);
-  let lb = $state({ worked: '', next: '' });
-  let lbError = $state('');
   // L433: the goals he has shared come from the server after the page opens; sharing and stopping are form actions below.
   let copies = $state<Copies>({ state: 'signed_out', hasGrootman: false, shares: [], backers: [] });
   let copyLeft = $state(false); // a copy another man has could not be taken back
@@ -60,6 +59,7 @@
       rows = r.goals.sort((a, b) => a.goal.created - b.goal.created);
       unreadable = r.unreadable;
       lastLookBack = r.lastLookBack;
+      oldWords = r.oldWords;
       view = 'ready';
     } catch {
       view = 'unavailable';
@@ -146,16 +146,6 @@
     else if (ids.length) { copies = await loadCopies(); await say('Goal deleted, and the copy you shared is taken back.'); }
   }
 
-  async function saveLookBack(e: SubmitEvent) {
-    e.preventDefault();
-    let rec: ReturnType<typeof recordLookBack>;
-    try { rec = recordLookBack(lb); } catch (err) { lbError = (err as Error).message; await focusId('lb-error'); return; }
-    lbError = '';
-    if (await write(() => addLookBack(rec), 'Look-back saved on this phone.', "Couldn't save the look-back on this phone. Your words are still here.")) {
-      lb = { worked: '', next: '' };
-      await focusId('my-goals');
-    }
-  }
 </script>
 
 <svelte:head><title>My goals · Men's Conference SA</title></svelte:head>
@@ -177,18 +167,13 @@
     {#if rows.length}<p class="showed"><b>{showedUp}</b> {showedUp === 1 ? 'day' : 'days'} you showed up</p>{/if}
     {#if unreadable}<p>{unreadable} {unreadable === 1 ? 'goal' : 'goals'} could not be opened on this phone.</p>{/if}
 
-    {#if lookBackDue(lastLookBack) && rows.length}
-      <form class="lookback" onsubmit={saveLookBack} aria-labelledby="lb-title">
-        <h2 id="lb-title">Sunday look-back · 30 seconds</h2>
-        <label for="lb-worked">{LOOK_BACK.questions[0]}</label>
-        <input id="lb-worked" bind:value={lb.worked} aria-describedby="lb-error" />
-        <label for="lb-next">{LOOK_BACK.questions[1]}</label>
-        <input id="lb-next" bind:value={lb.next} aria-describedby="lb-error" />
-        <p id="lb-error" class="error" tabindex="-1">{lbError}</p>
-        <button type="submit" class="lk-btn ghost sm" disabled={busy}>Save the look-back</button>
-      </form>
-    {:else if lastLookBack}
-      <p class="small">Last look-back ({lastLookBack.day}):{#if lastLookBack.worked} worked: {lastLookBack.worked}.{/if}{#if lastLookBack.next} Next: {lastLookBack.next}.{/if}</p>
+    {#if today && lookBackDue(lastLookBack)}<p class="more"><a href="/better-man/lookback">Sunday look-back: two short questions</a></p>{/if}
+    {#if oldWords.length}
+      <details>
+        <summary>Your earlier look-backs</summary>
+        <ul>{#each oldWords as l (l)}<li>{l.day}{#if l.worked}{' · '}What worked: {l.worked}{/if}{#if l.next}{' · '}Next step: {l.next}{/if}</li>{/each}</ul>
+        <button type="button" class="lk-btn ghost sm" disabled={busy} onclick={async () => { await write(forgetOldWords, 'Your earlier look-backs are deleted.', "Your phone didn't finish that. Try again."); await focusId('my-goals'); }}>Delete them</button>
+      </details>
     {/if}
 
     <section aria-labelledby="my-goals">

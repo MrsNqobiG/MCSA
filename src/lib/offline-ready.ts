@@ -8,6 +8,10 @@ export const PARTS = [
   { path: '/tools', label: 'Tools' },
   { path: '/journal', label: 'Your journal page' },
   { path: '/goals', label: 'Your goals page' },
+  { path: '/better-man', label: 'Better Man' },
+  { path: '/better-man/lookback', label: 'The weekly look-back' },
+  { path: '/better-man/challenges', label: 'The solo challenges list' },
+  { path: '/better-man/tools', label: 'The tools list' },
   { path: '/access', label: 'Accessibility settings' }
 ] as const;
 

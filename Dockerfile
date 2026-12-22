@@ -1,6 +1,6 @@
 # MCSA — production image (SvelteKit adapter-node). Built by CI on every run so it cannot drift.
 # No secrets in the image: everything arrives as environment at run time (CLAUDE.md §4).
-FROM node:22-bookworm-slim AS build
+FROM node:26-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 # L716: npm 10 (this image's own) refuses the lockfile; npm 11 resolves it. Pinned.
@@ -9,7 +9,7 @@ COPY . .
 # gen-tokens / gen-i18n / gen-crisis-card run inside `npm run build`
 RUN npm run build && npm prune --omit=dev
 
-FROM node:22-bookworm-slim
+FROM node:26-bookworm-slim
 ENV NODE_ENV=production PORT=8080 HOST=0.0.0.0 BODY_SIZE_LIMIT=1048576
 WORKDIR /app
 RUN groupadd -r mcsa && useradd -r -g mcsa mcsa && mkdir -p /data && chown mcsa:mcsa /data

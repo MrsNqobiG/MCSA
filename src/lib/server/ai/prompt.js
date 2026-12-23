@@ -33,8 +33,8 @@ Never guess anything about the writer's health, identity, location or circumstan
 If you are not sure, suggest "unsure". Write the draft note as a plain record a moderator could keep (at most 300 characters, no personal details). Write the reason as one short sentence the moderator can check against the post (at most 300 characters).`;
 
 /**
- * One request. Returns the parsed suggestion, or null on a refusal, a truncated answer or an unparsable one.
- * Throws the SDK's typed errors (network, rate limit, server) — callers fail open.
+ * One request. Returns the parsed suggestion, or null on a refusal.
+ * Throws the SDK's errors (network, rate limit, server, and an answer cut off or not in the schema) — callers fail open.
  * @param {import('@anthropic-ai/sdk').default} client
  * @param {string} postText
  * @param {{ timeoutMs?: number }} [o]

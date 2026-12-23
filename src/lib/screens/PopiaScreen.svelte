@@ -3,9 +3,13 @@
      "Not now — just show me the help numbers" keeps its exact words and the goHelp handler (the help path never closes).
      Guarded by tests/unit/consent-words.test.ts. Look only. -->
 <script>
+  import { onMount } from 'svelte';
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
   let { v } = $props();
+  // L748: a tick or Agree tapped before the app has started was lost, so they wait. The help button below never does.
+  let ready = $state(false);
+  onMount(() => { ready = true; });
 </script>
 
 <div class="lk" data-screen-label="A2 Informed consent (POPIA)">
@@ -21,7 +25,7 @@
     <p class="lk-meta foot">{v.popiaFooter}</p>
     <div class="checks">
       {#each v.popiaChecks as pc}
-        <button class="chk" data-action="pc.toggle" onclick={pc.toggle} role="checkbox" aria-checked={pc.boxBg !== 'var(--t-surface)'}>
+        <button class="chk" disabled={!ready} data-action="pc.toggle" onclick={pc.toggle} role="checkbox" aria-checked={pc.boxBg !== 'var(--t-surface)'}>
           <span class="box" class:on={pc.boxBg !== 'var(--t-surface)'} aria-hidden="true"><Icon name="check" size={16} /></span>
           <span class="cl">{pc.label}</span>
         </button>
@@ -29,7 +33,7 @@
     </div>
   </div>
   <div class="foota">
-    <button class="lk-btn wide" class:inactive={!v.popiaOk} aria-disabled={!v.popiaOk} data-action="popiaContinue" onclick={v.popiaContinue}>{v.popiaCta}</button>
+    <button class="lk-btn wide" class:inactive={!v.popiaOk} disabled={!ready} aria-disabled={!v.popiaOk} data-action="popiaContinue" onclick={v.popiaContinue}>{v.popiaCta}</button>
     <button class="help" data-action="goHelp" onclick={v.goHelp}>Not now — just show me the help numbers</button>
   </div>
 </div>

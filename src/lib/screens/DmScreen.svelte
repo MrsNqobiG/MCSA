@@ -23,8 +23,8 @@
     <div class="who"><div class="nm" role="heading" aria-level="1">{v.dmPerson.name}</div><div class="lk-meta">Met in {v.dmPerson.metIn}</div></div>
     <!-- U3: Report and Block on their own full-width row, two equal buttons, always visible (never folded into a menu) -->
     <div class="acts">
-      <button class="quiet" data-action="reportDm" onclick={v.reportDm}><Icon name="flag" size={18} />Report</button>
-      <button class="quiet" data-action="blockDm" onclick={v.blockDm}><Icon name="shield" size={18} />{v.blockDmLabel}</button>
+      <button class="quiet" disabled={!ready} data-action="reportDm" onclick={v.reportDm}><Icon name="flag" size={18} />Report</button>
+      <button class="quiet" disabled={!ready} data-action="blockDm" onclick={v.blockDm}><Icon name="shield" size={18} />{v.blockDmLabel}</button>
     </div>
   </header>
   <div class="lk-scroll msgs" tabindex="0">

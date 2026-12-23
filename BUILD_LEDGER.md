@@ -6117,3 +6117,9 @@ Limits first: Send on E5 (the professional's session) is not connected to anythi
 - Send is off until the app has started. `src/lib/early-words.js` reads what he has typed, and the screen gives it to its own message box, as G25 does in the composer. The word check and the help card are unchanged; they now see those words.
 - PR 2's `early-tap.spec.ts` lists these six views as known gaps (`KNOWN_SILENT_SEND`). Whichever of the two merges second must empty that list; the test fails until it does.
 GUARD: `tests/e2e/send-early-tap.spec.ts` (the six views, the A20 help card, and an early rally word that is really sent). All eight fail on the old screens and pass on the new ones.
+
+## L748 — consent, posting, Report and Block wait until they work (23 Dec 2026)
+Limits first: only Chromium runs here. The feelings, who-can-see and rally choices in the composer still lose an early tap, and so do other buttons across the app; the list is on PR 2. The help buttons do too: they are the Crisis builder's and are not touched here.
+**DEFECT:** on a slow phone these looked ready before the app had started, and a tap did nothing: the three ticks and "Agree" on A2, the rooms and "Post & route" on A5, Report and Block on A20.
+- They cannot be pressed until the app has started. On A2 no word and no rule changes: three ticks are still needed. "Not now — just show me the help numbers" is never held.
+GUARD: `tests/e2e/send-early-tap.spec.ts` (three tests that fail on the old screens, each also checking that no help button is held; and the three ticks and Agree going through).

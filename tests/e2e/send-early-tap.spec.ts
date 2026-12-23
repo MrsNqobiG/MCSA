@@ -56,3 +56,31 @@ test('rally: words typed early are the words that get sent', async ({ page }) =>
   await expect(screen.locator('.words')).toContainText('We are with you, bra');
   await expect(screen.locator('.compose input')).toHaveValue('');
 });
+
+/** L748: buttons that matter most when a tap is lost. They cannot be pressed until they work. Help buttons are not here:
+ *  they are the Crisis builder's, and are never held. */
+const HELD = [
+  { name: 'POPIA: the ticks and Agree', url: '/?screen=popia', buttons: ['[data-action="pc.toggle"]', '[data-action="popiaContinue"]'] },
+  { name: 'composer: the rooms and Post & route', url: '/?screen=composer', buttons: ['[data-action="r.pick"]', '[data-action="share"]'] },
+  { name: 'dm: Report and Block', url: '/?screen=dm', buttons: ['[data-action="reportDm"]', '[data-action="blockDm"]'] }
+];
+for (const h of HELD) {
+  test(`${h.name} cannot be pressed until they work`, async ({ page }) => {
+    let release = () => {};
+    const started = new Promise<void>((r) => { release = r; });
+    await page.route('**/_app/**/*.js', async (route) => { await started; await route.continue(); });
+    await page.goto(h.url, { waitUntil: 'commit' });
+    // the button's own state: Agree also says aria-disabled until the three boxes are ticked, which is right
+    for (const b of h.buttons) await expect(page.locator(b).first(), 'the app has not started yet').toHaveJSProperty('disabled', true);
+    for (const help of await page.locator('[data-action="goHelp"], [data-action="goCrisis"]').all()) await expect(help, 'help is never held').toBeEnabled();
+    release();
+    for (const b of h.buttons) await expect(page.locator(b).first()).toHaveJSProperty('disabled', false);
+  });
+}
+
+test('POPIA: three ticks and Agree go through once the app has started', async ({ page }) => {
+  await page.goto('/?screen=popia');
+  for (const box of await page.locator('[data-action="pc.toggle"]').all()) { await box.click(); await expect(box).toHaveAttribute('aria-checked', 'true'); }
+  await page.locator('[data-action="popiaContinue"]').click();
+  await expect(page.locator('[data-screen-label^="A2 "]')).toHaveCount(0);
+});

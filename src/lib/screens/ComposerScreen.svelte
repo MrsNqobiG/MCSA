@@ -8,14 +8,15 @@
   // G25: the server's page shows this box before the app has started. On a slow connection he can already be typing: keep
   // his words (starting the app used to wipe them) and let the help card see them. Read here, before the box is redrawn.
   const early = typeof document === 'undefined' ? '' : (/** @type {HTMLTextAreaElement | null} */ (document.querySelector('[data-screen-label="A5 Composer + routing"] textarea'))?.value ?? '');
-  onMount(() => { if (early && early !== v.text) v.onText({ target: { value: early } }); });
+  let ready = $state(false); // L748: a room or Post tapped before the app has started was lost, so they wait
+  onMount(() => { if (early && early !== v.text) v.onText({ target: { value: early } }); ready = true; });
   const on = (/** @type {{ border?: string, bg?: string }} */ x) => x.border === 'var(--t-text)' || x.bg === 'var(--t-text)';
 </script>
 
 <div class="lk" data-screen-label="A5 Composer + routing">
   <div class="bar">
     <button class="lk-btn ghost sm" data-action="back" onclick={v.back}>Cancel</button>
-    <button class="lk-btn sm" data-action="share" onclick={v.share}>Post &amp; route</button>
+    <button class="lk-btn sm" disabled={!ready} data-action="share" onclick={v.share}>Post &amp; route</button>
   </div>
   <div class="lk-scroll body" tabindex="0">
     <div class="write">
@@ -36,7 +37,7 @@
       <div class="lbl" role="heading" aria-level="1">Which room?</div>
       <div class="rooms">
         {#each v.roomPicks as r}
-          <button class="pick room" aria-pressed={on(r)} data-action="r.pick" onclick={r.pick}>
+          <button class="pick room" disabled={!ready} aria-pressed={on(r)} data-action="r.pick" onclick={r.pick}>
             <span class="faces">{#each r.avs as a}<img src={a} alt="" width="22" height="22" />{/each}</span>
             <span class="rn">{r.name}</span>
           </button>

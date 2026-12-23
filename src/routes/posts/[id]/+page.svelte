@@ -132,7 +132,7 @@
 <LookPage>
   <main class="post-detail" data-screen-code="N8" data-state={got?.state ?? 'loading'}>
     {#if post}
-      <article class="panel highlight">
+      <article class="panel">
         <header class="post-head">
           <div class="who">
             <h1 class="author">{post.mine ? 'Your post' : post.handle}</h1>
@@ -225,7 +225,6 @@
 <style>
   .post-detail { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   .post-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
   .who { min-width: 0; }

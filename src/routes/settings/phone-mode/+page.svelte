@@ -52,7 +52,7 @@
   .note { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
   .modes { display: flex; flex-direction: column; gap: 12px; }
   .mode-card { min-height: 48px; padding: 16px; border: 0; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); text-align: left; display: flex; flex-direction: column; gap: 6px; cursor: pointer; font: inherit; }
-  .mode-card[aria-checked='true'] { box-shadow: inset 4px 0 0 var(--w-ember), var(--lk-lift); background: var(--t-wash); }
+  .mode-card[aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--w-ember), var(--lk-lift); background: var(--t-wash); }
   .mode-card[aria-checked='true'] .m-head::after { content: ' · chosen'; }
   .m-head { font-weight: 700; font-size: calc(16px * var(--lk-a)); line-height: 1.25; }
   .m-line { font-size: calc(14px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }

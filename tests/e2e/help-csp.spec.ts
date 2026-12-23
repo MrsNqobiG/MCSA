@@ -1,6 +1,5 @@
-import { expect, type Page } from '@playwright/test';
-import { test } from './gate';
-import { goTrulyOffline } from './offline';
+import { test, expect, type Page } from '@playwright/test';
+import { test as signalTest } from './signal';
 
 /**
  * L359 (workstream 6 item 5): /help sends a Content-Security-Policy, and the browser applying it changes nothing a man
@@ -12,8 +11,7 @@ import { goTrulyOffline } from './offline';
  * the policy, so the offline leg cannot pass on the HTTP cache.
  */
 async function watchViolations(page: Page) {
-  // G23: Firefox asks for /favicon.ico by itself; the policy refusing it saves his data and is not the card's doing
-  await page.addInitScript(() => document.addEventListener('securitypolicyviolation', (e) => { if (e.blockedURI !== `${location.origin}/favicon.ico`) ((window as any).__v ??= []).push(e.violatedDirective); }));
+  await page.addInitScript(() => document.addEventListener('securitypolicyviolation', (e) => { ((window as any).__v ??= []).push(e.violatedDirective); }));
 }
 const violations = (page: Page) => page.evaluate(() => (window as any).__v ?? []);
 const rulesApplied = (page: Page) => page.evaluate(() => {
@@ -61,8 +59,8 @@ test('the cross-origin refusal from the hook carries every security header and a
 });
 
 test.describe('offline, from the worker', () => {
-  test.use({ serviceWorkers: 'allow' });
-  test('the worker\'s kept copy holds the policy and serves the styled card; its own staff answer has a policy too', async ({ page, context, browserName }) => {
+  signalTest.use({ serviceWorkers: 'allow' });
+  signalTest('the worker\'s kept copy holds the policy and serves the styled card; its own staff answer has a policy too', async ({ page, signal }) => {
     await watchViolations(page);
     await page.goto('/');
     const ready = await page.evaluate(async () => { try { return Boolean(await Promise.race([navigator.serviceWorker.ready, new Promise((_, r) => setTimeout(r, 8000))])); } catch { return false; } });
@@ -74,8 +72,8 @@ test.describe('offline, from the worker', () => {
       for (const n of await caches.keys()) if (n.startsWith('mcsa-help')) { const r = await (await caches.open(n)).match('/help'); if (r) return r.headers.get('content-security-policy') ?? ''; }
       return '';
     }), { timeout: 10_000 }).toContain("script-src 'none'");
-    await goTrulyOffline(context, page, browserName); // G25: a cut connection; WebKit fails every navigation under setOffline
-    try {
+    await signal.cut(page);
+    {
       const res = await page.goto('/help');
       expect(res?.headers()['content-security-policy'] ?? '', 'the kept copy carries the policy').toContain("script-src 'none'");
       const r = await rulesApplied(page);
@@ -87,8 +85,6 @@ test.describe('offline, from the worker', () => {
       expect(staff?.status()).toBe(503);
       expect(staff?.headers()['content-security-policy']).toContain("default-src 'none'");
       expect(staff?.headers()['x-content-type-options']).toBe('nosniff');
-    } finally {
-      await context.setOffline(false);
     }
   });
 });

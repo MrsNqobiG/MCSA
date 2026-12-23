@@ -119,7 +119,7 @@
         <ul class="men">
           {#each crew.members as m (m.handle)}
             <li><span class="who">{m.me ? 'You' : m.handle}</span>
-              {#if !m.me}<button type="button" class="lk-btn sm ghost" disabled={busy === m.handle} aria-label="Tell {m.handle} you missed him" onclick={() => nudge(m.handle)}>Missed you</button><a class="thank" href="/shoutouts/new?to={encodeURIComponent(m.handle)}" aria-label="Send {m.handle} a shoutout">Shoutout</a>{/if}</li>
+              {#if !m.me}<button type="button" class="lk-btn sm ghost" disabled={busy === m.handle} aria-label="Missed you: tell {m.handle}" onclick={() => nudge(m.handle)}>Missed you</button><a class="thank" href="/shoutouts/new?to={encodeURIComponent(m.handle)}" aria-label="Send {m.handle} a shoutout">Shoutout</a>{/if}</li>
           {/each}
         </ul>
         <p>{crew.guide}</p>
@@ -150,7 +150,7 @@
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
   .chat, .men { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .chat li { padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
-  .chat li.me { box-shadow: inset 3px 0 0 var(--w-ember); }
+  .chat li.me { box-shadow: inset 0 0 0 1.5px var(--t-line); }
   .chat .by { font-size: calc(13px * var(--lk-a)); font-weight: 700; }
   .thank { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
   .chat .words { white-space: pre-wrap; }

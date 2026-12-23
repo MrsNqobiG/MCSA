@@ -149,6 +149,6 @@
   .said.bad { font-weight: 700; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   li { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-  .answer { padding-left: 12px; border-left: 3px solid var(--t-line); display: flex; flex-direction: column; gap: 6px; }
+  .answer { display: flex; flex-direction: column; gap: 6px; }
   .now a, .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); text-decoration: underline; font-weight: 700; }
 </style>

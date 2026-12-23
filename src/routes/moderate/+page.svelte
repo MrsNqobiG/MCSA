@@ -92,7 +92,7 @@
       {#each data.names as n (n.name)}
         <form method="POST" action={act('awardName')} class="item award-name">
           <input type="hidden" name="name" value={n.name} /><p>{n.name} <strong>{n.ok === null ? 'Not read yet' : n.ok ? 'In use' : 'Left out'}</strong></p>
-          <div class="row"><button name="decision" value="yes" aria-label="Use: {n.name}">Use it</button><button name="decision" value="no" class="ghost" aria-label="Leave out: {n.name}">Leave it out</button></div>
+          <div class="row"><button name="decision" value="yes" aria-label="Use it: {n.name}">Use it</button><button name="decision" value="no" class="ghost" aria-label="Leave it out: {n.name}">Leave it out</button></div>
         </form>
       {/each}
     {/if}
@@ -100,6 +100,7 @@
       <h3>Men waiting for a crew</h3>
       <ul>{#each data.waits as w (w.theme + w.language + w.time)}<li>{w.n} for {w.theme}, {w.language}, {w.time}</li>{/each}</ul>
     {/if}
+    <p><a href="/moderate/decisions">Decisions on reports (the log)</a></p>
     <!-- L613 (N7): "Start a Fireside" requests. A person decides; an approval names the moderator who holds the room (Δ077).
          Names are life-and-interest words, never diagnosis (Δ138): that is your call, not the app's. -->
     <h2 class="section">Fireside requests</h2>

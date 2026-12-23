@@ -40,7 +40,7 @@
     <p class="sub">Use one of the recovery codes you saved when you joined. Each one works once. We can't reset your passphrase any other way — we don't know who you are.</p>
     {#if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
     <form method="POST" action="?/recover" class="fields">
-      <label>Handle <input name="handle" value={form?.handle ?? ''} autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="24" required /></label>
+      <label>Handle <input name="handle" defaultValue={form?.handle ?? ''} autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="24" required /></label>
       <label>Recovery code <input name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" maxlength="40" required /></label>
       <label>New passphrase <input name="passphrase" type="password" autocomplete="new-password" minlength="8" required /></label>
       <button class="primary">Change my passphrase</button>

@@ -264,7 +264,7 @@ test('with no signal the app never tries for ever: one new thing gets its few tr
   await write(page, 'few tries ' + name(''));
   await composer(page).locator('[data-action="share"]').click();
   await expect.poll(() => tries).toBe(1);
-  for (let i = 0; i < 60; i++) { await page.clock.runFor(120_000); await page.evaluate(() => new Promise((ok) => { const c = new MessageChannel(); let n = 200; c.port1.onmessage = () => (n-- ? c.port2.postMessage(0) : ok(0)); c.port2.postMessage(0); })); await new Promise((ok) => setTimeout(ok, 100)); } // real time for the phone's storage
+  for (let i = 0; i < 60; i++) { await page.clock.fastForward(120_000); /* a jump, not a run: a run ends the storage's 2.5 s wait before the phone can answer (WebKit) */ await page.evaluate(() => new Promise((ok) => { const c = new MessageChannel(); let n = 200; c.port1.onmessage = () => (n-- ? c.port2.postMessage(0) : ok(0)); c.port2.postMessage(0); })); await new Promise((ok) => setTimeout(ok, 100)); } // real time for the phone's storage
   expect(tries).toBeGreaterThan(1);
   expect(tries).toBeLessThanOrEqual(6);
 });

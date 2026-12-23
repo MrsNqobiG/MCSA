@@ -46,7 +46,7 @@
         <a class="lk-btn ghost wide" href="/?screen=home" data-sveltekit-reload>Go to Majita when ready</a>
       </section>
     {:else if view === 'ok'}
-      <section class="stage highlight">
+      <section class="stage">
         <img class="face" src={face} alt="" width="96" height="96" />
         <h1 bind:this={head} tabindex="-1">{copy.cheerLine.replace('{handle}', handle)}</h1>
         <p class="body">{copy.subLine}</p>
@@ -65,7 +65,6 @@
   .top-bar { display: flex; justify-content: flex-end; }
   .skip { min-height: 48px; padding: 0 8px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(15px * var(--lk-a)); text-decoration: underline; }
   .stage { padding: 24px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
-  .stage.highlight { box-shadow: inset 0 4px 0 var(--w-ember), var(--lk-lift); }
   .stage h1 { overflow-wrap: anywhere; }
   .face { border-radius: 50%; background: var(--t-wash); animation: in 500ms ease-out both; }
   @keyframes in { from { transform: scale(0.6); opacity: 0; } }

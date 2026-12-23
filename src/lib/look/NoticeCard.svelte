@@ -25,7 +25,7 @@
 {/if}
 
 <style>
-  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
   dl { margin: 0; display: grid; gap: 6px; font-size: calc(15px * var(--lk-a)); }
   dt { font-weight: 700; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
   dd { margin: 0 0 8px; line-height: 1.45; overflow-wrap: anywhere; }

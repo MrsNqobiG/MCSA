@@ -155,11 +155,26 @@ export function signal(text, prefs, { nav = globalThis.navigator, show } = {}) {
 
 // ---- read-aloud: only the phone's own voice (Web Speech API); no new dependency, no network voice for his posts ----
 
+/** The phone's voices, or none. Some engines throw here; a voice problem must never stop his settings applying (GC14). */
+/** @param {Synth | undefined} synth @returns {Voice[]} */
+export function voicesOf(synth) {
+  try { return synth?.getVoices?.() ?? []; } catch { return []; }
+}
+
 /** Voices for a language. For user content (posts, messages), only voices that run on the phone (addendum G4). */
 /** @param {Voice[] | undefined} voices @param {string} lang @param {{ userContent: boolean }} opts @returns {Voice[]} */
 export function pickVoices(voices, lang, { userContent }) {
   const want = String(lang || 'en').toLowerCase().split('-')[0];
-  return (voices ?? []).filter((v) => String(v.lang || '').toLowerCase().split(/[-_]/)[0] === want && (!userContent || v.localService === true));
+  const seen = new Set();
+  // L722: one entry per voiceURI. WebKit can list two voices with the same URI, and the voice list is keyed by it: a
+  // repeated key makes Svelte throw, which turned /access into an error page (WebKit CI on PR 4). First one wins.
+  return (voices ?? []).filter((v) => {
+    if (String(v.lang || '').toLowerCase().split(/[-_]/)[0] !== want || (userContent && v.localService !== true)) return false;
+    const key = String(v.voiceURI ?? v.name ?? '');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 /** A card number read digit by digit, from the generated card's own field, never typed. */
@@ -180,7 +195,7 @@ export function helpLinesScript(lines) {
 export function speak(text, prefs, { synth = globalThis.speechSynthesis, lang = 'en', userContent = true, Utterance = globalThis.SpeechSynthesisUtterance } = {}) {
   if (!synth || typeof synth.speak !== 'function' || typeof Utterance !== 'function') return { ok: false, reason: 'unsupported' };
   const p = sanitize(prefs);
-  const voices = pickVoices(synth.getVoices?.() ?? [], lang, { userContent });
+  const voices = pickVoices(voicesOf(synth), lang, { userContent });
   if (!voices.length) return { ok: false, reason: 'no-voice' }; // said plainly on screen; never a network voice instead
   const u = /** @type {{ voice: Voice, lang: string, rate: number }} */ (new Utterance(String(text)));
   u.voice = voices.find((v) => v.voiceURI === p.voice) ?? voices[0];
@@ -200,7 +215,7 @@ export function speakLines(texts, prefs, opts = {}) {
   const synth = /** @type {Synth | undefined} */ (opts.synth ?? globalThis.speechSynthesis);
   const Utterance = opts.Utterance ?? globalThis.SpeechSynthesisUtterance;
   const p = sanitize(prefs);
-  const voices = pickVoices(synth?.getVoices?.() ?? [], opts.lang ?? 'en', { userContent: opts.userContent ?? true });
+  const voices = pickVoices(voicesOf(synth), opts.lang ?? 'en', { userContent: opts.userContent ?? true });
   for (const t of texts.slice(1)) {
     const u = /** @type {{ voice: Voice, lang: string, rate: number }} */ (new Utterance(String(t)));
     u.voice = voices.find((v) => v.voiceURI === p.voice) ?? voices[0];

@@ -60,11 +60,8 @@ test('a tap made while the code is starting wins over the older one', async ({ p
 });
 
 test('a switch first shown as off that was really on is not turned off for him', async ({ page }) => {
-  await page.route('**/_app/immutable/**/*.js', (r) => r.continue()); // from the first visit, or Safari reuses the code it has and nothing is held back
-  await page.goto('/?screen=settings'); await page.waitForLoadState('networkidle');
+  await page.addInitScript(() => localStorage.setItem('mcsa.sound.v1', 'on')); // his choice from before. A first visit: on a second one Safari reuses the code it has, and nothing is held back
   const sounds = page.getByRole('switch', { name: /sound/i });
-  if (await sounds.getAttribute('aria-checked') !== 'true') await sounds.click();
-  await expect(sounds).toHaveAttribute('aria-checked', 'true');
   const wake = await asleep(page, '/?screen=settings');
   await expect(sounds).toHaveAttribute('aria-checked', 'false'); // the page as it first arrives
   expect(await page.evaluate(() => Boolean((window as unknown as { mcsaAwake?: boolean }).mcsaAwake)), 'the code is not running yet').toBe(false);

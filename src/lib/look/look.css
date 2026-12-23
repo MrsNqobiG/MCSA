@@ -133,9 +133,6 @@ html[data-mode] .lk-photo-bg-scrim { display: none; }
 .lk-seg button[aria-pressed="true"] { background: var(--t-text); color: var(--t-surface); }
 
 /* status line (what the phone mode means right now) */
-.lk-status { position: absolute; left: 0; right: 0; bottom: calc(72px * var(--lk-a)); z-index: 3; display: flex; align-items: center; gap: var(--rel-xs); padding: 6px 20px; background: var(--t-page); border-top: 1px solid var(--t-wash); color: var(--t-muted); font-size: calc(12px * var(--lk-a)); line-height: 1.35; }
-.lk-status i { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--mood-strong); }
-.lk-status i.quiet { background: var(--t-line); }
 
 @media (hover: hover) {
   .lk-card:is(a, button):hover, .lk-chip:hover { box-shadow: var(--lk-lift-hi); }
@@ -198,7 +195,7 @@ html[data-mode] .lk-photo-bg-scrim { display: none; }
 .lk-page :is(.primary, form > button:not([class])) { background: var(--w-ember); color: var(--w-on-ember); }
 .lk-page .ghost { background: var(--t-wash); color: var(--t-text); }
 .lk-page .quiet { min-height: 48px; display: flex; align-items: center; justify-content: center; color: var(--t-muted); font-size: calc(14.5px * var(--lk-a)); text-underline-offset: 3px; }
-.lk-page .err { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: inset 3px 0 0 var(--t-text); color: var(--t-text); font-size: calc(14.5px * var(--lk-a)); }
+.lk-page .err { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-surface); color: var(--t-text); font-size: calc(14.5px * var(--lk-a)); }
 .lk-page .codes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .lk-page .codes li { padding: 14px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); text-align: center; font: 500 calc(18px * var(--lk-a)) / 1.2 ui-monospace, Menlo, monospace; letter-spacing: 0.06em; user-select: all; }
 .lk-page a:not(:is(.primary, .ghost, .quiet, .lk-btn, .lk-row, .help-link)) { color: var(--w-ember-text); text-underline-offset: 3px; }

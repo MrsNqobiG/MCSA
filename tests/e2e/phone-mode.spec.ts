@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { openGate } from './gate';
 
 /** F44: N113 the modes do what they say, ST-01 the sheet before a switch, ST-02 his own mix, ST-03 the low-battery offer. */
-test.use({ viewport: { width: 320, height: 640 } });
+test.use({ viewport: { width: 320, height: 640 }, serviceWorkers: 'allow' }); // the WebKit projects block the worker unless asked, and Offline-ready is the worker's job
 const TOOLS = 11; // every tool in config/better-man-tools.v0.json, the two breathing ones among them
 const mark = (page: Page) => page.locator('html').getAttribute('data-mode');
 const pick = (page: Page, id: string) => page.locator(`[data-mode-pick="${id}"]`).click();

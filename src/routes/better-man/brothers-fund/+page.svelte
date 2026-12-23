@@ -71,7 +71,7 @@
         <ul>
           {#each data.named as a (a.id)}
             <li><p><b>{a.brother}</b><span>{WHAT[a.what]}{' · '}{a.open ? 'With staff' : 'Staff have looked at it'}</span></p>
-              {#if a.open}<form method="POST" action="?/takeBack" use:enhance={send}><input type="hidden" name="id" value={a.id} /><button type="submit" class="lk-btn ghost sm" aria-label="Take back your request for {a.brother}" disabled={busy}>Take it back</button></form>{/if}</li>
+              {#if a.open}<form method="POST" action="?/takeBack" use:enhance={send}><input type="hidden" name="id" value={a.id} /><button type="submit" class="lk-btn ghost sm" aria-label="Take it back: your request for {a.brother}" disabled={busy}>Take it back</button></form>{/if}</li>
           {/each}
         </ul>
       </section>

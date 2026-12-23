@@ -101,7 +101,7 @@
     {:else}
       <ul class="list" aria-label="Upcoming events">
         {#each filtered.items as ev (ev.id)}
-          <li class="panel highlight">
+          <li class="panel">
             <p class="meta">{ev.kind} · {ev.province} · {ev.cost}</p>
             <h2 class="etitle">{ev.title}</h2>
             <p class="meta">{ev.date}</p>
@@ -124,7 +124,6 @@
   .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
   .top-acts, .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .grp { border: 0; padding: 0; margin: 0; }
   .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }

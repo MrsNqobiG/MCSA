@@ -139,7 +139,6 @@
 <style>
   .pid { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .question { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.3 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); white-space: pre-wrap; overflow-wrap: anywhere; }
   ol { list-style: none; margin: 0; padding: 0; }
   li { padding: 12px 0; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }

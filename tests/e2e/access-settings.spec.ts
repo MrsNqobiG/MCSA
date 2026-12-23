@@ -1,5 +1,6 @@
 import { test, expect, type Page, type BrowserContext } from '@playwright/test';
-import { goTrulyOffline } from './offline';
+import { test as signalTest, openFresh } from './signal';
+import { watchPage } from './targets';
 
 /**
  * L401–L402 (post-demo workstream 2 item 5): his accessibility settings, kept on this phone only, take effect on every
@@ -76,6 +77,9 @@ test('a broken or hostile stored value gives the defaults, never an error', asyn
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/directory');
+  // GC19: let the app finish starting. On a slow machine it starts after the load event, and WebKit reports a stylesheet
+  // our own reload cancelled ("Load request cancelled") as a page error. Every error from a settled page still fails this.
+  await page.waitForLoadState('networkidle');
   for (const raw of ['{"textScale":9,"font":"phone"', '{"textScale":"2","contrast":"<img src=x onerror=alert(1)>","font":"comic"}']) {
     await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, raw]);
     await page.reload();
@@ -143,7 +147,7 @@ test('the help card (/help) stays exactly as it is under every setting', async (
 });
 
 test.describe('offline', () => {
-  test.use({ serviceWorkers: 'allow' });
+  signalTest.use({ serviceWorkers: 'allow' });
 
   async function installWorker(context: BrowserContext): Promise<Page | null> {
     const page = await context.newPage();
@@ -157,18 +161,12 @@ test.describe('offline', () => {
     return page;
   }
 
-  test('the settings still apply when the app opens with no signal (a new document, from the cache)', async ({ context, browserName }) => {
+  signalTest('the settings still apply when the app opens with no signal (a new document, from the cache)', async ({ context, signal }) => {
     const page = await installWorker(context);
     test.skip(!page, 'NO SERVICE WORKER: the offline leg DID NOT RUN');
     await store(page!, SET);
-    await goTrulyOffline(context, page!, browserName);
-    await page!.evaluate(() => { (window as unknown as { __old: boolean }).__old = true; setTimeout(() => { location.href = '/?screen=home'; }, 0); });
-    let fresh = false;
-    for (let i = 0; i < 30 && !fresh; i++) {
-      await page!.waitForTimeout(300);
-      fresh = await page!.evaluate(() => !(window as unknown as { __old?: boolean }).__old && document.readyState !== 'loading').catch(() => false);
-    }
-    if (!fresh) { expect(browserName, 'only WebKit may fail an offline navigation in the test tool').toBe('webkit'); return; }
+    await signal.cut(page!);
+    await openFresh(page!, '/?screen=home');
     await expect(page!.locator('[data-screen-label^="A4 "]').first()).toBeVisible();
     await expect(page!.locator('html')).toHaveAttribute('data-access-text', '2');
     // the app scales itself (not zoomed): a scaled font size from the seam reaches the screen
@@ -178,6 +176,16 @@ test.describe('offline', () => {
 });
 
 test.describe('the settings screen (/access)', () => {
+  test('a phone that lists two voices under one name still gets the settings, never an error page (L722)', async ({ page }) => {
+    await page.addInitScript(() => {
+      const v = (name: string) => ({ name, voiceURI: 'same', lang: 'en-US', localService: true, default: false });
+      Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => [v('A'), v('B')], addEventListener() {}, removeEventListener() {}, cancel() {}, speak() {} } });
+    });
+    await page.goto('/access');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accessibility and read-aloud');
+    await expect(page.getByRole('radio', { name: 'Biggest (double)' })).toBeVisible();
+  });
+
   test('the help link is the first thing a keyboard reaches', async ({ page }) => {
     await page.goto('/access');
     await page.keyboard.press('Tab');
@@ -185,6 +193,7 @@ test.describe('the settings screen (/access)', () => {
   });
 
   test('a choice applies at once, is announced, says it stays on the phone, and survives a reload', async ({ page }) => {
+    const explain = watchPage(page);
     await page.goto('/access');
     await page.getByRole('radio', { name: 'Biggest (double)' }).check();
     await expect(page.locator('html')).toHaveAttribute('data-access-text', '2');
@@ -193,7 +202,7 @@ test.describe('the settings screen (/access)', () => {
     await sw.check();
     await expect(sw).toBeChecked();
     await page.reload();
-    await expect(page.locator('html')).toHaveAttribute('data-access-contrast', 'high');
+    await explain(() => expect(page.locator('html')).toHaveAttribute('data-access-contrast', 'high'));
     await expect(page.getByRole('switch', { name: /High contrast/ })).toBeChecked();
     await expect(page.getByRole('radio', { name: 'Biggest (double)' })).toBeChecked();
     // native page: zoomed, and nothing scrolls sideways at 320 px
@@ -201,6 +210,20 @@ test.describe('the settings screen (/access)', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     await page.getByRole('button', { name: 'Put everything back' }).click();
     await expect(page.locator('html')).not.toHaveAttribute('data-access-text', /.*/);
+  });
+
+  // GC14 (CI, WebKit: on the second load of /access his kept settings did not come back). Whatever the phone's voice engine
+  // does, his own settings must still be applied: they are read from storage and need no voice.
+  test('a voice engine that fails never costs him his kept settings', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('mcsa.access.v1', JSON.stringify({ textScale: 2, contrast: 'high' }));
+      localStorage.setItem('mcsa.theme.v1', 'dark');
+      Object.defineProperty(globalThis, 'speechSynthesis', { configurable: true, value: { getVoices() { throw new Error('synthetic voice failure'); }, cancel() {}, speak() {} } });
+    });
+    await page.goto('/access');
+    await expect(page.locator('html')).toHaveAttribute('data-access-contrast', 'high');
+    await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked();
+    await expect(page.getByRole('switch', { name: /High contrast/ })).toBeChecked();
   });
 
   test('a change in one tab reaches the other', async ({ context }) => {
@@ -237,11 +260,6 @@ test.describe('the settings screen (/access)', () => {
     await expect(page.getByRole('button', { name: 'Stop reading' })).toBeVisible();
   });
 
-  test('with no voice for the language, it says so plainly', async ({ page }) => {
-    await page.addInitScript(() => { Object.defineProperty(window, 'speechSynthesis', { value: undefined }); });
-    await page.goto('/access');
-    await expect(page.getByText(/has no voice for this language yet/)).toBeVisible();
-  });
   test('voices that share an id, or have none, never take the settings away (G25)', async ({ page }) => {
     await page.addInitScript(() => {
       const v = (name: string, voiceURI: string) => ({ name, voiceURI, lang: 'en-GB', localService: true });
@@ -251,6 +269,11 @@ test.describe('the settings screen (/access)', () => {
     await page.getByRole('radio', { name: 'Biggest (double)' }).check();
     await expect(page.locator('html')).toHaveAttribute('data-access-text', '2');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accessibility and read-aloud');
+  });
+  test('with no voice for the language, it says so plainly', async ({ page }) => {
+    await page.addInitScript(() => { Object.defineProperty(window, 'speechSynthesis', { value: undefined }); });
+    await page.goto('/access');
+    await expect(page.getByText(/has no voice for this language yet/)).toBeVisible();
   });
   test('a voice engine that throws never takes the settings away (G23)', async ({ page }) => {
     await page.addInitScript(() => {

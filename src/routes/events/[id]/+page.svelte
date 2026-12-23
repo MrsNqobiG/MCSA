@@ -21,7 +21,7 @@
     <h1>{ev.title}</h1>
     <p class="lede">{ev.summary}</p>
 
-    <section class="panel highlight">
+    <section class="panel">
       <dl class="facts">
         <dt>When</dt>
         <dd>{ev.date}</dd>
@@ -53,7 +53,6 @@
   .evt-det { display: flex; flex-direction: column; gap: var(--rel-md); }
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .facts { margin: 0; display: grid; gap: 4px; font-size: calc(15px * var(--lk-a)); }
   .facts dt { font-weight: 700; font-size: calc(12.5px * var(--lk-a)); text-transform: uppercase; letter-spacing: 0.08em; color: var(--t-muted); }
   .facts dd { margin: 0 0 8px; line-height: 1.45; }

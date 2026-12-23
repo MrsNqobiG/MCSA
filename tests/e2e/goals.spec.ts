@@ -123,10 +123,10 @@ test('a change made in another tab is kept: a stale page adds to the goal as sto
 
 test('a browser that never answers when the store is opened: asked once more, then the page says so instead of waiting for ever', async ({ page }) => { // F18: goals, better-man on WebKit and Firefox in CI
   await page.addInitScript(() => {
-    const open = indexedDB.open.bind(indexedDB);
+    const open = IDBFactory.prototype.open; // on the prototype: WebKit can make a new indexedDB object, and a stand-in on the old one is lost
     let silent = 1;
     const never = () => (window as unknown as { neverAnswers?: boolean }).neverAnswers;
-    indexedDB.open = ((...a: Parameters<typeof open>) => (a[0] === 'mcsa-goals' && (never() || silent-- > 0) ? {} : open(...a))) as typeof open;
+    IDBFactory.prototype.open = function (...a: Parameters<typeof open>) { return a[0] === 'mcsa-goals' && (never() || silent-- > 0) ? ({} as IDBOpenDBRequest) : open.apply(this, a); };
   });
   await page.goto('/goals');
   await expect(page.getByText(/No goals yet/)).toBeVisible({ timeout: 10_000 });

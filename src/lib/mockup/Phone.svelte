@@ -7,19 +7,14 @@
   import RoomScreen from '../screens/RoomScreen.svelte';
   import ProfileScreen from '../screens/ProfileScreen.svelte';
   import NotifsScreen from '../screens/NotifsScreen.svelte';
-  import SavedScreen from '../screens/SavedScreen.svelte';
-  import MemberScreen from '../screens/MemberScreen.svelte';
   import SettingsScreen from '../screens/SettingsScreen.svelte';
   import LearnScreen from '../screens/LearnScreen.svelte';
   import ExpertsScreen from '../screens/ExpertsScreen.svelte';
   import ComposerScreen from '../screens/ComposerScreen.svelte';
-  import RallyScreen from '../screens/RallyScreen.svelte';
   import LandingScreen from '../screens/LandingScreen.svelte';
   import RoleScreen from '../screens/RoleScreen.svelte';
   import PopiaScreen from '../screens/PopiaScreen.svelte';
   import ConsentScreen from '../screens/ConsentScreen.svelte';
-  import ExpertDashScreen from '../screens/ExpertDashScreen.svelte';
-  import EscalationScreen from '../screens/EscalationScreen.svelte';
   import StickerSheet from '../screens/StickerSheet.svelte';
   import TabBar from '../screens/TabBar.svelte';
   import CheckinSheet from '../screens/CheckinSheet.svelte';
@@ -150,7 +145,7 @@
 
 
 {#if v.is.rally}
-<RallyScreen {v} />
+<LaterScreen load={() => import('../screens/RallyScreen.svelte')} {v} />
 {/if}
 
 
@@ -200,7 +195,7 @@
 
 
 {#if v.is.expert}
-<ExpertDashScreen {v} />
+<LaterScreen load={() => import('../screens/ExpertDashScreen.svelte')} {v} />
 {/if}
 
 
@@ -235,7 +230,7 @@
 
 
 {#if v.is.escalation}
-<EscalationScreen {v} />
+<LaterScreen load={() => import('../screens/EscalationScreen.svelte')} {v} />
 {/if}
 
 
@@ -250,7 +245,7 @@
 
 
 {#if v.is.member}
-<MemberScreen {v} />
+<LaterScreen load={() => import('../screens/MemberScreen.svelte')} {v} />
 {/if}
 
 
@@ -260,7 +255,7 @@
 
 
 {#if v.is.saved}
-<SavedScreen {v} />
+<LaterScreen load={() => import('../screens/SavedScreen.svelte')} {v} />
 {/if}
 
 

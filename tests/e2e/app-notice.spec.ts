@@ -16,7 +16,7 @@ async function ready(page: Page, url: string) {
 /** the same worker under another address is a new worker to the browser, as a new release is */
 const release = (page: Page, n = 2) => page.evaluate(async (n) => { const taken = new Promise((ok) => navigator.serviceWorker.addEventListener('controllerchange', ok, { once: true })); const old = navigator.serviceWorker.controller!.scriptURL; await navigator.serviceWorker.register(old.split('?')[0] + '?release=' + n, { type: 'module' }); await taken; }, n);
 /** an old page: it was built before the version the phone now holds */
-const oldPage = (page: Page) => page.evaluate(() => { caches.has = async () => false; });
+const oldPage = (page: Page) => page.evaluate(() => { CacheStorage.prototype.has = async () => false; /* not on `caches` itself: WebKit can make that object anew */ });
 async function clean(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);

@@ -31,7 +31,7 @@
     <ul>
       {#each data.mine as m (m.shareId)}
         <li class="mine"><p><b>{m.title}</b><span>{m.by ? `With ${m.by}` : "He can't see it now"}</span></p>
-          <form method="POST" action="?/takeBack" use:enhance={() => async ({ update }) => { await update(); await tick(); document.getElementById('asks-said')?.focus(); }}><input type="hidden" name="shareId" value={m.shareId} /><button type="submit" class="lk-btn ghost sm" aria-label="Take back {m.title}">Take it back</button></form></li>
+          <form method="POST" action="?/takeBack" use:enhance={() => async ({ update }) => { await update(); await tick(); document.getElementById('asks-said')?.focus(); }}><input type="hidden" name="shareId" value={m.shareId} /><button type="submit" class="lk-btn ghost sm" aria-label="Take it back: {m.title}">Take it back</button></form></li>
       {/each}
     </ul>
   {/if}

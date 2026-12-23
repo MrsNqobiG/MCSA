@@ -103,11 +103,11 @@
 
 <style>
   .dl-data { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .warn-box { margin: 0; padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-wash); box-shadow: inset 3px 0 0 var(--w-ember); font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
+  .warn-box { margin: 0; padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
   .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
-  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .err { margin: 0; padding: 10px 12px; background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
   .status { margin: 0; font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
   .status a, .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); text-decoration: underline; }
   form { display: flex; flex-direction: column; gap: 10px; }

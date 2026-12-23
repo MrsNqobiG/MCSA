@@ -100,7 +100,7 @@
         <a class="skip" href="/?screen=home" data-sveltekit-reload data-action="on30.skip">{copy.skipLabel}</a>
       </div>
 
-      <article class="panel highlight" data-tour-stop={currentStop.number}>
+      <article class="panel" data-tour-stop={currentStop.number}>
         <p class="screen-tag">{currentStop.screen}</p>
         <h1 bind:this={head} tabindex="-1">{currentStop.heading}</h1>
         <p class="body">{currentStop.line}</p>
@@ -154,7 +154,6 @@
   .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .skip { min-height: 48px; padding: 0 8px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(15px * var(--lk-a)); text-decoration: underline; }
   .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .screen-tag { margin: 0; font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-accent); }
   .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.55; color: var(--t-text); }
   .open-real { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); text-decoration: underline; }

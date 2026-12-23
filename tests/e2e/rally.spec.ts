@@ -75,9 +75,20 @@ test('ask for a rally → moderator opens words → a peer word is in review unt
 
   // the composer with the design's own "Ask for a rally on this" switch
   await page.goto('/?screen=composer');
-  await page.locator('[data-screen-label="A5 Composer + routing"] textarea, [data-screen-label^="A5"] textarea').first().fill(marker);
-  await page.locator('[data-action="toggleReqRally"]').click();
-  await page.locator('[data-action="r.pick"]').first().click().catch(() => {});
+  // L725: "Post & route" does nothing until there is text AND a room is picked. Typed or clicked before the page is
+  // hydrated, both were silently lost on WebKit (the switch click and a swallowed room-pick error), and the test then
+  // waited 2 minutes for a post that was never sent. Each step is now repeated until the page itself shows it.
+  const box = page.locator('[data-screen-label="A5 Composer + routing"] textarea, [data-screen-label^="A5"] textarea').first();
+  const rally = page.locator('[data-action="toggleReqRally"]');
+  const room = page.locator('[data-action="r.pick"]').first();
+  await expect(async () => {
+    if ((await box.inputValue()) !== marker) await box.fill(marker);
+    if ((await rally.getAttribute('aria-checked')) !== 'true') await rally.click();
+    if ((await room.getAttribute('aria-pressed')) !== 'true') await room.click();
+    await expect(rally).toHaveAttribute('aria-checked', 'true', { timeout: 500 });
+    await expect(room).toHaveAttribute('aria-pressed', 'true', { timeout: 500 });
+    await expect(box).toHaveValue(marker, { timeout: 500 });
+  }).toPass({ timeout: 15_000 });
   const posted = page.waitForResponse((r) => r.url().endsWith('/api/posts') && r.request().method() === 'POST');
   await page.locator('[data-action="share"]').click();
   const body = await (await posted).json();

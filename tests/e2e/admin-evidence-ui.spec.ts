@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import pg from 'pg';
-import { signInAsSyntheticAdmin } from './targets';
+import { exportEvidenceFile, signInAsSyntheticAdmin } from './targets';
 
 /**
  * L370 (operator 11 Nov, relayed by session B: "I wanna demo everything"): two security features that had no screen get
@@ -32,9 +32,12 @@ test('the console says when a lockdown could not be ended; an exported evidence 
     // export today's evidence, then check it on the new page
     await page.locator('#ev-to').fill(new Date(Date.now() + 864e5).toISOString().slice(0, 10));
     await page.locator('#ev-reason').fill('synthetic demo of the checker');
-    const dl = page.waitForEvent('download');
+    // GC15: a refusal is said on the page, and nothing pretends to have been saved
+    await page.route('**/admin/security/evidence', (r) => r.fulfill({ status: 400, contentType: 'application/json', body: '{"message":"synthetic refusal"}' }), { times: 1 });
     await page.getByRole('button', { name: 'Export the evidence file' }).click();
-    const file = (await (await dl).path())!;
+    await expect(page.getByRole('alert').filter({ hasText: 'The file was not exported. synthetic refusal' })).toBeVisible();
+    const file = await exportEvidenceFile(page);
+    expect(new URL(page.url()).pathname, 'he stays on the console').toBe('/admin/security');
     await page.getByRole('link', { name: 'Check an evidence file' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Check an evidence file');
     await page.getByLabel('Evidence file (.json)').setInputFiles(file);

@@ -1,7 +1,12 @@
 /// <reference types="@sveltejs/kit" />
 /// <reference lib="webworker" />
+// L722 (SvelteKit 3): $service-worker was removed. Its build/files lists come from $app/manifest as { path } objects
+// relative to the base path, and version from $app/env; asset() turns each into the same absolute URL as before
+// ((paths.assets || base) + '/' + path). Not resolve(): that treats its input as a route ID ((group) and [param]
+// segments), and a file name shaped like one would throw at worker start and leave the help card uncached.
 import { immutable, assets } from '$app/manifest';
 import { version } from '$app/env';
+import { asset } from '$app/paths';
 import { crisisLines } from '$lib/generated/crisis-lines';
 import { offlineFallbackText } from '$lib/offline-fallback';
 import { palette } from '$lib/generated/tokens';
@@ -68,11 +73,8 @@ const STAFF_UNAVAILABLE = staffPage('Server not answering', 'The server is busy 
 const failedAnswer = (status: number) => status >= 500 || status === 429 || status === 408;
 
 // R5: Best experience photographs (/look/) are never precached: Offline-ready and Battery saver never pay for them.
-// G17 (kit 3): $service-worker is gone; $app/manifest gives { path } objects whose paths may lack the leading
-// '/'. Normalise once, so the /avatars/ and /look/ filters below can never silently stop matching.
-const rooted = (p: string) => (p.startsWith('/') ? p : `/${p}`);
-const build = immutable.map((f) => rooted(f.path));
-const files = assets.map((f) => rooted(f.path));
+const build = immutable.map(({ path }) => asset(path));
+const files = assets.map(({ path }) => asset(path));
 const shellAssets = [...build, ...files.filter((f) => !f.startsWith('/avatars/') && !f.startsWith('/look/'))];
 const ART = 'mcsa-art-v1';
 

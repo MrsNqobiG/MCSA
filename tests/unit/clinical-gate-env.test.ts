@@ -8,12 +8,12 @@ const BASE = { AGE_POLICY: '18_PLUS', SESSION_SECRET: 'unit-test-session-secret-
 
 async function freshEnv(extra: Record<string, string | undefined>) {
   vi.resetModules();
-  vi.doMock('$lib/server/process-env', () => ({ env: { ...BASE, ...extra } }));
+  vi.doMock('$lib/server/private-env.js', () => ({ env: { ...BASE, ...extra } }));
   return import('../../src/lib/server/env');
 }
 
 describe('clinical-rules gate at startup (ST3)', () => {
-  beforeEach(() => vi.doUnmock('$lib/server/process-env'));
+  beforeEach(() => vi.doUnmock('$lib/server/private-env.js'));
 
   it('enforce mode refuses to start while the clinical rules are unsigned', async () => {
     const m = await freshEnv({ CLINICAL_RULES_MODE: 'enforce' });

@@ -83,7 +83,7 @@ test('start a crew → a moderator holds it → join by code → chat, goal, win
   await expect(a.locator('.chat')).toContainText(line);
   await expect(a.locator('.men')).toContainText(his);
   await clean(a);
-  await a.getByRole('button', { name: `Tell ${his} you missed him` }).click();
+  await a.getByRole('button', { name: `Missed you: tell ${his}` }).click();
   await expect(a.getByText(`Sent. If ${his} takes these`)).toBeVisible();
 
   await a.getByRole('link', { name: 'Pick a goal' }).click();

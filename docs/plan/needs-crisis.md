@@ -61,3 +61,9 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 ## From F46 (23 Dec 2026): Your week in check-ins (MJ-24)
 - **Nothing on the check-in's own path changed.** After his tap, `saveCheckin` in `MockupApp.svelte` also puts it in an encrypted store on his phone, only if he turned that on. The check-in never waits for it. Nothing new is read from the clinical store.
 - **Withdrawal:** taking the feelings consent back clears the picture at once on that phone, and on another phone at his next tap or when he opens the page.
+
+## From the merge of `gemini/screens-build` (23 Dec 2026)
+- **Builder notes on help pages.** Men can read "(§12.4)" on `/help/numbers` and on every error page, and "⟦CLINICIAN-UNSIGNED⟧" twice on `/help/someone-else`. The words are in `config/help-safety.v0.json`. Our check for builder notes (`tests/e2e/a11y.spec.ts`, from F22) fails on those pages, and `tests/e2e/help-numbers.spec.ts` line 35 asks for the marker, so the two disagree.
+  - Suggested: "Official source and date check pending." and "What to say (draft guidance)". Keep the marker in the file's `status`, and let that test read it there.
+  - Not changed here: help wording is the Crisis builder's.
+- **The numbers on error pages add about 2.9 kB to the first visit.** `help-lines.js` brings the whole help config with it. Taking only `checkNotes` from it, and the copy button only where it is used, would give most of that back. Not changed here.

@@ -1,5 +1,5 @@
 import { sweepGoodbyes } from '$lib/server/goodbye';
-import type { Handle } from '@sveltejs/kit/hooks';
+import type { Handle } from '@sveltejs/kit/hooks'; // L722: Kit 3 moved the hook types here
 import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
 import { storeConfigured } from './lib/server/db';
@@ -95,7 +95,7 @@ function initOnce() {
 
 /**
  * Security headers on every response (CLAUDE.md §4). CSP script-src comes from
- * vite.config.ts (the sveltekit() options) (nonce-based, no unsafe-inline). Permissions-Policy denies
+ * vite.config.ts (nonce-based, no unsafe-inline). Permissions-Policy denies
  * camera/mic/geolocation outright — the app never asks for them.
  */
 /** L359: one place for the headers every answer carries, so the early answers below (busy, cross-origin) get them too. */

@@ -1,7 +1,6 @@
-import { expect, type Page, type BrowserContext } from '@playwright/test';
-import { test } from './gate';
+import type { Page, BrowserContext } from '@playwright/test';
 import { NUMBERS } from './lines';
-import { goTrulyOffline } from './offline';
+import { test, expect, openFresh } from './signal';
 import { INDEX } from '../../src/lib/mockup/logic.js';
 
 /** L131 (N3): the design's own code for each screen id (A4 for home …); the screen's label starts with it. */
@@ -44,75 +43,38 @@ async function installWorker(context: BrowserContext): Promise<Page> {
 }
 
 /**
- * Really offline. Measured 17 Oct: in Chromium, context.setOffline() alone did NOT stop the service
- * worker's own fetches — a cold open "passed" for 28 of 29 screens because the worker still reached the
- * server. Aborting every request at the context (which in Chromium includes the worker's) closes that gap.
+ * GC20: the screen he is left on. The worker answers every address with the one kept page (Landing), which moves to his
+ * screen as the app starts (L131), 30 to 110 ms later here and longer on a busy machine. Waits up to 10 s for the screen
+ * he asked for; then returns whatever is shown, so a wrong screen is still named and still fails.
  */
-async function goOffline(context: BrowserContext, page: Page, browserName: string) {
-  await goTrulyOffline(context, page, browserName); // L130: one way for every engine, and proven offline
+async function shownScreen(page: Page, wanted: string): Promise<string | null> {
+  const label = () => page.locator('[data-screen-label]').first().getAttribute('data-screen-label', { timeout: 1000 }).catch(() => null);
+  for (const end = Date.now() + 10_000; Date.now() < end; await page.waitForTimeout(100)) if ((await label())?.startsWith(wanted)) break;
+  return label();
 }
 
-/**
- * G32: the cached document always starts on Landing and the app then switches to the screen he asked for (seen: Landing
- * until readyState 'complete'). So wait for that switch; a screen that never comes still fails, with the label that stayed.
- */
-async function settledLabel(page: Page, right: (label: string) => boolean): Promise<string | null> {
-  let label: string | null = null;
-  for (let i = 0; i < 50; i++) {
-    label = await page.evaluate(() => document.querySelector('[data-screen-label]')?.getAttribute('data-screen-label') ?? null).catch(() => null);
-    if (label && right(label)) break;
-    await page.waitForTimeout(100);
-  }
-  return label;
-}
-
-/** Navigate as his browser does (from the page), then wait for a NEW document. */
-async function offlineOpen(page: Page, url: string): Promise<boolean> {
-  await page.evaluate((u) => {
-    (window as unknown as { __old: boolean }).__old = true;
-    setTimeout(() => { location.href = u; }, 0);
-  }, url);
-  for (let i = 0; i < 30; i++) {
-    await page.waitForTimeout(300);
-    const fresh = await page
-      .evaluate(() => !(window as unknown as { __old?: boolean }).__old && document.readyState !== 'loading')
-      .catch(() => false);
-    if (fresh) return true;
-  }
-  return false;
-}
-
-test('cold open with no signal: every member screen opens as the app, from the cache', async ({ context, browserName }) => {
+test('cold open with no signal: every member screen opens as the app, from the cache', async ({ context, signal }) => {
   const page = await installWorker(context);
-  await goOffline(context, page, browserName);
+  await signal.cut(page);
   const failures: string[] = [];
   for (const screen of MEMBER_SCREENS) {
-    const loaded = await offlineOpen(page, `/?screen=${screen}`);
-    if (!loaded) {
-      // WebKit under Playwright completes no navigation while the network is blocked (probed 1 Oct, crisis-path)
-      expect(browserName, 'only WebKit may fail to complete an offline navigation in the test tool').toBe('webkit');
-      test.info().annotations.push({ type: 'not proven on WebKit', description: 'offline navigation not completed by the test tool' });
-      return;
-    }
-    const label = await settledLabel(page, (l) => l.startsWith(CODE.get(screen) + ' '));
+    await openFresh(page, `/?screen=${screen}`);
+    const label = await shownScreen(page, CODE.get(screen) + ' ');
     // L131 (N3): the screen he asked for, not just any screen (before, an address not opened with signal started on Landing)
     if (!label?.startsWith(CODE.get(screen) + ' ')) failures.push(`${screen} (opened: ${label ?? 'not the app'})`);
+    if (failures.length === 3) break; // enough to name the fault before the test's own time limit
   }
   expect(failures, `addresses that did NOT open on their own screen offline`).toEqual([]);
 });
 
-test('cold open with no signal: /help still answers first, with the numbers', async ({ context, browserName }) => {
+test('cold open with no signal: /help still answers first, with the numbers', async ({ context, signal }) => {
   const page = await installWorker(context);
-  await goOffline(context, page, browserName);
-  const loaded = await offlineOpen(page, '/help?cold=1');
-  if (!loaded) {
-    expect(browserName).toBe('webkit');
-    return;
-  }
+  await signal.cut(page);
+  await openFresh(page, '/help?cold=1');
   await expect(page.locator(NUMBERS)).toBeVisible();
 });
 
-test('cold open with no signal: a page he opened with signal reopens on the SAME screen', async ({ context, browserName }) => {
+test('cold open with no signal: a page he opened with signal reopens on the SAME screen', async ({ context, signal }) => {
   const page = await installWorker(context);
   const VISITED = ['home', 'privacy', 'rooms'];
   const online: Record<string, string | null> = {};
@@ -120,20 +82,18 @@ test('cold open with no signal: a page he opened with signal reopens on the SAME
     await page.goto(`/?screen=${s}`);
     online[s] = await page.locator('[data-screen-label]').first().getAttribute('data-screen-label');
   }
-  await goOffline(context, page, browserName);
+  await signal.cut(page);
   for (const s of VISITED) {
-    const loaded = await offlineOpen(page, `/?screen=${s}`);
-    if (!loaded) { expect(browserName).toBe('webkit'); return; }
-    const offline = await settledLabel(page, (l) => l === online[s]);
+    await openFresh(page, `/?screen=${s}`);
+    const offline = await shownScreen(page, online[s] ?? '?');
     expect(offline, `screen "${s}" reopened offline`).toBe(online[s]);
   }
 });
 
-test('cold open with no signal: from the app, the numbers are still one tap away', async ({ context, browserName }) => {
+test('cold open with no signal: from the app, the numbers are still one tap away', async ({ context, signal }) => {
   const page = await installWorker(context);
-  await goOffline(context, page, browserName);
-  const loaded = await offlineOpen(page, '/?screen=home');
-  if (!loaded) { expect(browserName).toBe('webkit'); return; }
+  await signal.cut(page);
+  await openFresh(page, '/?screen=home');
   await expect(page.locator('[data-screen-label]').first()).toBeVisible();
   // L130: the help route on Home is the tab bar's Help tab; before, only Landing's controls matched, so in Chromium
   // (which opens an unvisited address on Landing) this never ran on Home, and in Firefox (which opens Home) it hung
@@ -144,13 +104,12 @@ test('cold open with no signal: from the app, the numbers are still one tap away
 
 // L126 (worklist #6, P4-X4; Q11 answer: "simple placeholder art … when a picture isn't saved. No extra data"). First
 // visit, then no signal: a face that was never saved showed as a broken image (24 of them on Landing, Showcase V5).
-test('cold open with no signal: a face that was never saved shows plain placeholder art, never a broken image', async ({ context, browserName }) => {
+test('cold open with no signal: a face that was never saved shows plain placeholder art, never a broken image', async ({ context, signal }) => {
   const page = await installWorker(context);
   // forget every saved face, as on a phone whose first visit never fetched them
   await page.evaluate(async () => { await caches.delete('mcsa-art-v1'); });
-  await goOffline(context, page, browserName);
-  const loaded = await offlineOpen(page, '/');
-  if (!loaded) { expect(browserName).toBe('webkit'); return; }
+  await signal.cut(page);
+  await openFresh(page, '/');
   await expect(page.locator('[data-screen-label]').first()).toBeVisible();
   const imgs = page.locator('img[src^="/avatars/"]');
   expect(await imgs.count(), 'Landing shows faces').toBeGreaterThan(0);

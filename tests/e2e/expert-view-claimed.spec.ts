@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { signInAsSyntheticExpert } from './targets';
+import { signInAsSyntheticExpert, submitForm } from './targets';
 import { findOpenTicket } from './expert-queue';
 
 /**
@@ -29,8 +29,7 @@ test('he claims a help request, gives his reason, and reads the words; unclaimed
   const open = await findOpenTicket(ex, ticketId); // L320: through the queue's own pages, never "page 1 only"
   await expect(open).toHaveCount(1);
   await expect(open.locator('form[action="?/view"]')).toHaveCount(0);
-  await open.locator('form[action="?/claim"] button').click();
-  await ex.waitForLoadState('domcontentloaded');
+  await submitForm(ex, open.locator('form[action="?/claim"] button')); // L728
 
   // his claimed tickets: the reason, then View, then the words
   const mine = ex.locator('li.ticket.mine').filter({ has: ex.locator(`input[name="ticketId"][value="${ticketId}"]`) });
@@ -69,9 +68,9 @@ test('the server refuses a verified expert his own words only rule: not his tick
   expect(refused.status, 'a ticket he has not claimed').toBe(403);
   expect(refused.text).not.toContain(words);
 
-  await (await findOpenTicket(ex, mine)).locator('form[action="?/claim"] button').click();
-  // G29: "loaded" is already true of the page he is leaving, so wait for the ticket to be his on the new one
-  await expect(ex.locator('li.ticket.mine').filter({ has: ex.locator(`input[name="ticketId"][value="${mine}"]`) }).first()).toBeVisible();
+  // L728: wait for the claim's own page load. waitForLoadState returned at once on the page being left, so the next
+  // fetch ran in a document WebKit was tearing down ("Load failed", mobile-safari on 19581e2).
+  await submitForm(ex, (await findOpenTicket(ex, mine)).locator('form[action="?/claim"] button'));
   expect((await postView(ex, mine, '   ')).status, 'no reason, no reading').toBe(400);
   expect((await postView(ex, 'not-a-ticket-id', 'reason')).status, 'a malformed id is a 400, not a server error').toBe(400);
   const ok = await postView(ex, mine, 'first contact: reading what he wrote');

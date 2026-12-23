@@ -118,7 +118,7 @@
   .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .key { min-height: 52px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 700 calc(18px * var(--lk-a)) / 1 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
   .wide-key { grid-column: span 2; font-size: calc(15px * var(--lk-a)); }
-  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .err { margin: 0; padding: 10px 12px; background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
   .panel button.lk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
   .note { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .note a { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }

@@ -97,9 +97,9 @@ test('a man who signs in and goes straight to his journal, never opening Home, d
   expect(await page.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h + 'x', passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] }) })).status, b)).toBe(200);
   await page.request.get('/signin/next', { maxRedirects: 0 });
   await page.goto('/journal');
-  await expect(page.getByLabel('Write what you want')).toBeEnabled();
+  await expect(page.locator('main')).toContainText('Nothing written yet'); // the store has been read
+  await expect.poll(async () => (await whose(page)).now).toBe(1);
   await expect(page.locator('main')).not.toContainText('Words of the first man');
-  expect((await whose(page)).now).toBe(1);
   expect((await page.context().cookies()).map((c) => c.name)).not.toContain('mcsa_named');
 });
 

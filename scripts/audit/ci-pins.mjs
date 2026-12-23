@@ -9,10 +9,14 @@
  *   4. drops the e2e skip gate (L77: scripts/audit/e2e-skips.mjs after the browser tests);
  *   5. (L79) grants write to any job but `report`, or drops a browser from the e2e matrix — every one of the five
  *      projects in playwright.config.ts must run in CI.
+ *   7. (L717) has a job with continue-on-error steps and no gate step of its own that checks each of them;
+ *   8. (GC16) leaves the Lighthouse step's server running into the Tier-1 suite;
+ *   6. (L716) runs `npm ci` (workflows and the Dockerfile) without first installing an exact npm version.
  * Static: it checks the YAML text, so it catches what it greps for.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const DIR = path.join(ROOT, '.github', 'workflows');
@@ -52,6 +56,83 @@ for (const f of files) {
   if (f === 'ci.yml' && !text.includes('node scripts/audit/e2e-skips.mjs')) fails.push(`${f}: the e2e skip gate (node scripts/audit/e2e-skips.mjs) is missing (L77)`);
 }
 
+// GC16: a server started in the background by one step outlives it and keeps working on the job's database (its timers
+// take the same locks the Tier-1 suite tests). The Lighthouse step must stop its own server however the step ends.
+{
+  const ci = path.join(DIR, 'ci.yml');
+  const step = fs.existsSync(ci) ? fs.readFileSync(ci, 'utf8').split(/\n(?=      - )/).find((st) => /- id: quality\b/.test(st)) : undefined;
+  if (step && /node build\/index\.js/.test(step) && !(/^\s+LH_SERVER=\$!$/m.test(step) && /^\s+trap 'kill "\$LH_SERVER"[^\n]*' EXIT$/m.test(step))) fails.push('ci.yml: the quality step starts a server and does not stop it when the step ends (GC16)');
+}
+
+// L717: a job whose steps may fail without stopping it (continue-on-error) must end with its own `gate` step that is
+// not continue-on-error and reads every such step's outcome. Without it the job is green on red code — and
+// build-audit-test is the REQUIRED check on main. The scorecard job is advisory (its outcome is gated in report).
+// L719 (operator, 20 Dec 2026): ADVISORY steps of build-audit-test. They still run and report (OUTCOMES.txt), but the
+// job's gate does not read them, so they cannot fail the required check. This list is the ONLY exemption: a step
+// leaves the gate by being named here, in review, never by silently dropping it from the gate. Each must exist in the
+// job and stay continue-on-error. Remove an entry once its findings are cleared (Kit 3 upgrade; base-image PR).
+const ADVISORY_STEPS = { 'build-audit-test': ['depaudit', 'trivy-image'] };
+{
+  const ci = path.join(DIR, 'ci.yml');
+  if (fs.existsSync(ci)) {
+    const text = fs.readFileSync(ci, 'utf8');
+    const jobsText = text.slice(text.indexOf('\njobs:\n'));
+    for (const b of jobsText.split(/\n(?=  [a-z0-9-]+:\s*\n)/).slice(1)) {
+      const name = b.match(/^  ([a-z0-9-]+):/)?.[1];
+      if (!name || name === 'scorecard') continue;
+      const steps = b.split(/\n(?=      - )/);
+      const soft = steps.filter((st) => /\n\s+continue-on-error:\s*true/.test(st)).map((st) => st.match(/- id:\s*([a-z0-9-]+)/)?.[1]).filter(Boolean);
+      if (!soft.length) continue;
+      const gate = steps.find((st) => /^      - name: gate\b/.test(st));
+      if (!gate) { fails.push(`ci.yml: job "${name}" lets steps fail (continue-on-error) but has no gate step of its own (L717)`); continue; }
+      if (/continue-on-error:\s*true/.test(gate)) fails.push(`ci.yml: job "${name}" gate step is itself continue-on-error (L717)`);
+      if (!/if:\s*always\(\)/.test(gate)) fails.push(`ci.yml: job "${name}" gate step does not run if: always() (L717)`);
+      const advisory = ADVISORY_STEPS[name] ?? [];
+      for (const id of advisory) if (!soft.includes(id)) fails.push(`ci.yml: job "${name}" advisory step "${id}" (ADVISORY_STEPS) is missing or not continue-on-error (L719)`);
+      for (const id of soft) if (!advisory.includes(id) && !gate.includes(`steps.${id}.outcome`)) fails.push(`ci.yml: job "${name}" gate does not check step "${id}" (L717)`);
+    }
+  }
+}
+
+// L720 (operator, 20 Dec 2026): Lighthouse budgets. The ONLY advisory budget is home's largest-contentful-paint, while the
+// Screens lane fixes it. Every collected page must be judged by exactly one assertMatrix entry; every budget on every page
+// is 'error' (SEO excepted: advisory since K2), except LCP on '/' alone. /help's LCP can never be relaxed this way.
+const LH_ADVISORY = { '/': ['largest-contentful-paint', 'categories:performance'] }; // L721: + home's performance score (same LCP defect)
+{
+  const rc = path.join(ROOT, 'lighthouserc.cjs');
+  if (fs.existsSync(rc)) {
+    const lh = createRequire(import.meta.url)(rc).ci;
+    const matrix = lh.assert?.assertMatrix ?? [{ matchingUrlPattern: '.*', assertions: lh.assert?.assertions ?? {} }];
+    const HARD = ['categories:performance', 'categories:accessibility', 'categories:best-practices', 'largest-contentful-paint', 'cumulative-layout-shift', 'total-blocking-time'];
+    for (const url of lh.collect.url) {
+      const page = new URL(url).pathname;
+      const hits = matrix.filter((m) => new RegExp(m.matchingUrlPattern).test(url));
+      if (hits.length !== 1) { fails.push(`lighthouserc.cjs: ${page} is judged by ${hits.length} assertMatrix entries, not exactly 1 (L720)`); continue; }
+      for (const id of HARD) {
+        const level = hits[0].assertions[id]?.[0];
+        const allowed = (LH_ADVISORY[page] ?? []).includes(id) ? ['error', 'warn'] : ['error'];
+        if (!allowed.includes(level)) fails.push(`lighthouserc.cjs: ${page} ${id} is "${level ?? 'missing'}", must be error (L720/L721: the only advisory budgets are LCP and the performance score on /)`);
+      }
+    }
+  }
+}
+
+// L716: npm 10 (the npm inside Node 22) refuses this lockfile (joi/@hapi peers) and npm 11 installs it, so every
+// `npm ci` in a workflow or the Dockerfile must run after `npm install -g npm@<exact x.y.z>` on the same line.
+// An install that falls back to whatever npm the image ships fails red at its first step, or drifts silently.
+{
+  const targets = [...files.map((f) => [f, path.join(DIR, f)]), ['Dockerfile', path.join(ROOT, 'Dockerfile')]];
+  for (const [name, p] of targets) {
+    if (!fs.existsSync(p)) continue;
+    for (const [i, line] of fs.readFileSync(p, 'utf8').split('\n').entries()) {
+      if (/^\s*#/.test(line) || !/\bnpm ci\b/.test(line)) continue;
+      const pin = line.match(/npm install -g npm@(\S+)/);
+      if (!pin || line.indexOf(pin[0]) > line.search(/\bnpm ci\b/)) fails.push(`${name}:${i + 1}: "npm ci" without "npm install -g npm@<x.y.z>" before it on the same line (L716: npm 10 refuses the lockfile)`);
+      else if (!/^\d+\.\d+\.\d+$/.test(pin[1])) fails.push(`${name}:${i + 1}: npm@${pin[1]} is not an exact version (L716)`);
+    }
+  }
+}
+
 // L124: every run: block must be valid shell. A step that cannot parse fails in a way nobody reads: the CI report gate
 // was broken this way from 2 Oct (e3942a1) until 8 Nov — "$'" in a JavaScript replacement STRING means "the text after
 // the match", and it spliced a later line into a grep pattern. Each block (GitHub ${{ }} expressions replaced by a
@@ -83,4 +164,4 @@ for (const f of files) {
 }
 
 if (fails.length) { console.error('FAIL ci-pins\n  ' + fails.join('\n  ')); process.exit(1); }
-console.log(`PASS ci-pins — ${files.length} workflow file(s): every action pinned to a commit, read-only by default, dependency audit, SBOM and the e2e skip gate present; every run: block parses as shell`);
+console.log(`PASS ci-pins — ${files.length} workflow file(s): every action pinned to a commit, read-only by default, dependency audit, SBOM and the e2e skip gate present; npm pinned before every npm ci; every job gates its own steps; every run: block parses as shell`);

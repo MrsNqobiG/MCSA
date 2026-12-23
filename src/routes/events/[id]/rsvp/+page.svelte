@@ -36,7 +36,7 @@
     <h1>{rsvped ? 'Marked: I’m coming (demo, not saved)' : `RSVP for ${ev.title}`}</h1>
     <p class="meta">{ev.date} · {ev.area} · {ev.cost}</p>
 
-    <section class="panel highlight" role="status" aria-live="polite">
+    <section class="panel" role="status" aria-live="polite">
       {#if rsvped}
         <p class="body"><strong>Demo only: not saved, not sent.</strong> Not connected yet: the host has not been told. When it is, other attendees never see your handle and cancelling has no penalty.</p>
         <div class="acts">
@@ -64,7 +64,6 @@
   .evt-rsvp { display: flex; flex-direction: column; gap: var(--rel-md); }
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }

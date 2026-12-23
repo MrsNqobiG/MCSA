@@ -26,7 +26,7 @@
     <p class="lk-label demo-chip" role="note">DEMO DATA</p>
     <h1>{copy.title}</h1>
 
-    <section class="panel highlight" role="status" aria-live="polite">
+    <section class="panel" role="status" aria-live="polite">
       {#if status === 'approved'}
         <p class="headline">{copy.approvedNotice}</p>
       {:else if status === 'removed'}
@@ -77,7 +77,6 @@
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .held { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .headline { margin: 0; font-weight: 700; font-size: calc(16px * var(--lk-a)); line-height: 1.45; color: var(--t-text); }
   .meta { margin: 0; display: flex; align-items: flex-start; gap: 6px; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }

@@ -140,7 +140,7 @@
   .row { display: flex; flex-wrap: wrap; gap: 8px; }
   .chat { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .chat li { padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
-  .chat li.me { box-shadow: inset 3px 0 0 var(--w-ember); }
+  .chat li.me { box-shadow: inset 0 0 0 1.5px var(--t-line); }
   .chat .by { font-size: calc(13px * var(--lk-a)); font-weight: 700; }
   .chat .words { white-space: pre-wrap; }
   .chat a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); font-size: calc(13.5px * var(--lk-a)); }

@@ -121,7 +121,7 @@ test.describe('with the database', () => {
     const mod = await (await browser.newContext({ baseURL, ignoreHTTPSErrors: true })).newPage();
     expect(await signInAsDemoModerator(mod)).toBe(true);
     await mod.goto('/moderate?why=e2e');
-    for (let i = 0; i < 3; i++) { await mod.locator('.award-name', { hasText: 'Not read yet' }).first().getByRole('button', { name: /^Use:/ }).click(); await expect(mod.locator('.award-name', { hasText: 'In use' })).toHaveCount(i + 1); }
+    for (let i = 0; i < 3; i++) { await mod.locator('.award-name', { hasText: 'Not read yet' }).first().getByRole('button', { name: /^Use it:/ }).click(); await expect(mod.locator('.award-name', { hasText: 'In use' })).toHaveCount(i + 1); }
     await a.reload();
     await expect(a.locator('main')).toContainText('at least 4 men take part');
     await turnOn(b);

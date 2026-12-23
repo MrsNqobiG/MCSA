@@ -69,7 +69,7 @@
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
 
-    <aside class="panel highlight" aria-labelledby="n9-worry-h">
+    <aside class="panel" aria-labelledby="n9-worry-h">
       <h2 id="n9-worry-h">{copy.worrySplitHeading}</h2>
       <p class="meta">{copy.worrySplitBody}</p>
       <a class="lk-btn ghost wide" href={targetHandle ? `/worried?handle=${encodeURIComponent(targetHandle)}` : '/worried'} data-action="n9.worried">
@@ -83,7 +83,7 @@
         <a class="lk-btn wide" href="/?screen=home">Back to Majita</a>
       </section>
     {:else if submitted}
-      <section class="panel highlight" role="status" aria-live="polite" data-report-state={waits ? 'waits' : 'received'}>
+      <section class="panel" role="status" aria-live="polite" data-report-state={waits ? 'waits' : 'received'}>
         <p><strong>{submitted}</strong></p>
         {#if targetHandle}<a class="lk-btn ghost wide" href="/safety/block?handle={encodeURIComponent(targetHandle)}">Also block {targetHandle}?</a>{/if}
         <a class="lk-btn wide" href="/?screen=home">Back to Majita</a>
@@ -119,7 +119,6 @@
 <style>
   .report-page { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .panel a.lk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
   .cats { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }

@@ -33,7 +33,7 @@
   <main class="goodbye-page" data-screen-code="N104" data-state={ticket ? 'left' : 'plain'}>
     <h1>Goodbye</h1>
 
-    <section class="panel highlight">
+    <section class="panel">
       <p class="lead-voice">Thanks for every word you gave the brothers here, mfethu. The door stays open.</p>
       {#if gave.length}
         {#if shown}<ul tabindex="-1" bind:this={list} aria-label="What you gave">{#each gave as g (g)}<li>{g}</li>{/each}</ul>
@@ -74,7 +74,6 @@
 <style>
   .goodbye-page { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .panel p, .panel h2 { margin: 0; }
   ul { margin: 0; padding-left: 20px; }
   ul:focus, [role='status']:focus { outline: none; }

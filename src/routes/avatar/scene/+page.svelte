@@ -126,6 +126,6 @@
   .stxt small { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
 
   .where { margin: 0; min-height: 1.45em; font-size: calc(14px * var(--lk-a)); line-height: 1.45; color: var(--t-text); }
-  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .err { margin: 0; padding: 10px 12px; background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
 
 </style>

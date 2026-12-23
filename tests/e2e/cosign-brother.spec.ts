@@ -159,14 +159,14 @@ test('a crew brother backs a Plan: ask, seen, a line he uses, co-signed; then on
     await a.unroute('**/api/cosign/*');
     await a.getByRole('link', { name: 'See the copies other men have' }).click();
     await expect(a.locator('main')).not.toContainText('Fix the gate');
-    await a.getByRole('button', { name: 'Take back Paint the wall' }).click();
+    await a.getByRole('button', { name: 'Take it back: Paint the wall' }).click();
     await expect(a.locator('main')).not.toContainText('Paint the wall');
 
     // with the phone's Plans gone (a log-out, a new phone) the copies are still his to take back
     await a.evaluate(() => new Promise((ok) => { indexedDB.deleteDatabase('mcsa-goals').onsuccess = ok; }));
     await a.goto(`${origin}/cosign`);
     await clean(a);
-    await a.getByRole('button', { name: 'Take back Be a better father' }).click();
+    await a.getByRole('button', { name: 'Take it back: Be a better father' }).click();
     await expect(a.locator('#asks-said')).toBeFocused();
     await expect(a.locator('main')).not.toContainText('Be a better father');
     expect((await b.goto(url))?.status()).toBe(404);

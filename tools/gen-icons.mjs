@@ -61,6 +61,17 @@ export function svgIcon() {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="${palette.INK}"/><circle cx="50" cy="50" r="28.5" fill="none" stroke="${palette.TINT}" stroke-width="7.5"/></svg>\n`;
 }
 
+/** /favicon.ico, which browsers ask for by themselves: the 192 px icon in an ICO wrapper (a PNG inside an ICO is standard) */
+export function favicon() {
+  const png = drawIcon(192);
+  const head = Buffer.alloc(22);
+  head.writeUInt16LE(1, 2); head.writeUInt16LE(1, 4); // an icon file holding one image
+  head[6] = 192; head[7] = 192;
+  head.writeUInt16LE(1, 10); head.writeUInt16LE(32, 12); // one plane, 32 bits a pixel
+  head.writeUInt32LE(png.length, 14); head.writeUInt32LE(22, 18);
+  return Buffer.concat([head, png]);
+}
+
 export const FILES = {
   'icon-192.png': () => drawIcon(192),
   'icon-512.png': () => drawIcon(512),
@@ -71,5 +82,6 @@ export const FILES = {
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))) {
   fs.mkdirSync(OUT, { recursive: true });
   for (const [name, make] of Object.entries(FILES)) fs.writeFileSync(path.join(OUT, name), make());
-  console.log('gen-icons: ' + Object.keys(FILES).join(', ') + ' → static/icons/');
+  fs.writeFileSync(path.join(OUT, '..', 'favicon.ico'), favicon());
+  console.log('gen-icons: ' + Object.keys(FILES).join(', ') + ' → static/icons/; favicon.ico → static/');
 }

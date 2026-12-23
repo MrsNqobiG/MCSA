@@ -8,6 +8,7 @@ const panel = (page: Page) => page.locator('[data-host-screen="delete-logout"]')
 const settings = (page: Page) => Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
 const signedIn = async (page: Page) => (await (await page.request.get('/api/me')).json()).signedIn;
 const clean = async (page: Page) => {
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {})))); // a colour half-way through its fade is not what he reads
   expect((await panel(page).getByRole('heading').boundingBox())!.x).toBeGreaterThanOrEqual(16); // off the screen's edge
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   expect((await new AxeBuilder({ page }).include('[data-host-screen="delete-logout"]').options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);

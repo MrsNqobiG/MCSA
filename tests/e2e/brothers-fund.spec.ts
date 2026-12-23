@@ -104,7 +104,7 @@ test('empty, then money: he asks, an admin says yes, the balance drops, he reads
     await nom.getByRole('button', { name: 'Nominate privately' }).evaluate((el: HTMLButtonElement) => { el.click(); el.click(); });
     await expect(a.locator('#fund-said')).toHaveText('Sent. Only staff can see it.');
     await expect(a.getByRole('region', { name: 'Brothers you named' })).toContainText(hb);
-    await a.getByRole('button', { name: `Take back your request for ${hb}` }).click();
+    await a.getByRole('button', { name: `Take it back: your request for ${hb}` }).click();
     await expect(a.locator('#fund-said')).toHaveText('Taken back. The request is deleted.');
     await expect(a.getByRole('region', { name: 'Brothers you named' })).toHaveCount(0);
 
@@ -118,7 +118,7 @@ test('empty, then money: he asks, an admin says yes, the balance drops, he reads
     await expect(plain.locator('#fund-said')).toHaveText('Sent. Only staff can see it.');
     await expect(plain.getByRole('region', { name: 'Brothers you named' })).toContainText(hb);
     await expect(plain.getByRole('region', { name: 'For you', exact: true })).not.toContainText('With staff');
-    await plain.getByRole('button', { name: `Take back your request for ${hb}` }).click();
+    await plain.getByRole('button', { name: `Take it back: your request for ${hb}` }).click();
     await expect(plain.locator('#fund-said')).toHaveText('Taken back. The request is deleted.');
   } finally {
     await db.query('DELETE FROM operational.rooms WHERE id = $1', [crew]);

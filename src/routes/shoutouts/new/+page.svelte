@@ -94,6 +94,6 @@
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(13.5px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); cursor: pointer; overflow-wrap: anywhere; }
   .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
-  .err { margin: 0; padding-left: 10px; border-left: 3px solid var(--w-ember); font-size: calc(13.5px * var(--lk-a)); font-weight: 600; color: var(--t-text); }
+  .err { margin: 0; font-size: calc(13.5px * var(--lk-a)); font-weight: 600; color: var(--t-text); }
   .quiet { min-height: 48px; display: inline-flex; align-items: center; align-self: flex-start; color: var(--t-text); font-weight: 700; }
 </style>

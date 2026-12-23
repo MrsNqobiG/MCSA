@@ -120,7 +120,7 @@
 <style>
   .rep { display: flex; flex-direction: column; gap: 14px; }
   .lk-form { display: flex; flex-direction: column; gap: 14px; }
-  .worry-split { padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); box-shadow: inset 3px 0 0 var(--w-ember); display: flex; flex-direction: column; gap: 8px; }
+  .worry-split { padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); display: flex; flex-direction: column; gap: 8px; }
   .ws-h { margin: 0; font-weight: 700; font-size: calc(14.5px * var(--lk-a)); color: var(--t-text); }
   .ws-p { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .worry-split a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
@@ -129,6 +129,6 @@
   .cat { min-height: 48px; padding: 10px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
   .cat[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
   .ok { margin: 0; font-weight: 700; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
-  .err { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-card); background: var(--t-wash); box-shadow: inset 3px 0 0 var(--t-text); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .err { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
   .lk-btn:disabled { opacity: 0.6; }
 </style>

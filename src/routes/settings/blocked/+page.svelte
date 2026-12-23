@@ -44,7 +44,7 @@
         {#each result.men as { handle: h, waits } (h)}
           <li class="panel">
             <span class="who">{h}{#if waits}<span class="wait">{waits === 'on' ? 'Block waiting to go' : 'Unblock waiting to go'}</span>{/if}</span>
-            {#if waits === 'off'}<a class="lk-btn ghost" href="/safety/block?handle={encodeURIComponent(h)}" aria-label="Keep {h} blocked">Keep blocked</a>
+            {#if waits === 'off'}<a class="lk-btn ghost" href="/safety/block?handle={encodeURIComponent(h)}" aria-label="Keep blocked: {h}">Keep blocked</a>
             {:else}<a class="lk-btn ghost" href="/settings/blocked/unblock?handle={encodeURIComponent(h)}" aria-label="Unblock {h}">Unblock</a>{/if}
           </li>
         {/each}

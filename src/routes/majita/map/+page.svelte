@@ -43,7 +43,7 @@
     {/if}
 
     {#if !revealed}
-      <section class="panel highlight" aria-label="Check in before viewing today's mood layer">
+      <section class="panel" aria-label="Check in before viewing today's mood layer">
         <p>{copy.hiddenExplain}</p>
         <div class="acts">
           <a class="lk-btn wide" href="/?screen=home&overlay=checkin">{copy.checkinCta}</a>
@@ -58,7 +58,7 @@
         </div>
       </section>
     {:else}
-      <section class="panel highlight" role="status" aria-live="polite">
+      <section class="panel" role="status" aria-live="polite">
         <p class="lk-label">National total today</p>
         <p class="nat">
           {#if summary.nationalRounded !== null}
@@ -110,7 +110,6 @@
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
   .nat { font-weight: 700; font-size: calc(17px * var(--lk-a)); }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
@@ -122,6 +121,6 @@
   .prov-table thead th { font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.12em; text-transform: uppercase; color: var(--t-muted); background: var(--t-wash); }
   .prov-table tbody tr:last-child th, .prov-table tbody tr:last-child td { border-bottom: 0; }
   .prov-table td.suppressed { color: var(--t-muted); font-style: italic; }
-  .help-bar { min-height: 52px; padding: 12px 16px; border-radius: var(--lk-radius-btn); background: var(--t-surface); box-shadow: inset 3px 0 0 var(--t-text), var(--lk-lift); color: var(--t-text); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); text-decoration: none; display: flex; align-items: center; gap: 8px; }
+  .help-bar { min-height: 52px; padding: 12px 16px; border-radius: var(--lk-radius-btn); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); text-decoration: none; display: flex; align-items: center; gap: 8px; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

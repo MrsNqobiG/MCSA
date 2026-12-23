@@ -61,7 +61,7 @@
   .lede, .said { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
   .langs { display: flex; flex-direction: column; gap: 10px; }
   .lang-btn { min-height: 58px; padding: 14px 16px; border: 0; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); text-align: left; display: flex; flex-direction: column; gap: 4px; cursor: pointer; font: inherit; }
-  .lang-btn[aria-checked='true'] { box-shadow: inset 4px 0 0 var(--w-ember), var(--lk-lift); background: var(--t-wash); }
+  .lang-btn[aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--w-ember), var(--lk-lift); background: var(--t-wash); }
   .lname { font-weight: 700; font-size: calc(16px * var(--lk-a)); }
   .lmeta { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); line-height: 1.4; }
   .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); text-decoration: underline; }

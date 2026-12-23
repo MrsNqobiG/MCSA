@@ -6012,3 +6012,16 @@ GUARD: `tests/tier1/care-thread.test.ts` (three new tests, failing first), `test
 - **Limits:** the monitor's alert still counts every read, so a long conversation can raise a "many reads" alert for a person to look at; it holds nobody. `/expert`'s own "Read his words" still counts every time.
 - **For whoever builds closing a request:** a man can write on a request whose status is `closed`, and nobody would be told. Nothing closes a request today.
 GUARD: `tests/tier1/care-conversation.test.ts` (8 tests, 7 failing before the fixes), `tests/tier1/decrypt-guard.test.ts`.
+
+## L737 — a busy download server no longer fails the required check at once (23 Dec 2026)
+DEFECT: PR 21's `build-audit-test` went red on the `formal` step alone. Maven Central answered 429 (too many requests) four times in about 7 seconds, the download of the Alloy checker gave up, and the crisis-ticket model check did not run. Everything else in the job passed. The same check, on the same commit with the same checksummed file, passes locally: 6 safety properties hold.
+- `tools/fetch-pinned.mjs` now does both downloads (Alloy, Trivy): it tries each source, then waits 15, 30, 60 and 120 s between further rounds. The SHA-256 is checked on every download. A wrong file stops at once, is deleted, and no other source is tried. No file, or a wrong one, fails the step.
+- Alloy has a second source, Google's public mirror of Maven Central; downloaded 23 Dec, its file has the pinned checksum. Alloy's own GitHub release is a different build (another checksum), so it is not used. Trivy has one source.
+- Not done: keeping the verified jar between runs. That needs a new action (`actions/cache`), which is the operator's decision.
+GUARD: `tests/unit/fetch-pinned.test.ts` (every source refused: fails; a wrong file: fails, and no other source is asked; busy then ready, and first source busy: pass) and `scripts/audit/ci-pins.mjs` (no raw https download in a workflow). Seeded: FAIL; clean: PASS.
+
+## L738 — the Lighthouse step's server outlived its step and delivered the tests' alerts (23 Dec 2026)
+DEFECT: on PR 21's re-run a Tier-1 test failed: "a flood while an older request falls due for SMS" saw a push and no SMS. The alerting is not at fault: the test's own delivery sent 6 alerts where a good run sends 39, so another live server on the same database had delivered the other 33. GC16 told the Lighthouse step's server to stop, but nothing checked that it did. Measured here on the built app: still running 65 s after the signal, twice out of twice. Reproduced: with a second server ticking every 40 ms instead of 10 s, the test fails with the same message, 3 times out of 3; with none, the whole file passes 4 out of 4.
+- `.github/workflows/ci.yml`: the step now ends that server with kill -9 and waits for it to be gone.
+- Open, for the crisis builder: the app itself does not stop when asked to (SIGTERM). The likely reason, not proven, is that the 10-second alert tick keeps its database connections from ever going idle. No alert is lost or doubled by it, but a real deploy would have to force the old server to stop.
+GUARD: `scripts/audit/ci-pins.mjs` fails if that step does not force the server to stop and wait for it. Seeded with the old line: FAIL; clean: PASS.

@@ -13,7 +13,19 @@ export const NOTES = {
   'gbv.v0.json': ['status', 'operatorDecisions', 'reviewerBanner', 'demoThreads.status'],
   'avatar-presets.v0.json': ['_note', 'status'],
   'triage.v0.json': ['status', 'note', 'claimLeaseNote', 'checkinEscalatesNote'],
-  'lexicon.v1.json': ['status', 'note']
+  'lexicon.v1.json': ['status', 'note'],
+  // G53: `_refs` keeps the decision numbers and open marks that used to show in a page's own words
+  'better-man-tools.v0.json': ['_refs'],
+  'better-man-more.v0.json': ['_refs'],
+  'crews-community.v0.json': ['_refs'],
+  'firesides-challenges.v0.json': ['_refs'],
+  'majita-part2.v0.json': ['_refs'],
+  'majita.v0.json': ['_refs'],
+  'onboarding-part2.v0.json': ['_refs'],
+  'onboarding.v0.json': ['_refs'],
+  'posts-rally-wins.v0.json': ['_refs'],
+  'profile-settings.v0.json': ['_refs'],
+  'settings-account.v0.json': ['_refs']
 };
 
 /** Throws when a named note is gone, so this list can never go stale unnoticed.

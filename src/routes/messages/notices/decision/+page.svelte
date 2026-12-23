@@ -15,7 +15,7 @@
   const roomRaw = $derived((page.url.searchParams.get('room') ?? '').trim());
   const room = $derived(/^[A-Za-z][A-Za-z &'-]{0,39}$/.test(roomRaw) ? roomRaw : 'Fatherhood');
   const reason = 'A room rule about personal details or shaming was broken.';
-  const lengthLabel = '⟦OPEN-OPERATOR: default timeout length⟧';
+  const lengthLabel = 'Not set yet'; // ⟦OPEN-OPERATOR: default timeout length⟧
 </script>
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>

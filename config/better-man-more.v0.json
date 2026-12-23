@@ -1,10 +1,15 @@
 {
+  "_refs": {
+    "manPowerTerms.legalStatus": "⟦LEGAL-UNSIGNED⟧ · Consumer Protection Act s35 loyalty rules: a lawyer has not confirmed that Man Power falls outside them",
+    "manPowerTerms.runBy": "⟦NEEDS-SOURCE: company name and registration number (Screens List BM-24: blank until set)⟧",
+    "manPowerTerms.wording": "UNSIGNED"
+  },
   "version": "v0",
   "status": "⟦COPY-UNREVIEWED⟧ Batch 14 (§3 Better Man, part 3 of 3), reviewed 19 Dec 2026. Events and link-ups are SYNTHETIC demo data (no real event, venue, person or recording). Man Power terms: wording UNSIGNED, ⟦LEGAL-UNSIGNED⟧ (Screens List BM-24; CPA s35 question in MCSA_CANONICAL_DECISIONS.md). Removed on review: demo professionals list, course catalogue duplicate, starter Plans (goals.v0.json has the starters), the resources list, and the recorded talks (no talk page kept: overlapped /webinars, and its downloads did nothing) (invented guide titles pointing at real organisations' sites).",
   "manPowerTerms": {
     "title": "Man Power terms",
     "lead": "Plain rules for Man Power. It is optional and free.",
-    "legalStatus": "With no rand value and nothing to redeem, Man Power may fall outside the Consumer Protection Act s35 loyalty rules. A lawyer has not confirmed this yet. ⟦LEGAL-UNSIGNED⟧",
+    "legalStatus": "Man Power has no rand value and there is nothing to swap it for. A lawyer has not checked these terms yet.",
     "clauses": [
       "Opt-in: Man Power starts switched off, and you never need it to use the app or to reach help.",
       "How it is earned: four kinds of action, each counted once a day: a confirmed real-life action (10), showing up (5), backing a brother (5) and learning (5). At most 25 a day.",
@@ -12,8 +17,8 @@
       "It never expires. It can't be bought, spent or transferred.",
       "Help actions never earn Man Power."
     ],
-    "runBy": "Run by ⟦NEEDS-SOURCE: company name and registration number (Screens List BM-24: blank until set)⟧.",
-    "wording": "Wording version v0 · 19 Dec 2026 · UNSIGNED"
+    "runBy": "The company that runs it will be named here before launch.",
+    "wording": "Draft wording, 19 December 2026."
   },
   "brothersFund": {
     "title": "Ask the brother's fund",
@@ -29,7 +34,7 @@
         "label": "An optional extra course, once there are any"
       }
     ],
-    "notConnected": "Asking isn't connected yet in this build: nothing can be sent from this page, so nothing was sent."
+    "notConnected": "Asking isn't connected yet: nothing can be sent from this page, so nothing was sent."
   },
   "events": [
     {

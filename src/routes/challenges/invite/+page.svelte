@@ -48,7 +48,7 @@
     {:else if declined}
       <section class="panel" role="status" aria-live="polite">
         <p><strong>Declined with no penalty (demo — nothing was sent).</strong></p>
-        <p class="meta">Declined challenges stay hidden from the leaderboard (Δ145).</p>
+        <p class="meta">Declined challenges stay hidden from the leaderboard.</p><!-- Δ145 -->
         <a class="lk-btn wide" href="/?screen=home">Back to Majita</a>
       </section>
     {:else}

@@ -1,4 +1,7 @@
 {
+  "_refs": {
+    "n96.lead": "Δ133"
+  },
   "version": "v0",
   "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Batch 06 part 2 (N8, MJ-10, MJ-11, MJ-12, MJ-13, N9, MJ-14, MJ-15, MJ-16, N96). Reviewed 19 Dec: report wording now says only that a report was received (as /api/reports does). Zero helpline numbers and zero raw hex colours live here.",
   "maxPostLength": 1500,
@@ -128,7 +131,7 @@
   },
   "n96": {
     "title": "Wins wall",
-    "lead": "Real wins shared strictly by choice. Never ranked, never earns extra Man Power, and reaction counts stay hidden by default (Δ133).",
+    "lead": "Real wins shared strictly by choice. Never ranked, never earns extra Man Power, and reaction counts stay hidden by default.",
     "topics": [
       "All",
       "Fatherhood",

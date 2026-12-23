@@ -47,7 +47,7 @@
   <main class="crew-goal" data-screen-code="MJ-33" data-shows-not-yet="false">
     <p class="lk-label demo-chip" role="note">DEMO DATA</p>
     <h1>This week's crew goal</h1>
-    <p class="lede">{crew.name} · Shared goal — no winner and no Man Power (Δ131).</p>
+    <p class="lede">{crew.name} · Shared goal — no winner and no Man Power.</p><!-- Δ131 -->
 
     <section class="panel" role="status" aria-live="polite">
       <p class="lk-label">This week</p>

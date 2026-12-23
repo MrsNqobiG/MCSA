@@ -1,4 +1,9 @@
 {
+  "_refs": {
+    "n4.duressNote": "⟦OPEN-OPERATOR: duress PIN, needs clinician and lawyer sign-off⟧",
+    "n4.wrongPinError": "⟦OPEN-OPERATOR: wrong-PIN lock-out rule⟧",
+    "n4.forgotNote": "⟦OPEN-OPERATOR⟧"
+  },
   "version": "v0",
   "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ §1 First visit, part 2 (Gemini batch 04, reviewed 19 Dec 2026). Kept: N4 PIN (not switched on yet), N99, N100, N101 (used by /milestones), ON-25, N6, ON-26. Dropped with their screens: N2, N3, N98, ON-15, ON-18, ON-19, ON-20, ON-21..23. No helpline numbers live here.",
   "n4": {
@@ -9,14 +14,14 @@
     "savePinLabel": "Save PIN on this phone",
     "savingLabel": "Saving PIN…",
     "savedNotice": "App PIN saved on this phone only. Help never needs your PIN.",
-    "duressNote": "A duress PIN is not built. ⟦OPEN-OPERATOR: duress PIN, needs clinician and lawyer sign-off⟧",
+    "duressNote": "A PIN for when somebody forces you to unlock is not built.",
     "unlockTitle": "Enter your PIN",
     "unlockLead": "MCSA is locked on this phone. Help never needs your PIN.",
     "unlockButtonLabel": "Unlock MCSA",
-    "wrongPinError": "That PIN did not match. Take your time and try again. ⟦OPEN-OPERATOR: wrong-PIN lock-out rule⟧",
+    "wrongPinError": "That PIN did not match. Take your time and try again.",
     "noPinSetNote": "No PIN is set on this phone yet.",
     "notOnYet": "Not switched on yet: setting a PIN here does not lock MCSA yet. The app does not ask for it when it opens. This screen is a preview of the PIN step.",
-    "forgotNote": "Forgot it? While the lock is not switched on, you can turn the PIN off on the Set a PIN page. What happens to a forgotten PIN once the lock is on is not decided yet. ⟦OPEN-OPERATOR⟧"
+    "forgotNote": "Forgot it? While the lock is not switched on, you can turn the PIN off on the Set a PIN page. What happens to a forgotten PIN once the lock is on is not decided yet."
   },
   "n99": {
     "title": "Welcome to the brotherhood",

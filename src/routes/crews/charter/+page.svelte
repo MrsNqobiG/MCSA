@@ -58,7 +58,7 @@
 
     <label class="card-opt">
       <input type="checkbox" bind:checked={shareCard}/>
-      <span>Show my welcome card inside this crew (optional — off by default, Δ067).</span>
+      <span>Show my welcome card inside this crew (optional — off by default).</span><!-- Δ067 -->
     </label>
 
     {#if queued}

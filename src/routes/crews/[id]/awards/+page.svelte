@@ -79,11 +79,11 @@
   <main class="awards" data-screen-code="MJ-34" data-awards-visible={checked && awardsResult.enabled ? 'true' : 'false'}>
     <p class="lk-label demo-chip" role="note">DEMO DATA</p>
     <h1>Monthly huddle awards</h1>
-    <p class="lede">Every opted-in brother gets exactly one award — no winner, no ranking, and no counts shown (Δ185).</p>
+    <p class="lede">Every opted-in brother gets exactly one award — no winner, no ranking, and no counts shown.</p><!-- Δ185 -->
 
     <section class="panel">
       <Toggle bind:checked {...optInProps}/>
-      <p class="meta">⟦UNREVIEWED⟧ These award names still need a person's review before real use. AI never reads posts or chooses anyone's award.</p>
+      <!-- ⟦UNREVIEWED⟧ --><p class="meta">These award names still need a person's review before real use. AI never reads posts or chooses anyone's award.</p>
     </section>
 
     {#if !checked}
@@ -98,7 +98,7 @@
         </button>
       </section>
     {:else}
-      <a class="lk-btn wide" href="/crews/{crew.id}/awards/suggest">Suggest awards privately (MJ-35)</a>
+      <a class="lk-btn wide" href="/crews/{crew.id}/awards/suggest">Suggest awards privately</a>
 
       <ul class="list" aria-label="This month's huddle awards">
         {#each awardsResult.assignments as item (item.handle)}

@@ -1,4 +1,7 @@
 {
+  "_refs": {
+    "tools.9.evidenceText": "Coping Toolkit spec §7"
+  },
   "version": "v0",
   "source": "handoff/docs/claude/MCSA_Coping_Toolkit_Spec_v1.md (24 Oct 2026) §1 T1–T8, T10, §2, §2b, §7; Screens List §3 BM-35..BM-39, N94, N95",
   "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ every step, wording and evidence line waits for a clinician (Coping Toolkit spec §0: no clinician has reviewed it). Evidence lines and levels are copied from the spec's table; the spec says each figure must be checked against its source before public use. Wellbeing skills only, never treatment; 'evidence-based' or 'common practice', never 'proven'. Left out on review (19 Dec 2026): sleep wind-down (spec T11: not specified yet; sleep tips alone are advised against, §7), anger time-out (§7: documented misuse to control partners; needs GBV-aware wording and sign-off), and the alcohol-free challenge (alcohol wording clinician-UNSIGNED; its progress would be health data in plain phone storage).",
@@ -41,7 +44,7 @@
       "evidenceLevel": "Common practice",
       "how": "Notice 5 things you see, 4 you can touch, 3 you hear, 2 you smell, and take 1 slow breath.",
       "steps": ["5 things you see", "4 things you can touch", "3 sounds you hear", "2 smells around you", "1 slow breath"],
-      "evidenceText": "No trial found in the spec's search (only practice articles). Included as common practice, with clinician sign-off before release.",
+      "evidenceText": "No trial found in the search we did (only practice articles). Included as common practice, with clinician sign-off before release.",
       "sources": []
     },
     {
@@ -125,7 +128,7 @@
       "evidenceLevel": "Early",
       "how": "Shift from how your body looks to what it does: name two things your body let you do today.",
       "steps": ["Put the comparison feed down for now", "Name two things your body did for you today", "Choose one kind habit: water, rest or a walk"],
-      "evidenceText": "Writing about what your body can do: early evidence for men (Coping Toolkit spec §7). Body dysmorphia needs a professional: the app informs and refers.",
+      "evidenceText": "Writing about what your body can do: early evidence for men. Body dysmorphia needs a professional: the app informs and refers.",
       "sources": []
     },
     {

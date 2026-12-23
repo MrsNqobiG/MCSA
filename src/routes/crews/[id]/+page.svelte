@@ -122,10 +122,10 @@
     <p class="lk-label demo-chip" role="note">DEMO DATA{#if crew.sensitive} · SENSITIVE CREW{/if}</p>
     <h1>{crew.name}</h1>
     <p class="lede">{crew.themeLabel} · {crew.language} · Weekly huddle: {crew.time}</p>
-    <p class="meta">Guide: {crew.guideHandle} · Your own days showed up stay private to you (zero crew streaks, Δ130).</p>
+    <p class="meta">Guide: {crew.guideHandle} · Your own days showed up stay private to you (zero crew streaks).</p><!-- Δ130 -->
 
     <section class="panel" aria-labelledby="n89-goal-h">
-      <p class="lk-label">This week's shared crew goal (no winner, no Man Power · Δ131)</p>
+      <p class="lk-label">This week's shared crew goal (no winner, no Man Power)</p><!-- Δ131 -->
       <h2 id="n89-goal-h">15 phone-free minutes with family or a brother</h2>
       <p class="meta">
         Done ticks:
@@ -143,7 +143,7 @@
     </section>
 
     {#if showSuggestion}
-      <aside class="panel" aria-label="One-time Fireside suggestion (C35, Δ136)">
+      <aside class="panel" aria-label="One-time Fireside suggestion">
         <p class="meta"><strong>Suggested once after joining:</strong> pull up a chair in the Fatherhood Fireside or join a monthly crew link-up.</p>
         <div class="row-acts">
           <a class="lk-btn sm ghost" href="/?screen=rooms">Open Firesides</a>
@@ -179,7 +179,7 @@
       <Toggle bind:checked {...hideRowToggleProps}/>
       <label class="mute-row">
         <input type="checkbox" bind:checked={missedNudgesMuted}/>
-        <span>Mute warm "missed you" check-ins (Δ048)</span>
+        <span>Mute warm "missed you" check-ins</span><!-- Δ048 -->
       </label>
     </section>
 
@@ -220,11 +220,11 @@
     </section>
 
     <nav class="foot-acts" aria-label="Crew tools and settings">
-      <a class="lk-btn ghost wide" href="/wins/new">Post a win to this crew (MJ-17)</a>
-      <a class="lk-btn ghost wide" href="/crews/{crew.id}/awards">Monthly huddle awards (MJ-34)</a>
+      <a class="lk-btn ghost wide" href="/wins/new">Post a win to this crew</a>
+      <a class="lk-btn ghost wide" href="/crews/{crew.id}/awards">Monthly huddle awards</a>
       <a class="lk-btn ghost wide" href="/crews/charter?crew={encodeURIComponent(crew.id)}">Read crew charter</a>
-      <a class="lk-btn ghost wide" href="/crews/{crew.id}/merge">Crew merge offer (MJ-20)</a>
-      <a class="lk-btn ghost wide" href="/crews/{crew.id}/leave">Leave or move crew (MJ-21)</a>
+      <a class="lk-btn ghost wide" href="/crews/{crew.id}/merge">Crew merge offer</a>
+      <a class="lk-btn ghost wide" href="/crews/{crew.id}/leave">Leave or move crew</a>
     </nav>
   </main>
 </LookPage>

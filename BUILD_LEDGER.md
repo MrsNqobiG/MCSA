@@ -6580,3 +6580,13 @@ GUARD: `tests/e2e/demo-heavy-words.spec.ts`, `tests/e2e/early-tap.spec.ts`
 ### G52 — `main` merged in after PRs 32, 35, 42 and 45 (23 Dec 2026)
 - Three clashes: this ledger (every entry from both sides kept; this section's heading moves from L739 to L746, because `main` now uses up to L745), `vite.config.ts` (both plugins kept), and `tests/e2e/feel-craft.spec.ts` (`main`'s version: it sets his real saved choice and opens the page again, as G30 did here).
 GUARD: `scripts/audit/ratchet.mjs`, `tests/unit/client-notes.test.ts` (clientNotes is switched on), `tests/unit/load-failure-reporter.test.ts` (requestLines)
+
+### G53 — our own codes off the pages (23 Dec 2026)
+Limits first: `config/help-safety.v0.json` (the help pages) still shows codes on this branch. It is the Crisis builder's file and PR 49 fixes it; the new test skips that one file until PR 49 is on `main`.
+**DEFECT:** pages showed notes meant for us: decision numbers ("Δ123" on `/pass-it-down`), section numbers, open marks (⟦OPEN-OPERATOR…⟧), "in this build", and screen numbers in links ("Post a win to this crew (MJ-17)"). Asked for by the supervisor session.
+- The sentences stay and the codes go. An open mark now reads as plain words ("not decided yet", "not set yet"); nothing was decided or invented. ⟦COPY-UNREVIEWED⟧
+- The marks are kept in a `_refs` block in each config file, or a comment on the page, so they can still be found. `_refs` is not sent to phones.
+- The Man Power terms page no longer shows a question about the Consumer Protection Act. It says a lawyer has not checked the terms; the question is in `_refs`.
+- PR 5 has rewritten some of the same lines for features this branch does not have. Where they clash, PR 5's words win on its own pages.
+GUARD: `tests/unit/no-builder-notes.test.ts` (every page, and every config file whose words reach one; fails on the old words). It found one that a search by hand missed, on a tool's evidence page.
+Checked once by hand in Chromium: 215 addresses, pages for one crew, tool or post included. Only the help pages' codes were left, and the screen numbers now removed.

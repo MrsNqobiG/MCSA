@@ -78,12 +78,12 @@
     <p class="lede">{crew.name} · {crew.time}</p>
 
     <section class="panel" aria-label="Who opens today">
-      <p class="lk-label">Opening today (Δ086)</p>
+      <p class="lk-label">Opening today</p><!-- Δ086 -->
       <p class="body" data-opener="true">
         <strong>@{opener.openerHandle}</strong> · {opener.openerRole}
       </p>
       <p class="meta">
-        Showing up counts toward Man Power after {opener.countsForManPowerAfterMinutes} minutes present (if you have Man Power on, Δ145).
+        Showing up counts toward Man Power after {opener.countsForManPowerAfterMinutes} minutes present (if you have Man Power on).<!-- Δ145 -->
       </p>
     </section>
 
@@ -116,7 +116,7 @@
             </div>
           {/if}
         </div>
-        <a class="lk-btn ghost wide" href="/crews/{crew.id}/awards">Monthly huddle awards (MJ-34)</a>
+        <a class="lk-btn ghost wide" href="/crews/{crew.id}/awards">Monthly huddle awards</a>
       </section>
     {:else}
       <section class="panel" aria-label="Huddle text thread">

@@ -38,7 +38,7 @@
     {:else if view === 'unavailable'}
       <p class="meta">This browser won't let the app open your Plans here.</p>
     {/if}
-    <p class="meta">A Plan you approved yourself doesn't earn Man Power. A step someone confirmed can, once Man Power is connected; it isn't yet in this build.</p>
+    <p class="meta">A Plan you approved yourself doesn't earn Man Power. A step someone confirmed can, once Man Power is connected; it isn't yet.</p>
   </section>
   <div class="acts">
     <a class="lk-btn wide" href="/better-man/plans/new">Next step? Start another small Plan</a>

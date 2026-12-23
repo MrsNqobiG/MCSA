@@ -65,7 +65,7 @@
       <section class="panel" role="status" aria-live="polite">
         <p><strong>Demo only: nothing was sent to @{handle}.</strong> When this is connected, the rally opens only if he says yes.</p>
         <a class="lk-btn wide" href="/rally/confirm?mode=consent&handle={encodeURIComponent(handle)}">
-          Preview author consent screen (MJ-16)
+          Preview author consent screen
         </a>
         <a class="lk-btn ghost wide" href="/?screen=home">Back to Majita</a>
       </section>

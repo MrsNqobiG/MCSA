@@ -1,4 +1,10 @@
 {
+  "_refs": {
+    "on30.stops.2.line": "⟦CLINICIAN-UNSIGNED⟧",
+    "on07.youthStatus": "⟦NEEDS-SOURCE: a South African youth helpline, re-dialled by a human (§12.4) before it is listed⟧",
+    "n5.saslNote": "⟦NEEDS-SOURCE: SASL interpretation provider⟧",
+    "on06.howToTalkHeading": "⟦CLINICIAN-UNSIGNED⟧"
+  },
   "version": "v0",
   "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ §1 First visit, welcome and onboarding (Gemini batch 03, reviewed 19 Dec 2026). Kept: ON-01, ON-02, ON-27, ON-28, ON-30, ON-07, ON-05, ON-06, and N5 (used by /webinars). Dropped with their screens: N1, ON-03, ON-09, ON-29, ON-31 (and the founding-cohort demo codes), ON-32 copy. No helpline numbers live here: the numbers are only ever on /help, from docs/extracted/crisis-lines.json.",
   "on01": {
@@ -104,7 +110,7 @@
         "number": 3,
         "screen": "Daily check-in",
         "heading": "A quiet 5-second check-in",
-        "line": "Tap how today feels. On a heavy day, the help numbers come first. ⟦CLINICIAN-UNSIGNED⟧",
+        "line": "Tap how today feels. On a heavy day, the help numbers come first.",
         "href": "/?screen=home&overlay=checkin"
       },
       {
@@ -126,7 +132,7 @@
   "on07": {
     "title": "Help for you right now",
     "kindLine": "MCSA is built for men 18 and over, so you can't create an account here. You are still welcome to the help numbers, right now, any age.",
-    "youthStatus": "Lines made for people under 18 are not listed yet. ⟦NEEDS-SOURCE: a South African youth helpline, re-dialled by a human (§12.4) before it is listed⟧",
+    "youthStatus": "Lines made for people under 18 are not listed yet.",
     "zeroStorageNote": "Nothing was saved about your visit, not even your age answer.",
     "backLabel": "Back to start"
   },
@@ -153,7 +159,7 @@
     "audioDefaultNote": "Audio plays by default to protect prepaid data. Video shows a data warning first.",
     "videoWarning": "Video uses far more mobile data than audio. Switch to video only when you are ready for the data cost.",
     "mediaPendingNote": "Full recorded webinar streams are coming soon. Read the full transcript, captions preview, or use your phone's read-aloud right now.",
-    "saslNote": "A sign language version is not available yet. ⟦NEEDS-SOURCE: SASL interpretation provider⟧",
+    "saslNote": "A sign language version is not available yet.",
     "endCardHeading": "Want to go deeper with the brothers?",
     "endCardNote": "Join MCSA whenever you are ready — free, pseudonymous, and no pressure.",
     "endCardCta": "Join MCSA to go deeper",
@@ -194,7 +200,7 @@
     "title": "Here for someone else",
     "lead": "Thank you for looking out for him. No account is needed, nothing is stored, and we never ask for his name or details.",
     "dangerHeading": "If he is in danger right now",
-    "howToTalkHeading": "How to talk to him (draft guidance, ⟦CLINICIAN-UNSIGNED⟧)",
+    "howToTalkHeading": "How to talk to him (draft guidance)",
     "howToTalk": [
       "Pick a quiet moment side by side (in the car, on a walk, or over tea) rather than a face-to-face confrontation.",
       "Name what you noticed plainly without diagnosing or blaming: 'You've seemed worn out lately — how are things really going?'",

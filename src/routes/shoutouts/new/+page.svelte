@@ -99,7 +99,7 @@
         <p class="body"><strong>{sentNotice}</strong></p>
         {#if heavyWords}{@render heavyCard()}{/if}
         <div class="acts">
-          <a class="lk-btn wide" href="/shoutouts">Preview Shoutouts received (N103)</a>
+          <a class="lk-btn wide" href="/shoutouts">Preview Shoutouts received</a>
           <a class="lk-btn ghost wide" href="/?screen=home">Back to Majita</a>
         </div>
       </section>

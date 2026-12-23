@@ -6001,3 +6001,8 @@ Limits first: Firefox and WebKit do not run here, so their real times in parts a
 - `report` is the last word. Red unless every job ended in success, no step outcome is missing, and for each engine the tests its parts ran are exactly the tests `playwright test --list` names, each once.
 GUARD: `scripts/audit/e2e-parts.mjs` with `tests/unit/e2e-parts.test.ts`, and `scripts/audit/ci-pins.mjs` (every part in the matrix; `report` always runs, waits for every job, and reads the count; neither required job is renamed).
 Broken on purpose, 23 Dec, running the gate from ci.yml on real Playwright lists. Red: a missing part, a part that ran nothing, a spec left out, a part cut off at its limit, a job cancelled, failed or skipped. Green: the whole set (549, 540, 549 and 540 tests).
+
+## L737 — a busy download server no longer fails the required check at once (23 Dec 2026)
+DEFECT: PR 21's `build-audit-test` went red on the `formal` step alone. Maven Central answered 429 (too many requests) four times in about 7 seconds, the download of the Alloy checker gave up, and the crisis-ticket model check did not run. Everything else in the job passed. The same check, on the same commit with the same checksummed file, passes locally: 6 safety properties hold.
+- `.github/workflows/ci.yml`: both downloads (Alloy, Trivy) now retry 8 times, for up to 5 minutes. Tried against a local server that refuses four times: the old settings fail, the new ones succeed. A server that refuses for longer still fails the step, as it should: a check that did not run is not a pass. The checksums are unchanged.
+GUARD: `scripts/audit/ci-pins.mjs` fails on any https download in a workflow without these retries. Seeded with the old setting: FAIL; clean: PASS.

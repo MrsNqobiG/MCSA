@@ -124,7 +124,7 @@ jobs:
         continue-on-error: true
         run: |
           node tools/gen-alloy.mjs --check
-          curl -sSfL --retry 3 -o "$RUNNER_TEMP/alloy.jar" https://repo1.maven.org/maven2/org/alloytools/org.alloytools.alloy.dist/6.2.0/org.alloytools.alloy.dist-6.2.0.jar
+          curl -sSfL --retry 8 --retry-max-time 300 -o "$RUNNER_TEMP/alloy.jar" https://repo1.maven.org/maven2/org/alloytools/org.alloytools.alloy.dist/6.2.0/org.alloytools.alloy.dist-6.2.0.jar
           echo "6037cbeee0e8423c1c468447ed10f5fcf2f2743a2ffc39cb1c81f2905c0fdb9d  $RUNNER_TEMP/alloy.jar" | sha256sum -c -
           node tools/alloy-check.mjs "$RUNNER_TEMP/alloy.jar" 2>&1 | tee "$RUNNER_TEMP/ci-out/05b-alloy.log"
       # K2 (operator 16 Dec, "Yes, all six"): size budgets (size-limit), then Lighthouse on a mid-range phone profile
@@ -148,7 +148,7 @@ jobs:
       - id: trivy
         continue-on-error: true
         run: |
-          curl -sSfL --retry 3 -o "$RUNNER_TEMP/trivy.tgz" https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+          curl -sSfL --retry 8 --retry-max-time 300 -o "$RUNNER_TEMP/trivy.tgz" https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
           echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  $RUNNER_TEMP/trivy.tgz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/trivy.tgz" -C "$RUNNER_TEMP" trivy
           "$RUNNER_TEMP/trivy" fs --ignorefile .trivyignore.yaml --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress . 2>&1 | tee "$RUNNER_TEMP/ci-out/05e-trivy-fs.log"

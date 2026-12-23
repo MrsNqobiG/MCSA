@@ -1,6 +1,6 @@
 # PR 5: what to review, riskiest first (23 Dec 2026)
 
-**Limits of this page.** Compared with `gemini/screens-build` at `14e7343` (which holds `main` at `1d0dfd2`): 644 files, 30,180 lines added, 10,051 removed. A third of the added lines are tests. Mutation, coverage and Semgrep have not been run for F17 to F51. The size check fails (`docs/plan/size-proposal.md`).
+**Limits of this page.** Compared with `gemini/screens-build` at `14e7343` (which holds `main` at `1d0dfd2`): 644 files, 30,180 lines added, 10,051 removed. A third of the added lines are tests. Mutation, coverage and Semgrep have not been run for F17 to F51. The size check passes since F52: the phone saves only Home and the no-signal pages (`docs/plan/size-proposal.md`).
 
 | # | Area | Read these | What a mistake would do to a man |
 |---|---|---|---|

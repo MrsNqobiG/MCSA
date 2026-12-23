@@ -1010,3 +1010,9 @@ The operator asked to be covered for letting applicants read the public wall. **
 - **Any man can press "I'm worried about him"** (MJ-14, MS-16, MS-17). This replaces "staff-only" in the 19 Oct Interactions list. Unchanged: flags go to the on-call professional rota, and staff moderators see only that a flag exists.
 - **Open, not yet decided:** how many times one man may press it in a day, and the button's wording (clinician). The limit will ship as a setting marked unsigned, and must never hide the help numbers.
 - **Staff alerts:** build real push alerts for on-call staff, with the libraries already approved. Build the SMS step too, but leave it switched off. Nothing paid, no sign-ups, no deployment.
+
+## 23 Dec — What the app saves on a man's phone (operator, in chat with the full-build session)
+- **"Save only those pages."** At install his phone saves the scripts and styles of Home and of the pages that work with no signal, not of every page. This replaces "the service worker saves every built file" (22 Dec, "Keep both limits") and narrows 17 Oct ("the app should be fully operational offline") to those pages.
+- **The two total limits stay at 520 kB of scripts and 96 kB of styles, and now count what is saved.** Unchanged: 132 and 18 kB for the first visit to "/", 300 kB for any page's first load, 50 kB for the help card.
+- **What it costs, as told to the operator:** a page he has never opened won't open without signal.
+- The list is `config/saved-pages.v0.json`.

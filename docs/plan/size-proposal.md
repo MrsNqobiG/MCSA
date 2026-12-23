@@ -1,29 +1,17 @@
-# What a phone stores, and the size limit (proposal, 23 Dec 2026)
+# What a phone saves, and the size limit
 
-**Status:** a proposal. Nothing is changed. The limit is the operator's; the gate belongs to the Integration & CI builder.
+**Decided, 23 Dec 2026.** Operator: "Save only those pages." Recorded in `operator/OPERATOR_DECISIONS_2026-10-19.md`; built in F52.
 
-**The problem.** All scripts together may be 520 kB and all styles 96 kB. With `main` and `gemini/screens-build` merged in, this branch has 202 pages: **677 kB and 115 kB** (gzip, 23 Dec, F51). That is 157 kB and 19 kB over, so the size check fails. The first visit to Home is inside its own limit (131.7 of 132 kB; styles 14.3 of 18).
+At install the phone saves the scripts and styles of Home and of the pages that work with no signal, with what those pages load later. The list is `config/saved-pages.v0.json`. The limits of 520 kB and 96 kB now count what is saved.
 
-**Why the total matters.** The service worker saves every built file on a man's phone at his first visit, so he pays for all of it, staff pages included.
-
-| | Scripts | Styles |
+| (gzip, 23 Dec) | Scripts | Styles |
 |---|---|---|
-| Saved on a phone today (now 677 and 115; the rows below are from the 646 kB build) | 646 kB | 111 kB |
-| Without staff pages | 603 kB | 103 kB |
-| Only Home, its lazy screens and the pages that work with no signal | 301 kB | 42 kB |
+| Every page, as saved before | 677 kB | 115 kB |
+| Saved now (98 pages) | 463 kB | 74 kB |
+| Limit | 520 kB | 96 kB |
 
-**Recommended.** Save only the last row ahead of time, and save any other page when he first opens it. Then set the total limit on what the phone saves, not on what exists. That more than halves the data a man pays for, and new pages stop pushing against the limit. The help card is saved first and separately, and does not change.
+That is about a third less for both. The proposal said "more than halves": that counted fewer pages. Plans, courses, conversations and other pages that keep his words on the phone were added, because without their scripts those features would have stopped working with no signal.
 
-**What it costs.** A page he has never opened would not open with no signal. Today it does not either, unless it is on the kept list: its code is saved but the page is not. Moving inside the app to such a page with no signal may work today and would stop (not measured).
+**What it costs him.** With no signal, a page that is not on the list says "This page didn't load", with Try again and the help numbers. The worker does not save pages as he opens them: on a shared phone that would show the next man what was opened. His browser may still have its own copy for a while.
 
-**What trimming can give (measured on the merged build).**
-
-| Step | Saves at most |
-|---|---|
-| Pages with nothing to press send no scripts (`csr = false`): 25 member pages | 21 kB |
-| The same for staff pages with nothing to press | 13 kB |
-| All of the staff pages' own scripts, if none were sent to members | 39 kB |
-
-Together that is about 60 kB, and 157 kB is needed. Splitting by route changes the first load, not the total. No page but Home is over 8 kB, so there is no large piece left to remove.
-
-**If the answer is no.** The totals need a written decision for a higher number, about 700 kB and 120 kB, or some features stay out.
+**Still open: his Plans.** They live on his phone, but opening them asks the server for co-sign news first, so with no signal they open only if he is already on a Plans page. This was so before. It is a small unit of its own, after PR 5.

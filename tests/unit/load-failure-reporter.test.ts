@@ -1,0 +1,60 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import type { TestCase, TestResult } from '@playwright/test/reporter';
+import Recorder, { linesAround } from '../e2e/load-failure-reporter';
+import { requestLines } from '../../tools/vite/request-lines.mjs';
+
+/** L739: when a page load fails, CI says what the server saw and what Firefox logged, and nothing private. */
+const END = Date.parse('2026-12-23T01:13:40.000Z');
+const dirs: string[] = [];
+const temp = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'load-failure-')); dirs.push(d); return d; };
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true }); });
+
+function told(message: string, status = 'failed') {
+  const d = temp();
+  fs.mkdirSync(path.join(d, 'firefox'));
+  fs.writeFileSync(path.join(d, 'requests.log'), '2026-12-23T01:10:00.000Z #1 GET /old arrived\n2026-12-23T01:12:41.000Z #2 GET /rooms arrived\n');
+  fs.writeFileSync(path.join(d, 'firefox', 'moz-1'), '2026-12-23 01:13:39.500000 UTC - [Parent 1: Main Thread]: D/DocLoader stop 804b0002 https://localhost/?screen=private\n2026-12-23 01:13:39.600000 UTC - [Parent 1: Main Thread]: D/DocLoader nothing of note\n');
+  vi.stubEnv('E2E_REQUEST_LINES', path.join(d, 'requests.log'));
+  vi.stubEnv('E2E_FIREFOX_LOGS', path.join(d, 'firefox'));
+  const out = vi.spyOn(console, 'log').mockImplementation(() => {});
+  new Recorder().onTestEnd({ titlePath: () => ['', 'firefox', 'a test'] } as unknown as TestCase, { status, startTime: new Date(END - 60_000), duration: 60_000, errors: [{ message }] } as unknown as TestResult);
+  return out.mock.calls.flat().join('\n');
+}
+
+describe('a page load that failed explains itself', () => {
+  it('prints what the server saw and the network code Firefox logged, only from that moment, with no query', () => {
+    const t = told('Error: page.goto: <unknown error>');
+    expect(t).toContain('#2 GET /rooms arrived');
+    expect(t).not.toContain('/old');
+    expect(t).toContain('804b0002');
+    expect(t).not.toContain('nothing of note');
+    expect(t).not.toContain('private');
+  });
+  it('says nothing for another kind of failure, or for a pass', () => {
+    expect(told('Error: expect(locator).toBeVisible() failed')).toBe('');
+    expect(told('page.goto: x', 'passed')).toBe('');
+  });
+  it('keeps lines by their own time and leaves out a line with none', () => {
+    expect(linesAround('no time here\n2026-12-23T01:13:41.000Z in\n2026-12-23T01:14:41.000Z late', END)).toEqual(['2026-12-23T01:13:41.000Z in']);
+  });
+  it('the server writes method, path, status and time: never the query, a header, a cookie or a body', async () => {
+    const file = path.join(temp(), 'requests.log');
+    let use!: (q: http.IncomingMessage, s: http.ServerResponse, next: () => void) => void;
+    requestLines(file).configurePreviewServer({ middlewares: { use: (fn) => { use = fn; } } });
+    const server = http.createServer((q, s) => use(q, s, () => s.writeHead(201).end('reply-words')));
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    await fetch(`http://127.0.0.1:${(server.address() as { port: number }).port}/a?q=query-words`, { method: 'POST', body: 'body-words', headers: { cookie: 'c=cookie-words', authorization: 'auth-words' } }).then((r) => r.text());
+    await expect.poll(() => fs.readFileSync(file, 'utf8')).toMatch(/#1 POST \/a arrived[\s\S]*#1 POST \/a 201 after \d+ ms/);
+    expect(fs.readFileSync(file, 'utf8')).not.toMatch(/-words/);
+    server.close();
+  });
+  it('writes nothing unless the browser tests ask for it', () => {
+    let used = false;
+    requestLines(undefined).configurePreviewServer({ middlewares: { use: () => { used = true; } } });
+    expect(used).toBe(false);
+  });
+});

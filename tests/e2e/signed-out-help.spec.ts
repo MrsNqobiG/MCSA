@@ -142,3 +142,32 @@ test('left on the phone from before: nothing says what it is until he has signed
   expect(new Set(sent).size, 'under the same one-time reference: one request (signed-out-help.test.ts)').toBe(1);
   await expect.poll(() => kept(page)).toBe(0);
 });
+
+test('left on the phone from before, and a different man signs in: he sees nothing about it, and it is never sent', async ({ page }) => {
+  await atHelp(page);
+  await page.route('**' + TICKET, (r) => r.abort());
+  await page.locator(BUTTON).click();
+  await expect(page.locator(STATUS)).toContainText('not sent yet');
+  await endSession(page);
+  await page.unroute('**' + TICKET);
+  await page.goto('/help');
+  const second = 'sh2_' + Math.random().toString(36).slice(2, 9);
+  expect(await post(page, '/api/auth/signup', { handle: second, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] })).toBe(200);
+  await endSession(page);
+  expect(await kept(page), 'still on the phone when he arrives').toBeGreaterThan(0);
+  const answered: number[] = [];
+  page.on('response', (r) => { if (r.request().method() === 'POST' && r.url().endsWith(TICKET)) answered.push(r.status()); });
+
+  await signIn(page, second);
+  for (const screen of ['home', 'help', 'home']) {
+    await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=' + screen)]);
+    await page.waitForTimeout(700);
+    await expect(page.locator(NOTICE)).toHaveCount(0);
+    expect(await page.locator(STATUS).allInnerTexts()).toEqual([]);
+    await expect(page.locator('body')).not.toContainText(/request for help from|hasn't been sent|has reached the on-call/i);
+  }
+  await expect.poll(() => kept(page)).toBe(0);
+  expect(answered, 'never accepted under his session').not.toContain(200);
+  const mine = await (await page.request.get('/api/me')).json();
+  expect(mine.handle).toBe(second);
+});

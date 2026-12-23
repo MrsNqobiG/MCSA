@@ -5935,6 +5935,30 @@ Left out: #6 (Node 26 image; CI and every test run on Node 22, and the Dockerfil
 GUARD: `tests/e2e/a11y.spec.ts` and `tests/e2e/look-modes.spec.ts` on axe 4.14.1. Before the fix: 6 failures, all this pill. After: none.
 Checks: Chromium, a11y + look-modes + screens-firesides: 72 passed, 1 failed. The failure is landmark-unique on /moderate, seen before in L722 and L727; it shows only once the local queue holds many items.
 
+### SG1 — a help request nobody claims keeps alerting people, however long it waits (23 Dec 2026)
+**Limits first:** the sender is still the test one, so no alert reaches a real phone (a section 12.3 stop). The reminder period, one hour, is a proposal waiting on the operator and the clinical lead.
+- **DEFECT:** a Tier-1 request got its last alert about two minutes after it was raised. After 24 hours the planner no longer looked at it at all, so an alert that fell due later was never made. If nobody claimed it, nobody was told again.
+- **Fix:** no age limit. While it still waits, everyone told so far (on-call experts, the escalation role, and the backup once it has fallen back) gets a push every `remindEverySeconds`. Only a claim or a close ends it. Periods are clock periods, so many old requests are still one message per person.
+- Store: clinical, migration 0048. One reminder row per request, round and person, however long the wait. No new content: the alert text is unchanged.
+GUARD: `tests/tier1/alert-outbox.test.ts` (four SG1 tests, written first: all four failed before the change).
+
+### SG2 — a consent record is evidence: locked, dated when he tapped, one per answer (23 Dec 2026)
+**Limits first:** records made before this keep the date they arrived. The receipts page still shows "When we got it": `build/full-features` owns that page and can now show both times. The table's owner (migrations, never the app) can still change a record.
+- **DEFECT:** the app's own database login could change or delete a consent record and its words; 0006 only said it was append-only.
+- **DEFECT:** an answer given with no signal was dated when it arrived, was stored twice when a reply was lost, and a late "yes" could undo a "no" he gave after it on another phone.
+- **Fix:** migration 0049 takes UPDATE, DELETE and TRUNCATE away from the app's login (deleting an account still removes his records) and adds a reference per answer. The phone sends that reference, how long the answer waited, and the version of the words on its screen. A "no" always takes effect; a "yes" is not stored if he said no after it. Words we never published are marked "not known", never claimed as the ones he saw.
+- Nothing about an answer can make the server refuse it: a reference, wait or version it can't read is ignored.
+GUARD: `tests/tier1/consent-integrity.test.ts` (written first: seven of nine failed before the change), `tests/e2e/offline-queue.spec.ts`.
+
+### SG3 — his passphrase again before he downloads his data or deletes his account (22 Dec, operator: "Start with safety gaps")
+- **Limits first:** passphrase only. Members have no passkey on this app (staff only, 1 Oct), and staff have a passphrase too, so none is offered here. Staff are not asked for their 6-digit code or passkey as well. Taking a deletion back still needs only the session. The panel's words are new and unreviewed. No screen reader or real phone was used.
+- **DEFECT:** an open session was enough. Anyone holding his unlocked phone could save a file of everything we hold, check-ins included, or start the deletion.
+- **Now:** `POST /api/me/export {passphrase}` (the GET is gone, so a link alone cannot do it) and `POST /api/me/delete {confirm:'DELETE', passphrase}`. Refusals: 403 `passphrase_needed`, 403 `passphrase_wrong`, 429 `rate_limited`.
+- **Guessing:** five wrong in 15 minutes per account, both endpoints together, counted before the check so a burst cannot pass. It also goes through the sign-in step, so it is no extra place to guess. For a member, wrong tries here count towards his sign-in lock too; staff can still sign in.
+- **DEFECT:** on a slow connection, the handle typed on `/recover` was emptied when the page's code started. It is now a default value, which leaves typed words alone.
+GUARD: `tests/tier1/confirm-himself.test.ts` (all six failed before the change); `tests/e2e/privacy-checkin.spec.ts`; `tests/e2e/recover-early-words.spec.ts` (failed before the change).
+Checks (this container): unit 1375 and Tier 1 518 passed; audits 27/27; Chromium e2e on eight specs 96 passed; client JS 248.63 of 250 kB; axe clean and no sideways scroll on both panels at 320 px. The demo scripts were edited to type the passphrase but not run here.
+
 ## L731 — depaudit and home's Lighthouse budgets are required again; one voice fix instead of two (23 Dec 2026)
 Operator, 22 Dec 2026, typed in this session: "yes, go in that order" and "keep going with the rest of the list", a list that named these checks. This tightens the required gate; nothing is loosened.
 Limits first: the image scan (`trivy-image`) stays advisory. On main it still finds 49 HIGH or CRITICAL (12 in Debian 12, 37 in node packages). The Screens lane's distroless image cuts that to 1 HIGH, so it can return only after that lands and the last one is dealt with.

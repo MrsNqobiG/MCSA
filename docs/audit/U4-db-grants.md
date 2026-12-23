@@ -26,8 +26,8 @@
 | `operational.accounts` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.ai_suggestions` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.bookings` | table | SELECT, INSERT, UPDATE, DELETE |
-| `operational.consent_records` | table | SELECT, INSERT, UPDATE, DELETE |
-| `operational.consent_wordings` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.consent_records` | table | SELECT, INSERT |
+| `operational.consent_wordings` | table | SELECT, INSERT |
 | `operational.directory_records` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.dm_blocks` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.dm_messages` | table | SELECT, INSERT, UPDATE, DELETE |

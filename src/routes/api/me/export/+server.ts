@@ -1,11 +1,17 @@
 import { json } from '@sveltejs/kit';
+import { z } from 'zod';
 import type { RequestHandler } from './$types';
 import { exportData } from '$lib/server/rights';
 import { limited } from '$lib/server/ratelimit';
+import { refuseUnlessHim } from '$lib/server/confirm';
 
-/** s23 access — "Download your data": everything we hold, as one plain JSON file. */
-export const GET: RequestHandler = async ({ locals }) => {
+const Body = z.object({ passphrase: z.unknown() }).catch({ passphrase: undefined }); // its shape is checked in confirm.ts
+
+/** s23 access — "Download your data": everything we hold, as one plain JSON file. SG3: his passphrase first. */
+export const POST: RequestHandler = async ({ locals, request }) => {
   if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401 });
+  const refused = await refuseUnlessHim(locals.session, Body.parse(await request.json().catch(() => null)).passphrase);
+  if (refused) return refused;
   if (await limited(`export:${locals.session.accountId}`, 5, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 });
   const data = await exportData(locals.session.accountId);
   return new Response(JSON.stringify(data, null, 2), {

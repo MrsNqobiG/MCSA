@@ -94,19 +94,52 @@ export async function signUp(input: {
   return { ok: true, accountId, handle: input.handle, sessionId, recoveryCodes: codes };
 }
 
-export async function recordConsent(accountId: string, purpose: string, granted: boolean): Promise<void> {
+const MAX_QUEUED_SECONDS = 366 * 24 * 3600;
+/**
+ * Record one answer (append-only). SG2, for an answer that comes from his phone:
+ *   clientRef      — one answer is one record: a copy sent again after a lost reply writes nothing;
+ *   queuedSeconds  — how long it waited on the phone; captured_at is when he gave it, `at` is when we got it;
+ *   wordingVersion — the words his phone showed. Kept if we published them for this purpose; otherwise our words of today
+ *                    with a note that his phone's were not known (never a claim that he saw these).
+ * A late YES never undoes a NO he gave after it. A NO always takes effect. A time too old to be true counts as old for a
+ * yes and as now for a no, so a wrong phone clock can only leave a purpose off.
+ */
+export async function recordConsent(accountId: string, purpose: string, granted: boolean, phone: { clientRef?: string; queuedSeconds?: number; wordingVersion?: string } = {}): Promise<void> {
   if (!(ALL_PURPOSES as readonly string[]).includes(purpose)) throw new Error(`unknown consent purpose: ${purpose}`);
   const word = wordings().get(purpose as Purpose)!;
-  const op = getPool('operational');
-  await op.query(
-    `INSERT INTO operational.consent_wordings (version, purpose, wording) VALUES ($1, $2, $3) ON CONFLICT (version) DO NOTHING`,
-    [word.version, purpose, word.wording]
-  );
-  await op.query(
-    `INSERT INTO operational.consent_records (account_id, purpose, granted, wording_version) VALUES ($1, $2, $3, $4)`,
-    [accountId, purpose, granted, word.version]
-  );
-  await auditEvent(accountId, 'consent.changed', { purpose, granted });
+  const queued = phone.queuedSeconds;
+  const waited = queued === undefined ? 0 : queued <= MAX_QUEUED_SECONDS ? queued : granted ? MAX_QUEUED_SECONDS : 0;
+  const client = await getPool('operational').connect();
+  let stored = false;
+  try {
+    await client.query('BEGIN');
+    // one answer at a time per man, so two copies, or a yes and a no, arriving together are decided in order
+    await client.query(`SELECT 1 FROM operational.accounts WHERE id = $1 FOR NO KEY UPDATE`, [accountId]);
+    await client.query(
+      `INSERT INTO operational.consent_wordings (version, purpose, wording) VALUES ($1, $2, $3) ON CONFLICT (version) DO NOTHING`,
+      [word.version, purpose, word.wording]
+    );
+    const shown = phone.wordingVersion;
+    const known = shown === undefined || shown === word.version
+      || Boolean((await client.query(`SELECT 1 FROM operational.consent_wordings WHERE version = $1 AND purpose = $2`, [shown, purpose])).rowCount);
+    const notes = [queued === undefined ? '' : `queued on device ${queued}s`, known ? '' : 'words on his phone not known'].filter(Boolean).join('; ');
+    const r = await client.query(
+      `INSERT INTO operational.consent_records (account_id, purpose, granted, wording_version, captured_at, source, derived_from, client_ref)
+       SELECT $1, $2, $3, $4, now() - make_interval(secs => $5), $6, $7, $8
+        WHERE NOT ($3 AND EXISTS (SELECT 1 FROM operational.consent_records c
+                WHERE c.account_id = $1 AND c.purpose = $2 AND NOT c.granted AND c.captured_at > now() - make_interval(secs => $5)))
+       ON CONFLICT (account_id, client_ref) WHERE client_ref IS NOT NULL DO NOTHING`,
+      [accountId, purpose, granted, known && shown ? shown : word.version, waited, queued === undefined ? 'app' : 'offline_queue', notes || null, phone.clientRef ?? null]
+    );
+    await client.query('COMMIT');
+    stored = Boolean(r.rowCount);
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
+  if (stored) await auditEvent(accountId, 'consent.changed', { purpose, granted });
 }
 
 /**

@@ -117,6 +117,17 @@ const LH_ADVISORY = {}; // L731: empty. Home's LCP and performance score are req
   }
 }
 
+// L735: build/** branches get no push run, so the pull_request trigger is the only thing that checks work on its way into
+// main. It must be there with no filter at all (a branches/paths/types filter is a way past it), and main's own push run too.
+{
+  const ci = path.join(DIR, 'ci.yml');
+  if (fs.existsSync(ci)) {
+    const on = fs.readFileSync(ci, 'utf8').match(/^on:\n((?:[ #].*\n|\n)*)/m)?.[1].replace(/^\s*#.*\n/gm, '') ?? '';
+    if (!/^  pull_request:[ \t]*(#.*)?\n(?! {3,}\S)/m.test(on + '\n')) fails.push('ci.yml: "pull_request:" is missing, or has a filter, so a pull request could reach main unchecked (L735)');
+    if (!/^  push:\n    branches: \[[^\]]*\bmain\b[^\]]*\]/m.test(on)) fails.push('ci.yml: pushes to main no longer run CI (L735)');
+  }
+}
+
 // L716: npm 10 (the npm inside Node 22) refuses this lockfile (joi/@hapi peers) and npm 11 installs it, so every
 // `npm ci` in a workflow or the Dockerfile must run after `npm install -g npm@<exact x.y.z>` on the same line.
 // An install that falls back to whatever npm the image ships fails red at its first step, or drifts silently.

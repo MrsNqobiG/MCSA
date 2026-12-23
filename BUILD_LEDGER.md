@@ -5991,3 +5991,5 @@ Operator, 23 Dec 2026, in this session: "Cut duplicate CI runs", to the two chan
 - `.github/workflows/ci.yml`: push runs on main only. build/full-features ran everything twice per push (at least 10 commits), about 80 machine-minutes each time. The catch: a build/** branch with no open pull request gets no CI, so it needs a draft one. The `ci-results` branch now holds main's results only.
 - `.github/dependabot.yml`: open Dependabot PRs are no longer rebased each time main moves.
 - When it takes effect: Dependabot's setting once this is on main. The push change on a build/** branch only once that branch has this file, because a push run reads the branch's own copy.
+- With push runs gone, the pull_request trigger is what checks work on its way into main, so it is now guarded.
+GUARD: `scripts/audit/ci-pins.mjs` fails if the trigger is missing or has any filter, or if main's push run goes. Seeded 23 Dec: trigger removed, branches filter, paths filter, main removed: each FAIL; clean: PASS.

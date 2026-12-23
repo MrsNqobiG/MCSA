@@ -6013,6 +6013,68 @@ GUARD: `tests/tier1/care-thread.test.ts` (three new tests, failing first), `test
 - **For whoever builds closing a request:** a man can write on a request whose status is `closed`, and nobody would be told. Nothing closes a request today.
 GUARD: `tests/tier1/care-conversation.test.ts` (8 tests, 7 failing before the fixes), `tests/tier1/decrypt-guard.test.ts`.
 
+## L737 — a busy download server no longer fails the required check at once (23 Dec 2026)
+DEFECT: PR 21's `build-audit-test` went red on the `formal` step alone. Maven Central answered 429 (too many requests) four times in about 7 seconds, the download of the Alloy checker gave up, and the crisis-ticket model check did not run. Everything else in the job passed. The same check, on the same commit with the same checksummed file, passes locally: 6 safety properties hold.
+- `tools/fetch-pinned.mjs` now does both downloads (Alloy, Trivy): it tries each source, then waits 15, 30, 60 and 120 s between further rounds. The SHA-256 is checked on every download. A wrong file stops at once, is deleted, and no other source is tried. No file, or a wrong one, fails the step.
+- Alloy has a second source, Google's public mirror of Maven Central; downloaded 23 Dec, its file has the pinned checksum. Alloy's own GitHub release is a different build (another checksum), so it is not used. Trivy has one source.
+- Not done: keeping the verified jar between runs. That needs a new action (`actions/cache`), which is the operator's decision.
+GUARD: `tests/unit/fetch-pinned.test.ts` (every source refused: fails; a wrong file: fails, and no other source is asked; busy then ready, and first source busy: pass) and `scripts/audit/ci-pins.mjs` (no raw https download in a workflow). Seeded: FAIL; clean: PASS.
+
+## L738 — the Lighthouse step's server outlived its step and delivered the tests' alerts (23 Dec 2026)
+DEFECT: on PR 21's re-run a Tier-1 test failed: "a flood while an older request falls due for SMS" saw a push and no SMS. The alerting is not at fault: the test's own delivery sent 6 alerts where a good run sends 39, so another live server on the same database had delivered the other 33. GC16 told the Lighthouse step's server to stop, but nothing checked that it did. Measured here on the built app: still running 65 s after the signal, twice out of twice. Reproduced: with a second server ticking every 40 ms instead of 10 s, the test fails with the same message, 3 times out of 3; with none, the whole file passes 4 out of 4.
+- `.github/workflows/ci.yml`: the step now ends that server with kill -9 and waits for it to be gone.
+- Open, for the crisis builder: the app itself does not stop when asked to (SIGTERM). The likely reason, not proven, is that the 10-second alert tick keeps its database connections from ever going idle. No alert is lost or doubled by it, but a real deploy would have to force the old server to stop.
+GUARD: `scripts/audit/ci-pins.mjs` fails if that step does not force the server to stop and wait for it. Seeded with the old line: FAIL; clean: PASS.
+
+## L732 — two reports of the same kind gave a moderator two regions with one name; CI prints the page at a failure (23 Dec 2026)
+**DEFECT:** on `/moderate`, each report's AI-suggestion region was named "AI suggestion for: Report about a post". With two reported posts waiting, a moderator who moves by landmark heard the same name twice. L722, L727 and L730 put this down to a long queue; that was wrong. Two reports of one kind are enough, and CI's fresh database seldom had them during the sweep.
+- Fix: the hidden name now carries the place in the queue ("AI suggestion for number 2 of 5: Report about a post"). Nothing on screen changes. ⟦COPY-UNREVIEWED⟧
+GUARD: `tests/e2e/reports.spec.ts` files two post reports itself, so it does not depend on what other tests left. On the old page: fails, and the staff sweep in `tests/e2e/a11y.spec.ts` fails with it. On the fixed page: both pass.
+- `.github/workflows/ci.yml`: when a browser test fails, the page at that moment is printed in the job log as well as kept in the artifact. Reason: PR #21's WebKit recovery failure (one in seven WebKit runs) could not be explained from the log alone.
+
+## L733 — the rest of Dependabot #17, the developer tools (23 Dec 2026)
+Limits first: only Chromium runs here, and with the installed build, not the one Playwright 1.66.1 ships. CI is the first real run of the new Playwright browsers.
+- lhci 0.18.0, playwright 1.66.1, stryker 10.2.0, knip 6.57.0, lucide-static 1.94.0, svelte-check 4.8.1, vite 8.4.4, vitest 5.1.2. axe 4.14.1 came in L730.
+- Lock file: every package from registry.npmjs.org, no new install scripts, two small packages in (jsonc-parser, napi-windows-process-start-time) and two out.
+- Client JS drops: with PRs 20, 22 and 23 in, 248.72 kB on the old tools, 246.94 on these, of 250.
+- Checks, fresh database, with those PRs merged in: vitest 1909 passed, `audit:all` 27/27, `npm audit` clean at both gate levels, type ratchet unchanged.
+
+## L734 — the lockdown browser test counted other tests' lockdowns (23 Dec 2026)
+**FINDING:** the test expected exactly one "Lockdown ended" line on the timeline. Every earlier lockdown on the same database, Tier-1's or its own from a previous run, adds one. Fresh database: passes. Run again on it: fails. The page was right. L722 had put this down to leftover data without showing it.
+- Fix: it counts those lines before it locks, and expects one more after. An unlock that leaves no line still fails.
+GUARD: `tests/e2e/lockdown.spec.ts`, run three times on one database: all pass.
+- Follow-up branch, full Chromium suite with the new tools: 564 passed, and this one failed.
+
+## L735 — no more duplicate CI runs (23 Dec 2026)
+Operator, 23 Dec 2026, in this session: "Cut duplicate CI runs", to the two changes below. No check is dropped from any pull request or from main.
+- `.github/workflows/ci.yml`: push runs on main only. build/full-features ran everything twice per push (at least 10 commits), about 80 machine-minutes each time. The catch: a build/** branch with no open pull request gets no CI, so it needs a draft one. The `ci-results` branch now holds main's results only.
+- `.github/dependabot.yml`: open Dependabot PRs are no longer rebased each time main moves.
+- When it takes effect: Dependabot's setting once this is on main. The push change on a build/** branch only once that branch has this file, because a push run reads the branch's own copy.
+- With push runs gone, the pull_request trigger is what checks work on its way into main, so it is now guarded.
+GUARD: `scripts/audit/ci-pins.mjs` fails if the trigger is missing or has any filter, or if main's push run goes. Seeded 23 Dec: trigger removed, branches filter, paths filter, main removed: each FAIL; clean: PASS.
+
+## L739 — a page load that fails in CI now explains itself (23 Dec 2026)
+FINDING: PR 24's Firefox job failed once with "page.goto: <unknown error>" (run 51211104662). The test took 60 s against about 3 s in other runs, and nothing was logged to say why. The cause is still unknown: 560 test runs of the same steps in CI, on Playwright 1.63.0 and 1.66.1, with the service worker on and off, all passed.
+- `tests/e2e/load-failure-reporter.ts`: when a page load fails, the job log shows what the test server saw and what Firefox logged in the 75 seconds before. It retries nothing and changes no result.
+- `tools/vite/request-lines.mjs`: the test server notes each request's method, path, status and time. Off unless the browser tests ask; the deployed app does not use it. No query, body, header or cookie is written.
+- Tried on real Firefox in CI (throwaway branch, never merged; runs 51219380177 and 51220171548): a dropped connection showed Firefox's own code (0x804b0014, connection reset) beside the server's lines. A load that only hangs shows no Firefox code; the sign is a request with no answer in the server's lines. Ordinary redirects and Firefox's own pages are filtered out; that filter is tested on sample lines, not yet in CI.
+- The same runs tried ten ways for a page load to go wrong. None gave "<unknown error>". A service worker that never answers holds Firefox for 60 s and then the page loads, which matches the time and not the message, so it is a lead and not the cause.
+GUARD: `tests/unit/load-failure-reporter.test.ts` (prints both logs for a failed load only, from that moment only, and nothing private).
+
+## L740 — bits-ui 2.24.3, folded in from Dependabot #16 (23 Dec 2026)
+Operator, 23 Dec 2026, in this session: "Fold in and close 16".
+- `bits-ui` 2.24.2 → 2.24.3 (MIT, same maintainer, no install scripts). The published files were compared: the only code changes are in its context menu and its select, and `src/lib/look/kit` uses neither.
+
+## L742 — Calm screen now holds from the first paint (23 Dec 2026)
+DEFECT: PR 32's CI (run 51226150561) failed `feel-craft.spec.ts` on WebKit and mobile Safari. The test put the Calm screen attribute on by hand, and the app, still starting, took it off again. That was the test's race, not the browser update: the older WebKit did it too (throwaway run 51335756975). The same run showed a real fault behind it. Light/dark and the phone mode are applied before first paint, but Calm screen waited for the app's code, so the first screen could still ease in for a man who had asked for no motion.
+- `static/theme-boot.js` applies Calm screen before first paint, from the setting kept on his phone. Nothing is sent.
+- The test now keeps the real choice and opens the page again. A new one blocks all the app's code and still expects no motion: it fails on the old script and passes on the new one (Chromium, here; WebKit runs in CI).
+- Not changed: the other accessibility settings (text size, spacing, contrast, font, one thing at a time) still arrive with the app's code, so the page can shift once as it opens. For the owner of the settings screen to decide.
+GUARD: `tests/e2e/feel-craft.spec.ts` and `tests/unit/phone-mode.test.ts`.
+
+The same CI run also failed once in Firefox: on the staff second-factor page, "Turn it on" was pressed and no new page loaded in 30 s (`admin-chain.spec.ts`). Cause unknown. The same sign-in passed 120 times out of 120 on Firefox with Playwright 1.66.1 in run 51335756975. The L739 recorder did not speak, because it did not know that wording; it does now.
+GUARD: `tests/unit/load-failure-reporter.test.ts`.
+
 ### F42 — DEFECT: a stopped server never ended, and went on sending alerts (23 Dec; the cause behind GC16 and GC18)
 - **What went wrong:** after SIGTERM the web server closed, but the 10-second alert tick kept the database pools in use, so the process lived on until it was killed. It then competed with its replacement, or was killed halfway through a delivery.
 - **Now** (`src/lib/server/shutdown.ts`): on SIGTERM or SIGINT it starts no new background work, finishes what is running, ends the live streams, closes the pools and exits 0. After 15 seconds it exits 1 and logs `shutdown_cut_off`.

@@ -6999,6 +6999,7 @@ GUARD: `tests/e2e/plans-offline.spec.ts`, `tests/unit/plan-news.test.ts`, `tests
 GUARD: `tests/tier1/course-votes.test.ts`, `tests/e2e/course-votes.spec.ts`
 
 
+
 ### F56 — What CI said about `c6f8696` in Firefox and Safari, and the test faults it showed (23 Dec 2026)
 - **Limitation first:** nothing here could be run in Firefox or Safari on this machine. Three faults stay open with their cause unknown: the log-out panel's code does not load in Safari (every run), the messages database is still listed after log-out in Firefox (one run), and the Safari browser crashed twice in two of four runs, on different tests each time.
 - **Firefox ran to the end for the first time:** 1,182 passed, 6 failed (the five help-wording failures of F51 and the log-out one above). The F49 Firefox fixes hold.

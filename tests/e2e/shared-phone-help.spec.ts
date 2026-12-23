@@ -29,7 +29,7 @@ test('two men, one phone: a person is told without a name, he is told they canno
   const { second, handle } = await twoMen(page);
   const sent = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/api/crisis/tickets'));
   await page.locator(BUTTON).click();
-  expect(await (await sent).json()).toEqual({ ok: true, tier: 1, named: false, helpUrl: '/help' });
+  expect(await (await sent).json()).toEqual({ ok: true, tier: 1, named: false, line: 'sentNoName', helpUrl: '/help' });
   await expect(page.locator(STATUS)).toContainText('Sent to the on-call team, without your name');
   await expect(page.locator(STATUS)).toContainText('cannot reply to you in the app');
   await expect(page.locator('a[href="/care"]'), 'no link to a thread that is not his').toHaveCount(0);

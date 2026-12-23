@@ -78,7 +78,7 @@ describe('F41: another man has signed in on this phone since the page was opened
     return { r, states, bodies };
   }
   it('says whose page it is, and says "without your name" only when the server did that', async () => {
-    const no = await shared([() => json(200, { ok: true, named: false })]);
+    const no = await shared([() => json(200, { ok: true, named: false, line: 'sentNoName' })]);
     expect(no.bodies[0].pageHandle).toBe('first_man');
     expect(no.states.at(-1)).toBe('sentNoName');
     expect((await shared([() => json(200, { ok: true, ticketId: 'x' })])).states.at(-1)).toBe('sent');

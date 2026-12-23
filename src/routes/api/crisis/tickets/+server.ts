@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
-import { raiseTicket } from '$lib/server/triage';
+import { raiseTicket, ticketByRef } from '$lib/server/triage';
 import { storeConfigured } from '$lib/server/db';
 import { ticketIdentity } from '$lib/server/crisis-consent';
 import { queuedByMismatch, NOT_YOURS } from '$lib/server/queued-by';
@@ -58,7 +58,20 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
   // the second man's name he would see the first man's thread, and refusing it would leave a man in danger alone. The
   // second man's consent is neither read nor written. No ticket id in the answer: this is his session.
   const shared = !!parsed.data.pageHandle && !!locals.session && queuedByMismatch(parsed.data.pageHandle, locals.session.handle);
+  // F43 (operator, 23 Dec: "Yes, send it"): his session has ended. The same: at once, without a name, nothing recorded as
+  // his consent. A session lookup that FAILED is not "signed out" (L93): the phone tries again, so he keeps his name.
+  const asked = parsed.data.consented === true || parsed.data.askedNow === true;
+  if (asked && !locals.session && locals.sessionUnknown) return json({ ok: false, helpUrl: '/help', reason: 'store_unavailable' }, { status: 503 });
+  const nameless = shared || (asked && !locals.session);
+  const ref = parsed.data.clientRef && UUID.test(parsed.data.clientRef) ? parsed.data.clientRef : undefined;
+  /** What his page may say. No request id, and no way to a thread, unless the request is his and he is signed in. */
+  const sent = (tier: number | null, named: boolean) =>
+    json({ ok: true, tier, named, line: named ? 'sentOnly' : shared ? 'sentNoName' : 'sentNoReply', helpUrl: '/help' });
   try {
+    // the same request again (a lost reply, a kept copy), now from another session than the one that raised it: it is
+    // already with the team. Nothing is raised, and no consent or audit entry is written that would tie it to an account.
+    const prior = asked && ref ? await ticketByRef(ref) : null;
+    if (prior && (nameless || prior.raisedBy !== locals.session?.accountId)) return sent(prior.tier, prior.raisedBy !== null);
     // identity is attached to a ticket ONLY with the man's specific Crisis-features consent (POPIA s26/s27;
     // operator decision 23 Sep); without it the ticket is raised as the help path always could — anonymous
     // L93: a FAILED consent lookup is not a "no" — for his own request it is "try again" (503), so an outage never
@@ -68,9 +81,9 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
     // it only labels a burst for the humans and can never refuse, delay or re-route this request
     const address = (() => { try { return getClientAddress(); } catch { return 'unknown'; } })();
     const [who, floodGroup] = await Promise.all([
-      shared ? { ok: true as const, raisedBy: null } : ticketIdentity({
+      nameless ? { ok: true as const, raisedBy: null } : ticketIdentity({
         accountId: locals.session?.accountId ?? null, consented: parsed.data.consented === true, askedNow: parsed.data.askedNow === true,
-        ref: parsed.data.clientRef && UUID.test(parsed.data.clientRef) ? parsed.data.clientRef : null,
+        ref: ref ?? null,
         askedAt: parsed.data.attemptedSeconds !== undefined ? new Date(Date.now() - parsed.data.attemptedSeconds * 1000) : null
       }),
       floodMark(address)
@@ -86,13 +99,13 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
       source: parsed.data.source,
       hint: parsed.data.hint,
       text: parsed.data.text,
-      clientRef: parsed.data.clientRef && UUID.test(parsed.data.clientRef) ? parsed.data.clientRef : undefined,
+      clientRef: ref,
       meta: { ...(parsed.data.attemptedSeconds ? { attemptedSeconds: parsed.data.attemptedSeconds } : {}), ...(floodGroup ? { floodGroup } : {}) }
     });
     // L101: a Tier-1 request alerts the on-call experts NOW (the 10 s tick is the safety net). Never awaited: the
     // answer to his phone never waits on an alert.
     if (res.broadcast) requestTick(); // L103: debounced
-    if (shared) return json({ ok: true, tier: res.tier, named: false, helpUrl: '/help' });
+    if (nameless) return sent(res.tier, false);
     return json({ ok: true, ticketId: res.ticketId, tier: res.tier, helpUrl: '/help' });
   } catch {
     return json({ ok: false, helpUrl: '/help', reason: 'error' }, { status: 500 });

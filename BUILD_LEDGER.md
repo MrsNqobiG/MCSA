@@ -6013,3 +6013,7 @@ FINDING: PR 24's Firefox job failed once with "page.goto: <unknown error>" (run 
 - `tools/vite/request-lines.mjs`: the test server notes each request's method, path, status and time. Off unless the browser tests ask; the deployed app does not use it. No query, body, header or cookie is written.
 - Not confirmed yet: that Firefox's own log carries the code. Tried here on Chromium only; the check on real Firefox is running in CI (throwaway branch, never merged).
 GUARD: `tests/unit/load-failure-reporter.test.ts` (prints both logs for a failed load only, from that moment only, and nothing private).
+
+## L740 — bits-ui 2.24.3, folded in from Dependabot #16 (23 Dec 2026)
+Operator, 23 Dec 2026, in this session: "Fold in and close 16".
+- `bits-ui` 2.24.2 → 2.24.3 (MIT, same maintainer, no install scripts). The published files were compared: the only code changes are in its context menu and its select, and `src/lib/look/kit` uses neither.

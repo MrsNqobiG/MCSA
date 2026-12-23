@@ -1,0 +1,173 @@
+import { test, expect, type Page } from '@playwright/test';
+import { NUMBERS } from './lines';
+import { submitForm } from './targets';
+
+/**
+ * F43 (operator, 23 Dec, "Yes, send it"): his session has ended and he presses "I'm not safe". A person is told at once,
+ * without his name; he reads that under the numbers. And a request left on the phone from before: never announced for what
+ * it is while nobody is signed in (someone else may be holding the phone), said plainly once he has signed in.
+ * The no-signal start is in offline-session-hint.spec.ts.
+ */
+test.use({ serviceWorkers: 'block' });
+const TICKET = '/api/crisis/tickets';
+const BUTTON = '[data-host="help-not-safe"] button';
+const STATUS = '[data-host="ticket-status"]';
+const NOTICE = '[data-host-screen="queued"]';
+const DONE = 'Sent to the on-call team, without your name. They cannot reply to you in the app';
+const post = (page: Page, path: string, body: unknown) => page.evaluate(async ([p, b]) => (await fetch(p as string, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).status, [path, body] as const);
+const kept = (page: Page) => page.evaluate(async () => {
+  if (!((await indexedDB.databases?.()) ?? []).some((d) => d.name === 'mcsa-queue')) return 0;
+  return new Promise<number>((resolve) => { const r = indexedDB.open('mcsa-queue'); r.onsuccess = () => { const g = r.result.transaction('items').objectStore('items').count(); g.onsuccess = () => { r.result.close(); resolve(g.result); }; }; });
+});
+
+async function atHelp(page: Page) {
+  test.skip(!(await (await page.request.get('/api/health')).json()).accounts, 'NO DATABASE — this test DID NOT RUN');
+  const handle = 'sh_' + Math.random().toString(36).slice(2, 10);
+  await page.goto('/help');
+  expect(await post(page, '/api/auth/signup', { handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] })).toBe(200);
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=home')]);
+  await page.locator('[data-action="tb.go"]', { hasText: /help/i }).first().click();
+  await expect(page.locator(BUTTON)).toBeVisible();
+  return handle;
+}
+const endSession = (page: Page) => post(page, '/api/auth/signout', {});
+async function signIn(page: Page, handle: string) {
+  await page.goto('/signin');
+  await page.fill('input[name="handle"]', handle);
+  await page.fill('input[name="passphrase"]', 'correct horse battery');
+  await submitForm(page, page.locator('form:has(input[name="handle"]) button').first());
+  await expect.poll(async () => (await (await page.request.get('/api/me')).json()).handle).toBe(handle);
+}
+
+test('his session ended with the page open: sent at once without his name, the numbers first, nothing kept, no thread', async ({ page }) => {
+  const handle = await atHelp(page);
+  await endSession(page);
+  await page.locator(BUTTON).click();
+  await expect(page.locator(STATUS)).toContainText(DONE);
+  await expect(page.locator(STATUS)).not.toContainText('someone else');
+  await expect(page.locator('a[href="/care"]')).toHaveCount(0);
+  expect((await page.locator(NUMBERS).first().boundingBox())!.y).toBeLessThan((await page.locator(STATUS).boundingBox())!.y);
+  await expect.poll(() => kept(page)).toBe(0);
+  // signing in again sends nothing more, and says nothing more
+  const again: string[] = [];
+  page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith(TICKET)) again.push(r.url()); });
+  await signIn(page, handle);
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=home')]);
+  await page.waitForTimeout(1000);
+  expect(again).toEqual([]);
+  await expect(page.locator(NOTICE)).toHaveCount(0);
+});
+
+test('the reply is lost: it is sent again under the same one-time reference, and he reads one true line', async ({ page }) => {
+  await atHelp(page);
+  await endSession(page);
+  const refs: string[] = [];
+  await page.route('**' + TICKET, async (r) => {
+    const body = r.request().postDataJSON() as { clientRef: string; queuedBy?: string };
+    if (body.queuedBy) { await r.continue(); return; } // the kept copy, refused with a 409 while nobody is signed in
+    refs.push(body.clientRef);
+    if (refs.length > 1) { await r.continue(); return; }
+    await r.fetch(); // it reached us
+    await r.abort(); // and the answer never came back
+  });
+  await page.locator(BUTTON).click();
+  await expect(page.locator(STATUS)).toContainText('not sent yet');
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(page.locator(STATUS)).toContainText(DONE, { timeout: 15_000 });
+  expect(refs.length).toBe(2);
+  expect(new Set(refs).size).toBe(1);
+});
+
+for (const first of ['the start-up answer', 'the request'] as const) {
+  test(`no signal at start, then signal, ${first} landing first: one request and one true line`, async ({ page }) => {
+    await atHelp(page);
+    // he opens the app with no answer from us; his phone still knows someone was signed in here
+    let up = false;
+    await page.route('**/api/me', async (r) => { if (!up) { await r.abort(); return; } if (first === 'the request') await new Promise((x) => setTimeout(x, 1500)); await r.continue(); });
+    const refs: string[] = [];
+    await page.route('**' + TICKET, async (r) => {
+      if (!up) { await r.abort(); return; }
+      refs.push((r.request().postDataJSON() as { clientRef: string }).clientRef);
+      if (first === 'the start-up answer') await new Promise((x) => setTimeout(x, 1500));
+      await r.continue();
+    });
+    await page.goto('/?screen=help');
+    await page.locator(BUTTON).click();
+    await page.locator('[data-action="askNowYes"]').click();
+    await expect(page.locator(STATUS)).toContainText('not sent yet');
+    await endSession(page);
+    up = true;
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    if (first === 'the start-up answer') { await page.waitForTimeout(800); await expect(page.locator(STATUS)).not.toContainText(/not sent:|sent to the on-call/i); }
+    await expect(page.locator(STATUS)).toContainText(DONE, { timeout: 15_000 });
+    await page.waitForTimeout(2000); // the other answer lands too, and changes nothing
+    await expect(page.locator(STATUS)).toContainText(DONE);
+    expect(refs.length).toBe(1);
+    expect(await kept(page)).toBe(0);
+  });
+}
+
+test('left on the phone from before: nothing says what it is until he has signed in; then he is told plainly, with its age', async ({ page }) => {
+  const handle = await atHelp(page);
+  await page.route('**' + TICKET, (r) => r.abort());
+  await page.locator(BUTTON).click();
+  await expect(page.locator(STATUS)).toContainText("when there's signal and you're signed in");
+  await endSession(page);
+  await page.unroute('**' + TICKET);
+  const sent: string[] = [];
+  page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith(TICKET)) sent.push((r.postDataJSON() as { clientRef: string }).clientRef); });
+
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=home')]); // closed, opened again
+  await expect(page.locator(NOTICE)).toContainText("Something saved on this phone hasn't been sent. Sign in to send it.");
+  await expect(page.locator(NOTICE).getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await expect(page.locator(NOTICE).getByRole('button', { name: 'See the help numbers' })).toBeVisible();
+  const said = /on-call|not safe|request for help|asked for help|your request/i;
+  expect(await page.locator(NOTICE).innerHTML()).not.toMatch(said);
+  expect(await page.locator(STATUS).allInnerTexts()).toEqual([]);
+  expect(await page.title()).not.toMatch(said);
+  expect(await page.evaluate(() => document.documentElement.outerHTML.replace(/<script[\s\S]*?<\/script>/g, ''))).not.toMatch(/request for help|has reached the on-call|not sent yet/i);
+  expect(await page.evaluate(async () => (await (await navigator.serviceWorker?.getRegistration?.())?.getNotifications?.())?.length ?? 0)).toBe(0);
+  expect(sent, 'never sent without a name hours later').toEqual([]);
+
+  // it goes from the page he lands on; that page is cut off after the request reached us and before the answer came back
+  let cut = () => {};
+  const reached = new Promise<void>((x) => { cut = x; });
+  await page.route('**' + TICKET, async (r) => { await r.fetch(); cut(); }, { times: 1 });
+  await signIn(page, handle);
+  await reached;
+  await page.goto('/?screen=home');
+  await expect(page.locator(NOTICE)).toContainText(/Your request for help from \d+ minutes? ago has reached the on-call team\./, { timeout: 15_000 });
+  await expect(page.locator(NOTICE).getByRole('heading')).toHaveText('Sent');
+  expect(sent.length, 'sent again, because the first answer was lost').toBe(2);
+  expect(new Set(sent).size, 'under the same one-time reference: one request (signed-out-help.test.ts)').toBe(1);
+  await expect.poll(() => kept(page)).toBe(0);
+});
+
+test('left on the phone from before, and a different man signs in: he sees nothing about it, and it is never sent', async ({ page }) => {
+  await atHelp(page);
+  await page.route('**' + TICKET, (r) => r.abort());
+  await page.locator(BUTTON).click();
+  await expect(page.locator(STATUS)).toContainText('not sent yet');
+  await endSession(page);
+  await page.unroute('**' + TICKET);
+  await page.goto('/help');
+  const second = 'sh2_' + Math.random().toString(36).slice(2, 9);
+  expect(await post(page, '/api/auth/signup', { handle: second, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] })).toBe(200);
+  await endSession(page);
+  expect(await kept(page), 'still on the phone when he arrives').toBeGreaterThan(0);
+  const answered: number[] = [];
+  page.on('response', (r) => { if (r.request().method() === 'POST' && r.url().endsWith(TICKET)) answered.push(r.status()); });
+
+  await signIn(page, second);
+  for (const screen of ['home', 'help', 'home']) {
+    await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=' + screen)]);
+    await page.waitForTimeout(700);
+    await expect(page.locator(NOTICE)).toHaveCount(0);
+    expect(await page.locator(STATUS).allInnerTexts()).toEqual([]);
+    await expect(page.locator('body')).not.toContainText(/request for help from|hasn't been sent|has reached the on-call/i);
+  }
+  await expect.poll(() => kept(page)).toBe(0);
+  expect(answered, 'never accepted under his session').not.toContain(200);
+  const mine = await (await page.request.get('/api/me')).json();
+  expect(mine.handle).toBe(second);
+});

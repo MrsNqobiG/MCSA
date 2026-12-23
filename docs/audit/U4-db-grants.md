@@ -65,7 +65,7 @@
 | `operational.webauthn_challenges` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.webauthn_credentials` | table | SELECT, INSERT, UPDATE, DELETE |
 
-### `mcsa_cl` (store: clinical) — 6 relations
+### `mcsa_cl` (store: clinical) — 7 relations
 
 | Relation | Kind | Privileges |
 |---|---|---|
@@ -73,6 +73,7 @@
 | `clinical.care_messages` | table | SELECT, INSERT, UPDATE, DELETE |
 | `clinical.checkins` | table | SELECT, INSERT, UPDATE, DELETE |
 | `clinical.crisis_tickets` | table | SELECT, INSERT, UPDATE, DELETE |
+| `clinical.expert_questions` | table | SELECT, INSERT, UPDATE, DELETE |
 | `clinical.review_items` | table | SELECT, INSERT, UPDATE, DELETE |
 | `clinical.ticket_events` | table | SELECT, INSERT, UPDATE, DELETE |
 

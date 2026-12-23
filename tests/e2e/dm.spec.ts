@@ -439,7 +439,23 @@ test('F20: a message that waits goes only as the man who wrote it, a refused one
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
   await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
-  await expect.poll(async () => page.evaluate(async () => (await indexedDB.databases()).some((d) => d.name === 'mcsa-messages'))).toBe(false);
+  // Firefox in CI: the database was still listed 5 s after log-out, cause not known (no Firefox here). A failure now says what is in it:
+  // an empty one made again by the signed-out page is not the same fault as his messages left behind.
+  try { await expect.poll(async () => page.evaluate(async () => (await indexedDB.databases()).some((d) => d.name === 'mcsa-messages'))).toBe(false); }
+  catch (e) {
+    const inside = await page.evaluate(() => new Promise<string>((done) => {
+      const r = indexedDB.open('mcsa-messages');
+      r.onerror = () => done('could not be opened'); r.onblocked = () => done('blocked');
+      r.onsuccess = () => {
+        const db = r.result, names = [...db.objectStoreNames];
+        if (!names.length) { db.close(); done(`version ${db.version}, no stores`); return; }
+        const out: string[] = []; const tx = db.transaction(names);
+        for (const n of names) { const c = tx.objectStore(n).count(); c.onsuccess = () => out.push(`${n}: ${c.result} rows`); }
+        tx.oncomplete = () => { db.close(); done(`version ${db.version}; ${out.join(', ')}`); };
+      };
+    }));
+    throw new Error(`${(e as Error).message}\nIN THE DATABASE: ${inside}`);
+  }
   await ctx.close();
 });
 

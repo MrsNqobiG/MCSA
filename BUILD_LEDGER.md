@@ -5996,5 +5996,7 @@ GUARD: `scripts/audit/ci-pins.mjs` fails if the trigger is missing or has any fi
 
 ## L737 — a busy download server no longer fails the required check at once (23 Dec 2026)
 DEFECT: PR 21's `build-audit-test` went red on the `formal` step alone. Maven Central answered 429 (too many requests) four times in about 7 seconds, the download of the Alloy checker gave up, and the crisis-ticket model check did not run. Everything else in the job passed. The same check, on the same commit with the same checksummed file, passes locally: 6 safety properties hold.
-- `.github/workflows/ci.yml`: both downloads (Alloy, Trivy) now retry 8 times, for up to 5 minutes. Tried against a local server that refuses four times: the old settings fail, the new ones succeed. A server that refuses for longer still fails the step, as it should: a check that did not run is not a pass. The checksums are unchanged.
-GUARD: `scripts/audit/ci-pins.mjs` fails on any https download in a workflow without these retries. Seeded with the old setting: FAIL; clean: PASS.
+- `tools/fetch-pinned.mjs` now does both downloads (Alloy, Trivy): it tries each source, then waits 15, 30, 60 and 120 s between further rounds. The SHA-256 is checked on every download. A wrong file stops at once, is deleted, and no other source is tried. No file, or a wrong one, fails the step.
+- Alloy has a second source, Google's public mirror of Maven Central; downloaded 23 Dec, its file has the pinned checksum. Alloy's own GitHub release is a different build (another checksum), so it is not used. Trivy has one source.
+- Not done: keeping the verified jar between runs. That needs a new action (`actions/cache`), which is the operator's decision.
+GUARD: `tests/unit/fetch-pinned.test.ts` (every source refused: fails; a wrong file: fails, and no other source is asked; busy then ready, and first source busy: pass) and `scripts/audit/ci-pins.mjs` (no raw https download in a workflow). Seeded: FAIL; clean: PASS.

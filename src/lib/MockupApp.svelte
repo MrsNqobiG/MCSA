@@ -18,6 +18,7 @@
   import { createHelpRequester } from './help-request.js';
   import { classifyAnswer } from './server-answer.js';
   import { newClientRef } from './client-ref.js';
+  import { wordingVersion } from './consent-version.js';
 
   let { startScreen = 'landing', startOverlay = '', dmUnlocked = true, rallyTiming = 'tiered' } = $props();
 
@@ -598,11 +599,15 @@
   // L165 consent queue: his NEWEST move of a purpose wins — an older queued move of the same purpose is removed first and
   // the flush waits for that local removal (never for the network). Shared by the A2b/S2 switches and the L709 feelings control.
   function pushConsent(/** @type {string} */ purpose, /** @type {boolean} */ granted) {
+    // SG2: the words on his screen at the tap, and one reference for this answer however often it is sent
+    const c = v.consents?.[SWITCHES.indexOf(purpose)];
+    const version = wordingVersion(purpose, c ? `${c.title} — ${c.sub}` : v.feelingsSentence).catch(() => undefined);
+    const clientRef = newClientRef();
     const cleared = removeWhere((/** @type {string} */ p, /** @type {{ purpose?: string } | undefined} */ b) => p === '/api/consent' && b?.purpose === purpose).catch(() => {});
     consentCleared = Promise.all([consentCleared, cleared]).then(() => {});
     // return the write so the feelings card can re-read AFTER the move lands (online: the POST; offline: the queue), never
     // before — otherwise the GET beats the POST and the card shows the pre-change state for the rest of the session.
-    return cleared.then(() => saveOrQueue('/api/consent', { purpose, granted }));
+    return cleared.then(async () => saveOrQueue('/api/consent', { purpose, granted, clientRef, wordingVersion: await version }));
   }
   // L709: the special-information "feelings" consent for the privacy centre — current state + the wording version he
   // agreed to + when (x_feelings). Fetched when S2 opens and after a withdraw/grant; null when he has no record.

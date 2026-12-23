@@ -5941,3 +5941,11 @@ Checks: Chromium, a11y + look-modes + screens-firesides: 72 passed, 1 failed. Th
 - **Fix:** no age limit. While it still waits, everyone told so far (on-call experts, the escalation role, and the backup once it has fallen back) gets a push every `remindEverySeconds`. Only a claim or a close ends it. Periods are clock periods, so many old requests are still one message per person.
 - Store: clinical, migration 0048. One reminder row per request, round and person, however long the wait. No new content: the alert text is unchanged.
 GUARD: `tests/tier1/alert-outbox.test.ts` (four SG1 tests, written first: all four failed before the change).
+
+### SG2 — a consent record is evidence: locked, dated when he tapped, one per answer (23 Dec 2026)
+**Limits first:** records made before this keep the date they arrived. The receipts page still shows "When we got it": `build/full-features` owns that page and can now show both times. The table's owner (migrations, never the app) can still change a record.
+- **DEFECT:** the app's own database login could change or delete a consent record and its words; 0006 only said it was append-only.
+- **DEFECT:** an answer given with no signal was dated when it arrived, was stored twice when a reply was lost, and a late "yes" could undo a "no" he gave after it on another phone.
+- **Fix:** migration 0049 takes UPDATE, DELETE and TRUNCATE away from the app's login (deleting an account still removes his records) and adds a reference per answer. The phone sends that reference, how long the answer waited, and the version of the words on its screen. A "no" always takes effect; a "yes" is not stored if he said no after it. Words we never published are marked "not known", never claimed as the ones he saw.
+- Nothing about an answer can make the server refuse it: a reference, wait or version it can't read is ignored.
+GUARD: `tests/tier1/consent-integrity.test.ts` (written first: seven of nine failed before the change), `tests/e2e/offline-queue.spec.ts`.

@@ -238,11 +238,12 @@ export async function flush(send, owner) {
     for (const { id, msg } of orderForFlush(readable)) {
       if (later.length && msg.path !== '/api/crisis/tickets' && msg.path !== '/api/consent' && !(await reask())) { stopped = true; break; }
       const it = { id };
-      const queuedSeconds = Math.max(0, Math.round((Date.now() - Number(msg.queuedAt || Date.now())) / 1000));
-      // check-ins say how long they waited (G1); a help request says how long since he tapped (L93), without its raw time
+      // rounded DOWN (SG2): rounding up could date a "yes" just before the "no" it followed, and the server would drop it
+      const queuedSeconds = Math.max(0, Math.floor((Date.now() - Number(msg.queuedAt || Date.now())) / 1000));
+      // check-ins (G1) and consent answers (SG2) say how long they waited; a help request says how long since he tapped (L93), without its raw time
       // L94: every queued write says whose it was; the server refuses one that is not the session's (409)
       let body = { ...msg.body, queuedBy: msg.owner };
-      if (msg.path === '/api/checkin') body = { ...body, queuedSeconds };
+      if (msg.path === '/api/checkin' || msg.path === '/api/consent') body = { ...body, queuedSeconds };
       else if (msg.path === '/api/crisis/tickets') {
         const { tappedAt, ...rest } = body;
         body = { ...rest, attemptedSeconds: Math.max(0, Math.round((Date.now() - Number(tappedAt || msg.queuedAt || Date.now())) / 1000)) };

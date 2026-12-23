@@ -6159,3 +6159,11 @@ GUARD: `tests/tier1/signed-out-help.test.ts` (7; 5 of the first 6 failed first),
 - **Notification lines too** (supervisor review): bookings, rally, experts, Fireside and reactions write a line without waiting for it, so one started in the last moment could be lost when the pools closed. The stop now waits for them, even one a last request starts while stopping.
 - **Limits:** a cut-off alert can arrive twice. A request raised in the last moment waits for the next server, whose background work starts with its first web request (a health check is enough). How long the host waits before killing is not known here: `docs/DEPLOY.md`, NEEDS-SOURCE.
 GUARD: `tests/tier1/clean-shutdown.test.ts` (4 tests on the real built server, all failing first), `tests/unit/shutdown.test.ts`.
+
+
+### F58 — DEFECT: notes for the builders showed on the help pages (23 Dec; found by PR 5's new check, asked for by the supervisor)
+- **What went wrong:** "(§12.4)" showed on `/help/numbers`, `/help/someone-else`, `/care` signed out and the error page; "⟦CLINICIAN-UNSIGNED⟧" showed on `/help/someone-else`. A man in trouble should not have to read our codes. Main has the same text.
+- **Now:** the pages say "Official source and date check pending." and "(draft guidance)". Both plain, honest lines stay. The marks are in `status` lines in `config/help-safety.v0.json`, for the clinician. No number changed.
+- **Test changed on purpose:** `help-numbers.spec.ts` expected the clinician mark on the page; it now expects "draft guidance".
+- **Limits:** the check looks for our known marks on pages for men; it does not judge the words, and it does not cover staff pages.
+GUARD: the builder-note check in `tests/e2e/a11y.spec.ts` (from PR 5; 5 pages failed first).

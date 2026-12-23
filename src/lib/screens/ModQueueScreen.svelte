@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R11: D2 Moderator queue in the approved look. HONEST SHELL (21 Nov seam: in-phone staff = website-look shell; every
      report, rally request and decision opens the native /moderate or /review, where the "why" checkpoint lives once; never
      a phone-only copy). KEPT, all real: v.modStats' ms.go (→ /moderate), v.rallyRequests' rq.approve / rq.decline (→

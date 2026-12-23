@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R8: A18 Room settings in the approved look. Session C's real holder (v.roomHolderName, v.roomHolderAvatar) is read
      first; the design's own words and face are the fallback, as their seams do. An EMPTY avatar means nobody holds the
      room (session B's L428 contract): then no picture at all, never the design's face beside "No moderator yet". Today's switches (still real switches, announced as switches), the room

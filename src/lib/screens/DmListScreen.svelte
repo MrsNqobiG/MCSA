@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R7: A19 Inbox (and A21, its locked state) in the approved look. Today's words, filters, threads, the earned-unlock
      wall and every handler come from the same view model (v); only the look is new. -->
 <script>

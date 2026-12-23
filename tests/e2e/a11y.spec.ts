@@ -17,6 +17,9 @@ async function sweep(page: Page, targets: Target[], rows: string[], unexpected: 
   for (const { name, url } of targets) {
     await page.goto(url);
     await page.waitForTimeout(150);
+    // A screen eases in over 180 ms (opacity). Measured mid-way, every word on it fails contrast (mobile Safari in CI, Search, 19 nodes,
+    // twice). The check is of the screen as it stands, so it waits for the page's own running animations to end.
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect?.getComputedTiming().iterations !== Infinity).map((x) => x.finished.catch(() => null))));
     // F22: a note written for the builders never reaches a man's screen (staff pages may carry sign-off marks)
     if (TARGETS.some((t) => t.name === name)) for (const m of new Set((await page.locator('body').innerText()).match(/⟦[^⟧]*|Δ\d+|§\s?\d+|UNSIGNED|NEEDS-SOURCE|OPEN-OPERATOR|threshold OPEN|in this build/gi) ?? [])) unexpected.push(`${name}: builder note on screen: ${m}`);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);

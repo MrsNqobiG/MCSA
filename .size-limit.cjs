@@ -11,7 +11,8 @@ module.exports = [
   { name: 'First load of "/" — CSS', path: first.css, gzip: true, limit: '18 kB' },
   // Operator, 22 Dec 2026 ("Keep both limits"): the totals stay in the gate too, raised from 250 and 34 kB for this
   // branch's 169 pages. The service worker saves every built file, so the total reaches his phone as well.
-  { name: 'All client JS', path: `${imm}/**/*.js`, gzip: true, limit: '520 kB' },
-  { name: 'All client CSS', path: `${imm}/**/*.css`, gzip: true, limit: '96 kB' },
+  // Operator, 23 Dec 2026 ("Raise to 600 and 115"): totals raised from 520 and 96 kB for the remaining recovered pages (G48).
+  { name: 'All client JS', path: `${imm}/**/*.js`, gzip: true, limit: '600 kB' },
+  { name: 'All client CSS', path: `${imm}/**/*.css`, gzip: true, limit: '115 kB' },
   { name: 'Crisis card (raw, LOCKED ≤50 KB)', path: 'src/lib/generated/crisis-card.html', gzip: false, brotli: false, limit: '50 kB' }
 ];

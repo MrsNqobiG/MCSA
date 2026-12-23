@@ -6392,3 +6392,10 @@ GUARD: `tests/unit/public-info.test.ts`, `tests/unit/client-notes.test.ts`, `tes
 - **Left out of Gemini's drafts:** health and faith goals in plain storage, receipt and mood switches with no effect, "syncing when signal returns", a Man Power balance.
 - **Size:** the pages took all client JS to 522.43 kB. More config notes and copy that no page shows now stay out of the browser build: 519.88 of 520 kB; CSS 95.42 of 96 kB. No limit raised. Batch 6 cannot fit without a new saving or an operator decision.
 GUARD: `tests/unit/recovered-batch-5.test.ts`, `tests/unit/client-notes.test.ts`, `tests/e2e/recovered-batch-5.spec.ts`
+
+### G48 — whole-app size limits raised to 600 and 115 kB (operator, 23 Dec 2026: "Raise to 600 and 115")
+- **Why:** after batch 5 the totals were 519.88 of 520 kB JS and 95.42 of 96 kB CSS, with 45 recovered pages still to build.
+- **Unchanged:** the first-visit limits (132 kB JS, 18 kB CSS) and the 50 kB crisis card.
+- **Limitation:** on a first visit the service worker saves every built file, so a bigger total means more data for him. That still needs a proposal for the operator.
+- (G46 and G47 are on `gemini/screens-build`, PR 2, which keeps 520 and 96 kB.)
+GUARD: `.size-limit.cjs`

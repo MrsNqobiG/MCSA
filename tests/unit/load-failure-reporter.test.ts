@@ -57,7 +57,7 @@ describe('a page load that failed explains itself', () => {
     expect(fs.readFileSync(file, 'utf8')).not.toMatch(/-words/);
     server.close();
   });
-  it('L745: lines land in the order they happened, however close together', async () => {
+  it('L744: lines land in the order they happened, however close together', async () => {
     const file = path.join(temp(), 'requests.log');
     let use!: (q: http.IncomingMessage, s: http.ServerResponse, next: () => void) => void;
     requestLines(file).configurePreviewServer({ middlewares: { use: (fn) => { use = fn; } } });

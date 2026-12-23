@@ -10,7 +10,7 @@ export function requestLines(file = process.env.E2E_REQUEST_LINES) {
   const attach = (server) => {
     if (!file) return;
     fs.writeFileSync(file, '');
-    // L745: one stream, which writes in the order it is given. Separate appendFile calls could land out of order (seen in CI).
+    // L744: one stream, which writes in the order it is given. Separate appendFile calls could land out of order (seen in CI).
     const out = fs.createWriteStream(file, { flags: 'a' }).on('error', () => {});
     let n = 0;
     server.middlewares.use((req, res, next) => {

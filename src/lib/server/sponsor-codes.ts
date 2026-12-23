@@ -4,7 +4,7 @@ import { auditEvent } from './audit';
 import { env } from './env';
 
 /**
- * F58 — sponsor codes (ST-20; operator 19 Oct "1+2+3", Δ186). An admin adds a sponsor and issues codes; a man enters one and
+ * F62 — sponsor codes (ST-20; operator 19 Oct "1+2+3", Δ186). An admin adds a sponsor and issues codes; a man enters one and
  * that sponsor's sessions open for him. The sponsor never learns who joined: nothing here is read by a sponsor, the desk gets
  * a total only from MIN_GROUP men up, in tens, and the audit log names neither the man nor the sponsor when he joins or leaves
  * (with one sponsor, or a count that moves by one, a named join would say whose it was). A code is kept as a keyed hash.

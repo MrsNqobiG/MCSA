@@ -1,4 +1,4 @@
-<!-- ST-17 Dead-zone forecast (F59; operator 19 Oct, and 23 Dec: "Forecast only"). The phone notes, hour by hour, whether
+<!-- ST-17 Dead-zone forecast (F63; operator 19 Oct, and 23 Dec: "Forecast only"). The phone notes, hour by hour, whether
      MCSA answered it, and says when its signal usually drops. It does not save things ahead: a web app cannot wake itself.
      On this phone only; nothing is sent; no location. On unless he switches it off. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">

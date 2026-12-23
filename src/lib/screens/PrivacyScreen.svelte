@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R10: S2 Privacy centre in the approved look. Today's words and handlers (v): the four consent switches (still real
      switches, announced as switches), Download your data, Blocked (G28: opens his real list, N37), Delete
      your data, and the logging line. Words unchanged (consent/privacy surface). -->

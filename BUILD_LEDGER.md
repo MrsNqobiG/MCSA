@@ -7019,7 +7019,7 @@ GUARD: `tests/e2e/a11y.spec.ts`, `tests/e2e/home-real.spec.ts`, `tests/e2e/waiti
 - **Checks:** Chromium `a11y` and `look-modes` 193 passed (the five help-wording failures aside); `sync-honest-states` 3 of 3; type ratchet and dead-code pass.
 GUARD: `.size-limit.cjs`, `tests/e2e/targets.ts`, `tests/e2e/a11y.spec.ts`, `tests/e2e/look-modes.spec.ts`, `tests/e2e/sync-honest-states.spec.ts`
 
-### F58 — Sponsor code: he types it, and that sponsor is saved for him (ST-20) (23 Dec 2026)
+### F62 — Sponsor code: he types it, and that sponsor is saved for him (ST-20) (23 Dec 2026)
 - **Limitation first:** booking does not draw on a sponsor's pool yet, so "sessions left" is the number an admin last typed, and "sessions this year" counts his confirmed bookings by the day they were made. Sessions a man a year is typed per sponsor (per contract, OPEN). Men already in stay in when a code runs out or is taken back (OPEN). The wording is unreviewed. Checked in Chromium only.
 - **What is real:** an admin adds a sponsor and issues a code (`/admin/sponsors`); the code is shown once and kept only as a keyed hash. A member types it at `/settings/sponsor-code` (linked from Settings and from My pros and bookings); the server saves one sponsor for him, and he can remove it. Wrong and taken-back codes answer the same; a code past its date says so; an empty pool still takes his code and points to the free services directory. It is in his download (s23) and goes with his account (s24).
 - **Privacy:** no sponsor-facing read. The desk shows men joined only from 10 up, rounded down to the ten, never who. The audit log records a join or a leave under `system`, with neither the man nor the sponsor.
@@ -7028,7 +7028,7 @@ GUARD: `.size-limit.cjs`, `tests/e2e/targets.ts`, `tests/e2e/a11y.spec.ts`, `tes
 - **Count:** 153 of 612 work; men 138 of 298.
 GUARD: `tests/tier1/sponsor-codes.test.ts`, `tests/e2e/sponsor-code.spec.ts`
 
-### F59 — Dead-zone forecast: the phone says when his signal usually drops (ST-17) (23 Dec 2026)
+### F63 — Dead-zone forecast: the phone says when his signal usually drops (ST-17) (23 Dec 2026)
 - **Limitation first:** forecast only, by the operator's decision of 23 Dec ("Forecast only"): it does not save anything ahead, and X-09 stays not built. It learns only while the app is open and only from pages that ask MCSA through the shared read and send helpers, so a quiet day teaches it nothing. A server outage is noted the same as no signal. What stays on a shared phone after log-out: today's hours and a count of days for each hour of the day, with no dates (OPEN: clear it at log-out as well?). The wording is unreviewed. Checked in Chromium only.
 - **What is real:** `/settings/dead-zone`, linked from Settings and kept for no-signal use. A switch (on unless he turns it off), "Forget what it learned", and after 7 days of notes the hours in which MCSA usually went unanswered. An hour counts only when nothing was answered in it on at least half of three or more days. Nothing is sent; no location.
 - **Review (one independent reviewer):** 13 findings. Fixed: the store was a dated record of when the app was opened (now counts per hour only); "your signal has usually held" could be false; one time-out named a whole hour; a gateway error or a data-bundle page counted as an answer; "over 28 days" was untrue; focus left the switch; the switch could undo another page's notes; it showed "On" before the phone was read; the promise about writing with no signal was too broad; a write on every request; midnight spans; a phone that refuses storage said "0 of 7 days" for ever; thin tests.
@@ -7127,3 +7127,14 @@ GUARD: `tests/unit/ai-request.test.ts` (the assistant's real request through the
 - **Still true and not changed here:** the list shows for a moment before the server has answered who is there. That is how a man with no signal sees what is waiting.
 - **Checks (at the top of the stack, which holds all of this):** unit and database 1,840 + 1,010 passed, 2 skipped, 1 todo after the L742 test fix; 27 of 27 audits; Chromium wide set 539 passed, 5 failed (the builder notes showing on five help and staff pages, which the Crisis builder is fixing; the check stays); sizes: first visit 131.11 kB of 140, saved on the phone 465.9 kB of 520, help card 5.95 kB.
 GUARD: `tests/e2e/waiting.spec.ts`, `tests/unit/phone-mode.test.ts`
+
+### F61 — Home painted late: 31 style files held up the first paint, and I had not read that check (23 Dec 2026)
+- **Limitation first:** I missed this. The page-speed check in CI (`build-audit-test`, Lighthouse on slow 4G) has failed on this branch since at least `c6f8696`, with Home's main content at about 2.9 s against the 2.5 s limit, while `main` passes at about 1.9 s. I had been reading only the browser jobs. The figures below are from this machine with an older Chromium build; CI has not run this fix yet.
+- **Cause, measured:** F26 made 20 screens load only when opened. SvelteKit still links the style file of each one in Home's head, so a late screen never shows unstyled, and every linked file holds up the first paint. Home had 34 style files (31 of them under 1.2 kB) where `main` has 6: first paint 1.82 s against 1.05 s.
+- **Tried and dropped:** putting small style files into the page itself (`inlineStyleThreshold`). First paint improved, but the page grew from 15 kB to 52 kB and the main-content figure swung between 2.46 s and 3.25 s.
+- **Fix:** the 20 late screens and the four late panels (report, leave, log out, the app notice) carry their styles inside their own script (`css="injected"`), so nothing of theirs is fetched or linked until they are opened. Home now links 10 style files. Three runs: first paint 1.06 s, main content 2.11 s, score 0.99 (was 0.94).
+- **Cost:** scripts saved on the phone 479.21 kB of 520 (was 465.91); styles saved 61.6 kB of 96 (was 74.63). First visit unchanged at 131.24 kB of 140.
+- **Also here:** the `/settings/waiting` fix of F60 no longer adds a type error (one helper asks the state afresh).
+- **Checks:** `tests/unit/late-styles.test.ts` 25 of 25; `tests/e2e/first-paint.spec.ts` passes; Chromium on the changed screens and the wide set 565 passed, 5 failed (the five pages with builder notes, fixed by the Crisis builder's PR 49, not merged).
+- **Not ours, seen in the same CI job:** the container scan reports a HIGH finding in the base image's `libc6` with no fixed version yet. That is for the Integration & CI builder.
+GUARD: `tests/unit/late-styles.test.ts`, `tests/e2e/first-paint.spec.ts`

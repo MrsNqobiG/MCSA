@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- F36 (ST-23, N36): "Delete your data": his passphrase first (SG3), then still finding out, or done. Loaded when he asks. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   let { now, line = '', busy, press, again, close }: { now: string; line?: string; busy: boolean; press: (passphrase: string) => void; again: () => void; close: () => void } = $props();

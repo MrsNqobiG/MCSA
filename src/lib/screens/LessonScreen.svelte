@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R8: L2 Lesson in the approved look. Today's words, steps, "Try tonight", Back / next and every handler (v). -->
 <script>
   import '$lib/look/look.css';

@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- M6: the report he files, loaded when he taps Report (F46, to keep Majita light). What he typed and what came of it are on `rep`, so a look at Help loses nothing. -->
 <script lang="ts">
   import { fileReport } from './report-client';

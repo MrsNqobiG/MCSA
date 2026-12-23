@@ -1,6 +1,6 @@
 <!-- PF-07 My pros and bookings (layout and wording first drafted by Gemini, batch 09; recovered 21 Dec 2026, G28). Bookings and
      professionals come from his real GET /api/bookings (the newest 20). Ask an expert is demo and says so. Left out until
-     they exist: free sessions left, refer a brother. Sponsor code: ST-20 (F58), linked below. -->
+     they exist: free sessions left, refer a brother. Sponsor code: ST-20 (F62), linked below. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';

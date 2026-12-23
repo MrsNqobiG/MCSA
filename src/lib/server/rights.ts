@@ -109,7 +109,7 @@ export async function exportData(accountId: string) {
   const whatYouWroteToTheTeam = await myNotes(accountId, null); // F38
   const brothersFund = await fundExport(accountId); // F15
   const courseVotes = await votesExport(accountId); // F55
-  const sponsorCode = await sponsorExport(accountId); // F58
+  const sponsorCode = await sponsorExport(accountId); // F62
   const talkRequests = await talkExport(accountId); // F17
   const bookings = await bookingsExport(accountId); // F21: these were missing from a copy that says it is everything
   const messagesYouWrote = (await op.query( // F17: his own words; what other men wrote to him is theirs, and stays in his inbox

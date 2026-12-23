@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R9: A12 Rally moment in the approved look. Today's words, the rallied post, the Solidarity cluster, the words thread,
      the comment box and every handler (v). A badge is a word, never a colour alone. -->
 <script>

@@ -1,4 +1,4 @@
-// ST-17 Dead-zone forecast (F59; operator 19 Oct, and 23 Dec: "Forecast only"). The phone notes, hour by hour, whether MCSA
+// ST-17 Dead-zone forecast (F63; operator 19 Oct, and 23 Dec: "Forecast only"). The phone notes, hour by hour, whether MCSA
 // answered it, and from that says when its signal usually drops. It promises nothing more: a web app cannot wake itself to
 // save things ahead. Kept on this phone only, never sent, no location. On unless he switches it off (the 612 list: "men who
 // leave the forecast on"). It is about the phone, not about a man, so log-out leaves it; "Forget what it learned" clears it.

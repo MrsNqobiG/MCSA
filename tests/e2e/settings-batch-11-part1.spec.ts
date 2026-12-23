@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 
 /**
@@ -39,6 +40,27 @@ test('N35 server error: a plain error, nothing claimed as downloaded', async ({ 
   await page.goto('/settings/download-data');
   await page.locator('[data-action="n35.download"]').click();
   await expect(page.getByRole('alert')).toContainText('Nothing was downloaded');
+});
+
+// G47: SG3 made the export ask for his passphrase; this page must ask too, or it can never download anything
+test('N35 signed in: no passphrase or a wrong one gives nothing; the right one downloads his real file', async ({ page }) => {
+  test.skip(!(await (await page.request.get('/api/health')).json()).accounts, 'NO DATABASE — this test DID NOT RUN');
+  const handle = 'dl_' + Math.random().toString(36).slice(2, 10);
+  await page.goto('/help');
+  expect(await page.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) })).status, handle)).toBe(200);
+  await page.goto('/settings/download-data');
+  const btn = page.locator('[data-action="n35.download"]'), box = page.getByLabel(/Your passphrase/);
+  await btn.click();
+  await expect(page.getByRole('alert')).toContainText('Type your passphrase first.');
+  await box.fill('not my passphrase');
+  await btn.click();
+  await expect(page.getByRole('alert')).toContainText('That passphrase is not right.');
+  await box.fill('correct horse battery');
+  const file = page.waitForEvent('download');
+  await btn.click();
+  expect(fs.readFileSync(await (await file).path(), 'utf8')).toContain(handle);
+  await expect(box).toHaveValue('');
 });
 
 test('ST-04 keeps the choice on this phone under the app key', async ({ page }) => {

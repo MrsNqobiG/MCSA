@@ -830,6 +830,7 @@ export function wire(logic, host) {
       const TICKET_LINES = { sending: 'ticketSending', sent: 'ticketSent', queued: 'ticketQueued', notSaved: 'ticketNotSaved', signedOut: 'ticketSignedOut' };
       const key = TICKET_LINES[/** @type {keyof typeof TICKET_LINES} */ (s.x_ticket)];
       v.ticketLine = key ? copyOverrides.additions[key].value : '';
+      v.ticketLink = s.x_ticket === 'sent' ? copyOverrides.additions.ticketLink.value : ''; // M21: his thread is open once the server has his request
       v.downloadData = host.downloadData;
       v.deleteData = host.requestDelete;
       v.logOut = host.logOut;

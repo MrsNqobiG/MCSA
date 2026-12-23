@@ -69,8 +69,7 @@ jobs:
         run: (npm install -g npm@11.21.3 && npm ci) 2>&1 | tee "$RUNNER_TEMP/ci-out/01-npm-ci.log"
       - id: depaudit
         continue-on-error: true
-        # L719 (operator, 20 Dec): ADVISORY. It runs and reports, but neither gate reads it (named in ci-pins
-        # ADVISORY_STEPS). The SvelteKit advisories are cleared by the Kit 3 upgrade PR.
+        # L731: required again. It was advisory (L719) only until the Kit 3 upgrade cleared the SvelteKit advisories.
         # L64: the dependencies that ship (runtime only). Fails at moderate or worse; lows are logged
         # and read by a person (the known one, cookie <0.7.0 via SvelteKit, is dev-side and recorded).
         # L81: ALSO the whole tree at high or worse — SvelteKit and Svelte are listed as dev dependencies here, yet
@@ -123,8 +122,10 @@ jobs:
         continue-on-error: true
         run: |
           node tools/gen-alloy.mjs --check
-          curl -sSfL --retry 3 -o "$RUNNER_TEMP/alloy.jar" https://repo1.maven.org/maven2/org/alloytools/org.alloytools.alloy.dist/6.2.0/org.alloytools.alloy.dist-6.2.0.jar
-          echo "6037cbeee0e8423c1c468447ed10f5fcf2f2743a2ffc39cb1c81f2905c0fdb9d  $RUNNER_TEMP/alloy.jar" | sha256sum -c -
+          # L737: Maven Central, then Google's public mirror of it (the same file); the checksum decides, whichever answers
+          node tools/fetch-pinned.mjs "$RUNNER_TEMP/alloy.jar" 6037cbeee0e8423c1c468447ed10f5fcf2f2743a2ffc39cb1c81f2905c0fdb9d \
+            https://repo1.maven.org/maven2/org/alloytools/org.alloytools.alloy.dist/6.2.0/org.alloytools.alloy.dist-6.2.0.jar \
+            https://maven-central.storage-download.googleapis.com/maven2/org/alloytools/org.alloytools.alloy.dist/6.2.0/org.alloytools.alloy.dist-6.2.0.jar
           node tools/alloy-check.mjs "$RUNNER_TEMP/alloy.jar" 2>&1 | tee "$RUNNER_TEMP/ci-out/05b-alloy.log"
       # K2 (operator 16 Dec, "Yes, all six"): size budgets (size-limit), then Lighthouse on a mid-range phone profile
       # against the built app (reports stay in the artifact; nothing is uploaded anywhere).
@@ -136,7 +137,8 @@ jobs:
           # the same database during the Tier-1 suite, and a tested tick was skipped (4a7b057, alert-outbox L108).
           PORT=3105 ORIGIN=http://localhost:3105 node build/index.js > "$RUNNER_TEMP/ci-out/05d-lh-server.log" 2>&1 &
           LH_SERVER=$!
-          trap 'kill "$LH_SERVER" 2>/dev/null || true' EXIT
+          # L738: -9, and wait for it. Asked politely, it was still running 65 s later (measured), delivering the tests' alerts.
+          trap 'kill -9 "$LH_SERVER" 2>/dev/null || true; wait "$LH_SERVER" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:3105/help && break; sleep 1; done
           export CHROME_PATH="$(node -e "console.log(require('@playwright/test').chromium.executablePath())")" MCSA_LH_BASE=http://localhost:3105
           npx playwright install chromium >/dev/null
@@ -147,8 +149,8 @@ jobs:
       - id: trivy
         continue-on-error: true
         run: |
-          curl -sSfL --retry 3 -o "$RUNNER_TEMP/trivy.tgz" https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
-          echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  $RUNNER_TEMP/trivy.tgz" | sha256sum -c -
+          node tools/fetch-pinned.mjs "$RUNNER_TEMP/trivy.tgz" c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6 \
+            https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
           tar -xzf "$RUNNER_TEMP/trivy.tgz" -C "$RUNNER_TEMP" trivy
           "$RUNNER_TEMP/trivy" fs --ignorefile .trivyignore.yaml --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress . 2>&1 | tee "$RUNNER_TEMP/ci-out/05e-trivy-fs.log"
       # L719 (operator, 20 Dec): the image scan is ADVISORY. It still runs and reports (OUTCOMES.txt and the
@@ -222,6 +224,7 @@ jobs:
         run: |
           {
             echo "install:   ${{ steps.install.outcome }}"
+            echo "depaudit:  ${{ steps.depaudit.outcome }}"
             echo "sbom:      ${{ steps.sbom.outcome }}"
             echo "migrate:   ${{ steps.migrate.outcome }}"
             echo "provision: ${{ steps.provision.outcome }}"
@@ -238,7 +241,6 @@ jobs:
             echo "e2e:       ${{ steps.e2e.outcome }}"
             echo "load:      ${{ steps.load.outcome }}"
             echo "gameday:   ${{ steps.gameday.outcome }}"
-            echo "advisory (L719, not gated) depaudit = ${{ steps.depaudit.outcome }}"
             echo "advisory (L719, not gated) trivy-image = ${{ steps.trivy-image.outcome }}"
           } > "$RUNNER_TEMP/ci-out/OUTCOMES.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -247,12 +249,12 @@ jobs:
       # L717: THIS job's own gate. build-audit-test is the required check on main, so it must fail when any of
       # its steps fails. Steps keep continue-on-error so every check still runs and the evidence uploads; this
       # last step, not continue-on-error, turns any outcome but success into a red job.
-      # L719: depaudit and trivy-image are ADVISORY (operator, 20 Dec) and deliberately not read here.
+      # L719: trivy-image is ADVISORY (operator, 20 Dec) and deliberately not read here. L731: depaudit is read again.
       - name: gate
         if: always()
         run: |
           bad=0
-          for o in "install=${{ steps.install.outcome }}" "sbom=${{ steps.sbom.outcome }}" "migrate=${{ steps.migrate.outcome }}" "provision=${{ steps.provision.outcome }}" "seed=${{ steps.seed.outcome }}" "fault=${{ steps.fault.outcome }}" "image=${{ steps.image.outcome }}" "build=${{ steps.build.outcome }}" "audits=${{ steps.audits.outcome }}" "formal=${{ steps.formal.outcome }}" "quality=${{ steps.quality.outcome }}" "trivy=${{ steps.trivy.outcome }}" "tier1=${{ steps.tier1.outcome }}" "reseed=${{ steps.reseed.outcome }}" "e2e=${{ steps.e2e.outcome }}" "load=${{ steps.load.outcome }}" "gameday=${{ steps.gameday.outcome }}"; do
+          for o in "install=${{ steps.install.outcome }}" "depaudit=${{ steps.depaudit.outcome }}" "sbom=${{ steps.sbom.outcome }}" "migrate=${{ steps.migrate.outcome }}" "provision=${{ steps.provision.outcome }}" "seed=${{ steps.seed.outcome }}" "fault=${{ steps.fault.outcome }}" "image=${{ steps.image.outcome }}" "build=${{ steps.build.outcome }}" "audits=${{ steps.audits.outcome }}" "formal=${{ steps.formal.outcome }}" "quality=${{ steps.quality.outcome }}" "trivy=${{ steps.trivy.outcome }}" "tier1=${{ steps.tier1.outcome }}" "reseed=${{ steps.reseed.outcome }}" "e2e=${{ steps.e2e.outcome }}" "load=${{ steps.load.outcome }}" "gameday=${{ steps.gameday.outcome }}"; do
             [ "${o#*=}" = success ] || { echo "step did not succeed: $o"; bad=1; }
           done
           exit $bad

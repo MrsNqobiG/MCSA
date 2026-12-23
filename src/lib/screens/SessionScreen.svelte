@@ -2,9 +2,12 @@
      messages, the supervision line, the message box (placeholder "Write to Zakes") and the Start and send buttons, which
      have no handler in the design (On the fire: a demo thread). Only the look is new. -->
 <script>
+  import { onMount } from 'svelte';
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
   let { v } = $props();
+  let ready = $state(false); // L747: Send waits until the app has started
+  onMount(() => { ready = true; });
 </script>
 
 <div class="lk" data-screen-label="E5 Session thread">
@@ -26,7 +29,7 @@
   </div>
   <div class="compose">
     <input placeholder="Write to Zakes" />
-    <button class="lk-ibtn fill" aria-label={v.a11y.send}><Icon name="send" /></button>
+    <button class="lk-ibtn fill" disabled={!ready} aria-label={v.a11y.send}><Icon name="send" /></button>
   </div>
 </div>
 

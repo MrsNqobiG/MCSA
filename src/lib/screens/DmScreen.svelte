@@ -2,12 +2,18 @@
      handler come from the same view model (v). The "If tonight is heavy" card is crisis wording: its words are unchanged,
      it stays marked data-plain (the phone's own fonts) and only its button grows to the 48px target. -->
 <script>
+  import { onMount } from 'svelte';
+  import { earlyWords } from '$lib/early-words.js';
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
   import EmptyState from '$lib/look/EmptyState.svelte';
   import copy from '../../../config/copy-overrides.v0.json';
   const C = copy.additions;
   let { v } = $props();
+  // L747: Send waits until it works, and words typed before the app started are kept (and seen like any others)
+  const early = earlyWords('[data-screen-label="A20 DM conversation"] .compose input');
+  let ready = $state(false);
+  onMount(() => { if (early && early !== v.dmText) v.onDmText({ target: { value: early } }); ready = true; });
 </script>
 
 <div class="lk" data-screen-label="A20 DM conversation" data-motion>
@@ -35,7 +41,7 @@
   </div>
   <div class="compose">
     <input value={v.dmText} oninput={v.onDmText} placeholder="Message" />
-    <button class="lk-ibtn fill" data-action="sendDm" onclick={v.sendDm} aria-label={v.a11y.send}><Icon name="send" /></button>
+    <button class="lk-ibtn fill" disabled={!ready} data-action="sendDm" onclick={v.sendDm} aria-label={v.a11y.send}><Icon name="send" /></button>
   </div>
 </div>
 

@@ -6110,3 +6110,10 @@ Limits first: the moderator assistant's real request was checked against a stand
 - `actions/setup-node` 4.4.0 to 7.2.0 (#36), in every job, the new `drills` one included.
 - Held back: `typescript` 7.1.2 (#40). svelte-check calls its TypeScript 7 support experimental and refuses to check Svelte files without a further package and a tsconfig entry, which is a new dependency (§12.3) for no gain today.
 GUARD: `tests/unit/ai-request.test.ts` (the assistant's real request through the real SDK: address, version, key header, fields, fixed choices, one try only, and no suggestion on a refusal; fails on the old SDK).
+
+## L747 — Send waits until it works, and words typed early are kept (23 Dec 2026)
+Limits first: Send on E5 (the professional's session) is not connected to anything, before or after this change; it is only held until the app has started. Only Chromium runs here.
+**DEFECT:** on a slow phone, A10, A12, A20 and E5 can be read and typed in before the app has started (also A20 with DMs locked, and A10 behind the sticker sheet). A tap on Send in that time did nothing and said nothing. In A10, A12 and A20 the app then wiped his words as it started, so in A20 heavy words brought no help card.
+- Send is off until the app has started. `src/lib/early-words.js` reads what he has typed, and the screen gives it to its own message box, as G25 does in the composer. The word check and the help card are unchanged; they now see those words.
+- PR 2's `early-tap.spec.ts` lists these six views as known gaps (`KNOWN_SILENT_SEND`). Whichever of the two merges second must empty that list; the test fails until it does.
+GUARD: `tests/e2e/send-early-tap.spec.ts` (the six views, the A20 help card, and an early rally word that is really sent). All eight fail on the old screens and pass on the new ones.

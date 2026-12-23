@@ -1,9 +1,15 @@
 <!-- R9: A12 Rally moment in the approved look. Today's words, the rallied post, the Solidarity cluster, the words thread,
      the comment box and every handler (v). A badge is a word, never a colour alone. -->
 <script>
+  import { onMount } from 'svelte';
+  import { earlyWords } from '$lib/early-words.js';
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
   let { v } = $props();
+  // L747: Send waits until it works, and words typed before the app started are kept (and seen like any others)
+  const early = earlyWords('[data-screen-label="A12 Rally moment"] .compose input');
+  let ready = $state(false);
+  onMount(() => { if (early && early !== v.comment) v.onComment({ target: { value: early } }); ready = true; });
 </script>
 
 <div class="lk" data-screen-label="A12 Rally moment">
@@ -39,7 +45,7 @@
   </div>
   <div class="compose">
     <input value={v.comment} oninput={v.onComment} placeholder="Say something to him, bra" />
-    <button class="lk-ibtn fill" data-action="sendComment" onclick={v.sendComment} aria-label={v.a11y.send}><Icon name="send" /></button>
+    <button class="lk-ibtn fill" disabled={!ready} data-action="sendComment" onclick={v.sendComment} aria-label={v.a11y.send}><Icon name="send" /></button>
   </div>
 </div>
 

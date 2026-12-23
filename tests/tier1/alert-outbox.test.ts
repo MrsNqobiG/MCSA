@@ -308,6 +308,23 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
     expect(told(old)).toEqual([]);
   });
 
+  it('every ten minutes: not before, then each period, until someone claims it or it is closed (operator, 23 Dec)', async () => {
+    expect(outbox.alertTimings().remindEverySeconds).toBe(600);
+    for (const end of ['claim', 'close'] as const) {
+      const { ticketId } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
+      const reminded = async (s: number) => { outbox._resetFakeSent(); await outbox.outboxTick(later(s)); return told(ticketId).filter((d) => d.recipient === roster.primaries[0] && d.channel === 'push').length; };
+      expect(await reminded(0)).toBe(1); // the first alert
+      expect(await reminded(130)).toBe(0);
+      expect(await reminded(595), 'not before ten minutes').toBe(0);
+      expect(await reminded(605), 'the first reminder').toBe(1);
+      expect(await reminded(605 + 600)).toBe(1);
+      expect(await reminded(605 + 1200)).toBe(1);
+      if (end === 'claim') expect(await triage.claimTicket(ticketId, roster.primaries[0])).toBe(true);
+      else await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = $1`, [ticketId]);
+      expect(await reminded(605 + 1800), end).toBe(0);
+    }
+  });
+
   it('the alert text names no man, no ticket and no reason', async () => {
     const { ticketId } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
     outbox._resetFakeSent();

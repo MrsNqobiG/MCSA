@@ -41,9 +41,18 @@ const EnvSchema = z.object({
   // L95: test environments only. The limits are SHARED across processes now, so one hour of e2e + load + gameday
   // against one database counts together; a test server may scale every auth/write limit up. Production refuses it.
   // Never applies to the help path, which has no limit at all.
-  RATE_LIMIT_MULTIPLIER: z.coerce.number().int().min(1).max(100).optional()
+  RATE_LIMIT_MULTIPLIER: z.coerce.number().int().min(1).max(100).optional(),
+  // SG4: staff alerts. 'push' refuses to start without its keys: an alert that can never leave must not look switched on.
+  ALERT_SENDER: z.enum(['none', 'fake', 'push']).optional(),
+  VAPID_PUBLIC_KEY: z.string().regex(/^[\w-]{87}$/).optional(),
+  VAPID_PRIVATE_KEY: z.string().regex(/^[\w-]{43}$/).optional(), // server-only secret
+  VAPID_SUBJECT: z.string().regex(/^(mailto:|https:\/\/)/).optional(), // who the push services may contact
+  SMS_SENDER: z.enum(['off', 'winsms']).optional(),
+  WINSMS_API_KEY: z.string().min(1).optional() // server-only secret
 }).superRefine((e, ctx) => {
   const refuse = (field: string, message: string) => ctx.addIssue({ code: 'custom', path: [field], message });
+  if (e.ALERT_SENDER === 'push' && !(e.VAPID_PUBLIC_KEY && e.VAPID_PRIVATE_KEY && e.VAPID_SUBJECT)) refuse('ALERT_SENDER', 'push needs VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT');
+  if (e.SMS_SENDER === 'winsms' && !e.WINSMS_API_KEY) refuse('SMS_SENDER', 'winsms needs WINSMS_API_KEY');
   if (!e.FIELD_KEYS) {
     if (e.FIELD_ACTIVE_KEY_ID && e.FIELD_ACTIVE_KEY_ID !== '1') refuse('FIELD_ACTIVE_KEY_ID', 'without FIELD_KEYS the only key id is 1');
     return;

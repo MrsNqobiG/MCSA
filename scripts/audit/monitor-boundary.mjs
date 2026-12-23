@@ -29,6 +29,7 @@ const ALLOWED_ALERT_KEYS = new Set([
   'deviceClass', 'n', 'chainIntact', 'meanClaimSeconds', 'upperLimitSeconds', 'claimsInWindow', 'errors', 'requests', 'upperLimitRate',
   'decryptionsInWindow', 'mostByOneActor', 'upperLimit', 'justifiedAccesses', 'distinctReasons', 'maxDistinctRatio',
   'privilegedEventsInQuietHours', 'quietHoursSAST',
+  'undeliveredAlerts', 'smsSwitchedOff', // L101 + SG4: waiting alerts, counts only
   'auditWriteFailures', 'auditStoreUnavailable', // LF1: counts of lost audit entries, never the entries
   'queuedEvents', 'oldestAgeSeconds', 'lostEvents', 'maxAgeSeconds', // AD1: queue depth/age/lost — counts
   'sweepFailures', 'deletionSweepFailures', 'auditDrainFailures', 'roomBootstrapFailures', 'dbConnectionsDropped', 'limiterLocalFallbacks', 'rateBucketPurgeFailures', 'decryptGuardBlind', // LF2 + L62 + L95/L96 + L352: background fail-open counts

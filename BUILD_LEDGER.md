@@ -5936,7 +5936,7 @@ GUARD: `tests/e2e/a11y.spec.ts` and `tests/e2e/look-modes.spec.ts` on axe 4.14.1
 Checks: Chromium, a11y + look-modes + screens-firesides: 72 passed, 1 failed. The failure is landmark-unique on /moderate, seen before in L722 and L727; it shows only once the local queue holds many items.
 
 ### SG1 — a help request nobody claims keeps alerting people, however long it waits (23 Dec 2026)
-**Limits first:** the sender is still the test one, so no alert reaches a real phone (a section 12.3 stop). The reminder period, one hour, is a proposal waiting on the operator and the clinical lead.
+**Limits first:** the sender is still the test one, so no alert reaches a real phone (a section 12.3 stop). The reminder period was one hour, a proposal; it is ten minutes since 23 Dec (SG4).
 - **DEFECT:** a Tier-1 request got its last alert about two minutes after it was raised. After 24 hours the planner no longer looked at it at all, so an alert that fell due later was never made. If nobody claimed it, nobody was told again.
 - **Fix:** no age limit. While it still waits, everyone told so far (on-call experts, the escalation role, and the backup once it has fallen back) gets a push every `remindEverySeconds`. Only a claim or a close ends it. Periods are clock periods, so many old requests are still one message per person.
 - Store: clinical, migration 0048. One reminder row per request, round and person, however long the wait. No new content: the alert text is unchanged.
@@ -5967,6 +5967,65 @@ Limits first: the image scan (`trivy-image`) stays advisory. On main it still fi
 - Voices: `/access` dropped repeated voices in two places (G25, L723). Now only `src/lib/access-prefs.js` does. The two differed: voices with no id were kept apart by name there, and only G25's copy caught them. The one that stays now covers both.
 GUARD: `scripts/audit/ci-pins.mjs` for the gate and the budgets, `tests/unit/access-prefs.test.ts` for the voices.
 
+### SG4 — real push alerts for on-call staff; SMS built, switched off (22 Dec, operator's 23 Dec decision)
+- **Limits first:** never tried on a real phone or through a real push service; every send in the tests goes to a stand-in. Off until a server has `ALERT_SENDER=push` and its three VAPID keys. Nothing is deployed, signed up for or paid. All wording is unreviewed.
+- **What:** `/expert/alerts`, for experts and admins: turn alerts on for this phone (permission is asked only on the tap), test, remove, up to five phones. `/expert` says so when he has no working phone, and an admin sees by handle everyone who would be alerted but has none.
+- **Three facts, never merged:** accepted by the push service, shown on the phone, opened. Kept for the last alert only.
+- **Carrier:** only Chrome's, Firefox's and Safari's push services can be called, over HTTPS, with no redirects and five seconds a call. A service that fails five times is left alone for 30 seconds. People are alerted side by side. An address the service has dropped is marked and shown, not retried.
+- **Reminders every ten minutes:** the operator's choice of 23 Dec, relayed by the supervisor session, in place of one hour; the clinical lead still has to confirm it. The first comes ten minutes after a request starts waiting. Later ones follow the clock, so the second can come sooner than ten minutes after the first.
+- **Each alert is kept by the push service for ten minutes,** until the next reminder is due, and only the newest is kept. A phone off for longer gets the next reminder. An alert can still arrive a few minutes after someone has claimed the request.
+- **DEFECT (never merged):** with push on and SMS off, the waiting SMS step made the monitor raise "alerts undelivered" for every request unclaimed about a minute and a half, which would have hidden a real push failure. It now counts SMS that is switched off apart, and only a push that did not go out raises it. The monitor's login may now read an alert's step (migration 0051), still never the person or the request. Someone due an alert who has no phone set up still raises it: nobody told him.
+- **SMS:** the address and request follow WinSMS's published examples. Its reply format was only partly confirmed (their site is blocked here), so only an explicit "accepted" counts as sent. While it is off, that step waits as pending and the ladder still escalates on time.
+- **Found in passing:** `exportData` built an expert's own file (profile, credentials list, decisions) and then left it out of his download. It is included now, with the phones he added.
+- **For people:** real phones, above all an iPhone from the Home Screen, with the phone locked and in battery saver; the lawyer on push services abroad (s72) and on staff numbers going to WinSMS; the clinical lead on the ten minutes. If a browser changes its push address by itself, the old one shows as stopped and he adds the phone again.
+Checks (on top of PR 23, this container): unit 1385 and Tier 1 542 passed (on a fresh database); audits 27/27; before the ten-minute change, Chromium: help, offline and worker specs 106 passed, the staff alert, expert queue and privacy specs passed; WebKit: the staff page. Client JS 249.59 of 250 kB and CSS 33.96 of 34 kB, both nearly full. The page itself is not in the browser build (it never hydrates).
+GUARD: `tests/tier1/staff-push.test.ts`, `tests/tier1/alert-outbox.test.ts`, `tests/e2e/staff-alerts.spec.ts`, `tests/e2e/staff-alert-worker.spec.ts`, `tests/unit/notification-lines.test.ts`.
+
+### GC21 — "privacy reopened offline: received null" in Firefox on PR 24: the test's second read was cut off (23 Dec)
+- **Limits first:** that CI's browser was too busy at that moment is inferred, not recorded. It fits: the test failed after 5.8 s although it waits 10 s for a screen that never comes, and CI's own page snapshot shows the Privacy centre complete.
+- **DEFECT (test only, from GC20):** `shownScreen` found the right screen, then read it a second time with a 1 s limit. A browser busy for longer than that gave nothing, and the test failed with the page on screen.
+- **Not the app:** 82 normal repeats passed in Firefox, most under heavy load, and in 75 watched opens the screen never went away.
+- **Fix:** it returns the screen as first read, with no second read and no longer wait. A separate check, half a second later, says the screen is still there. A wrong screen is still named and still fails.
+- **Proof** (Firefox, the browser held for 2.5 s right after the first read): the old helper gave nothing 5 times of 5, the new one the right screen 5 of 5. A screen made to vanish failed the new check 10 of 10. The spec passes on Firefox, WebKit and Chromium.
+GUARD: `tests/e2e/offline-cold-open.spec.ts` (the GC21 test, and `stays`).
+
+### M21 — a man can write to the on-call team after "I'm not safe", and the professional who holds his request can answer (23 Dec; operator, 19 Oct: "his own help request = consent")
+- **Limits first:** all wording is unreviewed and clinician-unsigned. His phone does not tell him about a reply: he has to open the page. No real phone or screen reader was used. The rota is still demo accounts, so nobody real answers.
+- **His page, `/care`:** the numbers first, whatever happens to the rest (signed out, no thread, the store down). Then his messages, a box to write in, "Check for a reply" and "Stop messages". Reached from the crisis screen once the server has his request, and from Settings as "Messages", which never says why.
+- **The professional's page, `/expert/care/[id]`:** only the one holding the live claim. He must give a reason before anything is decrypted, and the reads go through the same guard, hold and lockdown as his other reads. He sees no handle; the man sees "On-call professional", never a name.
+- **Stopping:** only the man can. The professional can then write nothing. If he writes again it opens again. His request to the team is untouched either way, and the page says so.
+- **When he writes,** the professional holding his request gets a push that says nothing about him. It never replaces a waiting "someone is waiting" alert. Off with the rest of the alerts.
+- Plain forms, no JavaScript needed, no app code sent. Never shed under load, never kept by the browser. Words he typed come back to him if they were not sent.
+- Stores: clinical. Migration 0052 adds two event kinds (closed, reopened: when, never why). Provenance, deletion and export of messages were already in place (#44).
+- **For the clinician:** (1) the 19 Oct working note says each of his messages should renew the professional's claim. NOT built: a silent professional would then keep a man who is still writing, and nobody else would be alerted. (2) what a professional does when he goes silent. (3) whether he may ever be told his message was seen; nothing says so now.
+- **Not built:** the ask-first notice for a flag raised by someone else (with M19), the one-time location share, a call-back, the message after he goes silent.
+- **Found in passing, not fixed:** `npm run convert:mockup` fails on main (the consent screen no longer has a link it insists on). The one generated line here came from a temporary copy with that single check relaxed; its output differs from before by this link only.
+- Three server-only pages now share one stylesheet and ship no page body to the browser. Client JS 249.97 of 250 kB and CSS 33.97 of 34 kB: the next screen needs room first.
+Checks (this container, fresh database): unit 1392 and Tier 1 545 passed; audits 27/27; the new spec on Chromium, WebKit and Firefox; crisis specs 73 passed on Chromium; axe clean and no sideways scroll at 320 px on both pages.
+GUARD: `tests/tier1/care-thread.test.ts` (three new tests, failing first), `tests/tier1/decrypt-guard.test.ts` (claim, then guard, then read), `tests/e2e/care-thread.spec.ts`, `tests/unit/doors.test.ts`.
+
+**M21 review fixes (23 Dec; the supervisor read the diff at 4277cec):**
+- **DEFECT 1:** an ordinary conversation held the professional's account. Every reply and every check counted as a read, so the hold came on the 11th reply. Now, on the messages page only, reading again the thread of a request he holds does not count towards his hold. It is still logged every time with its reason, marked `again`. The first read in each window counts, every different request counts, and a held account reads nothing. **For the auditor to confirm, with the rate.**
+- **DEFECT 2:** when a read was refused, the page said the request had "gone back to the queue" when it had not, sometimes beside "Sent. The claim stays yours.", and took the write box away. Now it uses the real outcome, says only what is true, and keeps the write box while the request is his.
+- **DEFECT 3:** a kept copy of the page, sent again with other words, showed "Sent." and lost them. Now only the same reference, request, sender and words is a repeat.
+- **NOT changed, for the operator:** in a lockdown he can still read a request only once (L358), so he can write but not see new answers until two admins unlock. The page says so.
+- **Limits:** the monitor's alert still counts every read, so a long conversation can raise a "many reads" alert for a person to look at; it holds nobody. `/expert`'s own "Read his words" still counts every time.
+- **For whoever builds closing a request:** a man can write on a request whose status is `closed`, and nobody would be told. Nothing closes a request today.
+GUARD: `tests/tier1/care-conversation.test.ts` (8 tests, 7 failing before the fixes), `tests/tier1/decrypt-guard.test.ts`.
+
+## L737 — a busy download server no longer fails the required check at once (23 Dec 2026)
+DEFECT: PR 21's `build-audit-test` went red on the `formal` step alone. Maven Central answered 429 (too many requests) four times in about 7 seconds, the download of the Alloy checker gave up, and the crisis-ticket model check did not run. Everything else in the job passed. The same check, on the same commit with the same checksummed file, passes locally: 6 safety properties hold.
+- `tools/fetch-pinned.mjs` now does both downloads (Alloy, Trivy): it tries each source, then waits 15, 30, 60 and 120 s between further rounds. The SHA-256 is checked on every download. A wrong file stops at once, is deleted, and no other source is tried. No file, or a wrong one, fails the step.
+- Alloy has a second source, Google's public mirror of Maven Central; downloaded 23 Dec, its file has the pinned checksum. Alloy's own GitHub release is a different build (another checksum), so it is not used. Trivy has one source.
+- Not done: keeping the verified jar between runs. That needs a new action (`actions/cache`), which is the operator's decision.
+GUARD: `tests/unit/fetch-pinned.test.ts` (every source refused: fails; a wrong file: fails, and no other source is asked; busy then ready, and first source busy: pass) and `scripts/audit/ci-pins.mjs` (no raw https download in a workflow). Seeded: FAIL; clean: PASS.
+
+## L738 — the Lighthouse step's server outlived its step and delivered the tests' alerts (23 Dec 2026)
+DEFECT: on PR 21's re-run a Tier-1 test failed: "a flood while an older request falls due for SMS" saw a push and no SMS. The alerting is not at fault: the test's own delivery sent 6 alerts where a good run sends 39, so another live server on the same database had delivered the other 33. GC16 told the Lighthouse step's server to stop, but nothing checked that it did. Measured here on the built app: still running 65 s after the signal, twice out of twice. Reproduced: with a second server ticking every 40 ms instead of 10 s, the test fails with the same message, 3 times out of 3; with none, the whole file passes 4 out of 4.
+- `.github/workflows/ci.yml`: the step now ends that server with kill -9 and waits for it to be gone.
+- Open, for the crisis builder: the app itself does not stop when asked to (SIGTERM). The likely reason, not proven, is that the 10-second alert tick keeps its database connections from ever going idle. No alert is lost or doubled by it, but a real deploy would have to force the old server to stop.
+GUARD: `scripts/audit/ci-pins.mjs` fails if that step does not force the server to stop and wait for it. Seeded with the old line: FAIL; clean: PASS.
+
 ## L732 — two reports of the same kind gave a moderator two regions with one name; CI prints the page at a failure (23 Dec 2026)
 **DEFECT:** on `/moderate`, each report's AI-suggestion region was named "AI suggestion for: Report about a post". With two reported posts waiting, a moderator who moves by landmark heard the same name twice. L722, L727 and L730 put this down to a long queue; that was wrong. Two reports of one kind are enough, and CI's fresh database seldom had them during the sweep.
 - Fix: the hidden name now carries the place in the queue ("AI suggestion for number 2 of 5: Report about a post"). Nothing on screen changes. ⟦COPY-UNREVIEWED⟧
@@ -5993,19 +6052,6 @@ Operator, 23 Dec 2026, in this session: "Cut duplicate CI runs", to the two chan
 - When it takes effect: Dependabot's setting once this is on main. The push change on a build/** branch only once that branch has this file, because a push run reads the branch's own copy.
 - With push runs gone, the pull_request trigger is what checks work on its way into main, so it is now guarded.
 GUARD: `scripts/audit/ci-pins.mjs` fails if the trigger is missing or has any filter, or if main's push run goes. Seeded 23 Dec: trigger removed, branches filter, paths filter, main removed: each FAIL; clean: PASS.
-
-## L737 — a busy download server no longer fails the required check at once (23 Dec 2026)
-DEFECT: PR 21's `build-audit-test` went red on the `formal` step alone. Maven Central answered 429 (too many requests) four times in about 7 seconds, the download of the Alloy checker gave up, and the crisis-ticket model check did not run. Everything else in the job passed. The same check, on the same commit with the same checksummed file, passes locally: 6 safety properties hold.
-- `tools/fetch-pinned.mjs` now does both downloads (Alloy, Trivy): it tries each source, then waits 15, 30, 60 and 120 s between further rounds. The SHA-256 is checked on every download. A wrong file stops at once, is deleted, and no other source is tried. No file, or a wrong one, fails the step.
-- Alloy has a second source, Google's public mirror of Maven Central; downloaded 23 Dec, its file has the pinned checksum. Alloy's own GitHub release is a different build (another checksum), so it is not used. Trivy has one source.
-- Not done: keeping the verified jar between runs. That needs a new action (`actions/cache`), which is the operator's decision.
-GUARD: `tests/unit/fetch-pinned.test.ts` (every source refused: fails; a wrong file: fails, and no other source is asked; busy then ready, and first source busy: pass) and `scripts/audit/ci-pins.mjs` (no raw https download in a workflow). Seeded: FAIL; clean: PASS.
-
-## L738 — the Lighthouse step's server outlived its step and delivered the tests' alerts (23 Dec 2026)
-DEFECT: on PR 21's re-run a Tier-1 test failed: "a flood while an older request falls due for SMS" saw a push and no SMS. The alerting is not at fault: the test's own delivery sent 6 alerts where a good run sends 39, so another live server on the same database had delivered the other 33. GC16 told the Lighthouse step's server to stop, but nothing checked that it did. Measured here on the built app: still running 65 s after the signal, twice out of twice. Reproduced: with a second server ticking every 40 ms instead of 10 s, the test fails with the same message, 3 times out of 3; with none, the whole file passes 4 out of 4.
-- `.github/workflows/ci.yml`: the step now ends that server with kill -9 and waits for it to be gone.
-- Open, for the crisis builder: the app itself does not stop when asked to (SIGTERM). The likely reason, not proven, is that the 10-second alert tick keeps its database connections from ever going idle. No alert is lost or doubled by it, but a real deploy would have to force the old server to stop.
-GUARD: `scripts/audit/ci-pins.mjs` fails if that step does not force the server to stop and wait for it. Seeded with the old line: FAIL; clean: PASS.
 
 ## L739 — a page load that fails in CI now explains itself (23 Dec 2026)
 FINDING: PR 24's Firefox job failed once with "page.goto: <unknown error>" (run 51211104662). The test took 60 s against about 3 s in other runs, and nothing was logged to say why. The cause is still unknown: 560 test runs of the same steps in CI, on Playwright 1.63.0 and 1.66.1, with the service worker on and off, all passed.

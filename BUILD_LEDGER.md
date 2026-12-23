@@ -5993,3 +5993,11 @@ Operator, 23 Dec 2026, in this session: "Cut duplicate CI runs", to the two chan
 - When it takes effect: Dependabot's setting once this is on main. The push change on a build/** branch only once that branch has this file, because a push run reads the branch's own copy.
 - With push runs gone, the pull_request trigger is what checks work on its way into main, so it is now guarded.
 GUARD: `scripts/audit/ci-pins.mjs` fails if the trigger is missing or has any filter, or if main's push run goes. Seeded 23 Dec: trigger removed, branches filter, paths filter, main removed: each FAIL; clean: PASS.
+
+## L736 — the long browser jobs run in parallel parts, and a count proves nothing was dropped (23 Dec 2026)
+Operator, 23 Dec 2026, in this session: "Split browser jobs". Why: on PR #5 (1,088 tests per browser, main has about 550) Firefox reached its 45-minute limit at test 1,068. It was not a hang: the last test finished half a second before the cut. The cut also hid four failed tests.
+Limits first: Firefox and WebKit do not run here, so their real times in parts are not known until CI. Each part installs and builds again, so total machine time goes up while the wait goes down. `build-audit-test` is not split yet; on PR #5 it takes up to 42 of its 45 minutes. GitHub requires only `build-audit-test`, so `report` going red does not yet block a merge: that is a repository setting.
+- `.github/workflows/ci.yml`: Firefox in 3 parts, WebKit and mobile-safari in 2 each, mobile-chrome whole. Playwright's own --shard, which never cuts a spec file in two. Each part has its own database and server.
+- `report` is the last word. Red unless every job ended in success, no step outcome is missing, and for each engine the tests its parts ran are exactly the tests `playwright test --list` names, each once.
+GUARD: `scripts/audit/e2e-parts.mjs` with `tests/unit/e2e-parts.test.ts`, and `scripts/audit/ci-pins.mjs` (every part in the matrix; `report` always runs, waits for every job, and reads the count).
+Broken on purpose, 23 Dec, running the gate from ci.yml on real Playwright lists. Red: a missing part, a part that ran nothing, a spec left out, a part cut off at its limit, a job cancelled, failed or skipped. Green: the whole set (549, 540, 549 and 540 tests).

@@ -197,13 +197,15 @@ test.describe('our server refuses it: never shown as saved, never lost (F40)', (
   });
 
   test('the heaviest face while signed out: the numbers at once, and under them that nothing was sent', async ({ page }) => {
+    // a slow phone: the line comes first and must not wait for the copy to be kept (F60)
+    await page.addInitScript(() => { const s = crypto.subtle, real = s.encrypt.bind(s); s.encrypt = async (...a) => { await new Promise((r) => setTimeout(r, 400)); return real(...a); }; });
     await join(page);
     await open(page, '?screen=home&overlay=checkin');
     await endSession(page);
     await page.locator('[data-action="m.pickAndClose"]').first().click(); // "heavy"
     await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
     await expect(page.locator('[data-host="ticket-status"]')).toContainText("Not sent: you're signed out");
-    expect((await queue(page)).n).toBe(1);
+    await expect.poll(async () => (await queue(page)).n).toBe(1); // and the copy is kept a moment later
   });
 
   test('taking back a yes while signed out: told it has not reached us, kept, and it lands when he signs in again', async ({ page }) => {

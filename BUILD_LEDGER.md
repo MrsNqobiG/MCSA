@@ -6168,6 +6168,7 @@ GUARD: `tests/tier1/clean-shutdown.test.ts` (4 tests on the real built server, a
 - **Limits:** the check looks for our known marks on pages for men; it does not judge the words, and it does not cover staff pages.
 GUARD: the builder-note check in `tests/e2e/a11y.spec.ts` (from PR 5; 5 pages failed first).
 
+
 ### F59 — "Ask an expert": the store and the rules, no screens yet (23 Dec; operator 19, 20 and 31 Oct; `needs-crisis.md` point 2)
 - **Limits first:** no page uses this yet (HP-20 to HP-23, PR-20 and PR-21 are the full build's). Nothing says what a professional does when a question shows danger, how long an answer may take, or how long questions are kept: for the clinician and the lawyer. The pages must show the crisis numbers and say this is not for right now. All wording is unreviewed.
 - **Store:** `clinical.expert_questions` (migration 0053). Question and answer are each sealed with their own purpose. No link to the operational store.
@@ -6180,3 +6181,9 @@ GUARD: the builder-note check in `tests/e2e/a11y.spec.ts` (from PR 5; 5 pages fa
 - **Found by a guard here:** my first notification line named Help, which someone could read over his shoulder. Now "There is an answer waiting for you."
 - **Also recorded:** the 6 Dec hosting decision (Render, Frankfurt, lawyer first), as passed on by the supervisor.
 GUARD: `tests/tier1/ask-expert.test.ts` (18; the pause tests failed first), `tests/unit/wire-screens.test.ts` (Psychiatrist). Written beside the code, not before it; so five rules were then broken on purpose (live consent, the picked professional, the read guard, deletion, the crisis-path exception) and each was caught. The two closed lists (sealed fields in `tests/tier1/mcs2-format.test.ts`, who may use the read guard in `tests/tier1/decrypt-guard.test.ts`) now name these additions, with the same order check as the messages page.
+
+### F60 — Two failures in Safari's engine on CI: one dead button, one test that looked too early (23 Dec)
+- **DEFECT (on main too):** on a calm tool, "1 minute" showed before the page's script was running, so an early tap on a slow phone did nothing. Reproduced by holding the script back. The lengths now can't be pressed, and look faded, until they work. With JavaScript off they stay faded, and the written steps still show.
+- **Test fault:** after the heaviest face while signed out, "Not sent" shows first, on purpose, and the copy is kept a moment later. The test looked in between. It now slows the save down on purpose and waits for the copy; it still fails if nothing is kept. The other immediate reads in that file wait for a notice the app shows only after saving, so they stay as they are.
+- **Limits:** the other pages were not searched for early taps in this loop.
+GUARD: `tests/e2e/tools.spec.ts` ("never a dead tap", failed first), `tests/e2e/offline-queue.spec.ts`.

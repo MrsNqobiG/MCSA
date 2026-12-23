@@ -64,6 +64,7 @@ describe.skipIf(!HAVE_DB)('"I\'m not safe" when nobody is signed in (F43, Tier 1
     const first = await press(null, { askedNow: true });
     const kept = await press(a, { clientRef: first.clientRef, askedNow: true, queuedBy: a.handle });
     expect([kept.status, kept.rows.length, kept.rows[0].raised_by, kept.body.named]).toEqual([200, 1, null, false]);
+    expect(kept.body.notice).toBe('Your request for help from 1 minute ago has reached the on-call team, without your name.');
     expect(await onceRecords(a.accountId)).toBe(0);
     expect(await auditOf(first.rows[0].id)).not.toContain(a.accountId);
   });
@@ -81,6 +82,16 @@ describe.skipIf(!HAVE_DB)('"I\'m not safe" when nobody is signed in (F43, Tier 1
   it('the session check itself failed (a database fault): try again, never "signed out"', async () => {
     const r = await press(null, {}, { sessionUnknown: true });
     expect([r.status, r.body.reason, r.rows]).toEqual([503, 'store_unavailable', []]);
+  });
+
+  it('kept from before, and he signs in: raised as his, and he is told how old it is', async () => {
+    const a = await man();
+    for (const [attemptedSeconds, age] of [[600, '10 minutes'], [7200, '2 hours'], [259200, '3 days']] as const) {
+      const r = await press(a, { queuedBy: a.handle, attemptedSeconds });
+      expect(r.rows).toEqual([expect.objectContaining({ raised_by: a.accountId })]);
+      expect(r.body.notice).toBe(`Your request for help from ${age} ago has reached the on-call team.`);
+    }
+    expect((await press(a, { pageHandle: a.handle })).body.notice, 'pressed just now: no such line').toBeUndefined();
   });
 
   it('a kept copy is never sent for him while nobody is signed in', async () => {

@@ -110,12 +110,6 @@
   const NO_ONE_LINE = "Not saved: you're not signed in, and nothing was kept on this phone.";
   // F43: at start-up, signed out, with something still kept. Anyone may be holding the phone, so it never says what it is.
   const WAITING_LINE = "Something saved on this phone hasn't been sent. Sign in to send it."; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
-  /** After he has signed in, and only once the server confirms: what it was, and how old. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ @param {number} s @param {boolean} named */
-  const arrivedLine = (s, named) => {
-    const [n, unit] = s < 5400 ? [s / 60, 'minute'] : s < 129600 ? [s / 3600, 'hour'] : [s / 86400, 'day'];
-    const age = Math.max(1, Math.round(n));
-    return `Your request for help from ${age} ${unit}${age > 1 ? 's' : ''} ago has reached the on-call team${named ? '' : ', without your name'}.`;
-  };
   const LATER_LINE = 'Saved on this phone, not sent yet. It goes next time you open the app.';
   const OTHER_LINE = 'Not sent: someone else is signed in on this phone now.';
   const REFUSED_LINE = 'Not saved. Check what you said yes to under Privacy, then try again.';
@@ -190,7 +184,7 @@
       // L93: the kept help request was answered — the in-app attempts for it (same ref) stop, and the line says so
       if (answered && path === '/api/crisis/tickets') {
         if (res.status === 409) helpRequester.notHisSession(/** @type {string | undefined} */ (body?.clientRef)); // F41
-        else if (!helpRequester.settledByQueue(/** @type {string | undefined} */ (body?.clientRef), outcome === 'sent', json?.line) && outcome === 'sent') queuedNotice = arrivedLine(Number(body?.attemptedSeconds) || 0, json?.named !== false);
+        else if (!helpRequester.settledByQueue(/** @type {string | undefined} */ (body?.clientRef), outcome === 'sent', json?.line) && outcome === 'sent') queuedNotice = json.notice ?? ''; // F43: what it was and how old, in the server's words
       }
       if (outcome === 'refused') refusedKinds.add(path); // O4 loop 2: the honest line says it was not taken
       return answered ? 'sent' : 'retry';

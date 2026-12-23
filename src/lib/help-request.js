@@ -28,7 +28,7 @@ const TICKET = '/api/crisis/tickets';
  */
 export function createHelpRequester(deps) {
   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
-  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, askedNow: boolean, onOnline: () => void } | null} */
+  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, askedNow: boolean, onOnline: () => void } | null} */
   let cur = null;
 
   async function attempt(run) {
@@ -50,6 +50,7 @@ export function createHelpRequester(deps) {
     finally { clearTimeout(t); run.busy = false; }
     if (run !== cur || run.done) return;
     if (outcome === 'sent' || outcome === 'refused' || outcome === 'ask') {
+      run.over = true; // answered, not merely out of attempts
       finish(run);
       deps.setState(outcome === 'sent' ? (line ?? 'sent') : '');
       if (outcome === 'ask') deps.askNow?.(); // L133: ask him in the moment instead of falling silent
@@ -105,7 +106,7 @@ export function createHelpRequester(deps) {
     notHisSession(ref) {
       if (!cur || cur.ref !== ref) return;
       cur.kept = false;
-      if (cur.done) { cur.done = false; void attempt(cur); }
+      if (cur.done && !cur.over) { cur.done = false; void attempt(cur); }
     },
     /** F43: signal is back and the server says he is signed out. He pressed it on this page: it goes now, without a name.
      *  One already on its way is left alone, so this never makes a second request. */

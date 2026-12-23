@@ -83,6 +83,13 @@ describe('F41: another man has signed in on this phone since the page was opened
     expect(no.states.at(-1)).toBe('sentNoName');
     expect((await shared([() => json(200, { ok: true, ticketId: 'x' })])).states.at(-1)).toBe('sent');
   });
+  it('the live request already went, then the kept copy is refused: nothing is sent again (F43)', async () => {
+    const { r, states, bodies } = await shared([() => json(200, { ok: true, named: false, line: 'sentNoReply' })]);
+    r.notHisSession(bodies[0].clientRef);
+    await new Promise((x) => setTimeout(x, 20));
+    expect(bodies).toHaveLength(1);
+    expect(states.at(-1)).toBe('sentNoReply');
+  });
   it('his attempts are spent and the kept copy is refused as another man\'s: the live request goes once more, never silence', async () => {
     vi.useFakeTimers();
     try {

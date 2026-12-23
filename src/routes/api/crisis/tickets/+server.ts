@@ -64,9 +64,17 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
   if (asked && !locals.session && locals.sessionUnknown) return json({ ok: false, helpUrl: '/help', reason: 'store_unavailable' }, { status: 503 });
   const nameless = shared || (asked && !locals.session);
   const ref = parsed.data.clientRef && UUID.test(parsed.data.clientRef) ? parsed.data.clientRef : undefined;
+  /** F43: a copy kept on the phone went after he signed in: he reads plainly what it was and how old. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ */
+  const arrived = (named: boolean) => {
+    if (!parsed.data.queuedBy) return {};
+    const s = parsed.data.attemptedSeconds ?? 0;
+    const [n, unit] = s < 5400 ? [s / 60, 'minute'] : s < 129600 ? [s / 3600, 'hour'] : [s / 86400, 'day'];
+    const age = Math.max(1, Math.round(n));
+    return { notice: `Your request for help from ${age} ${unit}${age > 1 ? 's' : ''} ago has reached the on-call team${named ? '' : ', without your name'}.` };
+  };
   /** What his page may say. No request id, and no way to a thread, unless the request is his and he is signed in. */
   const sent = (tier: number | null, named: boolean) =>
-    json({ ok: true, tier, named, line: named ? 'sentOnly' : shared ? 'sentNoName' : 'sentNoReply', helpUrl: '/help' });
+    json({ ok: true, tier, named, ...arrived(named), line: named ? 'sentOnly' : shared ? 'sentNoName' : 'sentNoReply', helpUrl: '/help' });
   try {
     // the same request again (a lost reply, a kept copy), now from another session than the one that raised it: it is
     // already with the team. Nothing is raised, and no consent or audit entry is written that would tie it to an account.
@@ -106,7 +114,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
     // answer to his phone never waits on an alert.
     if (res.broadcast) requestTick(); // L103: debounced
     if (nameless) return sent(res.tier, false);
-    return json({ ok: true, ticketId: res.ticketId, tier: res.tier, helpUrl: '/help' });
+    return json({ ok: true, ticketId: res.ticketId, tier: res.tier, ...arrived(who.raisedBy !== null), helpUrl: '/help' });
   } catch {
     return json({ ok: false, helpUrl: '/help', reason: 'error' }, { status: 500 });
   }

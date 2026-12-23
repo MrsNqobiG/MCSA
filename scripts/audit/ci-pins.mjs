@@ -55,7 +55,7 @@ for (const f of files) {
     if (!text.includes('--project=chromium')) fails.push(`${f}: the main job no longer runs the chromium project (L79)`);
   }
   if (f === 'ci.yml' && !text.includes('npm audit --audit-level=high')) fails.push(`${f}: the whole-tree audit (npm audit --audit-level=high) is missing (L81: shipped framework code is listed as dev)`);
-  if (f === 'ci.yml' && !(text.includes('node tools/alloy-check.mjs') && text.includes('sha256sum -c') && text.includes('gen-alloy.mjs --check'))) fails.push(`${f}: the formal-model step (gen-alloy --check, a SHA-256-pinned Alloy jar, alloy-check) is missing or unpinned (L83)`);
+  if (f === 'ci.yml' && !(/node tools\/fetch-pinned\.mjs "\$RUNNER_TEMP\/alloy\.jar" [0-9a-f]{64} [\s\S]*?\n          node tools\/alloy-check\.mjs "\$RUNNER_TEMP\/alloy\.jar"/.test(text) && text.includes('gen-alloy.mjs --check'))) fails.push(`${f}: the formal-model step (gen-alloy --check, a SHA-256-pinned Alloy jar, alloy-check) is missing or unpinned (L83)`);
   if (f === 'ci.yml' && !text.includes('node scripts/audit/e2e-skips.mjs')) fails.push(`${f}: the e2e skip gate (node scripts/audit/e2e-skips.mjs) is missing (L77)`);
 }
 
@@ -156,10 +156,10 @@ const LH_ADVISORY = {}; // L731: empty. Home's LCP and performance score are req
   }
 }
 
-// L737: a download that gives up after a few seconds turns a busy server (429) into a red required check.
+// L737: a raw download gives up in seconds on a busy server, or can skip its checksum. tools/fetch-pinned.mjs does neither.
 for (const f of fs.readdirSync(DIR).filter((x) => /\.ya?ml$/.test(x))) {
   for (const line of fs.readFileSync(path.join(DIR, f), 'utf8').split('\n')) {
-    if (!/^\s*#/.test(line) && /\bcurl\b.*https:\/\//.test(line) && !line.includes('--retry 8 --retry-max-time 300')) fails.push(`${f}: a download does not wait out a busy server; use --retry 8 --retry-max-time 300 (L737): ${line.trim().slice(0, 80)}`);
+    if (!/^\s*#/.test(line) && /\b(curl|wget)\b.*https:\/\//.test(line)) fails.push(`${f}: download files with tools/fetch-pinned.mjs, not ${line.trim().slice(0, 60)} (L737)`);
   }
 }
 

@@ -86,6 +86,7 @@
     <span>{data.onCall ? (data.onCall.active ? 'On call' : 'Off') : 'Not on the roster yet'}{data.onCall?.isBackup ? ' (backup)' : ''}</span>
     <button class="ghost">{data.onCall?.active ? 'Go off call' : 'Go on call'}</button>
   </form>
+  <p class="alerts-link">{#if data.noAlerts}<b>No phone of yours will be alerted.</b> {/if}<a href="/expert/alerts" data-sveltekit-reload>Alerts on my phone</a></p>
   {#if form?.claimed === false}<p class="err">{form.gone ? 'That ticket is not waiting for a claim any more: it was closed, or it is back in the queue below.' : 'Another expert claimed this ticket first.'}</p>{/if}
   {#if form?.claimed === true}<p class="ok" role="status">{form.already ? 'You already claimed this ticket. It is yours: record first contact to keep it.' : 'Claimed. The ticket is yours: record first contact to keep it.'}</p>{/if}
   {#if form?.content}
@@ -170,7 +171,7 @@
   .empty { color: var(--muted); }
   .paging { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
   .paging p { flex-basis: 100%; margin: 0; color: var(--muted); }
-  .paging a, .tier1-elsewhere a { color: var(--ink); min-height: 48px; display: inline-flex; align-items: center; font-weight: 700; }
+  .paging a, .tier1-elsewhere a, .alerts-link a { color: var(--ink); min-height: 48px; display: inline-flex; align-items: center; font-weight: 700; }
   .tickets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   .ticket h2 { font-size: 16px; margin: 0; }
   h2.section { font-size: 18px; margin: 8px 0 0; }

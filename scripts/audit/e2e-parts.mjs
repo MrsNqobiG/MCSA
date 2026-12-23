@@ -15,9 +15,18 @@ import path from 'node:path';
 
 export const ENGINES = ['firefox', 'webkit', 'mobile-chrome', 'mobile-safari'];
 
-/** Every test in a Playwright JSON report for one engine: id → "file › title". */
+/** @typedef {{ specs?: { id: string, file: string, title: string, tests?: { projectName: string }[] }[], suites?: Suite[] }} Suite */
+
+/**
+ * Every test in a Playwright JSON report for one engine: id → "file › title".
+ * @param {string} file
+ * @param {string} engine
+ * @returns {Map<string, string>}
+ */
 function testsIn(file, engine) {
+  /** @type {Map<string, string>} */
   const out = new Map();
+  /** @param {Suite} s */
   const walk = (s) => {
     for (const spec of s.specs ?? []) if ((spec.tests ?? []).some((t) => t.projectName === engine)) out.set(spec.id, `${spec.file} › ${spec.title}`);
     for (const c of s.suites ?? []) walk(c);
@@ -26,26 +35,37 @@ function testsIn(file, engine) {
   return out;
 }
 
+/** @param {string} dir a folder of artifacts */
 export function checkParts(dir) {
-  const fails = [], lines = [];
+  /** @type {string[]} */
+  const fails = [];
+  /** @type {string[]} */
+  const lines = [];
   const folders = fs.existsSync(dir) ? fs.readdirSync(dir) : [];
   for (const engine of ENGINES) {
     const before = fails.length;
-    const parts = folders.map((name) => ({ name, m: name.match(/^ci-(.+)-(\d+)-of-(\d+)$/) })).filter((p) => p.m?.[1] === engine).map((p) => ({ name: p.name, part: Number(p.m[2]), of: Number(p.m[3]) }));
+    const parts = folders.flatMap((name) => {
+      const m = name.match(/^ci-(.+)-(\d+)-of-(\d+)$/);
+      return m?.[1] === engine ? [{ name, part: Number(m[2]), of: Number(m[3]) }] : [];
+    });
     if (!parts.length) { fails.push(`${engine}: no part reported`); continue; }
     const of = parts[0].of;
     if (parts.some((p) => p.of !== of)) fails.push(`${engine}: its parts disagree on how many there are (${parts.map((p) => p.name).join(', ')})`);
     for (let n = 1; n <= of; n++) if (!parts.some((p) => p.part === n)) fails.push(`${engine}: part ${n} of ${of} is missing`);
+    /** @type {Map<string, string> | null} */
     let expected = null;
+    /** @type {Map<string, string>} */
     const ran = new Map();
     for (const p of parts) {
+      /** @param {string} file */
       const read = (file) => {
         try { return testsIn(path.join(dir, p.name, file), engine); } catch { fails.push(`${engine}: part ${p.part} has no readable ${file}`); return null; }
       };
       const list = read('expected-tests.json'), mine = read('e2e-report.json');
       if (list) {
         if (!list.size) fails.push(`${engine}: part ${p.part}'s full list is empty`);
-        if (expected && (expected.size !== list.size || [...list.keys()].some((id) => !expected.has(id)))) fails.push(`${engine}: part ${p.part} lists different tests from the other parts`);
+        const known = expected;
+        if (known && (known.size !== list.size || [...list.keys()].some((id) => !known.has(id)))) fails.push(`${engine}: part ${p.part} lists different tests from the other parts`);
         expected ??= list;
       }
       if (mine && !mine.size) fails.push(`${engine}: part ${p.part} ran no tests`);
@@ -54,12 +74,14 @@ export function checkParts(dir) {
         ran.set(id, name);
       }
     }
+    /** @param {string[]} list */
     const some = (list) => list.slice(0, 5).join('; ') + (list.length > 5 ? `; and ${list.length - 5} more` : '');
     const left = [...(expected ?? [])].filter(([id]) => !ran.has(id)).map(([, name]) => name);
-    const extra = expected ? [...ran].filter(([id]) => !expected.has(id)).map(([, name]) => name) : [];
+    const full = expected;
+    const extra = full ? [...ran].filter(([id]) => !full.has(id)).map(([, name]) => name) : [];
     if (left.length) fails.push(`${engine}: ${left.length} listed test(s) ran in no part: ${some(left)}`);
     if (extra.length) fails.push(`${engine}: ${extra.length} test(s) ran that the full list does not name: ${some(extra)}`);
-    if (fails.length === before) lines.push(`${engine}: ${ran.size} of ${expected.size} tests in ${of} part(s)`);
+    if (fails.length === before) lines.push(`${engine}: ${ran.size} of ${full?.size} tests in ${of} part(s)`);
   }
   return { fails, lines };
 }

@@ -9,7 +9,8 @@
  *
  * Words are sealed app-side to the row's id, in two v2-only purposes. The professional types no reason (operator, 31 Oct),
  * but every opening goes through beforeDecrypt: counted, logged first, and refused while he is held, in a lockdown, or
- * when nothing can be counted (this is not the crisis path). No question or answer reaches the audit log, a notification
+ * when nothing can be counted (this is not the crisis path). Too many different questions in an hour pauses questions only:
+ * no hold, and his help-request reads are untouched. No question or answer reaches the audit log, a notification
  * or a server log. No AI and no lexicon reads them.
  *
  * NOT built: what a professional does when a question shows danger ⟦CLINICIAN-UNSIGNED⟧, how long an answer may take, and
@@ -142,14 +143,14 @@ async function his(id: string, expertId: string): Promise<{ asked_by: string; qu
   return r && (await stillAgreed([r.asked_by])).has(r.asked_by) ? r : null;
 }
 
-export type OpenResult = { ok: true; askedAt: Date; question: string; answer: string | null } | { ok: false; reason: 'not_yours' | 'held' | 'lockdown' | 'try_later' };
+export type OpenResult = { ok: true; askedAt: Date; question: string; answer: string | null } | { ok: false; reason: 'not_yours' | 'held' | 'lockdown' | 'paused' | 'try_later' };
 
 /** The professional he picked opens it. Counted and logged before a word is shown. */
 export async function openQuestion(input: { id: string; expertId: string }): Promise<OpenResult> {
   const q = await his(input.id, input.expertId);
   if (!q) return { ok: false, reason: 'not_yours' };
   const d = await beforeDecrypt({ accountId: input.expertId, role: 'expert' }, { kind: 'question', subject: input.id });
-  if (!d.ok) return { ok: false, reason: d.held ? 'held' : d.lockdown ? 'lockdown' : 'try_later' };
+  if (!d.ok) return { ok: false, reason: d.held ? 'held' : d.lockdown ? 'lockdown' : d.paused ? 'paused' : 'try_later' };
   return { ok: true, askedAt: q.asked_at, question: open(Q, input.id, q.question_enc), answer: q.answer_enc ? open(A, input.id, q.answer_enc) : null };
 }
 

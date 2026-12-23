@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
+import monitorCfg from '../../config/monitor.v0.json';
+import { runDetectors } from '../../src/lib/server/monitor-core.js';
 
 /**
  * Ask an expert (operator, 19, 20 and 31 Oct) — Tier 1, real database, synthetic words only. The guarantees:
@@ -8,7 +10,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
  *  - at most 3 open, each to a different kind of professional, held by the DATABASE even when sent at the same moment;
  *  - one answer, never rewritten; a repeat of the same send is one question, and of the same answer one answer;
  *  - only the professional he picked, still verified, can open it: every opening is logged first and he can see it;
- *  - held, or in a lockdown, the professional opens nothing;
+ *  - held, or in a lockdown, the professional opens nothing; too many questions pauses questions only, never help requests;
  *  - no words in the audit log, a notification or the raw row; the download has them; account deletion removes them.
  */
 const HAVE_DB = ['OPERATIONAL', 'CLINICAL', 'AUDIT', 'OWNER'].every((n) => process.env[`PG_URL_${n}`]) && Boolean(process.env.CLINICAL_FIELD_KEY);
@@ -19,6 +21,7 @@ describe.skipIf(!HAVE_DB)('ask an expert', () => {
   let ask: typeof import('../../src/lib/server/ask-expert');
   let guard: typeof import('../../src/lib/server/decrypt-guard');
   let rights: typeof import('../../src/lib/server/rights');
+  let crypto: typeof import('../../src/lib/server/crypto');
   let access: typeof import('../../src/lib/server/access-log');
   let op: pg.Pool, cl: pg.Pool, au: pg.Pool, owner: pg.Pool;
   const pros: string[] = [];
@@ -52,6 +55,7 @@ describe.skipIf(!HAVE_DB)('ask an expert', () => {
     ask = await import('../../src/lib/server/ask-expert');
     guard = await import('../../src/lib/server/decrypt-guard');
     rights = await import('../../src/lib/server/rights');
+    crypto = await import('../../src/lib/server/crypto');
     access = await import('../../src/lib/server/access-log');
     [op, cl, au, owner] = ['OPERATIONAL', 'CLINICAL', 'AUDIT', 'OWNER'].map((n) => new pg.Pool({ connectionString: process.env[`PG_URL_${n}`] }));
     guard._setOverallCeilingForTests(Number.MAX_SAFE_INTEGER);
@@ -213,13 +217,61 @@ describe.skipIf(!HAVE_DB)('ask an expert', () => {
     expect(JSON.stringify(log)).not.toMatch(new RegExp(`${p.id}|${p.handle}`));
   });
 
-  it('past the read rate he is held, and in a lockdown nothing opens: not one word, and no read logged', async () => {
-    const m = await man(), p = await pro(), p2 = await pro('Psychologist');
-    const q = await asked(m, p), q2 = await asked(m, p2);
-    const rate = guard.decryptRate().perWindow;
-    for (let i = 0; i < rate; i++) expect((await ask.openQuestion({ id: q, expertId: p.id })).ok, `read ${i}`).toBe(true);
-    expect(await ask.openQuestion({ id: q, expertId: p.id })).toEqual({ ok: false, reason: 'held' });
-    expect(await reads(p)).toHaveLength(rate);
+  /** A question straight into the store from another synthetic man, as many as a busy hour needs. */
+  const many = async (p: Who, n: number) => {
+    const m = await man();
+    await id.recordConsent(m.id, 'ask_expert', true);
+    const out: string[] = [];
+    for (let i = 0; i < n; i++) {
+      const q = randomUUID();
+      await cl.query(`INSERT INTO clinical.expert_questions (id, asked_by, expert_ref, pro_type, question_enc) VALUES ($1, $2, $3, 'gp', $4)`, [q, m.id, p.id, crypto.seal('expert.question.content', q, WORDS)]);
+      await cl.query(`UPDATE clinical.expert_questions SET answered_at = now(), answer_enc = $2 WHERE id = $1`, [q, crypto.seal('expert.answer.content', q, 'synthetic')]);
+      out.push(q);
+    }
+    return out;
+  };
+  const helpRead = (p: Who, ticketId = randomUUID()) => guard.beforeDecrypt({ accountId: p.id, role: 'expert' }, { ticketId, reason: 'synthetic', claimed: true });
+  const holds = async (p: Who) => (await op.query(`SELECT 1 FROM operational.staff_holds WHERE account_id = $1 AND released_at IS NULL`, [p.id])).rowCount;
+
+  it('past the question limit only questions pause: no hold, and he can still open a help request', async () => {
+    const p = await pro(), rate = guard.decryptRate().perWindow;
+    const qs = await many(p, rate + 2);
+    const open = (q: string) => ask.openQuestion({ id: q, expertId: p.id });
+    for (const q of qs.slice(0, rate)) expect((await open(q)).ok).toBe(true);
+    expect(await open(qs[rate])).toEqual({ ok: false, reason: 'paused' });
+    guard._resetForTests(); // a restart: the audit log alone keeps the count
+    expect(await open(qs[rate])).toEqual({ ok: false, reason: 'paused' });
+    expect((await open(qs[0])).ok, 'one he already opened').toBe(true);
+    expect(await reads(p)).toHaveLength(rate + 1);
+    expect(await holds(p)).toBe(0);
+    expect((await au.query(`SELECT 1 FROM audit.log WHERE actor = $1 AND event_type = 'question.paused'`, [p.id])).rowCount).toBeGreaterThan(0);
+    for (let i = 0; i < rate; i++) expect(await helpRead(p), `help request ${i}`).toEqual({ ok: true }); // the full help-request rate is left
+    expect(await helpRead(p)).toEqual({ ok: false, held: true }); // and it still holds the account past 20
+    expect(await holds(p)).toBe(1);
+    expect(await open(qs[0])).toEqual({ ok: false, reason: 'held' }); // a hold refuses questions too
+  });
+
+  it('opening the same question again and again never pauses him, and help-request reads never use up his questions', async () => {
+    const p = await pro(), rate = guard.decryptRate().perWindow;
+    const [q, q2] = await many(p, 2);
+    for (let i = 0; i < rate + 3; i++) expect((await ask.openQuestion({ id: q, expertId: p.id })).ok, `open ${i}`).toBe(true);
+    for (let i = 0; i < rate; i++) await helpRead(p);
+    expect((await ask.openQuestion({ id: q2, expertId: p.id })).ok).toBe(true);
+  });
+
+  it('a limit reached with question opens alone raises the monitor alert', async () => {
+    const at = Date.parse('2011-03-01T08:00:00Z') + (randomBytes(2).readUInt16BE(0) % 3000) * 86400e3; // a past hour no other run uses
+    for (let i = 0; i < guard.decryptRate().perWindow; i++) await au.query(`INSERT INTO audit.log (at, actor, event_type, meta) VALUES ($1, 'synthetic-q', 'question.decrypt', '{}')`, [new Date(at + i * 1000)]);
+    const mon = new pg.Pool({ connectionString: process.env.PG_URL_MONITOR });
+    try {
+      const got = await runDetectors({ q: (sql: string, a?: unknown[]) => mon.query(sql, a), now: new Date(at + 1800e3), cfg: monitorCfg, only: ['decrypt_volume'] });
+      expect(got).toMatchObject([{ detector: 'decrypt_volume' }]);
+    } finally { await mon.end(); }
+  });
+
+  it('in a lockdown nothing opens: not one word, and no read logged', async () => {
+    const m = await man(), p2 = await pro('Psychologist');
+    const q2 = await asked(m, p2);
     await owner.query(`INSERT INTO operational.lockdowns (trigger, started_by, reason) VALUES ('admin', gen_random_uuid(), 'synthetic')`);
     try {
       expect(await ask.openQuestion({ id: q2, expertId: p2.id })).toEqual({ ok: false, reason: 'lockdown' });

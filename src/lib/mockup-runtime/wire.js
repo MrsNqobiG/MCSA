@@ -379,6 +379,12 @@ export function wire(logic, host) {
     const realEx = typeof s.expertId === 'string' && s.expertId.startsWith('real:') ? s.expertId.slice(5) : null;
     const cal = realEx ? own(s.x_avail, realEx) : null;
     if (host && realEx && s.screen === 'book' && host.signedIn()) askOnce('avail:' + realEx, () => host.loadAvailability(realEx));
+    // E1: psychiatrists are among the professionals (operator/SPEC_PROFESSIONAL_v1.md; 31 Oct) but not in the design's list
+    if (Array.isArray(v.professions)) {
+      const label = 'Psychiatrist', on = s.pro?.profession === label;
+      v.professions.splice(1, 0, { label, pick: () => logic.setState((/** @type {any} */ st) => ({ pro: { ...st.pro, profession: label } })),
+        bg: on ? 'var(--t-text)' : 'transparent', fg: on ? 'var(--t-surface)' : 'var(--t-muted)', border: on ? 'var(--t-text)' : 'var(--t-wash)' });
+    }
     if (cal && Array.isArray(v.bookDays) && Array.isArray(v.bookTimes)) {
       const di = Math.min(s.bookDay ?? 0, cal.days.length - 1);
       const tpl = v.bookDays[0];

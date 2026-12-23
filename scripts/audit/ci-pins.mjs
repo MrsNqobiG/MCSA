@@ -128,6 +128,13 @@ const LH_ADVISORY = {}; // L731: empty. Home's LCP and performance score are req
   }
 }
 
+// L737: a download that gives up after a few seconds turns a busy server (429) into a red required check.
+for (const f of fs.readdirSync(DIR).filter((x) => /\.ya?ml$/.test(x))) {
+  for (const line of fs.readFileSync(path.join(DIR, f), 'utf8').split('\n')) {
+    if (!/^\s*#/.test(line) && /\bcurl\b.*https:\/\//.test(line) && !line.includes('--retry 8 --retry-max-time 300')) fails.push(`${f}: a download does not wait out a busy server; use --retry 8 --retry-max-time 300 (L737): ${line.trim().slice(0, 80)}`);
+  }
+}
+
 // L716: npm 10 (the npm inside Node 22) refuses this lockfile (joi/@hapi peers) and npm 11 installs it, so every
 // `npm ci` in a workflow or the Dockerfile must run after `npm install -g npm@<exact x.y.z>` on the same line.
 // An install that falls back to whatever npm the image ships fails red at its first step, or drifts silently.

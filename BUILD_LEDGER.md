@@ -5993,3 +5993,8 @@ Operator, 23 Dec 2026, in this session: "Cut duplicate CI runs", to the two chan
 - When it takes effect: Dependabot's setting once this is on main. The push change on a build/** branch only once that branch has this file, because a push run reads the branch's own copy.
 - With push runs gone, the pull_request trigger is what checks work on its way into main, so it is now guarded.
 GUARD: `scripts/audit/ci-pins.mjs` fails if the trigger is missing or has any filter, or if main's push run goes. Seeded 23 Dec: trigger removed, branches filter, paths filter, main removed: each FAIL; clean: PASS.
+
+## L737 — a busy download server no longer fails the required check at once (23 Dec 2026)
+DEFECT: PR 21's `build-audit-test` went red on the `formal` step alone. Maven Central answered 429 (too many requests) four times in about 7 seconds, the download of the Alloy checker gave up, and the crisis-ticket model check did not run. Everything else in the job passed. The same check, on the same commit with the same checksummed file, passes locally: 6 safety properties hold.
+- `.github/workflows/ci.yml`: both downloads (Alloy, Trivy) now retry 8 times, for up to 5 minutes. Tried against a local server that refuses four times: the old settings fail, the new ones succeed. A server that refuses for longer still fails the step, as it should: a check that did not run is not a pass. The checksums are unchanged.
+GUARD: `scripts/audit/ci-pins.mjs` fails on any https download in a workflow without these retries. Seeded with the old setting: FAIL; clean: PASS.

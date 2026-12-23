@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R8: A15 Member profile in the approved look. Today's words, Block, Report, the earned-message button, Give Respect,
      shared rooms, recent posts and every handler (v). U11: Block is real (label from the server's answer), Give Respect says
      where respect lives, and the rooms say when they are loading, failed or empty. -->

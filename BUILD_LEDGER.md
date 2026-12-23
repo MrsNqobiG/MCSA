@@ -7119,3 +7119,14 @@ GUARD: `tests/unit/ai-request.test.ts` (the assistant's real request through the
 - **Still true and not changed here:** the list shows for a moment before the server has answered who is there. That is how a man with no signal sees what is waiting.
 - **Checks (at the top of the stack, which holds all of this):** unit and database 1,840 + 1,010 passed, 2 skipped, 1 todo after the L742 test fix; 27 of 27 audits; Chromium wide set 539 passed, 5 failed (the builder notes showing on five help and staff pages, which the Crisis builder is fixing; the check stays); sizes: first visit 131.11 kB of 140, saved on the phone 465.9 kB of 520, help card 5.95 kB.
 GUARD: `tests/e2e/waiting.spec.ts`, `tests/unit/phone-mode.test.ts`
+
+### F61 — Home painted late: 31 style files held up the first paint, and I had not read that check (23 Dec 2026)
+- **Limitation first:** I missed this. The page-speed check in CI (`build-audit-test`, Lighthouse on slow 4G) has failed on this branch since at least `c6f8696`, with Home's main content at about 2.9 s against the 2.5 s limit, while `main` passes at about 1.9 s. I had been reading only the browser jobs. The figures below are from this machine with an older Chromium build; CI has not run this fix yet.
+- **Cause, measured:** F26 made 20 screens load only when opened. SvelteKit still links the style file of each one in Home's head, so a late screen never shows unstyled, and every linked file holds up the first paint. Home had 34 style files (31 of them under 1.2 kB) where `main` has 6: first paint 1.82 s against 1.05 s.
+- **Tried and dropped:** putting small style files into the page itself (`inlineStyleThreshold`). First paint improved, but the page grew from 15 kB to 52 kB and the main-content figure swung between 2.46 s and 3.25 s.
+- **Fix:** the 20 late screens and the four late panels (report, leave, log out, the app notice) carry their styles inside their own script (`css="injected"`), so nothing of theirs is fetched or linked until they are opened. Home now links 10 style files. Three runs: first paint 1.06 s, main content 2.11 s, score 0.99 (was 0.94).
+- **Cost:** scripts saved on the phone 479.21 kB of 520 (was 465.91); styles saved 61.6 kB of 96 (was 74.63). First visit unchanged at 131.24 kB of 140.
+- **Also here:** the `/settings/waiting` fix of F60 no longer adds a type error (one helper asks the state afresh).
+- **Checks:** `tests/unit/late-styles.test.ts` 25 of 25; `tests/e2e/first-paint.spec.ts` passes; Chromium on the changed screens and the wide set 565 passed, 5 failed (the five pages with builder notes, fixed by the Crisis builder's PR 49, not merged).
+- **Not ours, seen in the same CI job:** the container scan reports a HIGH finding in the base image's `libc6` with no fixed version yet. That is for the Integration & CI builder.
+GUARD: `tests/unit/late-styles.test.ts`, `tests/e2e/first-paint.spec.ts`

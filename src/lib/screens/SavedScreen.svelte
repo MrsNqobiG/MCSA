@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R8: A17 Saved in the approved look. Today's words, items and handlers (v). -->
 <script>
   import '$lib/look/look.css';

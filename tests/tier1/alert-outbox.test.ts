@@ -20,7 +20,7 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
   let triage: typeof import('../../src/lib/server/triage');
   let outbox: typeof import('../../src/lib/server/alert-outbox');
   let owner: pg.Client, cl: pg.Pool;
-  const cfg = { smsAfterSeconds: 0, escalateAfterSeconds: 0 };
+  const cfg = { smsAfterSeconds: 0, escalateAfterSeconds: 0, remindEverySeconds: 3600 };
 
   beforeAll(async () => {
     process.env.ALERT_SENDER = 'fake';
@@ -243,6 +243,69 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
     await outbox.outboxTick(later(cfg.smsAfterSeconds + 1));
     const sms = (await cl.query(`SELECT recipient FROM clinical.alert_outbox WHERE ticket_id = $1 AND round = 1 AND step = 'sms'`, [ticketId])).rows;
     expect(sms).toHaveLength(roster.primaries.length);
+  });
+
+  // SG1 (operator, 22 Dec: safety gaps first): a request older than 24 h left the planner, and after the first two minutes
+  // nobody was told again however long it waited. Written BEFORE the change.
+  const aged = async (hours: number, status = 'broadcast') => {
+    const { ticketId } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
+    await cl.query(`UPDATE clinical.crisis_tickets SET created_at = now() - make_interval(hours => $2), status = $3 WHERE id = $1`, [ticketId, hours, status]);
+    return ticketId as string;
+  };
+  const told = (id: string) => outbox._fakeSent().filter((d) => d.ticketIds.includes(id));
+
+  it('a request still waiting after 24 hours is alerted: no age makes it silent (SG1)', async () => {
+    const id = await aged(30);
+    outbox._resetFakeSent();
+    await outbox.outboxTick(new Date());
+    const got = await rows(id);
+    expect(got.filter((x) => x.step === 'push').map((x) => x.recipient).sort()).toEqual([...roster.primaries].sort());
+    expect(got.filter((x) => x.step === 'escalate').map((x) => x.recipient)).toContain(roster.escalation);
+    expect(new Set(told(id).map((d) => d.recipient))).toEqual(new Set(told(id).map((d) => d.recipient).concat(roster.primaries, roster.escalation)));
+  });
+
+  it('still waiting, already alerted: reminded once per period, for as long as it waits; the backup too once it has fallen back (SG1)', async () => {
+    const every = outbox.alertTimings().remindEverySeconds;
+    const id = await aged(72, 'fallback');
+    const t0 = Date.now();
+    await outbox.outboxTick(new Date(t0));
+    for (const n of [1, 2, 3]) {
+      outbox._resetFakeSent();
+      const at = new Date(t0 + n * every * 1000);
+      await Promise.all([outbox.outboxTick(at), outbox.outboxTick(at)]); // two servers
+      await outbox.outboxTick(at);
+      const who = told(id).map((d) => d.recipient);
+      expect([...who].sort(), `period ${n}: each of them once`).toEqual([...new Set(who)].sort());
+      for (const r of [...roster.primaries, roster.backup, roster.escalation]) expect(who).toContain(r);
+      expect(who).not.toContain(roster.inactive);
+      expect(told(id).every((d) => d.channel === 'push'), 'a reminder is a push, never another SMS').toBe(true);
+    }
+    expect((await rows(id)).filter((x) => x.step === 'remind' && x.recipient === roster.primaries[0]), 'one row however long he waits').toHaveLength(1);
+  });
+
+  it('many old requests: one reminder message per person per period, not one per request (SG1)', async () => {
+    const ids = [await aged(5), await aged(26), await aged(50)];
+    const t = Date.now() + 10 * outbox.alertTimings().remindEverySeconds * 1000;
+    await outbox.outboxTick(new Date(t));
+    outbox._resetFakeSent();
+    const next = t + outbox.alertTimings().remindEverySeconds * 1000;
+    for (const s of [0, 10, 20]) await outbox.outboxTick(new Date(next + s * 1000 - (next % (outbox.alertTimings().remindEverySeconds * 1000))));
+    const mine = outbox._fakeSent().filter((d) => d.recipient === roster.primaries[0]);
+    expect(mine).toHaveLength(1);
+    for (const id of ids) expect(mine[0].ticketIds).toContain(id);
+  });
+
+  it('a claim stops the reminders, and a new request is not reminded in its first period (SG1)', async () => {
+    const every = outbox.alertTimings().remindEverySeconds;
+    const old = await aged(30);
+    await outbox.outboxTick(new Date());
+    expect(await triage.claimTicket(old, roster.primaries[0])).toBe(true);
+    const { ticketId: fresh } = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
+    await outbox.outboxTick(new Date());
+    expect((await rows(fresh)).filter((x) => x.step === 'remind')).toEqual([]);
+    outbox._resetFakeSent();
+    await outbox.outboxTick(new Date(Date.now() + 20 * every * 1000));
+    expect(told(old)).toEqual([]);
   });
 
   it('the alert text names no man, no ticket and no reason', async () => {

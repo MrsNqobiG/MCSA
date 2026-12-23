@@ -5934,3 +5934,10 @@ Left out: #6 (Node 26 image; CI and every test run on Node 22, and the Dockerfil
 - `@axe-core/playwright` 4.13.0 → 4.14.1 comes with it, taken out of #17, so the check that found this stays.
 GUARD: `tests/e2e/a11y.spec.ts` and `tests/e2e/look-modes.spec.ts` on axe 4.14.1. Before the fix: 6 failures, all this pill. After: none.
 Checks: Chromium, a11y + look-modes + screens-firesides: 72 passed, 1 failed. The failure is landmark-unique on /moderate, seen before in L722 and L727; it shows only once the local queue holds many items.
+
+### SG1 — a help request nobody claims keeps alerting people, however long it waits (23 Dec 2026)
+**Limits first:** the sender is still the test one, so no alert reaches a real phone (a section 12.3 stop). The reminder period, one hour, is a proposal waiting on the operator and the clinical lead.
+- **DEFECT:** a Tier-1 request got its last alert about two minutes after it was raised. After 24 hours the planner no longer looked at it at all, so an alert that fell due later was never made. If nobody claimed it, nobody was told again.
+- **Fix:** no age limit. While it still waits, everyone told so far (on-call experts, the escalation role, and the backup once it has fallen back) gets a push every `remindEverySeconds`. Only a claim or a close ends it. Periods are clock periods, so many old requests are still one message per person.
+- Store: clinical, migration 0048. One reminder row per request, round and person, however long the wait. No new content: the alert text is unchanged.
+GUARD: `tests/tier1/alert-outbox.test.ts` (four SG1 tests, written first: all four failed before the change).

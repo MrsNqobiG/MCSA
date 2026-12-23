@@ -19,19 +19,28 @@ test('a screen change eases in, in Best experience and Offline-ready', async ({ 
 });
 
 test('no screen motion in Battery saver, with Calm screen, or with reduced motion', async ({ page, browser }) => {
+  // L742: his kept choice and a fresh open, not an attribute put on by hand: the app sets those attributes itself as it starts
   await page.goto('/?screen=rooms');
-  await page.evaluate(() => document.documentElement.setAttribute('data-mode', 'saver'));
+  await page.evaluate(() => localStorage.setItem('mcsa.mode.v1', 'saver'));
+  await page.reload();
   expect(await anim(page)).toBe('none');
-  // G30: his real saved setting, not an attribute the starting app wipes when it applies what he saved
-  await page.evaluate(() => localStorage.setItem('mcsa.access.v1', JSON.stringify({ calm: true })));
-  await page.goto('/?screen=rooms');
-  await expect(page.locator('html[data-access-calm]:not([data-mode])')).toHaveCount(1);
+  await page.evaluate(() => { localStorage.removeItem('mcsa.mode.v1'); localStorage.setItem('mcsa.access.v1', JSON.stringify({ calm: true })); });
+  await page.reload();
   expect(await anim(page)).toBe('none');
   const ctx = await browser.newContext({ reducedMotion: 'reduce', ignoreHTTPSErrors: true });
   const p2 = await ctx.newPage();
   await p2.goto('/?screen=rooms');
   expect(await anim(p2)).toBe('none');
   await ctx.close();
+});
+
+test('L742: Calm screen holds from the first paint, before any of the app code has loaded', async ({ page }) => {
+  await page.goto('/help');
+  await page.evaluate(() => localStorage.setItem('mcsa.access.v1', JSON.stringify({ calm: true })));
+  await page.route('**/_app/**/*.js', (r) => r.abort()); // the app code never arrives: only the page and its early script
+  await page.goto('/?screen=rooms');
+  await expect(page.locator('html')).toHaveAttribute('data-access-calm', '');
+  expect(await anim(page)).toBe('none');
 });
 
 test('help and crisis have no screen motion at all (plain, LOCKED)', async ({ page }) => {

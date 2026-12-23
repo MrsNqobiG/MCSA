@@ -6976,3 +6976,13 @@ GUARD: `tests/unit/saved-pages.test.ts`, `tests/e2e/saved-pages.spec.ts`
 - **No cause yet, seen once each:** `help-csp` (Chromium and mobile Chrome: the worker was not ready in 8 seconds; F52 gives it a third less to save, so the next run is the test); contrast on the expert profile in dark Best experience at 412 px (WebKit only) and on the search screen (mobile Safari only). Both contrast tests passed on `b0a0ae9` in the same engines.
 - **Checks:** the four specs in Chromium: 24 of 24. Type ratchet and the no-JavaScript guard pass.
 GUARD: `tests/e2e/phone-mode.spec.ts`, `tests/e2e/week-checkins.spec.ts`, `tests/e2e/saved-pages.spec.ts`, `tests/e2e/targets.ts`
+
+### F56 — What CI said about `c6f8696` in Firefox and Safari, and the test faults it showed (23 Dec 2026)
+- **Limitation first:** nothing here could be run in Firefox or Safari on this machine. Three faults stay open with their cause unknown: the log-out panel's code does not load in Safari (every run), the messages database is still listed after log-out in Firefox (one run), and the Safari browser crashed twice in two of four runs, on different tests each time.
+- **Firefox ran to the end for the first time:** 1,182 passed, 6 failed (the five help-wording failures of F51 and the log-out one above). The F49 Firefox fixes hold.
+- **Safari:** the three F53 fixes hold (`phone-mode` twice, `week-checkins`).
+- **Test faults fixed:** Home's no-answer test expected one of two honest lines, and other tests' posts made it the other; the contrast check measured screens while they were still easing in (a different screen each run); the waiting-list test looked before Home had sent his consent change.
+- **Reporting added, nothing loosened:** the log-out test records why a part of the page did not load; the messages test says what is in the database if it is still there.
+- **Checks:** Chromium: `a11y`, `waiting`, `home-real`, `sync-honest-states` 194 passed (the five aside); `dm` 15 of 15. Type ratchet passes.
+GUARD: `tests/e2e/a11y.spec.ts`, `tests/e2e/home-real.spec.ts`, `tests/e2e/waiting.spec.ts`, `tests/e2e/dm.spec.ts`, `tests/e2e/sync-honest-states.spec.ts`
+

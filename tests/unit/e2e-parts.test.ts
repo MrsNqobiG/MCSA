@@ -1,0 +1,38 @@
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { checkParts, ENGINES } from '../../scripts/audit/e2e-parts.mjs';
+
+/** L736: the browser suites run in parts. Each way a test could go unrun must turn the count red. */
+const FILES: Record<string, string[]> = { firefox: ['a', 'b', 'c'], webkit: ['a', 'b'], 'mobile-chrome': ['a', 'b'], 'mobile-safari': ['a', 'b'] };
+const PARTS: Record<string, number> = { firefox: 3, webkit: 2, 'mobile-chrome': 1, 'mobile-safari': 2 };
+const report = (engine: string, files: string[]) => JSON.stringify({ suites: files.map((f) => ({ file: `${f}.spec.ts`, specs: [], suites: [{ specs: [1, 2].map((n) => ({ id: `${engine}-${f}-${n}`, file: `${f}.spec.ts`, title: `test ${n}`, tests: [{ projectName: engine, status: 'expected' }] })) }] })) });
+
+function whole() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-parts-'));
+  for (const engine of ENGINES) for (let n = 1; n <= PARTS[engine]; n++) {
+    const d = path.join(dir, `ci-${engine}-${n}-of-${PARTS[engine]}`);
+    fs.mkdirSync(d);
+    fs.writeFileSync(path.join(d, 'expected-tests.json'), report(engine, FILES[engine]));
+    fs.writeFileSync(path.join(d, 'e2e-report.json'), report(engine, PARTS[engine] === 1 ? FILES[engine] : [FILES[engine][n - 1]]));
+  }
+  return dir;
+}
+const after = (change: (dir: string) => void) => { const dir = whole(); change(dir); const { fails } = checkParts(dir); fs.rmSync(dir, { recursive: true }); return fails.join('\n'); };
+const put = (dir: string, part: string, file: string, engine: string, files: string[]) => fs.writeFileSync(path.join(dir, part, file), report(engine, files));
+
+describe('the browser parts add up to the whole suite', () => {
+  it('passes when every listed test ran in exactly one part', () => { expect(after(() => {})).toBe(''); });
+  it('fails when a part is missing', () => { expect(after((d) => fs.rmSync(path.join(d, 'ci-firefox-2-of-3'), { recursive: true }))).toMatch(/firefox: part 2 of 3 is missing[\s\S]*2 listed test\(s\) ran in no part/); });
+  it('fails when a whole engine is missing', () => { expect(after((d) => fs.rmSync(path.join(d, 'ci-mobile-chrome-1-of-1'), { recursive: true }))).toContain('mobile-chrome: no part reported'); });
+  it('fails when there is nothing at all', () => { expect(checkParts('/nowhere-at-all').fails).toHaveLength(ENGINES.length); });
+  it('fails when a part ran nothing', () => { expect(after((d) => put(d, 'ci-webkit-1-of-2', 'e2e-report.json', 'webkit', []))).toContain('webkit: part 1 ran no tests'); });
+  it('fails when the full list is empty, even if nothing ran either', () => { expect(after((d) => { for (const n of [1, 2]) for (const f of ['expected-tests.json', 'e2e-report.json']) put(d, `ci-webkit-${n}-of-2`, f, 'webkit', []); })).toContain("part 1's full list is empty"); });
+  it('fails, naming it, when a spec was left out', () => { expect(after((d) => { for (const n of [1, 2, 3]) put(d, `ci-firefox-${n}-of-3`, 'expected-tests.json', 'firefox', ['a', 'b', 'c', 'forgotten']); })).toContain('forgotten.spec.ts › test 1'); });
+  it('fails when a part was cut off before it wrote its report', () => { expect(after((d) => fs.rmSync(path.join(d, 'ci-firefox-3-of-3', 'e2e-report.json')))).toContain('part 3 has no readable e2e-report.json'); });
+  it('fails when a test ran in two parts, or was not listed', () => {
+    expect(after((d) => put(d, 'ci-firefox-1-of-3', 'e2e-report.json', 'firefox', ['a', 'b']))).toContain('in two parts: b.spec.ts');
+    expect(after((d) => put(d, 'ci-firefox-1-of-3', 'e2e-report.json', 'firefox', ['a', 'z']))).toContain('the full list does not name');
+  });
+});

@@ -26,7 +26,13 @@ if (!files.length) { console.error('FAIL ci-pins: no workflow files found'); pro
 
 for (const f of files) {
   const text = fs.readFileSync(path.join(DIR, f), 'utf8');
+  let job = '';
   for (const [i, line] of text.split('\n').entries()) {
+    job = line.match(/^  ([\w-]+):\s*(#.*)?$/)?.[1] ?? job;
+    // L741: job logs are public and print the page a browser test failed on, so CI holds nothing real: no secret but the
+    // run's own GitHub token in the two jobs that open no browser (scorecard, report), and only the throwaway local database.
+    if (/\$\{\{[^}]*(\bsecrets\b|\bgithub\.token\b)|^\s*secrets:/.test(line) && !(job === 'scorecard' && /^\s*repo_token: \$\{\{ secrets\.GITHUB_TOKEN \}\}\s*$/.test(line)) && !(job === 'report' && /^\s*GH_TOKEN: \$\{\{ github\.token \}\}\s*$/.test(line))) fails.push(`${f}:${i + 1}: uses a repository secret; the public CI logs must not be able to print one (L741)`);
+    if (/postgres(ql)?:\/\//.test(line) && !/@(localhost|127\.0\.0\.1)[:/]/.test(line)) fails.push(`${f}:${i + 1}: names a database that is not the job's own local one (L741)`);
     const m = line.match(/^\s*-?\s*uses:\s*([^\s#]+)/);
     if (!m || m[1].startsWith('./') || m[1].startsWith('docker://')) continue;
     if (!/@[0-9a-f]{40}$/.test(m[1])) fails.push(`${f}:${i + 1}: action "${m[1]}" is not pinned to a full commit SHA`);

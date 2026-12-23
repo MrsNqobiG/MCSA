@@ -11,3 +11,5 @@ addEventListener('click', window.mcsaEarly = function (e) {
   var b = e.target && e.target.closest ? e.target.closest('button') : null;
   window.mcsaTap = b && !b.form ? { b: b, at: performance.now(), was: b.getAttribute('aria-checked') || b.getAttribute('aria-pressed'), live: !!window.mcsaAwake } : null;
 }, true);
+/* L742: Calm screen, before first paint too, or the first screen eases in for a man who asked for no motion. */
+try { var a = JSON.parse(localStorage.getItem('mcsa.access.v1') || 'null'); if (a && a.calm === true) document.documentElement.setAttribute('data-access-calm', ''); } catch (e) { /* storage blocked or unreadable: the app's defaults */ }

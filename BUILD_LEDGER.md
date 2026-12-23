@@ -5977,4 +5977,5 @@ GUARD: `tests/e2e/reports.spec.ts` files two post reports itself, so it does not
 Limits first: only Chromium runs here, and with the installed build, not the one Playwright 1.66.1 ships. CI is the first real run of the new Playwright browsers.
 - lhci 0.18.0, playwright 1.66.1, stryker 10.2.0, knip 6.57.0, lucide-static 1.94.0, svelte-check 4.8.1, vite 8.4.4, vitest 5.1.2. axe 4.14.1 came in L730.
 - Lock file: every package from registry.npmjs.org, no new install scripts, two small packages in (jsonc-parser, napi-windows-process-start-time) and two out.
-- Client JS drops from 248.32 to 246.49 kB of 250.
+- Client JS drops: with PRs 20, 22 and 23 in, 248.72 kB on the old tools, 246.94 on these, of 250.
+- Checks, fresh database, with those PRs merged in: vitest 1909 passed, `audit:all` 27/27, `npm audit` clean at both gate levels, type ratchet unchanged.

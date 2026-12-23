@@ -17,7 +17,7 @@ function told(message: string, status = 'failed') {
   const d = temp();
   fs.mkdirSync(path.join(d, 'firefox'));
   fs.writeFileSync(path.join(d, 'requests.log'), '2026-12-23T01:10:00.000Z #1 GET /old arrived\n2026-12-23T01:12:41.000Z #2 GET /rooms arrived\n');
-  fs.writeFileSync(path.join(d, 'firefox', 'moz-1'), '2026-12-23 01:13:39.500000 UTC - [Parent 1: Main Thread]: D/DocLoader stop 804b0002 https://localhost/?screen=private\n2026-12-23 01:13:39.600000 UTC - [Parent 1: Main Thread]: D/DocLoader nothing of note\n');
+  fs.writeFileSync(path.join(d, 'firefox', 'moz-1'), '2026-12-23 01:13:39.500000 UTC - [Parent 1: Main Thread]: D/DocLoader OnStopRequest[7f] (https://localhost/?screen=private) status=2152398868 mIs\n2026-12-23 01:13:39.600000 UTC - [Parent 1: Main Thread]: D/DocLoader status=0 nothing of note\n');
   vi.stubEnv('E2E_REQUEST_LINES', path.join(d, 'requests.log'));
   vi.stubEnv('E2E_FIREFOX_LOGS', path.join(d, 'firefox'));
   const out = vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -30,7 +30,7 @@ describe('a page load that failed explains itself', () => {
     const t = told('Error: page.goto: <unknown error>');
     expect(t).toContain('#2 GET /rooms arrived');
     expect(t).not.toContain('/old');
-    expect(t).toContain('804b0002');
+    expect(t).toContain('status=0x804b0014');
     expect(t).not.toContain('nothing of note');
     expect(t).not.toContain('private');
   });

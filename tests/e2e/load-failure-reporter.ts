@@ -10,7 +10,8 @@ import type { Reporter, TestCase, TestResult } from '@playwright/test/reporter';
 export const LOAD_FAILED = /page\.(goto|reload|goBack|goForward|waitForURL)\b|NS_ERROR|<unknown error>/;
 const BEFORE_MS = 75_000, AFTER_MS = 2_000, MOST = 60;
 
-const cut = (l: string) => l.replace(/\?[^\s\])'"]*/g, '?…').slice(0, 260);
+// Firefox writes a network code as a decimal number (2152398868); the lists of codes are in hex (0x804b0014 = connection reset)
+const cut = (l: string) => l.replace(/\?[^\s\])'"]*/g, '?…').replace(/\bstatus=(\d{10})\b/g, (_, n) => `status=0x${Number(n).toString(16)}`).slice(0, 260);
 /** The lines of a log whose own UTC time falls in the window, newest last. A line with no time is left out. */
 export function linesAround(text: string, end: number, keep: RegExp = /./): string[] {
   return text.split('\n').filter((l) => {
@@ -31,7 +32,7 @@ export default class LoadFailureReporter implements Reporter {
     if (seen && fs.existsSync(seen)) print('what the test server saw (all workers):', linesAround(fs.readFileSync(seen, 'utf8'), end));
     const dir = process.env.E2E_FIREFOX_LOGS;
     if (dir && fs.existsSync(dir)) {
-      const all = fs.readdirSync(dir).flatMap((f) => linesAround(fs.readFileSync(path.join(dir, f), 'utf8'), end, /\b80[0-9a-f]{6}\b|NS_(ERROR|BINDING)|fail|abort|cancel|timed? ?out/i));
+      const all = fs.readdirSync(dir).flatMap((f) => linesAround(fs.readFileSync(path.join(dir, f), 'utf8'), end, /\bstatus=[1-9]|\b80[0-9a-f]{6}\b|NS_(ERROR|BINDING)|fail|abort|cancel|timed? ?out/i));
       print("what Firefox logged (all workers):", all.sort().slice(-MOST));
     }
   }

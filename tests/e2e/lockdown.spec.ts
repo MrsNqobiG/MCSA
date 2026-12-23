@@ -88,6 +88,7 @@ test('lockdown: reading stops for staff, the help path keeps working, two admins
     test.skip(!(await signInAsSyntheticAdmin(a1)), 'NO DATABASE — this test DID NOT RUN');
     await a1.goto('/admin/security');
     await expect(a1.locator('main')).toContainText('Not locked down.');
+    const endedBefore = await a1.locator('.timeline li').filter({ hasText: 'Lockdown ended: two admins agreed.' }).count(); // L734: other tests end lockdowns too
     await a1.locator('#lock-reason').fill('synthetic drill');
     await submitForm(a1, a1.getByRole('button', { name: 'Lock down now' }));
     await expect(a1.locator('.lockdown')).toContainText('Locked down since');
@@ -134,7 +135,7 @@ test('lockdown: reading stops for staff, the help path keeps working, two admins
     // the plain timeline names the lockdown and says the help path stayed safe
     await a2.goto('/admin/security');
     const lines = a2.locator('.timeline li');
-    await expect(lines.filter({ hasText: 'Lockdown ended: two admins agreed.' }), `timeline: ${(await a2.locator('main').innerText()).slice(0, 1500)}`).toHaveCount(1);
+    await expect(lines.filter({ hasText: 'Lockdown ended: two admins agreed.' }), `timeline: ${(await a2.locator('main').innerText()).slice(0, 1500)}`).toHaveCount(endedBefore + 1);
     await expect(lines.first()).toContainText('Still safe: The help card, the numbers and "I\'m not safe" do not depend on this and keep working.');
 
     // S6: the evidence file for today downloads and the plain verifier says VERIFIED

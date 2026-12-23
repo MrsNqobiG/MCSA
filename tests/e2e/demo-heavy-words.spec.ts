@@ -47,9 +47,28 @@ test('wins: the sheet closes, and the help card is on the page', async ({ page }
   await expect(page.locator('main').getByRole('complementary', { name: 'Help is available' })).toBeVisible();
 });
 
-test('pass it down: heavy words in an answer bring the help card too', async ({ page }) => {
+test('pass it down: the help card is beside the answer he is writing, and stays after he sends', async ({ page }) => {
   await page.goto('/pass-it-down');
-  await page.locator('.reply-box textarea').first().fill(HEAVY);
-  await page.getByRole('button', { name: 'Add answer' }).first().click();
-  await expect(help(page)).toHaveAttribute('href', '/help');
+  const box = page.locator('.reply-box').first();
+  await box.locator('textarea').fill(HEAVY);
+  const near = box.getByRole('complementary', { name: 'Help is available' }).getByRole('link');
+  await expect(near).toHaveAttribute('href', '/help');
+  await box.getByRole('button', { name: 'Add answer' }).click();
+  await expect(box.locator('textarea')).toHaveValue('');
+  await expect(near).toHaveAttribute('href', '/help');
+});
+
+// G51 (mobile-safari on PR 2): "Add answer" was tappable before the page's code ran, so his words went nowhere, silently
+test('pass it down: on a slow phone, an answer typed before the page is ready is kept, and heavy words still bring help', async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route('**/_app/immutable/**/*.js', async (route) => { await held; await route.continue(); });
+  await page.goto('/pass-it-down', { waitUntil: 'commit' });
+  const box = page.locator('.reply-box').first(), send = box.getByRole('button', { name: 'Add answer' });
+  await box.locator('textarea').fill(HEAVY);
+  await expect(send).toBeDisabled();
+  release();
+  await expect(send).toBeEnabled();
+  await expect(box.locator('textarea')).toHaveValue(HEAVY);
+  await expect(box.getByRole('complementary', { name: 'Help is available' }).getByRole('link')).toHaveAttribute('href', '/help');
 });

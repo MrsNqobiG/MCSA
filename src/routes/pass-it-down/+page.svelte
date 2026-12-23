@@ -33,6 +33,7 @@
 
   // his words leave the box when he sends, but the way to help stays on the page
   let heavySent = $state(false);
+  let heavyAnswered: Record<string, boolean> = $state({});
   const heavyAsk = $derived(heavySent || hasHeavyWordsInText(value));
   const askFieldProps = $derived({
     name: 'askQuestion',
@@ -77,7 +78,7 @@
       toast('Write a short practical answer first.', { kind: 'info' });
       return;
     }
-    heavySent ||= hasHeavyWordsInText(check.body);
+    if (hasHeavyWordsInText(check.body)) heavyAnswered[questionId] = true;
     questions = questions.map((q) =>
       q.id === questionId
         ? {
@@ -111,6 +112,13 @@
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
+{#snippet heavyCard()}
+  <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+    <p>Those words sound heavy. Nothing here is sent to anyone, but real help is one tap away.</p>
+    <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+  </aside>
+{/snippet}
+
 <HelpLink/>
 <LookPage>
   <main class="pid" data-screen-code="N97" data-no-counts="true">
@@ -121,12 +129,7 @@
     <form class="lk-form panel" onsubmit={postQuestion} novalidate>
       <Field bind:value {...askFieldProps}/>
 
-      {#if heavyAsk}
-        <aside class="heavy-offer" data-plain="" aria-label="Help is available">
-          <p>Those words sound heavy. Nothing here is sent to anyone, but real help is one tap away.</p>
-          <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
-        </aside>
-      {/if}
+      {#if heavyAsk}{@render heavyCard()}{/if}
 
       <button type="submit" class="lk-btn wide" disabled={!mounted}>{copy.askSubmit}</button>
     </form>
@@ -171,10 +174,10 @@
               rows={2}
               maxlength={800}
               placeholder="Share what worked for you…"
-              value={answerDrafts[q.id] ?? ''}
-              oninput={(e) => (answerDrafts = { ...answerDrafts, [q.id]: e.currentTarget.value })}
+              bind:value={answerDrafts[q.id]}
             ></textarea>
-            <button type="button" class="lk-btn sm ghost" onclick={() => postAnswer(q.id)}>
+            {#if heavyAnswered[q.id] || hasHeavyWordsInText(answerDrafts[q.id])}{@render heavyCard()}{/if}
+            <button type="button" class="lk-btn sm ghost" disabled={!mounted} onclick={() => postAnswer(q.id)}>
               Add answer
             </button>
           </div>

@@ -6482,3 +6482,12 @@ GUARD: `tests/unit/demo-no-promise.test.ts`, `tests/e2e/demo-heavy-words.spec.ts
 - **Taken as they are:** PR 21's CI, and the crisis, consent, sign-in and migration files (0048 to 0052). This branch keeps its own size limits (operator, 22 Dec: "Keep both limits").
 - **Would have broken silently:** SG3 (PR 23) made the data download ask for his passphrase, and `/settings/download-data` still used the old call, so it could never have downloaded anything. It now asks for the passphrase and sends it as the Privacy centre does.
 GUARD: `tests/e2e/settings-batch-11-part1.spec.ts`, `scripts/audit/ratchet.mjs`, `.size-limit.cjs`
+
+### G51 — Pass it down: "Add answer" did nothing until the page's code had loaded (23 Dec 2026)
+- **Found by:** mobile-safari on PR 2 (run 51223453626). The button could be tapped before the page was ready: his words went nowhere, with no message, and heavy words brought no help card.
+- **Now:** the button waits until the page is ready, and words typed before then are kept. The help card appears beside the answer as he types, not only at the top of the page after he sends.
+- **Why the early-tap check missed it:** it read forms only, and this box is not in one. It now also reads a text box with a button right beside it.
+- **Same fault, fixed too:** the comment box on a crew's awards page.
+- **Still not walked with the code off:** the goal journal, co-sign, lesson-plan, one-grootman and Firesides pages, which need a sign-in or a stored plan first. Read by hand: each uses a form or waits for the page.
+- **Same gap, NOT fixed here:** Send on six of the app's first screens (room, rally, message thread, locked thread, session chat, room behind the stickers). They are on `main`, not part of this branch's work, and are named in the test so the list can only shrink.
+GUARD: `tests/e2e/demo-heavy-words.spec.ts`, `tests/e2e/early-tap.spec.ts`

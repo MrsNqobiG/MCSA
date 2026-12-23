@@ -1,10 +1,13 @@
 # K2 (operator 16 Dec, "Yes, all six"): weekly dependency updates as pull requests. Nothing merges by itself: each PR
 # runs the full CI and waits for a person. Security fixes come as soon as they are published.
+# L735: rebase-strategy disabled. Otherwise every merge into main rebases each open PR, and each rebase is a full CI run.
+# To update one when it is wanted, comment "@dependabot rebase" on it.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule: { interval: weekly, day: monday }
+    rebase-strategy: disabled
     open-pull-requests-limit: 5
     versioning-strategy: increase
     groups:
@@ -12,6 +15,8 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly, day: monday }
+    rebase-strategy: disabled
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly, day: monday }
+    rebase-strategy: disabled

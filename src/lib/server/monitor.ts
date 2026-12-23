@@ -32,7 +32,7 @@ export async function monitorTick(now: Date = new Date()): Promise<number> {
 
 async function tickOnce(client: import('pg').PoolClient, now: Date): Promise<number> {
   const q = (sql: string, params?: unknown[]) => client.query(sql, params);
-  const alerts = await runDetectors({ q, now, cfg, metrics: snapshotAndReset() });
+  const alerts = await runDetectors({ q, now, cfg, metrics: snapshotAndReset(), smsOff: process.env.SMS_SENDER !== 'winsms' });
   lastTickAt = Date.now();
   for (const a of alerts) {
     // counts only: the logger whitelist would drop anything else anyway

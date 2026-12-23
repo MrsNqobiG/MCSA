@@ -4,6 +4,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { ensureDevCert, CERT_DIR } from './tools/dev-cert.mjs';
 import { BASE } from './tests/e2e/base';
+import { generateVAPIDKeys } from 'web-push';
+
+const vapid = generateVAPIDKeys(); // SG4: a throwaway pair for each run; the fake sender never uses it
 
 // L77: every test runs over HTTPS (tools/dev-cert.mjs) — WebKit drops the Secure session cookie on plain
 // http://localhost, and production is HTTPS-only anyway. The certificate is self-signed and test-only.
@@ -35,7 +38,7 @@ if (process.env.CI && !process.env.E2E_REQUEST_LINES) {
  *    slow-response.spec.ts instead (route delays and a hung server).
  */
 const BROWSERLESS = ['**/adversarial-api.spec.ts', '**/health.spec.ts', '**/no-limit-on-help.spec.ts'];
-const CHROMIUM_ONLY = ['**/slow-network.spec.ts', '**/interaction-latency.spec.ts']; // CDP throttling (network, CPU)
+const CHROMIUM_ONLY = ['**/slow-network.spec.ts', '**/interaction-latency.spec.ts', '**/staff-alert-worker.spec.ts']; // CDP throttling (network, CPU); a push event delivered to the worker (SG4)
 const notChromium = [...BROWSERLESS, ...CHROMIUM_ONLY];
 // L309: a test that watches the requests of a page the service worker controls cannot run on WebKit, where Playwright
 // sees none of them (the L77 note below). Never a skip: listed here, with the reason, and run on the other engines.
@@ -85,7 +88,7 @@ export default defineConfig({
     // vite.config.ts serves HTTPS only when E2E_TLS_DIR is set. L95: the limits are shared across processes now, so
     // the whole suite's sign-ups from one address count together; the test server scales the auth/write limits
     // (production refuses this setting — src/lib/server/env.ts). The help path has no limit to scale.
-    env: { E2E_TLS_DIR: CERT_DIR, RATE_LIMIT_MULTIPLIER: '10', ALERT_SENDER: 'fake' }, // L101: alerts go through the fake sender (real senders are a §12.3 stop)
+    env: { E2E_TLS_DIR: CERT_DIR, RATE_LIMIT_MULTIPLIER: '10', ALERT_SENDER: 'fake', VAPID_PUBLIC_KEY: vapid.publicKey, VAPID_PRIVATE_KEY: vapid.privateKey, VAPID_SUBJECT: 'https://example.org' }, // L101: alerts go through the fake sender (real senders are a §12.3 stop)
     // L77: never attach to a server that is already running — a test run must own a fresh server for its fresh
     // database (the limiters are in-memory). A still-closing server from the previous project once contaminated a
     // whole run (429s, a missing room); now a busy port fails the run loudly instead.

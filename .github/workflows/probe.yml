@@ -27,13 +27,14 @@ env:
 
 jobs:
   probe:
-    name: probe (pw ${{ matrix.pw }})
+    name: probe (${{ matrix.b }} pw ${{ matrix.pw }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         pw: ['1.63.0', '1.66.1']
+        b: [webkit, firefox]
     services:
       postgres:
         image: postgres:16
@@ -51,7 +52,9 @@ jobs:
       - run: npm install -g npm@11.21.3 && npm ci
       - run: npm install --no-save @playwright/test@${{ matrix.pw }} playwright@${{ matrix.pw }}
       - run: npm run migrate && npm run provision:db && node tools/seed-demo.mjs && node tools/seed-gbv-demo.mjs && npm run build
-      - run: npx playwright install --with-deps firefox > /dev/null
+      - run: npx playwright install --with-deps ${{ matrix.b }} > /dev/null
       - name: probe
         run: |
-          timeout 600 npx playwright test zz-probe --project=firefox --workers=4 --trace off 2>&1 | grep -v WebServer | grep -E "PROBE|PAGE LOAD|what (the|Firefox)|^    [0-9(]|passed|failed" | cut -c1-300 || true
+          [ "${{ matrix.b }}" = webkit ] && t=zz-calm || t=zz-enrol
+          timeout 720 npx playwright test $t --project=${{ matrix.b }} --trace off > out.log 2>&1 || true
+          grep -E "PROBE|PAGE LOAD|what (the|Firefox)|^    20[0-9]{2}-|^    .nothing|passed|failed$|Error:" out.log | cut -c1-260 | head -300

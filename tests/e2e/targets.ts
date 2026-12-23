@@ -123,6 +123,11 @@ export const TARGETS: Target[] = [
   { name: '/messages/read-receipts', url: '/messages/read-receipts', group: 'native' }, // G45
   { name: '/settings/messages-privacy', url: '/settings/messages-privacy', group: 'native' }, // G45
   { name: '/profile/man-power/how', url: '/profile/man-power/how', group: 'native' }, // G45
+  { name: '/avatar/making', url: '/avatar/making', group: 'native' }, // G49
+  { name: '/avatar/do-over', url: '/avatar/do-over', group: 'native' }, // G49
+  { name: '/avatar/do-over/vote', url: '/avatar/do-over/vote', group: 'native' }, // G49
+  { name: '/avatar/do-over/result', url: '/avatar/do-over/result', group: 'native' }, // G49
+  { name: '/messages/mute', url: '/messages/mute', group: 'native' }, // G49
   { name: '/messages/lock-preview', url: '/messages/lock-preview', group: 'native' }, // G36
   { name: '/settings/notifications', url: '/settings/notifications', group: 'native' }, // G34
   { name: '/settings/backup', url: '/settings/backup', group: 'native' }, // G34

@@ -41,6 +41,7 @@
 
     <nav class="acts" aria-label="Avatar actions">
       <a class="lk-btn wide" href="/?screen=avatar">Change my avatar</a>
+      <a class="lk-btn ghost wide" href="/avatar/do-over" data-do-over-link>Ask the brothers for a do-over (demo)</a>
       <a class="lk-btn ghost wide" href="/?screen=profile">Back to my profile</a>
     </nav>
   </main>

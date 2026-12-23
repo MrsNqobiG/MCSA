@@ -3,12 +3,12 @@
   "totals": {
     "works": 33,
     "partly": 84,
-    "demo": 50,
+    "demo": 55,
     "listed-built": 16,
-    "code+test": 18,
+    "code+test": 17,
     "code-only": 26,
-    "test-only": 12,
-    "not-found": 328,
+    "test-only": 11,
+    "not-found": 325,
     "stub": 7,
     "not-started": 0,
     "blocked": 0,
@@ -264,10 +264,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "test-only",
-      "how": "text search",
-      "evidence": "tests/e2e/onboarding-batch-03-part3.spec.ts",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/avatar/making — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
+      "note": "says plainly that nothing is drawn; no picture maker exists (section 12.3)"
     },
     {
       "code": "ON-11",
@@ -462,10 +462,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/avatar/do-over — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
+      "note": "no request can be posted; his own picture is real; vote rules undecided"
     },
     {
       "code": "ON-22",
@@ -473,10 +473,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/avatar/do-over/vote — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
+      "note": "made-up man; a yes is never counted"
     },
     {
       "code": "ON-23",
@@ -484,10 +484,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/avatar/do-over/result — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
+      "note": "both answers shown as examples; nobody can have one"
     },
     {
       "code": "ON-24",
@@ -2629,10 +2629,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/messages/mute — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
+      "note": "no mute on the server, so no button; says what works today"
     },
     {
       "code": "N10",

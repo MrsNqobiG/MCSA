@@ -14,6 +14,9 @@ export const NOTES = {
   'avatar-presets.v0.json': ['_note', 'status'],
   'triage.v0.json': ['status', 'note', 'claimLeaseNote', 'checkinEscalatesNote'],
   'lexicon.v1.json': ['status', 'note', 'categories.distress.source', 'categories.gbv_experiencing.source', 'categories.gbv_witness.source', 'categories.gbv_own_behaviour.source'],
+  // G49: staff notes only. The retry times, the null cut-off and every word on the help pages still reach the browser.
+  'crisis-retry.v0.json': ['_note', 'status', 'lateTicketMaxAgeStatus'],
+  'help-safety.v0.json': ['status'],
   // G44: the pages' own configs. No page reads these fields (checked by name in the guard).
   // G45: and unread copy and plans in the same files.
   'ask-expert.v0.json': ['status', 'source'],

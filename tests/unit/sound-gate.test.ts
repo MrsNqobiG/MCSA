@@ -6,9 +6,15 @@ import { execSync } from 'node:child_process';
 // where the server said yes. A screen never plays one itself (the U7 send tone played on the tap: reviewer FAIL).
 describe('sound: only after the server confirmed, never on help or crisis', () => {
   const app = readFileSync('src/lib/MockupApp.svelte', 'utf8').split('\n');
-  it('only the host (and S1, for the switch) use the sound module', () => {
-    const users = execSync("git grep -l 'sound.svelte' -- src", { encoding: 'utf8' }).trim().split('\n').sort();
-    expect(users).toEqual(['src/lib/MockupApp.svelte', 'src/lib/screens/SettingsScreen.svelte']);
+  it('only the host plays; S1 and ST-02 hold the switch and nothing else (G50)', () => {
+    const users = execSync("git grep --untracked -l 'sound.svelte' -- src", { encoding: 'utf8' }).trim().split('\n').sort();
+    const switches = ['src/lib/screens/SettingsScreen.svelte', 'src/routes/settings/phone-mode/fine-tune/+page.svelte'];
+    expect(users).toEqual(['src/lib/MockupApp.svelte', ...switches]);
+    for (const f of switches) {
+      const src = readFileSync(f, 'utf8');
+      expect(src, f).toContain("import { sound, setSound } from '$lib/look/sound.svelte.js'");
+      expect(src, f).not.toMatch(/\bplay\(/);
+    }
   });
   it('every play() in the host sits right after a confirmed reply (r?.ok / res?.ok)', () => {
     const calls = app.map((l, i) => [l, i] as const).filter(([l]) => /\bplay\('/.test(l));

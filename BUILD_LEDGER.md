@@ -6399,3 +6399,17 @@ GUARD: `tests/unit/recovered-batch-5.test.ts`, `tests/unit/client-notes.test.ts`
 - **Limitation:** on a first visit the service worker saves every built file, so a bigger total means more data for him. That still needs a proposal for the operator.
 - (G46 and G47 are on `gemini/screens-build`, PR 2, which keeps 520 and 96 kB.)
 GUARD: `.size-limit.cjs`
+
+### G49 — recovered pages, batch 6 (23 Dec 2026)
+- **Limits first:** all five are demos or explainers. No picture maker, do-over request, vote or mute exists on the server. The do-over's vote threshold, window, frequency and reviewer are undecided. All copy is unreviewed.
+- **Built:** `/avatar/making` (ON-10), `/avatar/do-over` (ON-21), `/avatar/do-over/vote` (ON-22), `/avatar/do-over/result` (ON-23), `/messages/mute` (MS-12), each linked from a page that already exists.
+- **Left out of Gemini's drafts:** "Do-over request sent for the brothers to vote", "Report sent to moderators", a kept request and a kept mute that nothing read, and a "Drawing you" wait with nothing behind it.
+- **Near miss:** the first draft of the mute page said "Tell us you're worried", but that page tells nobody. Reworded before commit.
+- **First visit:** five more routes took it to 132.08 of 132 kB. The staff notes in `config/crisis-retry.v0.json` and `config/help-safety.v0.json` now stay out of the browser build, as 30 other files' notes already do. The files, the retry times and the help pages' words are unchanged.
+GUARD: `tests/unit/recovered-batch-6.test.ts`, `tests/e2e/recovered-batch-6.spec.ts`, `tests/unit/client-notes.test.ts`
+
+### G50 — a batch 5 guard failure that the checks missed before the push (23 Dec 2026)
+- **The miss:** `tests/unit/sound-gate.test.ts` lists the files that may use the sound module, and ST-02 (fine-tune, G45) was not on it. The test asks git for the files, and the page was still untracked when batch 5 was checked, so it passed wrongly and was pushed.
+- **Now:** ST-02 is allowed by name for the switch only, and the test fails if a switch page ever plays a sound. The test also reads files git does not track yet.
+- **The same blind spot elsewhere:** other tests and audits list files through git too. New files are now staged before a full run; batch 6 was rerun that way.
+GUARD: `tests/unit/sound-gate.test.ts`

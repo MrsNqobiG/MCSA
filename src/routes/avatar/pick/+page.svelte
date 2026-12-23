@@ -64,6 +64,7 @@
       <p role="status">{outcome === 'signed_out' ? copy.signedOutNote : outcome === 'failed' ? copy.failedNote : ''}</p>
       {#if outcome === 'signed_out'}<p><a class="back" href="/signin">Sign in</a></p>{/if}
     {/if}
+    <p><a class="back" href="/avatar/making" data-making-link>Why nothing is drawn from your words yet</a></p>
     <p><a class="back" href="/avatar/gallery">See all the ready-made ones</a></p>
   </main>
 </LookPage>

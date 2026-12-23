@@ -650,6 +650,31 @@
       "status": "partly",
       "evidence": "/profile/man-power/how — tests/e2e/recovered-batch-5.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
       "note": "planned rules with read-aloud; nothing awards Man Power yet"
+    },
+    "ON-10": {
+      "status": "demo",
+      "evidence": "/avatar/making — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
+      "note": "says plainly that nothing is drawn; no picture maker exists (section 12.3)"
+    },
+    "ON-21": {
+      "status": "demo",
+      "evidence": "/avatar/do-over — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
+      "note": "no request can be posted; his own picture is real; vote rules undecided"
+    },
+    "ON-22": {
+      "status": "demo",
+      "evidence": "/avatar/do-over/vote — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
+      "note": "made-up man; a yes is never counted"
+    },
+    "ON-23": {
+      "status": "demo",
+      "evidence": "/avatar/do-over/result — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
+      "note": "both answers shown as examples; nobody can have one"
+    },
+    "MS-12": {
+      "status": "demo",
+      "evidence": "/messages/mute — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
+      "note": "no mute on the server, so no button; says what works today"
     }
   }
 }

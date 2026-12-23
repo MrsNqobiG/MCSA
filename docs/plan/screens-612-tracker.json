@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 33,
-    "partly": 77,
+    "partly": 79,
     "demo": 50,
     "listed-built": 16,
-    "code+test": 14,
+    "code+test": 18,
     "code-only": 26,
     "test-only": 14,
-    "not-found": 337,
+    "not-found": 331,
     "stub": 7,
     "not-started": 0,
     "blocked": 0,
@@ -275,10 +275,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "test-only",
-      "how": "text search",
-      "evidence": "tests/unit/batch-03-part3.test.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/avatar/pick — tests/e2e/recovered-batch-4.spec.ts (chromium and mobile-chrome pass 23 Dec 2026, Postgres 16)",
+      "note": "ready-made pictures matched to his words, three sizes, a real save; no picture is made for him, so no attempts and no 'Try once more'"
     },
     {
       "code": "ON-12",
@@ -1881,9 +1881,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/help/numbers/+page.svelte, tests/e2e/gc1-help-adversarial.spec.ts",
       "note": ""
     },
     {
@@ -2046,9 +2046,9 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/help/someone-else/+page.svelte, tests/e2e/gc1-help-adversarial.spec.ts",
       "note": ""
     },
     {
@@ -2827,10 +2827,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/messages/notifications-ask — tests/e2e/recovered-batch-4.spec.ts (chromium and mobile-chrome pass 23 Dec 2026, Postgres 16)",
+      "note": "shows the browser's real permission and says nothing is sent; no Allow button or time picker until a sender exists"
     },
     {
       "code": "MS-27",
@@ -3289,9 +3289,9 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/server/receipts.ts, src/routes/privacy/receipts/+page.server.ts, tests/e2e/consent-receipts.spec.ts",
       "note": ""
     },
     {
@@ -3300,9 +3300,9 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/server/receipts.ts, src/routes/privacy/receipts/+page.server.ts, tests/e2e/consent-receipts.spec.ts",
       "note": ""
     },
     {
@@ -5478,9 +5478,9 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/unit/prelaunch-gates-audit.test.ts",
       "note": ""
     },
     {

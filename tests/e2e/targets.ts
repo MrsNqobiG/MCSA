@@ -113,6 +113,11 @@ export const TARGETS: Target[] = [
   { name: '/settings/shared-phone', url: '/settings/shared-phone', group: 'native' }, // G36
   { name: '/settings/low-battery', url: '/settings/low-battery', group: 'native' }, // G36
   { name: '/better-man/downloads', url: '/better-man/downloads', group: 'native' }, // G36
+  { name: '/public/faq', url: '/public/faq', group: 'native' }, // G44
+  { name: '/public/glossary', url: '/public/glossary', group: 'native' }, // G44
+  { name: '/public/guidelines', url: '/public/guidelines', group: 'native' }, // G44
+  { name: '/avatar/pick', url: '/avatar/pick', group: 'native' }, // G44
+  { name: '/messages/notifications-ask', url: '/messages/notifications-ask', group: 'native' }, // G44
   { name: '/messages/lock-preview', url: '/messages/lock-preview', group: 'native' }, // G36
   { name: '/settings/notifications', url: '/settings/notifications', group: 'native' }, // G34
   { name: '/settings/backup', url: '/settings/backup', group: 'native' }, // G34

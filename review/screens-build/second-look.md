@@ -6,6 +6,8 @@
 
 **Batch 3 (G36):** `profile/edit`, `settings/shared-phone`, `better-man/downloads`, `messages/lock-preview`, `settings/low-battery`.
 
+**Batch 4 (G44):** `public/faq`, `public/glossary`, `public/guidelines`, `avatar/pick`, `messages/notifications-ask`.
+
 **Held back:** `welcome/pin-offer` and `welcome/phone-safety` until the app really asks for the PIN; `welcome/back` is a banner on the home feed (Δ055), not a page.
 
 Every page marked "dropped" in `dispositions.md`, except those Crisis is rebuilding. The tables below are the plan; only the pages named above are built.

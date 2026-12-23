@@ -10,10 +10,38 @@ import path from 'node:path';
 
 /** @type {Record<string, string[]>} */
 export const NOTES = {
-  'gbv.v0.json': ['status', 'operatorDecisions', 'reviewerBanner', 'demoThreads.status'],
+  'gbv.v0.json': ['status', 'operatorDecisions', 'reviewerBanner', 'demoThreads.status', 'room.descStatus', 'room.sensitiveNote', 'room.pinnedResources', 'routingCard.status'],
   'avatar-presets.v0.json': ['_note', 'status'],
   'triage.v0.json': ['status', 'note', 'claimLeaseNote', 'checkinEscalatesNote'],
-  'lexicon.v1.json': ['status', 'note']
+  'lexicon.v1.json': ['status', 'note', 'categories.distress.source', 'categories.gbv_experiencing.source', 'categories.gbv_witness.source', 'categories.gbv_own_behaviour.source'],
+  // G44: the pages' own configs. No page reads these fields (checked by name in the guard).
+  'ask-expert.v0.json': ['status', 'source'],
+  'avatar-flow.v0.json': ['status'],
+  'better-man-core.v0.json': ['status', 'source'],
+  'better-man-more.v0.json': ['status'],
+  'better-man-tools.v0.json': ['status', 'source'],
+  'bookings-flow.v0.json': ['status', 'source'],
+  'brotherhood-map.v0.json': ['status'],
+  'crews-community.v0.json': ['status'],
+  'firesides-challenges.v0.json': ['status'],
+  'firesides.v0.json': ['status'],
+  'goals.v0.json': ['status', 'source'],
+  'grootman.v0.json': ['status', 'source'],
+  'i18n.v0.json': ['note', 'copyStatus'],
+  'journal.v0.json': ['status', 'source'],
+  'majita-part2.v0.json': ['status'],
+  'majita.v0.json': ['status'],
+  'messages-safety.v0.json': ['status'],
+  'notifications.v0.json': ['status', '_note'],
+  'onboarding-part2.v0.json': ['status'],
+  'onboarding.v0.json': ['status'],
+  'partners.v0.json': ['status', 'source'],
+  'plans.v0.json': ['status', 'source'],
+  'posts-rally-wins.v0.json': ['status'],
+  'profile-settings.v0.json': ['status'],
+  'settings-account.v0.json': ['status'],
+  'system-resilience.v0.json': ['status', 'source'],
+  'tools.v0.json': ['status', 'source', 'copyStatus']
 };
 
 /** Throws when a named note is gone, so this list can never go stale unnoticed.

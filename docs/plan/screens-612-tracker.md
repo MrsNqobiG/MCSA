@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 33 |
-| partly works | 77 |
+| partly works | 79 |
 | demo only | 50 |
 | built per the list on 1 Nov (unchecked since) | 16 |
-| named in code and tests (unchecked) | 14 |
+| named in code and tests (unchecked) | 18 |
 | named in code, no test (unchecked) | 26 |
 | named in a test only | 14 |
-| not found in code | 337 |
+| not found in code | 331 |
 | skeleton only: hidden, not built (still to do) | 7 |
 | roadmap, not in scope now | 11 |
 | removed or merged | 27 |
@@ -25,16 +25,16 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 4 | 18 | 0 | 2 | 4 | 3 | 9 | 3 | 1 | 0 | 5 |
+| §1 A man's first visit: install, welcome and onboarding | 4 | 19 | 0 | 2 | 4 | 3 | 8 | 3 | 1 | 0 | 5 |
 | §2 Majita: the brotherhood | 7 | 7 | 37 | 1 | 2 | 1 | 0 | 3 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 3 | 23 | 3 | 0 | 0 | 8 | 0 | 11 | 4 | 0 | 6 |
-| §4 Help: the human safety net | 5 | 3 | 0 | 0 | 6 | 4 | 1 | 34 | 0 | 0 | 2 |
-| §5 Messages and safety tools | 4 | 6 | 4 | 2 | 1 | 0 | 2 | 13 | 1 | 0 | 2 |
-| §6 Profile and Settings | 5 | 13 | 6 | 2 | 0 | 3 | 2 | 24 | 0 | 2 | 2 |
+| §4 Help: the human safety net | 5 | 3 | 0 | 0 | 8 | 4 | 1 | 32 | 0 | 0 | 2 |
+| §5 Messages and safety tools | 4 | 7 | 4 | 2 | 1 | 0 | 2 | 12 | 1 | 0 | 2 |
+| §6 Profile and Settings | 5 | 13 | 6 | 2 | 2 | 3 | 2 | 22 | 0 | 2 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 52 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 2 | 2 |
 | §9 Moderators | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 34 | 0 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 48 | 0 | 5 | 3 |
+| §10 Admin, partners, sponsors and research | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 47 | 0 | 5 | 3 |
 | §11 Screens and states that cut across every journey | 0 | 4 | 0 | 7 | 0 | 1 | 0 | 37 | 0 | 1 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 |
 
@@ -65,7 +65,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-09 | Privacy and safety on this phone | [D] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part2.spec.ts |
 | A3 | Describe your avatar | [D] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | ON-10 | Making your avatar | [P] keep | named in a test only | text search | tests/e2e/onboarding-batch-03-part3.spec.ts |
-| ON-11 | Pick your avatar | [D] keep | named in a test only | text search | tests/unit/batch-03-part3.test.ts |
+| ON-11 | Pick your avatar | [D] keep | partly works | set by hand | /avatar/pick — tests/e2e/recovered-batch-4.spec.ts (chromium and mobile-chrome pass 23 Dec 2026, Postgres 16) — ready-made pictures matched to his words, three sizes, a real save; no picture is made for him, so no attempts and no 'Try once more' |
 | ON-12 | Ready-made avatars | [D] keep | partly works | set by hand | /avatar/gallery — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — real save via /api/profile/avatar (e2e mocks 401/500); placeholder art |
 | ON-13 | Pick your scene | [D] keep | partly works | set by hand | /avatar/scene — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — scene kept on the phone only; no server field |
 | N2 | Pick your handle and passphrase | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) | tests/e2e/onboarding-batch-04-part1.spec.ts |
@@ -226,7 +226,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|---|---|---|---|
 | A8 | Help tab (home of Help) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | /help | Offline crisis card | [B] changed | named in code, no test (unchecked) | route exists | src/routes/help/+page.svelte |
-| HP-01 | All numbers (the verified numbers list) | [P] changed | not found in code | text search |  |
+| HP-01 | All numbers (the verified numbers list) | [P] changed | named in code and tests (unchecked) | text search | src/routes/help/numbers/+page.svelte, tests/e2e/gc1-help-adversarial.spec.ts |
 | HP-02 | Tap-to-call confirmation | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | A7 | Crisis routing: "What do you need right now?" | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N20 | "Is this you?" (merged with the counsellor ask) | [D] changed | not found in code | text search |  |
@@ -241,7 +241,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | HP-10 | Next-morning follow-up | [D] keep | not found in code | text search |  |
 | HP-11 | Gentle follow-up, then "door open" | [D] keep | not found in code | text search |  |
 | HP-12 | Close this conversation | [P] keep | not found in code | text search |  |
-| N22 | Someone else is in danger [B as option; flow P] | [-] changed | not found in code | text search |  |
+| N22 | Someone else is in danger [B as option; flow P] | [-] changed | named in code and tests (unchecked) | text search | src/routes/help/someone-else/+page.svelte, tests/e2e/gc1-help-adversarial.spec.ts |
 | N23 | Text instead of calling [B as option] | [-] keep | not found in code | text search |  |
 | HP-13 | Heavy check-in help card [D card; B escalation] | [-] changed | not found in code | text search |  |
 | HP-14 | GBV help-first card | [D] keep | not found in code | text search |  |
@@ -317,7 +317,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MS-24 | "Why am I seeing this?" | [P] changed | demo only | set by hand | /messages/notices, /notices/decision, /why — tests/e2e/messages-batch-08-part3.spec.ts (chromium pass 19 Dec 2026, production build) |
 | MS-25 | Delete a conversation | [P] keep | named in a test only | text search | tests/e2e/messages-batch-08-part3.spec.ts |
 | A26 | Notification centre | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| MS-26 | Notification permission ask | [P] keep | not found in code | text search |  |
+| MS-26 | Notification permission ask | [P] keep | partly works | set by hand | /messages/notifications-ask — tests/e2e/recovered-batch-4.spec.ts (chromium and mobile-chrome pass 23 Dec 2026, Postgres 16) — shows the browser's real permission and says nothing is sent; no Allow button or time picker until a sender exists |
 | MS-27 | Neutral lock-screen preview | [D] changed | partly works | set by hand | /messages/lock-preview — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — shows the server's one lock-screen line; no push or SMS sender exists |
 
 ## §6 Profile and Settings
@@ -364,8 +364,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-17 | Dead-zone forecast | [D] keep | not found in code | text search |  |
 | ST-18 | Who can see my details | [P] keep | not found in code | text search |  |
 | N33 | Access log | [P] changed | not found in code | text search |  |
-| N34 | Consent receipts | [P] keep | not found in code | text search |  |
-| ST-19 | Receipt detail | [P] keep | not found in code | text search |  |
+| N34 | Consent receipts | [P] keep | named in code and tests (unchecked) | text search | src/lib/server/receipts.ts, src/routes/privacy/receipts/+page.server.ts, tests/e2e/consent-receipts.spec.ts |
+| ST-19 | Receipt detail | [P] keep | named in code and tests (unchecked) | text search | src/lib/server/receipts.ts, src/routes/privacy/receipts/+page.server.ts, tests/e2e/consent-receipts.spec.ts |
 | N37 | Blocked list | [B] changed | partly works | set by hand | /settings/blocked — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16) — his real list; no offline queue; blocks cover posts and DMs |
 | N35 | Download my data | [B] changed | partly works | set by hand | /settings/download-data — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — real /api/me/export; no re-confirm step |
 | ST-20 | Sponsor code | [D] changed | not found in code | text search |  |
@@ -583,7 +583,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | AD-05 | Credential re-check queue | [P] keep | not found in code | text search |  |
 | N112 | Professional ratings oversight | [D] changed | not found in code | text search |  |
 | AD-06 | Grootman coordination | [-] MERGED into GM-36 | removed or merged | list disposition | MERGED into GM-36 |
-| AD-07 | Audit log viewer | [P] keep | not found in code | text search |  |
+| AD-07 | Audit log viewer | [P] keep | named in a test only | text search | tests/unit/prelaunch-gates-audit.test.ts |
 | N73 | Audit chain verify [B tool; P screen] | [-] keep | not found in code | text search |  |
 | AD-18 | Decryption monitor | [P] NEW | named in code and tests (unchecked) | text search | src/lib/server/decrypt-guard.ts, src/routes/admin/decrypt/+page.server.ts, tests/e2e/admin-decrypt.spec.ts |
 | N63 | Incident doc | [D] keep | not found in code | text search |  |

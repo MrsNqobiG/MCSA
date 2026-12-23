@@ -6376,3 +6376,11 @@ GUARD: `tests/e2e/offline-cold-open.spec.ts`, `scripts/audit/ratchet.mjs`
 - **Limitation:** in dark mode the chosen tab's fill is faint; its brighter label and `aria-current`/`aria-selected` also mark it. A person should check it on a real phone.
 - **Size:** all client CSS 94.26 → 92.22 kB, all client JS 516 → 515.55 kB.
 GUARD: `tests/unit/no-accent-strips.test.ts`, which fails on a bar drawn as an inset shadow, a thick or dashed one-sided border, or a `::before`/`::after`.
+
+### G44 — recovered pages, batch 4 (23 Dec 2026)
+- **Limits first:** ON-11 makes no picture; it matches his words on the phone against the ready-made set, so there are no attempts or "Try once more". MS-26 has no Allow button or time picker, because nothing sends phone notifications. All copy is unreviewed, and the privacy answers wait for a lawyer.
+- **Built:** `/public/faq`, `/public/glossary`, `/public/guidelines` (not on the 612 list), `/avatar/pick` (ON-11, partly) and `/messages/notifications-ask` (MS-26, partly). Linked from About and legal, the avatar gallery and Notifications.
+- **Left out of Gemini's drafts:** cost and sponsor claims, "verified" numbers, "six stores", mentor and Net words, invented staff promises and appeals, a faked "generated" avatar and a faked "Notifications enabled".
+- **True by construction:** each answer names the file that proves it, and those lines stay on the server; the house rules are read from the list the rooms use; the deletion answer must match the retention config.
+- **Size:** the pages took all client JS to 522.19 kB, over the 520 limit. Internal notes in the pages' configs, which no page reads, now stay out of the browser build: 515.49 kB, first load of "/" 131.98 → 131.55 kB. No limit raised. The two help-path configs were left for the Crisis builder.
+GUARD: `tests/unit/public-info.test.ts`, `tests/unit/client-notes.test.ts`, `tests/e2e/recovered-batch-4.spec.ts`

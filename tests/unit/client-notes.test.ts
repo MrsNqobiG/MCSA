@@ -19,6 +19,24 @@ describe('G39: internal config notes stay out of the browser build', () => {
     expect(out).toEqual(full);
   });
 
+  it('no page or library reads a top-level note that the browser build leaves out', () => {
+    const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : /\.(svelte|js|ts)$/.test(e.name) ? [`${d}/${e.name}`] : []));
+    const src = walk('src').filter((f) => !f.includes('/server/') && !f.endsWith('.server.ts')).map((f) => [f, fs.readFileSync(f, 'utf8')] as const);
+    const bad: string[] = [];
+    for (const [file, notes] of Object.entries(NOTES)) {
+      const names = new Set<string>();
+      for (const [, t] of src) for (const m of t.matchAll(new RegExp(`import\\s+(\\w+)\\s+from\\s+['"][^'"]*/${file.replace(/\./g, '\\.')}`, 'g'))) {
+        names.add(m[1]);
+        for (const a of t.matchAll(new RegExp(`export const (\\w+)\\s*=[^;\\n]*\\b${m[1]}\\b(?!\\.)`, 'g'))) names.add(a[1]);
+      }
+      for (const n of names) for (const note of notes) for (const [f, t] of src) {
+        const uses = t.includes(`/${file}`) || (n.length > 4 && t.includes(n));
+        if (uses && new RegExp(`\\b${n}\\??\\.${note.replace('.', '\\.')}\\b`).test(t)) bad.push(`${f}: ${n}.${note}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
   it('is loud when a named note no longer exists', () => {
     expect(() => withoutNotes('lexicon.v1.json', { version: 'x' })).toThrow(/has no "status"/);
   });

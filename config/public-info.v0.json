@@ -1,0 +1,28 @@
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ ⟦LAWYER-UNSIGNED⟧ G44: common questions and words recovered from Gemini's batch 21 and rewritten. Each entry's proof names what the app really does; an answer with no proof does not go in. Read on the server only: proof lines never reach the browser. House rules are not here: they come from config/firesides.v0.json, the same list the rooms use.",
+  "faq": [
+    { "topic": "Your privacy", "title": "Do I have to use my real name?", "text": "No. You pick a name for yourself when you join. You can join without a phone number or an email address.", "proof": "src/routes/api/auth/signup/+server.ts" },
+    { "topic": "Your privacy", "title": "Does anyone read my journal?", "text": "No. It is kept on your phone, locked, and never sent to us. Logging out removes it, and we can't bring it back.", "proof": "config/journal.v0.json" },
+    { "topic": "Your privacy", "title": "If I report someone, will he know it was me?", "text": "No. A moderator looks at the report, and nobody is told who sent it.", "proof": "src/lib/safety-tools.js" },
+    { "topic": "Your account", "title": "What if I forget my passphrase?", "text": "Use one of the recovery codes you saved when you joined. Each one works once. We can't reset your passphrase any other way, because we don't know who you are.", "proof": "src/routes/recover/+page.svelte", "href": "/recover", "link": "Use a recovery code" },
+    { "topic": "Your account", "title": "Can I get a copy of my data?", "text": "Yes. Sign in, then download everything we hold about your name here in one file.", "proof": "src/routes/api/me/export/+server.ts", "href": "/settings/download-data", "link": "Download my data" },
+    { "topic": "Your account", "title": "Can I delete my account?", "text": "Yes. Ask in the Privacy centre. You are logged out at once and your account is deleted after 30 days. If you have a request for help open, deleting waits until it is closed.", "proof": "src/lib/server/rights.ts", "href": "/?screen=privacy", "link": "Privacy centre" },
+    { "topic": "No signal", "title": "What works with no signal?", "text": "After you have opened the app once with signal, the help numbers open without it. A check-in waits on your phone and goes when the signal is back. New posts and messages need signal.", "proof": "static/works-offline.html", "href": "/works-offline.html", "link": "See the full list" },
+    { "topic": "Asking for help", "title": "Do I need an account to get help?", "text": "No. The help numbers need no account, and they open without data once they are on your phone.", "proof": "tests/e2e/crisis-path.spec.ts", "href": "/help", "link": "Open the help numbers" },
+    { "topic": "Asking for help", "title": "Does AI decide what happens when I ask for help?", "text": "No. People do. No AI is used anywhere on that path.", "proof": "CLAUDE.md" }
+  ],
+  "glossary": [
+    { "topic": "Rooms", "title": "Fireside", "text": "A room where men talk about one part of life, like fatherhood or money.", "proof": "config/firesides.v0.json" },
+    { "topic": "Rooms", "title": "Private Fireside", "text": "A room that never shows on your profile and is never named in a notification. You are asked to agree before you join.", "proof": "config/firesides.v0.json" },
+    { "topic": "Rooms", "title": "House rules", "text": "The rules that apply in every Fireside. A room's moderator can write that room's own rules.", "proof": "src/lib/server/fireside-community.ts", "href": "/public/guidelines", "link": "Read the house rules" },
+    { "topic": "Rooms", "title": "Rally", "text": "A call for the majita to stand behind one man's post.", "proof": "src/lib/screens/RallyScreen.svelte" },
+    { "topic": "Rooms", "title": "Respect", "text": "One tap to show a man you back what he said.", "proof": "src/lib/server/posts.ts" },
+    { "topic": "Rooms", "title": "Crew", "text": "A small group of men around one theme. Crews are only an example for now: the men in them are made up.", "proof": "src/lib/crews-community.js" },
+    { "topic": "For you", "title": "Check-in", "text": "Picking the face that is closest to how you feel today.", "proof": "src/lib/screens/CheckinSheet.svelte" },
+    { "topic": "For you", "title": "Plan", "text": "One small goal with a next step. It is kept on your phone.", "proof": "src/lib/goals-store.js" },
+    { "topic": "For you", "title": "Recovery codes", "text": "Codes you get when you join. Each one works once and gets you back in if you forget your passphrase.", "proof": "src/routes/recover/+page.svelte" },
+    { "topic": "People", "title": "Moderator", "text": "A person who looks after the rooms and reads reports. Not a counsellor.", "proof": "src/lib/server/reports.ts" },
+    { "topic": "People", "title": "Expert", "text": "A professional. A person at MCSA checks their papers before the account can reach anyone.", "proof": "src/lib/server/experts.ts" }
+  ]
+}

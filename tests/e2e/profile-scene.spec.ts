@@ -1,6 +1,7 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { BASE } from './base';
+import { settled } from './targets';
 
 /** F26 (ON-13, PF-02): the scene he picks is saved to his account and other men see it. Needs the database. */
 const call = (page: Page, path: string, body: unknown) => page.evaluate(async ([p, b]) =>
@@ -11,7 +12,8 @@ async function visitor(browser: Browser) {
   const page = await ctx.newPage(); await page.goto('/');
   return { ctx, page, handle: 'sc_' + Math.random().toString(36).slice(2, 10) };
 }
-const axe = async (page: Page) => expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
+// Safari in CI measured a button part-way through the screen's fade and called it low contrast (PR 43, 23 Dec): wait for the fade to end
+const axe = async (page: Page) => { await settled(page); expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]); };
 
 test('he picks a scene from My avatar; it is there on another visit, and another man sees it', async ({ browser }) => {
   const a = await visitor(browser), b = await visitor(browser);

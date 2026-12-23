@@ -5,8 +5,8 @@ import path from 'node:path';
 import { checkParts, ENGINES } from '../../scripts/audit/e2e-parts.mjs';
 
 /** L736: the browser suites run in parts. Each way a test could go unrun must turn the count red. */
-const FILES: Record<string, string[]> = { firefox: ['a', 'b', 'c'], webkit: ['a', 'b'], 'mobile-chrome': ['a', 'b'], 'mobile-safari': ['a', 'b'] };
-const PARTS: Record<string, number> = { firefox: 3, webkit: 2, 'mobile-chrome': 1, 'mobile-safari': 2 };
+const FILES: Record<string, string[]> = { chromium: ['a', 'b'], firefox: ['a', 'b', 'c'], webkit: ['a', 'b'], 'mobile-chrome': ['a', 'b'], 'mobile-safari': ['a', 'b'] };
+const PARTS: Record<string, number> = { chromium: 1, firefox: 3, webkit: 2, 'mobile-chrome': 1, 'mobile-safari': 2 };
 const report = (engine: string, files: string[]) => JSON.stringify({ suites: files.map((f) => ({ file: `${f}.spec.ts`, specs: [], suites: [{ specs: [1, 2].map((n) => ({ id: `${engine}-${f}-${n}`, file: `${f}.spec.ts`, title: `test ${n}`, tests: [{ projectName: engine, status: 'expected' }] })) }] })) });
 
 function whole() {

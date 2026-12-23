@@ -68,3 +68,9 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
   - Not changed here: help wording is the Crisis builder's.
 - **The numbers on error pages add about 2.9 kB to the first visit.** `help-lines.js` brings the whole help config with it. Taking only `checkNotes` from it, and the copy button only where it is used, would give most of that back. Not changed here.
 - **Settled by the merge of `main` (F51):** the app's own database login can no longer change or delete consent records. The passphrase before a download or a deletion is now asked by the real server.
+
+## ST-11 and ST-12: research consent (asked 23 Dec 2026)
+- The operator put ST-11 (Join a study) and ST-12 (Interview or group consent) back in the build on 23 Dec.
+- Both record a consent of their own, with a wording version, that he can withdraw (ST-13). Consent records are yours.
+- **Needed:** a consent purpose for each (a study, an interview or group), stored and withdrawn through the consent service, with the receipt (N34, ST-19). The wording is for the ethics reviewer and the lawyer.
+- **Until then:** this session builds the pages up to the consent step and marks them `blocked`, not `works`.

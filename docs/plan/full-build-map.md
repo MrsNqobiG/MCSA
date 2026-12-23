@@ -1,21 +1,21 @@
 # Full build map (23 Dec 2026)
 
-**Limits first.** 135 of 296 in-scope men's entries are marked `works`; most of the others open a page but save nothing. The counts come from `docs/plan/screens-612-tracker.json`. Many `works` rows rest on the November inventory and are re-tested here before they are trusted. "Not found" is a text search, not proof that nothing exists.
+**Limits first.** 135 of 298 in-scope men's entries are marked `works`; most of the others open a page but save nothing. The counts come from `docs/plan/screens-612-tracker.json`. Many `works` rows rest on the November inventory and are re-tested here before they are trusted. "Not found" is a text search, not proof that nothing exists.
 
 Order (operator, 22 Dec 2026, relayed by the supervisor): "make sure every app feature (planned and built) is fully fucntional starting with all the men's screens, then grootman, then professionals, then moderators then admin". A role is finished before the next starts. A staff piece that a men's feature needs is built with that feature.
 
 | Role | 612 sections | Works | In scope |
 |---|---|---|---|
-| 1. Men | §1–§6 | 135 | 296 |
+| 1. Men | §1–§6 | 135 | 298 |
 | 2. Grootman | §7 | 0 | 53 |
 | 3. Professionals | §8 | 4 | 72 |
 | 4. Moderators | §9 | 2 | 37 |
-| 5. Admin, partners, sponsors, research | §10 | 1 | 50 |
-| Shared states, built with the role that needs them | §11 | 8 | 49 |
+| 5. Admin, partners, sponsors, research | §10 | 1 | 54 |
+| Shared states, built with the role that needs them | §11 | 8 | 50 |
 | WhatsApp and USSD, last | §12 | 0 | 17 |
-| **All** | | **150** | **574** |
+| **All** | | **150** | **581** |
 
-612 entries, less 27 removed or merged and 11 roadmap. An entry becomes `works` only when a named test does its main action and checks the saved result.
+612 entries, less 27 removed or merged and 4 roadmap (the operator put seven back on 23 Dec: ST-11, ST-12, N123, CP-03, CP-05, N76, X-11). An entry becomes `works` only when a named test does its main action and checks the saved result.
 
 ## Men: features in build order
 

@@ -1,6 +1,34 @@
 {
   "_note": "Hand-set rows for tools/screens-612.mjs. Set 19 Dec 2026 by the screens builder (gemini/screens-build): only screens with a route AND a spec of their own that passed on chromium against the production build. Screens covered only by the a11y/early-tap sweeps are NOT set here. \"works\" only where the behaviour itself is tested.",
   "entries": {
+    "ST-11": {
+      "status": "not-started",
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): men; research rules: no Man Power for taking part until ethics decides"
+    },
+    "ST-12": {
+      "status": "not-started",
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): men; research rules: no Man Power for taking part until ethics decides"
+    },
+    "N123": {
+      "status": "not-started",
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
+    },
+    "CP-03": {
+      "status": "not-started",
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
+    },
+    "CP-05": {
+      "status": "not-started",
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
+    },
+    "N76": {
+      "status": "not-started",
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research; never an export of rows"
+    },
+    "X-11": {
+      "status": "not-started",
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): shared state; no new library"
+    },
     "ON-27": {
       "status": "works",
       "evidence": "/ (on the first screen) and /welcome/age — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026)",

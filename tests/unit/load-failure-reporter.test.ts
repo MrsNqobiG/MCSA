@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -55,6 +56,19 @@ describe('a page load that failed explains itself', () => {
     await expect.poll(() => fs.readFileSync(file, 'utf8')).toMatch(/#1 POST \/a arrived[\s\S]*#1 POST \/a 201 after \d+ ms/);
     expect(fs.readFileSync(file, 'utf8')).not.toMatch(/-words/);
     server.close();
+  });
+  it('L745: lines land in the order they happened, however close together', async () => {
+    const file = path.join(temp(), 'requests.log');
+    let use!: (q: http.IncomingMessage, s: http.ServerResponse, next: () => void) => void;
+    requestLines(file).configurePreviewServer({ middlewares: { use: (fn) => { use = fn; } } });
+    for (let i = 0; i < 500; i++) {
+      const res = Object.assign(new EventEmitter(), { writableFinished: true, statusCode: 200 });
+      use({ method: 'GET', url: '/a' } as http.IncomingMessage, res as unknown as http.ServerResponse, () => {});
+      res.emit('close');
+    }
+    const lines = () => fs.readFileSync(file, 'utf8').trim().split('\n');
+    await expect.poll(() => lines().length).toBe(1000);
+    expect(lines().map((l) => l.replace(/^\S+ /, '').replace(/ after \d+ ms/, ''))).toEqual(Array.from({ length: 500 }, (_, i) => [`#${i + 1} GET /a arrived`, `#${i + 1} GET /a 200`]).flat());
   });
   it('writes nothing unless the browser tests ask for it', () => {
     let used = false;

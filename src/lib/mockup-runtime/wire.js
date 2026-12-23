@@ -353,6 +353,12 @@ export function wire(logic, host) {
     const realEx = typeof s.expertId === 'string' && s.expertId.startsWith('real:') ? s.expertId.slice(5) : null;
     const cal = realEx ? own(s.x_avail, realEx) : null;
     if (host && realEx && s.screen === 'book' && host.signedIn()) askOnce('avail:' + realEx, () => host.loadAvailability(realEx));
+    // E1: psychiatrists are among the professionals (operator/SPEC_PROFESSIONAL_v1.md; 31 Oct) but not in the design's list
+    if (Array.isArray(v.professions)) {
+      const label = 'Psychiatrist', on = s.pro?.profession === label;
+      v.professions.splice(1, 0, { label, pick: () => logic.setState((/** @type {any} */ st) => ({ pro: { ...st.pro, profession: label } })),
+        bg: on ? 'var(--t-text)' : 'transparent', fg: on ? 'var(--t-surface)' : 'var(--t-muted)', border: on ? 'var(--t-text)' : 'var(--t-wash)' });
+    }
     if (cal && Array.isArray(v.bookDays) && Array.isArray(v.bookTimes)) {
       const di = Math.min(s.bookDay ?? 0, cal.days.length - 1);
       const tpl = v.bookDays[0];
@@ -637,6 +643,7 @@ export function wire(logic, host) {
       if (Array.isArray(v.moods)) {
         v.moods = v.moods.map((m) => ({
           ...m,
+          opensHelp: triage.checkinEscalates.includes(m.id),
           pickAndClose: () => {
             // L159: wait for the session check, or a tap before it answers is silently never sent (and no ticket on a heavy mood)
             // never let the save stop the tap itself (or, on the heaviest face, the numbers) from happening
@@ -863,7 +870,7 @@ export function wire(logic, host) {
       v.askNowNo = () => { logic.setState({ x_askNow: '' }); };
       // L93 (F-009): one plain line under the numbers on A8 says where his request is. "Sent to the on-call team"
       // only after the server confirms (canonical 7 Nov). The host writes x_ticket; nothing here sends anything.
-      const TICKET_LINES = { sending: 'ticketSending', sent: 'ticketSent', queued: 'ticketQueued', notSaved: 'ticketNotSaved', signedOut: 'ticketSignedOut' };
+      const TICKET_LINES = { sending: 'ticketSending', sent: 'ticketSent', sentNoName: 'ticketSentNoName', sentNoReply: 'ticketSentNoReply', sentOnly: 'ticketSent', queued: 'ticketQueued', notSaved: 'ticketNotSaved', signedOut: 'ticketSignedOut' };
       const key = TICKET_LINES[/** @type {keyof typeof TICKET_LINES} */ (s.x_ticket)];
       v.ticketLine = key ? copyOverrides.additions[key].value : '';
       v.ticketLink = s.x_ticket === 'sent' ? copyOverrides.additions.ticketLink.value : ''; // M21: his thread is open once the server has his request

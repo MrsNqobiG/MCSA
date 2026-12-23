@@ -90,7 +90,12 @@ test('left open overnight, yesterday\'s check-in is not shown as today\'s; a man
   expect(await (await page.request.get('/api/checkin/today')).json()).toEqual({ ok: true, mine: false, men: null });
   await page.evaluate(() => { const was = Date.now; Date.now = () => was() + 26 * 3_600_000; document.dispatchEvent(new Event('visibilitychange')); });
   await expect(row(page)).toHaveCount(0);
-  // the same when another screen was open through the night
+  // with his yes taken back, a tap is refused, and since main's F40 the card never says "Checked in" for it
+  await tap(page, 2);
+  await expect(page.getByText('Not saved. Check what you said yes to under Privacy, then try again.')).toBeVisible();
+  await expect(row(page)).toHaveCount(0);
+  // the same when another screen was open through the night (he has said yes again)
+  expect(await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'special_info_feelings', granted: true }) })).status)).toBe(200);
   await tap(page, 2); await expect(asked(page)).toBeVisible();
   await page.getByRole('button', { name: 'Rooms' }).first().click(); await expect(row(page)).toHaveCount(0);
   await page.evaluate(() => { const was = Date.now; Date.now = () => was() + 26 * 3_600_000; });

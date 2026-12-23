@@ -92,6 +92,7 @@ test('no signal at the tap: the numbers at once', async ({ page, context }) => {
 });
 
 test('Back from the card returns to the screen he was on, with the check-in closed', async ({ page }) => {
+  await join(page); // F40: only a check-in that was really saved says "See you tomorrow"
   await openCheckin(page);
   await page.locator(HEAVIEST).first().click();
   await expect(page.locator(NUMBERS).first()).toBeInViewport(AT_ONCE);

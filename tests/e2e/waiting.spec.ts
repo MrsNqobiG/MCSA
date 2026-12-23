@@ -90,7 +90,7 @@ test('signed out, his waiting things are not shown to whoever holds the phone', 
   await expect(page.locator('main')).toHaveAttribute('data-state', 'signed_out');
   await expect(page.locator('main')).not.toContainText(/Your note|agreed/);
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
-  // F60 (CI, mobile Chrome): the page looks at the phone again whenever it is shown. A look that started before the answer
+  // F63 (CI, mobile Chrome): the page looks at the phone again whenever it is shown. A look that started before the answer
   // "nobody is signed in" and ended after it put the list back. Here the answer is held while the page keeps being shown.
   await page.addInitScript(() => { setInterval(() => dispatchEvent(new Event('pageshow')), 5); });
   await page.route('**/api/dm/receipts', async (r) => { await new Promise((f) => setTimeout(f, 400)); await r.continue(); });

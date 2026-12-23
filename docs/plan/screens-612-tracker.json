@@ -6,9 +6,9 @@
     "demo": 7,
     "listed-built": 8,
     "code+test": 15,
-    "code-only": 21,
+    "code-only": 23,
     "test-only": 11,
-    "not-found": 294,
+    "not-found": 292,
     "stub": 5,
     "not-started": 7,
     "blocked": 0,
@@ -2202,7 +2202,7 @@
       "section": "§4 Help: the human safety net",
       "status": "code+test",
       "how": "text search",
-      "evidence": "src/lib/ask-expert.js, src/routes/ask-expert/+page.svelte, tests/unit/batch-02-part1.test.ts",
+      "evidence": "src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/unit/batch-02-part1.test.ts",
       "note": ""
     },
     {
@@ -2235,7 +2235,7 @@
       "section": "§4 Help: the human safety net",
       "status": "code+test",
       "how": "text search",
-      "evidence": "src/lib/ask-expert.js, src/routes/ask-expert/mine/+page.svelte, tests/unit/batch-02-part1.test.ts",
+      "evidence": "src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/unit/batch-02-part1.test.ts",
       "note": ""
     },
     {
@@ -4477,9 +4477,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/server/ask-expert.ts",
       "note": ""
     },
     {
@@ -4488,9 +4488,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/server/ask-expert.ts",
       "note": ""
     },
     {

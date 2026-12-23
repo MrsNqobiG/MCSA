@@ -7,10 +7,11 @@ import { FMT_DATE_TIME } from '$lib/sa-time';
  */
 const TITLE: Record<string, string> = {
   attest_18_plus: 'You are 18 or older', notice_read: 'You read the privacy notice', special_info_feelings: 'Information about how you feel',
-  crisis_request_once: 'Sending one help request', fireside_private: 'Joining a private Fireside', grootman_share: 'Sharing a goal with your grootman'
+  crisis_request_once: 'Sending one help request', fireside_private: 'Joining a private Fireside', grootman_share: 'Sharing a goal with your grootman',
+  ask_expert: 'Asking a professional a question'
 };
 /** The list says less than the receipt: whoever picks up his phone must not read there that he asked for help or joined a private Fireside. */
-const PRIVATE = new Set(['crisis_request_once', 'fireside_private']);
+const PRIVATE = new Set(['crisis_request_once', 'fireside_private', 'ask_expert']);
 /** said once, about one moment; the rest stand until he changes them */
 const ONCE = new Set(['attest_18_plus', 'notice_read', 'crisis_request_once']);
 /** these stand for one thing at a time, and several can stand at once; so a yes says what ends it, never that it counts now */

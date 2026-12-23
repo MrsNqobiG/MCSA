@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { wordsOnly, COPY_FILE } from '../../tools/vite/client-copy.mjs';
+import { wordsOnly, withoutNotes, NOTES, COPY_FILE } from '../../tools/vite/client-copy.mjs';
 
 /**
  * L727: the client build gets config/copy-overrides.v0.json as words only. Every word the app shows must survive
@@ -32,6 +32,25 @@ describe('client copy: words only (L727)', () => {
     (Object.values(extra.additions)[0] as Record<string, unknown>).aria = 'read me';
     expect(() => wordsOnly(extra)).toThrow(/unknown key "aria"/);
     expect(() => wordsOnly({ ...full, footer: {} })).toThrow(/unknown top-level key "footer"/);
+  });
+
+  it('four more files lose their notes and nothing else, and no app code reads those notes (F40)', () => {
+    const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+    const app = walk('src').filter((f) => /\.(js|ts|svelte)$/.test(f)).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+    for (const [name, notes] of Object.entries(NOTES)) {
+      const json = JSON.parse(fs.readFileSync(path.join('config', name), 'utf8'));
+      const kept = withoutNotes(name, json);
+      const back = structuredClone(kept);
+      for (const k of notes) {
+        const [key, inner] = k.split('.');
+        expect(kept).not.toHaveProperty(k);
+        if (inner) back[key][inner] = json[key][inner]; else back[key] = json[key];
+        if (/^(note|status)$/.test(k)) continue;
+        expect(app, `${name} ${k}`).not.toMatch(new RegExp(`\\.${k.replace('.', '\\.')}\\b`));
+      }
+      expect(back).toEqual(json);
+    }
+    expect(() => withoutNotes('triage.v0.json', { note: 'x', claimLeaseNote: ['data'], checkinEscalatesNote: 'x' })).toThrow(/not a note/);
   });
 
   it('the built client carries the words and not the paper trail (when a build exists)', () => {

@@ -11,6 +11,7 @@
  *      projects in playwright.config.ts must run in CI.
  *   7. (L717) has a job with continue-on-error steps and no gate step of its own that checks each of them;
  *   8. (GC16) leaves the Lighthouse step's server running into the Tier-1 suite;
+ *   9. (L744) drops a check, moves it to another job, gives it a condition or removes its command line, without the STEPS list saying so;
  *   6. (L716) runs `npm ci` (workflows and the Dockerfile) without first installing an exact npm version.
  * Static: it checks the YAML text, so it catches what it greps for.
  */
@@ -57,8 +58,7 @@ for (const f of files) {
     const rows = [...text.matchAll(/^\s+- \{ project: ([a-z-]+), part: (\d+), parts: (\d+) \}$/gm)].map((m) => ({ project: m[1], part: Number(m[2]), parts: Number(m[3]) }));
     const matrix = rows.map((r) => r.project);
     for (const r of rows) for (let n = 1; n <= r.parts; n++) if (rows.filter((x) => x.project === r.project && x.part === n && x.parts === r.parts).length !== 1) fails.push(`${f}: browser project "${r.project}" does not have exactly one part ${n} of ${r.parts} (L736)`);
-    for (const p of projects) if (p !== 'chromium' && !matrix.includes(p)) fails.push(`${f}: browser project "${p}" is not in the e2e matrix (L79)`);
-    if (!text.includes('--project=chromium')) fails.push(`${f}: the main job no longer runs the chromium project (L79)`);
+    for (const p of projects) if (!matrix.includes(p)) fails.push(`${f}: browser project "${p}" is not in the e2e matrix (L79)`);
   }
   if (f === 'ci.yml' && !text.includes('npm audit --audit-level=high')) fails.push(`${f}: the whole-tree audit (npm audit --audit-level=high) is missing (L81: shipped framework code is listed as dev)`);
   if (f === 'ci.yml' && !(/node tools\/fetch-pinned\.mjs "\$RUNNER_TEMP\/alloy\.jar" [0-9a-f]{64} [\s\S]*?\n          node tools\/alloy-check\.mjs "\$RUNNER_TEMP\/alloy\.jar"/.test(text) && text.includes('gen-alloy.mjs --check'))) fails.push(`${f}: the formal-model step (gen-alloy --check, a SHA-256-pinned Alloy jar, alloy-check) is missing or unpinned (L83)`);
@@ -80,12 +80,30 @@ for (const f of files) {
 // job's gate does not read them, so they cannot fail the required check. This list is the ONLY exemption: a step
 // leaves the gate by being named here, in review, never by silently dropping it from the gate. Each must exist in the
 // job and stay continue-on-error. Remove an entry once its findings are cleared (Kit 3 upgrade; base-image PR).
+// L744: every check CI makes, and the job it runs in. Moving a step between jobs, or dropping one, is a line changed here, in
+// review. That the job then gates the step is the L717 check below; that main waits for the job is the L736 check.
+/** @type {Record<string, string[]>} */
+const STEPS = {
+  'build-audit-test': ['install', 'depaudit', 'sbom', 'migrate', 'provision', 'seed', 'image', 'build', 'audits', 'formal', 'quality', 'trivy', 'trivy-image', 'tier1'],
+  drills: ['install', 'fault', 'setup', 'load', 'gameday'],
+  'e2e-browsers': ['install', 'setup', 'e2e'],
+  scorecard: ['scorecard']
+};
 const ADVISORY_STEPS = { 'build-audit-test': ['trivy-image'] };
 {
   const ci = path.join(DIR, 'ci.yml');
   if (fs.existsSync(ci)) {
     const text = fs.readFileSync(ci, 'utf8');
     const jobsText = text.slice(text.indexOf('\njobs:\n'));
+    for (const [job, ids] of Object.entries(STEPS)) {
+      const steps = jobsText.split(/\n(?=  [a-z0-9-]+:\s*\n)/).find((x) => x.startsWith(`  ${job}:`))?.split(/\n(?=      - )/) ?? [];
+      for (const id of ids) {
+        const step = steps.find((x) => new RegExp(`^      - id: ${id}\\s*$`, 'm').test(x));
+        if (!step) fails.push(`ci.yml: job "${job}" no longer has its "${id}" step (L744)`);
+        else if (/^        if:/m.test(step)) fails.push(`ci.yml: job "${job}" step "${id}" has a condition, so it could be skipped (L744)`);
+        else if (!/^        (run|uses): *\S/m.test(step)) fails.push(`ci.yml: job "${job}" step "${id}" does nothing (L744)`);
+      }
+    }
     for (const b of jobsText.split(/\n(?=  [a-z0-9-]+:\s*\n)/).slice(1)) {
       const name = b.match(/^  ([a-z0-9-]+):/)?.[1];
       if (!name || name === 'scorecard') continue;

@@ -67,7 +67,7 @@ async function join(page: Page): Promise<string> {
   await page.locator('[data-host-screen="join"] button.primary').click();
   await page.locator('[data-host-screen="codes"] input[type="checkbox"]').check();
   await page.locator('[data-host-screen="codes"] button.primary').click();
-  await page.locator('[data-action="goHome"]').first().click();
+  await page.locator('[data-action="goHome"]:visible').first().click();
   await page.locator('[data-action="n99.skip"]').click(); // F22: the walk-out, once
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'home');
   return handle;

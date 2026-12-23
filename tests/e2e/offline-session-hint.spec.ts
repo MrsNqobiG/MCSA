@@ -229,7 +229,7 @@ test('after log-out, no signal at start-up: the hint went with the log-out; numb
   await join(page, [true, true, false, false]);
   await openOnceWithSignal(page);
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
-  await page.locator('[data-action="logOut"]').click();
+  await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   expect(await queueExists(page), 'log-out removed the queue database, and the hint in it').toBe(false);
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);

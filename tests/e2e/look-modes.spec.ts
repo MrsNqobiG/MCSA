@@ -92,8 +92,10 @@ test('Best experience shows photographs; switching to Battery saver in Settings 
   await expect(page.locator('.lk-photo').first()).toBeAttached();
   await page.goto('/?screen=settings');
   await page.locator('[data-mode-pick="saver"]').click();
+  await expect(page.locator('.mode-sheet')).toContainText("You'll trade off: Plainer and stiller."); // F44: said before it happens
+  await page.locator('[data-action="mode.switch"]').click();
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'saver');
-  await expect(page.getByRole('status').filter({ hasText: 'Battery saver.' })).toContainText('Plainer and stiller to look at.');
+  await expect(page.getByRole('status').filter({ hasText: 'Battery saver.' })).toContainText('Plainer and stiller.');
   await page.goto('/?screen=rooms');
   await expect(page.locator('.lk-photo')).toHaveCount(0);
 });

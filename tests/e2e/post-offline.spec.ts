@@ -268,3 +268,18 @@ test('with no signal the app never tries for ever: one new thing gets its few tr
   expect(tries).toBeGreaterThan(1);
   expect(tries).toBeLessThanOrEqual(6);
 });
+
+test('F44: in Battery saver a waiting post does not go the moment signal is back; it goes when he next opens MCSA', async ({ page }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  const words = 'saver ' + name('');
+  await signup(page, name('ps_'));
+  await page.evaluate(() => localStorage.setItem('mcsa.mode.v1', 'saver'));
+  await toHome(page);
+  await page.route('**/api/**', (r) => r.abort());
+  await write(page, words); await share(page);
+  await page.unroute('**/api/**');
+  await page.evaluate(() => dispatchEvent(new Event('online')));
+  await page.waitForTimeout(3000); expect(await landed(words)).toEqual([]);
+  await page.reload();
+  await expect.poll(async () => (await landed(words)).length).toBe(1);
+});

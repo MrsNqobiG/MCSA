@@ -11,7 +11,7 @@ const precached = JSON.parse((sw.match(/const PRECACHED_PAGES = (\[[^\]]*\]);/)?
 describe('kept pages', () => {
   it('the list exists in the worker', () => {
     expect(src).toBeTruthy();
-    expect(precached).toEqual(['/access', '/tools', '/journal', '/goals', '/better-man', '/better-man/lookback', '/better-man/challenges', '/better-man/tools', '/messages', '/welcome/story', '/welcome/about', '/welcome/someone-else', '/welcome/under-18', '/safety/block', '/safety/mute', '/settings/blocked', '/settings/blocked/unblock', '/posts/report', '/settings/contact']);
+    expect(precached).toEqual(['/access', '/tools', '/journal', '/goals', '/better-man', '/better-man/lookback', '/better-man/challenges', '/better-man/tools', '/messages', '/welcome/story', '/welcome/about', '/welcome/someone-else', '/welcome/under-18', '/safety/block', '/safety/mute', '/settings/blocked', '/settings/blocked/unblock', '/posts/report', '/settings/contact', '/settings/waiting', '/settings/phone-mode', '/settings/phone-mode/mix', '/settings/low-battery']);
   });
   it('keeps the settings, the tools, the journal and goals pages (L430-L431: his records are in the phone\'s encrypted store, not the page)', () => {
     for (const p of ['/access', '/tools', '/tools/box', '/tools/sigh', '/journal', '/goals']) expect(KEPT.test(p), p).toBe(true);
@@ -21,7 +21,7 @@ describe('kept pages', () => {
     for (const p of ['/better-man/tools/anger-cool-down', '/better-man/tools/patterns', '/better-man/challenges/ch-walk', '/better-man/plans', '/better-man/plans/1', '/better-man/courses', '/better-man/brothers-fund', '/messages/ask', '/messages/requests/x', '/messages/notices']) expect(KEPT.test(p), p).toBe(false);
   });
   it('F30: keeps the empty block, mute, blocked list and report pages, so they open with no signal', () => {
-    for (const p of ['/safety/block', '/safety/mute', '/settings/blocked', '/settings/blocked/unblock', '/posts/report', '/settings/contact']) expect(KEPT.test(p), p).toBe(true);
+    for (const p of ['/safety/block', '/safety/mute', '/settings/blocked', '/settings/blocked/unblock', '/posts/report', '/settings/contact', '/settings/waiting', '/settings/phone-mode', '/settings/phone-mode/mix', '/settings/low-battery']) expect(KEPT.test(p), p).toBe(true);
     for (const p of ['/safety', '/safety/other', '/settings', '/settings/messages', '/posts', '/posts/report/x']) expect(KEPT.test(p), p).toBe(false);
   });
   it('never keeps a staff, sign-in, recovery, MFA, verify, API or help page (help has its own cache)', () => {

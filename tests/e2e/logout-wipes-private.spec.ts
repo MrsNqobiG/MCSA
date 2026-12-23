@@ -28,7 +28,7 @@ test('log-out removes the journal store from the phone at once', async ({ page }
   await expect(page.getByRole('status')).toHaveText("You're in. Only this phone knows.");
   expect(await stores(page)).toEqual(expect.arrayContaining(['mcsa-journal', 'mcsa-courses', 'mcsa-growth']));
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
-  await page.locator('[data-action="logOut"]').click();
+  await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   await expect.poll(() => stores(page)).toEqual([]);
 });

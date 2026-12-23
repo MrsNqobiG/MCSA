@@ -181,7 +181,7 @@ test('section 2: joining through the screens over plain http; help mid-way keeps
   await expect(j.locator('[data-host-screen="codes"] .codes li').first()).toHaveText(first);
   await j.locator('[data-host-screen="codes"] input[type="checkbox"]').check();
   await j.locator('[data-host-screen="codes"] button.primary').click();
-  await j.locator('[data-action="goHome"]').first().click();
+  await j.locator('[data-action="goHome"]:visible').first().click();
   await j.locator('[data-action="n99.skip"]').click(); // F22: the walk-out, once
   await expect(j.locator('.phone')).toHaveAttribute('data-screen', 'home');
   await noFalseLine(j);
@@ -195,7 +195,7 @@ test('section 3: a check-in from the Home card; his real switches; the download 
   await openOnScreen(j, '?screen=privacy');
   await expect(j.locator('[data-action="c.toggle"]')).toHaveCount(4);
   const download = j.waitForEvent('download');
-  await j.locator('[data-action="downloadData"]').click();
+  await j.locator('[data-action="downloadData"]').click(); await j.locator('[data-action="n35.download"]').click(); // F45: one place to download
   const path = await (await download).path();
   const data = JSON.parse(fs.readFileSync(path!, 'utf8'));
   expect(JSON.stringify(data)).toContain('demo_join_');

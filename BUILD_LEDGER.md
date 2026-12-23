@@ -6420,3 +6420,28 @@ GUARD: `tests/e2e/after-checkin.spec.ts`, `tests/tier1/checkin-today.test.ts`
 - **Home page size:** the avatar pictures' describing words load when he asks for a match. Home is 130.2 kB of 132, down from 131.95.
 - **Checks:** the same run as F40 above.
 GUARD: `tests/e2e/devices.spec.ts`, `tests/tier1/my-sessions.test.ts`, `tests/e2e/first-visit.spec.ts`, `tests/unit/avatar-describe.test.ts`
+
+### F42 — Log out says what it does, and finishes (N38) (22 Dec 2026)
+- **Limitation first:** with no signal the server's part waits for the next time the app opens. One man logging out still clears every man's private records on a shared phone.
+- **What works:** he is told first what goes from this phone and what has not been sent. If a request for a person was made while he was logging out and has not gone, the log-out stops and says so. The phone is cleared even when the server gives no answer, and it says which half is done.
+- **Fixed after two reviews (15 findings):** Help stays usable during a slow log-out; a late answer can't sign him back in; a recovery is not ended by an old log-out; a reload never takes words he is typing.
+GUARD: `tests/e2e/log-out.spec.ts`, `tests/e2e/logout-wipes-private.spec.ts`
+
+### F43 — Not sent yet (N79) (22 Dec 2026)
+- **Limitation first:** it shows this phone only, and nothing until it knows who he is.
+- **What works:** from Settings, or the line above the tabs, he sees each thing that waits, sends it now, or takes back what can be taken back. If one of the phone's stores can't be read, it says the list may not be complete.
+GUARD: `tests/e2e/waiting.spec.ts`, `tests/unit/sw-kept-pages.test.ts`
+
+### F44 — Phone modes do what they say (N113, ST-01, ST-02, ST-03, X-07, X-08) (22 Dec 2026)
+- **Limitation first:** the battery offer works only where the browser shares the level; iPhones and Firefox don't. Offline-ready saves the calm tools and nothing else more than before: not rooms, not courses. No saving of data or battery has been measured on a real phone. The words are unreviewed.
+- **What works:** both "Coming" lines are gone because both behaviours exist. Offline-ready saves all eleven tools, so one he never opened opens with no signal. In Battery saver a post written with no signal waits until he next opens MCSA; what keeps him safe never waits. Each switch shows what he gets and trades off before it happens. He can change five parts of a mode, and Reset brings it back. A low battery offers Battery saver once a visit and never switches by itself.
+- **Home page size:** this put Home at 133.7 kB, over the limit of 132. The limit was not raised: the "Describe your avatar" panel and three screens men reach from inside the app now load when opened. Home is 131.6 kB.
+- **Fixed after review (12 findings):** with browser storage blocked, the whole app would have stopped working; an update could remove the saved tools without saving them again; a sheet that failed to load could not be tried again; the low-battery page did not open with no signal; a bar could lie over the sheet; and several lines claimed more than the app does.
+- **Checks:** the same run as F45 below.
+GUARD: `tests/e2e/phone-mode.spec.ts`, `tests/unit/phone-mode.test.ts`, `tests/e2e/post-offline.spec.ts`, `tests/unit/recovered-batch-2.test.ts`
+
+### F45 — His passphrase before a download or a deletion, on the men's screens (N35, N36) (23 Dec 2026)
+- **Limitation first:** today's server does not ask, so nothing is safer yet. The check itself is the Crisis builder's PR 23, which is not merged. The three refusals were tested by playing them in front of the real server.
+- **What works:** when the server asks, he types his passphrase. A wrong one gives the real reason; he stays signed in, and nothing is planned or cleared. What he types is kept nowhere and is gone when he closes the panel or opens Help. There is now one place to download his data: the button in the privacy centre used to fail without a word.
+- **Checks:** full Chromium on this code: 1,134 passed, 2 failed (help-csp and interaction-latency; both are time limits and the machine was also building; each passed twice when run alone afterwards). Unit and database tests: 2,635 passed, 1 failed (the list of pages allowed to use sound did not name the new Fine-tune page; corrected, passes). 26 of 26 audits. Home 131.5 kB of 132. Not run: mutation, coverage, Semgrep, Firefox and WebKit on this machine.
+GUARD: `tests/e2e/passphrase-step.spec.ts`, `tests/e2e/delete-reply-lost.spec.ts`, `tests/unit/batch-11-part1.test.ts`

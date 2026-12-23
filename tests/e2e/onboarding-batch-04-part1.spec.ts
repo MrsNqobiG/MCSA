@@ -50,13 +50,13 @@ test('F22: he taps I am 18 or older, reads or skips the story, joins, and gets h
   await page.locator('[data-host-screen="join"] button.primary').click();
   await page.locator('[data-host-screen="codes"] input[type="checkbox"]').check();
   await page.locator('[data-host-screen="codes"] button.primary').click();
-  await page.locator('[data-action="goHome"]').first().click();
+  await page.locator('[data-action="goHome"]:visible').first().click();
   await expect(page).toHaveURL(/\/welcome\/walkout$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Make some noise for @${handle}!`);
   await page.locator('[data-action="n99.firstStep"]').click();
   await expect(page.locator('main[data-screen-code="N100"]')).toHaveAttribute('data-shared', 'false'); // his card is offered, never posted for him
   // once: choosing an avatar again later leads home, not to the walk-out
-  await page.goto('/?screen=avatar'); await page.locator('[data-action="goHome"]').first().click();
+  await page.goto('/?screen=avatar'); await page.locator('[data-action="goHome"]:visible').first().click();
   await expect(phone).toHaveAttribute('data-screen', 'home'); await page.waitForTimeout(1500); expect(new URL(page.url()).pathname).toBe('/');
 });
 
@@ -78,7 +78,7 @@ async function backKeepsCodes(page: Page) {
 }
 async function finish(page: Page) {
   await page.locator('[data-host-screen="codes"] input[type="checkbox"]').check(); await page.locator('[data-host-screen="codes"] button.primary').click();
-  await page.locator('[data-action="goHome"]').first().click();
+  await page.locator('[data-host-screen="describe"] [data-action="goHome"]').click(); // not the old builder's, which is there but hidden
 }
 
 test('F22: Back on the recovery codes keeps them on screen, every time; a refresh after joining opens the app, not the notice', async ({ page }) => {

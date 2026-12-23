@@ -5,16 +5,13 @@
   import HomeScreen from '../screens/HomeScreen.svelte';
   import RoomsScreen from '../screens/RoomsScreen.svelte';
   import RoomScreen from '../screens/RoomScreen.svelte';
-  import RoomSettingsScreen from '../screens/RoomSettingsScreen.svelte';
   import ProfileScreen from '../screens/ProfileScreen.svelte';
   import NotifsScreen from '../screens/NotifsScreen.svelte';
   import SavedScreen from '../screens/SavedScreen.svelte';
   import MemberScreen from '../screens/MemberScreen.svelte';
   import SettingsScreen from '../screens/SettingsScreen.svelte';
   import LearnScreen from '../screens/LearnScreen.svelte';
-  import LessonScreen from '../screens/LessonScreen.svelte';
   import ExpertsScreen from '../screens/ExpertsScreen.svelte';
-  import ExpertProfileScreen from '../screens/ExpertProfileScreen.svelte';
   import ComposerScreen from '../screens/ComposerScreen.svelte';
   import RallyScreen from '../screens/RallyScreen.svelte';
   import LandingScreen from '../screens/LandingScreen.svelte';
@@ -268,7 +265,7 @@
 
 
 {#if v.is.roomSettings}
-<RoomSettingsScreen {v} />
+<LaterScreen load={() => import('../screens/RoomSettingsScreen.svelte')} {v} />
 {/if}
 
 
@@ -278,7 +275,7 @@
 
 
 {#if v.is.expertProfile}
-<ExpertProfileScreen {v} />
+<LaterScreen load={() => import('../screens/ExpertProfileScreen.svelte')} {v} />
 {/if}
 
 
@@ -293,7 +290,7 @@
 
 
 {#if v.is.lesson}
-<LessonScreen {v} />
+<LaterScreen load={() => import('../screens/LessonScreen.svelte')} {v} />
 {/if}
 
 

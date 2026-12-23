@@ -187,7 +187,7 @@ test('section 2: joining, and consent that means something', async ({ browser })
   await j.locator('[data-host-screen="codes"] input[type="checkbox"]').check();
   await j.locator('[data-host-screen="codes"] button.primary').click();
   await pause(j, 2);
-  await j.locator('[data-action="goHome"]').first().click();
+  await j.locator('[data-action="goHome"]:visible').first().click();
   await j.locator('[data-action="n99.skip"]').click(); // F22: the walk-out, once
   await expect(j.locator('.phone')).toHaveAttribute('data-screen', 'home');
   await noFalseLine(j);
@@ -209,7 +209,7 @@ test('section 3: a check-in, his real switches, and his data downloaded', async 
   await expect(j.locator('[data-action="c.toggle"]')).toHaveCount(4);
   await tour(j);
   const download = j.waitForEvent('download');
-  await j.locator('[data-action="downloadData"]').click();
+  await j.locator('[data-action="downloadData"]').click(); await j.locator('[data-action="n35.download"]').click(); // F45: one place to download
   const file = await (await download).path();
   const data = JSON.parse(fs.readFileSync(file!, 'utf8'));
   expect(JSON.stringify(data)).toContain(joiner.handle);

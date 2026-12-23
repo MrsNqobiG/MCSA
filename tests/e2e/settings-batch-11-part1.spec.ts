@@ -52,10 +52,10 @@ test('ST-04 keeps the choice on this phone under the app key', async ({ page }) 
 
 test('N113 switches the app mode (the same key and <html> mark as Settings S1)', async ({ page }) => {
   await page.goto('/settings/phone-mode');
-  await page.locator('[data-mode-pick="saver"]').click();
+  await page.locator('[data-mode-pick="saver"]').click(); await page.locator('[data-action="mode.switch"]').click();
   await expect(page.locator('main')).toHaveAttribute('data-mode', 'saver');
   expect(await page.evaluate(() => localStorage.getItem('mcsa.mode.v1'))).toBe('saver');
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'saver');
-  await page.locator('[data-mode-pick="best"]').click();
+  await page.locator('[data-mode-pick="best"]').click(); await page.locator('[data-action="mode.switch"]').click();
   expect(await page.evaluate(() => localStorage.getItem('mcsa.mode.v1'))).toBeNull();
 });

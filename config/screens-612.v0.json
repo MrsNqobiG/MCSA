@@ -362,9 +362,9 @@
       "note": "translations unreviewed; Setswana/Afrikaans show English"
     },
     "N113": {
-      "status": "partly",
-      "evidence": "/settings/phone-mode — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "uses $lib/phone-mode.js; offline/saver behaviours \"Coming\""
+      "status": "works",
+      "evidence": "/settings/phone-mode and Settings — tests/e2e/phone-mode.spec.ts, tests/e2e/post-offline.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F44: Offline-ready saves every calm tool; Battery saver lets posts wait for the next open"
     },
     "N114": {
       "status": "partly",
@@ -602,9 +602,9 @@
       "note": "shows the server's one lock-screen line; no push or SMS sender exists"
     },
     "ST-03": {
-      "status": "partly",
-      "evidence": "/settings/low-battery — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
-      "note": "real battery level where the browser shares it, real phone mode; the sheet offered from any screen is not built"
+      "status": "works",
+      "evidence": "/settings/low-battery and the offer over any page but help — tests/e2e/phone-mode.spec.ts, tests/e2e/recovered-batch-3.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F44: once a visit; only where the browser shares the battery level, which iPhones and Firefox do not"
     },
     "MS-14": {
       "status": "works",
@@ -885,6 +885,41 @@
       "status": "partly",
       "evidence": "the phone app — tests/e2e/post-offline.spec.ts (chromium, 22 Dec 2026)",
       "note": "an unfinished post and journal words are kept; other boxes are not"
+    },
+    "N38": {
+      "status": "works",
+      "evidence": "the Log out panel — tests/e2e/log-out.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F42: says what goes and what has not been sent; a log-out the server did not answer is finished later"
+    },
+    "N79": {
+      "status": "works",
+      "evidence": "/settings/waiting — tests/e2e/waiting.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F43: what waits on this phone, Send now, Take it back"
+    },
+    "X-03": {
+      "status": "partly",
+      "evidence": "the line above the tabs — tests/e2e/waiting.spec.ts (chromium, 22 Dec 2026)",
+      "note": "says what waits and links to it; no \"up to date\" claim"
+    },
+    "ST-01": {
+      "status": "works",
+      "evidence": "the sheet before every switch — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F44"
+    },
+    "ST-02": {
+      "status": "partly",
+      "evidence": "/settings/phone-mode/mix — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F44: five parts, Reset, and \"Your mix\"; no switch for celebrations, because there are none"
+    },
+    "X-07": {
+      "status": "works",
+      "evidence": "the line above the tabs — tests/e2e/phone-mode.spec.ts, tests/e2e/look-modes.spec.ts (chromium, 22 Dec 2026)",
+      "note": "his mode, or \"Your mix\""
+    },
+    "X-08": {
+      "status": "works",
+      "evidence": "the low-battery bar — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026)",
+      "note": "the same offer as ST-03"
     }
   }
 }

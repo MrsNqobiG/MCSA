@@ -76,7 +76,7 @@ test('the line is never on HELP, and log-out clears it', async ({ page, context 
   await expect(page.locator(STATUS)).toHaveText(''); // the numbers come first; nothing over them
   await context.setOffline(false);
   await open(page, 'settings');
-  await page.locator('[data-action="logOut"]').click();
+  await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   await expect(page.locator(STATUS)).toHaveText('');
 });

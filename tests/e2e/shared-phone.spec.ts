@@ -46,7 +46,7 @@ test('the next man starts with an empty journal; the first finds his own again; 
   await expect(page.locator('main')).not.toContainText('Words of the second man');
 
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
-  await page.locator('[data-action="logOut"]').click();
+  await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   await expect.poll(() => page.evaluate(async () => ((await indexedDB.databases()) ?? []).map((d) => d.name).filter((n) => n?.startsWith('mcsa-journal')))).toEqual([]);
 });

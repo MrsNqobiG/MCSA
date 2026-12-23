@@ -5,15 +5,15 @@
   // the generated files are never edited. The host also owns the ONE step the mock-up
   // has no screen for: choosing a handle + passphrase and being shown the recovery codes
   // (Gate 0.4). Its copy is new → ⟦COPY-UNREVIEWED⟧ in the ledger.
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { Component, INDEX } from './mockup/logic.js';
   import Phone from './mockup/Phone.svelte';
   import { wire, applyFeed, putBack, addCommunityRooms } from './mockup-runtime/wire.js';
   import { SEARCH_HIDDEN_ROOMS } from './mockup-runtime/search.js';
   import { roomsNeverNamed } from '../../config/notifications.v0.json';
   import { presetSrc, stockAvatar, PRESET_KEY } from './avatar-describe.js';
-  import Icon from '$lib/look/Icon.svelte';
   import copyOverrides from '../../config/copy-overrides.v0.json';
+  import { owe, owes, settleOut } from './log-out-owed.js';
   import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
   import { wipeAllPrivate } from './private-wipe.js';
@@ -203,24 +203,18 @@
     askNow: () => logic.setState({ consents: (logic.state.consents ?? []).map((/** @type {boolean} */ c, /** @type {number} */ i) => (i === 1 ? false : c)), x_askNow: 'asking' })
   });
 
-  // L150 "Describe your avatar" (operator: 19 Oct, 31 Oct, 8 Nov): his words stay in this variable and go nowhere
-  let describeText = $state('');
-  /** @type {{ matched: boolean, picks: { n: number, src: string, alt: string }[] } | null} */
-  let describeResult = $state(null);
-  /** @type {number | null} */
-  let describeChoice = $state(null);
-  async function findAvatar(/** @type {SubmitEvent} */ e) {
-    e.preventDefault();
-    const m = await import('./avatar-match.js').catch(() => null);
-    if (!m) { infoTitle = 'Your avatar'; infoNotice = "Couldn't look just now. Your words are still here. Try again when you have signal."; return; }
-    describeResult = m.matchAvatars(describeText);
-    describeChoice = describeResult.picks[0].n;
-  }
+  // L150 "Describe your avatar" (operator: 19 Oct, 31 Oct, 8 Nov): his words stay in this variable and go nowhere. F44: the panel
+  // itself (DescribePanel.svelte) is fetched when he gets there; this stays, so his words are still here after a look at Help
+  let describe = $state(/** @type {{ text: string, result: { matched: boolean, picks: { n: number, src: string, alt: string }[] } | null, choice: number | null }} */ ({ text: '', result: null, choice: null }));
+  const describePanel = () => import('./DescribePanel.svelte').then((m) => m.default);
+  let describeLoad = $state.raw(/** @type {ReturnType<typeof describePanel> | null} */ (null));
+  $effect(() => { if (codes) void describePanel().catch(() => {}); }); // ready before he has put his codes away
+  $effect(() => { if (v.screenId === 'avatar') untrack(() => { describeLoad ??= describePanel(); }); });
   function chooseAvatar() {
-    const pick = describeResult?.picks.find((p) => p.n === describeChoice);
+    const pick = describe.result?.picks.find((p) => p.n === describe.choice);
     if (!pick) return;
     logic.setState({ avSel: { [PRESET_KEY]: pick.n }, x_avatar: pick.src }); // the existing save on leaving this screen stores the number
-    describeText = '';
+    describe.text = '';
     v.goHome();
   }
 
@@ -470,10 +464,9 @@
     downloadData: async () => {
       await new Promise((ok) => whenKnown(() => ok(null)));
       if (!signedIn) { del = 'signin'; return; }
-      notice = '';
-      notice = await import('./phone-errands').then((m) => m.saveMyData()).catch(() => 'Could not reach us. Try again — the help page still works.');
+      location.assign('/settings/download-data'); // F45: one place to download, where he can type his passphrase and see what went wrong
     },
-    requestDelete: () => whenKnown(() => { del = signedIn ? 'confirm' : 'signin'; }),
+    requestDelete: () => whenKnown(() => { notice = ''; del = signedIn ? 'confirm' : 'signin'; }),
     needSignIn: () => { del = 'signin'; },
     // M6: a visible button on every post/message/profile/thread files a report; never a gesture
     report: (target) => { if (!signedIn) { del = 'signin'; return; } notice = ''; repDone = ''; repDemo = false; rep = target; },
@@ -512,10 +505,10 @@
         loadFeed();
       } catch { queuedNotice = (member ? 'Not joined. ' : 'We could not confirm that you left. ') + (res ? 'Try again in a few minutes.' : 'Check your signal and try again.'); }
     },
+    // F42 (N38): he reads what goes from this phone first. The page that says so may not come (no signal): then the browser asks
     logOut: async () => {
-      await api('/api/auth/signout', {}).catch(() => {});
-      await wipeDevice({ keepCrisisCard: true });
-      window.location.href = '/';
+      const m = await import('./log-out').catch(() => null);
+      if (m) { Out = m.Panel; del = 'logout'; } else if (confirm('Log out? Your journal and goals are only on this phone, and this deletes them for good.')) await logOut();
     }
   });
   // svelte-ignore state_referenced_locally
@@ -538,17 +531,61 @@
     for (const r of await navigator.serviceWorker?.getRegistrations?.() ?? []) await r.unregister();
   }
 
+  /** @type {any} F42: loaded when he asks to log out */
+  let Out = $state.raw();
+  let half = $state(false); // the phone is cleared, but the server never said he is out: log-out-owed.js ends it when it can
+  /** @type {(() => void) | undefined} */
+  let offHelp;
+  const onHelp = () => !!(v.is?.help || v.is?.crisis);
+  $effect(() => { if (!onHelp()) { offHelp?.(); offHelp = undefined; } });
+  const offHelpNow = async () => { while (onHelp()) await new Promise((/** @type {() => void} */ go) => { offHelp = go; }); };
+  const asking = () => ['sending', 'queued'].includes(logic.state.x_ticket);
+  /** his request for a person can never go as his now: stop it, and say so, never "it goes when there's signal" */
+  function dropTicket() {
+    if (!asking()) return false;
+    helpRequester.cancel();
+    removeWhere((p) => p === '/api/crisis/tickets').catch(() => {});
+    logic.setState({ x_ticket: 'signedOut' });
+    return true;
+  }
+  async function logOut() {
+    const before = asking();
+    owe('ow'); // before anything: closing the app now does not undo it
+    const out = await api('/api/auth/signout', {}).then((r) => r?.ok === true, () => false);
+    owe(out ? 'w' : 'ow');
+    if (out) { signedIn = hinted = false; dropTicket(); }
+    await offHelpNow(); // he pressed HELP meanwhile: nothing takes the numbers from him
+    if (!out && !before && asking()) { // he asked for a person there, and it has not gone: that comes before any log-out
+      owe(''); infoTitle = 'We stopped the log-out'; infoNotice = 'Your request for a person has not gone yet, so nothing was deleted. Please use a number now. Log out again later.';
+      return;
+    }
+    const wiped = wipeDevice({ keepCrisisCard: true }); // it clears the note above at once, so it is written again
+    owe(out ? 'w' : 'ow'); await wiped; owe(out ? '' : 'o');
+    if (out) { await offHelpNow(); window.location.href = '/'; return; }
+    signedIn = hinted = false; half = true; myHandle = '';
+    if (!onHelp()) { if (Out) del = 'logout'; else { infoTitle = 'Log out'; infoNotice = "This phone is cleared, but MCSA didn't answer: your sign-in here ends when MCSA is next opened with signal."; } }
+    void settleOut();
+  }
+  /** who is here? a log-out still owed goes first, and until it has gone nobody is */
+  async function askMe() {
+    if (owes('w')) { const o = owes('o') ? 'o' : '', wiped = wipeDevice({ keepCrisisCard: true }); owe(o + 'w'); await wiped; owe(o); }
+    await settleOut();
+    if (owes('o')) throw new Error('log-out owed');
+    return api('/api/me');
+  }
+  function stay() { del = null; setTimeout(() => /** @type {HTMLElement | null} */ (document.querySelector('[data-action="logOut"]'))?.focus()); }
+
   /** @type {any} F36 (ST-23): loaded when he asks to delete, so it is there if the reply is lost */
   let Leave = $state.raw();
   /** F36 (ST-23): delete, or find out if an earlier press went through. leave-check.ts decides what is true and what to show. */
-  async function leaving(/** @type {boolean} */ press, /** @type {any} */ me = undefined) {
+  async function leaving(/** @type {boolean} */ press, /** @type {any} */ me = undefined, /** @type {string | undefined} */ pass = undefined) {
     if (busy) return;
     busy = true; notice = '';
     try {
       const m = await import('./leave-check');
       Leave = m.LeavePanel;
       [del, notice] = await m.run(api, press ? myHandle : null, me, () => [del, logic.state.screen], () => (del = 'checking'),
-        () => { signedIn = sessionFailed = false; return wipeDevice({ keepCrisisCard: false }); });
+        () => { signedIn = sessionFailed = false; return wipeDevice({ keepCrisisCard: false }); }, pass);
     } catch { if (press) notice = 'Could not reach us. Try again — the help page still works.'; }
     finally { busy = false; }
   }
@@ -785,7 +822,7 @@
     function recheck() {
       if (signedIn || rechecking) return;
       rechecking = true;
-      api('/api/me').then(onMe, afterFailedCheck).catch(() => {}).finally(() => { rechecking = false; }); // a fault in onMe is not a failed check
+      askMe().then(onMe, afterFailedCheck).catch(() => {}).finally(() => { rechecking = false; }); // a fault in onMe is not a failed check
     }
     const onMe = (/** @type {any} */ me) => { // /api/me's answer, as untyped as `api()` returns it
       // L302: a sign-up that already succeeded on this page (submitJoin) is never undone by a late start-up answer
@@ -805,12 +842,7 @@
         if (wasHinted) {
           // L309 review: kept on the hint, but the server says he is signed out here now. It can never go as his, so stop,
           // drop the kept copy, and say so plainly: never leave "it goes when there's signal" on screen.
-          const t = logic.state.x_ticket;
-          if (t === 'sending' || t === 'queued') {
-            helpRequester.cancel();
-            removeWhere((p) => p === '/api/crisis/tickets').catch(() => {});
-            logic.setState({ x_ticket: 'signedOut' });
-          } else logic.setState({});
+          if (!dropTicket()) logic.setState({});
         }
         return;
       }
@@ -838,7 +870,7 @@
       if (logic.state.screen === 'saved') void loadSaved(); // U9: deep link straight into A17
     };
     // no answer (no signal): numbers only, unless the hint says he was signed in here (L309: then his request is kept)
-    api('/api/me').then(onMe, afterFailedCheck).catch(() => {}); // L309 review: a fault in onMe is not a failed check
+    askMe().then(onMe, afterFailedCheck).catch(() => {}); // L309 review: a fault in onMe is not a failed check
   });
 
   const REASONS = {
@@ -855,6 +887,7 @@
     busy = true; error = '';
     if (!held) { held = true; history.replaceState(history.state, '', '/'); hold(); }
     try {
+      await settleOut(); // F42: never ends the sign-in made here
       const res = await api('/api/auth/signup', { handle: handle.trim(), passphrase, ...join.payload });
       if (res?.ok) {
         signedIn = true; sessionFailed = false; hinted = false; passphrase = ''; saved = false;
@@ -862,6 +895,8 @@
         myHandle = handle.trim(); // L309: his request can be kept as his from this page on, as after a fresh open
         hintWrite = rememberSignedIn(myHandle).catch(() => {});
         codes = res.recoveryCodes;
+        owe(''); // F42: this sign-in is new; no log-out is owed
+        void flushQueue(); // F43: what another man left on this phone goes, unsent (offline-queue.js)
         loadHis();
         // J1 (review): a man who has just joined gets his own places, rooms and counts now, not after a reload; never the last account's
         logic.setState({ x_doors: [] });
@@ -943,39 +978,21 @@
 
   {#if v.screenId === 'avatar'}
     <!-- L150: replaces the builder. Before <Phone> in the document, so it comes first in reading and tab order. -->
-    <!-- U5: this one host panel takes the website look (lk: its tokens and type); the other host panels are unchanged -->
-    <div class="panel describe lk" data-host-screen="describe">
-      <div class="head row">
-        <h1>Describe your avatar</h1>
+    {#await describeLoad}<div class="panel" role="status">Loading…</div>
+    {:then Describe}{#if Describe}<Describe {describe} skip={v.goHome} choose={chooseAvatar} />{/if}
+    {:catch}
+      <div class="panel" data-host-screen="describe" role="alert">
+        <p>This page didn't load. You can pick your picture later, or try again.</p>
+        <button type="button" class="primary" onclick={() => (describeLoad = describePanel())}>Try again</button>
         <button type="button" class="skip" data-action="goHome" onclick={v.goHome}>Skip</button>
       </div>
-      <form onsubmit={findAvatar}>
-        <label for="describe-text">What does he look like?</label>
-        <textarea id="describe-text" rows="3" maxlength="300" bind:value={describeText} placeholder="Dreads and a beard, or grey hair and glasses"></textarea>
-        <button type="submit" class="primary" disabled={!mounted}>Find my avatar</button>
-      </form>
-      <p class="note"><span class="note-i" aria-hidden="true"><Icon name="info" size={18} /></span><span>Demo: these are pre-made pictures, not made for you yet. What you type stays on this phone.</span></p>
-      {#if describeResult}
-        <fieldset>
-          <legend>{describeResult.matched ? 'Closest to what you said' : 'Nothing matched those words. Pick one anyway, or try other words.'}</legend>
-          <div class="choices">
-            {#each describeResult.picks as p (p.n)}
-              <label class="choice" class:on={describeChoice === p.n}>
-                <input type="radio" name="avatar" value={p.n} bind:group={describeChoice} aria-label={p.alt} />
-                <img src={p.src} alt="" width="84" height="84" />
-              </label>
-            {/each}
-          </div>
-        </fieldset>
-        <div class="foot"><button type="button" class="primary" onclick={chooseAvatar}>That's me</button></div>
-      {/if}
-    </div>
+    {/await}
   {/if}
 
   <Phone {v} />
 
   <!-- O4 loop 2: the honest line for kept check-ins and consent moves; in the page before any text, never over HELP or A7 -->
-  <p class="sync-status" class:shown={!!syncLine && !v.is?.help && !v.is?.crisis} data-host="sync-status" role="status" aria-live="polite">{!v.is?.help && !v.is?.crisis ? syncLine : ''}</p>
+  <p class="sync-status" class:shown={!!syncLine && !v.is?.help && !v.is?.crisis} data-host="sync-status" role="status" aria-live="polite">{!v.is?.help && !v.is?.crisis ? syncLine : ''}{#if syncLine === SYNC_LINE.waiting && !v.is?.help && !v.is?.crisis}{' '}<a href="/settings/waiting">See what waits</a>{/if}</p>
   {#if queuedNotice && !v.is?.help && !v.is?.crisis}
     <!-- G1: he always knows whether what he just chose reached us. #30: never on top of the numbers or A7; it waits until he leaves them -->
     <div class="panel" data-host-screen="queued">
@@ -1088,7 +1105,8 @@
           <button class="primary" disabled={busy} onclick={() => leaving(true)}>{busy ? 'One moment…' : 'Delete everything'}</button>
           <button class="ghost" onclick={() => { del = null; notice = ''; }}>Keep my account</button>
         </div>
-      {:else if del !== 'signin'}<Leave checking={del === 'checking'} {busy} again={() => leaving(false)} close={() => (del = null)} />
+      {:else if del === 'logout'}<Out who={myHandle} {half} out={logOut} {stay} />
+      {:else if del !== 'signin'}<Leave ask={del === 'passphrase'} line={notice} checking={del === 'checking'} {busy} again={(/** @type {string | undefined} */ p) => leaving(!!p, undefined, p)} close={() => (del = null)} />
       {:else}
         <div class="head">
           <h1>Sign in first</h1>
@@ -1182,6 +1200,7 @@
   .feelings-tick input { width: 22px; height: 22px; flex: none; margin-top: 1px; }
   /* O4 loop 2: one honest line for kept writes; empty and borderless until it has something to say */
   .sync-status { position: absolute; left: 16px; right: 16px; bottom: 88px; z-index: 1; margin: 0; pointer-events: none; }
+  .sync-status a { pointer-events: auto; display: inline-block; padding: 13px 0; color: inherit; font-weight: 700; }
   .sync-status.shown { padding: 8px 12px; border: 1px solid var(--ink); border-radius: 8px; background: var(--white); color: var(--ink); font-size: 14px; }
   .panel {
     position: absolute;
@@ -1197,34 +1216,8 @@
   }
   /* L150 */
   :global(.phone[data-screen="avatar"] [data-screen-label^="A3"]) { visibility: hidden; }
-  .describe form { display: flex; flex-direction: column; gap: 10px; }
-  .describe textarea { width: 100%; padding: 12px; font: inherit; font-size: 16px; border-radius: 12px; border: 2px solid var(--line); background: var(--wash); color: var(--ink); resize: vertical; box-sizing: border-box; }
-  /* U5: the demo line is information, not a warning: a quiet line with an info mark, no dashed box (words unchanged) */
-  .describe .note { margin: 0; display: flex; gap: 10px; align-items: flex-start; font-size: calc(14px * var(--lk-a)); line-height: 1.5; color: var(--t-muted); }
-  .describe .note-i { flex: none; margin-top: 2px; color: var(--w-ember-text); }
-  .describe .head h1 { font: 500 calc(38px * var(--lk-a)) / 1 var(--lk-display); letter-spacing: -0.01em; font-synthesis: none; }
-  .describe label[for] { font: 600 calc(13.5px * var(--lk-a)) / 1.3 "DM Sans", system-ui, sans-serif; color: var(--t-text); }
-  .describe textarea { padding: 12px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-surface); box-shadow: inset 0 0 0 1px var(--lk-hair); color: var(--t-text); font-size: calc(16px * var(--lk-a)); }
-  .describe textarea:focus-visible { outline: 3px solid var(--w-glow); outline-offset: 1px; }
-  .describe legend { padding: 0 0 10px; font: 600 calc(15px * var(--lk-a)) / 1.4 "DM Sans", system-ui, sans-serif; color: var(--t-text); } /* a sentence when nothing matched: never all-caps */
-  .describe .choice.on { border-color: var(--w-ember); }
-  .describe .skip { color: var(--t-muted); }
-  .describe { gap: calc(24px * var(--lk-a)); padding-top: 66px; background: var(--t-page); } /* the page tone every look screen uses */
-  .describe .head { margin-bottom: 4px; }
-  .describe form { gap: 12px; }
-  .describe textarea { min-height: 96px; }
-  /* the look's primary button (as .lk-page .primary in look.css), for this panel's two buttons */
-  .describe .primary { min-height: 54px; width: 100%; display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--lk-radius-btn); background: var(--w-ember); color: var(--w-on-ember); font: 700 calc(12.5px * var(--lk-a)) / 1 var(--lk-label); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
-  .describe .primary:focus-visible { outline: 3px solid var(--w-glow); outline-offset: 2px; }
-  .describe fieldset { border: 0; padding: 0; margin: 0; }
   .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   .skip { min-height: 48px; min-width: 48px; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
-  .choices { display: flex; gap: 12px; justify-content: space-between; }
-  .choice { position: relative; display: block; border-radius: 50%; padding: 4px; border: 3px solid transparent; cursor: pointer; }
-  .choice.on { border-color: var(--accent); }
-  .choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .choice:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
-  .choice img { display: block; width: 84px; height: 84px; border-radius: 50%; }
   .head h1 {
     font-size: 30px;
     font-weight: 700;

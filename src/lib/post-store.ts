@@ -88,8 +88,11 @@ async function shareOne(f: typeof fetch, post: Words, who: string, room: string,
 }
 
 /** Everything that waits on this phone goes: what keeps him safe first, then his posts. true: a safety one was refused, and he must be told. */
-export async function sendAll(f: typeof fetch): Promise<boolean> {
-  const refused = await sendLater(f), who = (await onPhone())?.who;
+/** `posts` false (Battery saver): only what keeps him safe goes now */
+export async function sendAll(f: typeof fetch, posts = true): Promise<boolean> {
+  const refused = await sendLater(f);
+  if (!posts) return refused;
+  const who = (await onPhone())?.who;
   if (who && await run(f, who)) dispatchEvent(new Event('mcsa:posted')); // Home shows what is true now
   return refused;
 }

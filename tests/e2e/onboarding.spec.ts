@@ -60,7 +60,7 @@ test('a man can join: consent is recorded as chosen, codes shown once, avatar sa
   await page.locator('[data-host-screen="codes"] input[type="checkbox"]').check();
   await cta.click();
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'avatar');
-  await page.locator('[data-action="goHome"]').first().click();
+  await page.locator('[data-action="goHome"]:visible').first().click();
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'home');
 
   // what did the SERVER save? Asked from inside the page, so the real browser cookie is used.

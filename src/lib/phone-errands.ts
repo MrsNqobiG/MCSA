@@ -1,24 +1,5 @@
 // What the app does only when a man presses for it, kept out of the first load (F39). Each says how it ended; the app shows it.
 
-/** His data as a file. '' when it is saved, else what to tell him.
- *  L77: fetch the file, then save it from memory. Probed 2 Oct on Chromium and WebKit: this downloads in both.
- *  Navigating to the URL (Content-Disposition alone) did not download in Linux WebKit (CI run 36980020815),
- *  and a link with the download attribute did nothing in WebKit. Same explicit timeout as every call (§4). */
-export async function saveMyData(): Promise<string> {
-  const res = await fetch('/api/me/export', { signal: AbortSignal.timeout(12_000) });
-  if (!res.ok) return res.status === 429 ? 'You asked a few times already. Try again in an hour.' : 'That did not work. Try again.';
-  const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'mcsa-my-data.json';
-  const url = URL.createObjectURL(await res.blob());
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000); // his data leaves memory once saved
-  return '';
-}
-
 /** One paper of a professional who applies. '' when it is attached, else what to tell him. */
 export async function attachPaper(kind: string, file: File): Promise<string> {
   if (file.size > 5 * 1024 * 1024) return 'That file is over 5 MB. A smaller scan or photo works.';

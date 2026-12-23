@@ -4,14 +4,14 @@
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
-  import { look } from '$lib/look/mode.svelte.js';
+  import { look, mixed } from '$lib/look/mode.svelte.js';
   let { v } = $props();
   // Only what is true today (operator, 11 Nov: "True today + 'Coming'"); never a freshness or saving claim.
   const LINE = { best: 'Best experience · photos on', offline: 'Offline-ready · no photos', saver: 'Battery saver · no photos, no motion' };
 </script>
 
 <div class="tabbar">
-  <p class="mode-line"><i class:quiet={look.mode === 'saver'} aria-hidden="true"></i>{LINE[look.mode]}</p>
+  <p class="mode-line"><i class:quiet={look.mode === 'saver'} aria-hidden="true"></i>{mixed() ? 'Your mix · set by you' : LINE[look.mode]}</p>
   <nav class="tabs">
     {#each v.tabs as tb}
       <button class="tab" class:help={tb.isHelp} class:on={tb.fg === 'var(--t-text)' && !tb.isHelp} aria-current={tb.fg === 'var(--t-text)' && !tb.isHelp ? 'page' : undefined} data-action="tb.go" onclick={tb.go}>

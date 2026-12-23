@@ -7,7 +7,8 @@ import { SYSTEM_RESILIENCE } from './system-resilience.js';
 let bar: Record<string, unknown> | null = null;
 const clear = () => { if (bar) void unmount(bar); bar = null; };
 /** F24 (N82, N83): one bar at a time; the newest thing to say wins. */
-export function tell(kind: 'update' | 'cleared' | 'install' | 'refused' | 'leaving') {
+export function tell(kind: 'update' | 'cleared' | 'install' | 'refused' | 'leaving' | 'battery') {
+  if (kind === 'battery' && bar) return; // the one that is there matters more
   if (kind === 'install') {
     // F29 (ON-01): on Home, once a visit, never over something that matters more, never again for a while after a no
     const phone = document.querySelector('.phone'), home = () => phone?.getAttribute('data-screen') === 'home';

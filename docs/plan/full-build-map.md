@@ -1,19 +1,19 @@
-# Full build map (22 Dec 2026)
+# Full build map (23 Dec 2026)
 
-**Limits first.** 126 of 296 in-scope men's entries are marked `works`; most of the others open a page but save nothing. The counts come from `docs/plan/screens-612-tracker.json`. Many `works` rows rest on the November inventory and are re-tested here before they are trusted. "Not found" is a text search, not proof that nothing exists.
+**Limits first.** 130 of 296 in-scope men's entries are marked `works`; most of the others open a page but save nothing. The counts come from `docs/plan/screens-612-tracker.json`. Many `works` rows rest on the November inventory and are re-tested here before they are trusted. "Not found" is a text search, not proof that nothing exists.
 
 Order (operator, 22 Dec 2026, relayed by the supervisor): "make sure every app feature (planned and built) is fully fucntional starting with all the men's screens, then grootman, then professionals, then moderators then admin". A role is finished before the next starts. A staff piece that a men's feature needs is built with that feature.
 
 | Role | 612 sections | Works | In scope |
 |---|---|---|---|
-| 1. Men | §1–§6 | 126 | 296 |
+| 1. Men | §1–§6 | 130 | 296 |
 | 2. Grootman | §7 | 0 | 53 |
 | 3. Professionals | §8 | 4 | 72 |
 | 4. Moderators | §9 | 2 | 37 |
 | 5. Admin, partners, sponsors, research | §10 | 1 | 50 |
-| Shared states, built with the role that needs them | §11 | 5 | 49 |
+| Shared states, built with the role that needs them | §11 | 8 | 49 |
 | WhatsApp and USSD, last | §12 | 0 | 17 |
-| **All** | | **138** | **574** |
+| **All** | | **145** | **574** |
 
 612 entries, less 27 removed or merged and 11 roadmap. An entry becomes `works` only when a named test does its main action and checks the saved result.
 
@@ -28,7 +28,7 @@ Stores: **Op** operational, **Cl** clinical, **Phone** on his phone only. No new
 | M2 | Held posts, staff notices, second look, outcome | MJ-06, MJ-09, MS-18, MS-19, MS-20, MS-21, MS-24, N56 | built (F5); MJ-09 still demo | Op | which posts are held is the Crisis session's call |
 | M3 | Your week, days you showed up, milestones, preview | MJ-23, N27, PF-01, PF-02, PF-06, N101 | built (F3); MJ-23, N27, PF-06 work, the rest wait for crews or avatars | Op | – |
 | M4 | Wins, pass it down, shoutouts | N96, MJ-17, N97, N102, N103 | built (F2, crew parts F7) | Op | – |
-| M5 | Ask an expert (with the expert's inbox) | HP-20 to HP-23, PR-20, PR-21 | demo | Cl | answers need a verified expert on duty |
+| M5 | Ask an expert (with the expert's inbox) | HP-20 to HP-23, PR-20, PR-21 | demo | Cl | waits for a table in the clinical store (Crisis builder, `needs-crisis.md`); answers need a verified expert on duty |
 | M6 | Rally: ask, and the author's yes | MJ-15, MJ-16 | built (F6) | Op | – |
 | M7 | Crews: browse, join, start, page, huddle, goal, awards, leave, merge | N86 to N90, MJ-18 to MJ-21, MJ-33 to MJ-35, ON-15 | built (F7, F8) | Op | crew guide rules come with the grootman screens |
 | M8 | Man Power and Fireside challenges | MJ-25 to MJ-32, PF-03, PF-05, BM-24, BM-25 | built (F9) | Op | – |
@@ -45,8 +45,8 @@ Stores: **Op** operational, **Cl** clinical, **Phone** on his phone only. No new
 | M19 | "I'm worried about him" | MJ-14, MS-16, MS-17 | stub | Cl | **Crisis session** owns the on-call queue |
 | M20 | Net and safety plan | N15 to N18, HP-16 to HP-19, N24 | missing | Phone, Op | **Crisis session** first; own-plan wording is a clinician item |
 | M21 | Help requests, care thread, follow-ups | HP-01 to HP-15, N20 to N23 | partly | Cl | **Crisis session** owns all of it |
-| M22 | Joining: story, age, avatar, walk-out, tour, phone modes | ON-01 to ON-32, N2, N3, N98, N99, N113 | partly: joining, the walk-out and his scene are saved (F22, F26); the first visit says what was saved, and Home offers the home screen (F29). Left: a tour he can run again, phone modes (N113), health and faith consent (N98, lawyer) | Phone, Op | sign-in belongs to the Crisis session |
-| M23 | Profile and settings | N14, ST-01 to ST-27, N31 to N41 | partly: province, languages and what his crew sees are real (F23). Left: the bio (operator) | Op, Phone | access log, sessions and passphrase with the Crisis session |
+| M22 | Joining: story, age, avatar, walk-out, tour, phone modes | ON-01 to ON-32, N2, N3, N98, N99, N113 | partly: joining, the walk-out and his scene are saved (F22, F26); the first visit says what was saved, and Home offers the home screen (F29). phone modes work (F44). Left: a tour he can run again, health and faith consent (N98, lawyer) | Phone, Op | sign-in belongs to the Crisis session |
+| M23 | Profile and settings | N14, ST-01 to ST-27, N31 to N41 | partly: province, languages and what his crew sees are real (F23); log out, what waits, and phone modes with fine-tuning (F42 to F44). Left: the bio (operator) | Op, Phone | access log, sessions and passphrase with the Crisis session |
 | M24 | PIN lock | N4, ON-20, ST-21, X-31 | built, switched off | Phone | operator go-ahead |
 | M25 | Awards and votes | BM-26 to BM-28 | missing | Op | – |
 

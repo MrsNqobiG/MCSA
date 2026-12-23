@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 138,
+    "works": 145,
     "partly": 66,
     "demo": 7,
-    "listed-built": 9,
+    "listed-built": 8,
     "code+test": 13,
     "code-only": 22,
     "test-only": 10,
-    "not-found": 304,
+    "not-found": 298,
     "stub": 5,
     "not-started": 0,
     "blocked": 0,
@@ -3014,10 +3014,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/settings/phone-mode — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "uses $lib/phone-mode.js; offline/saver behaviours \"Coming\""
+      "evidence": "/settings/phone-mode and Settings — tests/e2e/phone-mode.spec.ts, tests/e2e/post-offline.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F44: Offline-ready saves every calm tool; Battery saver lets posts wait for the next open"
     },
     {
       "code": "ST-01",
@@ -3025,10 +3025,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "the sheet before every switch — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F44"
     },
     {
       "code": "ST-02",
@@ -3036,10 +3036,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/phone-mode/mix — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F44: five parts, Reset, and \"Your mix\"; no switch for celebrations, because there are none"
     },
     {
       "code": "ST-03",
@@ -3047,10 +3047,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/settings/low-battery — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
-      "note": "real battery level where the browser shares it, real phone mode; the sheet offered from any screen is not built"
+      "evidence": "/settings/low-battery and the offer over any page but help — tests/e2e/phone-mode.spec.ts, tests/e2e/recovered-batch-3.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F44: once a visit; only where the browser shares the battery level, which iPhones and Firefox do not"
     },
     {
       "code": "ST-04",
@@ -3421,10 +3421,10 @@
       "tag": "B",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "listed-built",
-      "how": "list tag [B] (1 Nov)",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "the Log out panel — tests/e2e/log-out.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F42: says what goes and what has not been sent; a log-out the server did not answer is finished later"
     },
     {
       "code": "N36",
@@ -6028,10 +6028,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "the line above the tabs — tests/e2e/waiting.spec.ts (chromium, 22 Dec 2026)",
+      "note": "says what waits and links to it; no \"up to date\" claim"
     },
     {
       "code": "N79",
@@ -6039,10 +6039,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/settings/waiting — tests/e2e/waiting.spec.ts (chromium, 22 Dec 2026)",
+      "note": "F43: what waits on this phone, Send now, Take it back"
     },
     {
       "code": "X-04",
@@ -6094,10 +6094,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "the line above the tabs — tests/e2e/phone-mode.spec.ts, tests/e2e/look-modes.spec.ts (chromium, 22 Dec 2026)",
+      "note": "his mode, or \"Your mix\""
     },
     {
       "code": "X-08",
@@ -6105,10 +6105,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "the low-battery bar — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026)",
+      "note": "the same offer as ST-03"
     },
     {
       "code": "X-09",

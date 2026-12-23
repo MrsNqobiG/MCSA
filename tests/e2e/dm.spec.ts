@@ -437,7 +437,7 @@ test('F20: a message that waits goes only as the man who wrote it, a refused one
   expect((await (await b.request.get('/api/dm/' + url.split('/').pop())).json()).messages).toHaveLength(1);
   // log-out
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
-  await page.locator('[data-action="logOut"]').click();
+  await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   await expect.poll(async () => page.evaluate(async () => (await indexedDB.databases()).some((d) => d.name === 'mcsa-messages'))).toBe(false);
   await ctx.close();

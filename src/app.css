@@ -91,6 +91,9 @@ html[data-access-focus] [data-access-secondary]:not(:is(.phone[data-screen='help
   display: none !important;
 }
 /* R3: Battery saver — no animation or movement, like the calm screen (the 19 Oct record: "No animations or sound") */
+html[data-still] *,
+html[data-still] *::before,
+html[data-still] *::after,
 html[data-mode='saver'] *,
 html[data-mode='saver'] *::before,
 html[data-mode='saver'] *::after {

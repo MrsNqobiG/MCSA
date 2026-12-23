@@ -3,8 +3,8 @@
 // downloaded, nothing is added to the bundle beyond this. Played ONLY by the host (MockupApp) after the server confirmed
 // the action (operator 8 Dec: "sound only after a confirmed action"): a reaction turned on, a message or sticker sent. No
 // tone for joining a room: membership of a support room can imply health status, and a sound is audible (review U8). Never on help or crisis (tests/unit/sound-gate.test.ts).
-// Calm screen, reduced motion and any plain help or distress card on screen silence it too, and so does Offline-ready or Battery saver (look.mode !== 'best').
-import { look } from './mode.svelte.js';
+// Calm screen, reduced motion and any plain help or distress card on screen silence it too, and so does Offline-ready or Battery saver (the mode's sound part, unless he turned it on himself: ST-02).
+import { parts } from './mode.svelte.js';
 
 const KEY = 'mcsa.sound.v1';
 /** @returns {boolean} */
@@ -27,7 +27,7 @@ export function setSound(on) {
 
 /** @returns {boolean} whether a sound may play right now */
 function soundAllowed() {
-  if (typeof document === 'undefined' || !sound.on || look.mode !== 'best') return false;
+  if (typeof document === 'undefined' || !sound.on || !parts().sound) return false;
   if (document.documentElement.hasAttribute('data-access-calm')) return false;
   // review U7: never while reduced motion is asked for, and never while a plain help or distress card is on screen
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;

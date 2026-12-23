@@ -107,7 +107,7 @@ test('he joins on the screens and opens his profile at once: it is his, never th
   await expect(page.locator('.codes li')).toHaveCount(5);
   await page.route('**/api/profile/avatar', (r) => r.abort()); // no walk-out, so no reload
   await page.locator('[data-host-screen="codes"] input[type="checkbox"]').check(); await page.locator('[data-host-screen="codes"] button.primary').click();
-  await page.locator('[data-action="goHome"]').first().click();
+  await page.locator('[data-action="goHome"]:visible').first().click();
   await expect(page.locator('[data-screen-label="A4 Home feed"]').locator('[data-action="p.respect"], [data-empty]').first()).toBeVisible(); // F25: real posts, or none yet; never an endless wait
   await expect(page.locator('[data-screen-label="A4 Home feed"]')).not.toContainText('Three weeks sober today');
   await page.getByRole('button', { name: 'You', exact: true }).click();

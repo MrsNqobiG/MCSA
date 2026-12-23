@@ -6,9 +6,10 @@ import { execSync } from 'node:child_process';
 // where the server said yes. A screen never plays one itself (the U7 send tone played on the tap: reviewer FAIL).
 describe('sound: only after the server confirmed, never on help or crisis', () => {
   const app = readFileSync('src/lib/MockupApp.svelte', 'utf8').split('\n');
-  it('only the host, the page of one conversation (F17) and S1, for the switch, use the sound module', () => {
+  it('only the host, the page of one conversation (F17) and the two pages with the switch (S1, and Fine-tune since F44) use the sound module', () => {
     const users = execSync("git grep -l 'sound.svelte' -- src", { encoding: 'utf8' }).trim().split('\n').sort();
-    expect(users).toEqual(['src/lib/MockupApp.svelte', 'src/lib/screens/SettingsScreen.svelte', 'src/routes/messages/[id]/+page.svelte']);
+    expect(users).toEqual(['src/lib/MockupApp.svelte', 'src/lib/screens/SettingsScreen.svelte', 'src/routes/messages/[id]/+page.svelte', 'src/routes/settings/phone-mode/mix/+page.svelte']);
+    expect(readFileSync('src/routes/settings/phone-mode/mix/+page.svelte', 'utf8')).not.toMatch(/\bplay\(/);
   });
   it('every play() in the host sits right after a confirmed reply (r?.ok / res?.ok)', () => {
     const calls = app.map((l, i) => [l, i] as const).filter(([l]) => /\bplay\('/.test(l));

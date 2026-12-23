@@ -10,6 +10,9 @@ async function asleep(page: Page, path: string) {
   return wake;
 }
 const mode = (page: Page) => page.locator('html');
+/** F44: a tap on a mode opens the sheet that says what changes; the early tap must open the right one */
+const sheet = (page: Page, name: string) => expect(page.locator('.mode-sheet h2')).toHaveText(`Switch to ${name}?`);
+const yes = (page: Page) => page.locator('[data-action="mode.switch"]').click();
 
 test('Settings: Battery saver tapped early is chosen once the page is ready, and only once', async ({ page }) => {
   const wake = await asleep(page, '/?screen=settings');
@@ -17,8 +20,9 @@ test('Settings: Battery saver tapped early is chosen once the page is ready, and
   await page.locator('[data-mode-pick="saver"]').click(); // he changed his mind: the last tap counts
   await expect(mode(page)).not.toHaveAttribute('data-mode', /./); // nothing yet: no code is running
   wake();
+  await sheet(page, 'Battery saver'); await yes(page);
   await expect(mode(page)).toHaveAttribute('data-mode', 'saver');
-  await page.locator('[data-mode-pick="offline"]').click();
+  await page.locator('[data-mode-pick="offline"]').click(); await yes(page);
   await expect(mode(page)).toHaveAttribute('data-mode', 'offline');
   await page.waitForTimeout(400);
   await expect(mode(page)).toHaveAttribute('data-mode', 'offline'); // the early tap does not come back
@@ -37,8 +41,8 @@ test('a tap somewhere else after it means he moved on: nothing is chosen for him
   await page.locator('.phone h1, .phone [role="heading"]').first().click();
   wake();
   await page.waitForLoadState('networkidle'); await page.waitForTimeout(400); // the code is running
-  await expect(mode(page)).not.toHaveAttribute('data-mode', /./);
-  await page.locator('[data-mode-pick="offline"]').click();
+  await expect(page.locator('.mode-sheet')).toHaveCount(0);
+  await page.locator('[data-mode-pick="offline"]').click(); await yes(page);
   await expect(mode(page)).toHaveAttribute('data-mode', 'offline');
   await page.goto('/?screen=settings');
   await expect(page.locator('[data-mode-pick="offline"]')).toHaveAttribute('aria-checked', 'true');
@@ -50,9 +54,9 @@ test('a tap made while the code is starting wins over the older one', async ({ p
   const wake = await asleep(page, '/?screen=settings');
   await page.locator('[data-mode-pick="saver"]').click();
   wake();
-  await expect(mode(page)).toHaveAttribute('data-mode', 'offline');
+  await sheet(page, 'Offline-ready');
   await page.waitForTimeout(400);
-  await expect(mode(page)).toHaveAttribute('data-mode', 'offline');
+  await sheet(page, 'Offline-ready');
 });
 
 test('a switch first shown as off that was really on is not turned off for him', async ({ page }) => {

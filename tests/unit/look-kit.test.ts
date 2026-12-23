@@ -129,7 +129,7 @@ describe('Best experience photographs', () => {
   const photo = read('src/lib/look/Photo.svelte');
   it('non-hero photos render only when photos are allowed, never in the server HTML, decorative, lazy, AVIF first', () => {
     expect(photo).toContain('{:else if photos()}');
-    expect(read('src/lib/look/mode.svelte.js')).toMatch(/export const photos = \(\) => env\.ready && photosAllowed\(look\.mode\);/);
+    expect(read('src/lib/look/mode.svelte.js')).toMatch(/export const photos = \(\) => env\.ready && parts\(\)\.pictures;/);
     expect(photo).toContain('alt=""');
     expect(photo).toContain('loading="lazy"');
     const pic = photo.slice(photo.indexOf('<picture'));

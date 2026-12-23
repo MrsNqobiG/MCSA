@@ -154,7 +154,7 @@ test('log-out wipes the queue and its key (approved storage policy)', async ({ p
 
   await open(page, '?screen=settings'); // the flush on open retries, fails, keeps it
   expect((await queue(page)).n).toBe(1);
-  await page.locator('[data-action="logOut"]').click();
+  await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   expect((await queue(page)).exists).toBe(false);
 });

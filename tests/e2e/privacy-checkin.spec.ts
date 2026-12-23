@@ -89,7 +89,7 @@ test('popia-endpoints: "Download your data" delivers his data; "Delete your data
   await open(page, '?screen=privacy');
 
   const download = page.waitForEvent('download');
-  await page.locator('[data-action="downloadData"]').click();
+  await page.locator('[data-action="downloadData"]').click(); await page.locator('[data-action="n35.download"]').click(); // F45: one place to download
   const file = await (await download).path();
   const data = JSON.parse(fs.readFileSync(file!, 'utf8'));
   expect(data.account.handle).toBe(handle);
@@ -97,6 +97,7 @@ test('popia-endpoints: "Download your data" delivers his data; "Delete your data
   expect(data.consentHistory.length).toBeGreaterThanOrEqual(7);
   expect(JSON.stringify(data)).not.toContain('$argon2');
 
+  await open(page, '?screen=privacy');
   await page.locator('[data-action="deleteData"]').click();
   const panel = page.locator('[data-host-screen="delete-confirm"]');
   await expect(panel).toContainText('Gone in 30 days. Help page still works after.'); // the design's own words
@@ -132,7 +133,7 @@ test('S1 "Log out": signs out, and the crisis card is STILL cached afterwards (a
   await join(page);
   await page.goto('/help'); // make sure the card is in the cache
   await open(page, '?screen=settings');
-  await page.locator('[data-action="logOut"]').click();
+  await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   expect((await call(page, '/api/me')).json.signedIn).toBe(false);
   const cardCached = await page.evaluate(async () => Boolean(await caches.match('/help')));

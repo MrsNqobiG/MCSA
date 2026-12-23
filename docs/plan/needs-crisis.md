@@ -40,3 +40,20 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 - `src/lib/server/my-sessions.ts` ends a man's other sessions. Please review it with the rest of sign-in.
 - **Please do this one first: a check-in can be lost on a phone that was signed out from elsewhere, or after the 12-hour session end.** `saveOrQueue` in `src/lib/MockupApp.svelte` treats a 401 as saved. Nothing is kept, the card says he checked in, and after the heaviest face no ticket reaches a person. The help numbers still show. The same goes for a consent change, a withdrawal included. The gap is older than F41, but signing out other phones makes it more likely.
   - Recommended: treat 401 like no answer, keep it under his handle as `/not-safe` already does, and say "You are signed out. Kept on this phone; it goes when you sign in again."
+
+## From F42 to F44 (22 Dec 2026): log out, what waits, phone mode
+- **A log-out with no signal cannot end the session on the server.** The phone notes that it is owed and ends it the next time the app opens (`src/lib/log-out-owed.js`). Until then the session stays open for up to 12 hours, but the cookie is only on that phone. Please review the note's handling of `/recover`.
+- **`mcsa_named` is not set when he recovers his account.** Setting it in the recover action, as sign-in does, would let the phone tell his session from an owed log-out without help from the page.
+- **`keptByPath` counts every man's kept items on a shared phone** (also under F35). "Not sent yet" therefore lists nothing until it knows who he is.
+- **Battery saver never holds back** a request for a person, a check-in, a consent change, a block, a mute or a report. Only posts wait. Please check `src/lib/post-store.ts` `sendAll`.
+
+## From F45 (23 Dec 2026): his passphrase before a download or a deletion (your PR 23)
+- **The men's screens are ready for it and work with either server.** They show the passphrase field when the server answers `passphrase_needed`, and give the real reason for `passphrase_wrong` and `rate_limited`.
+- **`src/routes/api/me/delete/+server.ts` will conflict.** Keep our GET, `ref`, `as`, the goodbye ticket and `too_late`. Run the `as` check before `refuseUnlessHim`, so a page left open by another man never uses up this man's tries. Run `refuseUnlessHim` before `requestDeletion`.
+- **When it is merged:** take the 405 line out of `src/routes/settings/download-data/+page.svelte`, and give the tests that delete or export directly the passphrase: `leaving`, `delete-reply-lost`, `shared-phone`, `adversarial-api`, `privacy-checkin`, `settings-batch-11-part1`, `load-shed`.
+
+## Ask an expert (HP-20 to HP-23, PR-20, PR-21): a place in the clinical store (23 Dec 2026)
+- **Why it is with you:** what he asks a professional is health information (Data-Lifecycle type 7). It belongs in the clinical store, and only you add tables there. We did not put it in the operational store to get it done sooner. Until then the screens say plainly that nothing is sent.
+- **What is needed:** one table of questions: the man's and the professional's opaque references, the type of professional, the question and the answer (each sealed with its own field purpose in `crypto.ts`), asked, answered and withdrawn times, his phone's reference so a repeat is stored once, and the provenance columns. Also its lines in the data download and the deletion cascade.
+- **Rules to hold in the database:** at most 3 open for one man, each to a different type of professional (operator, 31 Oct); one answer each; only the professional he picked can open it, with no typed reason but logged each time (operator).
+- **What the men's side will build on it:** sending, waiting, reading the answer and My questions, with specific consent asked first.

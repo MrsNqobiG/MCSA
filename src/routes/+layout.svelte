@@ -3,13 +3,27 @@
   import '../app.css';
   import { onMount } from 'svelte';
   import { version } from '$app/env';
+  import { readParts } from '$lib/phone-mode.js';
+  import { owes, settleOut } from '$lib/log-out-owed.js';
   import { ACCESS_STORE, load, applyToDocument } from '$lib/access-prefs.js';
   let { children } = $props();
+
+  // F42 (N38): a log-out that is not finished is finished first. Never while he signs in: that ends it, and nothing may take his codes
+  // or what he types. The app page clears the phone; it and this share one request.
+  if (typeof window !== 'undefined' && !/^\/(signin|recover|mfa)/.test(location.pathname)) {
+    const app = location.pathname === '/';
+    if (!app && owes('w')) location.replace('/');
+    else if (owes('o')) {
+      let typed = false;
+      addEventListener('input', () => { typed = true; }, { once: true });
+      void settleOut().then(() => { if (!app && !typed && !owes('o')) location.reload(); }); // this page may have asked before he was out
+    }
+  }
 
   // F24: a new version took over while this page was open (N82), or the help card this phone had kept is gone (N83).
   let bar: Promise<typeof import('$lib/app-notice')> | undefined;
   const ready = () => (bar ??= import('$lib/app-notice'));
-  const tell = (kind: 'update' | 'cleared' | 'install' | 'refused') => ready().then((m) => m.tell(kind)).catch(() => { bar = undefined; });
+  const tell = (kind: 'update' | 'cleared' | 'install' | 'refused' | 'battery') => ready().then((m) => m.tell(kind)).catch(() => { bar = undefined; });
   onMount(() => {
     const sw = navigator.serviceWorker, KEPT = 'mcsa.kept.v1';
     if (!sw) return;
@@ -67,16 +81,28 @@
   onMount(() => {
     let tries = 0, timer: ReturnType<typeof setTimeout> | undefined, last = -Infinity;
     const waits = () => { try { return localStorage.getItem('mcsa.later.v1') !== null; } catch { return false; } };
-    const later = () => {
+    const later = (_e?: unknown, opened = false) => {
       if (document.visibilityState !== 'visible' || !waits() || performance.now() - last < 5000) return;
       last = performance.now(); clearTimeout(timer);
-      void import('$lib/post-store').then((m) => m.sendAll(fetch)).catch(() => false).then((refused) => { if (refused) void tell('refused'); else if (waits() && tries < 3) timer = setTimeout(later, 60_000 * 5 ** tries++); });
+      void import('$lib/post-store').then((m) => m.sendAll(fetch, opened || readParts().live)).catch(() => false).then((refused) => { dispatchEvent(new Event('mcsa:sent')); if (refused) void tell('refused'); else if (waits() && tries < 3) timer = setTimeout(later, 60_000 * 5 ** tries++); });
     };
     const signal = () => { last = -Infinity; tries = 0; later(); };
     const soon = () => { tries = 0; clearTimeout(timer); timer = setTimeout(later, 60_000); }; // something new waits: a slow line gives no sign when it is better
     addEventListener('mcsa:later', soon);
-    later(); addEventListener('online', signal); document.addEventListener('visibilitychange', later);
-    return () => { clearTimeout(timer); removeEventListener('mcsa:later', soon); removeEventListener('online', signal); document.removeEventListener('visibilitychange', later); };
+    // F44: in Battery saver a post waits for him to open the app; what keeps him safe never does
+    const back = () => later(undefined, true);
+    back(); addEventListener('online', signal); document.addEventListener('visibilitychange', back);
+    return () => { clearTimeout(timer); removeEventListener('mcsa:later', soon); removeEventListener('online', signal); document.removeEventListener('visibilitychange', back); };
+  });
+
+  // F44: Offline-ready saves the calm tools ahead, once the page has settled; and a low battery is offered Battery saver (ST-03)
+  onMount(() => {
+    const ahead = () => { if (readParts().ahead) void navigator.serviceWorker?.ready.then(() => import('$lib/save-ahead')).then((m) => m.saveAhead()).catch(() => {}); };
+    const t = setTimeout(() => { ahead(); if ('getBattery' in navigator) void import('$lib/battery').then((m) => m.whenLow(() => tell('battery'))).catch(() => {}); }, 3000);
+    // again when signal is back, and after an update, which clears what the last version saved
+    const sw = navigator.serviceWorker;
+    addEventListener('mcsa:mode', ahead); addEventListener('online', ahead); sw?.addEventListener('controllerchange', ahead);
+    return () => { clearTimeout(t); removeEventListener('mcsa:mode', ahead); removeEventListener('online', ahead); sw?.removeEventListener('controllerchange', ahead); };
   });
 </script>
 

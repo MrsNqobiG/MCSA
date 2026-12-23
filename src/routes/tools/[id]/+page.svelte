@@ -148,5 +148,5 @@
   summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
   .after { display: flex; flex-direction: column; gap: 10px; }
   @media (prefers-reduced-motion: reduce) { .square { transition: none; transform: none; } }
-  :global(html[data-access-calm]) .square { transition: none; transform: none; }
+  :global(html:is([data-access-calm], [data-still], [data-mode='saver'])) .square { transition: none; transform: none; }
 </style>

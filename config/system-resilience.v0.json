@@ -52,6 +52,13 @@
     "action": "Keep my account",
     "later": "Not now"
   },
+  "batteryBar": {
+    "title": "Low battery",
+    "line": "Battery's low. Switch to Battery saver? It is plainer and stiller, and Help still works.",
+    "action": "See Battery saver",
+    "never": "Don't ask again",
+    "later": "Not now"
+  },
   "installBar": {
     "title": "Add to your home screen",
     "line": "Keep MCSA one tap away: add it to your home screen.",

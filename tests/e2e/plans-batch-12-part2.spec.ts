@@ -92,6 +92,26 @@ test('BM-09 pause and delete; a missing Plan says so', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Plan not found' })).toBeVisible();
 });
 
+test('F65: the list page\'s code is slow to come: he is told the Plan is deleted at once, and the list opens when it is here', async ({ page }) => {
+  // Safari in CI (PRs 43 and 47): 5 s on the deleted Plan with no word, because the move waited for one script file
+  await startPlan(page, 'Slow signal');
+  await page.waitForLoadState('networkidle');
+  const asked: number[] = [];
+  await page.route('**/_app/immutable/nodes/*.js', async (r) => { asked.push(Date.now()); await new Promise((f) => setTimeout(f, 3000)); await r.continue(); });
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await expect.poll(() => asked.length).toBeGreaterThan(0); // fetched while he reads the question, not after his answer
+  await page.getByRole('button', { name: 'Yes, delete it' }).click();
+  const told = page.getByRole('heading', { name: 'Plan deleted' });
+  await expect(told).toBeVisible({ timeout: 1500 });
+  await expect(told).toBeFocused();
+  await expect(page.getByText('It is off this phone.')).toBeVisible();
+  await expect(page).toHaveURL(/\/better-man\/plans\/\d+/); // still here: the code has not come
+  await expect(page.getByRole('heading', { name: 'Slow signal' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Go to my Plans' })).toHaveAttribute('href', '/better-man/plans');
+  await expect(page).toHaveURL(/\/better-man\/plans$/, { timeout: 8000 });
+  await expect(page.getByText('No Plans yet. Want a small one?')).toBeVisible();
+});
+
 test('co-sign pages signed out ask for a sign-in and never send; BM-31 real build shows the empty state', async ({ page }) => {
   const sent = writes(page);
   const id = await startPlan(page, 'One honest conversation');

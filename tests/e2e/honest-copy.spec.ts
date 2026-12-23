@@ -36,6 +36,10 @@ for (const [screen, lines] of FALSE_ON_SCREEN) {
 }
 
 test('after a check-in the card does not call any mood "Sharp"', async ({ page }) => {
+  // F40: only a check-in that was really saved says "Checked in", so he is signed in
+  test.skip(!(await (await page.request.get('/api/health')).json()).accounts, 'NO DATABASE — this test DID NOT RUN');
+  await page.goto('/help');
+  expect(await page.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) })).status, 'hc_' + Math.random().toString(36).slice(2, 10))).toBe(200);
   await page.goto('/?screen=home&overlay=checkin');
   await page.locator('[data-action="m.pickAndClose"]').first().click(); // the heaviest face
   await page.locator('[data-action="back"]').first().click(); // #30: the help card comes first; the check-in card is behind it

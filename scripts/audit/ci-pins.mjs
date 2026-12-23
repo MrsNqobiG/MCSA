@@ -64,7 +64,7 @@ for (const f of files) {
 {
   const ci = path.join(DIR, 'ci.yml');
   const step = fs.existsSync(ci) ? fs.readFileSync(ci, 'utf8').split(/\n(?=      - )/).find((st) => /- id: quality\b/.test(st)) : undefined;
-  if (step && /node build\/index\.js/.test(step) && !(/^\s+LH_SERVER=\$!$/m.test(step) && /^\s+trap 'kill "\$LH_SERVER"[^\n]*' EXIT$/m.test(step))) fails.push('ci.yml: the quality step starts a server and does not stop it when the step ends (GC16)');
+  if (step && /node build\/index\.js/.test(step) && !(/^\s+LH_SERVER=\$!$/m.test(step) && /^\s+trap 'kill -9 "\$LH_SERVER"[^\n]*; wait "\$LH_SERVER"[^\n]*' EXIT$/m.test(step))) fails.push('ci.yml: the quality step starts a server and does not stop it for certain (kill -9, then wait) when the step ends (GC16, L738)');
 }
 
 // L717: a job whose steps may fail without stopping it (continue-on-error) must end with its own `gate` step that is

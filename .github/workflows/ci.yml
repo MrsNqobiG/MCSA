@@ -139,7 +139,8 @@ jobs:
           # the same database during the Tier-1 suite, and a tested tick was skipped (4a7b057, alert-outbox L108).
           PORT=3105 ORIGIN=http://localhost:3105 node build/index.js > "$RUNNER_TEMP/ci-out/05d-lh-server.log" 2>&1 &
           LH_SERVER=$!
-          trap 'kill "$LH_SERVER" 2>/dev/null || true' EXIT
+          # L738: -9, and wait for it. Asked politely, it was still running 65 s later (measured), delivering the tests' alerts.
+          trap 'kill -9 "$LH_SERVER" 2>/dev/null || true; wait "$LH_SERVER" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:3105/help && break; sleep 1; done
           export CHROME_PATH="$(node -e "console.log(require('@playwright/test').chromium.executablePath())")" MCSA_LH_BASE=http://localhost:3105
           npx playwright install chromium >/dev/null

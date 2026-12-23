@@ -19,7 +19,7 @@
 
 ## Matrix
 
-### `mcsa_op` (store: operational) — 86 relations
+### `mcsa_op` (store: operational) — 89 relations
 
 | Relation | Kind | Privileges |
 |---|---|---|
@@ -98,6 +98,9 @@
 | `operational.shoutout_sends` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.shoutouts` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.show_up_days` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.sponsor_codes` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.sponsor_members` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.sponsors` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.staff_alert_devices` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.staff_alert_phones` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.staff_holds` | table | SELECT, INSERT |

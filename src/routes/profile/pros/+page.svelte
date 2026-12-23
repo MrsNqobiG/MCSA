@@ -1,6 +1,6 @@
 <!-- PF-07 My pros and bookings (layout and wording first drafted by Gemini, batch 09; recovered 21 Dec 2026, G28). Bookings and
      professionals come from his real GET /api/bookings (the newest 20). Ask an expert is demo and says so. Left out until
-     they exist: free sessions left, sponsor code, refer a brother. -->
+     they exist: free sessions left, refer a brother. Sponsor code: ST-20 (F58), linked below. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -81,6 +81,7 @@
       <a class="lk-btn ghost wide" href="/ask-expert">Ask a new question</a>
     </section>
 
+    <p><a class="back" href="/settings/sponsor-code">Sponsor code</a></p>
     <p><a class="back" href="/?screen=profile">Back to my profile</a></p>
   </main>
 </LookPage>

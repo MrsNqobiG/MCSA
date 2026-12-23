@@ -35,6 +35,7 @@ export const TARGETS: Target[] = [
   { name: '/tools/box', url: '/tools/box', group: 'native' },
   { name: '/journal', url: '/journal', group: 'native' }, // L430: Better Man journal (N119)
   { name: '/goals', url: '/goals', group: 'native' }, // L431: Better Man goals (N91/N92)
+  { name: '/care (signed out)', url: '/care', group: 'native' }, // M21
   { name: '/privacy/access (signed out)', url: '/privacy/access', group: 'native' }, // L350 N33
   { name: '/privacy/receipts (signed out)', url: '/privacy/receipts', group: 'native' }, // GH1 N34
   { name: '/expert (signed out → 403 page)', url: '/expert', group: 'native' },

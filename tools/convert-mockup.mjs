@@ -312,7 +312,7 @@ const H1_BY_SCREEN = {
   // words and style, for a signed-in man with nothing already in flight. The numbers stay first and unchanged.
   const notSafeLabel = markup.slice(notSafe + 1, markup.indexOf('<', notSafe + 1));
   const helpNotSafe = `<sc-if value="{{ helpNotSafe }}"><div data-host="help-not-safe" style="${style};padding-bottom:14px"><button sc-camel-on-click="{{ helpNotSafeTap }}" style="${btnStyle};min-height:56px;font-size:16px">${notSafeLabel}</button></div></sc-if>`;
-  markup = markup.slice(0, at) + `<sc-if value="{{ ticketLine }}"><div data-host="ticket-status" role="status" style="${style};font-weight:600;padding-bottom:14px">{{ ticketLine }}</div></sc-if>` + askNow + helpNotSafe + markup.slice(at);
+  markup = markup.slice(0, at) + `<sc-if value="{{ ticketLine }}"><div data-host="ticket-status" role="status" style="${style};font-weight:600;padding-bottom:14px">{{ ticketLine }}<sc-if value="{{ ticketLink }}"> <a href="/care" data-sveltekit-reload style="display:inline-block;min-height:48px;line-height:48px;color:inherit">{{ ticketLink }}</a></sc-if></div></sc-if>` + askNow + helpNotSafe + markup.slice(at);
 }
 
 // BOOK SEAM (M3.6) — A24's confirm button has no handler in the design. Matched by its unique

@@ -20,6 +20,12 @@ describe('doorsFor: one list per role', () => {
     expect(hrefs('member', 'none', true)).toContain('/grootman');
     expect(hrefs('member')).not.toContain('/grootman');
   });
+  it('a man with a message thread of his own gets its page first, in words that do not say why; any other man never sees it (M21)', () => {
+    const d = doorsFor({ role: 'member', expertStatus: 'none' } as never, { mentors: false, care: true });
+    expect(d[0].href).toBe('/care');
+    expect(d[0].title + d[0].what).not.toMatch(/crisis|safe|help|on-call/i);
+    expect(hrefs('member')).not.toContain('/care');
+  });
   it('a verified pro: the expert desk; a pending or declined one: no desk at all', () => {
     expect(hrefs('expert', 'verified')).toEqual(['/expert', '/review', '/directory']);
     expect(hrefs('expert', 'pending')).toEqual(['/directory']);

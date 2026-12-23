@@ -5988,3 +5988,27 @@ GUARD: `tests/tier1/staff-push.test.ts`, `tests/tier1/alert-outbox.test.ts`, `te
 - **Fix:** it returns the screen as first read, with no second read and no longer wait. A separate check, half a second later, says the screen is still there. A wrong screen is still named and still fails.
 - **Proof** (Firefox, the browser held for 2.5 s right after the first read): the old helper gave nothing 5 times of 5, the new one the right screen 5 of 5. A screen made to vanish failed the new check 10 of 10. The spec passes on Firefox, WebKit and Chromium.
 GUARD: `tests/e2e/offline-cold-open.spec.ts` (the GC21 test, and `stays`).
+
+### M21 — a man can write to the on-call team after "I'm not safe", and the professional who holds his request can answer (23 Dec; operator, 19 Oct: "his own help request = consent")
+- **Limits first:** all wording is unreviewed and clinician-unsigned. His phone does not tell him about a reply: he has to open the page. No real phone or screen reader was used. The rota is still demo accounts, so nobody real answers.
+- **His page, `/care`:** the numbers first, whatever happens to the rest (signed out, no thread, the store down). Then his messages, a box to write in, "Check for a reply" and "Stop messages". Reached from the crisis screen once the server has his request, and from Settings as "Messages", which never says why.
+- **The professional's page, `/expert/care/[id]`:** only the one holding the live claim. He must give a reason before anything is decrypted, and the reads go through the same guard, hold and lockdown as his other reads. He sees no handle; the man sees "On-call professional", never a name.
+- **Stopping:** only the man can. The professional can then write nothing. If he writes again it opens again. His request to the team is untouched either way, and the page says so.
+- **When he writes,** the professional holding his request gets a push that says nothing about him. It never replaces a waiting "someone is waiting" alert. Off with the rest of the alerts.
+- Plain forms, no JavaScript needed, no app code sent. Never shed under load, never kept by the browser. Words he typed come back to him if they were not sent.
+- Stores: clinical. Migration 0052 adds two event kinds (closed, reopened: when, never why). Provenance, deletion and export of messages were already in place (#44).
+- **For the clinician:** (1) the 19 Oct working note says each of his messages should renew the professional's claim. NOT built: a silent professional would then keep a man who is still writing, and nobody else would be alerted. (2) what a professional does when he goes silent. (3) whether he may ever be told his message was seen; nothing says so now.
+- **Not built:** the ask-first notice for a flag raised by someone else (with M19), the one-time location share, a call-back, the message after he goes silent.
+- **Found in passing, not fixed:** `npm run convert:mockup` fails on main (the consent screen no longer has a link it insists on). The one generated line here came from a temporary copy with that single check relaxed; its output differs from before by this link only.
+- Three server-only pages now share one stylesheet and ship no page body to the browser. Client JS 249.97 of 250 kB and CSS 33.97 of 34 kB: the next screen needs room first.
+Checks (this container, fresh database): unit 1392 and Tier 1 545 passed; audits 27/27; the new spec on Chromium, WebKit and Firefox; crisis specs 73 passed on Chromium; axe clean and no sideways scroll at 320 px on both pages.
+GUARD: `tests/tier1/care-thread.test.ts` (three new tests, failing first), `tests/tier1/decrypt-guard.test.ts` (claim, then guard, then read), `tests/e2e/care-thread.spec.ts`, `tests/unit/doors.test.ts`.
+
+**M21 review fixes (23 Dec; the supervisor read the diff at 4277cec):**
+- **DEFECT 1:** an ordinary conversation held the professional's account. Every reply and every check counted as a read, so the hold came on the 11th reply. Now, on the messages page only, reading again the thread of a request he holds does not count towards his hold. It is still logged every time with its reason, marked `again`. The first read in each window counts, every different request counts, and a held account reads nothing. **For the auditor to confirm, with the rate.**
+- **DEFECT 2:** when a read was refused, the page said the request had "gone back to the queue" when it had not, sometimes beside "Sent. The claim stays yours.", and took the write box away. Now it uses the real outcome, says only what is true, and keeps the write box while the request is his.
+- **DEFECT 3:** a kept copy of the page, sent again with other words, showed "Sent." and lost them. Now only the same reference, request, sender and words is a repeat.
+- **NOT changed, for the operator:** in a lockdown he can still read a request only once (L358), so he can write but not see new answers until two admins unlock. The page says so.
+- **Limits:** the monitor's alert still counts every read, so a long conversation can raise a "many reads" alert for a person to look at; it holds nobody. `/expert`'s own "Read his words" still counts every time.
+- **For whoever builds closing a request:** a man can write on a request whose status is `closed`, and nobody would be told. Nothing closes a request today.
+GUARD: `tests/tier1/care-conversation.test.ts` (8 tests, 7 failing before the fixes), `tests/tier1/decrypt-guard.test.ts`.

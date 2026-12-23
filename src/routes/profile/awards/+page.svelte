@@ -47,6 +47,7 @@
       <p>No awards to show. They come from a crew: when awards are running there, the men who take part get one each month.</p>
       <a class="lk-btn wide" href="/crews">Find a crew</a>
     {/if}
+    <a class="quiet" href="/profile/awards/vote">Course awards: vote and results</a>
     <a class="quiet" href="/profile/milestones">My milestones</a>
     <a class="quiet" href="/?screen=profile" data-sveltekit-reload>Back to my profile</a>
   </main>

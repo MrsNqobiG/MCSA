@@ -19,6 +19,7 @@
   ];
   const people = $derived([
     { href: '/admin/fund', title: "Brother's fund", what: data.fundWaiting ? `${data.fundWaiting} waiting for an answer.` : 'Nobody waiting.', live: data.fundWaiting > 0 },
+    { href: '/admin/awards', title: 'Course awards', what: 'Open or close the vote. Counts stay here.', live: false },
     { href: '/admin/sessions', title: 'Sessions', what: data.sessionsWaiting ? `${data.sessionsWaiting} waiting too long for a professional.` : 'No request is waiting too long.', live: data.sessionsWaiting > 0 },
     { href: '/admin/contact', title: 'Messages to the team', what: data.contactWaiting ? `${data.contactWaiting} waiting for an answer.` : 'Nobody is waiting.', live: data.contactWaiting > 0 },
     { href: '/admin/goodbyes', title: 'What men said when they left', what: data.goodbyes ? `${data.goodbyes} to read. No names.` : 'Nothing to read.', live: data.goodbyes > 0 },

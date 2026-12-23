@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 150 |
+| works (checked) | 152 |
 | partly works | 63 |
 | demo only | 7 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 15 |
-| named in code, no test (unchecked) | 21 |
+| named in code, no test (unchecked) | 20 |
 | named in a test only | 11 |
-| not found in code | 294 |
+| not found in code | 293 |
 | skeleton only: hidden, not built (still to do) | 5 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -31,7 +31,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §3 Better Man: growth, learning and Man Power | 16 | 18 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 0 | 6 |
 | §4 Help: the human safety net | 8 | 4 | 0 | 0 | 8 | 3 | 1 | 29 | 0 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
-| §6 Profile and Settings | 25 | 14 | 1 | 0 | 0 | 2 | 0 | 13 | 0 | 2 | 0 | 2 |
+| §6 Profile and Settings | 27 | 14 | 1 | 0 | 0 | 1 | 0 | 12 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 51 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 0 | 3 |
@@ -382,8 +382,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-23 | Deletion pending | [D] changed | works (checked) | set by hand | Privacy centre, after Delete — tests/e2e/delete-reply-lost.spec.ts, tests/tier1/goodbye.test.ts (22 Dec 2026) — F36: when the reply is lost the app finds out and tells him; the phone is cleared only when the server confirms. The end date is on the page he sees when he signs in again |
 | N104 | Goodbye | [D] changed | works (checked) | set by hand | /goodbye — tests/e2e/leaving.spec.ts, tests/tier1/goodbye.test.ts (22 Dec 2026) — F34: his own counts only if he asks, one question answered without his name and read by an admin, and how to come back. The words are not reviewed |
 | BM-26 | Awards (in Profile) | [D] moved from §3; renamed | works (checked) | set by hand | /profile/awards — tests/tier1/crew-huddles.test.ts, tests/e2e/crew-huddles.spec.ts (chromium, 23 Dec 2026) — F47: his crews' awards, for him alone. Course awards are not built |
-| BM-27 | Cast a vote | [P] moved from §3 | named in code, no test (unchecked) | text search | src/lib/settings-account.js |
-| BM-28 | Vote saved and results | [P] moved from §3 | not found in code | text search |  |
+| BM-27 | Cast a vote | [P] moved from §3 | works (checked) | set by hand | /profile/awards/vote, /admin/awards — tests/e2e/course-votes.spec.ts, tests/tier1/course-votes.test.ts (chromium, 23 Dec 2026) — F55: one secret vote, changed until the close; no reason line yet (needs the post pre-sort); who may vote and the dates are open |
+| BM-28 | Vote saved and results | [P] moved from §3 | works (checked) | set by hand | /profile/awards/vote, /admin/awards — tests/e2e/course-votes.spec.ts, tests/tier1/course-votes.test.ts (chromium, 23 Dec 2026) — F55: same address as BM-27; under 5 voters no course is named; a vote with no signal is not queued, the page keeps his pick |
 
 ## §7 Grootman (mentor) journey
 

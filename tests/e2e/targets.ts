@@ -113,6 +113,7 @@ export const TARGETS: Target[] = [
   { name: '/posts/report', url: '/posts/report', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/profile/avatar', url: '/profile/avatar', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/profile/awards', url: '/profile/awards', group: 'native' }, // F47
+  { name: '/profile/awards/vote', url: '/profile/awards/vote', group: 'native' }, // F55: BM-27 and BM-28
   { name: '/profile/days', url: '/profile/days', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/profile/milestones', url: '/profile/milestones', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/profile/preview', url: '/profile/preview', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
@@ -193,6 +194,7 @@ export const ADMIN_TARGETS: Target[] = [
   { name: '/admin/security (signed in)', url: '/admin/security', group: 'staff' },
   { name: '/admin/security/verify (signed in)', url: '/admin/security/verify', group: 'staff' }, // L370
   { name: '/admin/fund (signed in)', url: '/admin/fund', group: 'staff' }, // F15: AD-17
+  { name: '/admin/awards (signed in)', url: '/admin/awards', group: 'staff' }, // F55
   { name: '/admin/contact (signed in)', url: '/admin/contact', group: 'staff' }, // F38
   { name: '/admin/goodbyes (signed in)', url: '/admin/goodbyes', group: 'staff' }, // F34
   { name: '/admin/sessions (signed in)', url: '/admin/sessions', group: 'staff' }, // F21

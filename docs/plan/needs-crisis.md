@@ -74,3 +74,8 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 - Both record a consent of their own, with a wording version, that he can withdraw (ST-13). Consent records are yours.
 - **Needed:** a consent purpose for each (a study, an interview or group), stored and withdrawn through the consent service, with the receipt (N34, ST-19). The wording is for the ethics reviewer and the lawyer.
 - **Until then:** this session builds the pages up to the consent step and marks them `blocked`, not `works`.
+
+## BM-27: the optional reason line on a course vote (asked 23 Dec 2026)
+- The screen list gives the vote an optional one-line reason, "pre-sorted like any post".
+- The pre-sort is yours. A free-text box without it would be a place where a man's distress goes unread, so the box is not built.
+- **Needed:** a way to send a short line through the same pre-sort and review queue as a post, without publishing it.

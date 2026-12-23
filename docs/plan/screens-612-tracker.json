@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 150,
+    "works": 152,
     "partly": 63,
     "demo": 7,
     "listed-built": 8,
     "code+test": 15,
-    "code-only": 21,
+    "code-only": 20,
     "test-only": 11,
-    "not-found": 294,
+    "not-found": 293,
     "stub": 5,
     "not-started": 7,
     "blocked": 0,
@@ -3476,10 +3476,10 @@
       "tag": "P",
       "disposition": "moved from §3",
       "section": "§6 Profile and Settings",
-      "status": "code-only",
-      "how": "text search",
-      "evidence": "src/lib/settings-account.js",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/profile/awards/vote, /admin/awards — tests/e2e/course-votes.spec.ts, tests/tier1/course-votes.test.ts (chromium, 23 Dec 2026)",
+      "note": "F55: one secret vote, changed until the close; no reason line yet (needs the post pre-sort); who may vote and the dates are open"
     },
     {
       "code": "BM-28",
@@ -3487,10 +3487,10 @@
       "tag": "P",
       "disposition": "moved from §3",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/profile/awards/vote, /admin/awards — tests/e2e/course-votes.spec.ts, tests/tier1/course-votes.test.ts (chromium, 23 Dec 2026)",
+      "note": "F55: same address as BM-27; under 5 voters no course is named; a vote with no signal is not queued, the page keeps his pick"
     },
     {
       "code": "GM-01",

@@ -1,12 +1,21 @@
 {
-  "_note": "L100 — the Tier-1 alert ladder (canonical 31 Oct, C-69: push first, SMS if still unclaimed, then escalation to the clinical lead and the operator; no automated voice call). Timings are PROPOSALS taken from the emergency targets (EMT-H1: '100% escalated (push, then SMS, then clinical lead) by 2 min'), waiting on the operator (Amendment 02 Phase 0, decision 4) and a named rota. Real senders (Web Push, SMS) are §12.3 stops: until approved, delivery is 'fake' in tests and demos, or 'none' (alerts wait as pending and are counted).",
+  "_note": "L100 — the Tier-1 alert ladder (canonical 31 Oct, C-69: push first, SMS if still unclaimed, then escalation to the clinical lead and the operator; no automated voice call). Timings are PROPOSALS taken from the emergency targets (EMT-H1: '100% escalated (push, then SMS, then clinical lead) by 2 min'), waiting on the operator (Amendment 02 Phase 0, decision 4) and a named rota. Senders (operator, 23 Dec 2026): ALERT_SENDER=push sends real Web Push; SMS_SENDER=winsms exists but is switched off. 'fake' in tests and demos; 'none' (the default) leaves alerts pending and counted.",
   "status": "proposal",
   "smsAfterSeconds": 60,
   "escalateAfterSeconds": 120,
   "escalationRole": "admin",
   "escalationRoleStatus": "OPEN: the clinical lead and the operator are not named in the system yet (Amendment 02 Phase 0, decision 8). Until they are, escalation goes to active admin accounts.",
-  "lookbackHours": 24,
+  "remindEverySeconds": 600,
+  "remindEveryStatus": "Ten minutes: chosen by the operator on 23 Dec 2026 (relayed by the supervisor session) in place of one hour; the clinical lead still has to confirm it. How often everyone already told is reminded, by push, while a Tier-1 request still waits for a person. There is no age limit (SG1); until 23 Dec 2026 a request older than 24 hours was no longer looked at.",
   "alertText": "MCSA: someone is waiting for a person. Open the expert view.",
   "alertTextStatus": "COPY-UNREVIEWED — fixed and content-free: no name, no ticket, no reason, safe on a lock screen (WP-6).",
-  "alertTextMany": "MCSA: {n} people are waiting for a person. Open the expert view."
+  "alertTextMany": "MCSA: {n} people are waiting for a person. Open the expert view.",
+  "testText": "MCSA: this is a test. Alerts reach this phone.",
+  "pushHosts": ["fcm.googleapis.com", "updates.push.services.mozilla.com", "*.push.apple.com"],
+  "pushHostsStatus": "The push services of Chrome, Firefox and Safari. LAWYER: each sees that this server sent an encrypted message to that staff phone, outside South Africa (POPIA s72). Microsoft's (Edge) is left out.",
+  "sendTimeoutMs": 5000,
+  "breakerFailures": 5,
+  "breakerSeconds": 30,
+  "maxDevices": 5,
+  "smsUrl": "https://api.winsms.co.za/api/rest/v1/sms/outgoing/send"
 }

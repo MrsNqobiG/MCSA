@@ -54,10 +54,10 @@ import { recordFailOpen } from './metrics';
 export const LIMIT_BUDGET_MS = 300;
 /** queued queries allowed per limiter pool before counts go local without queueing */
 export const MAX_WAITING = 4;
-const CRITICAL = ['mfa:', 'mfa-enrol:', 'recover:', 'passkey-enrol:', 'signup:', 'signin:']; // L112: + member passphrases
+const CRITICAL = ['mfa:', 'mfa-enrol:', 'recover:', 'passkey-enrol:', 'signup:', 'signin:', 'confirm:']; // L112: + member passphrases
 type Lane = 'auth' | 'flood' | 'signin' | 'account' | 'unauth';
 const pools: Record<Lane, pg.Pool | null> = { auth: null, flood: null, signin: null, account: null, unauth: null };
-const ACCOUNT_BOUND = ['mfa-enrol:', 'passkey-enrol:'];
+const ACCOUNT_BOUND = ['mfa-enrol:', 'passkey-enrol:', 'confirm:']; // SG3: his passphrase again, only ever for a signed-in account
 const isCritical = (key: string) => CRITICAL.some((p) => key.startsWith(p));
 const laneFor = (key: string): Lane =>
   key.startsWith('mfa:') ? 'signin' : ACCOUNT_BOUND.some((p) => key.startsWith(p)) ? 'account' : isCritical(key) ? 'unauth' : 'auth';

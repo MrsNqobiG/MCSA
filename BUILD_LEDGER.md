@@ -5914,3 +5914,77 @@ Checks: Chromium, the three specs `--repeat-each=3`: 24 passed. WebKit isn't ins
 - **Test fix:** it waits up to 10 s for the screen he asked for, then names whatever is shown. An app that never moves still fails: with the L131 line removed, "every member screen" fails and names the wrong screens. "Reopens on the SAME screen" still passes then, so it does not guard L131.
 - **For a man:** offline, Landing can flash before his screen. Unchanged; listed for the Screens lane.
 GUARD: `tests/e2e/offline-cold-open.spec.ts`.
+
+## L729 — nine Dependabot bumps read, tested together, put on one branch (22 Dec 2026)
+Operator, 22 Dec 2026, typed in this session: "yes, go in that order", to the plan "bring them up to date and test them, then you approve or reject each one". This branch (`gemini/ci-deps`) is the tested set. Merging it is the approval (CLAUDE.md §12.3), and it has not been given.
+Limits first: only Chromium runs here, so Firefox and WebKit wait for CI. The workflow bumps can only be proved by CI; each one's own Dependabot PR passed `build-audit-test` on 39e2a72.
+- `argon2` 0.45.1 → 0.45.3 (password and recovery-code hashes): new hashes write their settings in the order m,t,p instead of m,p,t. Checked with both versions side by side: the new one verifies an old hash and refuses a wrong passphrase, and the old one verifies a new hash, so a rollback locks nobody out.
+- `@simplewebauthn/server` 14.0.3 → 14.2.1 (staff passkeys): registration now also checks for an unexpected embedding site. It also looks up passkey provider details, which can download from the FIDO Alliance, but only once an app starts that service. MCSA never does; measured: no request.
+- `bits-ui` 2.24.1 → 2.24.2: select, command and floating-layer fixes. Client JS stays 248.32 of 250 kB.
+- `fast-check` 4.10.2 → 5.0.1 (tests only, major).
+- Actions, each pin checked against its release tag upstream: checkout 4.4.0 → 7.0.1, download-artifact 8.0.2, setup-java 6.3.0, upload-artifact 7.0.2, scorecard-action 2.6.0. The publish step signs in with its own token, so checkout's new credential storage does not reach it.
+**FINDING:** fast-check 5 has no default export, so `import fc from` gave undefined and four property-test files failed, three of them Tier 1. They now use `import * as fc`.
+GUARD: `tests/unit/passkeys-no-outbound.test.ts` (no request while neither metadata service is started; no code in src or tools touches them). Seeded 22 Dec: a file in src/lib/server importing one makes it FAIL. For fast-check, the four files themselves: `tests/unit/triage-properties.test.ts`, `tests/tier1/triage-properties.test.ts`, `tests/tier1/crisis-ticket-model.test.ts`, `tests/tier1/gc1-help-adversarial.test.ts`, which fail when the import gives nothing.
+Checks: fresh database, vitest 1888 passed; `audit:all` 27/27; ci-pins PASS; Chromium e2e on passkeys, recovery-feed and crisis-path: 59 passed. An earlier run on a reused database failed one test in `reports.test.ts`; it passed on the fresh one.
+Left out: #6 (Node 26 image; CI and every test run on Node 22, and the Dockerfile is the Screens lane's) and #17 (dev-tools group; its own CI is red).
+
+## L730 — the rooms screen's START ONE pill had a spoken name without its own words (22 Dec 2026)
+**DEFECT:** the pill shows "START ONE" and was named "Start a Fireside". A man using voice control who says what he sees gets no match (WCAG 2.5.3, label in name). Found by axe 4.14 in Dependabot #17: the same six tests red in all four browsers. axe 4.13 did not report it.
+- Fix: `src/lib/MockupApp.svelte`, the spoken name is now "Start one: a Fireside". Nothing on screen changes. Like the pill's other wording, it is ⟦COPY-UNREVIEWED⟧.
+- `@axe-core/playwright` 4.13.0 → 4.14.1 comes with it, taken out of #17, so the check that found this stays.
+GUARD: `tests/e2e/a11y.spec.ts` and `tests/e2e/look-modes.spec.ts` on axe 4.14.1. Before the fix: 6 failures, all this pill. After: none.
+Checks: Chromium, a11y + look-modes + screens-firesides: 72 passed, 1 failed. The failure is landmark-unique on /moderate, seen before in L722 and L727; it shows only once the local queue holds many items.
+
+### SG1 — a help request nobody claims keeps alerting people, however long it waits (23 Dec 2026)
+**Limits first:** the sender is still the test one, so no alert reaches a real phone (a section 12.3 stop). The reminder period was one hour, a proposal; it is ten minutes since 23 Dec (SG4).
+- **DEFECT:** a Tier-1 request got its last alert about two minutes after it was raised. After 24 hours the planner no longer looked at it at all, so an alert that fell due later was never made. If nobody claimed it, nobody was told again.
+- **Fix:** no age limit. While it still waits, everyone told so far (on-call experts, the escalation role, and the backup once it has fallen back) gets a push every `remindEverySeconds`. Only a claim or a close ends it. Periods are clock periods, so many old requests are still one message per person.
+- Store: clinical, migration 0048. One reminder row per request, round and person, however long the wait. No new content: the alert text is unchanged.
+GUARD: `tests/tier1/alert-outbox.test.ts` (four SG1 tests, written first: all four failed before the change).
+
+### SG2 — a consent record is evidence: locked, dated when he tapped, one per answer (23 Dec 2026)
+**Limits first:** records made before this keep the date they arrived. The receipts page still shows "When we got it": `build/full-features` owns that page and can now show both times. The table's owner (migrations, never the app) can still change a record.
+- **DEFECT:** the app's own database login could change or delete a consent record and its words; 0006 only said it was append-only.
+- **DEFECT:** an answer given with no signal was dated when it arrived, was stored twice when a reply was lost, and a late "yes" could undo a "no" he gave after it on another phone.
+- **Fix:** migration 0049 takes UPDATE, DELETE and TRUNCATE away from the app's login (deleting an account still removes his records) and adds a reference per answer. The phone sends that reference, how long the answer waited, and the version of the words on its screen. A "no" always takes effect; a "yes" is not stored if he said no after it. Words we never published are marked "not known", never claimed as the ones he saw.
+- Nothing about an answer can make the server refuse it: a reference, wait or version it can't read is ignored.
+GUARD: `tests/tier1/consent-integrity.test.ts` (written first: seven of nine failed before the change), `tests/e2e/offline-queue.spec.ts`.
+
+### SG3 — his passphrase again before he downloads his data or deletes his account (22 Dec, operator: "Start with safety gaps")
+- **Limits first:** passphrase only. Members have no passkey on this app (staff only, 1 Oct), and staff have a passphrase too, so none is offered here. Staff are not asked for their 6-digit code or passkey as well. Taking a deletion back still needs only the session. The panel's words are new and unreviewed. No screen reader or real phone was used.
+- **DEFECT:** an open session was enough. Anyone holding his unlocked phone could save a file of everything we hold, check-ins included, or start the deletion.
+- **Now:** `POST /api/me/export {passphrase}` (the GET is gone, so a link alone cannot do it) and `POST /api/me/delete {confirm:'DELETE', passphrase}`. Refusals: 403 `passphrase_needed`, 403 `passphrase_wrong`, 429 `rate_limited`.
+- **Guessing:** five wrong in 15 minutes per account, both endpoints together, counted before the check so a burst cannot pass. It also goes through the sign-in step, so it is no extra place to guess. For a member, wrong tries here count towards his sign-in lock too; staff can still sign in.
+- **DEFECT:** on a slow connection, the handle typed on `/recover` was emptied when the page's code started. It is now a default value, which leaves typed words alone.
+GUARD: `tests/tier1/confirm-himself.test.ts` (all six failed before the change); `tests/e2e/privacy-checkin.spec.ts`; `tests/e2e/recover-early-words.spec.ts` (failed before the change).
+Checks (this container): unit 1375 and Tier 1 518 passed; audits 27/27; Chromium e2e on eight specs 96 passed; client JS 248.63 of 250 kB; axe clean and no sideways scroll on both panels at 320 px. The demo scripts were edited to type the passphrase but not run here.
+
+## L731 — depaudit and home's Lighthouse budgets are required again; one voice fix instead of two (23 Dec 2026)
+Operator, 22 Dec 2026, typed in this session: "yes, go in that order" and "keep going with the rest of the list", a list that named these checks. This tightens the required gate; nothing is loosened.
+Limits first: the image scan (`trivy-image`) stays advisory. On main it still finds 49 HIGH or CRITICAL (12 in Debian 12, 37 in node packages). The Screens lane's distroless image cuts that to 1 HIGH, so it can return only after that lands and the last one is dealt with.
+- `depaudit` is back in the job gate and in OUTCOMES. It has passed on every CI run read since the Kit 3 upgrade, and here: `npm audit` exits 0 for runtime packages at moderate and for the whole tree at high.
+- Home's largest-contentful-paint and performance score are errors again (L720, L721 undone). Evidence from CI logs: home missed at 3.1 to 4.3 s on 20 to 22 Dec, last at 2.58 s on 24595f2 (22 Dec 07:36 UTC). Every later run read, 6ae8618 to a1273fe, shows no warning. The logs do show warnings when there are any. By how much home passes is not known: LHCI prints a number only on a miss, so a slow runner could still turn this red.
+- Voices: `/access` dropped repeated voices in two places (G25, L723). Now only `src/lib/access-prefs.js` does. The two differed: voices with no id were kept apart by name there, and only G25's copy caught them. The one that stays now covers both.
+GUARD: `scripts/audit/ci-pins.mjs` for the gate and the budgets, `tests/unit/access-prefs.test.ts` for the voices.
+
+### SG4 — real push alerts for on-call staff; SMS built, switched off (22 Dec, operator's 23 Dec decision)
+- **Limits first:** never tried on a real phone or through a real push service; every send in the tests goes to a stand-in. Off until a server has `ALERT_SENDER=push` and its three VAPID keys. Nothing is deployed, signed up for or paid. All wording is unreviewed.
+- **What:** `/expert/alerts`, for experts and admins: turn alerts on for this phone (permission is asked only on the tap), test, remove, up to five phones. `/expert` says so when he has no working phone, and an admin sees by handle everyone who would be alerted but has none.
+- **Three facts, never merged:** accepted by the push service, shown on the phone, opened. Kept for the last alert only.
+- **Carrier:** only Chrome's, Firefox's and Safari's push services can be called, over HTTPS, with no redirects and five seconds a call. A service that fails five times is left alone for 30 seconds. People are alerted side by side. An address the service has dropped is marked and shown, not retried.
+- **Reminders every ten minutes:** the operator's choice of 23 Dec, relayed by the supervisor session, in place of one hour; the clinical lead still has to confirm it. The first comes ten minutes after a request starts waiting. Later ones follow the clock, so the second can come sooner than ten minutes after the first.
+- **Each alert is kept by the push service for ten minutes,** until the next reminder is due, and only the newest is kept. A phone off for longer gets the next reminder. An alert can still arrive a few minutes after someone has claimed the request.
+- **DEFECT (never merged):** with push on and SMS off, the waiting SMS step made the monitor raise "alerts undelivered" for every request unclaimed about a minute and a half, which would have hidden a real push failure. It now counts SMS that is switched off apart, and only a push that did not go out raises it. The monitor's login may now read an alert's step (migration 0051), still never the person or the request. Someone due an alert who has no phone set up still raises it: nobody told him.
+- **SMS:** the address and request follow WinSMS's published examples. Its reply format was only partly confirmed (their site is blocked here), so only an explicit "accepted" counts as sent. While it is off, that step waits as pending and the ladder still escalates on time.
+- **Found in passing:** `exportData` built an expert's own file (profile, credentials list, decisions) and then left it out of his download. It is included now, with the phones he added.
+- **For people:** real phones, above all an iPhone from the Home Screen, with the phone locked and in battery saver; the lawyer on push services abroad (s72) and on staff numbers going to WinSMS; the clinical lead on the ten minutes. If a browser changes its push address by itself, the old one shows as stopped and he adds the phone again.
+Checks (on top of PR 23, this container): unit 1385 and Tier 1 542 passed (on a fresh database); audits 27/27; before the ten-minute change, Chromium: help, offline and worker specs 106 passed, the staff alert, expert queue and privacy specs passed; WebKit: the staff page. Client JS 249.59 of 250 kB and CSS 33.96 of 34 kB, both nearly full. The page itself is not in the browser build (it never hydrates).
+GUARD: `tests/tier1/staff-push.test.ts`, `tests/tier1/alert-outbox.test.ts`, `tests/e2e/staff-alerts.spec.ts`, `tests/e2e/staff-alert-worker.spec.ts`, `tests/unit/notification-lines.test.ts`.
+
+### GC21 — "privacy reopened offline: received null" in Firefox on PR 24: the test's second read was cut off (23 Dec)
+- **Limits first:** that CI's browser was too busy at that moment is inferred, not recorded. It fits: the test failed after 5.8 s although it waits 10 s for a screen that never comes, and CI's own page snapshot shows the Privacy centre complete.
+- **DEFECT (test only, from GC20):** `shownScreen` found the right screen, then read it a second time with a 1 s limit. A browser busy for longer than that gave nothing, and the test failed with the page on screen.
+- **Not the app:** 82 normal repeats passed in Firefox, most under heavy load, and in 75 watched opens the screen never went away.
+- **Fix:** it returns the screen as first read, with no second read and no longer wait. A separate check, half a second later, says the screen is still there. A wrong screen is still named and still fails.
+- **Proof** (Firefox, the browser held for 2.5 s right after the first read): the old helper gave nothing 5 times of 5, the new one the right screen 5 of 5. A screen made to vanish failed the new check 10 of 10. The spec passes on Firefox, WebKit and Chromium.
+GUARD: `tests/e2e/offline-cold-open.spec.ts` (the GC21 test, and `stays`).

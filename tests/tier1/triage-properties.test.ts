@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
 

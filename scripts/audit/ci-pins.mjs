@@ -71,7 +71,7 @@ for (const f of files) {
 // job's gate does not read them, so they cannot fail the required check. This list is the ONLY exemption: a step
 // leaves the gate by being named here, in review, never by silently dropping it from the gate. Each must exist in the
 // job and stay continue-on-error. Remove an entry once its findings are cleared (Kit 3 upgrade; base-image PR).
-const ADVISORY_STEPS = { 'build-audit-test': ['depaudit', 'trivy-image'] };
+const ADVISORY_STEPS = { 'build-audit-test': ['trivy-image'] };
 {
   const ci = path.join(DIR, 'ci.yml');
   if (fs.existsSync(ci)) {
@@ -94,10 +94,10 @@ const ADVISORY_STEPS = { 'build-audit-test': ['depaudit', 'trivy-image'] };
   }
 }
 
-// L720 (operator, 20 Dec 2026): Lighthouse budgets. The ONLY advisory budget is home's largest-contentful-paint, while the
-// Screens lane fixes it. Every collected page must be judged by exactly one assertMatrix entry; every budget on every page
-// is 'error' (SEO excepted: advisory since K2), except LCP on '/' alone. /help's LCP can never be relaxed this way.
-const LH_ADVISORY = { '/': ['largest-contentful-paint', 'categories:performance'] }; // L721: + home's performance score (same LCP defect)
+// L720/L721/L731: Lighthouse budgets. Every collected page must be judged by exactly one assertMatrix entry, and every
+// budget on every page is 'error' (SEO excepted: advisory since K2). A page may leave only by being named here, in review,
+// at the operator's word. /help never may.
+const LH_ADVISORY = {}; // L731: empty. Home's LCP and performance score are required again
 {
   const rc = path.join(ROOT, 'lighthouserc.cjs');
   if (fs.existsSync(rc)) {
@@ -111,7 +111,7 @@ const LH_ADVISORY = { '/': ['largest-contentful-paint', 'categories:performance'
       for (const id of HARD) {
         const level = hits[0].assertions[id]?.[0];
         const allowed = (LH_ADVISORY[page] ?? []).includes(id) ? ['error', 'warn'] : ['error'];
-        if (!allowed.includes(level)) fails.push(`lighthouserc.cjs: ${page} ${id} is "${level ?? 'missing'}", must be error (L720/L721: the only advisory budgets are LCP and the performance score on /)`);
+        if (!allowed.includes(level)) fails.push(`lighthouserc.cjs: ${page} ${id} is "${level ?? 'missing'}", must be error (L731: no advisory budgets; see LH_ADVISORY)`);
       }
     }
   }

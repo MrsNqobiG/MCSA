@@ -104,9 +104,10 @@ describe.skipIf(!HAVE_DB)('F58: sponsor codes', async () => {
     await s.enterCode(men[9], c);
     desk = await s.sponsorDesk();
     expect(desk.sponsors[0].men).toBe(10);
-    for (let i = 0; i < 9; i++) await s.enterCode(await man(), c); // 19: still said as 10, so one man more or fewer does not show
+    const more = await Promise.all(Array.from({ length: 10 }, man)); // made together: each sign-up hashes a passphrase, which is slow by design
+    for (const m of more.slice(0, 9)) await s.enterCode(m, c); // 19: still said as 10, so one man more or fewer does not show
     expect((await s.sponsorDesk()).sponsors[0].men).toBe(10);
-    await s.enterCode(await man(), c);
+    await s.enterCode(more[9], c);
     expect((await s.sponsorDesk()).sponsors[0].men).toBe(20);
     await owner.query('DELETE FROM operational.sponsor_members WHERE account_id <> ALL($1)', [men.slice(0, 9)]);
     expect((await s.sponsorDesk()).sponsors[0].men).toBeNull(); // back under ten: no number again
@@ -114,7 +115,7 @@ describe.skipIf(!HAVE_DB)('F58: sponsor codes', async () => {
     const text = JSON.stringify(desk);
     for (const m of men) expect(text).not.toContain(m);
     expect(text).not.toContain(c.replace(/-/g, ''));
-  });
+  }, 60_000); // 21 sign-ups
 
   it('the audit log says that a man joined and left, never who or which sponsor; his download names it; deleting his account takes the row', async () => {
     const admin = await man(), a = await man(), id = await sponsor(admin);

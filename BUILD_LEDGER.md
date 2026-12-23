@@ -7314,3 +7314,10 @@ GUARD: `tests/e2e/brothers-fund.spec.ts`
 - **Cause:** the test typed, then moved its clock past midnight, before the look-back page had finished loading. The page then began on Monday and saved the look-back as Monday's.
 - **Fix:** the test waits for the Save button to be ready (the page has read the clock) before it types. 24 of 24 on the Safari phone size.
 GUARD: `tests/e2e/better-man.spec.ts`
+
+### F74 — A test of ours typed into a box it had added by hand, which the page could remove (23 Dec 2026)
+- **Limitation first:** a test fault, not an app fault. The app's check for unsent words is unchanged.
+- **How it showed:** CI, Safari, `app-notice.spec.ts:29` on `99b8476`: the test waited two minutes to type into a box that was no longer on the page. Here: 1 failure in 12.
+- **Cause:** the test added its own text box to the look-back page before the page had finished drawing itself; when it did, the box went.
+- **Fix:** the test waits for the page, then types into the page's own "What happened?" box. 24 of 24 in the Safari engine; passes in Chromium.
+GUARD: `tests/e2e/app-notice.spec.ts`

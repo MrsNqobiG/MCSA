@@ -25,8 +25,9 @@ async function clean(page: Page) {
 test('N82: a first visit says nothing; a new version offers Refresh, warns about unsent words, and really refreshes', async ({ page }) => {
   await ready(page, '/better-man/lookback');
   await expect(page.locator('.app-notice')).toHaveCount(0);
-  await page.evaluate(() => { const t = document.createElement('textarea'); t.setAttribute('aria-label', 'words'); document.querySelector('main')!.append(t); });
-  await page.getByLabel('words').fill('not sent yet');
+  // the page's own box, once the page is up: a box the test added by hand could be removed when the page drew itself (Safari on CI)
+  await expect(page.locator('main[data-state="ready"]')).toBeVisible();
+  await page.getByLabel('What happened?').fill('not sent yet');
   await release(page); // this page is already the version the phone took on: nothing to say
   await page.waitForTimeout(500);
   await expect(page.locator('.app-notice')).toHaveCount(0);
@@ -37,7 +38,7 @@ test('N82: a first visit says nothing; a new version offers Refresh, warns about
   await page.evaluate(() => { (window as unknown as { mark: number }).mark = 1; });
   await bar(page, 'update').getByRole('button', { name: 'Refresh' }).click();
   await expect(bar(page, 'update')).toContainText('Words you typed may be lost.');
-  await expect(page.getByLabel('words')).toHaveValue('not sent yet');
+  await expect(page.getByLabel('What happened?')).toHaveValue('not sent yet');
   await Promise.all([page.waitForEvent('load'), bar(page, 'update').getByRole('button', { name: 'Refresh anyway' }).click()]);
   expect(await page.evaluate(() => (window as unknown as { mark?: number }).mark)).toBeUndefined();
   await expect(page.locator('.app-notice')).toHaveCount(0);

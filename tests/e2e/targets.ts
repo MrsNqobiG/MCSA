@@ -450,3 +450,21 @@ export async function signInAsSyntheticAdmin(page: Page): Promise<string | false
   return res?.status() === 200 && new URL(page.url()).pathname === '/admin/chain' ? handle : false;
 }
 
+
+/**
+ * The screen as it stands: a screen eases in (opacity) and its rows arrive after it, and a lazy screen starts doing so only once
+ * its code is there, so one look for running animations can come too early (mobile Safari in CI: half-faded text failed contrast
+ * on a different screen each run). This waits until the page has no finite animation running on three looks in a row, 60 ms apart;
+ * it gives up after 4 s and lets the check speak.
+ */
+export async function settled(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const running = () => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().endTime !== Infinity);
+    const end = Date.now() + 4000;
+    for (let quiet = 0; quiet < 3 && Date.now() < end;) {
+      const now = running();
+      if (now.length) { quiet = 0; await Promise.race([Promise.all(now.map((a) => a.finished.catch(() => null))), new Promise((r) => setTimeout(r, 1000))]); }
+      else { quiet++; await new Promise((r) => setTimeout(r, 60)); }
+    }
+  });
+}

@@ -77,6 +77,7 @@ test('the line is never on HELP, and log-out clears it', async ({ page, context 
   await expect(page.locator(STATUS)).toHaveText(''); // the numbers come first; nothing over them
   await context.setOffline(false);
   await open(page, 'settings');
+  await page.evaluate(() => addEventListener('vite:preloadError', (e) => console.error('preload failed: ' + String((e as Event & { payload?: Error }).payload?.message)))); // the app swallows this to fall back to the browser's own question; here it goes on record
   const explain = watchPage(page); // WebKit: the log-out panel did not open here, cause not known yet; a failure says what the page reported
   await page.locator('[data-action="logOut"]').click(); await explain(() => expect(page.locator('[data-action="logOutNow"]')).toBeVisible()); await page.locator('[data-action="logOutNow"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);

@@ -107,6 +107,7 @@
   const NOT_SENT_LINE = 'Not sent — no connection, so we could not check it is you. Try again when you have signal.';
   // F40: our server answered, and it was not a yes. Never shown as saved; never said to be "no connection".
   const SIGNED_OUT_LINE = "Not sent: you're signed out. Saved on this phone; it goes when you sign in here again.";
+  const NO_ONE_LINE = "Not saved: you're not signed in, and nothing was kept on this phone.";
   const LATER_LINE = 'Saved on this phone, not sent yet. It goes next time you open the app.';
   const OTHER_LINE = 'Not sent: someone else is signed in on this phone now.';
   const REFUSED_LINE = 'Not saved. Check what you said yes to under Privacy, then try again.';
@@ -135,7 +136,7 @@
     const t = setTimeout(() => ctrl.abort(), 12000);
     let line = QUEUED_LINE;
     try {
-      const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, queuedBy: myHandle }), signal: ctrl.signal });
+      const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, queuedBy: myHandle || undefined }), signal: ctrl.signal });
       const json = await res.json().catch(() => null);
       const outcome = classifyAnswer(res.status, json);
       if (outcome === 'sent') { signedOutHere = false; return json; }
@@ -156,7 +157,10 @@
         await enqueue(path, body, myHandle);
         queuedNotice = line;
         if (path === '/api/checkin' || path === '/api/consent') sync.add({ key: `${path}:${++syncSeq}`, path }); // O4 loop 2
-      } catch { queuedNotice = NOT_SAVED_LINE; }
+      } catch {
+        queuedNotice = line === QUEUED_LINE ? NOT_SAVED_LINE : line === SIGNED_OUT_LINE ? NO_ONE_LINE : 'Not saved. Try again later.';
+        if (path === '/api/checkin') logic.setState({ checkedIn: false });
+      }
       return null;
     } finally {
       clearTimeout(t);
@@ -440,8 +444,13 @@
     askGrantFeelings: () => { if (!signedIn) { del = 'signin'; return; } feelingsTicked = false; feelings = 'grant'; },
     // L91 DG1: one ref per check-in; the queued copy keeps it, so a lost reply + retry lands once
     saveCheckin: (moodId) => { saveOrQueue('/api/checkin', { moodId, clientRef: newClientRef() }); },
-    checkinNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; }, // N7 keeps the tap itself
-    consentNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; }, // L165: a consent move is never lost silently
+    // nothing was sent: he is told, and the card does not say "Checked in" (after the tap's own state change)
+    checkinNotSent: () => {
+      if (sessionFailed) queuedNotice = NOT_SENT_LINE;
+      else { queuedNotice = NO_ONE_LINE; signedOutHere = true; }
+      queueMicrotask(() => logic.setState({ checkedIn: false }));
+    },
+    consentNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; else { queuedNotice = NO_ONE_LINE; signedOutHere = true; } }, // L165: a consent move is never lost silently
     // L302: a post, a lesson step or the avatar, the same; once per page, so it never covers every tap (review, 10 Nov)
     choiceNotSent: () => { if (sessionFailed && !choiceNoticeShown) { choiceNoticeShown = true; queuedNotice = NOT_SENT_LINE; } },
     downloadData: () => { del = signedIn ? 'export' : 'signin'; },
@@ -823,7 +832,7 @@
     try {
       const res = await api('/api/auth/signup', { handle: handle.trim(), passphrase, ...join.payload });
       if (res?.ok) {
-        signedIn = true; sessionFailed = false; hinted = false; passphrase = ''; saved = false;
+        signedIn = true; sessionFailed = signedOutHere = hinted = false; passphrase = ''; saved = false;
         if (myHandle && myHandle.toLowerCase() !== handle.trim().toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); } // review: never another man's "Sent."
         myHandle = handle.trim(); // L309: his request can be kept as his from this page on, as after a fresh open
         hintWrite = rememberSignedIn(myHandle).catch(() => {});

@@ -8,7 +8,7 @@
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
   import { Field } from '$lib/look/kit/index.js';
-  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+  import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import { POSTS_RALLY_WINS } from '$lib/posts-rally-wins.js';
   import { loadPost, editWords, whyNot, type Loaded } from '$lib/post-client';
 
@@ -50,6 +50,7 @@
   <main class="edit-post" data-screen-code="MJ-12" data-state={done ? 'done' : (got?.state ?? 'loading')}>
     <h1>Edit your {word}</h1>
     {#if done}
+      <HeavyOffer text={value} verb={null}/>
       <p role="status">{done === 'changed' ? `Saved. Your ${word} now shows your new words, marked Edited.` : 'Nothing changed: those are the words you already had.'}</p>
       <a class="lk-btn wide" href={back}>Back to the post</a>
     {:else if post && !post.mine}
@@ -63,12 +64,7 @@
       <p class="lede">{copy.lead} You can change it until {new Date(post.own.editUntil).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' })}.</p>
       <form class="lk-form panel" onsubmit={saveIt} novalidate>
         <Field bind:value name="postBody" label="Your words" multiline required maxlength={Math.min(POSTS_RALLY_WINS.maxPostLength, post.maxLength)} error={errorText || undefined}/>
-        {#if hasHeavyWordsInText(value)}
-          <aside class="heavy-offer" data-plain="" aria-label="Help is available">
-            <p>{copy.heavyNotice}</p>
-            <a class="help-now" href="/help" data-sveltekit-reload>Open the help card</a>
-          </aside>
-        {/if}
+        <HeavyOffer text={value} verb="save"/>
         <button type="submit" class="lk-btn wide" disabled={busy}>{busy ? 'Saving…' : copy.saveLabel}</button>
         <a class="lk-btn ghost wide" href={back}>{copy.cancelLabel}</a>
       </form>
@@ -81,7 +77,4 @@
 <style>
   .edit-post { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
-  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
-  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
 </style>

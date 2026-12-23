@@ -114,6 +114,7 @@ describe('every notification line', () => {
 describe('what may reach a lock screen', () => {
   it('the alert to on-call staff names no man, ticket or reason', () => {
     clean(alerting.alertText);
+    clean(alerting.testText); // SG4
     clean(alerting.alertTextMany.replace('{n}', '3'));
     for (const r of allRooms) expect(alerting.alertText.toLowerCase()).not.toContain(r.name.toLowerCase());
   });

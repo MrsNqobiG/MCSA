@@ -28,6 +28,7 @@ test('he deletes his account, says goodbye, comes back in time and keeps it', as
   await expect(page.locator('.app-notice')).toHaveCount(0);
   await page.locator('[data-action="deleteData"]').click();
   await expect(page.locator('[data-host-screen="delete-confirm"]')).toContainText('What is only on this phone, like your journal and goals, goes now for good.');
+  await page.locator('[data-host-screen="delete-confirm"] input[name="passphrase"]').fill('correct horse battery'); // SG3
   await page.locator('[data-host-screen="delete-confirm"] button.primary').click();
   const asked: string[] = [];
   page.on('request', (r) => asked.push(r.url()));
@@ -118,7 +119,7 @@ test('a slow database never holds up the deletion he asked for: a moderator who 
   try {
     await lock.query('BEGIN'); await lock.query('LOCK TABLE operational.goodbye_answers IN ACCESS EXCLUSIVE MODE');
     const started = Date.now();
-    const r = await page.evaluate(async () => (await fetch('/api/me/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirm: 'DELETE' }) })).json());
+    const r = await page.evaluate(async () => (await fetch('/api/me/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirm: 'DELETE', passphrase: 'correct horse battery' }) })).json());
     expect(r).toMatchObject({ ok: true });
     expect((await page.context().cookies()).map((c) => c.name)).not.toContain('mcsa_bye');
     expect(Date.now() - started).toBeLessThan(4000);

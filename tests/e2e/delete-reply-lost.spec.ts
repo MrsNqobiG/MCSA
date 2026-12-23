@@ -19,7 +19,8 @@ const join = async (page: Page) => {
   await page.evaluate(() => localStorage.setItem('mcsa.probe', 'his'));
   return h;
 };
-const press = async (page: Page) => { await page.locator('[data-action="deleteData"]').click(); await page.locator('[data-host-screen="delete-confirm"] button.primary').click(); };
+const press = async (page: Page) => { await page.locator('[data-action="deleteData"]').click(); await again(page); };
+const again = async (page: Page) => { await page.locator('[data-host-screen="delete-confirm"] input[name="passphrase"]').fill('correct horse battery'); await page.locator('[data-host-screen="delete-confirm"] button.primary').click(); };
 const panel = (page: Page, s: string) => page.locator(`[data-host-screen="delete-${s}"]`);
 
 test('it went through but the reply was lost, with no signal after: it says it is checking, and clears the phone once it knows', async ({ page }) => {
@@ -63,7 +64,7 @@ test('it never reached us: nothing is deleted, nothing is cleared, and he is tol
   await expect(panel(page, 'confirm').getByRole('alert')).toHaveText('We have no request from you, so nothing is deleted yet. Try again.');
   expect([await planned(h), await page.evaluate(() => localStorage.getItem('mcsa.probe'))]).toEqual([false, 'his']);
   await page.unroute('**/api/me/delete');
-  await panel(page, 'confirm').locator('button.primary').click();
+  await again(page);
   await expect(panel(page, 'done')).toBeVisible();
   expect(await planned(h)).toBe(true);
 });

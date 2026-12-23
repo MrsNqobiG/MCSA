@@ -12,7 +12,7 @@
   import PostActionsSheet from '$lib/components/PostActionsSheet.svelte';
   import ReportSheet from '$lib/components/ReportSheet.svelte';
   import { Field, Toaster, toast } from '$lib/look/kit/index.js';
-  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
+  import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import { POSTS_RALLY_WINS } from '$lib/posts-rally-wins.js';
   import { refForContent } from '$lib/client-ref.js';
   import { CREWS_COMMUNITY } from '$lib/crews-community.js';
@@ -191,12 +191,7 @@
           {:else}
             <form class="lk-form" onsubmit={sendReply} novalidate>
               <Field bind:value name="replyBody" label={copy.replyLabel} hint={copy.replyHint} multiline maxlength={POSTS_RALLY_WINS.maxPostLength} error={replyError || undefined}/>
-              {#if hasHeavyWordsInText(value)}
-                <aside class="heavy-offer" data-plain="" aria-label="Help is available">
-                  <p>Those words sound heavy. You can still post them, and a real person is one tap away.</p>
-                  <a class="help-now" href="/help" data-sveltekit-reload>Open the help card</a>
-                </aside>
-              {/if}
+              {#key shown}<HeavyOffer text={value}/>{/key}
               <button type="submit" class="lk-btn wide" disabled={!mounted || sending}>{sending ? 'Posting…' : copy.replySendLabel}</button>
             </form>
           {/if}
@@ -244,9 +239,6 @@
   .dots { min-width: 48px; min-height: 48px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; color: var(--t-muted); cursor: pointer; }
   .kept { display: flex; flex-direction: column; gap: 8px; }
   .rep-body { font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
-  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
-  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
-  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
   .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
 </style>

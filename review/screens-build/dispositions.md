@@ -73,7 +73,7 @@ Generated from the unpacked Gemini replies (review/gemini-2026-12-19 on origin/i
 | `src/lib/components/PostActionsSheet.svelte` | in branch (reviewed, fixed) | group C — see review-group-C.md |
 | `src/lib/components/ReadReceiptsOffSheet.svelte` | dropped | group C — see review-group-C.md |
 | `src/lib/components/ReportSheet.svelte` | in branch (reviewed, fixed) | group C — see review-group-C.md |
-| `src/lib/components/ResearchMicroSurveySheet.svelte` | in branch (reviewed, fixed) | group G — see review-group-G.md |
+| `src/lib/components/ResearchMicroSurveySheet.svelte` | removed 23 Dec (G46) | no page used it, and it linked to a page that does not exist |
 | `src/lib/components/ScoringSheet.svelte` | in branch (reviewed, fixed) | group E — see review-group-E.md |
 | `src/lib/components/SessionThreadPanel.svelte` | dropped | group C — see review-group-C.md |
 | `src/lib/components/TodayCard.svelte` | dropped | group H — see review-group-H.md |

@@ -87,7 +87,7 @@ Phone, Incognito.
 
 1. Home → the *Howzit today* card → tap a mood. It closes; the card now says *Checked in. See you tomorrow.* (the same words whatever mood he picked: since L122 the card never comments on his mood)
 2. **You** tab → Settings → **Privacy & data**. The four switches are his real choices, from the server, and each one takes back with one tap.
-3. **Download your data** — a file arrives: his handle, his posts, every consent with the exact words he agreed to, his check-in, and the log of who has touched his data.
+3. **Download your data** — it asks for his passphrase again, then a file arrives: his handle, his posts, every consent with the exact words he agreed to, his check-in, and the log of who has touched his data.
 4. Say: *"The server refuses a check-in once the health consent is withdrawn, and a test proves that; it last passed locally on 8 November. In the app there is no switch for that one consent yet: he can't yet take it back from this screen. That is on our list."*
 
 ## 4 · Two men, one feed — 60 seconds
@@ -132,7 +132,7 @@ The help card is independent of everything else — go back to section 1. Accoun
 - That records are protected by per-record keys. Say "designed to …" if it comes up: today every clinical field shares one server key (`src/lib/server/crypto.ts`, one `CLINICAL_FIELD_KEY`; per-record keys are later work).
 - Any accuracy figure from a small sample as a rate. With n tests and no failures, the honest statement is "no failures in n" (and, at best, "fewer than about 3 in n" by the rule of three) — never a percentage.
 
-- That an expert's phone is alerted. The alert outbox runs, and the expert view shows the ticket, but on the demo server no sender is set, so alerts wait as pending and are counted. The test sender (`ALERT_SENDER=fake`) runs only in the tests; do not set it for the demo, because it would mark alerts as sent when nobody was told. No phone is alerted until a real push/SMS provider is approved (CLAUDE.md §12.3).
+- That an expert's phone is alerted. The alert outbox runs, and the expert view shows the ticket, but on the demo server no sender is set, so alerts wait as pending and are counted. The test sender (`ALERT_SENDER=fake`) runs only in the tests; do not set it for the demo, because it would mark alerts as sent when nobody was told. Real push is built (SG4, `/expert/alerts`) but not switched on for the demo server, and not yet proven on a real phone. SMS is built and switched off.
 - That one tap takes back the health consent. One tap takes back the four switches; the health consent has no switch yet.
 - That a person checked the seeded experts. They are marked verified by the seed; A23's "a person checked this expert's registration with the council" is false for them, and no council has been called for anyone. If A23 is shown, say so.
 - That any timing in `test-results/demo-rehearsal.json` is how long the demo takes: those are a machine's timings.

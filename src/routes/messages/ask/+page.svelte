@@ -7,6 +7,7 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
+  import { carryHelp } from '$lib/look/HeavyOffer.svelte';
   import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
   import { askToTalk, loadStand, MET, openThread, why, type Stand } from '$lib/talk-client';
 
@@ -42,7 +43,7 @@
     if (busy) return;
     busy = true;
     const r = await askToTalk(fetch, name, note); // asking twice is safe: the waiting request answers
-    if (r.ok) { await goto(r.body.state === 'open' ? `/messages/${r.body.threadId}` : `/messages/requests/${r.body.requestId}`); return; }
+    if (r.ok) { if (r.body.state !== 'open') carryHelp(note); await goto(r.body.state === 'open' ? `/messages/${r.body.threadId}` : `/messages/requests/${r.body.requestId}`); return; }
     if (r.reason !== 'offline') { const words = why(r.reason); await load(); if (s?.state === 'ok' && s.stand.state === 'no') { busy = false; await tick(); document.getElementById('ask-why')?.focus(); } else await say(words); } else await say(why(r.reason));
   }
 </script>

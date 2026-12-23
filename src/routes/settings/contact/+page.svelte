@@ -101,7 +101,6 @@
         <button class="lk-btn wide" aria-disabled={busy}>{busy ? 'One moment…' : 'Send'}</button>
       </form>
       <p class="said" class:bad role={bad ? 'alert' : 'status'} tabindex="-1" bind:this={line}>{said}</p>
-      {#if !words}<HeavyOffer text={sent} verb={null} />{/if}
 
       <h2 tabindex="-1" bind:this={mine}>What you sent</h2>
       {#if waiting.length}

@@ -1,20 +1,21 @@
 # PR 5: what to review, riskiest first (23 Dec 2026)
 
-**Limits of this page.** Counts are against `gemini/screens-build` after its commit `6bb8825` was merged in: about 640 files, 30,000 lines added, 9,900 removed. No mutation, coverage or Semgrep result exists for F17 to F49. The size totals fail (see 6).
+**Limits of this page.** Compared with `gemini/screens-build` at `14e7343` (which holds `main` at `1d0dfd2`): 644 files, 30,180 lines added, 10,051 removed. A third of the added lines are tests. Mutation, coverage and Semgrep have not been run for F17 to F51. The size check fails (`docs/plan/size-proposal.md`).
 
-| # | Area | Read first | What could go wrong |
+| # | Area | Read these | What a mistake would do to a man |
 |---|---|---|---|
-| 1 | His data and rights | `src/lib/server/rights.ts`, `src/routes/api/me/delete/+server.ts`, `src/lib/server/goodbye.ts`, migrations 0079 and 0080 | Something left out of his download or deletion; the reference that finds a lost delete answer |
-| 2 | Private messages | `src/lib/server/dm*`, `src/lib/server/talk*`, `src/lib/message-store.ts`, migrations 0073 to 0075 | A man learns he was blocked; a message goes twice or as the wrong man |
-| 3 | What stays on the phone | `src/lib/private-store.js`, `private-wipe.js`, `log-out*`, `post-store.ts`, `week-store.js`, `src/service-worker.ts` | One man sees another's words on a shared phone |
-| 4 | Consent-linked features | `src/lib/server/receipts.ts`, `checkin-today.ts`, private-theme crews, `week-store.js` | A health fact used without his yes |
-| 5 | Moderator decisions | `src/lib/server/reports.ts`, `notices.ts`, `src/routes/moderate/`, migration 0064 | A removal without a reason he can read; abuse and distress mixed |
-| 6 | Size | `.size-limit.cjs`, `docs/plan/size-proposal.md` | First visit passes; the totals do not |
-| 7 | Crews, huddles, challenges | `src/lib/server/crew*`, `challenges*`, migrations 0066 to 0070 | A crew's numbers leaving the crew |
-| 8 | Bookings and the brother's fund | `src/lib/server/booking*`, `fund*`, migrations 0072, 0076 | Staff totals that point to one man |
-| 9 | Posts, wins, shoutouts, profile | `src/lib/server/posts.ts`, migrations 0060 to 0063, 0077, 0078 | Another man's post edited; a deleted post still shown |
-| 10 | Pages with no server part | `src/routes/better-man/`, `welcome/`, `settings/` | Look, wording, access |
+| 1 | **Crisis** | `src/hooks.server.ts` (new timed jobs), `src/lib/MockupApp.svelte` (log-out and delete while he waits for a person), `src/service-worker.ts`, `src/lib/look/HeavyOffer.svelte`, `src/lib/server/one-post.ts` (`retryPresort`), `src/routes/+error.svelte` | The help numbers are covered or missing; his request for a person is dropped and he is not told; heavy words in a post never reach a reviewer |
+| 2 | **Consent** | `src/lib/MockupApp.svelte` (`pushConsent`), `src/lib/server/receipts.ts`, `src/lib/server/checkin-today.ts`, `src/lib/week-store.js`, `src/routes/crews/` (private themes) | His feelings are used or kept after he took his yes back; a receipt shows words he did not agree to |
+| 3 | **Data stores and roles** | migrations 0060 to 0081, `docs/audit/U4-db-grants.md`, `src/lib/server/rights.ts`, `src/lib/server/goodbye.ts` | His download leaves something out; something of his stays after deletion; health facts land outside the clinical store |
+| 4 | **Sign-in, sessions and his phone** | `src/routes/api/me/delete/+server.ts`, `src/lib/leave-check.ts`, `src/lib/LeavePanel.svelte`, `src/lib/log-out*`, `src/lib/private-store.js`, `src/lib/private-wipe.js`, `src/routes/signin/next/+server.ts`, `src/lib/server/my-sessions.ts` | Another man on a shared phone reads his words, or deletes his account; he is told he is out when he is not |
+| 5 | **Messages** | `src/lib/server/dm.ts`, `talk.ts`, `mutes.ts`, `src/lib/message-store.ts`, `src/routes/messages/`, migrations 0073 to 0075 | He learns he was blocked or muted; a man he blocked still reaches him; a message is sent twice or as someone else |
+| 6 | **Grootman** | `src/lib/server/plan-backers.ts`, `src/routes/cosign/`, `src/routes/grootman/[id]/cosign/` | A mentor sees something clinical. The grootman role itself is not built: only the co-sign parts exist |
+| 7 | **Moderation** | `src/lib/server/reports.ts`, `notices.ts`, `src/routes/moderate/`, `src/routes/appeals/`, migration 0064 | His post is removed with no reason he can read; the same moderator judges his appeal; a distress message is treated as rule-breaking |
+| 8 | **Money** | `src/lib/server/brothers-fund.ts`, `src/routes/admin/fund/`, `src/lib/server/booking-followups.ts`, `src/lib/server/man-power.ts`, migrations 0068, 0072, 0076 | A brother learns he was named for help he did not ask for; a small staff total points to one man; Man Power reads as money. No payment exists in this build |
+| 9 | Crews, huddles, challenges | `src/lib/server/crews.ts`, `crew-huddles.ts`, `challenges.ts`, migrations 0066 to 0071 | A crew's private facts leave the crew |
+| 10 | Posts, wins, shoutouts, profile | `src/lib/server/posts.ts`, `one-post.ts`, `walls.ts`, `shoutouts.ts`, `profile-details.ts`, migrations 0060 to 0063, 0077, 0078 | A deleted post still shows; another man's post is changed |
+| 11 | Pages with no server part | `src/routes/better-man/`, `welcome/`, `settings/` | Look, wording and access only |
 
-**Where it meets the Crisis queue (PRs 21, 26, 27, 24, 28).** The files both sides change are `src/hooks.server.ts`, `src/service-worker.ts`, `src/lib/server/rights.ts`, `src/lib/server/doors.ts`, `src/routes/api/me/+server.ts`, `src/routes/expert/`, `src/routes/admin/+page.svelte`, `src/lib/mockup-runtime/wire.js`, `src/lib/mockup/Phone.svelte`, `tools/convert-mockup.mjs`, `config/copy-overrides.v0.json`, the ledger, the grants list and four test files.
+**Rules that must hold in `me/delete/+server.ts`.** Who is signed in is checked before the passphrase, and the passphrase before anything is planned. Cancelling needs only the session.
 
-**Must hold when `main` comes in.** In `me/delete/+server.ts`: our GET, `ref`, `as`, the goodbye ticket and `too_late` stay; the `as` check runs before the passphrase check; the passphrase check runs before the deletion.
+**Can part of it land first?** No split is proposed. The features share `MockupApp.svelte`, `rights.ts`, `private-store.js` and one line of migrations, so a cut would be new, untested work. Reviewing row by row is safer.

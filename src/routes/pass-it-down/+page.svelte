@@ -6,7 +6,7 @@
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
   import EmptyState from '$lib/look/EmptyState.svelte';
-  import HeavyOffer from '$lib/look/HeavyOffer.svelte';
+  import HeavyOffer, { carryHelp } from '$lib/look/HeavyOffer.svelte';
   import Icon from '$lib/look/Icon.svelte';
   import ReportSheet from '$lib/components/ReportSheet.svelte';
   import { Field, Toaster, toast } from '$lib/look/kit/index.js';
@@ -42,10 +42,12 @@
     busy = '';
     if (!r.ok) { askError = whyNot('Your question was not posted. It is still here.', r.reason); return; }
     refFor = refForContent(); value = '';
+    carryHelp(body); // the list is fetched again, and the form with it
     toast('Your question is up.', { kind: 'done' });
     await load();
   }
 
+  let answered = $state<Record<string, string>>({}); // so help stays offered after heavy words went
   async function answer(event: SubmitEvent, q: Question) {
     event.preventDefault();
     const a = drafts[q.id];
@@ -57,7 +59,7 @@
     busy = '';
     if (!r.ok) { a.error = whyNot('Your answer was not posted. It is still here.', r.reason); return; }
     q.answers.push({ id: String(r.body.postId), handle: 'You', grootman: false, body: text, at: new Date().toISOString(), edited: false, mine: true, helpful: false });
-    delete drafts[q.id];
+    delete drafts[q.id]; answered[q.id] = text;
     toast('Your answer is up.', { kind: 'done' });
   }
 
@@ -112,6 +114,7 @@
               {/each}
             </ol>
           {:else}<p class="who">No answers yet.</p>{/if}
+          {#if answered[q.id]}<HeavyOffer text={answered[q.id]} verb={null}/>{/if}
           {#if drafts[q.id]}
             <form class="lk-form" onsubmit={(e) => answer(e, q)} novalidate>
               <Field bind:value={drafts[q.id].text} name="answer" label="Your answer" hint="Say what worked for you." multiline maxlength={2000} error={drafts[q.id].error || undefined}/>

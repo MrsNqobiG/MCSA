@@ -115,7 +115,7 @@ function secure(response: Response): Response {
 }
 // L365 (ASVS 5.0 V14.3.2): staff pages and the privacy centre can show a registration number, a man's words or his own
 // access list; the browser must not keep them. Their page data (__data.json) sits under the same paths.
-const NO_STORE = /^\/(verify|admin|expert|moderate|review|privacy)(\/|$)/;
+const NO_STORE = /^\/(verify|admin|expert|moderate|review|privacy|care)(\/|$)/;
 // the busy page and the cross-origin refusal hold no script, style or image, so they get the strictest policy
 const PLAIN_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 

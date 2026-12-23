@@ -5,6 +5,7 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import HelpLink from '$lib/HelpLink.svelte';
+  import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
   import EmptyState from '$lib/look/EmptyState.svelte';
@@ -70,10 +71,18 @@
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
+{#snippet heavyCard()}
+  <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+    <p>Those words sound heavy. Help is always one tap away.</p>
+    <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+  </aside>
+{/snippet}
+
 <HelpLink/>
 <LookPage>
   <main class="wins" data-screen-code="N96" data-state={got?.state ?? 'loading'}>
     <h1>{copy.title}</h1>
+    <HeavyOffer/>
     <p class="lede">{copy.lead}</p>
     <a class="lk-btn wide" data-action="n96.shareWin" href="/wins/new">{copy.shareWinCta}</a>
 

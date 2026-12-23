@@ -25,7 +25,6 @@
     "fieldLabel": "Post text",
     "saveLabel": "Save changes",
     "cancelLabel": "Cancel",
-    "heavyNotice": "Those words sound heavy. You can still save them, and a real person is one tap away right now.",
     "savedToast": "Changes saved (marked Edited)."
   },
   "mj13": {

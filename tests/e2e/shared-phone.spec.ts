@@ -56,7 +56,7 @@ test('the first man asked to delete everything and the reply was lost; when the 
   const a = name(), b = name(), ref = 'r'.repeat(24) + Math.random().toString(36).slice(2, 10).padEnd(8, '0');
   await join(page, a); await home(page, 1, 0);
   await write(page, 'Words of the first man');
-  expect(await page.evaluate(async (r) => (await fetch('/api/me/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirm: 'DELETE', ref: r }) })).status, ref)).toBe(200);
+  expect(await page.evaluate(async (r) => (await fetch('/api/me/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirm: 'DELETE', ref: r, passphrase: 'correct horse battery' }) })).status, ref)).toBe(200);
   await page.context().clearCookies();
   await join(page, b); await home(page, 2, 1);
   await write(page, 'Words of the second man');

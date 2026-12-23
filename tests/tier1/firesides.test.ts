@@ -152,7 +152,11 @@ describe.skipIf(!HAVE_DB)('private Firesides', () => {
     const a = await join();
     await fs.joinFireside(a.accountId, 'fs-deaf', { consented: true, adult: true });
     const c = (await consents(a.accountId))[0].id;
-    await op.query(`DELETE FROM operational.consent_records WHERE id = $1`, [c]).catch(() => null); // the app never does this; the DB must not break
+    // SG2: the app's own login is refused; only the table's owner can, and the DB must not break
+    await expect(op.query(`DELETE FROM operational.consent_records WHERE id = $1`, [c])).rejects.toMatchObject({ code: '42501' });
+    const owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
+    await owner.connect();
+    try { await owner.query(`DELETE FROM operational.consent_records WHERE id = $1`, [c]); } finally { await owner.end(); }
     const m = (await op.query(`SELECT consent_record_id FROM operational.room_members WHERE account_id = $1 AND room_id = 'fs-deaf'`, [a.accountId])).rows;
     if (m.length) expect(m[0].consent_record_id).toBeNull();
   });

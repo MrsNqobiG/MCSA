@@ -4,10 +4,11 @@ import type { RequestHandler } from './$types';
 import { requestDeletion, cancelDeletion, deletesOn, deletionGraceDays } from '$lib/server/rights';
 import { BYE_COOKIE, goodbyeTicket, whatHeGave } from '$lib/server/goodbye';
 import { log } from '$lib/server/log';
+import { refuseUnlessHim } from '$lib/server/confirm';
 
 // s24 — request (or cancel, inside the grace period) deletion of everything.
 // `confirm` must be the literal word so a stray request can never start a deletion.
-const Body = z.union([z.object({ confirm: z.literal('DELETE'), ref: z.string().regex(/^[\w-]{32}$/).optional(), as: z.string().max(64).optional() }), z.object({ cancel: z.literal(true) })]);
+const Body = z.union([z.object({ confirm: z.literal('DELETE'), ref: z.string().regex(/^[\w-]{32}$/).optional(), as: z.string().max(64).optional(), passphrase: z.unknown().optional() }), z.object({ cancel: z.literal(true) })]);
 
 /** F34: the day it will be gone, or null when nothing is planned */
 export const GET: RequestHandler = async ({ locals }) => {
@@ -25,6 +26,8 @@ export const POST: RequestHandler = async ({ request, locals, cookies }) => {
     return json({ ok: true, cancelled: true });
   }
   if (parsed.data.as && parsed.data.as.toLowerCase() !== locals.session.handle.toLowerCase()) return json({ ok: false, reason: 'other_man' }, { status: 409 }); // F37: a page left open by the last man
+  const refused = await refuseUnlessHim(locals.session, parsed.data.passphrase); // SG3: his passphrase first; cancelling needs only the session
+  if (refused) return refused;
   await requestDeletion(locals.session.accountId, parsed.data.ref); // also revokes every session
   cookies.delete('mcsa_session', { path: '/' });
   // F34 (N104): for his goodbye page only, after the deletion is recorded, and never more than a second of his time

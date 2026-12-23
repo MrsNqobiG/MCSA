@@ -28,7 +28,7 @@
   const id = $derived(page.params.id ?? '');
   const MAX = 2000;
   let t = $state<Thread | null>(null);
-  let text = $state('');
+  let text = $state(''), heavySent = $state(''); // G46: help stays offered after heavy words went
   let busy = $state(false);
   let said = $state('');
 
@@ -142,7 +142,7 @@
     const off = r.state === 'done' || r.state === 'waits'; // out of the box: sent, or in its turn on this phone
     if (off) { const now = drafts.get(forId)?.text ?? ''; drafts.set(forId, { text: now.trim() === body ? '' : now, sent: '', ref: '' }); }
     if (forId !== id) return;
-    if (off) text = drafts.get(forId)?.text ?? '';
+    if (off) { text = drafts.get(forId)?.text ?? ''; if (hasHeavyWordsInText(body)) heavySent = id; }
     if (r.state === 'done') { // only once the server has it
       play('send'); went = [...went, ...(r.went?.sent.filter((x) => x.thread === forId) ?? [{ kind: 'send' as const, who: me, thread: forId, handle, at: Date.now(), ref, body, id: -1 }])]; // and the older ones that went with it
       await show(me); await load(); await say('Sent.');
@@ -277,7 +277,7 @@
         <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={stopEdit}>Cancel</button>
       </form>
     {:else}
-      {#if hasHeavyWordsInText(text)}
+      {#if hasHeavyWordsInText(text) || heavySent === id}
         {@render heavy()}
       {/if}
       <form onsubmit={submit}>

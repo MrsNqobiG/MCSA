@@ -35,6 +35,7 @@ export const TARGETS: Target[] = [
   { name: '/tools/box', url: '/tools/box', group: 'native' },
   { name: '/journal', url: '/journal', group: 'native' }, // L430: Better Man journal (N119)
   { name: '/goals', url: '/goals', group: 'native' }, // L431: Better Man goals (N91/N92)
+  { name: '/care (signed out)', url: '/care', group: 'native' }, // M21
   { name: '/privacy/access (signed out)', url: '/privacy/access', group: 'native' }, // L350 N33
   { name: '/privacy/receipts (signed out)', url: '/privacy/receipts', group: 'native' }, // GH1 N34
   { name: '/expert (signed out → 403 page)', url: '/expert', group: 'native' },
@@ -170,6 +171,7 @@ export const TARGETS: Target[] = [
 /** Visited only once a synthetic expert session exists (needs the database). */
 export const STAFF_TARGETS: Target[] = [
   { name: '/expert (claim view, signed in)', url: '/expert', group: 'staff' },
+  { name: '/expert/alerts (signed in)', url: '/expert/alerts', group: 'staff' }, // SG4
   { name: '/review (asks why, signed in)', url: '/review', group: 'staff' },
   { name: '/review (queue, signed in)', url: '/review?why=accessibility%20audit', group: 'staff' },
   { name: '/mfa/enrol (enrolled; add a passkey)', url: '/mfa/enrol', group: 'staff' } // L74
@@ -194,6 +196,7 @@ export const ADMIN_TARGETS: Target[] = [
   { name: '/admin/contact (signed in)', url: '/admin/contact', group: 'staff' }, // F38
   { name: '/admin/goodbyes (signed in)', url: '/admin/goodbyes', group: 'staff' }, // F34
   { name: '/admin/sessions (signed in)', url: '/admin/sessions', group: 'staff' }, // F21
+  { name: '/expert/alerts (admin, signed in)', url: '/expert/alerts', group: 'staff' }, // SG4
   { name: '/admin (signed in)', url: '/admin', group: 'staff' } // L432: admin home
 ];
 /**

@@ -67,3 +67,4 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
   - Suggested: "Official source and date check pending." and "What to say (draft guidance)". Keep the marker in the file's `status`, and let that test read it there.
   - Not changed here: help wording is the Crisis builder's.
 - **The numbers on error pages add about 2.9 kB to the first visit.** `help-lines.js` brings the whole help config with it. Taking only `checkNotes` from it, and the copy button only where it is used, would give most of that back. Not changed here.
+- **Settled by the merge of `main` (F51):** the app's own database login can no longer change or delete consent records. The passphrase before a download or a deletion is now asked by the real server.

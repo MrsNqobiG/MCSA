@@ -1,6 +1,5 @@
-<!-- N35 Download my data [B]. The s23 export (rights.ts exportData: signed-in only, 5 an hour). F45: the server asks for his passphrase
-     (SG3), so the field shows when it does; what he types lives in this page only and is cleared as it is sent. A server that does not
-     ask yet answers POST with 405: then the older GET. Take that line out once SG3 is in. Disabled until the page's code runs. -->
+<!-- N35 Download my data [B]. The s23 export (rights.ts exportData: signed-in only, 5 an hour). The server asks for his passphrase first
+     (SG3, confirm.ts). What he types lives in this page only and is cleared as it is sent. Disabled until the page's code runs. -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -13,10 +12,10 @@
   let errorText = $state('');
   let statusLine = $state('');
   let signedOut = $state(false);
-  let ask = $state(false), his = $state('');
+  let his = $state(''), again = false;
   let field = $state<HTMLInputElement>();
   const REFUSED: Record<string, string> = { // ⟦COPY-UNREVIEWED⟧
-    passphrase_needed: '',
+    passphrase_needed: 'Type your passphrase first. Nothing was downloaded.',
     passphrase_wrong: 'That passphrase is not right. Nothing was downloaded. Try again.',
     rate_limited: 'Too many tries. Nothing was downloaded. Wait a while, an hour at most, then try again.'
   };
@@ -25,7 +24,7 @@
 
   async function download(e?: SubmitEvent) {
     e?.preventDefault();
-    if (busy || (ask && !his)) return;
+    if (busy) return;
     const passphrase = his;
     his = '';
     errorText = '';
@@ -36,11 +35,10 @@
     const timer = setTimeout(() => ctrl.abort(), 15_000);
     try {
       const init = { signal: ctrl.signal, credentials: 'same-origin' } as const;
-      let res = await fetch('/api/me/export', { ...init, method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(passphrase ? { passphrase } : {}) });
-      if (res.status === 405) res = await fetch('/api/me/export', init);
-      if (res.status === 401) { signedOut = true; ask = false; return; }
+      const res = await fetch('/api/me/export', { ...init, method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ passphrase }) });
+      if (res.status === 401) { signedOut = true; return; }
       const reason = res.ok ? null : String((await res.json().catch(() => null))?.reason);
-      if (reason && Object.hasOwn(REFUSED, reason)) { ask ||= reason !== 'rate_limited'; errorText = REFUSED[reason]; return; }
+      if (reason && Object.hasOwn(REFUSED, reason)) { errorText = REFUSED[reason]; again = true; return; }
       if (!res.ok) { errorText = 'Could not prepare your file. Nothing was downloaded. Try again shortly.'; return; }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
@@ -51,14 +49,13 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      ask = false;
       statusLine = 'Your file should download now: mcsa-my-data.json. It stays on this phone after you log out.';
     } catch {
       errorText = 'Could not reach MCSA. Nothing was downloaded. The help numbers still work without signal.';
     } finally {
       clearTimeout(timer);
       busy = false;
-      if (ask) { await tick(); field?.focus(); }
+      if (again) { again = false; await tick(); field?.focus(); }
     }
   }
 </script>
@@ -78,11 +75,9 @@
     </section>
 
     <form onsubmit={download}>
-      {#if ask}
-        <label for="n35-pass">Type your passphrase, so we know it's you</label>
-        <input id="n35-pass" type="password" autocomplete="current-password" maxlength="200" bind:value={his} bind:this={field} aria-invalid={errorText ? 'true' : undefined} />
-      {/if}
-      <button class="lk-btn wide" data-action="n35.download" disabled={!mounted} aria-disabled={busy || (ask && !his)} aria-busy={busy}>
+      <label for="n35-pass">Type your passphrase, so we know it's you</label>
+      <input id="n35-pass" type="password" autocomplete="current-password" maxlength="200" bind:value={his} bind:this={field} aria-invalid={errorText ? 'true' : undefined} />
+      <button class="lk-btn wide" data-action="n35.download" disabled={!mounted} aria-disabled={busy} aria-busy={busy}>
         {busy ? 'Preparing your file…' : copy.downloadLabel}
       </button>
     </form>

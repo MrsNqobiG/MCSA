@@ -7,7 +7,7 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
-  import HeavyOffer from '$lib/look/HeavyOffer.svelte';
+  import HeavyOffer, { carryHelp } from '$lib/look/HeavyOffer.svelte';
   import { Field, Toaster, toast } from '$lib/look/kit/index.js';
   import { CREWS_COMMUNITY } from '$lib/crews-community.js';
   import walls from '../../../../config/walls.v0.json';
@@ -44,7 +44,7 @@
     sending = true;
     const what = { to: to.trim(), line, reason: reason || null };
     const r = await sendShoutout(fetch, { ...what, clientRef: refFor(what) }); // sent again after a lost answer, it lands once
-    if (r.ok) { await goto('/shoutouts'); toast('Sent. Only he can see it, unless he shows it.', { kind: 'done' }); return; }
+    if (r.ok) { carryHelp(line); await goto('/shoutouts'); toast('Sent. Only he can see it, unless he shows it.', { kind: 'done' }); return; }
     if (r.reason === 'not_allowed' || r.reason === 'bad_request') toError = `You can't send a shoutout to ${to.trim()}. Check the handle.`;
     else error = r.reason === 'daily_cap' ? copy.capReachedNotice : whyNot('Your shoutout was not sent. It is still here.', r.reason);
     sending = false;
@@ -52,6 +52,13 @@
 </script>
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+
+{#snippet heavyCard()}
+  <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+    <p>Those words sound heavy. Real human help is one tap away right now.</p>
+    <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+  </aside>
+{/snippet}
 
 <HelpLink/>
 <LookPage>

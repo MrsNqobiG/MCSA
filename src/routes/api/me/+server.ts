@@ -5,6 +5,7 @@ import { checkedInToday } from '$lib/server/checkin-today';
 import { getPool } from '$lib/server/db';
 import { myRooms } from '$lib/server/posts';
 import { myCard } from '$lib/server/welcome';
+import { ownThreads } from '$lib/server/care';
 import { doorsFor } from '$lib/server/doors';
 import gbv from '../../../../config/gbv.v0.json';
 
@@ -33,9 +34,11 @@ export const GET: RequestHandler = async ({ locals }) => {
       `SELECT 1 FROM operational.mentorship WHERE grootman_id = $1 AND status = 'active' LIMIT 1`, [id])).rowCount ?? 0) > 0;
   } catch { mentors = false; }
   const card = locals.session.role === 'member' ? await myCard(id).catch(() => null) : null; // F11: a new man is led to his card until he shares it
+  // M21: whether he has a message thread (a yes or no). A failed read means no door, never a failed session answer.
+  const care = await ownThreads(id).then((t) => t.length > 0).catch(() => false);
   return json({
     signedIn: true,
-    doors: doorsFor(locals.session, { mentors, newCard: card?.standing === 'open' && !card.shared }), // J1: links only; each page checks the role itself
+    doors: doorsFor(locals.session, { mentors, care, newCard: card?.standing === 'open' && !card.shared }), // J1: links only; each page checks the role itself
     stats: st ? { posts: st.posts ?? 0, respectGiven: st.respect ?? 0 } : null, // null: not known (the profile shows a dash)
     handle: locals.session.handle,
     role: locals.session.role,

@@ -2,6 +2,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
+  import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
   import EmptyState from '$lib/look/EmptyState.svelte';
@@ -51,6 +52,7 @@
 <LookPage>
   <main class="shouts" data-screen-code="N103" data-state={got?.state ?? 'loading'}>
     <h1>{copy.title}</h1>
+    <HeavyOffer/>
     <p class="lede">{copy.lead}</p>
     {#if got?.state === 'ok'}
       {#if got.received.length === 0}<EmptyState icon="star" text={copy.emptyText}/>{/if}

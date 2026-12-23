@@ -20,6 +20,7 @@
   import { createHelpRequester } from './help-request.js';
   import { classifyAnswer } from './server-answer.js';
   import { newClientRef } from './client-ref.js';
+  import { wordingVersion } from './consent-version.js';
 
   let { startScreen = 'landing', startOverlay = '', dmUnlocked = true, rallyTiming = 'tiered', startMan = '' } = $props();
 
@@ -464,7 +465,12 @@
       if (!signedIn) { del = 'signin'; return; }
       location.assign('/settings/download-data'); // F45: one place to download, where he can type his passphrase and see what went wrong
     },
-    requestDelete: () => whenKnown(() => { notice = ''; del = signedIn ? 'confirm' : 'signin'; }),
+    requestDelete: () => whenKnown(async () => {
+      notice = '';
+      if (!signedIn) { del = 'signin'; return; }
+      try { Leave = (await import('./leave-check')).LeavePanel; if (!onHelp()) del = 'confirm'; }
+      catch { infoTitle = 'Delete your data'; infoNotice = 'Could not reach us. Try again — the help page still works.'; }
+    }),
     needSignIn: () => { del = 'signin'; },
     // M6: a visible button on every post/message/profile/thread files a report; never a gesture
     report: (target) => { if (signedIn) report(target); else del = 'signin'; },
@@ -715,12 +721,16 @@
   // L165 consent queue: his NEWEST move of a purpose wins — an older queued move of the same purpose is removed first and
   // the flush waits for that local removal (never for the network). Shared by the A2b/S2 switches and the L709 feelings control.
   function pushConsent(/** @type {string} */ purpose, /** @type {boolean} */ granted) {
+    // SG2: the words on his screen at the tap, and one reference for this answer however often it is sent
+    const c = v.consents?.[SWITCHES.indexOf(purpose)];
+    const version = wordingVersion(purpose, c ? `${c.title} — ${c.sub}` : v.feelingsSentence).catch(() => undefined);
+    const clientRef = newClientRef();
     const cleared = removeWhere((/** @type {string} */ p, /** @type {{ purpose?: string } | undefined} */ b) => p === '/api/consent' && b?.purpose === purpose).catch(() => {});
     consentCleared = Promise.all([consentCleared, cleared]).then(() => {});
     // return the write so the feelings card can re-read AFTER the move lands (online: the POST; offline: the queue), never
     // before — otherwise the GET beats the POST and the card shows the pre-change state for the rest of the session.
     if (!granted && purpose === 'special_info_feelings' ) toWeek((m) => m.turnOff()); // F46; tried again when its page opens
-    return cleared.then(() => saveOrQueue('/api/consent', { purpose, granted }));
+    return cleared.then(async () => saveOrQueue('/api/consent', { purpose, granted, clientRef, wordingVersion: await version }));
   }
   // L709: the special-information "feelings" consent for the privacy centre — current state + the wording version he
   // agreed to + when (x_feelings). Fetched when S2 opens and after a withdraw/grant; null when he has no record.
@@ -1063,19 +1073,8 @@
 
   {#if del}
     <div class="panel" data-host-screen="delete-{del}">
-      {#if del === 'confirm'}
-        <div class="head">
-          <h1>Delete your data</h1>
-          <p>Gone in 30 days. Help page still works after.</p>
-          <p class="more">You will be signed out now. Your handle, posts, check-ins and consent history are removed after the 30 days. What is only on this phone, like your journal and goals, goes now for good. Sign in again before then and you can cancel. After that it cannot be undone.</p>
-        </div>
-        {#if notice}<p class="error" role="alert">{notice}</p>{/if}
-        <div class="foot">
-          <button class="primary" disabled={busy} onclick={() => leaving(true)}>{busy ? 'One moment…' : 'Delete everything'}</button>
-          <button class="ghost" onclick={() => { del = null; notice = ''; }}>Keep my account</button>
-        </div>
-      {:else if del === 'logout'}<Out who={myHandle} {half} out={logOut} {stay} />
-      {:else if del !== 'signin'}<Leave ask={del === 'passphrase'} line={notice} checking={del === 'checking'} {busy} again={(/** @type {string | undefined} */ p) => leaving(!!p, undefined, p)} close={() => (del = null)} />
+      {#if del === 'logout'}<Out who={myHandle} {half} out={logOut} {stay} />
+      {:else if del !== 'signin'}<Leave now={del} line={notice} {busy} press={(/** @type {string} */ p) => leaving(true, undefined, p)} again={() => leaving(false)} close={() => { del = null; notice = ''; }} />
       {:else}
         <div class="head">
           <h1>Sign in first</h1>

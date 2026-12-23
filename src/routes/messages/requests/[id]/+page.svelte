@@ -7,6 +7,7 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
+  import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
   import ReportSheet from '$lib/components/ReportSheet.svelte';
@@ -41,6 +42,7 @@
 <LookPage>
 <main class="req" data-screen-code={q ? (q.mine ? (q.state === 'waiting' ? 'MS-02' : 'MS-04') : 'MS-03') : 'MS-03'} data-state={q?.state ?? r?.state ?? 'loading'}>
   <h1>Can we talk?</h1>
+  <HeavyOffer />
   <p id="req-said" class="said" role="status" tabindex="-1">{said}</p>
   {#if !q}<PageState state={r?.state ?? 'loading'} what="this request" retry={() => { r = null; void load(); }} />
   {:else if q.state === 'yes'}

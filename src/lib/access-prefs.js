@@ -166,11 +166,12 @@ export function voicesOf(synth) {
 export function pickVoices(voices, lang, { userContent }) {
   const want = String(lang || 'en').toLowerCase().split('-')[0];
   const seen = new Set();
-  // L722: one entry per voiceURI. WebKit can list two voices with the same URI, and the voice list is keyed by it: a
+  // L722, L731 (the one place this is done): one entry per voiceURI; voices with no URI count as one, as his choice is
+  // kept by URI. WebKit can list two voices with the same URI, and the voice list is keyed by it: a
   // repeated key makes Svelte throw, which turned /access into an error page (WebKit CI on PR 4). First one wins.
   return (voices ?? []).filter((v) => {
     if (String(v.lang || '').toLowerCase().split(/[-_]/)[0] !== want || (userContent && v.localService !== true)) return false;
-    const key = String(v.voiceURI ?? v.name ?? '');
+    const key = String(v.voiceURI ?? '');
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

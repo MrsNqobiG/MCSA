@@ -209,7 +209,7 @@ test('section 3: a check-in, his real switches, and his data downloaded', async 
   await expect(j.locator('[data-action="c.toggle"]')).toHaveCount(4);
   await tour(j);
   const download = j.waitForEvent('download');
-  await j.locator('[data-action="downloadData"]').click(); await j.locator('[data-action="n35.download"]').click(); // F45: one place to download
+  await j.locator('[data-action="downloadData"]').click(); await j.getByLabel(/your passphrase/).fill(joiner.passphrase); await j.locator('[data-action="n35.download"]').click(); // SG3, F45: one place to download
   const file = await (await download).path();
   const data = JSON.parse(fs.readFileSync(file!, 'utf8'));
   expect(JSON.stringify(data)).toContain(joiner.handle);

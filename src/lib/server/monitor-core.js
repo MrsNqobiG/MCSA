@@ -55,11 +55,14 @@ const DETECTORS = {
     return rows[0].n > 0 ? { unclaimedPastTimeout: rows[0].n } : null;
   },
   // L101: a Tier-1 alert still undelivered after the grace period means no person may have been told (pre-mortem A5).
-  // Counts only. Fires while no sender is approved (ALERT_SENDER=none) — that is the honest state, and it pages.
-  async alerts_undelivered({ q, now, c }) {
+  // Counts only. Fires while no sender is set (ALERT_SENDER=none) — that is the honest state, and it pages.
+  // SG4: an SMS step waiting only because SMS is switched off is counted apart and never pages by itself.
+  async alerts_undelivered({ q, now, c, smsOff = false }) {
     const { rows } = await q(
-      `SELECT count(*)::int AS n FROM clinical.alert_outbox WHERE status = 'pending' AND created_at + make_interval(secs => $2) < $1`, [now, c.graceSeconds]);
-    return rows[0].n > 0 ? { undeliveredAlerts: rows[0].n } : null;
+      `SELECT (count(*) FILTER (WHERE NOT ($3 AND step = 'sms')))::int AS n, (count(*) FILTER (WHERE $3 AND step = 'sms'))::int AS off
+         FROM clinical.alert_outbox WHERE status = 'pending' AND created_at + make_interval(secs => $2) < $1`, [now, c.graceSeconds, smsOff === true]);
+    if (!rows[0].n) return null;
+    return rows[0].off ? { undeliveredAlerts: rows[0].n, smsSwitchedOff: rows[0].off } : { undeliveredAlerts: rows[0].n };
   },
   async fallback_fired({ q, now, c }) {
     const { rows } = await q(
@@ -183,15 +186,15 @@ const DETECTORS = {
 
 /**
  * One monitoring tick. @returns the alerts raised (also written to monitor.alerts).
- * @param {{ q: (sql: string, params?: any[]) => Promise<{rows: any[]}>, now: Date, cfg: any, metrics?: any, only?: string[] }} ctx
+ * @param {{ q: (sql: string, params?: any[]) => Promise<{rows: any[]}>, now: Date, cfg: any, metrics?: any, only?: string[], smsOff?: boolean }} ctx
  */
-export async function runDetectors({ q, now, cfg, metrics, only }) {
+export async function runDetectors({ q, now, cfg, metrics, only, smsOff }) {
   const alerts = [];
   for (const [name, fn] of Object.entries(DETECTORS)) {
     if (only && !only.includes(name)) continue;
     const c = cfg.detectors[name];
     if (!c) continue;
-    const summary = await fn({ q, now, c, metrics });
+    const summary = await fn({ q, now, c, metrics, smsOff });
     if (!summary) continue;
     await q('INSERT INTO monitor.alerts (at, detector, class, severity, summary) VALUES ($1, $2, $3, $4, $5)', [now, name, c.class, c.severity, JSON.stringify(summary)]);
     alerts.push({ detector: name, class: c.class, severity: c.severity, summary });

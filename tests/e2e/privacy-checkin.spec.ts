@@ -80,7 +80,7 @@ test('consent-gate: S2 switches record grant AND withdrawal; withdrawing the hea
   // and signed-out callers are refused outright
   await call(page, '/api/auth/signout', {});
   expect((await call(page, '/api/checkin', { moodId: 'okay' })).status).toBe(401);
-  expect((await call(page, '/api/me/export')).status).toBe(401);
+  expect((await call(page, '/api/me/export', {})).status).toBe(401);
 });
 
 test('popia-endpoints: "Download your data" delivers his data; "Delete your data" asks first, then signs him out', async ({ page }) => {
@@ -88,10 +88,17 @@ test('popia-endpoints: "Download your data" delivers his data; "Delete your data
   await call(page, '/api/posts', { roomId: 'father', body: 'Took my boy fishing.' });
   await open(page, '?screen=privacy');
 
+  await page.locator('[data-action="downloadData"]').click(); // F45: one place to download
+  // SG3: his passphrase first; a wrong one gives nothing and says so
+  const ask = page.getByLabel(/your passphrase/), go = page.locator('[data-action="n35.download"]');
+  await ask.fill('not his words'); await go.click();
+  await expect(page.locator('main [role="alert"]')).toContainText('That passphrase is not right.');
+  await expect(page.locator('a[href="/help"]').first()).toBeAttached();
   const download = page.waitForEvent('download');
-  await page.locator('[data-action="downloadData"]').click(); await page.locator('[data-action="n35.download"]').click(); // F45: one place to download
+  await ask.fill('correct horse battery'); await go.click();
   const file = await (await download).path();
   const data = JSON.parse(fs.readFileSync(file!, 'utf8'));
+  await expect(ask).toHaveValue('');
   expect(data.account.handle).toBe(handle);
   expect(data.posts.map((p: { body: string }) => p.body)).toContain('Took my boy fishing.');
   expect(data.consentHistory.length).toBeGreaterThanOrEqual(7);
@@ -108,7 +115,11 @@ test('popia-endpoints: "Download your data" delivers his data; "Delete your data
   expect((await call(page, '/api/me')).json.signedIn).toBe(true);
 
   await page.locator('[data-action="deleteData"]').click();
-  await page.locator('[data-host-screen="delete-confirm"] button.primary').click();
+  await expect(panel.locator('input[name="passphrase"]'), 'what he typed before is not kept').toHaveValue('');
+  await panel.locator('button.primary').click(); // empty: the browser asks for it, nothing is sent
+  await expect(panel).toBeVisible();
+  await panel.locator('input[name="passphrase"]').fill('correct horse battery');
+  await panel.locator('button.primary').click();
   await expect(page.locator('[data-host-screen="delete-done"]')).toBeVisible();
   expect((await call(page, '/api/me')).json.signedIn).toBe(false);
 

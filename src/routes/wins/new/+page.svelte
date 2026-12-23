@@ -6,7 +6,7 @@
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import HeavyOffer from '$lib/look/HeavyOffer.svelte';
+  import HeavyOffer, { carryHelp } from '$lib/look/HeavyOffer.svelte';
   import { Field, Toggle, Toaster, toast } from '$lib/look/kit/index.js';
   import { CREWS_COMMUNITY } from '$lib/crews-community.js';
   import walls from '../../../../config/walls.v0.json';
@@ -45,11 +45,11 @@
     sending = true;
     if (to) {
       const c = await say(fetch, to, 'A win: ' + body, refFor(body, to));
-      if (c.ok) { await goto('/crews/' + to); toast('Your win is in the crew chat.', { kind: 'done' }); return; }
+      if (c.ok) { carryHelp(body); await goto('/crews/' + to); toast('Your win is in the crew chat.', { kind: 'done' }); return; }
       error = crewWhyNot('Your win was not posted. It is still here.', c.reason); sending = false; return;
     }
     const r = await postWin(fetch, { body, theme, othersCanTry: checked, clientRef: refFor(body, theme, checked) });
-    if (r.ok) { await goto('/wins'); toast('Your win is on the wall.', { kind: 'done' }); return; }
+    if (r.ok) { carryHelp(body); await goto('/wins'); toast('Your win is on the wall.', { kind: 'done' }); return; }
     error = whyNot('Your win was not posted. It is still here.', r.reason);
     sending = false;
   }

@@ -50,18 +50,26 @@
 
 <svelte:head><title>Propose a crew link-up · Events</title></svelte:head>
 
+{#snippet heavyCard()}
+  <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+    <p>Those words sound heavy. Real human help is one tap away right now.</p>
+    <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+  </aside>
+{/snippet}
+
 <HelpLink/>
 <LookPage>
   <main class="new-lu" data-screen-code="N12" data-submitted={submitted ? 'true' : 'false'}>
     <p class="lk-label demo-chip" role="note">DEMO DATA</p>
     <h1>Propose a crew link-up</h1>
     <p class="lede">
-      Your crew guide or moderator checks every link-up before it appears on the crew board. Public venues only — zero GPS.
+      Nobody gets this yet: it is only an example. When it is connected, your crew guide or a moderator will check each link-up first. Public venues only.
     </p>
 
     {#if submitted}
       <section class="panel" role="status" aria-live="polite">
         <p class="body"><strong>Demo only: not sent.</strong> When this is connected, your crew guide checks it before it appears on the crew board.</p>
+        {#if heavyDraft}{@render heavyCard()}{/if}
         <a class="lk-btn wide" href="/events/linkups">Back to Crew link-ups</a>
       </section>
     {:else}
@@ -93,12 +101,7 @@
 
         <Field bind:value {...noteProps}/>
 
-        {#if heavyDraft}
-          <aside class="heavy-offer" data-plain="" aria-label="Help is available">
-            <p>Those words sound heavy. Real human help is one tap away right now.</p>
-            <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
-          </aside>
-        {/if}
+        {#if heavyDraft}{@render heavyCard()}{/if}
 
         <button type="submit" class="lk-btn wide" disabled={!mounted}>Send to crew guide for approval</button>
         <a class="lk-btn ghost wide" href="/events/linkups">Cancel</a>
@@ -119,5 +122,5 @@
   .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
   .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
   .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
-  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+  .heavy-offer .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
 </style>

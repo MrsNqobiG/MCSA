@@ -26,7 +26,7 @@
 - **Interactions** (Interaction Rules Audit, batches 1–8):
   - replies open except in the sensitive room and on heavy-words posts;
   - a public rally needs the author's yes;
-  - "I'm worried about him" button, staff-only;
+  - "I'm worried about him" button, staff-only *[superseded 23 Dec: any man can press it]*;
   - DMs private, via a "Can we talk?" request after an exchange;
   - block works everywhere;
   - delete any time; short edit window; edit history staff-only;
@@ -1005,3 +1005,8 @@ The operator asked to be covered for letting applicants read the public wall. **
 - **Phone-mode words: true today, plus "Coming".** Until Offline-ready's extra saving and Battery saver's sync-on-open are built, each mode says only what it does today, and the planned behaviour is shown on its own line marked "Coming" (src/lib/phone-mode.js, BUILT flags). ⟦COPY-UNREVIEWED⟧
 - **Text-size test:** the "more than 300 font-size rules" floor is replaced by a stricter per-screen rule: every one of the 40 screens carries text-scaled sizes, none fixed ("Per-screen check").
 - **Installs:** go-ahead to "install all the things that need my go-ahead" for this work, and "inform the other sessions" (done 11 Nov). Installed: the Caveat Brush font file (OFL); fontTools in a scratch-folder venv (not the repo). Not installed: impeccable's installer (it adds edit hooks); Tailwind (not needed for the look; the operator may still ask for it).
+
+## 23 Dec — "I'm worried about him" and staff alerts (operator, in chat with the Crisis and security builder)
+- **Any man can press "I'm worried about him"** (MJ-14, MS-16, MS-17). This replaces "staff-only" in the 19 Oct Interactions list. Unchanged: flags go to the on-call professional rota, and staff moderators see only that a flag exists.
+- **Open, not yet decided:** how many times one man may press it in a day, and the button's wording (clinician). The limit will ship as a setting marked unsigned, and must never hide the help numbers.
+- **Staff alerts:** build real push alerts for on-call staff, with the libraries already approved. Build the SMS step too, but leave it switched off. Nothing paid, no sign-ups, no deployment.

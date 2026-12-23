@@ -11,7 +11,7 @@ let now = '';
 const kept = () => { try { return localStorage.getItem(FLAG) ?? now; } catch { return now; } };
 const keep = (words: string) => { now = words; try { if (words) localStorage.setItem(FLAG, words); else localStorage.removeItem(FLAG); } catch { /* storage is blocked: the check still works while the page is open */ } };
 
-export type Panel = null | 'confirm' | 'checking' | 'done' | 'signin' | 'logout' | 'passphrase';
+export type Panel = null | 'confirm' | 'checking' | 'done' | 'signin' | 'logout';
 type Me = { signedIn?: unknown; handle?: unknown } | null;
 type Api = (path: string, body?: unknown) => Promise<Record<string, unknown>>;
 /** 'gone': clear the phone and say so. 'not': we have no request from him. 'signin': no proof, so he signs in and sees what is planned.
@@ -19,7 +19,7 @@ type Api = (path: string, body?: unknown) => Promise<Record<string, unknown>>;
 type Is = 'gone' | 'not' | 'signin' | 'unknown' | 'other' | keyof typeof REFUSED;
 /** F45: the server wants to know it is him before it plans anything. ⟦COPY-UNREVIEWED⟧ */
 const REFUSED = {
-  passphrase_needed: '',
+  passphrase_needed: 'Type your passphrase first. Nothing is deleted.',
   passphrase_wrong: 'That passphrase is not right. Nothing is deleted. Try again.',
   rate_limited: 'Too many tries. Nothing is deleted. Wait 15 minutes, then try again.'
 };
@@ -69,7 +69,7 @@ export async function run(api: Api, handle: string | null, me: Me | undefined, a
   const [del, screen] = at();
   if (screen === 'crisis' || screen === 'help') return [null, ''];
   if (is === 'gone') return ['done', ''];
-  if (refused(is)) return del ? ['passphrase', REFUSED[is]] : [null, '']; // he closed it meanwhile
+  if (refused(is)) return del ? ['confirm', REFUSED[is]] : [null, '']; // he closed it meanwhile
   if (is === 'unknown') return ['checking', ''];
   if (is === 'signin') return ['signin', ''];
   if (is === 'not' && del) return ['confirm', 'We have no request from you, so nothing is deleted yet. Try again.']; // ⟦COPY-UNREVIEWED⟧

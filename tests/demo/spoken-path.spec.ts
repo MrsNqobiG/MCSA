@@ -195,7 +195,7 @@ test('section 3: a check-in from the Home card; his real switches; the download 
   await openOnScreen(j, '?screen=privacy');
   await expect(j.locator('[data-action="c.toggle"]')).toHaveCount(4);
   const download = j.waitForEvent('download');
-  await j.locator('[data-action="downloadData"]').click(); await j.locator('[data-action="n35.download"]').click(); // F45: one place to download
+  await j.locator('[data-action="downloadData"]').click(); await j.getByLabel(/your passphrase/).fill('correct horse battery'); await j.locator('[data-action="n35.download"]').click(); // SG3, F45: one place to download
   const path = await (await download).path();
   const data = JSON.parse(fs.readFileSync(path!, 'utf8'));
   expect(JSON.stringify(data)).toContain('demo_join_');

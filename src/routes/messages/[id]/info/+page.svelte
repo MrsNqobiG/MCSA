@@ -37,6 +37,7 @@
         {/if}
         <button type="button" class="row" data-action="ms05.report" onclick={() => (open = true)}><Icon name="flag" size={18} /><span>Report a rule break</span></button>
         <a class="row" href="/worried"><Icon name="heart-handshake" size={18} /><span>I'm worried about him</span></a>
+        <a class="row" href="/messages/read-receipts" data-receipts-link><Icon name="check" size={18} /><span>Read receipts</span></a>
         <a class="row" href="/settings/blocked"><Icon name="list" size={18} /><span>Blocked list</span></a>
       </nav>
       <p class="small">Not built yet: muting, read receipts, and deleting a conversation.</p>

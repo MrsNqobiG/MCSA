@@ -6384,3 +6384,11 @@ GUARD: `tests/unit/no-accent-strips.test.ts`, which fails on a bar drawn as an i
 - **True by construction:** each answer names the file that proves it, and those lines stay on the server; the house rules are read from the list the rooms use; the deletion answer must match the retention config.
 - **Size:** the pages took all client JS to 522.19 kB, over the 520 limit. Internal notes in the pages' configs, which no page reads, now stay out of the browser build: 515.49 kB, first load of "/" 131.98 → 131.55 kB. No limit raised. The two help-path configs were left for the Crisis builder.
 GUARD: `tests/unit/public-info.test.ts`, `tests/unit/client-notes.test.ts`, `tests/e2e/recovered-batch-4.spec.ts`
+
+### G45 — recovered pages, batch 5 (23 Dec 2026)
+- **Limits first:** MS-09 and ST-06 have no switches, because the server honours none: they say what happens today. Man Power is still not working, and PF-05 says so first. ON-29 has 4 steps, not 5: nothing in the app reads goals, pace or interests. All copy is unreviewed.
+- **Built:** `/welcome/customise` (ON-29), `/settings/phone-mode/fine-tune` (ST-02), `/messages/read-receipts` (MS-09), `/settings/messages-privacy` (ST-06), `/profile/man-power/how` (PF-05), each "partly", each linked from a page that already exists.
+- **Real:** text size, calm, light or dark, phone mode, photos and sounds all use the app's own settings. Gemini's versions saved keys that nothing read.
+- **Left out of Gemini's drafts:** health and faith goals in plain storage, receipt and mood switches with no effect, "syncing when signal returns", a Man Power balance.
+- **Size:** the pages took all client JS to 522.43 kB. More config notes and copy that no page shows now stay out of the browser build: 519.88 of 520 kB; CSS 95.42 of 96 kB. No limit raised. Batch 6 cannot fit without a new saving or an operator decision.
+GUARD: `tests/unit/recovered-batch-5.test.ts`, `tests/unit/client-notes.test.ts`, `tests/e2e/recovered-batch-5.spec.ts`

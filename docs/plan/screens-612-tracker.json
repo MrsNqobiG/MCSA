@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 33,
-    "partly": 79,
+    "partly": 84,
     "demo": 50,
     "listed-built": 16,
     "code+test": 18,
     "code-only": 26,
-    "test-only": 14,
-    "not-found": 331,
+    "test-only": 12,
+    "not-found": 328,
     "stub": 7,
     "not-started": 0,
     "blocked": 0,
@@ -187,10 +187,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "test-only",
-      "how": "text search",
-      "evidence": "tests/unit/batch-03-part2.test.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/welcome/customise — tests/e2e/recovered-batch-5.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
+      "note": "text size, movement, light or dark and phone mode, all real; goals, pace and interests left out because nothing reads them"
     },
     {
       "code": "ON-30",
@@ -2585,10 +2585,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/messages/read-receipts — tests/e2e/recovered-batch-5.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
+      "note": "says plainly that no read time is shown to the other man; no switch until the server honours one"
     },
     {
       "code": "A6",
@@ -2937,10 +2937,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "test-only",
-      "how": "text search",
-      "evidence": "tests/e2e/profile-batch-09-part1.spec.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/profile/man-power/how — tests/e2e/recovered-batch-5.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
+      "note": "planned rules with read-aloud; nothing awards Man Power yet"
     },
     {
       "code": "PF-06",
@@ -3036,10 +3036,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/phone-mode/fine-tune — tests/e2e/recovered-batch-5.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
+      "note": "photos, sounds and calm are real; celebrations, save-ahead and sync switches not built"
     },
     {
       "code": "ST-03",
@@ -3102,10 +3102,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/messages-privacy — tests/e2e/recovered-batch-5.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
+      "note": "says what the server does today; no switches for receipts, mood or counts"
     },
     {
       "code": "ST-07",

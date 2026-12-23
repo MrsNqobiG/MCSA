@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 33 |
-| partly works | 79 |
+| partly works | 84 |
 | demo only | 50 |
 | built per the list on 1 Nov (unchecked since) | 16 |
 | named in code and tests (unchecked) | 18 |
 | named in code, no test (unchecked) | 26 |
-| named in a test only | 14 |
-| not found in code | 331 |
+| named in a test only | 12 |
+| not found in code | 328 |
 | skeleton only: hidden, not built (still to do) | 7 |
 | roadmap, not in scope now | 11 |
 | removed or merged | 27 |
@@ -25,12 +25,12 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 4 | 19 | 0 | 2 | 4 | 3 | 8 | 3 | 1 | 0 | 5 |
+| §1 A man's first visit: install, welcome and onboarding | 4 | 20 | 0 | 2 | 4 | 3 | 7 | 3 | 1 | 0 | 5 |
 | §2 Majita: the brotherhood | 7 | 7 | 37 | 1 | 2 | 1 | 0 | 3 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 3 | 23 | 3 | 0 | 0 | 8 | 0 | 11 | 4 | 0 | 6 |
 | §4 Help: the human safety net | 5 | 3 | 0 | 0 | 8 | 4 | 1 | 32 | 0 | 0 | 2 |
-| §5 Messages and safety tools | 4 | 7 | 4 | 2 | 1 | 0 | 2 | 12 | 1 | 0 | 2 |
-| §6 Profile and Settings | 5 | 13 | 6 | 2 | 2 | 3 | 2 | 22 | 0 | 2 | 2 |
+| §5 Messages and safety tools | 4 | 8 | 4 | 2 | 1 | 0 | 2 | 11 | 1 | 0 | 2 |
+| §6 Profile and Settings | 5 | 16 | 6 | 2 | 2 | 3 | 1 | 20 | 0 | 2 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 52 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 2 | 2 |
 | §9 Moderators | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 34 | 0 | 0 | 3 |
@@ -57,7 +57,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-06 | Here for someone else | [P] changed | partly works | set by hand | /welcome/someone-else — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — guidance copy CLINICIAN-UNSIGNED |
 | ON-32 | For the people who love him (public page) | [D] NEW | partly works | set by hand | /for-family — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build) — family guidance removed until a clinician signs it |
 | A2 | The deal (consent) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| ON-29 | Make it work better for me | [D] NEW | named in a test only | text search | tests/unit/batch-03-part2.test.ts |
+| ON-29 | Make it work better for me | [D] NEW | partly works | set by hand | /welcome/customise — tests/e2e/recovered-batch-5.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — text size, movement, light or dark and phone mode, all real; goals, pace and interests left out because nothing reads them |
 | ON-30 | Show me around (offer and stops) | [D] NEW | partly works | set by hand | /welcome/tour — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — stop 3 copy CLINICIAN-UNSIGNED |
 | ON-07 | Under 18: help for you | [D] changed | partly works | set by hand | /welcome/under-18 — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — plain help page; no form, no storage, works with JS off |
 | A2b | Your data, your call | [-] MERGED into A2 | removed or merged | list disposition | MERGED into A2 |
@@ -295,7 +295,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MS-06 | Message actions sheet | [D] keep | not found in code | text search |  |
 | MS-07 | Edit a message | [D] keep | not found in code | text search |  |
 | MS-08 | Delete a message | [D] keep | not found in code | text search |  |
-| MS-09 | Read receipts switch | [D] keep | not found in code | text search |  |
+| MS-09 | Read receipts switch | [D] keep | partly works | set by hand | /messages/read-receipts — tests/e2e/recovered-batch-5.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — says plainly that no read time is shown to the other man; no switch until the server honours one |
 | A6 | Sticker picker in a DM [B picker; D in DMs] | [-] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | MS-10 | Voice input: first-use notice | [-] MERGED into X-18 | removed or merged | list disposition | MERGED into X-18 |
 | MS-11 | Heavy-words nudge (writer's side) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
@@ -332,7 +332,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PF-02 | My avatar | [D] keep | demo only | set by hand | /profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
 | PF-03 | My Man Power | [D] changed | named in a test only | text search | tests/e2e/profile-batch-09-part1.spec.ts |
 | PF-04 | Use my Man Power | [-] REMOVED | removed or merged | list disposition | REMOVED |
-| PF-05 | How Man Power works | [D] changed | named in a test only | text search | tests/e2e/profile-batch-09-part1.spec.ts |
+| PF-05 | How Man Power works | [D] changed | partly works | set by hand | /profile/man-power/how — tests/e2e/recovered-batch-5.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — planned rules with read-aloud; nothing awards Man Power yet |
 | PF-06 | My milestones | [D] changed | demo only | set by hand | /profile/days, preview, avatar, milestones — tests/e2e/profile-batch-09-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
 | N103 | Shoutouts received | [D] keep | demo only | set by hand | /wins/new, /pass-it-down, /shoutouts(/new), /crews, join, browse, charter — tests/e2e/majita-batch-07-part1.spec.ts (chromium pass 19 Dec 2026, production build) |
 | PF-07 | My pros and bookings | [D] keep | partly works | set by hand | /profile/pros — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16) — bookings real; Ask an expert is demo; sponsor code, refer, How was it? and ratings not built |
@@ -341,13 +341,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | S1 | Settings | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N113 | Phone mode | [D] changed | partly works | set by hand | /settings/phone-mode — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — uses $lib/phone-mode.js; offline/saver behaviours "Coming" |
 | ST-01 | Switch mode: what changes | [D] keep | not found in code | text search |  |
-| ST-02 | Fine-tune my mode | [P] keep | not found in code | text search |  |
+| ST-02 | Fine-tune my mode | [P] keep | partly works | set by hand | /settings/phone-mode/fine-tune — tests/e2e/recovered-batch-5.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — photos, sounds and calm are real; celebrations, save-ahead and sync switches not built |
 | ST-03 | Low battery: switch to saver? | [P] keep | partly works | set by hand | /settings/low-battery — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — real battery level where the browser shares it, real phone mode; the sheet offered from any screen is not built |
 | ST-04 | Language | [D] changed | partly works | set by hand | /settings/language — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — translations unreviewed; Setswana/Afrikaans show English |
 | ST-25 | Pick your area ("Near you") | [D] NEW | partly works | set by hand | /settings/area — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16) — province only, kept on the phone; only /events reads it |
 | N31 | Accessibility and read-aloud | [D] changed | named in code, no test (unchecked) | text search | src/lib/access-prefs.js |
 | ST-05 | Voice input: first-time notice | [-] MERGED into X-18 | removed or merged | list disposition | MERGED into X-18 |
-| ST-06 | Messages and privacy | [D] changed | not found in code | text search |  |
+| ST-06 | Messages and privacy | [D] changed | partly works | set by hand | /settings/messages-privacy — tests/e2e/recovered-batch-5.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — says what the server does today; no switches for receipts, mood or counts |
 | ST-07 | Turn off read receipts? | [D] keep | not found in code | text search |  |
 | ST-08 | Who sees my mood ring | [D] changed | not found in code | text search |  |
 | N32 | Notifications and quiet hours | [D] changed | partly works | set by hand | /settings/notifications — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — per-room switches are real (the same Notify me as Room settings); quiet hours, push, supportive messages and SMS are named on the page as not built |

@@ -34,6 +34,7 @@
     </div>
     <p class="said" role="status" aria-live="polite">{said}</p>
 
+    <p><a class="back" href="/settings/phone-mode/fine-tune" data-fine-link>Fine-tune my mode</a></p>
     <p><a class="back" href="/settings/low-battery">Is my battery low?</a></p>
     <p><a class="back" href="/better-man/downloads">Pictures kept on this phone</a></p>
     <p><a class="back" href="/?screen=settings">Back to Settings</a></p>

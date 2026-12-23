@@ -8,6 +8,8 @@
 
 **Batch 4 (G44):** `public/faq`, `public/glossary`, `public/guidelines`, `avatar/pick`, `messages/notifications-ask`.
 
+**Batch 5 (G45):** `welcome/customise`, `settings/phone-mode/fine-tune`, `messages/read-receipts`, `settings/messages-privacy`, `profile/man-power/how`.
+
 **Held back:** `welcome/pin-offer` and `welcome/phone-safety` until the app really asks for the PIN; `welcome/back` is a banner on the home feed (Δ055), not a page.
 
 Every page marked "dropped" in `dispositions.md`, except those Crisis is rebuilding. The tables below are the plan; only the pages named above are built.

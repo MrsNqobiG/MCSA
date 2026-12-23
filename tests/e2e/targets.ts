@@ -118,6 +118,11 @@ export const TARGETS: Target[] = [
   { name: '/public/guidelines', url: '/public/guidelines', group: 'native' }, // G44
   { name: '/avatar/pick', url: '/avatar/pick', group: 'native' }, // G44
   { name: '/messages/notifications-ask', url: '/messages/notifications-ask', group: 'native' }, // G44
+  { name: '/welcome/customise', url: '/welcome/customise', group: 'native' }, // G45
+  { name: '/settings/phone-mode/fine-tune', url: '/settings/phone-mode/fine-tune', group: 'native' }, // G45
+  { name: '/messages/read-receipts', url: '/messages/read-receipts', group: 'native' }, // G45
+  { name: '/settings/messages-privacy', url: '/settings/messages-privacy', group: 'native' }, // G45
+  { name: '/profile/man-power/how', url: '/profile/man-power/how', group: 'native' }, // G45
   { name: '/messages/lock-preview', url: '/messages/lock-preview', group: 'native' }, // G36
   { name: '/settings/notifications', url: '/settings/notifications', group: 'native' }, // G34
   { name: '/settings/backup', url: '/settings/backup', group: 'native' }, // G34

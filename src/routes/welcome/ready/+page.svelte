@@ -41,6 +41,7 @@
       <p class="small">Rooms, messages and bookings always need signal.</p>
     {/if}
     <button type="button" class="lk-btn ghost wide" onclick={check} disabled={ready === null}>Check again</button>
+    <a class="lk-btn ghost wide" href="/welcome/customise" data-custom-link>Make it work better for me</a>
     <a class="lk-btn wide" href="/">Continue to MCSA</a>
   </main>
 </LookPage>

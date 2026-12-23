@@ -37,6 +37,18 @@ describe('G39: internal config notes stay out of the browser build', () => {
     expect(bad).toEqual([]);
   });
 
+  it('G45: a field left out by its own name is named nowhere in code that runs on the phone', () => {
+    const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : /\.(svelte|js|ts)$/.test(e.name) ? [`${d}/${e.name}`] : []));
+    const code = walk('src').filter((f) => !/\/server\/|\.?server\.ts$|\/api\/|generated/.test(f))
+      .map((f) => fs.readFileSync(f, 'utf8').replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')).join('\n');
+    // checked by hand (23 Dec): the same name belongs to another section's line, or to a page's own variable
+    const sameNameElsewhere = ['words.sources', 'n102.queuedNotice', 'mj15.sentNotice', 'n101.offlineNote', 'n7.approvedNotice', 'n7.declinedNotice'];
+    for (const n of sameNameElsewhere) expect(code, n).not.toContain(`.${n}`);
+    const own = Object.values(NOTES).flat().filter((n) => !sameNameElsewhere.includes(n)).map((n) => n.split('.').pop()!).filter((n) => !['status', 'source', 'note'].includes(n));
+    expect(own.length).toBeGreaterThan(20);
+    expect(own.filter((n) => new RegExp(`[.'"\\s{,\\[]${n}\\b`).test(code))).toEqual([]);
+  });
+
   it('is loud when a named note no longer exists', () => {
     expect(() => withoutNotes('lexicon.v1.json', { version: 'x' })).toThrow(/has no "status"/);
   });

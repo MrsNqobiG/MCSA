@@ -50,6 +50,7 @@
       </ul>
     {/if}
 
+    <p class="small"><a href="/profile/man-power/how">How Man Power works</a></p>
     <p class="small"><a href="/?screen=profile">Back to my profile</a></p>
   </main>
 </LookPage>

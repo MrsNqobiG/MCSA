@@ -5921,3 +5921,14 @@ GUARD: `tests/e2e/offline-cold-open.spec.ts`.
 - **Fix:** no age limit. While it still waits, everyone told so far (on-call experts, the escalation role, and the backup once it has fallen back) gets a push every `remindEverySeconds`. Only a claim or a close ends it. Periods are clock periods, so many old requests are still one message per person.
 - Store: clinical, migration 0048. One reminder row per request, round and person, however long the wait. No new content: the alert text is unchanged.
 GUARD: `tests/tier1/alert-outbox.test.ts` (four SG1 tests, written first: all four failed before the change).
+
+### SG4 — real push alerts for on-call staff; SMS built, switched off (22 Dec, operator's 23 Dec decision)
+- **Limits first:** never tried on a real phone or through a real push service; every send in the tests goes to a stand-in. Off until a server has `ALERT_SENDER=push` and its three VAPID keys. Nothing is deployed, signed up for or paid. Alerts repeat only hourly (SG1's proposal). All wording is unreviewed.
+- **What:** `/expert/alerts`, for experts and admins: turn alerts on for this phone (permission is asked only on the tap), test, remove, up to five phones. `/expert` says so when he has no working phone, and an admin sees by handle everyone who would be alerted but has none.
+- **Three facts, never merged:** accepted by the push service, shown on the phone, opened. Kept for the last alert only.
+- **Carrier:** only Chrome's, Firefox's and Safari's push services can be called, over HTTPS, with no redirects and five seconds a call. A service that fails five times is left alone for 30 seconds. People are alerted side by side. An address the service has dropped is marked and shown, not retried.
+- **Kept for up to an hour, not a few minutes:** a phone that is off when the alert goes out still gets it when it comes back, and only the newest is kept. It can arrive after someone has claimed the request.
+- **SMS:** the address and request follow WinSMS's published examples. Its reply format was only partly confirmed (their site is blocked here), so only an explicit "accepted" counts as sent. While it is off, that step waits as pending and the ladder still escalates on time.
+- **Found in passing:** `exportData` built an expert's own file (profile, credentials list, decisions) and then left it out of his download. It is included now, with the phones he added.
+- **For people:** real phones, above all an iPhone from the Home Screen, with the phone locked and in battery saver; the lawyer on push services abroad (s72) and on staff numbers going to WinSMS; the reminder period. If a browser changes its push address by itself, the old one shows as stopped and he adds the phone again.
+GUARD: `tests/tier1/staff-push.test.ts`, `tests/e2e/staff-alerts.spec.ts`, `tests/e2e/staff-alert-worker.spec.ts`, `tests/unit/notification-lines.test.ts`.

@@ -43,7 +43,7 @@ describe.skipIf(!HAVE_DB)('"I\'m not safe" on a shared phone (F41, Tier 1)', () 
     const r = await press(b, { pageHandle: a.handle });
     expect(r.status).toBe(200);
     expect(r.row).toMatchObject({ raised_by: null, severity_tier: 1, status: 'broadcast' });
-    expect(r.body).toEqual({ ok: true, tier: 1, named: false, helpUrl: '/help' }); // no ticket id in the other man's session
+    expect(r.body).toEqual({ ok: true, tier: 1, named: false, line: 'sentNoName', helpUrl: '/help' }); // no ticket id in the other man's session
   });
 
   it("the second man's settings never refuse it, and no consent is written for him", async () => {
@@ -79,9 +79,8 @@ describe.skipIf(!HAVE_DB)('"I\'m not safe" on a shared phone (F41, Tier 1)', () 
     }
   });
 
-  it('nobody signed in: as before (401, so the phone keeps it); a request kept on the phone keeps its 409', async () => {
+  it('a request kept on the phone keeps its 409', async () => { // nobody signed in: signed-out-help.test.ts (F43)
     const a = await man(), b = await man();
-    expect((await press(null, { pageHandle: a.handle })).status).toBe(401);
     const kept = await press(b, { queuedBy: a.handle });
     expect([kept.status, kept.row]).toEqual([409, undefined]);
   });

@@ -1011,6 +1011,15 @@ The operator asked to be covered for letting applicants read the public wall. **
 - **Open, not yet decided:** how many times one man may press it in a day, and the button's wording (clinician). The limit will ship as a setting marked unsigned, and must never hide the help numbers.
 - **Staff alerts:** build real push alerts for on-call staff, with the libraries already approved. Build the SMS step too, but leave it switched off. Nothing paid, no sign-ups, no deployment.
 
+## 23 Dec — "I'm not safe" when he has been signed out (operator, relayed by the supervisor session)
+- **"Yes, send it."** When nobody is signed in and a man presses "I'm not safe", the request goes at once: top tier, without his name, never refused, and one request however often the phone sends it again. Nothing is recorded as his consent, and nothing links it to his account, the audit log included.
+- **What this changes in L93:** L93 refused such a request (401) so that it could never go as his, and the phone kept it until he signed in. Kept until then, no person was told. It still never goes as his; it is now sent without a name instead of being refused. A failed session check is still "try again", never "signed out".
+- **Covers "I'm not safe" only.** Check-ins, consent changes and everything else still wait for him to sign in.
+- **A request left on the phone from an earlier visit is NOT sent without a name** (it may be hours old, and signing in gets it to someone who can write back). At start-up the page says only "Something saved on this phone hasn't been sent. Sign in to send it.", because someone else may be holding the phone. **Decided by the operator, 23 Dec.** Asked by the supervisor session: 'For an old unsent "I'm not safe", show a private "sign in to send it" note instead of sending it?' Answer: "Yes, show the note". The operator also chose "Show private note" in chat with the Crisis and security builder.
+  - After he signs in it goes under his name, and once the server confirms he is told plainly what it was, how old it is, and that it has gone.
+  - If a different man signs in, he sees nothing about it and it never goes under his name.
+- **Wording** is COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧.
+
 ## 23 Dec — Lockdown reads, the map's opt-in, and grootman details (operator)
 *The lockdown answer was given in chat with the Crisis and security builder and again to the MCSA supervisor ("Yes, if already helping"). The map and grootman answers were typed in the operator's other supervising session ("yes to lockdown, map opt-in and grootman details") and passed on by the supervisor.*
 - **During a security lockdown, a professional who was already helping a man may keep reading that conversation.** Only on the messages page, only for a claim that is his and began before the lockdown, every read logged with its reason as made during a lockdown. A request claimed, or claimed again, after it began can still be read once. A held account reads nothing. If either time can't be read, the one-read rule applies.

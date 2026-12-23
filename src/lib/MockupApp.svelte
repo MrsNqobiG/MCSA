@@ -108,6 +108,8 @@
   // F40: our server answered, and it was not a yes. Never shown as saved; never said to be "no connection".
   const SIGNED_OUT_LINE = "Not sent: you're signed out. Saved on this phone; it goes when you sign in here again.";
   const NO_ONE_LINE = "Not saved: you're not signed in, and nothing was kept on this phone.";
+  // F43: at start-up, signed out, with something still kept. Anyone may be holding the phone, so it never says what it is.
+  const WAITING_LINE = "Something saved on this phone hasn't been sent. Sign in to send it."; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
   const LATER_LINE = 'Saved on this phone, not sent yet. It goes next time you open the app.';
   const OTHER_LINE = 'Not sent: someone else is signed in on this phone now.';
   const REFUSED_LINE = 'Not saved. Check what you said yes to under Privacy, then try again.';
@@ -182,7 +184,7 @@
       // L93: the kept help request was answered — the in-app attempts for it (same ref) stop, and the line says so
       if (answered && path === '/api/crisis/tickets') {
         if (res.status === 409) helpRequester.notHisSession(/** @type {string | undefined} */ (body?.clientRef)); // F41
-        else helpRequester.settledByQueue(body?.clientRef, outcome === 'sent');
+        else if (!helpRequester.settledByQueue(/** @type {string | undefined} */ (body?.clientRef), outcome === 'sent', json?.line) && outcome === 'sent') queuedNotice = json.notice ?? ''; // F43: what it was and how old, in the server's words
       }
       if (outcome === 'refused') refusedKinds.add(path); // O4 loop 2: the honest line says it was not taken
       return answered ? 'sent' : 'retry';
@@ -233,7 +235,7 @@
       await consentCleared; // never the network: only the local removal, so a kept help request is not held back
       try {
         const r = await flush(sendQueued, myHandle); // L94: only his own items
-        if (r.sent && !r.left && [QUEUED_LINE, SIGNED_OUT_LINE, LATER_LINE].includes(queuedNotice)) queuedNotice = '';
+        if (r.sent && !r.left && [QUEUED_LINE, SIGNED_OUT_LINE, LATER_LINE, WAITING_LINE].includes(queuedNotice)) queuedNotice = '';
         if (r.sent) signedOutHere = false;
         return r;
       } catch { return { sent: 0, left: 0 }; }
@@ -779,16 +781,11 @@
       if (!signedIn) {
         forgetSignedIn().catch(() => {});
         markSessionKnown();
-        if (wasHinted) {
-          // L309 review: kept on the hint, but the server says he is signed out here now. It can never go as his, so stop,
-          // drop the kept copy, and say so plainly: never leave "it goes when there's signal" on screen.
-          const t = logic.state.x_ticket;
-          if (t === 'sending' || t === 'queued') {
-            helpRequester.cancel();
-            removeWhere((p) => p === '/api/crisis/tickets').catch(() => {});
-            logic.setState({ x_ticket: 'signedOut' });
-          } else logic.setState({});
-        }
+        if (wasHinted) logic.setState({});
+        // L309, F43: pressed on this page with no signal, and his session has ended. It goes now, without a name; the line
+        // says "sending" until the server confirms. The kept copy is dropped then, so it cannot go again under his name.
+        if (['sending', 'queued'].includes(logic.state.x_ticket)) helpRequester.goNow();
+        else keptByPath().then((k) => { if (Object.keys(k).some((p) => p !== '?')) { queuedNotice = WAITING_LINE; signedOutHere = true; } }).catch(() => {});
         return;
       }
       if (myHandle && myHandle.toLowerCase() !== String(me.handle ?? '').toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); } // review: never another man's "Sent."
@@ -941,7 +938,7 @@
   {#if queuedNotice && !v.is?.help && !v.is?.crisis}
     <!-- G1: he always knows whether what he just chose reached us. #30: never on top of the numbers or A7; it waits until he leaves them -->
     <div class="panel" data-host-screen="queued">
-      <div class="head" role="status"><h1>Not sent</h1><p>{queuedNotice}</p></div>
+      <div class="head" role="status"><h1>{queuedNotice.startsWith('Your request') ? 'Sent' : 'Not sent'}</h1><p>{queuedNotice}</p></div>
       <div class="foot"><button class="primary" onclick={() => { queuedNotice = ''; }}>Sharp</button>{#if signedOutHere}<button class="ghost" onclick={() => { location.href = '/signin'; }}>Sign in</button>{/if}<button class="ghost" onclick={() => { queuedNotice = ''; v.goHelp(); }}>See the help numbers</button></div>
     </div>
   {/if}

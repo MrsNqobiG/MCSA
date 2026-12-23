@@ -12,6 +12,7 @@
  *   7. (L717) has a job with continue-on-error steps and no gate step of its own that checks each of them;
  *   8. (GC16) leaves the Lighthouse step's server running into the Tier-1 suite;
  *   9. (L744) drops a check, moves it to another job, gives it a condition or removes its command line, without the STEPS list saying so;
+ *  11. (L748) installs a browser without the time limit of tools/install-browser.mjs;
  *   6. (L716) runs `npm ci` (workflows and the Dockerfile) without first installing an exact npm version.
  * Static: it checks the YAML text, so it catches what it greps for.
  */
@@ -34,6 +35,8 @@ for (const f of files) {
     // run's own GitHub token in the two jobs that open no browser (scorecard, report), and only the throwaway local database.
     if (/\$\{\{[^}]*(\bsecrets\b|\bgithub\.token\b)|^\s*secrets:/.test(line) && !(job === 'scorecard' && /^\s*repo_token: \$\{\{ secrets\.GITHUB_TOKEN \}\}\s*$/.test(line)) && !(job === 'report' && /^\s*GH_TOKEN: \$\{\{ github\.token \}\}\s*$/.test(line))) fails.push(`${f}:${i + 1}: uses a repository secret; the public CI logs must not be able to print one (L741)`);
     if (/postgres(ql)?:\/\//.test(line) && !/@(localhost|127\.0\.0\.1)[:/]/.test(line)) fails.push(`${f}:${i + 1}: names a database that is not the job's own local one (L741)`);
+    // L748: an install that stops answering holds its job until the job's own limit
+    if (!/^\s*#/.test(line) && /playwright(@\S+)?\s+install/.test(line)) fails.push(`${f}:${i + 1}: installs a browser with no time limit; use node tools/install-browser.mjs (L748)`);
     const m = line.match(/^\s*-?\s*uses:\s*([^\s#]+)/);
     if (!m || m[1].startsWith('./') || m[1].startsWith('docker://')) continue;
     if (!/@[0-9a-f]{40}$/.test(m[1])) fails.push(`${f}:${i + 1}: action "${m[1]}" is not pinned to a full commit SHA`);

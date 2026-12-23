@@ -6110,3 +6110,10 @@ Limits first: the moderator assistant's real request was checked against a stand
 - `actions/setup-node` 4.4.0 to 7.2.0 (#36), in every job, the new `drills` one included.
 - Held back: `typescript` 7.1.2 (#40). svelte-check calls its TypeScript 7 support experimental and refuses to check Svelte files without a further package and a tsconfig entry, which is a new dependency (§12.3) for no gain today.
 GUARD: `tests/unit/ai-request.test.ts` (the assistant's real request through the real SDK: address, version, key header, fields, fixed choices, one try only, and no suggestion on a refusal; fails on the old SDK).
+
+## L748 — a browser install that stops answering no longer holds a CI job (23 Dec 2026)
+DEFECT: on PR 33 (run 51369041975, first try) the WebKit install stopped answering and held its job for 23 minutes, until a person cancelled it. The step had no limit of its own; only the job's 45 minutes stood behind it. Why the download hung is not known.
+- `tools/install-browser.mjs`: 5 minutes a try (it normally takes well under one), and one more try if the first runs out or fails. The hung try is stopped with everything it started. Two bad tries turn the job red.
+- `.github/workflows/ci.yml`: all three installs use it. Only the download is tried twice, never a test.
+- Limits: `--with-deps` runs apt through sudo, and this cannot stop a root process; the step still ends, but red. Not yet run in CI, and no real hang has been through it.
+GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, two failures, and nothing left running) and `scripts/audit/ci-pins.mjs` (fails on a browser install without the limit).

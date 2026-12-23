@@ -134,7 +134,7 @@ jobs:
           trap 'kill -9 "$LH_SERVER" 2>/dev/null || true; wait "$LH_SERVER" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:3105/help && break; sleep 1; done
           export CHROME_PATH="$(node -e "console.log(require('@playwright/test').chromium.executablePath())")" MCSA_LH_BASE=http://localhost:3105
-          npx playwright install chromium >/dev/null
+          node tools/install-browser.mjs chromium >/dev/null
           npx lhci collect --config=lighthouserc.cjs && npx lhci assert --config=lighthouserc.cjs 2>&1 | tee "$RUNNER_TEMP/ci-out/05d-lighthouse.log"
           cp -r test-results/lhci "$RUNNER_TEMP/ci-out/lighthouse" 2>/dev/null || true
       # K2: Trivy scans the lockfile and the image for known vulnerabilities (HIGH/CRITICAL fail). The binary is
@@ -227,7 +227,7 @@ jobs:
           cp docs/demo/chain-cost.md "$RUNNER_TEMP/ci-out/chain-cost.md"
       - id: setup
         continue-on-error: true
-        run: (npm run build && npx playwright install --with-deps chromium) > "$RUNNER_TEMP/ci-out/02-setup.log" 2>&1
+        run: (npm run build && node tools/install-browser.mjs chromium --with-deps) > "$RUNNER_TEMP/ci-out/02-setup.log" 2>&1
       - id: load
         continue-on-error: true
         timeout-minutes: 12
@@ -315,7 +315,7 @@ jobs:
         continue-on-error: true
         run: |
           case "${{ matrix.project }}" in firefox) engine=firefox ;; webkit|mobile-safari) engine=webkit ;; *) engine=chromium ;; esac
-          npx playwright install --with-deps "$engine" > "$RUNNER_TEMP/ci-out/07a-playwright-install.log" 2>&1
+          node tools/install-browser.mjs "$engine" --with-deps > "$RUNNER_TEMP/ci-out/07a-playwright-install.log" 2>&1
           # L736: the engine's full list first, so report can tell what a part left out or never reached
           PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/ci-out/expected-tests.json" npx playwright test --list --project=${{ matrix.project }} --reporter=json > /dev/null
           npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.part }}/${{ matrix.parts }} 2>&1 | tee "$RUNNER_TEMP/ci-out/07-e2e-playwright.log"

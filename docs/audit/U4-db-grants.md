@@ -6,8 +6,8 @@
 
 - cross-store: mcsa_mon (monitor) has SELECT(at,event,props) on analytics.events  
   *Expected:* Block M5 (0011_monitor.sql:42): the net-health detector counts service-worker beacons by device class (monitor-core.js:106); the only writer is the content-free beacon (api/telemetry/net), de-identified at capture
-- cross-store: mcsa_mon (monitor) has SELECT(status,created_at) on clinical.alert_outbox  
-  *Expected:* L101 (0027_alert_outbox.sql): the monitor counts undelivered Tier-1 alerts — status and age only, never the recipient or the ticket
+- cross-store: mcsa_mon (monitor) has SELECT(step,status,created_at) on clinical.alert_outbox  
+  *Expected:* L101 (0027_alert_outbox.sql), SG4 (0051): the monitor counts undelivered Tier-1 alerts — step, status and age only, never the recipient or the ticket
 - cross-store: mcsa_mon (monitor) has SELECT(created_at,severity_tier,status,claimed_at,timeout_at) on clinical.crisis_tickets  
   *Expected:* Block M5 (0011_monitor.sql): ticket status and timing columns only — never content_enc, raised_by or claimed_by
 - cross-store: mcsa_mon (monitor) has SELECT(ticket_id,at,kind) on clinical.ticket_events  
@@ -99,7 +99,7 @@
 | Relation | Kind | Privileges |
 |---|---|---|
 | **`analytics.events`** (other store) | table | SELECT on columns: at, event, props |
-| **`clinical.alert_outbox`** (other store) | table | SELECT on columns: status, created_at |
+| **`clinical.alert_outbox`** (other store) | table | SELECT on columns: step, status, created_at |
 | **`clinical.crisis_tickets`** (other store) | table | SELECT on columns: created_at, severity_tier, status, claimed_at, timeout_at |
 | **`clinical.ticket_events`** (other store) | table | SELECT on columns: ticket_id, at, kind |
 | `monitor.alerts` | table | SELECT, INSERT, UPDATE, DELETE |

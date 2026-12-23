@@ -84,7 +84,7 @@ describe.skipIf(!HAVE_DB)('staff push alerts (Tier 1)', () => {
     expect(await push.pushTo(id, 'MCSA: a line')).toBe(true);
     expect(calls).toHaveLength(2);
     for (const c of calls) {
-      expect(c.init.headers).toMatchObject({ Urgency: 'high', TTL: '3600', 'Content-Encoding': 'aes128gcm' });
+      expect(c.init.headers).toMatchObject({ Urgency: 'high', TTL: '600', 'Content-Encoding': 'aes128gcm' });
       expect(c.init.redirect).toBe('manual');
       expect(c.init.signal).toBeInstanceOf(AbortSignal);
       expect(Buffer.from(c.init.body as Uint8Array).includes('MCSA')).toBe(false);
@@ -170,6 +170,19 @@ describe.skipIf(!HAVE_DB)('staff push alerts (Tier 1)', () => {
     await outbox.outboxTick(new Date(Date.now() + 130_000));
     expect(await rows()).toEqual({ push: 'sent', sms: 'pending' });
     expect(calls).toHaveLength(1);
+    // the monitor: SMS that is switched off is not a failure and does not page; a push that did not go out does
+    const { runDetectors } = await import('../../src/lib/server/monitor-core.js' as string);
+    const cfg = (await import('../../config/monitor.v0.json')).default;
+    const mon = new pg.Pool({ connectionString: process.env.PG_URL_MONITOR });
+    const paged = async (smsOff: boolean) => (await runDetectors({ q: (s: string, p?: unknown[]) => mon.query(s, p), now: new Date(Date.now() + 200_000), cfg, only: ['alerts_undelivered'], smsOff })).map((a: { summary: object }) => a.summary);
+    try {
+      // the escalation role has no phone here, so its own alerts are set aside: only this expert's steps are measured
+      await owner.query(`UPDATE clinical.alert_outbox SET status = 'cancelled' WHERE status = 'pending' AND recipient <> $1`, [id]);
+      expect(await paged(true)).toEqual([]);
+      expect(await paged(false)).toEqual([{ undeliveredAlerts: 1 }]); // switched on and stuck: that one is a failure
+      await owner.query(`UPDATE clinical.alert_outbox SET status = 'pending' WHERE ticket_id = $1 AND recipient = $2 AND step = 'push'`, [ticket, id]);
+      expect(await paged(true)).toEqual([{ undeliveredAlerts: 1, smsSwitchedOff: 1 }]);
+    } finally { await mon.end(); }
     await owner.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = $1`, [ticket]);
     await owner.query(`DELETE FROM operational.on_call WHERE account_id = $1`, [id]);
   });

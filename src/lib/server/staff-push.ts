@@ -50,7 +50,7 @@ async function post(sub: Sub, payload: string): Promise<'accepted' | 'gone' | 'f
   if (b.until > Date.now()) return 'failed';
   let status = 0;
   try {
-    // kept by the service until the next reminder is due, so a phone that was off is still told; the topic keeps only the newest
+    // kept by the service until the next reminder is due, so a phone that was off a few minutes is still told, and one off longer gets the next reminder; the topic keeps only the newest
     const d = generateRequestDetails(sub, payload, { vapidDetails: keys, TTL: cfg.remindEverySeconds, urgency: 'high', topic: 'staff-alert' });
     const headers = Object.fromEntries(Object.entries(d.headers).filter(([k]) => k.toLowerCase() !== 'content-length').map(([k, v]) => [k, String(v)]));
     const res = await fetch(d.endpoint, { method: 'POST', headers, body: new Uint8Array(d.body), redirect: 'manual', signal: AbortSignal.timeout(cfg.sendTimeoutMs) });

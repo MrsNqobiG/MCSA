@@ -61,7 +61,7 @@ jobs:
       # L64: pinned to the commit the v4 tag pointed at on 30 Sep 2026 (both v4 = v4.4.0), so a moved
       # tag cannot change what runs. Update deliberately: new SHA + the version in the comment.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22, cache: npm }
       - run: mkdir -p "$RUNNER_TEMP/ci-out"
 
@@ -93,15 +93,6 @@ jobs:
       - id: seed
         continue-on-error: true
         run: (node tools/seed-demo.mjs && node tools/seed-gbv-demo.mjs) 2>&1 | tee "$RUNNER_TEMP/ci-out/03b-seed.log"
-      - id: fault
-        continue-on-error: true
-        run: |
-          # fault injection tampers with the audit log (permanent by design) -> its own throwaway database
-          node -e "const pg=require('pg');(async()=>{const c=new pg.Client({connectionString:process.env.PG_URL_OWNER});await c.connect();await c.query('CREATE DATABASE mcsa_fault');await c.end()})().catch(e=>{console.error(e.message);process.exit(1)})"
-          for v in OWNER OPERATIONAL CLINICAL ANALYTICS AUDIT CHANNEL MONITOR; do n="PG_URL_$v"; export "$n"="${!n}_fault"; done
-          (npm run migrate && npm run provision:db && node tools/seed-demo.mjs > /dev/null && node tools/chain-cost.mjs 2>&1 | tee "$RUNNER_TEMP/ci-out/03d-chain-cost.log" && node tools/fault-inject.mjs) 2>&1 | tee "$RUNNER_TEMP/ci-out/03c-fault-inject.log"
-          cp docs/demo/monitoring-report.md "$RUNNER_TEMP/ci-out/monitoring-report.md"
-          cp docs/demo/chain-cost.md "$RUNNER_TEMP/ci-out/chain-cost.md"
       - id: image
         continue-on-error: true
         # the production Dockerfile is built on every run so it cannot drift from the app (docs/DEPLOY.md)
@@ -165,40 +156,78 @@ jobs:
       - id: tier1
         continue-on-error: true
         run: npx vitest run 2>&1 | tee "$RUNNER_TEMP/ci-out/06-tier1-vitest.log"
-      # L320: vitest leaves ~520 open tickets; e2e must start from a clean seeded DB so the expert
-      # queue specs do not depend on page position. Drop and recreate — same as a fresh e2e-browsers job.
-      - id: reseed
+      - name: record this job's outcomes
+        if: always()
+        run: |
+          {
+            echo "install:   ${{ steps.install.outcome }}"
+            echo "depaudit:  ${{ steps.depaudit.outcome }}"
+            echo "sbom:      ${{ steps.sbom.outcome }}"
+            echo "migrate:   ${{ steps.migrate.outcome }}"
+            echo "provision: ${{ steps.provision.outcome }}"
+            echo "seed:      ${{ steps.seed.outcome }}"
+            echo "image:     ${{ steps.image.outcome }}"
+            echo "build:     ${{ steps.build.outcome }}"
+            echo "audits:    ${{ steps.audits.outcome }}"
+            echo "formal:    ${{ steps.formal.outcome }}"
+            echo "quality:   ${{ steps.quality.outcome }}"
+            echo "trivy:     ${{ steps.trivy.outcome }}"
+            echo "tier1:     ${{ steps.tier1.outcome }}"
+            echo "advisory (L719, not gated) trivy-image = ${{ steps.trivy-image.outcome }}"
+          } > "$RUNNER_TEMP/ci-out/OUTCOMES.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: ci-main, path: '${{ runner.temp }}/ci-out', retention-days: 14 }
+      # L717: THIS job's own gate. build-audit-test is the required check on main, so it must fail when any of
+      # its steps fails. Steps keep continue-on-error so every check still runs and the evidence uploads; this
+      # last step, not continue-on-error, turns any outcome but success into a red job.
+      # L719: trivy-image is ADVISORY (operator, 20 Dec) and deliberately not read here. L731: depaudit is read again.
+      - name: gate
+        if: always()
+        run: |
+          bad=0
+          for o in "install=${{ steps.install.outcome }}" "depaudit=${{ steps.depaudit.outcome }}" "sbom=${{ steps.sbom.outcome }}" "migrate=${{ steps.migrate.outcome }}" "provision=${{ steps.provision.outcome }}" "seed=${{ steps.seed.outcome }}" "image=${{ steps.image.outcome }}" "build=${{ steps.build.outcome }}" "audits=${{ steps.audits.outcome }}" "formal=${{ steps.formal.outcome }}" "quality=${{ steps.quality.outcome }}" "trivy=${{ steps.trivy.outcome }}" "tier1=${{ steps.tier1.outcome }}"; do
+            [ "${o#*=}" = success ] || { echo "step did not succeed: $o"; bad=1; }
+          done
+          exit $bad
+
+  # L744 (operator, 23 Dec: "Split the main job"): fault injection, load and the infrastructure drills, out of build-audit-test,
+  # which reached 42 of its 45 minutes on PR 5. They share one throwaway database, as before. Main requires `report`, and
+  # `report` waits for this job, so a red drill still blocks a merge.
+  drills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: mcsa_owner
+          POSTGRES_PASSWORD: ci-owner-pass
+          POSTGRES_DB: mcsa
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - run: mkdir -p "$RUNNER_TEMP/ci-out"
+      - id: install
+        continue-on-error: true
+        # L716: npm 10 (Node 22's own) refuses this lockfile (joi/@hapi peers); npm 11 resolves it. Pinned, not "latest".
+        run: (npm install -g npm@11.21.3 && npm ci) 2>&1 | tee "$RUNNER_TEMP/ci-out/01-npm-ci.log"
+      - id: fault
         continue-on-error: true
         run: |
-          node -e "
-            const pg = require('pg');
-            (async () => {
-              const c = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
-              await c.connect();
-              // terminate other connections so the schemas can be dropped
-              await c.query(\"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='mcsa' AND pid<>pg_backend_pid()\");
-              // drop all schemas the app owns (public is re-created by migrate)
-              for (const s of ['operational','clinical','analytics','audit','channel','monitor']) {
-                await c.query('DROP SCHEMA IF EXISTS ' + s + ' CASCADE');
-              }
-              // drop public tables (the migrations)
-              await c.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
-              await c.end();
-            })().catch(e => { console.error(e.message); process.exit(1); });
-          "
-          (npm run migrate && npm run provision:db && node tools/seed-demo.mjs && node tools/seed-gbv-demo.mjs) 2>&1 | tee "$RUNNER_TEMP/ci-out/06b-reseed.log"
-      - id: e2e
+          # fault injection tampers with the audit log (permanent by design) -> its own throwaway database
+          node -e "const pg=require('pg');(async()=>{const c=new pg.Client({connectionString:process.env.PG_URL_OWNER});await c.connect();await c.query('CREATE DATABASE mcsa_fault');await c.end()})().catch(e=>{console.error(e.message);process.exit(1)})"
+          for v in OWNER OPERATIONAL CLINICAL ANALYTICS AUDIT CHANNEL MONITOR; do n="PG_URL_$v"; export "$n"="${!n}_fault"; done
+          (npm run migrate && npm run provision:db && node tools/seed-demo.mjs > /dev/null && node tools/chain-cost.mjs 2>&1 | tee "$RUNNER_TEMP/ci-out/03d-chain-cost.log" && node tools/fault-inject.mjs) 2>&1 | tee "$RUNNER_TEMP/ci-out/03c-fault-inject.log"
+          cp docs/demo/monitoring-report.md "$RUNNER_TEMP/ci-out/monitoring-report.md"
+          cp docs/demo/chain-cost.md "$RUNNER_TEMP/ci-out/chain-cost.md"
+      - id: setup
         continue-on-error: true
-        run: |
-          npx playwright install --with-deps chromium > "$RUNNER_TEMP/ci-out/07a-playwright-install.log" 2>&1
-          # L77: one browser project per job (each needs its own server and database — the limiters are real);
-          # the JSON report feeds the skip gate: any skipped, failed or flaky test fails this step
-          npx playwright test --project=chromium 2>&1 | tee "$RUNNER_TEMP/ci-out/07-e2e-playwright.log"
-          node scripts/audit/e2e-skips.mjs 2>&1 | tee "$RUNNER_TEMP/ci-out/07b-e2e-skips.log"
-          cp test-results/e2e-report.json "$RUNNER_TEMP/ci-out/e2e-report.json" 2>/dev/null || true
-          # L71: the slow-network measurements (tests/e2e/slow-network.spec.ts) — published, never a failure if absent
-          cp test-results/network-report.json "$RUNNER_TEMP/ci-out/network-report.json" 2>/dev/null || true
-          cp test-results/interaction-latency.json "$RUNNER_TEMP/ci-out/interaction-latency.json" 2>/dev/null || true # L87
+        run: (npm run build && npx playwright install --with-deps chromium) > "$RUNNER_TEMP/ci-out/02-setup.log" 2>&1
       - id: load
         continue-on-error: true
         timeout-minutes: 12
@@ -215,50 +244,24 @@ jobs:
           for v in OWNER OPERATIONAL CLINICAL ANALYTICS AUDIT CHANNEL MONITOR; do n="PG_URL_$v"; export "$n"="${!n}_fault"; done
           node tools/gameday.mjs 2>&1 | tee "$RUNNER_TEMP/ci-out/09-gameday.log"
           cp docs/demo/gameday-report.md "$RUNNER_TEMP/ci-out/gameday-report.md"
-      - name: collect e2e failure context
-        if: always()
-        run: |
-          mkdir -p "$RUNNER_TEMP/ci-out/e2e-context"
-          find test-results -name 'error-context.md' 2>/dev/null | while read -r f; do cp "$f" "$RUNNER_TEMP/ci-out/e2e-context/$(basename "$(dirname "$f")").md"; done || true
-          # L732: also in this log (first 6 kB of each), so a failure can be read without downloading the artifact. Synthetic data only.
-          for f in "$RUNNER_TEMP"/ci-out/e2e-context/*.md; do [ -f "$f" ] || continue; echo "::group::page at failure: $(basename "$f")"; head -c 6000 "$f"; echo; echo "::endgroup::"; done
-
       - name: record this job's outcomes
         if: always()
         run: |
           {
             echo "install:   ${{ steps.install.outcome }}"
-            echo "depaudit:  ${{ steps.depaudit.outcome }}"
-            echo "sbom:      ${{ steps.sbom.outcome }}"
-            echo "migrate:   ${{ steps.migrate.outcome }}"
-            echo "provision: ${{ steps.provision.outcome }}"
-            echo "seed:      ${{ steps.seed.outcome }}"
             echo "fault:     ${{ steps.fault.outcome }}"
-            echo "image:     ${{ steps.image.outcome }}"
-            echo "build:     ${{ steps.build.outcome }}"
-            echo "audits:    ${{ steps.audits.outcome }}"
-            echo "formal:    ${{ steps.formal.outcome }}"
-            echo "quality:   ${{ steps.quality.outcome }}"
-            echo "trivy:     ${{ steps.trivy.outcome }}"
-            echo "tier1:     ${{ steps.tier1.outcome }}"
-            echo "reseed:    ${{ steps.reseed.outcome }}"
-            echo "e2e:       ${{ steps.e2e.outcome }}"
+            echo "setup:     ${{ steps.setup.outcome }}"
             echo "load:      ${{ steps.load.outcome }}"
             echo "gameday:   ${{ steps.gameday.outcome }}"
-            echo "advisory (L719, not gated) trivy-image = ${{ steps.trivy-image.outcome }}"
           } > "$RUNNER_TEMP/ci-out/OUTCOMES.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        with: { name: ci-main, path: '${{ runner.temp }}/ci-out', retention-days: 14 }
-      # L717: THIS job's own gate. build-audit-test is the required check on main, so it must fail when any of
-      # its steps fails. Steps keep continue-on-error so every check still runs and the evidence uploads; this
-      # last step, not continue-on-error, turns any outcome but success into a red job.
-      # L719: trivy-image is ADVISORY (operator, 20 Dec) and deliberately not read here. L731: depaudit is read again.
+        with: { name: ci-drills, path: '${{ runner.temp }}/ci-out', retention-days: 14 }
       - name: gate
         if: always()
         run: |
           bad=0
-          for o in "install=${{ steps.install.outcome }}" "depaudit=${{ steps.depaudit.outcome }}" "sbom=${{ steps.sbom.outcome }}" "migrate=${{ steps.migrate.outcome }}" "provision=${{ steps.provision.outcome }}" "seed=${{ steps.seed.outcome }}" "fault=${{ steps.fault.outcome }}" "image=${{ steps.image.outcome }}" "build=${{ steps.build.outcome }}" "audits=${{ steps.audits.outcome }}" "formal=${{ steps.formal.outcome }}" "quality=${{ steps.quality.outcome }}" "trivy=${{ steps.trivy.outcome }}" "tier1=${{ steps.tier1.outcome }}" "reseed=${{ steps.reseed.outcome }}" "e2e=${{ steps.e2e.outcome }}" "load=${{ steps.load.outcome }}" "gameday=${{ steps.gameday.outcome }}"; do
+          for o in "install=${{ steps.install.outcome }}" "fault=${{ steps.fault.outcome }}" "setup=${{ steps.setup.outcome }}" "load=${{ steps.load.outcome }}" "gameday=${{ steps.gameday.outcome }}"; do
             [ "${o#*=}" = success ] || { echo "step did not succeed: $o"; bad=1; }
           done
           exit $bad
@@ -266,13 +269,26 @@ jobs:
   # L79 (operator, 1 Oct: every test on every browser): one job per browser project, each with its OWN
   # database and server — the app's limiters (sign-ups per IP, failed MFA codes) are real and are never
   # loosened for tests, so projects cannot share one. Same synthetic setup as the main job.
+  # L736 (operator, 23 Dec: "Split browser jobs"): the long engines run in parts (Playwright --shard, a spec file is never
+  # cut in two), each with its own database and server. `report` proves the parts add up to the engine's full list.
   e2e-browsers:
+    name: e2e-browsers (${{ matrix.project }} ${{ matrix.part }}/${{ matrix.parts }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        project: [firefox, webkit, mobile-chrome, mobile-safari]
+        include:
+          - { project: firefox, part: 1, parts: 3 }
+          - { project: firefox, part: 2, parts: 3 }
+          - { project: firefox, part: 3, parts: 3 }
+          - { project: webkit, part: 1, parts: 2 }
+          - { project: webkit, part: 2, parts: 2 }
+          - { project: mobile-safari, part: 1, parts: 2 }
+          - { project: mobile-safari, part: 2, parts: 2 }
+          - { project: mobile-chrome, part: 1, parts: 1 }
+          # L744: Chromium was a step of build-audit-test
+          - { project: chromium, part: 1, parts: 1 }
     services:
       postgres:
         image: postgres:16
@@ -285,7 +301,7 @@ jobs:
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22, cache: npm }
       - run: mkdir -p "$RUNNER_TEMP/ci-out"
       - id: install
@@ -300,13 +316,18 @@ jobs:
         run: |
           case "${{ matrix.project }}" in firefox) engine=firefox ;; webkit|mobile-safari) engine=webkit ;; *) engine=chromium ;; esac
           npx playwright install --with-deps "$engine" > "$RUNNER_TEMP/ci-out/07a-playwright-install.log" 2>&1
-          npx playwright test --project=${{ matrix.project }} 2>&1 | tee "$RUNNER_TEMP/ci-out/07-e2e-playwright.log"
+          # L736: the engine's full list first, so report can tell what a part left out or never reached
+          PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/ci-out/expected-tests.json" npx playwright test --list --project=${{ matrix.project }} --reporter=json > /dev/null
+          npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.part }}/${{ matrix.parts }} 2>&1 | tee "$RUNNER_TEMP/ci-out/07-e2e-playwright.log"
           node scripts/audit/e2e-skips.mjs 2>&1 | tee "$RUNNER_TEMP/ci-out/07b-e2e-skips.log"
-          cp test-results/e2e-report.json "$RUNNER_TEMP/ci-out/e2e-report.json" 2>/dev/null || true
       - name: collect e2e failure context
         if: always()
         run: |
           mkdir -p "$RUNNER_TEMP/ci-out/e2e-context"
+          # L736: here, not in the step above, so a part whose tests failed still says which tests it ran
+          cp test-results/e2e-report.json "$RUNNER_TEMP/ci-out/e2e-report.json" 2>/dev/null || true
+          # Written by Chromium only, never a failure if absent: L71 the slow-network measurements, L87 interaction latency
+          cp test-results/network-report.json test-results/interaction-latency.json "$RUNNER_TEMP/ci-out/" 2>/dev/null || true
           find test-results -name 'error-context.md' 2>/dev/null | while read -r f; do cp "$f" "$RUNNER_TEMP/ci-out/e2e-context/$(basename "$(dirname "$f")").md"; done || true
           # L732: also in this log (first 6 kB of each), so a failure can be read without downloading the artifact. Synthetic data only.
           for f in "$RUNNER_TEMP"/ci-out/e2e-context/*.md; do [ -f "$f" ] || continue; echo "::group::page at failure: $(basename "$f")"; head -c 6000 "$f"; echo; echo "::endgroup::"; done
@@ -317,7 +338,7 @@ jobs:
           } > "$RUNNER_TEMP/ci-out/OUTCOMES.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        with: { name: 'ci-${{ matrix.project }}', path: '${{ runner.temp }}/ci-out', retention-days: 14 }
+        with: { name: 'ci-${{ matrix.project }}-${{ matrix.part }}-of-${{ matrix.parts }}', path: '${{ runner.temp }}/ci-out', retention-days: 14 }
       # L717: THIS job's own gate. build-audit-test is the required check on main, so it must fail when any of
       # its steps fails. Steps keep continue-on-error so every check still runs and the evidence uploads; this
       # last step, not continue-on-error, turns any outcome but success into a red job.
@@ -363,12 +384,14 @@ jobs:
   # The ONLY job with write access (scripts/audit/ci-pins.mjs enforces it).
   report:
     runs-on: ubuntu-latest
-    needs: [build-audit-test, e2e-browsers, scorecard]
+    needs: [build-audit-test, drills, e2e-browsers, scorecard]
     if: always()
     permissions:
       contents: write # the ci-results publish step only (see the top of this file)
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { path: '${{ runner.temp }}/ci-out' }
       - name: summarise
@@ -378,8 +401,9 @@ jobs:
             echo "commit: ${{ github.sha }}"
             echo "run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             if [ -f ci-main/OUTCOMES.txt ]; then cat ci-main/OUTCOMES.txt; else echo "main:      missing"; fi
+            if [ -f ci-drills/OUTCOMES.txt ]; then sed "s/^/drills | /" ci-drills/OUTCOMES.txt; else echo "drills | job: missing"; fi
             if [ -f ci-scorecard/OUTCOMES.txt ]; then cat ci-scorecard/OUTCOMES.txt; else echo "scorecard: missing"; fi
-            for p in firefox webkit mobile-chrome mobile-safari; do
+            for p in chromium-1-of-1 firefox-1-of-3 firefox-2-of-3 firefox-3-of-3 webkit-1-of-2 webkit-2-of-2 mobile-safari-1-of-2 mobile-safari-2-of-2 mobile-chrome-1-of-1; do
               if [ -f "ci-$p/OUTCOMES.txt" ]; then sed "s/^/$p | /" "ci-$p/OUTCOMES.txt"; else echo "$p | job:       missing"; fi
             done
             grep -h "passed\|skipped\|failed\|flaky" ci-*/07-e2e-playwright.log 2>/dev/null | grep -E "^ +[0-9]+ (passed|skipped|failed|flaky)" | sed 's/^ */  /' || true
@@ -387,10 +411,10 @@ jobs:
             # L86: the Scorecard result, aggregate and per check (score -1 = could not be evaluated with a read-only token)
             if [ -f ci-scorecard/scorecard.json ]; then node -e 'const s=require(process.argv[1]); console.log("  OpenSSF Scorecard " + s.score + "/10 — " + s.checks.map((c) => c.name + " " + c.score).join(", "))' "$PWD/ci-scorecard/scorecard.json"; fi
             # L87: crisis-path interaction latency (Event Timing, 4x CPU slowdown, budget 200 ms = web.dev "good" INP)
-            if [ -f ci-main/interaction-latency.json ]; then node -e 'const r=require(process.argv[1]); console.log("  interaction latency (" + r.cpuSlowdown + "x CPU, budget " + r.budgetMs + " ms): " + r.rows.map((x) => x.interaction + " " + x.worstEventMs + " ms").join("; "))' "$PWD/ci-main/interaction-latency.json"; fi
+            if [ -f ci-chromium-1-of-1/interaction-latency.json ]; then node -e 'const r=require(process.argv[1]); console.log("  interaction latency (" + r.cpuSlowdown + "x CPU, budget " + r.budgetMs + " ms): " + r.rows.map((x) => x.interaction + " " + x.worstEventMs + " ms").join("; "))' "$PWD/ci-chromium-1-of-1/interaction-latency.json"; fi
             # L77: on WebKit the offline-card test may step down to a cache-level proof (a Playwright limit); say which happened
             for p in webkit mobile-safari; do
-              if [ ! -f "ci-$p/e2e-report.json" ]; then echo "  $p offline card: UNKNOWN (no test report published)"; elif grep -q "cache-level proof" "ci-$p/e2e-report.json"; then echo "  $p offline card: cache-level proof (Playwright WebKit did not complete the offline navigation)"; elif grep -q "offline: card served from service-worker cache" "ci-$p/e2e-report.json"; then echo "  $p offline card: full offline load from the service worker"; else echo "  $p offline card: UNKNOWN (test not found in the report)"; fi
+              if ! ls ci-$p-*/e2e-report.json >/dev/null 2>&1; then echo "  $p offline card: UNKNOWN (no test report published)"; elif grep -q "cache-level proof" ci-$p-*/e2e-report.json; then echo "  $p offline card: cache-level proof (Playwright WebKit did not complete the offline navigation)"; elif grep -q "offline: card served from service-worker cache" ci-$p-*/e2e-report.json; then echo "  $p offline card: full offline load from the service worker"; else echo "  $p offline card: UNKNOWN (test not found in the report)"; fi
             done
           } > SUMMARY.txt
           cat SUMMARY.txt
@@ -407,9 +431,15 @@ jobs:
           git add -A
           git commit -q -m "ci results for ${{ github.sha }}"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" ci-results
+      # L736: the last word. Red unless every job ended in success (a cancelled or timed-out job is not success), every step
+      # outcome is success, none is missing, and the browser parts add up to each engine's full list of tests.
       - name: gate
         run: |
+          bad=0
+          for r in ${{ join(needs.*.result, ' ') }}; do [ "$r" = success ] || { echo "a job did not succeed: $r"; bad=1; }; done
+          node scripts/audit/e2e-parts.mjs "$RUNNER_TEMP/ci-out" || bad=1
           cd "$RUNNER_TEMP/ci-out"
-          bad=$(sed -n '3,$p' SUMMARY.txt | grep -E ":[[:space:]]+(failure|cancelled|skipped|missing)$" || true)
-          [ -z "$bad" ] || { echo "not every step succeeded:"; echo "$bad"; exit 1; }
-          [ "$(grep -c ': *success$' SUMMARY.txt)" -ge 29 ] || { echo "fewer step outcomes than expected"; exit 1; }
+          red=$(sed -n '3,$p' SUMMARY.txt | grep -E ":[[:space:]]+(failure|cancelled|skipped|missing)$" || true)
+          [ -z "$red" ] || { echo "not every step succeeded:"; echo "$red"; bad=1; }
+          [ "$(grep -c ': *success$' SUMMARY.txt)" -ge 46 ] || { echo "fewer step outcomes than expected"; bad=1; }
+          exit $bad

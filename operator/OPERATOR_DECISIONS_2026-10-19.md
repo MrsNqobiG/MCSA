@@ -1026,3 +1026,9 @@ The operator asked to be covered for letting applicants read the public wall. **
   - **Accepted risk:** an account that was broken into could keep reading a conversation it already held. For the auditor to confirm.
 - **Majita map: a man is counted only if he opts in.** This replaces "counted unless he opts out" in the 19 Oct text.
 - **Grootman, on top of the 12 Dec terms:** at most 3 men each to start; two references, checked by the coordinator; the founders are the coordinator for now. **Open for the lawyer:** background checks. Made-up data only until then.
+
+## 6 Dec — Hosting (recorded 23 Dec)
+Passed on by the supervisor session, which also recorded it on `kb/vault` (`status/operator-answers.md`, aebc038). The builder writing this did not see the operator's message itself.
+- **Host:** Render, not Fly. The operator: "i don't wanna use flyy..... let's rather use render".
+- **Where:** told that Render has no South African region, and that keeping health data abroad is a cross-border transfer under POPIA s72, the operator chose "Render Frankfurt + lawyer".
+- **Until a lawyer signs off, only synthetic or demo data goes there.** Creating anything on Render still needs the operator's yes (CLAUDE.md §12.2).

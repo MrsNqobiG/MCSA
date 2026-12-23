@@ -235,8 +235,13 @@ export const actions = {
     expect(at.every((x, i) => x > (i ? at[i - 1] : -1)), `the order in ${care}: ${at}`).toBe(true);
     expect(c.match(/readCareThread\(/g), 'one way to read, behind the guard').toHaveLength(1);
     expect(view, 'only the messages page may read again without counting').not.toMatch(/thread: true/);
+    // Ask an expert (F59): one way for a professional to open a question. Same order: his question, then the guard, then the read.
+    const ask = 'src/lib/server/ask-expert.ts';
+    const q = strip(fs.readFileSync(ask, 'utf8')).match(/export async function openQuestion\([\s\S]*?\n\}/)?.[0] ?? '';
+    const order = ['await his(input.id, input.expertId)', "{ kind: 'question', subject: input.id }", 'if (!d.ok) return', 'open(Q'].map((x) => q.indexOf(x));
+    expect(order.every((x, i) => x > (i ? order[i - 1] : -1)), `the order in ${ask}: ${order}`).toBe(true);
     for (const p of importers) {
-      if (p === care) continue;
+      if (p === care || p === ask) continue;
       if (required.includes(p)) continue;
       expect(p, 'only admin page servers may import the guard').toMatch(/^src\/routes\/admin\/(.+\/)?\+page\.server\.ts$/);
       expect(everyHandlerIsAdminFirst(strip(fs.readFileSync(p, 'utf8'))), `${p}: every load and action must check the admin role before anything else`).toBe(true);

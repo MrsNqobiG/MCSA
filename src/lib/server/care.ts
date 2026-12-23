@@ -114,7 +114,7 @@ export async function careHeldBy(ticketId: string, expertId: string): Promise<{ 
  * tap is one message, and a kept copy of the page sent again with other words is a new message, never lost behind the
  * first. The ref is random and is not stored, so the stored value says nothing about the words.
  */
-function repeatRef(ref: string, ticketId: string, senderId: string, text: string): string {
+export function repeatRef(ref: string, ticketId: string, senderId: string, text: string): string {
   const h = createHash('sha256').update(JSON.stringify([ref.toLowerCase(), ticketId.toLowerCase(), senderId.toLowerCase(), text])).digest('hex');
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }

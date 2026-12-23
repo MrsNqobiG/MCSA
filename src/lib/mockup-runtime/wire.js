@@ -638,6 +638,7 @@ export function wire(logic, host) {
       if (Array.isArray(v.moods)) {
         v.moods = v.moods.map((m) => ({
           ...m,
+          opensHelp: triage.checkinEscalates.includes(m.id),
           pickAndClose: () => {
             // L159: wait for the session check, or a tap before it answers is silently never sent (and no ticket on a heavy mood)
             // never let the save stop the tap itself (or, on the heaviest face, the numbers) from happening

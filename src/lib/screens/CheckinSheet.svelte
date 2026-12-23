@@ -14,7 +14,7 @@
     <div class="lk-title t" id="checkin-title" role="heading" aria-level="1">Howzit today, mfethu?</div>
     <div class="faces">
       {#each v.moods as m}
-        <button class="f" aria-pressed={m.ring !== 'transparent'} data-action="m.pickAndClose" onclick={m.pickAndClose}><Face id={m.id} color={m.color} big />{m.label}</button>
+        <button class="f" aria-pressed={m.ring !== 'transparent'} data-action="m.pickAndClose" form={m.opensHelp ? 'help-now' : undefined} onclick={m.pickAndClose}><Face id={m.id} color={m.color} big />{m.label}</button>
       {/each}
     </div>
     {#if v.streakMarks.length}<div class="streak" aria-hidden="true">{#each v.streakMarks as s}<i style:background={s.color}></i>{/each}</div>{/if}

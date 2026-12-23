@@ -6195,3 +6195,10 @@ GUARD: `tests/tier1/ask-expert.test.ts` (18; the pause tests failed first), `tes
 - **Test fault:** after the heaviest face while signed out, "Not sent" shows first, on purpose, and the copy is kept a moment later. The test looked in between. It now slows the save down on purpose and waits for the copy; it still fails if nothing is kept. The other immediate reads in that file wait for a notice the app shows only after saving, so they stay as they are.
 - **Limits:** the other pages were not searched for early taps in this loop.
 GUARD: `tests/e2e/tools.spec.ts` ("never a dead tap", failed first), `tests/e2e/offline-queue.spec.ts`.
+
+### F61 — DEFECT: help buttons did nothing until the app's code had arrived (23 Dec; found by the Screens builder, on main too)
+- **Limits first:** an early tap on "I'm not safe right now" opens the numbers but sends no request to the on-call team, and nothing says one was sent. Keeping that tap would mean storing on the phone that he said it: an operator decision (device storage policy). Other early taps ("Agree", "Post", Report, Block) are still lost. Not tried on a real phone.
+- **DEFECT:** with the app's code held back, every button that opens the numbers was dead, on 18 screens: "I need help now", the HELP badge and tab, "Not now — just show me the help numbers", all four on the crisis screen, "Help & safety" in settings, and the heaviest face on the check-in.
+- **Fix:** each one belongs to a plain form that goes to `/help`, so the browser does it with no app code. Look, words and tap count are unchanged. With the app running they open HELP inside it, as before; if that ever fails to open, the browser goes to `/help`. The address never says which button he pressed.
+- **DEFECT found on the way:** the mock-up converter had stopped running on main (its drift check was never told that the consent screen's dead "full notice" link became a button). Declared with its reason; its output differs only in the four crisis buttons.
+GUARD: `tests/e2e/early-help.spec.ts` (every screen with the code blocked; failed first), `tests/unit/convert-mockup.test.ts` (the converter runs and matches what is committed).

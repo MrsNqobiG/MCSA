@@ -51,6 +51,11 @@ export async function exportData(accountId: string) {
     credentials: (await op.query(`SELECT kind, mime, bytes, uploaded_at FROM operational.expert_credentials WHERE account_id = $1`, [accountId])).rows,
     decisions: (await op.query(`SELECT decision, note, decided_at FROM operational.verification_decisions WHERE account_id = $1 ORDER BY decided_at`, [accountId])).rows
   } : null;
+  // SG4: phones he added for staff alerts (never the push address, which could be used to send to it)
+  const staffAlerts = {
+    phones: (await op.query(`SELECT label, created_at AS "addedAt", sent_at AS "lastAlertAt", accepted_at AS "acceptedAt", shown_at AS "shownAt", opened_at AS "openedAt", gone_at AS "stoppedAt" FROM operational.staff_alert_devices WHERE account_id = $1 ORDER BY created_at`, [accountId])).rows,
+    sms: (await op.query(`SELECT phone_enc FROM operational.staff_alert_phones WHERE account_id = $1`, [accountId])).rows.map((r) => decryptField(r.phone_enc))[0] ?? null
+  };
   const reactions = (await op.query(
     `SELECT post_id AS "postId", kind, created_at AS at FROM operational.reactions WHERE account_id = $1 ORDER BY created_at`, [accountId])).rows;
 
@@ -85,7 +90,7 @@ export async function exportData(accountId: string) {
     generatedAt: new Date().toISOString(),
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there.',
     account, profile, consentHistory, rooms, roomSettings, posts, reactions, stickers, saved, firesideRequests, checkIns, helpRequests, careMessages,
-    postsShownToAReviewer: reviewed, grootman,
+    postsShownToAReviewer: reviewed, grootman, expertFile, staffAlerts,
     accessLog
   };
 }

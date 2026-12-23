@@ -29,6 +29,12 @@ export const variables = defineEnvVars({
   AI_PROVIDER: optional,
   ANTHROPIC_API_KEY: optional,
   RATE_LIMIT_MULTIPLIER: optional,
+  ALERT_SENDER: optional,
+  VAPID_PUBLIC_KEY: optional,
+  VAPID_PRIVATE_KEY: optional,
+  VAPID_SUBJECT: optional,
+  SMS_SENDER: optional,
+  WINSMS_API_KEY: optional,
   CI: optional,
   SHOWCASE: optional
 });

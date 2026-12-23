@@ -5,7 +5,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 /**
- * L739: `npm run convert:mockup` was broken on main from 8 Dec and nothing noticed, because every test read the
+ * L743: `npm run convert:mockup` was broken on main from 8 Dec and nothing noticed, because every test read the
  * generated files or the tool's text and none RAN it. This runs it, in a temp copy of its inputs (it deletes and
  * rewrites its output folder, so it must never run on the repository itself from a test).
  */
@@ -36,7 +36,7 @@ beforeAll(() => {
 });
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-describe('convert:mockup runs, and its output is what is committed (L739)', () => {
+describe('convert:mockup runs, and its output is what is committed (L743)', () => {
   it('passes, and writes exactly the files in src/lib/mockup', () => {
     const r = run();
     expect(r.status, r.out).toBe(0);
@@ -49,7 +49,7 @@ describe('convert:mockup runs, and its output is what is committed (L739)', () =
   });
 });
 
-describe('the A2b link is the only link excused, and only while its buttons are there (L739)', () => {
+describe('the A2b link is the only link excused, and only while its buttons are there (L743)', () => {
   it('fails if the button to the full notice goes', () => {
     const r = withChange(CONSENT, 'data-action="consentNotice"', '');
     expect(r.status).toBe(1);

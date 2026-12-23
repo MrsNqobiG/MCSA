@@ -891,7 +891,7 @@ const NEVER = ['v.is.crisis', 'v.is.help'];
     // (21 Nov: in-phone staff decisions open /expert, /moderate, /review — never a phone-only copy). Each dropped action
     // MUST be stated with a reason, MUST actually be in the design block (so the list can never go stale), and is the only
     // thing the drift check is allowed to skip. Everything else the design has must still be in the rebuilt component.
-    // A LINK may be dropped the same way (L739), named by its whole tag and words: that exact link must be the block's only
+    // A LINK may be dropped the same way (L743), named by its whole tag and words: that exact link must be the block's only
     // use of its address (a second one is never excused), and every control in `now` that replaces it must be in the component.
     const dropped = new Map((s.dropped ?? []).map((d) => [d.link ? (d.link.match(/ href="[^"]+"/) ?? [''])[0].slice(1) : `data-action="${d.action}"`, d.why]));
     for (const d of (s.dropped ?? []).filter((x) => x.link)) {

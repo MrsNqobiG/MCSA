@@ -34,14 +34,21 @@ describe('client copy: words only (L727)', () => {
     expect(() => wordsOnly({ ...full, footer: {} })).toThrow(/unknown top-level key "footer"/);
   });
 
-  it('three more files lose their notes and nothing else, and no app code reads those notes (F40)', () => {
+  it('four more files lose their notes and nothing else, and no app code reads those notes (F40)', () => {
     const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
     const app = walk('src').filter((f) => /\.(js|ts|svelte)$/.test(f)).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
     for (const [name, notes] of Object.entries(NOTES)) {
       const json = JSON.parse(fs.readFileSync(path.join('config', name), 'utf8'));
       const kept = withoutNotes(name, json);
-      expect({ ...kept, ...Object.fromEntries(notes.map((k) => [k, json[k]]))}).toEqual(json);
-      for (const k of notes) { expect(kept).not.toHaveProperty(k); if (/^(note|status)$/.test(k)) continue; expect(app, `${name} ${k}`).not.toMatch(new RegExp(`\\.${k}\\b`)); }
+      const back = structuredClone(kept);
+      for (const k of notes) {
+        const [key, inner] = k.split('.');
+        expect(kept).not.toHaveProperty(k);
+        if (inner) back[key][inner] = json[key][inner]; else back[key] = json[key];
+        if (/^(note|status)$/.test(k)) continue;
+        expect(app, `${name} ${k}`).not.toMatch(new RegExp(`\\.${k.replace('.', '\\.')}\\b`));
+      }
+      expect(back).toEqual(json);
     }
     expect(() => withoutNotes('triage.v0.json', { note: 'x', claimLeaseNote: ['data'], checkinEscalatesNote: 'x' })).toThrow(/not a note/);
   });

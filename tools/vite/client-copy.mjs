@@ -14,18 +14,21 @@ import path from 'node:path';
 
 export const COPY_FILE = path.join('config', 'copy-overrides.v0.json');
 
-/** F40: notes for people in three more files the phone downloads. Named one by one: nothing else is ever left out. */
+/** F40: notes for people in four more files the phone downloads. Named one by one: nothing else is ever left out. */
 export const NOTES = {
   'triage.v0.json': ['note', 'claimLeaseNote', 'checkinEscalatesNote'],
   'crisis-retry.v0.json': ['_note', 'status', 'lateTicketMaxAgeStatus'],
-  'lexicon.v1.json': ['note']
+  'lexicon.v1.json': ['note'],
+  'gbv.v0.json': ['status', 'room.descStatus', 'room.sensitiveNote', 'routingCard.status', 'demoThreads.status']
 };
 /** @param {string} name @param {Record<string, any>} json */
 export function withoutNotes(name, json) {
-  const out = { ...json };
+  const out = structuredClone(json);
   for (const k of NOTES[/** @type {keyof typeof NOTES} */ (name)] ?? []) {
-    if (typeof out[k] !== 'string') throw new Error(`client-copy: "${k}" is not a note in config/${name}`);
-    delete out[k];
+    const [key, inner] = k.split('.');
+    const at = inner ? out[key] : out;
+    if (typeof at?.[inner ?? key] !== 'string') throw new Error(`client-copy: "${k}" is not a note in config/${name}`);
+    delete at[inner ?? key];
   }
   return out;
 }

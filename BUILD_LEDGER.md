@@ -6030,4 +6030,5 @@ GUARD: `tests/e2e/offline-queue.spec.ts` ("our server refuses it", 15 tests; 11 
 - **Kept requests** still get their 409 under another man's session. That refusal used to blank the line of the live request; now the live request goes on, and if its attempts were spent it is sent once more.
 - **Limits:** the professional cannot reach him in the app, and is not told why there is no name. If the page does not know his handle, nothing changes. If the app is closed first, a kept request is still deleted when another man signs in (L94).
 - **OPEN, found here, not changed:** when nobody is signed in any more (his session ended), "I'm not safe" gets a 401 and is kept, and no person is told. The line then says it goes "when there's signal", which is not true.
+- **Size:** with PR 2 merged in, the first visit went 19 bytes over its limit. Notes for people in a fourth config file (`gbv.v0.json`) no longer go to phones, which makes the room; no limit was changed.
 GUARD: `tests/tier1/shared-phone-help.test.ts` (4 of 6 failed first), `tests/e2e/shared-phone-help.spec.ts`, `tests/unit/help-request-answers.test.ts`.

@@ -181,7 +181,7 @@
       const answered = outcome !== 'retry';
       // L93: the kept help request was answered — the in-app attempts for it (same ref) stop, and the line says so
       if (answered && path === '/api/crisis/tickets') {
-        if (res.status === 409) helpRequester.notHisSession(body?.clientRef); // F41
+        if (res.status === 409) helpRequester.notHisSession(/** @type {string | undefined} */ (body?.clientRef)); // F41
         else helpRequester.settledByQueue(body?.clientRef, outcome === 'sent');
       }
       if (outcome === 'refused') refusedKinds.add(path); // O4 loop 2: the honest line says it was not taken

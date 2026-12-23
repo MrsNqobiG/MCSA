@@ -7307,3 +7307,10 @@ GUARD: `tests/e2e/early-tap.spec.ts`
 - **Fix:** the page starts from what is already in the list and the two text boxes when its code arrives.
 - **Proof:** the test now holds the code back on purpose, picks, chooses and types, lets the code come, and checks all of it is still there before sending. Old page: fails every time ("Received: ''"). New page: 6 of 6 in the Safari engine, and passes in Chromium.
 GUARD: `tests/e2e/brothers-fund.spec.ts`
+
+### F73 — A test of ours moved its clock before the page had loaded (23 Dec 2026)
+- **Limitation first:** a test fault, not an app fault; no man's phone jumps from Sunday to Monday while a page loads.
+- **How it showed:** CI, Safari phone size, `better-man.spec.ts:176` on `e2a672d`: "You've already looked back this week" after a reload. Here: 3 failures in 12.
+- **Cause:** the test typed, then moved its clock past midnight, before the look-back page had finished loading. The page then began on Monday and saved the look-back as Monday's.
+- **Fix:** the test waits for the Save button to be ready (the page has read the clock) before it types. 24 of 24 on the Safari phone size.
+GUARD: `tests/e2e/better-man.spec.ts`

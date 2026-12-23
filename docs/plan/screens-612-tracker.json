@@ -5,14 +5,14 @@
     "partly": 63,
     "demo": 7,
     "listed-built": 8,
-    "code+test": 13,
-    "code-only": 22,
-    "test-only": 10,
-    "not-found": 296,
+    "code+test": 15,
+    "code-only": 21,
+    "test-only": 11,
+    "not-found": 294,
     "stub": 5,
-    "not-started": 0,
+    "not-started": 7,
     "blocked": 0,
-    "roadmap": 11,
+    "roadmap": 4,
     "closed": 27
   },
   "rows": [
@@ -1881,9 +1881,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/help/numbers/+page.svelte, tests/e2e/gc1-help-adversarial.spec.ts",
       "note": ""
     },
     {
@@ -2046,9 +2046,9 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/help/someone-else/+page.svelte, tests/e2e/gc1-help-adversarial.spec.ts",
       "note": ""
     },
     {
@@ -3179,10 +3179,10 @@
       "tag": "R",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "roadmap",
-      "how": "list tag [R]",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): men; research rules: no Man Power for taking part until ethics decides"
     },
     {
       "code": "ST-12",
@@ -3190,10 +3190,10 @@
       "tag": "R",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "roadmap",
-      "how": "list tag [R]",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): men; research rules: no Man Power for taking part until ethics decides"
     },
     {
       "code": "ST-13",
@@ -3212,9 +3212,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§6 Profile and Settings",
-      "status": "code-only",
+      "status": "not-found",
       "how": "text search",
-      "evidence": "src/lib/components/ResearchMicroSurveySheet.svelte",
+      "evidence": "",
       "note": ""
     },
     {
@@ -5478,9 +5478,9 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/unit/prelaunch-gates-audit.test.ts",
       "note": ""
     },
     {
@@ -5731,10 +5731,10 @@
       "tag": "R",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "roadmap",
-      "how": "list tag [R]",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
     },
     {
       "code": "CP-03",
@@ -5742,10 +5742,10 @@
       "tag": "R",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "roadmap",
-      "how": "list tag [R]",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
     },
     {
       "code": "CP-04",
@@ -5764,10 +5764,10 @@
       "tag": "R",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "roadmap",
-      "how": "list tag [R]",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
     },
     {
       "code": "SP-01",
@@ -5995,10 +5995,10 @@
       "tag": "R",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "roadmap",
-      "how": "list tag [R]",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research; never an export of rows"
     },
     {
       "code": "X-01",
@@ -6171,10 +6171,10 @@
       "tag": "R",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "roadmap",
-      "how": "list tag [R]",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): shared state; no new library"
     },
     {
       "code": "X-32",

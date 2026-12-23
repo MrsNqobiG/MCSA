@@ -1016,3 +1016,9 @@ The operator asked to be covered for letting applicants read the public wall. **
 - **The two total limits stay at 520 kB of scripts and 96 kB of styles, and now count what is saved.** Unchanged: 132 and 18 kB for the first visit to "/", 300 kB for any page's first load, 50 kB for the help card.
 - **What it costs, as told to the operator:** a page he has never opened won't open without signal.
 - The list is `config/saved-pages.v0.json`.
+
+## 23 Dec — Seven roadmap screens are back in the build (operator, in chat with the full-build session)
+- **Back in:** ST-11 and ST-12 (with the men's screens); N123, CP-03, CP-05 and N76 (with admin, partners and research); X-11 (a shared state). Asked "the supervisor says you put seven roadmap screens back in the build … Is that right?", the operator answered: "yep... just make sure all the screens are up to par".
+- **The count:** 581 entries in scope, 4 roadmap, 27 removed or merged. Reports still say "N of 612".
+- **Rules that came with it, as relayed by the supervisor session and not in the operator's own words here:** no Man Power for taking part in research until ethics decides; micro-surveys at most 3 a day, with quiet hours and a one-tap skip; N76 never exports rows; X-11 uses no new library.
+

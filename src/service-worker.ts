@@ -221,13 +221,13 @@ self.addEventListener('fetch', (event) => {
 
 // SG4: alerts to on-call staff who turned them on (/expert/alerts). Nobody else is ever subscribed. The line is fixed and
 // content-free; the token only lets this phone say "shown" and "opened". Help never depends on any of this.
-type StaffAlert = { t?: unknown; b?: unknown };
+type StaffAlert = { t?: unknown; b?: unknown; k?: unknown };
 const receipt = (t: unknown, what: 'shown' | 'opened') =>
   fetch('/api/alerts/receipt', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t, what }), signal: AbortSignal.timeout(10_000) }).catch(() => {});
 self.addEventListener('push', (event) => {
   let d: StaffAlert = {};
   try { d = (event.data?.json() as StaffAlert | null) ?? {}; } catch { /* unreadable: still show a line, as browsers require */ }
-  const options = { body: typeof d.b === 'string' && d.b ? d.b.slice(0, 120) : 'You have something waiting in MCSA.', tag: 'mcsa-staff-alert', renotify: true, requireInteraction: true, data: { t: d.t } };
+  const options = { body: typeof d.b === 'string' && d.b ? d.b.slice(0, 120) : 'You have something waiting in MCSA.', tag: d.k === 'reply' ? 'mcsa-staff-reply' : 'mcsa-staff-alert', renotify: true, requireInteraction: true, data: { t: d.t } };
   event.waitUntil(self.registration.showNotification('MCSA', options as NotificationOptions).then(() => receipt(d.t, 'shown')));
 });
 self.addEventListener('notificationclick', (event) => {

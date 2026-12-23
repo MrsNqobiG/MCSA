@@ -10,6 +10,8 @@
   "alertText": "MCSA: someone is waiting for a person. Open the expert view.",
   "alertTextStatus": "COPY-UNREVIEWED — fixed and content-free: no name, no ticket, no reason, safe on a lock screen (WP-6).",
   "alertTextMany": "MCSA: {n} people are waiting for a person. Open the expert view.",
+  "replyText": "MCSA: you have a new message. Open the expert view.",
+  "replyTextStatus": "M21, COPY-UNREVIEWED. To the professional who holds a request, when the man writes. Fixed and content-free.",
   "testText": "MCSA: this is a test. Alerts reach this phone.",
   "pushHosts": ["fcm.googleapis.com", "updates.push.services.mozilla.com", "*.push.apple.com"],
   "pushHostsStatus": "The push services of Chrome, Firefox and Safari. LAWYER: each sees that this server sent an encrypted message to that staff phone, outside South Africa (POPIA s72). Microsoft's (Edge) is left out.",

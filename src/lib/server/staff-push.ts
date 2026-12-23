@@ -41,7 +41,8 @@ export const pushPublicKey = () => (mode() === 'none' ? null : vapid()?.publicKe
 const breakers = new Map<string, { fails: number; until: number }>();
 export const _resetBreakers = () => breakers.clear();
 
-async function post(sub: Sub, payload: string): Promise<'accepted' | 'gone' | 'failed'> {
+export type AlertKind = 'alert' | 'reply'; // M21: a reply never replaces a waiting "someone is waiting" alert
+async function post(sub: Sub, payload: string, kind: AlertKind = 'alert'): Promise<'accepted' | 'gone' | 'failed'> {
   if (mode() === 'fake') return 'accepted';
   const keys = vapid();
   if (mode() !== 'push' || !keys || !pushHostAllowed(sub.endpoint)) return 'failed';
@@ -51,7 +52,7 @@ async function post(sub: Sub, payload: string): Promise<'accepted' | 'gone' | 'f
   let status = 0;
   try {
     // kept by the service until the next reminder is due, so a phone that was off a few minutes is still told, and one off longer gets the next reminder; the topic keeps only the newest
-    const d = generateRequestDetails(sub, payload, { vapidDetails: keys, TTL: cfg.remindEverySeconds, urgency: 'high', topic: 'staff-alert' });
+    const d = generateRequestDetails(sub, payload, { vapidDetails: keys, TTL: cfg.remindEverySeconds, urgency: 'high', topic: kind === 'reply' ? 'staff-reply' : 'staff-alert' });
     const headers = Object.fromEntries(Object.entries(d.headers).filter(([k]) => k.toLowerCase() !== 'content-length').map(([k, v]) => [k, String(v)]));
     const res = await fetch(d.endpoint, { method: 'POST', headers, body: new Uint8Array(d.body), redirect: 'manual', signal: AbortSignal.timeout(cfg.sendTimeoutMs) });
     status = res.status;
@@ -65,21 +66,21 @@ async function post(sub: Sub, payload: string): Promise<'accepted' | 'gone' | 'f
   return status >= 200 && status < 300 ? 'accepted' : 'failed';
 }
 
-async function toDevice(d: Row, text: string): Promise<boolean> {
+async function toDevice(d: Row, text: string, kind: AlertKind = 'alert'): Promise<boolean> {
   const op = getPool('operational');
   const token = randomUUID();
   // recorded first: the phone can answer "shown" before the push service answers us
   await op.query(`UPDATE operational.staff_alert_devices SET last_token = $2, sent_at = now() WHERE id = $1`, [d.id, token]);
-  const r = await post(JSON.parse(decryptField(d.sub_enc)) as Sub, JSON.stringify({ t: token, b: text }));
+  const r = await post(JSON.parse(decryptField(d.sub_enc)) as Sub, JSON.stringify({ t: token, b: text, ...(kind === 'reply' ? { k: kind } : {}) }), kind);
   if (r === 'accepted') await op.query(`UPDATE operational.staff_alert_devices SET accepted_at = now() WHERE id = $1`, [d.id]);
   if (r === 'gone') await op.query(`UPDATE operational.staff_alert_devices SET gone_at = now() WHERE id = $1`, [d.id]);
   return r === 'accepted';
 }
 
 /** One line to every working phone of one person. True when at least one push service accepted it. */
-export async function pushTo(accountId: string, text: string): Promise<boolean> {
+export async function pushTo(accountId: string, text: string, kind: AlertKind = 'alert'): Promise<boolean> {
   const { rows } = await getPool('operational').query(`SELECT id, sub_enc FROM operational.staff_alert_devices WHERE account_id = $1 AND gone_at IS NULL`, [accountId]);
-  return (await Promise.all((rows as Row[]).map((d) => toDevice(d, text).catch(() => false)))).includes(true); // one bad phone never stops the others
+  return (await Promise.all((rows as Row[]).map((d) => toDevice(d, text, kind).catch(() => false)))).includes(true); // one bad phone never stops the others
 }
 
 const hashOf = (endpoint: string) => createHash('sha256').update(endpoint).digest();

@@ -72,6 +72,7 @@
               <button class="ghost">Read his words</button>
             </div>
           </form>
+          {#if m.care}<p class="alerts-link"><a href="/expert/care/{m.id}" data-sveltekit-reload>Messages, ticket from {new Date(m.created_at).toLocaleTimeString()}</a></p>{/if}
         </li>
       {/each}
     </ul>

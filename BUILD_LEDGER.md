@@ -7299,3 +7299,11 @@ GUARD: `scripts/audit/ratchet.mjs`, `tests/unit/client-notes.test.ts` (clientNot
 - **One list shrank:** G51's `tests/e2e/early-tap.spec.ts` lists screens whose Send does nothing before the code runs, and fails when a listed one is fixed. Rally, both DM screens and the session thread left the list here, because this branch draws them only once their code has arrived. Room and the sticker sheet stay listed.
 - **Checks:** `early-tap`, `demo-heavy-words`, `feel-craft`, crews and walls specs in Chromium; ratchet; types 233.
 GUARD: `tests/e2e/early-tap.spec.ts`
+
+### F72 — DEFECT: a brother picked before the page's code arrived was un-picked, and the form then refused to send without a word (23 Dec 2026)
+- **Limitation first:** fixed on this one page. Other pages with a pick-list are not checked for the same fault yet (a search finds them; none has a test like this one). Run in Chromium and the Safari engine; not Firefox, not a real phone.
+- **How it showed:** CI, Safari, `brothers-fund.spec.ts:105` on `e2a672d`: "Nominate privately" was pressed and nothing was said. Here it failed 8 times in 14 in the Safari engine.
+- **Cause:** when the page's code arrives it sets "Which brother?" back to "Pick a brother". The list is required, so the browser blocks the send; with the page's own check in the way, no message shows. A man on a slow phone who picks straight away hits it.
+- **Fix:** the page starts from what is already in the list and the two text boxes when its code arrives.
+- **Proof:** the test now holds the code back on purpose, picks, chooses and types, lets the code come, and checks all of it is still there before sending. Old page: fails every time ("Received: ''"). New page: 6 of 6 in the Safari engine, and passes in Chromium.
+GUARD: `tests/e2e/brothers-fund.spec.ts`

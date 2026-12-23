@@ -95,10 +95,20 @@ test('empty, then money: he asks, an admin says yes, the balance drops, he reads
     await db.query(`INSERT INTO operational.rooms (id, name, description, tier, sensitive) VALUES ($1, 'Fund crew', '', 'crew', true)`, [crew]);
     await db.query(`INSERT INTO operational.crews (id, name, theme, language, huddle_time, status, code, charter_version, huddle_weekday, huddle_minute) VALUES ($1, 'Fund crew', 'fatherhood', 'English', 'Evening', 'open', upper(translate(substr($1, 3, 8), '01', 'GH')), 't', 0, 960)`, [crew]);
     await db.query(`INSERT INTO operational.crew_members (crew_id, account_id, charter_version) SELECT $1, id, 't' FROM operational.accounts WHERE handle = ANY($2)`, [crew, [ha, hb]]);
-    await a.reload();
+    // F72: on a slow phone he picks, chooses and types before the page's code is here; none of it may be lost when it comes
+    let release = () => {};
+    const held = new Promise<void>((r) => { release = r; });
+    await a.route('**/_app/immutable/**/*.js', async (route) => { await held; await route.continue(); });
+    await a.reload({ waitUntil: 'commit' });
     const nom = a.getByRole('region', { name: 'Name a brother' });
     await nom.getByLabel('Which brother?').selectOption(hb);
     await nom.getByRole('radio', { name: 'An optional extra course, once there are any' }).check();
+    await nom.getByLabel('Why, in a line or two (optional)').fill('He carries his crew.');
+    release();
+    await a.waitForLoadState('networkidle'); // the code has come and taken the page over
+    await a.unroute('**/_app/immutable/**/*.js');
+    await expect(nom.getByLabel('Which brother?')).toHaveValue(hb);
+    await expect(nom.getByLabel('Why, in a line or two (optional)')).toHaveValue('He carries his crew.');
     await clean(a);
     // two quick taps: sent once, and it says so
     await nom.getByRole('button', { name: 'Nominate privately' }).evaluate((el: HTMLButtonElement) => { el.click(); el.click(); });

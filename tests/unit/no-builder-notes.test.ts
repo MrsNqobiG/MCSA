@@ -16,8 +16,6 @@ const words = (s: string) => s.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '').
 const NOTE_FIELD = /^(_.*|status|source|note|decision|.*Status|notBuilt|sensitiveStarters|sensitiveNote|rule|tiers|roomsNeverNamedNote)$/;
 // not words for a man's page: audit and planning files, the word lists, and staff or server settings
 const NOT_PAGE_WORDS = /^(gemini-batches|plan-tracker|screens-612|prelaunch-gates|lexicon|triage|crisis-ticket-lifecycle|fonts|showcase|ultracode|room-health|gbv|security-watch|targets|mutation|network|roster|load-shed|flood|e2e-skips|a11y-known|directory-sources|dead-code|type-)/;
-// the Crisis builder's file; PR 49 takes its marks off the page. Take this line out once that is on main.
-const ELSEWHERE = ['help-safety.v0.json'];
 
 const strings = (o: unknown, at = ''): [string, string][] =>
   typeof o === 'string' ? [[at, o]]
@@ -31,7 +29,7 @@ describe('G53: no builder notes in words a man can see', () => {
     expect(bad).toEqual([]);
   });
   it('every config file whose words reach a page', () => {
-    const bad = fs.readdirSync('config').filter((f) => f.endsWith('.json') && !NOT_PAGE_WORDS.test(f) && !ELSEWHERE.includes(f))
+    const bad = fs.readdirSync('config').filter((f) => f.endsWith('.json') && !NOT_PAGE_WORDS.test(f))
       .flatMap((f) => strings(JSON.parse(fs.readFileSync(path.join('config', f), 'utf8'))).filter(([, v]) => CODE.test(v)).map(([k, v]) => `${f} ${k}: ${v.slice(0, 100)}`));
     expect(bad).toEqual([]);
   });

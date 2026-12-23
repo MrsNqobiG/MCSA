@@ -15,7 +15,7 @@ export { recordStaffRead, type ReadKind } from './staff-read';
  * Words marked ⟦COPY-UNREVIEWED⟧: plain English written by the build, not yet reviewed.
  */
 import type { ReadKind } from './staff-read';
-type Kind = ReadKind | 'help_request' | 'expert_document' | 'expert_decision' | 'expert_registration';
+type Kind = ReadKind | 'help_request' | 'expert_document' | 'expert_decision' | 'expert_registration' | 'expert_question';
 type Role = 'expert' | 'moderator' | 'admin' | 'staff';
 
 
@@ -36,7 +36,8 @@ const PURPOSE: Record<Kind, string> = {
   fireside_request: 'read your Fireside request, to decide on it', // L622 (session C) ⟦COPY-UNREVIEWED⟧
   expert_document: 'opened one of your professional documents, to verify you',
   expert_decision: 'made a verification decision about you',
-  expert_registration: 'read your registration number, to verify you'
+  expert_registration: 'read your registration number, to verify you',
+  expert_question: 'opened the question you asked, to answer it' // ⟦COPY-UNREVIEWED⟧
 };
 
 const READ_WINDOW_MS = 10 * 60_000;
@@ -51,16 +52,18 @@ export async function accessLogFor(accountId: string, limit = 200): Promise<Acce
   const me = accountId.toLowerCase();
   const tickets = (await getPool('clinical').query(`SELECT id::text AS id FROM clinical.crisis_tickets WHERE raised_by = $1`, [accountId])).rows.map((r) => r.id as string);
   const creds = (await getPool('operational').query(`SELECT id::text AS id FROM operational.expert_credentials WHERE account_id = $1`, [accountId])).rows.map((r) => r.id as string);
+  const asked = (await getPool('clinical').query(`SELECT id::text AS id FROM clinical.expert_questions WHERE asked_by = $1`, [accountId])).rows.map((r) => r.id as string);
   const { rows } = await getPool('audit').query(
     `SELECT at, actor, event_type, meta->>'role' AS role, meta->>'what' AS what FROM audit.log
       WHERE actor <> $1 AND (
             (event_type = 'record.read' AND meta->'subjects' ? $1)
          OR (event_type = 'clinical.decrypt' AND lower(meta->>'ticketId') = ANY($2))
+         OR (event_type = 'question.decrypt' AND lower(meta->>'questionId') = ANY($5))
          OR (event_type = 'credential.viewed' AND lower(meta->>'credentialId') = ANY($3))
          OR (event_type IN ('expert.verified', 'expert.declined') AND lower(meta->>'accountId') = $1)
          OR (event_type = 'registration.decrypt' AND lower(meta->>'accountId') = $1))
       ORDER BY chain_seq DESC NULLS LAST, id DESC LIMIT $4`,
-    [me, tickets, creds, Math.min(Math.max(1, limit), 500)]
+    [me, tickets, creds, Math.min(Math.max(1, limit), 500), asked]
   );
   // roles for the older events, which did not carry one: read from the account, never shown as an id
   const actorRoles = new Map<string, Role>();
@@ -80,6 +83,7 @@ export async function accessLogFor(accountId: string, limit = 200): Promise<Acce
       r.event_type === 'record.read' ? ((['distress_review', 'report_review', 'report_filed', 'rally_review', 'booking', 'expert_file', 'fireside_request'] as const).find((k) => k === r.what) ?? null)
       : r.event_type === 'clinical.decrypt' ? 'help_request'
       : r.event_type === 'credential.viewed' ? 'expert_document'
+      : r.event_type === 'question.decrypt' ? 'expert_question'
       : r.event_type === 'registration.decrypt' ? 'expert_registration'
       : 'expert_decision';
     // clinical.decrypt is only ever done by a verified expert (expert/+page.server.ts); a reader whose account is gone is "a staff member"

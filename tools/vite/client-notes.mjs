@@ -2,7 +2,8 @@
  * G39: internal notes in these config files (who decided what, what is unsigned, why a number was chosen) are for people
  * and audits. The browser never reads them, so the client build leaves them out: every phone was downloading them.
  * Each path is named one by one; every other field reaches the browser unchanged. Client build only: the server, vitest
- * and the audits read the whole file. config/copy-overrides.v0.json has its own step (client-copy.mjs, L727).
+ * and the audits read the whole file. client-copy.mjs has its own list (L727, F40): copy-overrides, triage, crisis-retry,
+ * lexicon and gbv belong to it, and no file is on both lists.
  * Guard: tests/unit/client-notes.test.ts.
  */
 import fs from 'node:fs';
@@ -10,10 +11,7 @@ import path from 'node:path';
 
 /** @type {Record<string, string[]>} */
 export const NOTES = {
-  'gbv.v0.json': ['status', 'operatorDecisions', 'reviewerBanner', 'demoThreads.status'],
   'avatar-presets.v0.json': ['_note', 'status'],
-  'triage.v0.json': ['status', 'note', 'claimLeaseNote', 'checkinEscalatesNote'],
-  'lexicon.v1.json': ['status', 'note'],
   // G53: `_refs` keeps the decision numbers and open marks that used to show in a page's own words
   'better-man-tools.v0.json': ['_refs'],
   'better-man-more.v0.json': ['_refs'],

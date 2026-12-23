@@ -17,7 +17,7 @@ export default defineConfig({
   plugins: [
     // L727: the browser gets only the words of config/copy-overrides.v0.json, not their paper trail (size budget)
     clientCopy(),
-    clientNotes(), // G39: nor the internal notes in four more config files
+    clientNotes(), // G39: nor the internal notes in our page config files
     // L739: off unless the browser tests ask for it
     requestLines(),
     // SvelteKit 3 (L722): svelte.config.js is gone; its settings are passed to the plugin, with no `kit` wrapper.

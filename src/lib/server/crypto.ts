@@ -27,6 +27,8 @@ import { env, parseFieldKeys } from './env';
 export const FIELD_PURPOSES = Object.freeze([
   'crisis.ticket.content',
   'care.message.content', // #44: a care-thread message body, sealed to its message id
+  'expert.question.content', // Ask an expert: his question, sealed to its row id
+  'expert.answer.content', // ... and the answer
   'clinical.checkin.mood',
   'expert.registration',
   'auth.totp_secret',
@@ -34,7 +36,7 @@ export const FIELD_PURPOSES = Object.freeze([
 ] as const);
 export type FieldPurpose = (typeof FIELD_PURPOSES)[number];
 /** Purposes born after v2: no legitimate v1 row exists, so open() never tries the unbound v1 reader for them (#44). */
-const V2_ONLY: ReadonlySet<FieldPurpose> = new Set<FieldPurpose>(['care.message.content']);
+const V2_ONLY: ReadonlySet<FieldPurpose> = new Set<FieldPurpose>(['care.message.content', 'expert.question.content', 'expert.answer.content']);
 
 const MAGIC = Buffer.from('MCS2', 'latin1');
 const IV_BYTES = 12;

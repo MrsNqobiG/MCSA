@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import { NOTES, clientNotes, withoutNotes } from '../../tools/vite/client-notes.mjs';
+import { NOTES as COPY_NOTES } from '../../tools/vite/client-copy.mjs';
 
 const read = (f: string) => JSON.parse(fs.readFileSync(`config/${f}`, 'utf8'));
 const paths = (o: unknown, at = ''): string[] => o && typeof o === 'object' && !Array.isArray(o)
@@ -19,16 +20,20 @@ describe('G39: internal config notes stay out of the browser build', () => {
     expect(out).toEqual(full);
   });
 
+  it('no file is on this list and on client-copy\'s: only the first of two steps would ever run', () => {
+    expect(Object.keys(NOTES).filter((f) => f in COPY_NOTES || f === 'copy-overrides.v0.json')).toEqual([]);
+  });
+
   it('is loud when a named note no longer exists', () => {
-    expect(() => withoutNotes('lexicon.v1.json', { version: 'x' })).toThrow(/has no "status"/);
+    expect(() => withoutNotes('avatar-presets.v0.json', { version: 'x' })).toThrow(/has no "_note"/);
   });
 
   it('touches the browser build only, and is switched on', () => {
     const load = clientNotes().load as (this: unknown, id: string) => string | null;
     const as = (consumer: string, f: string) => load.call({ environment: { config: { consumer } } }, `${process.cwd()}/config/${f}`);
-    expect(as('server', 'triage.v0.json')).toBeNull();
+    expect(as('server', 'better-man-tools.v0.json')).toBeNull();
     expect(as('client', 'directory.v0.json')).toBeNull();
-    expect(JSON.parse(as('client', 'triage.v0.json')!)).not.toHaveProperty('claimLeaseNote');
+    expect(JSON.parse(as('client', 'better-man-tools.v0.json')!)).not.toHaveProperty('_refs');
     expect(fs.readFileSync('vite.config.ts', 'utf8')).toContain('clientNotes(),');
   });
 });

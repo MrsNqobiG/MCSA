@@ -5,7 +5,7 @@
      every tool on a fixed 4-second beat whatever the tool was; that was dropped. Not built: the quiet "Share how it went"
      link (HP-30) and sound/haptic cues. -->
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -17,6 +17,9 @@
   const tool = $derived(data.tool);
   const from = $derived(page.url.searchParams.get('from') === 'heavy' ? '?from=heavy' : '');
 
+  // G54: a tap before this code runs did nothing, so nothing here can be pressed until it works
+  let ready = $state(false);
+  onMount(() => { ready = true; });
   let minutes = $state(2);
   let running = $state(false);
   let left = $state(0);
@@ -64,6 +67,7 @@
   </ol>
 
   <section class="panel" aria-label="Time">
+    <fieldset class="hold" disabled={!ready}>
     {#if running}
       <p class="clock" aria-live="off">{clock}</p>
       <button type="button" class="lk-btn wide" onclick={finish}>Finish</button>
@@ -77,6 +81,7 @@
       <button type="button" class="lk-btn ghost wide" onclick={finish}>I've done it</button>
     {/if}
     <button type="button" class="lk-btn ghost wide" onclick={readSteps}>Read the steps aloud</button>
+    </fieldset>
   </section>
 
   <p class="meta">{BETTER_MAN_TOOLS.notHelpLine}</p>
@@ -85,6 +90,7 @@
 </LookPage>
 
 <style>
+  .hold { display: contents; } /* one switch for every button here; adds nothing to the layout */
   .player { display: flex; flex-direction: column; gap: var(--rel-md); }
   .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
   h1, .lede { margin: 0; }

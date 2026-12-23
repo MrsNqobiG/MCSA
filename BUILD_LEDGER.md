@@ -6590,3 +6590,9 @@ Limits first: `config/help-safety.v0.json` (the help pages) still shows codes on
 - PR 5 has rewritten some of the same lines for features this branch does not have. Where they clash, PR 5's words win on its own pages.
 GUARD: `tests/unit/no-builder-notes.test.ts` (every page, and every config file whose words reach one; fails on the old words). It found one that a search by hand missed, on a tool's evidence page.
 Checked once by hand in Chromium: 215 addresses, pages for one crew, tool or post included. Only the help pages' codes were left, and the screen numbers now removed.
+
+### G54 — buttons that looked ready too early now wait (23 Dec 2026)
+Limits first: only the pages where a lost tap matters most. Other demo pages still have the gap; the list is on PR 2. Only Chromium runs here.
+**DEFECT:** on a slow phone these could be tapped before the page's code had arrived, and nothing happened: the keypad on `/lock/unlock`, "I agree, join" on `/crews/charter`, the choices on `/wins/new`, "Delete post", and every button on `/better-man/tools/[id]`.
+- They cannot be pressed until they work, the same way as PR 52 does it for `/tools/[id]`. Words and ticks made early are still kept, and heavy words in a win still bring the help card. The help link is a real link and is never held.
+GUARD: `tests/e2e/early-tap-held.spec.ts` (five of its eight tests fail on the old pages).

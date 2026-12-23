@@ -4,6 +4,7 @@
      Reviewed 19 Dec: demo only — joining is not saved anywhere, so the page is labelled demo and the join says so;
      the "saved on this phone" offline claim was removed (nothing was queued). -->
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -17,6 +18,9 @@
   const crewId = $derived(page.url.searchParams.get('crew') ?? DEMO_CREWS[0].id);
   const crew = $derived(DEMO_CREWS.find((c) => c.id === crewId) ?? DEMO_CREWS[0]);
 
+  // G54: a tap before this code runs did nothing, so nothing here can be pressed until it works
+  let ready = $state(false);
+  onMount(() => { ready = true; });
   let shareCard = $state(false);
   let queued = $state(false);
 
@@ -66,7 +70,7 @@
     {/if}
 
     <div class="acts">
-      <button type="button" class="lk-btn wide" data-action="mj19.join" onclick={agreeAndJoin}>
+      <button type="button" class="lk-btn wide" data-action="mj19.join" disabled={!ready} onclick={agreeAndJoin}>
         I agree, join
       </button>
       <a class="lk-btn ghost wide" href="/crews">Not now</a>

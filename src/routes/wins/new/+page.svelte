@@ -105,7 +105,7 @@
       <form class="lk-form panel" onsubmit={handlePost} novalidate>
         <Field bind:value {...fieldProps}/>
 
-        <button type="button" class="lk-btn sm ghost self-start" onclick={handleVoiceClick}>
+        <button type="button" class="lk-btn sm ghost self-start" disabled={!mounted} onclick={handleVoiceClick}>
           <Icon {...micIconProps}/> <span>Voice input note</span>
         </button>
         {#if voiceNoticeVisible}
@@ -119,7 +119,7 @@
           </aside>
         {/if}
 
-        <fieldset class="grp">
+        <fieldset class="grp" disabled={!mounted}>
           <legend>Theme</legend>
           <div class="chips">
             {#each copy.themes as t (t)}
@@ -130,7 +130,7 @@
           </div>
         </fieldset>
 
-        <fieldset class="grp">
+        <fieldset class="grp" disabled={!mounted}>
           <legend>Who sees this</legend>
           <div class="chips">
             {#if hasCrew}
@@ -156,9 +156,9 @@
           </div>
         </fieldset>
 
-        <Toggle bind:checked {...toggleProps}/>
+        <Toggle bind:checked {...toggleProps} disabled={!mounted}/>
 
-        <fieldset class="grp">
+        <fieldset class="grp" disabled={!mounted}>
           <legend>Sticker (optional)</legend>
           <div class="chips">
             {#each copy.stickers as st (st)}

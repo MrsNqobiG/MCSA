@@ -1,4 +1,4 @@
--- F58 (full build, 23 Dec 2026): ST-20 Sponsor code. OPERATIONAL store.
+-- F62 (full build, 23 Dec 2026): ST-20 Sponsor code. OPERATIONAL store.
 -- An admin (the founders, for now) adds a sponsor and issues codes. A man enters a code and that sponsor's sessions open for him.
 -- The sponsor never learns who joined: there is no sponsor-facing read, and the desk shows a total only from 10 men up.
 -- A code is stored as a hash, never as typed. A man's row goes with his account.

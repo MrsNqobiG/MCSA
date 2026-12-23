@@ -7019,7 +7019,7 @@ GUARD: `tests/e2e/a11y.spec.ts`, `tests/e2e/home-real.spec.ts`, `tests/e2e/waiti
 - **Checks:** Chromium `a11y` and `look-modes` 193 passed (the five help-wording failures aside); `sync-honest-states` 3 of 3; type ratchet and dead-code pass.
 GUARD: `.size-limit.cjs`, `tests/e2e/targets.ts`, `tests/e2e/a11y.spec.ts`, `tests/e2e/look-modes.spec.ts`, `tests/e2e/sync-honest-states.spec.ts`
 
-### F58 — Sponsor code: he types it, and that sponsor is saved for him (ST-20) (23 Dec 2026)
+### F62 — Sponsor code: he types it, and that sponsor is saved for him (ST-20) (23 Dec 2026)
 - **Limitation first:** booking does not draw on a sponsor's pool yet, so "sessions left" is the number an admin last typed, and "sessions this year" counts his confirmed bookings by the day they were made. Sessions a man a year is typed per sponsor (per contract, OPEN). Men already in stay in when a code runs out or is taken back (OPEN). The wording is unreviewed. Checked in Chromium only.
 - **What is real:** an admin adds a sponsor and issues a code (`/admin/sponsors`); the code is shown once and kept only as a keyed hash. A member types it at `/settings/sponsor-code` (linked from Settings and from My pros and bookings); the server saves one sponsor for him, and he can remove it. Wrong and taken-back codes answer the same; a code past its date says so; an empty pool still takes his code and points to the free services directory. It is in his download (s23) and goes with his account (s24).
 - **Privacy:** no sponsor-facing read. The desk shows men joined only from 10 up, rounded down to the ten, never who. The audit log records a join or a leave under `system`, with neither the man nor the sponsor.

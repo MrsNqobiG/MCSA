@@ -1,4 +1,4 @@
-<!-- ST-20 Sponsor code (F58; operator 19 Oct, Δ186). He types the code from his employer or sponsor; that sponsor's free
+<!-- ST-20 Sponsor code (F62; operator 19 Oct, Δ186). He types the code from his employer or sponsor; that sponsor's free
      sessions open for him. The sponsor never learns who joined. No code means the general pool. Crisis help is never limited.
      Booking does not draw on a sponsor's pool yet (professionals' stage): the pool here is as the admins last counted it.
      ⟦COPY-UNREVIEWED⟧ ⟦OPEN-OPERATOR: sessions per man per year, per contract⟧ -->

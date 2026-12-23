@@ -39,11 +39,13 @@
   ]);
 
   const effectiveState = $derived(closedLocal ? 'ended' : rawState);
-  const heavyDraft = $derived(hasHeavyWordsInText(value));
+  // his words leave the box when he sends, but the way to help stays on the page
+  let heavySent = $state(false);
+  const heavyDraft = $derived(heavySent || hasHeavyWordsInText(value));
   const fieldProps = {
     name: 'huddleAnswer',
     label: 'Share with tonight’s huddle',
-    hint: 'Text only for now (audio later). The guide is a peer or grootman, never a counsellor.',
+    hint: 'Nobody gets messages here yet: this huddle is only an example. The guide is a peer or grootman, never a counsellor.',
     multiline: true,
     maxlength: 800
   };
@@ -55,6 +57,7 @@
     const clean = value.trim();
     if (!clean) return;
     messages = [...messages, { id: `hd-local-${messages.length + 1}`, handle: 'You', at: 'Demo, not sent', body: clean }];
+    heavySent ||= hasHeavyWordsInText(clean);
     value = '';
     toast('Demo only: shown on this page, not sent to the huddle.', { kind: 'info' });
   }

@@ -8,7 +8,7 @@
   "notConnected": "Ask an expert is not connected yet. Nothing was sent and nothing was kept: your words are still in the box.",
   "hp20": {
     "title": "Ask an expert",
-    "lead": "Ask one short question. A verified professional answers within their hours. This is not for emergencies.",
+    "lead": "This is not connected yet, so nobody gets your question. When it is, a verified professional will answer within their hours. Not for emergencies.",
     "proTypeLabel": "Type of professional",
     "proPickerLabel": "Who should answer?",
     "firstAvailableLabel": "First professional available",

@@ -6376,3 +6376,12 @@ GUARD: `tests/e2e/offline-cold-open.spec.ts`, `scripts/audit/ratchet.mjs`
 - **Limitation:** in dark mode the chosen tab's fill is faint; its brighter label and `aria-current`/`aria-selected` also mark it. A person should check it on a real phone.
 - **Size:** all client CSS 94.26 → 92.22 kB, all client JS 516 → 515.55 kB.
 GUARD: `tests/unit/no-accent-strips.test.ts`, which fails on a bar drawn as an inset shadow, a thick or dashed one-sided border, or a `::before`/`::after`.
+
+### G46 — demo pages no longer promise a person who is not there (supervisor's review of PR 2, 23 Dec 2026)
+- **The fault:** the crew chat said "Heavy words stay pre-sorted for human care". Nothing on that page is sent, so a man in trouble could think someone had seen his words. The help card also vanished when he pressed Send, on the crew chat and six more demo pages.
+- **Now:** the crew chat and huddle say nobody gets messages there. After heavy words are sent, the help card stays on all seven: crew chat, huddle, post replies, Pass it down (answers too), wins, shoutouts and new link-ups.
+- **Five more false lines reworded:** Pass it down ("A grootman will see this"), Join a crew ("We'll start a crew"), new link-ups, Ask an expert, and the timeout page's appeal note.
+- **Removed:** `ResearchMicroSurveySheet`, which no page used and which linked to a page that does not exist. ST-26 goes back to not built.
+- **Limitation:** the wording guard knows only these six lines; a new false promise in other words still needs a person to notice it. The word list is unsigned by a clinician.
+- (G44 and G45 are batches 4 and 5, on `gemini/screens-batch-4`.)
+GUARD: `tests/unit/demo-no-promise.test.ts`, `tests/e2e/demo-heavy-words.spec.ts`

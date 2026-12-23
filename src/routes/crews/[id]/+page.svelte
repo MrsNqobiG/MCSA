@@ -53,7 +53,9 @@
     ])
   );
 
-  const heavyChat = $derived(hasHeavyWordsInText(value));
+  // his words leave the box when he sends, but the way to help stays on the page
+  let heavySent = $state(false);
+  const heavyChat = $derived(heavySent || hasHeavyWordsInText(value));
   const hideRowToggleProps = {
     label: 'Hide my row on the crew board',
     detail: 'Optional privacy switch — your own "days showed up" stays private to you anyway.'
@@ -62,8 +64,8 @@
     name: 'crewMessage',
     label: 'Message your crew',
     hint: crew.sensitive
-      ? 'Sensitive crew: gentle stickers only; no rallies inside a crew.'
-      : 'No rallies inside a crew. Heavy words stay pre-sorted for human care.',
+      ? 'Nobody gets messages here yet: this crew is only an example. Gentle stickers only.'
+      : 'Nobody gets messages here yet: this crew is only an example.',
     multiline: true,
     maxlength: 1000,
     error: chatError || undefined
@@ -100,6 +102,7 @@
         sticker: selectedSticker || undefined
       }
     ];
+    heavySent ||= hasHeavyWordsInText(check.body);
     value = '';
     selectedSticker = '';
     toast('Demo only: shown on this page, not sent to your crew.', { kind: 'info' });
@@ -208,7 +211,7 @@
         <Field bind:value {...chatFieldProps}/>
         {#if heavyChat}
           <aside class="heavy-offer" data-plain="" aria-label="Help is available">
-            <p>Those words sound heavy. Your message is not blocked — and real human help is one tap away.</p>
+            <p>Those words sound heavy. Nobody gets messages here, but real help is one tap away.</p>
             <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
           </aside>
         {/if}

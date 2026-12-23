@@ -71,6 +71,13 @@
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
+{#snippet heavyCard()}
+  <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+    <p>Those words sound heavy. Real human help is one tap away right now.</p>
+    <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+  </aside>
+{/snippet}
+
 <HelpLink/>
 <LookPage>
   <main class="shout-new" data-screen-code="N102" data-pro-blocked={isPro ? 'true' : 'false'}>
@@ -90,6 +97,7 @@
     {:else if sent}
       <section class="panel" role="status" aria-live="polite" data-shoutout-sent="true">
         <p class="body"><strong>{sentNotice}</strong></p>
+        {#if heavyWords}{@render heavyCard()}{/if}
         <div class="acts">
           <a class="lk-btn wide" href="/shoutouts">Preview Shoutouts received (N103)</a>
           <a class="lk-btn ghost wide" href="/?screen=home">Back to Majita</a>
@@ -101,12 +109,7 @@
 
         <Field bind:value {...fieldProps}/>
 
-        {#if heavyWords}
-          <aside class="heavy-offer" data-plain="" aria-label="Help is available">
-            <p>Those words sound heavy. Real human help is one tap away right now.</p>
-            <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
-          </aside>
-        {/if}
+        {#if heavyWords}{@render heavyCard()}{/if}
 
         <fieldset class="grp">
           <legend>Reason (optional — none pre-picked)</legend>

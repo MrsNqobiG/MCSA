@@ -127,7 +127,7 @@
     "helpSafeNote": "Help is never affected. The help numbers and every other Fireside stay open to you.",
     "defaultLengthOpen": "⟦OPEN-OPERATOR: default timeout length set by moderation lead⟧",
     "appealCta": "Ask for a second look",
-    "appealNote": "A staff moderator who did not make this call reviews your appeal.",
+    "appealNote": "Not connected yet. When it is, a staff moderator who did not make this call will look again.",
     "appealedStatus": "Second look requested. A different staff moderator will review this and share the outcome with you.",
     "endedStatus": "This timeout has ended. You can post in {room} again.",
     "offlineNote": "Showing the last saved timeout details from this phone."

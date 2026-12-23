@@ -31,7 +31,9 @@
   let helpfulMarked: Record<string, boolean> = $state({});
   let answerDrafts: Record<string, string> = $state({});
 
-  const heavyAsk = $derived(hasHeavyWordsInText(value));
+  // his words leave the box when he sends, but the way to help stays on the page
+  let heavySent = $state(false);
+  const heavyAsk = $derived(heavySent || hasHeavyWordsInText(value));
   const askFieldProps = $derived({
     name: 'askQuestion',
     label: copy.askLabel,
@@ -64,6 +66,7 @@
       },
       ...questions
     ];
+    heavySent ||= hasHeavyWordsInText(check.question);
     value = '';
     toast('Demo only: shown on this page, not posted.', { kind: 'info' });
   }
@@ -74,6 +77,7 @@
       toast('Write a short practical answer first.', { kind: 'info' });
       return;
     }
+    heavySent ||= hasHeavyWordsInText(check.body);
     questions = questions.map((q) =>
       q.id === questionId
         ? {
@@ -119,7 +123,7 @@
 
       {#if heavyAsk}
         <aside class="heavy-offer" data-plain="" aria-label="Help is available">
-          <p>Those words sound heavy. Your question is not blocked — and real human help is one tap away.</p>
+          <p>Those words sound heavy. Nothing here is sent to anyone, but real help is one tap away.</p>
           <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
         </aside>
       {/if}

@@ -177,6 +177,17 @@ export async function awards(accountId: string, id: string, now = new Date()): P
   ]);
   return { ...out, given: given.rows, suggest: { names: s.names, men: men.rows } };
 }
+/** F47 (BM-26): every award his crews gave him, the newest month first, for him alone. A name a person has taken back since is not shown. */
+export interface MyAward { crewId: string; crew: string; month: string; name: string }
+export async function myAwards(accountId: string, now = new Date()): Promise<{ awards: MyAward[]; inCrew: boolean }> {
+  const op = getPool('operational');
+  const crews = (await op.query(`SELECT crew_id FROM operational.crew_members WHERE account_id = $1`, [accountId])).rows.map((r) => r.crew_id as string);
+  for (const id of crews) await awards(accountId, id, now); // this month's are given the first time one of them looks: here too
+  const { rows } = await op.query(
+    `SELECT x.crew_id AS "crewId", w.name AS crew, x.month::text, x.name FROM operational.crew_awards x JOIN operational.crews w ON w.id = x.crew_id
+      WHERE x.account_id = $1 AND x.name = ANY($2) ORDER BY x.month DESC, lower(w.name)`, [accountId, await approvedNames()]);
+  return { awards: rows, inCrew: crews.length > 0 };
+}
 export const awardsSwitch = (accountId: string, id: string, on: boolean, now = new Date()): Promise<boolean> => withCrew(id, async (client) => {
   const r = await client.query(`UPDATE operational.crew_members SET awards_since = CASE WHEN $3 THEN COALESCE(awards_since, $4) END WHERE crew_id = $1 AND account_id = $2`, [id, accountId, on, now]);
   if (!r.rowCount) return false;

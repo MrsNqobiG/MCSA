@@ -172,6 +172,12 @@ describe.skipIf(!HAVE_DB)('huddles, awards and merging (Tier 1)', () => {
     for (const x of both) { expect(x!.given).toHaveLength(4); expect(new Set(x!.given.map((g) => g.name)).size).toBe(3); }
     expect(both[0]!.given.find((g) => g.handle === b.handle)!.name).toBe(N[2]);
     expect(Object.keys(both[0]!.given[0]).sort()).toEqual(['handle', 'me', 'name']); // no counts, no suggester
+    // BM-26: the same award in his own list, for him alone, with nothing about who suggested it
+    const his2 = await hud.myAwards(b.accountId, mar);
+    expect(his2.awards.map((x) => x.month)).toEqual(['2027-03-01', '2027-02-01']); // February's was given when he looked then
+    expect(his2.awards[0]).toEqual({ crewId, crew: expect.any(String), month: '2027-03-01', name: N[2] });
+    expect(await hud.myAwards(out.accountId, mar)).toEqual({ inCrew: true, awards: [] });
+    expect(await hud.myAwards((await man()).accountId, mar)).toEqual({ inCrew: false, awards: [] });
     // one man off: three are left, and three could work out who suggested what
     await hud.awardsSwitch(b.accountId, crewId, false);
     expect(await hud.awards(a.accountId, crewId, mar)).toMatchObject({ state: 'few_men', given: [], suggest: { men: [] } });
@@ -179,6 +185,37 @@ describe.skipIf(!HAVE_DB)('huddles, awards and merging (Tier 1)', () => {
     expect((await owner.query('SELECT 1 FROM operational.crew_awards WHERE account_id = $1', [b.accountId])).rowCount).toBe(0);
     await crews.leaveCrew(e.accountId, crewId);
     expect((await owner.query('SELECT 1 FROM operational.crew_awards WHERE account_id = $1', [e.accountId])).rowCount).toBe(0);
+  });
+
+  it('my awards (BM-26): given when he looks there first; months stay, newest first; a name a person took back is gone; off empties it', async () => {
+    await approve();
+    const { men: [a, b], crewId } = await inAwards(), apr = at('2027-04-02T12:00:00');
+    const mar = await hud.myAwards(a.accountId, at('2027-03-02T12:00:00'));
+    expect(mar.awards).toHaveLength(1);
+    expect((await hud.awards(b.accountId, crewId, at('2027-03-02T12:00:00')))!.given).toHaveLength(4); // for everybody, not only for him
+    const both = (await hud.myAwards(a.accountId, apr)).awards;
+    expect(both.map((x) => x.month)).toEqual(['2027-04-01', '2027-03-01']);
+    await owner.query(`UPDATE operational.crew_awards SET name = $3 WHERE crew_id = $1 AND account_id = $2 AND month = '2027-03-01'`, [crewId, a.accountId, N[1]]);
+    await hud.decideAwardName(mod, N[1], false);
+    expect((await hud.myAwards(a.accountId, apr)).awards.some((x) => x.name === N[1])).toBe(false);
+    await approve();
+    await hud.awardsSwitch(a.accountId, crewId, false);
+    expect((await hud.myAwards(a.accountId, apr)).awards).toEqual([]);
+  });
+
+  it('my awards (BM-26): from both his crews; off in one, or leaving and coming back, takes only that crew’s away', async () => {
+    await approve();
+    const { men, crewId: one } = await inAwards(), him = men[0], mar = at('2027-03-02T12:00:00');
+    const rest = [await man(), await man(), await man()], two = await crewOf([rest[0], him, ...rest.slice(1)]);
+    for (const m of [him, ...rest]) await hud.awardsSwitch(m.accountId, two, true, at('2027-01-10T12:00:00'));
+    const crewsOf = async () => (await hud.myAwards(him.accountId, mar)).awards.map((x) => x.crewId).sort();
+    expect(await crewsOf()).toEqual([one, two].sort());
+    await hud.awardsSwitch(him.accountId, two, false);
+    expect(await crewsOf()).toEqual([one]);
+    await crews.leaveCrew(him.accountId, one);
+    expect(await hud.myAwards(him.accountId, mar)).toMatchObject({ awards: [], inCrew: true });
+    expect(await crews.joinCrew(him.accountId, one)).toEqual({ ok: true });
+    expect(await crewsOf()).toEqual([]);
   });
 
   it('awards: every man gets one even when nobody suggested; a man who joined in this month waits for the next; a name taken back is replaced', async () => {

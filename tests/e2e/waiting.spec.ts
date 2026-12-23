@@ -61,6 +61,7 @@ test('no signal: a note, a block and a consent change are listed with when; with
 
 test('a storage that does not answer is never called "nothing waiting"', async ({ page }) => {
   await page.addInitScript(() => { const real = IDBFactory.prototype.open; IDBFactory.prototype.open = function (n: string, v?: number) { if (n === 'mcsa-messages') throw new Error('blocked'); return real.call(this, n, v); }; });
+  await page.route('**/api/dm/receipts', (r) => r.abort()); // no answer about who he is either; with one, a man who is signed out is asked to sign in instead
   await page.goto('/settings/waiting');
   await expect(page.locator('main')).toHaveAttribute('data-state', 'error');
   await expect(page.locator('main')).not.toContainText('Nothing is waiting');

@@ -16,7 +16,7 @@
   import { owe, owes, settleOut } from './log-out-owed.js';
   import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
-  import { wipeAllPrivate } from './private-wipe.js';
+  import { toWeek, wipeAllPrivate } from './private-wipe.js';
   import { createHelpRequester } from './help-request.js';
   import { classifyAnswer } from './server-answer.js';
   import { newClientRef } from './client-ref.js';
@@ -73,20 +73,14 @@
     if (t instanceof HTMLInputElement && t.matches(SEARCH_BOX)) logic.setState({ x_searchQ: t.value });
   }
   // M6 report control: what he is reporting, his optional words, and the outcome shown to him
-  let rep = $state(null);
-  let repReason = $state('');
-  let repDone = $state(''), repWaits = $state(false);
-  let repDemo = $state(false);
-  async function sendReport() {
-    if (!rep) return;
-    busy = true; notice = '';
-    try {
-      const r = await (await import('./report-client')).fileReport(fetch, rep.kind, rep.ref, rep.roomId ?? null, repReason.trim() || null, myHandle);
-      if (r.state === 'sent' || r.state === 'waits') { repDone = r.line; repWaits = r.state === 'waits'; rep = null; repReason = ''; }
-      else notice = r.line;
-    } catch { notice = 'Could not reach us. Try again — the help page still works.'; }
-    finally { busy = false; }
-  }
+  /** @type {any} */
+  let rep = $state(null); // what he is reporting, or 'demo'
+  /** @type {any} loaded when he taps Report */
+  let Report = $state.raw();
+  const report = async (/** @type {any} */ target) => {
+    Report ??= await import('./ReportPanel.svelte').then((m) => m.default, () => null);
+    if (Report) rep = target; else queuedNotice = "That didn't load, so nothing was reported. Try again.";
+  };
   let myHandle = '';
 
   const whenKnown = (/** @type {() => void} */ fn) => { if (sessionKnown) fn(); else sessionWaiters.push(fn); };
@@ -456,7 +450,11 @@
     askWithdrawFeelings: () => { if (!signedIn) { del = 'signin'; return; } feelings = 'withdraw'; },
     askGrantFeelings: () => { if (!signedIn) { del = 'signin'; return; } feelingsTicked = false; feelings = 'grant'; },
     // L91 DG1: one ref per check-in; the queued copy keeps it, so a lost reply + retry lands once
-    saveCheckin: (moodId) => { saveOrQueue('/api/checkin', { moodId, clientRef: newClientRef() }); },
+    saveCheckin: (moodId) => {
+      const at = Date.now(), sent = saveOrQueue('/api/checkin', { moodId, clientRef: newClientRef() });
+      // F46: into his own picture, if he turned it on. Refused, because he took his consent back elsewhere: the picture goes too
+      toWeek(async (m) => { await m.keepTap(moodId, at); if ((await sent)?.reason === 'consent_required') await m.turnOff(); });
+    },
     checkinNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; }, // N7 keeps the tap itself
     consentNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; }, // L165: a consent move is never lost silently
     // L302: a post, a lesson step or the avatar, the same; once per page, so it never covers every tap (review, 10 Nov)
@@ -469,8 +467,8 @@
     requestDelete: () => whenKnown(() => { notice = ''; del = signedIn ? 'confirm' : 'signin'; }),
     needSignIn: () => { del = 'signin'; },
     // M6: a visible button on every post/message/profile/thread files a report; never a gesture
-    report: (target) => { if (!signedIn) { del = 'signin'; return; } notice = ''; repDone = ''; repDemo = false; rep = target; },
-    reportDemo: () => { repDemo = true; repDone = ''; },
+    report: (target) => { if (signedIn) report(target); else del = 'signin'; },
+    reportDemo: () => { report('demo'); },
     // A7: a Tier-1 ticket alongside the numbers (never instead of them); best-effort, timed out, silent on failure
     // L93 (F-009 A+B): the numbers are already on screen; the request is kept encrypted on the phone and retried on a
     // bounded schedule with one ref, and the line under the numbers says where it is. Only "not_safe" reaches here.
@@ -721,6 +719,7 @@
     consentCleared = Promise.all([consentCleared, cleared]).then(() => {});
     // return the write so the feelings card can re-read AFTER the move lands (online: the POST; offline: the queue), never
     // before — otherwise the GET beats the POST and the card shows the pre-change state for the rest of the session.
+    if (!granted && purpose === 'special_info_feelings' ) toWeek((m) => m.turnOff()); // F46; tried again when its page opens
     return cleared.then(() => saveOrQueue('/api/consent', { purpose, granted }));
   }
   // L709: the special-information "feelings" consent for the privacy centre — current state + the wording version he
@@ -958,7 +957,7 @@
        skipped this link and landed on a button (found by the cross-browser run). An explicit tabindex puts it
        first in every engine; it stays a plain link, so it works with JavaScript off. -->
   <a class="help-first" href="/help" data-sveltekit-reload tabindex="0">I need help now</a>
-  {#if v.showJoinPill && !del}
+  {#if v.showJoinPill && !del && !rep}
     <!-- operator, 22 Sep: "add leave and join buttons for rooms". Leave is the design's own A18
          button; this is the join half, on the room itself, in the HELP badge idiom. -->
     <button class="join-pill" data-action="joinRoom" onclick={v.joinRoom} aria-label="Join this room">
@@ -967,7 +966,7 @@
   {/if}
 
 
-  {#if v.showHelpBadge || del}
+  {#if v.showHelpBadge || del || (rep && !onHelp())}
     <!-- the design's own tab-bar HELP badge, for screens that lack any help route. The join/codes
          panels sit on A2b (a badge screen) and are only HIDDEN while he is on the help screen —
          recovery codes are never discarded by asking for help. -->
@@ -1060,37 +1059,7 @@
     </div>
   {/if}
 
-  {#if rep || repDone || repDemo}
-    <div class="panel" data-host-screen="report">
-      {#if rep}
-        <div class="head">
-          <h1>Report this?</h1>
-          <p>Room moderators see reports, not rooms.</p>
-          <p class="more">Say what's wrong if you want to. Nothing you write here is shown to anyone but a moderator.</p>
-        </div>
-        <label class="field">Your words (optional)
-          <input maxlength="300" bind:value={repReason} />
-        </label>
-        {#if notice}<p class="error" role="alert">{notice}</p>{/if}
-        <div class="foot">
-          <button class="primary" disabled={busy} onclick={sendReport}>{busy ? 'One moment…' : 'Send report'}</button>
-          <button class="ghost" onclick={() => { rep = null; repReason = ''; notice = ''; }}>Cancel</button>
-        </div>
-      {:else if repDemo}
-        <div class="head">
-          <h1>This is demo content.</h1>
-          <p>Nothing here was written by a real person, so there is nothing to report. On real posts this button reaches a moderator.</p>
-        </div>
-        <div class="foot"><button class="primary" onclick={() => { repDemo = false; }}>Sharp</button></div>
-      {:else}
-        <div class="head" role="status">
-          <h1>{repWaits ? 'Kept on this phone.' : 'Received.'}</h1>
-          <p>{repDone}</p>
-        </div>
-        <div class="foot"><button class="primary" onclick={() => { repDone = ''; }}>Sharp</button></div>
-      {/if}
-    </div>
-  {/if}
+  {#if rep && !onHelp()}<div class="panel" data-host-screen="report"><Report {rep} who={myHandle} close={() => (rep = null)} /></div>{/if}
 
   {#if del}
     <div class="panel" data-host-screen="delete-{del}">

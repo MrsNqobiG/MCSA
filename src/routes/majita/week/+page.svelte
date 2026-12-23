@@ -33,6 +33,7 @@
     {:else}
       <PageState state={got?.state ?? 'loading'} what="your week" retry={load}/>
     {/if}
+    <a class="quiet" href="/majita/week/check-ins">Your week in check-ins</a>
     <a class="quiet" href="/profile/days">All the days you showed up</a>
     <a class="quiet" href="/?screen=home">Back to Majita</a>
   </main>

@@ -57,3 +57,7 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 - **What is needed:** one table of questions: the man's and the professional's opaque references, the type of professional, the question and the answer (each sealed with its own field purpose in `crypto.ts`), asked, answered and withdrawn times, his phone's reference so a repeat is stored once, and the provenance columns. Also its lines in the data download and the deletion cascade.
 - **Rules to hold in the database:** at most 3 open for one man, each to a different type of professional (operator, 31 Oct); one answer each; only the professional he picked can open it, with no typed reason but logged each time (operator).
 - **What the men's side will build on it:** sending, waiting, reading the answer and My questions, with specific consent asked first.
+
+## From F46 (23 Dec 2026): Your week in check-ins (MJ-24)
+- **Nothing on the check-in's own path changed.** After his tap, `saveCheckin` in `MockupApp.svelte` also puts it in an encrypted store on his phone, only if he turned that on. The check-in never waits for it. Nothing new is read from the clinical store.
+- **Withdrawal:** taking the feelings consent back clears the picture at once on that phone, and on another phone at his next tap or when he opens the page.

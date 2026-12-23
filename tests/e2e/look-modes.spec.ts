@@ -78,7 +78,7 @@ test('the app\'s own panels sit above the tab bar: the demo report notice\'s but
   await setUp(page, 'light', 'best');
   await page.goto('/?screen=home');
   await page.locator('[data-action="p.report"]').first().click();
-  const panelButton = page.locator('[data-host-screen] .foot button, .panel .foot button').first();
+  const panelButton = page.locator('[data-host-screen="report"] button').first();
   await expect(panelButton).toBeVisible();
   const box = await panelButton.boundingBox();
   expect(box).not.toBeNull();

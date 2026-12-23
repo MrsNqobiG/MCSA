@@ -7,6 +7,7 @@
   import PageState from '$lib/look/PageState.svelte';
   import { page } from '$app/state';
   import { Field, Toggle, Toaster, toast } from '$lib/look/kit/index.js';
+  import { shareAward } from '$lib/share-award';
   import { refForContent } from '$lib/client-ref.js';
   import { CREWS_COMMUNITY } from '$lib/crews-community.js';
   import { awardsOn, crewWhyNot, loadAwards, say } from '$lib/crews-client';
@@ -26,14 +27,7 @@
     else toast(crewWhyNot('That was not saved.', r.reason), { kind: 'error' });
     busy = false;
   }
-  async function share(name: string) {
-    const text = `My crew gave me this: "${name}". Men's Conference SA`;
-    copied = '';
-    try {
-      if (navigator.share) { await navigator.share({ text }); return; }
-      await navigator.clipboard.writeText(text); copied = 'Copied. Paste it where you want it.';
-    } catch (e) { if ((e as Error)?.name !== 'AbortError') copied = "Your phone didn't let us share it."; }
-  }
+  async function share(name: string) { copied = ''; copied = await shareAward(name); }
   async function comment(e: SubmitEvent) {
     e.preventDefault();
     const line = value.trim();
@@ -58,7 +52,7 @@
     {#if a}
       <section class="panel" aria-labelledby="mj34-p">
         <h2 id="mj34-p">Taking part</h2>
-        <Toggle label="Take part in awards" detail="Off removes your award and your suggestions." disabled={busy} bind:checked={() => a.on, (v) => void turn(v)}/>
+        <Toggle label="Take part in awards" detail="Off removes all your awards from this crew and your suggestions." disabled={busy} bind:checked={() => a.on, (v) => void turn(v)}/>
         <p>The men who take part see each other and each other's award. Nobody sees who suggested what.</p>
       </section>
       {#if a.state === 'no_names'}<p class="panel" role="status">Awards have not started yet. A person reads every award name before we use it.</p>

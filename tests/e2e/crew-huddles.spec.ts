@@ -144,6 +144,21 @@ test.describe('with the database', () => {
     await expect(b.locator('[data-award="me"]')).toContainText(name);
     await expect(b.locator('[data-award]')).toHaveCount(4);
     await expect(b.locator('main')).not.toContainText('suggested by');
+    // BM-26: and in his own profile, for him alone; sharing takes his tap and never names the crew
+    await b.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: undefined }); Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t: string) => { (window as unknown as { shared: string }).shared = t; } } }); });
+    await b.goto('/?screen=profile'); await b.locator('a[href="/profile/awards"]').click();
+    const mine = b.locator('main[data-screen-code="BM-26"]');
+    await expect(mine.locator('li')).toHaveCount(1); await expect(mine.locator('li')).toContainText(name); await clean(b);
+    await mine.getByRole('button', { name: 'Share ' + name }).click(); await expect(mine.getByRole('status')).toHaveText('Copied. Paste it where you want it.');
+    expect(await b.evaluate(() => (window as unknown as { shared: string }).shared)).toBe(`My crew gave me this: "${name}". Men's Conference SA`);
+    await b.route('**/api/me/awards', (r) => r.fulfill({ status: 500, body: '{}' }));
+    await b.reload();
+    await expect(mine).toHaveAttribute('data-state', 'error'); await expect(mine.getByRole('heading', { level: 1 })).toBeVisible();
+    await b.unroute('**/api/me/awards'); await mine.getByRole('button', { name: 'Try again' }).click(); await expect(mine.locator('li')).toHaveCount(1);
+    const out = await (await browser.newContext({ baseURL, ignoreHTTPSErrors: true })).newPage(); // nobody signed in, then a man with no crew
+    await out.goto('/profile/awards'); await expect(out.locator('main')).toHaveAttribute('data-state', 'signed_out'); await clean(out);
+    await signup(out, 'ad_' + rnd()); await out.goto('/profile/awards'); await expect(out.locator('main')).toContainText('No awards to show.'); await clean(out);
+    await b.goto(`/crews/${crew.id}/awards`);
     await b.getByRole('button', { name: `Say something about ${ha}'s award` }).click();
     await b.locator('input[name="awardComment"]').fill('Well earned');
     await clean(b);

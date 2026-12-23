@@ -33,7 +33,7 @@
         {#if g?.asked}<p class="only">Your request for a person has not gone yet. Nobody has seen it. Please use a number now.</p>{/if}
         {#if g?.unsent}<p class="only">{n(g.unsent, "thing hasn't", "things haven't")} been sent yet. Logging out deletes {g.unsent === 1 ? 'it' : 'them'}. Wait for signal if you can.</p>{/if}
       </div>
-      <p>Everything else MCSA kept on this phone goes too, for anyone who uses it, like finished lessons and words you haven't shared yet. The help numbers stay. Your account and what you already sent are safe: sign in again any time.</p>
+      <p>Everything else MCSA kept on this phone goes too, for anyone who uses it, like finished lessons, your week in check-ins and words you haven't shared yet. The help numbers stay. Your account and what you already sent are safe: sign in again any time.</p>
       {#if g === null || g?.journal}<p><a class="keep" href="/journal">Open my journal to save a copy first</a></p>{/if}
     </div>
     {#if !busy}<button class="lk-btn wide" onclick={stay}>Stay</button>{/if}

@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 145 |
-| partly works | 66 |
+| works (checked) | 150 |
+| partly works | 63 |
 | demo only | 7 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 13 |
 | named in code, no test (unchecked) | 22 |
 | named in a test only | 10 |
-| not found in code | 298 |
+| not found in code | 296 |
 | skeleton only: hidden, not built (still to do) | 5 |
 | roadmap, not in scope now | 11 |
 | removed or merged | 27 |
@@ -26,11 +26,11 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | §1 A man's first visit: install, welcome and onboarding | 13 | 13 | 0 | 0 | 4 | 2 | 8 | 3 | 1 | 0 | 5 |
-| §2 Majita: the brotherhood | 47 | 4 | 2 | 1 | 2 | 0 | 0 | 2 | 1 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 13 | 21 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 6 |
+| §2 Majita: the brotherhood | 48 | 4 | 2 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 1 |
+| §3 Better Man: growth, learning and Man Power | 16 | 18 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 6 |
 | §4 Help: the human safety net | 8 | 4 | 0 | 0 | 6 | 3 | 1 | 31 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 2 |
-| §6 Profile and Settings | 24 | 14 | 1 | 0 | 0 | 3 | 0 | 13 | 0 | 2 | 2 |
+| §6 Profile and Settings | 25 | 14 | 1 | 0 | 0 | 3 | 0 | 12 | 0 | 2 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 51 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 3 |
@@ -105,7 +105,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MJ-02 | Checked in | [D] changed | works (checked) | set by hand | Home, after a check-in — tests/e2e/after-checkin.spec.ts, tests/tier1/checkin-today.test.ts (22 Dec 2026) — F40: rounded down to 5, nothing under 10, only for a man who checked in. The link to today's map waits for the map (A13) |
 | MJ-22 | Want to talk about it? (after a check-in) | [D] NEW | partly works | set by hand | Home, after a check-in — tests/e2e/after-checkin.spec.ts (22 Dec 2026) — F40: journal, crew, professional, Fireside and majita work. The grootman choice waits for the operator to approve that design; the majita box opens empty |
 | MJ-23 | Your week | [D] NEW | works (checked) | set by hand | /majita/week — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3: real; Plan steps are added on the phone. "Can we talk?" joins the backed count with M18 |
-| MJ-24 | Your week in check-ins (opt-in) | [D] NEW | not found in code | text search |  |
+| MJ-24 | Your week in check-ins (opt-in) | [D] NEW | works (checked) | set by hand | /majita/week/check-ins — tests/e2e/week-checkins.spec.ts (chromium, 23 Dec 2026) — F46: opt-in, on this phone only, encrypted, with his health consent |
 | MJ-03 | Heavy-day help card (heaviest face) | [D] changed | not found in code | text search |  |
 | A13 | Majita map | [B] changed | demo only | mock-up inventory, set by hand | /majita/map — tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build) — synthetic aggregates; mood layer is the open mood-ring question |
 | A11 | Find a Fireside | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
@@ -175,9 +175,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | BM-07 | Co-sign request sent (his waiting view) | [P] changed | works (checked) | set by hand | /better-man/plans/cosign/sent — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts — F12. "Seen" is known for a brother, not for a grootman |
 | N117 | Co-sign request (co-signer's view) | [D] changed | partly works | set by hand | /cosign, /cosign/[id] — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts — F12: a brother's view works. The grootman's own view has no "not me this time" (grootman design) |
 | BM-08 | Co-sign answer (his view) | [P] keep | works (checked) | set by hand | /better-man/plans/cosign/answer — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts — F12 |
-| N91 | My plans | [D] renamed | partly works | set by hand | /better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build) — reminders, Stuck?, share-to-crew not built |
-| N92 | Start a Plan (goal + if-then step) | [D] renamed | partly works | set by hand | /better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build) — reminders, Stuck?, share-to-crew not built |
-| BM-09 | Plan detail and progress | [D] renamed | partly works | set by hand | /better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build) — reminders, Stuck?, share-to-crew not built |
+| N91 | My plans | [D] renamed | works (checked) | set by hand | /better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026) — F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages |
+| N92 | Start a Plan (goal + if-then step) | [D] renamed | works (checked) | set by hand | /better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026) — F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages |
+| BM-09 | Plan detail and progress | [D] renamed | works (checked) | set by hand | /better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026) — F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages |
 | BM-30 | Guided goal journal (WOOP + if-then) | [D] NEW | works (checked) | set by hand | /better-man/plans/[id]/journal — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build) — saved encrypted on the phone; prompts PRO-UNREVIEWED |
 | BM-31 | Task offer (accept or decline) | [D] NEW | skeleton only: hidden, not built (still to do) | set by hand | /better-man/tasks/offer — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build) — no source of offers: empty state; demo build shows a synthetic offer |
 | BM-32 | Confirm a finished task (setter or co-signer) | [D] NEW | skeleton only: hidden, not built (still to do) | set by hand | /better-man/courses/extra, tasks/confirm, brothers-fund — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — "coming soon" / not connected |
@@ -380,7 +380,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N36 | Delete my account | [B] changed | partly works | set by hand | Privacy centre and /settings/keep-account — tests/e2e/leaving.spec.ts, tests/tier1/goodbye.test.ts, tests/e2e/privacy-checkin.spec.ts (22 Dec 2026) — F34: he can come back within the 30 days and keep his account, with the date shown. Left: asking for his passphrase before he deletes (docs/plan/needs-crisis.md); the lawyer sets the length |
 | ST-23 | Deletion pending | [D] changed | works (checked) | set by hand | Privacy centre, after Delete — tests/e2e/delete-reply-lost.spec.ts, tests/tier1/goodbye.test.ts (22 Dec 2026) — F36: when the reply is lost the app finds out and tells him; the phone is cleared only when the server confirms. The end date is on the page he sees when he signs in again |
 | N104 | Goodbye | [D] changed | works (checked) | set by hand | /goodbye — tests/e2e/leaving.spec.ts, tests/tier1/goodbye.test.ts (22 Dec 2026) — F34: his own counts only if he asks, one question answered without his name and read by an admin, and how to come back. The words are not reviewed |
-| BM-26 | Awards (in Profile) | [D] moved from §3; renamed | not found in code | text search |  |
+| BM-26 | Awards (in Profile) | [D] moved from §3; renamed | works (checked) | set by hand | /profile/awards — tests/tier1/crew-huddles.test.ts, tests/e2e/crew-huddles.spec.ts (chromium, 23 Dec 2026) — F47: his crews' awards, for him alone. Course awards are not built |
 | BM-27 | Cast a vote | [P] moved from §3 | named in code, no test (unchecked) | text search | src/lib/settings-account.js |
 | BM-28 | Vote saved and results | [P] moved from §3 | not found in code | text search |  |
 

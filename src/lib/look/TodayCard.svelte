@@ -10,8 +10,9 @@
   const ICON: Record<string, string> = { session: 'clock', huddle: 'users', notice: 'flag', talk: 'mail', rally: 'users', cosign: 'shield', card: 'users', step: 'book' };
   const SHOWN = 4;
   let view = $state<'loading' | 'ok' | 'error' | 'signed_out'>('loading');
-  let items = $state<Item[]>([]), step = $state(false), all = $state(false);
-  const list = $derived(step ? [...items, { kind: 'step', text: 'Your next step', at: null, href: '/goals' }] : items);
+  let items = $state<Item[]>([]), step = $state(false), all = $state(false), due = $state(''), timer: ReturnType<typeof setTimeout> | undefined;
+  // F48: his own reminder comes first and says nothing about the Plan: Home is what the man next to him sees
+  const list = $derived(due ? [{ kind: 'step', text: 'A reminder you set', at: null, href: due }, ...items] : step ? [...items, { kind: 'step', text: 'Your next step', at: null, href: '/goals' }] : items);
   const when = (at: string) => new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(at));
   const line = (i: Item) => (i.at && !/ on now$/.test(i.text) ? `${i.text}, ${when(i.at)}` : i.text);
 
@@ -23,16 +24,24 @@
   }
   async function nextStep() {
     try {
-      const [{ loadGoals }, { doneOn }] = await Promise.all([import('$lib/goals-store.js'), import('$lib/goals.js')]);
-      step = (await loadGoals()).goals.some(({ goal }) => goal.status === 'active' && !doneOn(goal, Date.now()));
-    } catch { step = false; } // the store can't be opened here: the goals page says so
+      const [{ loadGoals }, { doneOn, reminderToday }] = await Promise.all([import('$lib/goals-store.js'), import('$lib/goals.js')]);
+      const { goals } = await loadGoals(), now = Date.now();
+      step = goals.some(({ goal }) => goal.status === 'active' && !doneOn(goal, now));
+      const times = goals.flatMap(({ id, goal }) => { const at = reminderToday(goal, now); return at === null ? [] : [{ id, at }]; });
+      const here = times.filter((t) => t.at <= now), d = new Date(now);
+      const next = Math.min(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(), ...times.filter((t) => t.at > now).map((t) => t.at)); // or midnight: a new day
+      due = here.length > 1 ? '/better-man/plans' : here.length ? '/better-man/plans/' + here[0].id : '';
+      clearTimeout(timer);
+      if (goals.length && !gone) timer = setTimeout(nextStep, next - now + 500); // Home is open when its time comes
+    } catch { step = false; due = ''; } // the store can't be opened here: the goals page says so
   }
+  let gone = false;
   onMount(() => {
     let last = performance.now();
     void load(); void nextStep();
     const back = () => { if (document.visibilityState === 'visible' && performance.now() - last > 2000) { last = performance.now(); void load(); void nextStep(); } };
     document.addEventListener('visibilitychange', back); addEventListener('online', back);
-    return () => { document.removeEventListener('visibilitychange', back); removeEventListener('online', back); };
+    return () => { gone = true; clearTimeout(timer); document.removeEventListener('visibilitychange', back); removeEventListener('online', back); };
   });
 </script>
 

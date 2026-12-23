@@ -40,8 +40,13 @@ test('a man reports a post with a button; the moderator removes it; the distress
   await btn.click();
   await expect(page.locator('[data-host-screen="report"]')).toContainText('Room moderators see reports, not rooms.');
   await page.locator('[data-host-screen="report"] input').fill('synthetic reason');
+  // F46: the panel covers the tab bar, so it has its own way to Help, and his words are there when he comes back
+  await page.locator('.help-badge').click(); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); await expect(page.locator('[data-host-screen="report"]')).toHaveCount(0);
+  await page.locator('.phone [data-action="back"]').first().click(); await expect(page.locator('[data-host-screen="report"] input')).toHaveValue('synthetic reason');
+  await expect(page.locator('[data-action="goHelp"].help-badge')).toHaveCount(1);
   await page.locator('[data-host-screen="report"] button.primary').click();
   await expect(page.locator('[data-host-screen="report"]')).toContainText('Received.');
+  await page.locator('.help-badge').click(); await page.locator('.phone [data-action="back"]').first().click(); await expect(page.locator('[data-host-screen="report"]')).toContainText('Received.'); // what came of it is still there
   // nothing about a queue, a category or a tier reaches him
   await expect(page.locator('[data-host-screen="report"]')).not.toContainText(/queue|categor|tier|flag/i);
   await ctx.close();

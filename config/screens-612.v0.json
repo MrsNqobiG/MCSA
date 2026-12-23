@@ -502,19 +502,19 @@
       "note": "saved encrypted on the phone; prompts PRO-UNREVIEWED"
     },
     "N91": {
-      "status": "partly",
-      "evidence": "/better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "reminders, Stuck?, share-to-crew not built"
+      "status": "works",
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
+      "note": "F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages"
     },
     "N92": {
-      "status": "partly",
-      "evidence": "/better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "reminders, Stuck?, share-to-crew not built"
+      "status": "works",
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
+      "note": "F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages"
     },
     "BM-09": {
-      "status": "partly",
-      "evidence": "/better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "reminders, Stuck?, share-to-crew not built"
+      "status": "works",
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
+      "note": "F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages"
     },
     "N116": {
       "status": "partly",
@@ -820,6 +820,16 @@
       "status": "works",
       "evidence": "/privacy/receipts/[n] — tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026)",
       "note": "F35: the answer, whether it still counts, the words kept with it, and a file to keep"
+    },
+    "MJ-24": {
+      "status": "works",
+      "evidence": "/majita/week/check-ins — tests/e2e/week-checkins.spec.ts (chromium, 23 Dec 2026)",
+      "note": "F46: opt-in, on this phone only, encrypted, with his health consent"
+    },
+    "BM-26": {
+      "status": "works",
+      "evidence": "/profile/awards — tests/tier1/crew-huddles.test.ts, tests/e2e/crew-huddles.spec.ts (chromium, 23 Dec 2026)",
+      "note": "F47: his crews' awards, for him alone. Course awards are not built"
     },
     "ST-23": {
       "status": "works",

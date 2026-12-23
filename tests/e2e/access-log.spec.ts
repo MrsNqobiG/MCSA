@@ -63,7 +63,8 @@ test('a moderator reads his post on the distress queue: he sees the role, why an
     }
 
     // with JavaScript off, the same signed-in page still lists the read, help first
-    const nojs = await browser.newContext({ javaScriptEnabled: false, storageState: await mctx.storageState() });
+    // (his cookies only: Playwright fills localStorage with a script, and Firefox waits for ever on one with JavaScript off)
+    const nojs = await browser.newContext({ javaScriptEnabled: false, storageState: { cookies: await mctx.cookies(), origins: [] } });
     try {
       const p = await nojs.newPage();
       await p.goto('/privacy/access');

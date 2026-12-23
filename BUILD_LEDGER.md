@@ -6445,3 +6445,32 @@ GUARD: `tests/e2e/phone-mode.spec.ts`, `tests/unit/phone-mode.test.ts`, `tests/e
 - **What works:** when the server asks, he types his passphrase. A wrong one gives the real reason; he stays signed in, and nothing is planned or cleared. What he types is kept nowhere and is gone when he closes the panel or opens Help. There is now one place to download his data: the button in the privacy centre used to fail without a word.
 - **Checks:** full Chromium on this code: 1,134 passed, 2 failed (help-csp and interaction-latency; both are time limits and the machine was also building; each passed twice when run alone afterwards). Unit and database tests: 2,635 passed, 1 failed (the list of pages allowed to use sound did not name the new Fine-tune page; corrected, passes). 26 of 26 audits. Home 131.5 kB of 132. Not run: mutation, coverage, Semgrep, Firefox and WebKit on this machine.
 GUARD: `tests/e2e/passphrase-step.spec.ts`, `tests/e2e/delete-reply-lost.spec.ts`, `tests/unit/batch-11-part1.test.ts`
+
+### F46 — Your week in check-ins (MJ-24) (23 Dec 2026)
+- **Limitation first:** it starts empty; older check-ins are not added. It stays on one phone, so a new phone starts again. The words are not yet read by a clinician. While he is signed in, someone holding his unlocked phone can open it. If he takes his consent back on another phone, this one clears it only at his next tap or when he opens the page.
+- **What works:** he turns it on, and the faces he taps in the last 7 days show in one picture, encrypted, on this phone only, with no signal too. The words go by how many days he tapped, never by which face; nothing says missed, up or down. It needs his health consent. Turning it off, taking the consent back, logging out or deleting clears it. Another man on the same phone never sees it.
+- **Fixed on the way:** the report panel covered the tab bar and had no button to Help; it has one now, and his words are still there when he comes back.
+- **Fixed after review (6 findings, with F45):** his faces stayed on the page after his sign-in had ended; a look at Help lost the result of a report; Download my data opened the help card with no signal; two untrue lines; Join sat under Help on the report panel; a tap landing during a log-out could have become the next man's.
+- **Checks:** the same run as F47 below.
+GUARD: `tests/e2e/week-checkins.spec.ts`, `tests/e2e/reports.spec.ts`, `tests/unit/sw-kept-pages.test.ts`
+
+### F47 — My awards, in his profile (BM-26) (23 Dec 2026)
+- **Limitation first:** awards start only when a moderator has approved the names and four men in a crew take part. A month in which nobody opens the awards has none. Course awards and voting (BM-27, BM-28) are not built.
+- **Fixed after review (5 findings):** the empty page promised awards that may not have started; the share's answer may not have been read out; the off switch did not say it removes all his awards from that crew; two Share buttons could sound the same; a late answer could land on another award.
+- **What works:** his profile lists every award his crews gave him, month by month, for him alone: no total, no place, and nothing about who suggested it. A name a moderator takes back disappears. Share is his tap and never names the crew. Leaving a crew, or switching awards off there, empties its part of the list.
+- **Checks:** CHECKS_F47
+GUARD: `tests/tier1/crew-huddles.test.ts`, `tests/e2e/crew-huddles.spec.ts`
+
+### F48 — His own reminder for a Plan, Stuck?, and sharing a win (N91, N92, BM-09) (23 Dec 2026)
+- **Limitation first:** nothing rings. The reminder shows on Home when he opens the app signed in; push is not built. "Ask a grootman" is not on the Stuck? list yet. When he taps "Share this as a win", his Plan's title sits in the browser's page history until that tab closes, as it already does for milestones.
+- **What works:** off until he picks days and a time. Kept with the Plan, encrypted, on his phone, and never sent. Home says "A reminder you set" and nothing more, comes on by itself if Home is open, and goes when he answers, pauses or turns it off. Stuck? offers a smaller step, a tool, his crew or a professional. After a day he showed up he can take the Plan's title to Post a win and change it first.
+- **Fixed after review (6 findings):** a save the phone refused closed the panel as if it had worked; Home left open past midnight kept yesterday's reminder; a refused step change lost his words; focus was lost after Save and Cancel; the same mistake twice was read out once; a long title was cut without a sign.
+- **Checks:** CHECKS_F48
+GUARD: `tests/unit/plan-reminder.test.ts`, `tests/e2e/plan-reminder.spec.ts`
+
+### F49 — Two Firefox tests that hung, and two tests of ours that were wrong (23 Dec 2026)
+- **Limitation first:** Firefox cannot run on this machine, so the fix is reasoned from Playwright's code and the CI timings; CI has to confirm it. `dm.spec.ts:46` and `protect-offline.spec.ts:207` failed once each in Firefox on `26b1916`. Their cause is NOT known: the job was cut off before it printed the errors, and both pass 16 of 16 here under load.
+- **Hung every time:** `access-log` and `brothers-fund` gave a page without JavaScript the man's whole saved state. Playwright loads on-phone storage with a script, which Firefox appears never to finish there. They now pass his cookies only, which is all such a page can use.
+- **Wrong tests:** `waiting.spec.ts` looked for an error that lasted only until the server answered; `look-modes.spec.ts` looked for a wrapper the report panel no longer has.
+- **Also:** `docs/plan/size-proposal.md` says what a phone stores and how to halve it. A decision for the operator.
+GUARD: `tests/unit/e2e-no-js-state.test.ts`

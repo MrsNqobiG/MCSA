@@ -1,5 +1,5 @@
 <!-- Batch 12 part 2 · N92 Start a Plan (goal + if-then step) [D]. Built by the Screens builder, 19 Dec 2026. Theme → his
-     goal in his own words or a starter → next tiny step "When ___, I will ___." → reminder none (not built) → who sees
+     goal in his own words or a starter → next tiny step "When ___, I will ___." → reminder none (he can set one on the Plan's page, F48) → who sees
      it: only me → Start. Saved encrypted on this phone (goals-store.js); starts at once; then offers the guided journal
      (BM-30) and a co-signer (N116) on the Plan's own page. Start is disabled until the page's code has loaded (K5/K6:
      an early tap must never reload and lose his words). -->
@@ -71,7 +71,7 @@
       <input id="pn-will" maxlength={MAX_WORDS} bind:value={form.will} placeholder="walk for 10 minutes" autocomplete="off" />
     </fieldset>
 
-    <p class="meta">MCSA won't remind you. Open your Plan when it suits you.</p>
+    <p class="meta">No reminder unless you want one. You can set it once the Plan has started.</p>
     <p class="meta">Who sees it: only you.</p>
 
     {#if error}<p class="err" role="alert">{error}</p>{/if}

@@ -1,6 +1,6 @@
 // Deleting the private stores (private-store.js), on its own so the home page, which only wipes at log-out, stays small.
 /** every private store on this phone, for wipeAllPrivate */
-export const PRIVATE_DBS = Object.freeze(['mcsa-journal', 'mcsa-goals', 'mcsa-courses', 'mcsa-growth', 'mcsa-messages']);
+export const PRIVATE_DBS = Object.freeze(['mcsa-journal', 'mcsa-goals', 'mcsa-courses', 'mcsa-growth', 'mcsa-messages', 'mcsa-week']);
 
 /** F37: up to this many men can sign in on one phone and each keep his own stores; `slot` 0 has the plain name */
 export const SLOTS = 5;
@@ -27,3 +27,8 @@ export async function wipeAllPrivate() {
   const r = await Promise.all(PRIVATE_DBS.flatMap((name) => Array.from({ length: SLOTS }, (_, i) => wipeDb(slotName(name, i)))));
   return r.every(Boolean);
 }
+
+/** F46: somebody on this phone turned on "Your week in check-ins", so a tap is worth loading week-store.js for. It says nothing about who. */
+export const KEEPS_WEEK = 'mcsa.week.v1';
+/** Do something to that week, if there is one; it never throws and nothing waits for it. @param {(m: typeof import('./week-store.js')) => unknown} job */
+export async function toWeek(job) { try { if (localStorage.getItem(KEEPS_WEEK)) await job(await import('./week-store.js')); } catch { /* his check-in and his consent are safe without it */ } }

@@ -23,6 +23,8 @@ export const PARTS = [
   { path: '/settings/phone-mode', label: 'Phone mode' },
   { path: '/settings/phone-mode/mix', label: 'Fine-tuning your mode' },
   { path: '/settings/low-battery', label: 'Battery saver' },
+  { path: '/majita/week/check-ins', label: 'Your week in check-ins' },
+  { path: '/settings/download-data', label: 'Download my data' },
   { path: '/access', label: 'Accessibility settings' },
   { path: '/welcome/story', label: 'The short story' },
   { path: '/welcome/about', label: 'What MCSA is' },

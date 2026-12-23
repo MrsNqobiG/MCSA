@@ -98,6 +98,7 @@ export const TARGETS: Target[] = [
   { name: '/lock/unlock', url: '/lock/unlock', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/majita/map', url: '/majita/map', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/majita/new-brothers', url: '/majita/new-brothers', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/majita/week/check-ins', url: '/majita/week/check-ins', group: 'native' }, // F46
   { name: '/majita/week', url: '/majita/week', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/messages/notices', url: '/messages/notices', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/messages/notices/decision', url: '/messages/notices/decision', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
@@ -107,6 +108,7 @@ export const TARGETS: Target[] = [
   { name: '/posts/held', url: '/posts/held', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/posts/report', url: '/posts/report', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/profile/avatar', url: '/profile/avatar', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/profile/awards', url: '/profile/awards', group: 'native' }, // F47
   { name: '/profile/days', url: '/profile/days', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/profile/milestones', url: '/profile/milestones', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/profile/preview', url: '/profile/preview', group: 'native' }, // Gemini screens review 19 Dec (route with no id)

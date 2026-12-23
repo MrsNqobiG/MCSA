@@ -109,7 +109,7 @@ test('empty, then money: he asks, an admin says yes, the balance drops, he reads
     await expect(a.getByRole('region', { name: 'Brothers you named' })).toHaveCount(0);
 
     // without JavaScript: naming a brother is never filed as his own request
-    const plain = await (await browser.newContext({ baseURL, ignoreHTTPSErrors: true, javaScriptEnabled: false, viewport: { width: 320, height: 640 }, storageState: await a.context().storageState() })).newPage();
+    const plain = await (await browser.newContext({ baseURL, ignoreHTTPSErrors: true, javaScriptEnabled: false, viewport: { width: 320, height: 640 }, storageState: { cookies: await a.context().cookies(), origins: [] } })).newPage(); // cookies only: Playwright fills localStorage with a script, and Firefox waits for ever on one with JavaScript off
     await plain.goto(FUND);
     const region = plain.getByRole('region', { name: 'Name a brother' });
     await region.getByLabel('Which brother?').selectOption(hb);

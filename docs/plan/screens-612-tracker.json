@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 145,
-    "partly": 66,
+    "works": 150,
+    "partly": 63,
     "demo": 7,
     "listed-built": 8,
     "code+test": 13,
     "code-only": 22,
     "test-only": 10,
-    "not-found": 298,
+    "not-found": 296,
     "stub": 5,
     "not-started": 0,
     "blocked": 0,
@@ -660,10 +660,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/majita/week/check-ins — tests/e2e/week-checkins.spec.ts (chromium, 23 Dec 2026)",
+      "note": "F46: opt-in, on this phone only, encrypted, with his health consent"
     },
     {
       "code": "MJ-03",
@@ -1375,10 +1375,10 @@
       "tag": "D",
       "disposition": "renamed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "reminders, Stuck?, share-to-crew not built"
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
+      "note": "F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages"
     },
     {
       "code": "N92",
@@ -1386,10 +1386,10 @@
       "tag": "D",
       "disposition": "renamed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "reminders, Stuck?, share-to-crew not built"
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
+      "note": "F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages"
     },
     {
       "code": "BM-09",
@@ -1397,10 +1397,10 @@
       "tag": "D",
       "disposition": "renamed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/plans, new, [id] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "reminders, Stuck?, share-to-crew not built"
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
+      "note": "F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages"
     },
     {
       "code": "BM-30",
@@ -3465,10 +3465,10 @@
       "tag": "D",
       "disposition": "moved from §3; renamed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/profile/awards — tests/tier1/crew-huddles.test.ts, tests/e2e/crew-huddles.spec.ts (chromium, 23 Dec 2026)",
+      "note": "F47: his crews' awards, for him alone. Course awards are not built"
     },
     {
       "code": "BM-27",

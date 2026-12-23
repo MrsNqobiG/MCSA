@@ -12,7 +12,8 @@ const LOOK_BACK = cfg.lookBack;
 
 /** @typedef {{ when: string, will: string }} Step */
 /** @typedef {{ day: string, outcome: 'done' | 'not_today', at: number }} Tick */
-/** @typedef {{ theme: string, title: string, step: Step, status: 'active' | 'paused', created: number, log: Tick[], ref?: string }} Goal */
+/** F48: the days (0 Sunday to 6) and the time he picked, by his phone's own clock @typedef {{ days: number[], at: string }} Remind */
+/** @typedef {{ theme: string, title: string, step: Step, status: 'active' | 'paused', created: number, log: Tick[], ref?: string, remind?: Remind }} Goal */
 
 export const MAX_WORDS = 300; // characters per field: enough for a goal or a step, never an essay
 const clean = (/** @type {unknown} */ s) => {
@@ -76,3 +77,20 @@ export function weekStart(now) {
 export const lookedBack = (last, now) => !!last && last.day >= dayOf(weekStart(now));
 /** due on the look-back weekday (Sunday) unless he already did it that week @param {LookBack | null} last @param {number} now */
 export const lookBackDue = (last, now = Date.now()) => new Date(now).getDay() === LOOK_BACK.day && !lookedBack(last, now);
+
+/** F48: opt-in, at the days and time he picks; null turns it off. It never leaves his phone. @param {Goal} g @param {{ days: number[], at: string } | null} r @returns {Goal} */
+export function setReminder(g, r) {
+  const { remind: _old, ...rest } = g;
+  if (!r) return rest;
+  const days = [...new Set(r.days)].filter((d) => Number.isInteger(d) && d >= 0 && d <= 6).sort((a, b) => a - b);
+  if (!days.length) throw new Error('Pick at least one day.');
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.at)) throw new Error('Pick a time.');
+  return { ...rest, remind: { days, at: r.at } };
+}
+/** when today's reminder shows, or null: not on this day, paused, or he has answered today already @param {Goal} g @param {number} now */
+export function reminderToday(g, now) {
+  const d = new Date(now);
+  if (!g.remind || g.status !== 'active' || !g.remind.days.includes(d.getDay()) || g.log.some((l) => l.day === dayOf(now))) return null;
+  const [h, m] = g.remind.at.split(':').map(Number);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m).getTime();
+}

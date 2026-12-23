@@ -64,6 +64,7 @@
             <a class="plan" href="/better-man/plans/{r.id}">
               <span class="title">{r.goal.title}</span>
               <span class="step">Next tiny step: {ifThen(r.goal.step)}</span>
+              {#if r.goal.remind}<span class="badge">Reminder at {r.goal.remind.at}</span>{/if}
               <span class="badge">{badge(r.goal.title)}</span>
             </a>
           </li>

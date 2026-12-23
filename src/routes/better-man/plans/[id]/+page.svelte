@@ -8,11 +8,14 @@
   import { goto } from '$app/navigation';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { THEMES, ifThen, tick, changeStep, setPaused, daysShowedUp, doneOn, MAX_WORDS } from '$lib/goals.js';
+  import PlanReminder from '$lib/PlanReminder.svelte';
+  import { THEMES, ifThen, tick, changeStep, setPaused, setReminder, daysShowedUp, doneOn, MAX_WORDS } from '$lib/goals.js';
   import { changeGoal, loadPlanJournals, deletePlan } from '$lib/goals-store.js';
   import { cosignState, planIdOf, PLANS_COPY } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
   import { loadCopies, copiesOf, takeBackCopies } from '$lib/shares-client';
+
+  import walls from '../../../../../config/walls.v0.json';
 
   let { data } = $props();
   const id = $derived(planIdOf(page.params.id));
@@ -43,26 +46,38 @@
 
   async function say(words: string) { said = ''; await settle(); said = words; }
 
-  async function change(job: (g: PlanRow['goal']) => PlanRow['goal'], ok: string) {
-    if (busy || id === null) return;
+  /** true once it is on the phone. `quiet`: the panel he is in says what went wrong, so it is said once */
+  async function change(job: (g: PlanRow['goal']) => PlanRow['goal'], ok: string, quiet = false): Promise<boolean> {
+    if (busy || id === null) return false;
     busy = true;
     try {
       await changeGoal(id, job);
       await load();
       await say(ok);
+      return true;
     } catch (e) {
       await load();
-      await say((e as Error).message === 'gone' ? 'This Plan was deleted on this phone in another tab.' : (e as Error).message || 'That did not save. Try again.');
+      if (!quiet) await say((e as Error).message === 'gone' ? 'This Plan was deleted on this phone in another tab.' : (e as Error).message || 'That did not save. Try again.');
+      return false;
     } finally { busy = false; }
   }
 
-  function startEdit() { if (!row) return; edit = { ...row.goal.step }; editError = ''; editing = true; }
+  let will = $state<HTMLInputElement>(), changer = $state<HTMLButtonElement>(), stuck = $state(false);
+  async function startEdit() { if (!row) return; edit = { ...row.goal.step }; editError = ''; editing = true; await settle(); will?.focus(); }
+  /** F48: '' when it is saved, or what to put right; the panel shows it beside the days and time */
+  async function remind(r: { days: number[]; at: string } | null): Promise<string> {
+    try { setReminder(row!.goal, r); } catch (e) { return (e as Error).message; }
+    return (await change((g) => setReminder(g, r), r ? 'Reminder saved.' : 'Reminder off.', true)) ? '' : 'That did not save. Try again.';
+  }
+  /** his own words, for him to change or leave: nothing is posted until he taps Post there */
+  const shareWin = () => { const t = row!.goal.title, max = walls.wins.maxLength; return goto('/wins/new', { state: { winText: t.length > max ? t.slice(0, max - 1) + '…' : t } }); };
   async function saveEdit(e: SubmitEvent) {
     e.preventDefault();
     try { changeStep(row!.goal, edit); } catch (err) { editError = (err as Error).message; return; }
-    editing = false;
-    await change((g) => changeStep(g, edit), 'Step changed.');
+    editError = '';
+    if (await change((g) => changeStep(g, edit), 'Step changed.', true)) await stopEdit(); else editError = 'That did not save. Your words are still here. Try again.';
   }
+  async function stopEdit() { editing = false; await settle(); changer?.focus(); }
 
   async function remove() {
     if (busy || id === null) return;
@@ -116,19 +131,33 @@
             <label for="bm09-when">When…</label>
             <input id="bm09-when" maxlength={MAX_WORDS} bind:value={edit.when} />
             <label for="bm09-will">I will…</label>
-            <input id="bm09-will" maxlength={MAX_WORDS} bind:value={edit.will} />
+            <input id="bm09-will" maxlength={MAX_WORDS} bind:this={will} bind:value={edit.will} />
             {#if editError}<p class="err" role="alert">{editError}</p>{/if}
             <div class="row">
               <button type="submit" class="lk-btn" disabled={busy}>Save the step</button>
-              <button type="button" class="lk-btn ghost" onclick={() => (editing = false)}>Cancel</button>
+              <button type="button" class="lk-btn ghost" onclick={stopEdit}>Cancel</button>
             </div>
           </form>
         {:else}
-          <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={startEdit}>Change the step</button>
+          <button type="button" class="lk-btn ghost wide" bind:this={changer} aria-disabled={busy} onclick={startEdit}>Change the step</button>
         {/if}
       {/if}
       <p class="meta">Days you showed up on this Plan: {daysShowedUp([g])}</p>
+      {#if g.status === 'active'}
+        <button type="button" class="lk-btn ghost wide" aria-expanded={stuck} aria-controls="bm09-stuck" onclick={() => (stuck = !stuck)}>Stuck?</button>
+        <div id="bm09-stuck" hidden={!stuck}>
+          <p class="meta">It happens. Pick what helps. None of these shares your Plan.</p>
+          <ul class="ways">
+            <li><button type="button" class="lk-btn ghost wide" disabled={busy || editing} onclick={startEdit}>Make the step smaller</button></li>
+            <li><a class="lk-btn ghost wide" href="/tools">Try a short tool</a></li>
+            <li><a class="lk-btn ghost wide" href="/crews">Ask my crew</a></li>
+            <li><a class="lk-btn ghost wide" href="/?screen=experts" data-sveltekit-reload>Talk to a professional</a></li>
+          </ul>
+        </div>
+      {/if}
     </section>
+
+    {#if g.status === 'active'}<PlanReminder remind={g.remind} {busy} save={remind} />{/if}
 
     <section class="lk-card lk-pad" aria-labelledby="bm09-cosign">
       <h2 id="bm09-cosign">Co-signer</h2>
@@ -160,6 +189,7 @@
 
     <section class="manage" aria-label="Manage this Plan">
       <a class="lk-btn ghost wide" href="/better-man/plans/done?plan={row.id}">I reached this goal</a>
+      {#if daysShowedUp([g])}<button type="button" class="lk-btn ghost wide" onclick={shareWin}>Share this as a win</button>{/if}
       {#if g.status === 'active'}
         <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={() => change((x) => setPaused(x, true), 'Paused. Nothing breaks.')}>Pause</button>
       {/if}
@@ -186,6 +216,7 @@
   .step { margin: 0 0 12px; font-size: calc(16px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
   .note { margin: 0; font-weight: 700; }
   .meta { margin: 8px 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .ways { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
   .row > * { flex: 1 1 120px; }
   .edit { display: flex; flex-direction: column; gap: 8px; }

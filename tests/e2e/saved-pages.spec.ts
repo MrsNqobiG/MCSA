@@ -78,6 +78,8 @@ test('with no signal: another page says it did not load, keeps help on it, and T
   await expect(page.locator('[data-screen-code="HP-01"], [data-screen-code="X-15"]')).toHaveCount(0);
 });
 
+test.describe('without the worker', () => {
+  test.use({ serviceWorkers: 'block' }); // WebKit hides a controlled page's requests from the route below
 test('signal back: Try again opens the page', async ({ page }) => {
   await page.goto('/better-man');
   await page.waitForLoadState('networkidle');
@@ -89,4 +91,5 @@ test('signal back: Try again opens the page', async ({ page }) => {
   await page.getByRole('link', { name: 'Try again' }).click();
   await expect(page.locator('[data-screen-code="X-15"]')).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+});
 });

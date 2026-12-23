@@ -70,7 +70,7 @@ test('ST-02: sounds turned on and off again in Battery saver leave no mix behind
   await expect(page.locator('[data-now]')).toHaveText('Now: Battery saver, as it comes.');
 });
 
-test('N113 Offline-ready: every calm tool is saved, and one he never opened opens with no signal', async ({ browser }) => {
+test('N113 Offline-ready: every calm tool is saved, and one he never opened opens with no signal', async ({ browser, browserName }) => {
   const gate = await openGate();
   const ctx = await browser.newContext({ baseURL: gate.url, viewport: { width: 320, height: 640 } });
   const page = await ctx.newPage();
@@ -81,7 +81,7 @@ test('N113 Offline-ready: every calm tool is saved, and one he never opened open
   await pick(page, 'offline'); await go(page);
   await expect.poll(kept, { timeout: 20_000 }).toBe(TOOLS);
   const last = await page.evaluate(async () => { for (const k of await caches.keys()) { const t = (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname).filter((p) => p.match(/^\/(better-man\/)?tools\/./)); if (t.length) return t.at(-1)!; } return ''; });
-  gate.cut(); await ctx.setOffline(true);
+  gate.cut(); if (browserName === 'chromium') await ctx.setOffline(true); // the gate is the real cut; under the browser's own switch WebKit completes no navigation at all (GC17)
   await page.goto(last);
   await expect(page.locator('main h1').first()).toBeVisible();
   await expect(page).toHaveURL(new RegExp(last + '$'));
@@ -105,12 +105,15 @@ test('with storage blocked the app still runs, Help opens, and a switch says thi
   await page.locator('[data-action="tb.go"]', { hasText: 'Help' }).click(); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
 });
 
+test.describe('without the worker', () => {
+  test.use({ serviceWorkers: 'block' }); // WebKit hides a controlled page's requests from the route below, so the sheet loaded and nothing was tested
 test('ST-01: a sheet that did not load can be tried again', async ({ page }) => {
   await page.goto('/?screen=settings'); await page.waitForLoadState('networkidle');
   await page.route('**/_app/immutable/**', (r) => r.abort());
   await pick(page, 'saver'); await expect(page.getByRole('alert')).toContainText("That didn't load, so nothing changed.");
   expect(await mark(page)).toBeNull();
   await expect(page.getByRole('link', { name: 'open Phone mode' })).toBeVisible();
+});
 });
 
 const battery = (page: Page, level: number, charging = false) => page.addInitScript(([l, c]) => { const b = Object.assign(new EventTarget(), { level: l, charging: c }); Object.defineProperty(navigator, 'getBattery', { configurable: true, value: async () => b }); (window as unknown as { b: unknown }).b = b; }, [level, charging] as const);

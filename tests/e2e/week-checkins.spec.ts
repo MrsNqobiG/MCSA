@@ -113,7 +113,7 @@ test('another man on the same phone sees none of it, and the first finds his aga
 
 test('no signal: the tap goes into the picture, and the page opens', async ({ browser, browserName }) => {
   test.setTimeout(120_000);
-  const gate = await openGate(), ctx = await browser.newContext({ baseURL: gate.url, viewport: { width: 320, height: 700 }, timezoneId: 'Africa/Johannesburg' }), page = await ctx.newPage();
+  const gate = await openGate(), ctx = await browser.newContext({ baseURL: gate.url, viewport: { width: 320, height: 700 }, timezoneId: 'Africa/Johannesburg', serviceWorkers: 'allow' }), page = await ctx.newPage();
   await join(page); await on(page); await page.evaluate(() => navigator.serviceWorker.ready);
   await expect.poll(() => page.evaluate(async (u) => !!(await caches.match(u)), URL_)).toBe(true);
   await page.goto('/?screen=home'); await page.waitForLoadState('networkidle');

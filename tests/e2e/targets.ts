@@ -237,9 +237,11 @@ export function watchPage(page: Page): (check: () => Promise<void>) => Promise<v
   page.on('pageerror', (e) => seen.push(`page error: ${e.message} ${(e.stack ?? '').split('\n')[0]}`));
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') seen.push(`console ${m.type()}: ${m.text()}`); });
   page.on('requestfailed', (r) => seen.push(`request failed: ${r.url()} ${r.failure()?.errorText}`));
+  page.on('response', (r) => { if (r.status() >= 400) seen.push(`answer ${r.status()}: ${r.url()}`); });
+  page.on('dialog', (d) => { seen.push(`the browser asked: ${d.message().slice(0, 80)}`); void d.dismiss().catch(() => {}); }); // as Playwright does by itself; now it is on record
   return async (check) => {
     try { await check(); } catch (e) {
-      const state = await page.evaluate(() => ({ kept: Object.keys(localStorage).filter((k) => k.startsWith('mcsa.')).map((k) => `${k}=${localStorage.getItem(k)}`), html: document.documentElement.cloneNode(false) instanceof HTMLElement ? (document.documentElement.cloneNode(false) as HTMLElement).outerHTML : '', scripts: performance.getEntriesByType('resource').filter((r) => r.name.includes('/_app/')).length })).catch((x) => String(x));
+      const state = await page.evaluate(() => ({ last: (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).slice(-6).map((e) => `${e.name.split('/').pop()} ${e.responseStatus} ${e.transferSize}`), kept: Object.keys(localStorage).filter((k) => k.startsWith('mcsa.')).map((k) => `${k}=${localStorage.getItem(k)}`), html: document.documentElement.cloneNode(false) instanceof HTMLElement ? (document.documentElement.cloneNode(false) as HTMLElement).outerHTML : '', scripts: performance.getEntriesByType('resource').filter((r) => r.name.includes('/_app/')).length })).catch((x) => String(x));
       throw new Error(`${(e as Error).message}\nTHE PAGE: ${JSON.stringify(state)}\nSEEN: ${seen.slice(-15).join('\n') || 'nothing logged'}`);
     }
   };

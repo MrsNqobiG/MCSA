@@ -6089,6 +6089,28 @@ Checked: the browser jobs use a local database made for the job and filled only 
 Limits first: the guard reads the workflow files. It cannot tell whether someone writes a real person's details into a seed file or a test; ground rule 6 and review cover that.
 GUARD: `scripts/audit/ci-pins.mjs` (fails on any other repository secret in a workflow, on either token in any other job, and on a database that is not local).
 
+## L744 — the main CI job is split in three (23 Dec 2026)
+Operator, 23 Dec 2026, in this session: "Split the main job". Why: `build-audit-test` took 40 of its 45 minutes on PR #5's last finished run (run 51339355258), 24 of them the Chromium browser tests. Past 45 it is cut off and main cannot be merged to.
+Limits first: this needs two more machines per run, and GitHub queues them when it is busy, so a small pull request may not finish sooner. Real times are not known until CI runs it. Chromium is one part: at PR #5's size it needs about 25 minutes of 45.
+- Chromium browser tests: now a row of `e2e-browsers` like the other engines, with its own database and server, and counted by `scripts/audit/e2e-parts.mjs`. The step that emptied and refilled the database between the Tier-1 suite and the browser tests is gone: a fresh job has nothing to empty.
+- `drills`: fault injection, load and the infrastructure drills, on their own throwaway database as before.
+- `build-audit-test` keeps its name (main requires it by name) and everything else: install, dependency audits, SBOM, database setup, image, build, audits, formal model, size and Lighthouse, Trivy, Tier-1.
+- No check was dropped or loosened. Main also requires `report`, which waits for every job and goes red unless each one succeeded and at least 46 step outcomes say success (was 43).
+GUARD: `scripts/audit/ci-pins.mjs` (a list of every step and its job; red if one is dropped, moved, made conditional or left with no command line, if its job's gate does not read it, or if `report` does not wait for the job) and `scripts/audit/e2e-parts.mjs` with `tests/unit/e2e-parts.test.ts` (Chromium counted).
+Broken on purpose, 23 Dec. The guard, red each time: load renamed, gameday given a condition, Chromium out of the matrix, `report` not waiting for `drills`, the drills gate not reading fault, Tier-1 renamed. The real `report` gate from ci.yml on real Playwright lists, red each time: gameday failed, no drills results, the drills job cancelled, Chromium missing, one drills outcome missing. All passed: green, exactly 46.
+DEFECT: this pull request's first CI run went red on mobile Safari in a test this change does not touch (`tests/e2e/offline-queue.spec.ts`, a check-in made with no signal). The app was right: the phone clears its saved copy only when the server's answer arrives. The test looked at the phone the moment the server had the check-in, so a slow answer left one item there. Held back by 1 second, the answer makes the old check fail the same way ("Expected: 0, Received: 1"); the new check waits for the copy to go, and still fails if it never does.
+DEFECT: the request log for the browser tests wrote each line separately, so "answered" could land above "arrived" 2 ms earlier, and its own test failed on it once (Dependabot #40's run). It now goes through one stream, which keeps the order.
+GUARD: `tests/e2e/offline-queue.spec.ts` (waits for the phone's copy to be cleared, in both places) and `tests/unit/load-failure-reporter.test.ts` (1,000 lines, in order; fails on the old code).
+
+## L745 — four Dependabot updates reviewed and folded in, TypeScript 7 held back (23 Dec 2026)
+Limits first: the moderator assistant's real request was checked against a stand-in on this machine, never against Anthropic (that needs a key and costs money; the first live run is the operator's). The setup-node commit is the one Dependabot named; its CI run passed, and its source was not read here.
+- `@anthropic-ai/sdk` 0.131.0 to 1.23.0 (Dependabot #37). A real change that CI's fake provider could not show: requests now use API version 2026-10-21 and carry the key as `Authorization: Bearer`, and the allowed answers (category, suggestion) are now sent as fixed choices, where the old SDK only described them in words. Read against Anthropic's guide, https://platform.claude.com/docs/en/api/migration-2026-10-21: the app uses nothing the new version removes. The licence is now Apache 2.0 (was MIT).
+- `pg` 8.23.0 to 8.23.1 (#39): fixes only, one of them the certificate check when connecting to an IP address.
+- `@simplewebauthn/browser` 14.0.0 to 14.2.0 (#38): two new options, neither used here.
+- `actions/setup-node` 4.4.0 to 7.2.0 (#36), in every job, the new `drills` one included.
+- Held back: `typescript` 7.1.2 (#40). svelte-check calls its TypeScript 7 support experimental and refuses to check Svelte files without a further package and a tsconfig entry, which is a new dependency (§12.3) for no gain today.
+GUARD: `tests/unit/ai-request.test.ts` (the assistant's real request through the real SDK: address, version, key header, fields, fixed choices, one try only, and no suggestion on a refusal; fails on the old SDK).
+
 ### F42 — DEFECT: a stopped server never ended, and went on sending alerts (23 Dec; the cause behind GC16 and GC18)
 - **What went wrong:** after SIGTERM the web server closed, but the 10-second alert tick kept the database pools in use, so the process lived on until it was killed. It then competed with its replacement, or was killed halfway through a delivery.
 - **Now** (`src/lib/server/shutdown.ts`): on SIGTERM or SIGINT it starts no new background work, finishes what is running, ends the live streams, closes the pools and exits 0. After 15 seconds it exits 1 and logs `shutdown_cut_off`.

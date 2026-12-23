@@ -13,7 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const ENGINES = ['firefox', 'webkit', 'mobile-chrome', 'mobile-safari'];
+export const ENGINES = ['chromium', 'firefox', 'webkit', 'mobile-chrome', 'mobile-safari'];
 
 /** @typedef {{ specs?: { id: string, file: string, title: string, tests?: { projectName: string }[] }[], suites?: Suite[] }} Suite */
 

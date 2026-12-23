@@ -56,6 +56,11 @@ fly deploy
 
 The release command runs migrations 0001–0013 and provisions the six store roles before traffic is served. Watch it: `fly logs`.
 
+**Stopping (F42).** On a stop signal the server finishes the alert it is sending, then exits. It needs up to 15 seconds.
+Before the first deploy, check how long the host waits before it kills a stopping machine, and set it to at least 20 seconds.
+⟦NEEDS-SOURCE: Fly's stop-timeout setting and its default; its documentation could not be opened from the build⟧ If the host
+kills it sooner, no alert is lost: the next server sends it, perhaps a second time.
+
 ## 5. Prove the man's path
 
 ```bash

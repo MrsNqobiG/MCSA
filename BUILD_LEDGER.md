@@ -6012,3 +6012,10 @@ GUARD: `tests/tier1/care-thread.test.ts` (three new tests, failing first), `test
 - **Limits:** the monitor's alert still counts every read, so a long conversation can raise a "many reads" alert for a person to look at; it holds nobody. `/expert`'s own "Read his words" still counts every time.
 - **For whoever builds closing a request:** a man can write on a request whose status is `closed`, and nobody would be told. Nothing closes a request today.
 GUARD: `tests/tier1/care-conversation.test.ts` (8 tests, 7 failing before the fixes), `tests/tier1/decrypt-guard.test.ts`.
+
+### F42 — DEFECT: a stopped server never ended, and went on sending alerts (23 Dec; the cause behind GC16 and GC18)
+- **What went wrong:** after SIGTERM the web server closed, but the 10-second alert tick kept the database pools in use, so the process lived on until it was killed. It then competed with its replacement, or was killed halfway through a delivery.
+- **Now** (`src/lib/server/shutdown.ts`): on SIGTERM or SIGINT it starts no new background work, finishes what is running, ends the live streams, closes the pools and exits 0. After 15 seconds it exits 1 and logs `shutdown_cut_off`.
+- **An alert is not lost** if it is cut off: it is only marked sent when the delivery commits, so the next server sends it.
+- **Limits:** a cut-off alert can arrive twice. A request raised in the last moment waits for the next server, whose background work starts with its first web request (a health check is enough). How long the host waits before killing is not known here: `docs/DEPLOY.md`, NEEDS-SOURCE.
+GUARD: `tests/tier1/clean-shutdown.test.ts` (4 tests on the real built server, all failing first), `tests/unit/shutdown.test.ts`.

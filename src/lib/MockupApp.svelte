@@ -842,7 +842,7 @@
 
   {#if v.screenId === 'rooms' && !del && !fsReq}
     <!-- L613 (N7): the request button, in the JOIN pill's idiom, top right of the rooms list -->
-    <button class="join-pill" data-action="startFireside" onclick={openFiresideRequest} aria-label="Start a Fireside"><span>START ONE</span></button>
+    <button class="join-pill" data-action="startFireside" onclick={openFiresideRequest} aria-label="Start one: a Fireside"><span>START ONE</span></button>
   {/if}
 
   {#if v.showHelpBadge || del}

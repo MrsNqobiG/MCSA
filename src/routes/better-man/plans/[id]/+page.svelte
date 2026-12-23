@@ -13,11 +13,13 @@
   import { changeGoal, loadPlanJournals, deletePlan } from '$lib/goals-store.js';
   import { cosignState, planIdOf, PLANS_COPY } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
+  import { WAITING, watchNews } from '$lib/plan-news';
   import { loadCopies, copiesOf, takeBackCopies } from '$lib/shares-client';
 
   import walls from '../../../../../config/walls.v0.json';
 
-  let { data } = $props();
+  let data = $state(WAITING); // F54: asked for after the page opens, so the page opens with no signal
+  onMount(() => watchNews((n) => (data = n)));
   const id = $derived(planIdOf(page.params.id));
   let view = $state<'loading' | 'ready' | 'missing' | 'unavailable'>('loading');
   let row = $state<PlanRow | null>(null);
@@ -87,8 +89,9 @@
       const all = await loadPlans(), others = all.state === 'ready' ? all.rows.filter((r) => r.id !== id).map((r) => r.goal) : [];
       await deletePlan(id);
       let left = false; // the copies other men have go too
-      if (data.signedIn) { const c = await loadCopies(); left = c.state !== 'ok' || !(await takeBackCopies(copiesOf(g, others, c))); }
-      await goto(left ? '/cosign?left=1' : '/better-man/plans');
+      let unknown = false; // no answer at all (no signal): the page that lists his copies would not open either
+      if (data.signedIn) { const c = await loadCopies(); if (c.state !== 'signed_out') { unknown = c.state === 'error'; left = c.state !== 'ok' || !(await takeBackCopies(copiesOf(g, others, c))); } } // signed out: nobody has a copy
+      await goto(unknown ? '/better-man/plans?left=1' : left ? '/cosign?left=1' : '/better-man/plans');
     }
     catch { await say('That did not delete. Try again.'); }
     finally { busy = false; }
@@ -163,6 +166,8 @@
       <h2 id="bm09-cosign">Co-signer</h2>
       {#if !data.signedIn}
         <p>Sign in to ask someone to co-sign. Your Plan works without one.</p>
+      {:else if data.waiting}
+        <p role="status">Checking the co-sign news…</p>
       {:else if data.sharesFailed}
         <p role="status">The co-sign news can't load right now.</p>
       {:else if cs.state === 'none'}
@@ -194,7 +199,7 @@
         <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={() => change((x) => setPaused(x, true), 'Paused. Nothing breaks.')}>Pause</button>
       {/if}
       {#if confirmDelete}
-        <p role="alert">Delete this Plan and its journal from this phone?{cs.state === 'none' ? '' : ' The copy you shared goes too.'} This can't be undone.</p>
+        <p role="alert">Delete this Plan and its journal from this phone?{data.waiting || data.sharesFailed ? ' If you shared a copy, it goes too.' : cs.state === 'none' ? '' : ' The copy you shared goes too.'} This can't be undone.</p>
         <div class="row">
           <button type="button" class="lk-btn" disabled={busy} onclick={remove}>Yes, delete it</button>
           <button type="button" class="lk-btn ghost" onclick={() => (confirmDelete = false)}>Keep it</button>

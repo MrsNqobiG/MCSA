@@ -10,10 +10,13 @@
   import { ifThen, daysShowedUp } from '$lib/goals.js';
   import { planIdOf, cosignState, stillAsked, PLANS_COPY } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
+  import { WAITING, watchNews } from '$lib/plan-news';
   import { changeGoal } from '$lib/goals-store.js';
   import grootman from '../../../../../../config/grootman.v0.json';
 
-  let { data, form } = $props();
+  let { form } = $props();
+  let data = $state(WAITING); // F54: asked for after the page opens, so the page opens with no signal
+  onMount(() => watchNews((n) => (data = n)));
   const id = $derived(planIdOf(page.url.searchParams.get('plan')));
   let view = $state<'loading' | 'ready' | 'missing' | 'unavailable'>('loading');
   let row = $state<PlanRow | null>(null);
@@ -48,8 +51,10 @@
 
   {#if !data.signedIn}
     <p>Sign in to ask someone to co-sign. Your Plan works without one. <a href="/signin">Sign in</a></p>
+  {:else if data.waiting}
+    <p role="status">Checking the co-sign news…</p>
   {:else if data.sharesFailed}
-    <p role="alert">No connection to the server right now, so a co-signer can't be asked. Your Plan carries on.</p>
+    <p role="alert">The co-sign news can't load right now, so a co-signer can't be asked. Your Plan carries on.</p>
   {:else if view === 'loading'}
     <p role="status">Loading your Plan…</p>
   {:else if view === 'unavailable'}

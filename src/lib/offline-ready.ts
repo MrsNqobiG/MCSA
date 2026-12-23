@@ -12,6 +12,8 @@ export const PARTS = [
   { path: '/better-man/lookback', label: 'The weekly look-back' },
   { path: '/better-man/challenges', label: 'The solo challenges list' },
   { path: '/better-man/tools', label: 'The tools list' },
+  { path: '/better-man/plans', label: 'Your Plans page' },
+  { path: '/better-man/plans/new', label: 'Starting a Plan' },
   { path: '/messages', label: 'Your inbox page' },
   { path: '/safety/block', label: 'Blocking a man' },
   { path: '/safety/mute', label: 'Muting a man' },

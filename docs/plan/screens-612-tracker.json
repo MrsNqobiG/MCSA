@@ -5,10 +5,10 @@
     "partly": 63,
     "demo": 7,
     "listed-built": 8,
-    "code+test": 13,
-    "code-only": 22,
-    "test-only": 10,
-    "not-found": 296,
+    "code+test": 15,
+    "code-only": 21,
+    "test-only": 11,
+    "not-found": 294,
     "stub": 5,
     "not-started": 0,
     "blocked": 0,
@@ -1377,7 +1377,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/e2e/plans-offline.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
       "note": "F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages"
     },
     {
@@ -1388,7 +1388,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/e2e/plans-offline.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
       "note": "F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages"
     },
     {
@@ -1399,7 +1399,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/e2e/plans-offline.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
       "note": "F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages"
     },
     {
@@ -1881,9 +1881,9 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/help/numbers/+page.svelte, tests/e2e/gc1-help-adversarial.spec.ts",
       "note": ""
     },
     {
@@ -2046,9 +2046,9 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/help/someone-else/+page.svelte, tests/e2e/gc1-help-adversarial.spec.ts",
       "note": ""
     },
     {
@@ -3212,9 +3212,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§6 Profile and Settings",
-      "status": "code-only",
+      "status": "not-found",
       "how": "text search",
-      "evidence": "src/lib/components/ResearchMicroSurveySheet.svelte",
+      "evidence": "",
       "note": ""
     },
     {
@@ -5478,9 +5478,9 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
+      "status": "test-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "tests/unit/prelaunch-gates-audit.test.ts",
       "note": ""
     },
     {

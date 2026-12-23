@@ -194,6 +194,8 @@ test('section 3: a check-in from the Home card; his real switches; the download 
   await expect(j.locator('[data-action="c.toggle"]')).toHaveCount(4);
   const download = j.waitForEvent('download');
   await j.locator('[data-action="downloadData"]').click();
+  await j.locator('[data-host-screen="delete-export"] input[name="passphrase"]').fill('correct horse battery'); // SG3
+  await j.locator('[data-host-screen="delete-export"] button.primary').click();
   const path = await (await download).path();
   const data = JSON.parse(fs.readFileSync(path!, 'utf8'));
   expect(JSON.stringify(data)).toContain('demo_join_');

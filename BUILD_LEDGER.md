@@ -6159,3 +6159,11 @@ GUARD: `tests/tier1/shared-phone-help.test.ts` (4 of 6 failed first), `tests/e2e
 - **Limits:** the professional has no way to reach him and is not told why there is no name. A page opened fresh while signed out still shows only the numbers, with no "I'm not safe" button (L305). If another man signs in first, a kept request is still deleted (L94). The neutral line also shows for a kept check-in. Service-worker cases (no signal at start) are not run on WebKit. Wording is COPY-UNREVIEWED and CLINICIAN-UNSIGNED.
 - **Tests changed on purpose:** two expected the 401 or "Not sent" for a signed-out man, which was the defect (`shared-phone-help`, `offline-session-hint`).
 GUARD: `tests/tier1/signed-out-help.test.ts` (7; 5 of the first 6 failed first), `tests/unit/help-request-answers.test.ts`, `tests/e2e/signed-out-help.spec.ts` (6; the first 5 all failed first), `tests/e2e/offline-session-hint.spec.ts`.
+
+### F42 — DEFECT: a stopped server never ended, and went on sending alerts (23 Dec; the cause behind GC16 and GC18)
+- **What went wrong:** after SIGTERM the web server closed, but the 10-second alert tick kept the database pools in use, so the process lived on until it was killed. It then competed with its replacement, or was killed halfway through a delivery.
+- **Now** (`src/lib/server/shutdown.ts`): on SIGTERM or SIGINT it starts no new background work, finishes what is running, ends the live streams, closes the pools and exits 0. After 15 seconds it exits 1 and logs `shutdown_cut_off`.
+- **An alert is not lost** if it is cut off: it is only marked sent when the delivery commits, so the next server sends it.
+- **Notification lines too** (supervisor review): bookings, rally, experts, Fireside and reactions write a line without waiting for it, so one started in the last moment could be lost when the pools closed. The stop now waits for them, even one a last request starts while stopping.
+- **Limits:** a cut-off alert can arrive twice. A request raised in the last moment waits for the next server, whose background work starts with its first web request (a health check is enough). How long the host waits before killing is not known here: `docs/DEPLOY.md`, NEEDS-SOURCE.
+GUARD: `tests/tier1/clean-shutdown.test.ts` (4 tests on the real built server, all failing first), `tests/unit/shutdown.test.ts`.

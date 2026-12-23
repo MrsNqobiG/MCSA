@@ -1,6 +1,7 @@
 import cfg from '../../../config/alerting.v0.json';
 import { getPool, storeConfigured } from './db';
 import { log } from './log';
+import { background } from './shutdown';
 import { runOnce } from './run-once';
 import { pushTo } from './staff-push';
 import { smsTo } from './staff-sms';
@@ -48,7 +49,7 @@ export function requestTick(): void {
   const now = Date.now();
   if (now - lastRequested < 2000) return;
   lastRequested = now;
-  void outboxTick().catch(() => {});
+  background(() => outboxTick()); // F42: not while stopping; the request waits in the store for the next server
 }
 
 const fakeSent: Delivery[] = [];

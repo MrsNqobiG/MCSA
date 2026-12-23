@@ -19,9 +19,13 @@ let installed = false;
 
 /** Run one background job unless the server is stopping, and remember it until it ends. The job handles its own errors. */
 export function background(job: () => Promise<unknown>): void {
-  if (stopping) return;
-  const p: Promise<unknown> = job().catch(() => {}).finally(() => running.delete(p));
+  if (!stopping) void finishing(job());
+}
+/** Work a request has already started: always let it finish, even one begun while stopping. */
+export function finishing<T>(work: Promise<T>): Promise<T> {
+  const p: Promise<unknown> = work.catch(() => {}).finally(() => running.delete(p));
   running.add(p);
+  return work;
 }
 /** The same, on a timer. L46: unref'd, so a timer alone never keeps the process alive. */
 export function every(ms: number, job: () => Promise<unknown>): void {

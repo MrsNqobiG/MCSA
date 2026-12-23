@@ -1,3 +1,4 @@
+import { finishing } from './shutdown';
 import { getPool } from './db';
 import { log } from './log';
 import notifCfg from '../../../config/notifications.v0.json';
@@ -11,7 +12,8 @@ import { notifyAllowed } from './room-prefs';
  */
 export type Kind = 'Rooms' | 'Mentions' | 'System';
 
-export async function notify(accountId: string, kind: Kind, text: string, ref: string | null = null): Promise<void> {
+export const notify = (accountId: string, kind: Kind, text: string, ref: string | null = null): Promise<void> => finishing(writeLine(accountId, kind, text, ref)); // F42: callers do not wait for it, a stop does
+async function writeLine(accountId: string, kind: Kind, text: string, ref: string | null): Promise<void> {
   try {
     await getPool('operational').query(
       `INSERT INTO operational.notifications (account_id, kind, text, ref) VALUES ($1, $2, $3, $4)`,
@@ -47,7 +49,8 @@ export const lines = {
 };
 
 /** Rooms-kind notifications for a reaction are ONE line per post that updates its count, not one per tap. */
-export async function notifyReaction(postId: string): Promise<void> {
+export const notifyReaction = (postId: string): Promise<void> => finishing(writeReaction(postId));
+async function writeReaction(postId: string): Promise<void> {
   try {
     const op = getPool('operational');
     const { rows } = await op.query(

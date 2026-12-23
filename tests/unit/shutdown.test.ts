@@ -48,4 +48,25 @@ describe('a clean stop', () => {
     signals.SIGTERM();
     expect(exit).toHaveBeenCalledWith(1);
   });
+
+  it('a notification line, even one a last request starts while stopping, is written before the database closes', async () => {
+    const done: (() => void)[] = [];
+    vi.doMock('../../src/lib/server/db', () => ({ closePools: async () => {}, getPool: () => ({ query: () => new Promise((r) => { done.push(() => r({ rows: [], rowCount: 1 })); }) }) }));
+    try {
+      vi.resetModules();
+      mod = await import('../../src/lib/server/shutdown');
+      const { notify, notifyReaction } = await import('../../src/lib/server/notifications');
+      mod.stopCleanly();
+      void notify('a', 'System', 'x');
+      signals.SIGTERM();
+      void notifyReaction('p'); // the last request, still being answered
+      webServerClosed();
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(done).toHaveLength(2);
+      expect(exit, 'two lines are still being written').not.toHaveBeenCalled();
+      for (const f of done) f();
+      await vi.advanceTimersByTimeAsync(50);
+      expect(exit).toHaveBeenCalledWith(0);
+    } finally { vi.doUnmock('../../src/lib/server/db'); }
+  });
 });

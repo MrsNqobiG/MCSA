@@ -4,6 +4,8 @@
 
 **What you need:** a Fly.io account with a payment method; the `fly` CLI installed and signed in (`fly auth login`); this repo cloned at the frozen commit; Node 22.
 
+> **Render:** the MCSA supervisor reports that the operator chose Render (Frankfurt) on 6 Dec. That decision is not in this repository yet, and the steps below are still for Fly. Frankfurt is outside South Africa, so the cross-border question (s72) goes to the lawyer first.
+
 ## 1. Create the app (no deploy yet)
 
 ```bash
@@ -58,7 +60,7 @@ The release command runs migrations 0001–0013 and provisions the six store rol
 
 **Stopping (F42).** On a stop signal the server finishes the alert it is sending, then exits. It needs up to 15 seconds.
 Before the first deploy, check how long the host waits before it kills a stopping machine, and set it to at least 20 seconds.
-⟦NEEDS-SOURCE: Fly's stop-timeout setting and its default; its documentation could not be opened from the build⟧ If the host
+⟦NEEDS-SOURCE: the stop-timeout setting and its default, for Fly and for Render; neither's documentation could be opened from the build⟧ If the host
 kills it sooner, no alert is lost: the next server sends it, perhaps a second time.
 
 ## 5. Prove the man's path

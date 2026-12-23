@@ -231,7 +231,7 @@ export const actions = {
     // M21: the messages page of the professional who holds the request. Same order: the claim, then the guard, then the read.
     const care = 'src/routes/expert/care/[id]/+page.server.ts';
     const c = strip(fs.readFileSync(care, 'utf8'));
-    const at = ['async function read(', 'await careHeldBy(ticketId, me.accountId)', 'await beforeDecrypt(me, { ticketId, reason: why, claimed: true, thread: true })', 'if (!guard.ok) {', 'await readCareThread('].map((x) => c.indexOf(x));
+    const at = ['async function read(', 'await careHeldBy(ticketId, me.accountId)', 'await beforeDecrypt(me, { ticketId, reason: why, claimed: true, thread: true, claimedSince: held.since })', 'if (!guard.ok) {', 'await readCareThread('].map((x) => c.indexOf(x));
     expect(at.every((x, i) => x > (i ? at[i - 1] : -1)), `the order in ${care}: ${at}`).toBe(true);
     expect(c.match(/readCareThread\(/g), 'one way to read, behind the guard').toHaveLength(1);
     expect(view, 'only the messages page may read again without counting').not.toMatch(/thread: true/);

@@ -116,6 +116,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   try {
     event.locals.session = await getSession(event.cookies.get('mcsa_session'));
   } catch {
+    event.locals.sessionUnknown = true;
     event.locals.session = null; // a DB hiccup never blocks a page — least of all /crisis or /help
   }
 

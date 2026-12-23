@@ -105,7 +105,16 @@
   const QUEUED_LINE = 'Saved on this phone, not sent yet — no connection. It goes through next time you open the app with signal.';
   const NOT_SAVED_LINE = 'Not sent — no connection, and this phone would not let us save it. Try again when you have signal.';
   const NOT_SENT_LINE = 'Not sent — no connection, so we could not check it is you. Try again when you have signal.';
+  // F40: our server answered, and it was not a yes. Never shown as saved; never said to be "no connection".
+  const SIGNED_OUT_LINE = "Not sent: you're signed out. Saved on this phone; it goes when you sign in here again.";
+  const NO_ONE_LINE = "Not saved: you're not signed in, and nothing was kept on this phone.";
+  // F43: at start-up, signed out, with something still kept. Anyone may be holding the phone, so it never says what it is.
+  const WAITING_LINE = "Something saved on this phone hasn't been sent. Sign in to send it."; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
+  const LATER_LINE = 'Saved on this phone, not sent yet. It goes next time you open the app.';
+  const OTHER_LINE = 'Not sent: someone else is signed in on this phone now.';
+  const REFUSED_LINE = 'Not saved. Check what you said yes to under Privacy, then try again.';
   let queuedNotice = $state('');
+  let signedOutHere = $state(false); // the server's 401, until something is sent again
   // L67: has the start-up /api/me answered (or failed)? Until then signedIn is "not yet known", not "no".
   let sessionKnown = false;
   let sessionFailed = false;
@@ -119,20 +128,41 @@
   const sessionWaiters = [];
   function markSessionKnown() { if (sessionKnown) return; sessionKnown = true; for (const fn of sessionWaiters.splice(0)) { try { fn(); } catch { /* one waiter never blocks another */ } } }
 
-  /** POST with the same 12 s timeout; on no signal, a timeout or a server error, queue it */
+  /**
+   * POST with the same 12 s timeout. Only our server's own yes is "saved" (classifyAnswer, as the queue's flush). No signal,
+   * a timeout, signed out, a rate limit, a proxy's page: kept under his handle and said so. It goes with his handle
+   * (queuedBy), so on a shared phone the server refuses to store it as the man signed in now.
+   */
   async function saveOrQueue(path, body) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 12000);
+    let line = QUEUED_LINE;
     try {
-      const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
-      if (res.status >= 500) throw new Error('server');
-      return await res.json().catch(() => null);
+      const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, queuedBy: myHandle || undefined }), signal: ctrl.signal });
+      const json = await res.json().catch(() => null);
+      const outcome = classifyAnswer(res.status, json);
+      if (outcome === 'sent') { signedOutHere = false; return json; }
+      if (outcome === 'refused') {
+        queuedNotice = res.status === 409 ? OTHER_LINE : REFUSED_LINE;
+        if (path === '/api/checkin') logic.setState({ checkedIn: false, ...(res.status === 409 && v.is?.help ? { x_ticket: 'signedOut' } : {}) });
+        return null;
+      }
+      if (res.status === 401) {
+        signedOutHere = true;
+        // the heaviest face opens HELP, where the notice waits: the line under the numbers says it there
+        if (path === '/api/checkin' && v.is?.help) logic.setState({ x_ticket: 'signedOut' });
+        line = SIGNED_OUT_LINE;
+      } else if (res.status < 500) line = LATER_LINE;
+      throw new Error('kept');
     } catch {
       try {
         await enqueue(path, body, myHandle);
-        queuedNotice = QUEUED_LINE;
+        queuedNotice = line;
         if (path === '/api/checkin' || path === '/api/consent') sync.add({ key: `${path}:${++syncSeq}`, path }); // O4 loop 2
-      } catch { queuedNotice = NOT_SAVED_LINE; }
+      } catch {
+        queuedNotice = line === QUEUED_LINE ? NOT_SAVED_LINE : line === SIGNED_OUT_LINE ? NO_ONE_LINE : 'Not saved. Try again later.';
+        if (path === '/api/checkin') logic.setState({ checkedIn: false });
+      }
       return null;
     } finally {
       clearTimeout(t);
@@ -152,7 +182,10 @@
       if (!last && outcome === 'refused' && path === '/api/crisis/tickets' && res.status === 403 && json?.reason === 'consent_required') return 'after_consent';
       const answered = outcome !== 'retry';
       // L93: the kept help request was answered — the in-app attempts for it (same ref) stop, and the line says so
-      if (answered && path === '/api/crisis/tickets') helpRequester.settledByQueue(body?.clientRef, outcome === 'sent');
+      if (answered && path === '/api/crisis/tickets') {
+        if (res.status === 409) helpRequester.notHisSession(/** @type {string | undefined} */ (body?.clientRef)); // F41
+        else if (!helpRequester.settledByQueue(/** @type {string | undefined} */ (body?.clientRef), outcome === 'sent', json?.line) && outcome === 'sent') queuedNotice = json.notice ?? ''; // F43: what it was and how old, in the server's words
+      }
       if (outcome === 'refused') refusedKinds.add(path); // O4 loop 2: the honest line says it was not taken
       return answered ? 'sent' : 'retry';
     } catch {
@@ -165,6 +198,7 @@
   const helpRequester = createHelpRequester({
     enqueue: (path, body) => enqueue(path, body, myHandle, { hinted: !signedIn && hinted }), // L94: kept as HIS request (L309: under the hint's tag)
     removeQueued: removeWhere,
+    pageHandle: () => myHandle, // F41: whose page this is
     setState: (st) => logic.setState({ x_ticket: st }),
     // L133: the server says his switch is off — the phone's copy was stale. Take the server's word, then ask him in the moment.
     askNow: () => logic.setState({ consents: (logic.state.consents ?? []).map((/** @type {boolean} */ c, /** @type {number} */ i) => (i === 1 ? false : c)), x_askNow: 'asking' })
@@ -201,7 +235,8 @@
       await consentCleared; // never the network: only the local removal, so a kept help request is not held back
       try {
         const r = await flush(sendQueued, myHandle); // L94: only his own items
-        if (r.sent && !r.left && queuedNotice === QUEUED_LINE) queuedNotice = '';
+        if (r.sent && !r.left && [QUEUED_LINE, SIGNED_OUT_LINE, LATER_LINE, WAITING_LINE].includes(queuedNotice)) queuedNotice = '';
+        if (r.sent) signedOutHere = false;
         return r;
       } catch { return { sent: 0, left: 0 }; }
     })().finally(() => { flushRun = null; });
@@ -249,7 +284,7 @@
   const syncLine = $derived.by(() => {
     const all = Object.values(syncStates);
     if (!all.length) return '';
-    for (const k of /** @type {const} */ (['sending', 'waiting', 'failed'])) if (all.includes(k)) return SYNC_LINE[k];
+    for (const k of /** @type {const} */ (['sending', 'waiting', 'failed'])) if (all.includes(k)) return k === 'waiting' && signedOutHere ? SIGNED_OUT_LINE : SYNC_LINE[k];
     return SYNC_LINE.sent;
   });
 
@@ -415,8 +450,13 @@
     askGrantFeelings: () => { if (!signedIn) { del = 'signin'; return; } feelingsTicked = false; feelings = 'grant'; },
     // L91 DG1: one ref per check-in; the queued copy keeps it, so a lost reply + retry lands once
     saveCheckin: (moodId) => { saveOrQueue('/api/checkin', { moodId, clientRef: newClientRef() }); },
-    checkinNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; }, // N7 keeps the tap itself
-    consentNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; }, // L165: a consent move is never lost silently
+    // nothing was sent: he is told, and the card does not say "Checked in" (after the tap's own state change)
+    checkinNotSent: () => {
+      if (sessionFailed) queuedNotice = NOT_SENT_LINE;
+      else { queuedNotice = NO_ONE_LINE; signedOutHere = true; }
+      queueMicrotask(() => logic.setState({ checkedIn: false }));
+    },
+    consentNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; else { queuedNotice = NO_ONE_LINE; signedOutHere = true; } }, // L165: a consent move is never lost silently
     // L302: a post, a lesson step or the avatar, the same; once per page, so it never covers every tap (review, 10 Nov)
     choiceNotSent: () => { if (sessionFailed && !choiceNoticeShown) { choiceNoticeShown = true; queuedNotice = NOT_SENT_LINE; } },
     downloadData: () => { del = signedIn ? 'export' : 'signin'; },
@@ -741,16 +781,11 @@
       if (!signedIn) {
         forgetSignedIn().catch(() => {});
         markSessionKnown();
-        if (wasHinted) {
-          // L309 review: kept on the hint, but the server says he is signed out here now. It can never go as his, so stop,
-          // drop the kept copy, and say so plainly: never leave "it goes when there's signal" on screen.
-          const t = logic.state.x_ticket;
-          if (t === 'sending' || t === 'queued') {
-            helpRequester.cancel();
-            removeWhere((p) => p === '/api/crisis/tickets').catch(() => {});
-            logic.setState({ x_ticket: 'signedOut' });
-          } else logic.setState({});
-        }
+        if (wasHinted) logic.setState({});
+        // L309, F43: pressed on this page with no signal, and his session has ended. It goes now, without a name; the line
+        // says "sending" until the server confirms. The kept copy is dropped then, so it cannot go again under his name.
+        if (['sending', 'queued'].includes(logic.state.x_ticket)) helpRequester.goNow();
+        else keptByPath().then((k) => { if (Object.keys(k).some((p) => p !== '?')) { queuedNotice = WAITING_LINE; signedOutHere = true; } }).catch(() => {});
         return;
       }
       if (myHandle && myHandle.toLowerCase() !== String(me.handle ?? '').toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); } // review: never another man's "Sent."
@@ -798,7 +833,7 @@
     try {
       const res = await api('/api/auth/signup', { handle: handle.trim(), passphrase, ...join.payload });
       if (res?.ok) {
-        signedIn = true; sessionFailed = false; hinted = false; passphrase = ''; saved = false;
+        signedIn = true; sessionFailed = signedOutHere = hinted = false; passphrase = ''; saved = false;
         if (myHandle && myHandle.toLowerCase() !== handle.trim().toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); } // review: never another man's "Sent."
         myHandle = handle.trim(); // L309: his request can be kept as his from this page on, as after a fresh open
         hintWrite = rememberSignedIn(myHandle).catch(() => {});
@@ -903,8 +938,8 @@
   {#if queuedNotice && !v.is?.help && !v.is?.crisis}
     <!-- G1: he always knows whether what he just chose reached us. #30: never on top of the numbers or A7; it waits until he leaves them -->
     <div class="panel" data-host-screen="queued">
-      <div class="head" role="status"><h1>No connection</h1><p>{queuedNotice}</p></div>
-      <div class="foot"><button class="primary" onclick={() => { queuedNotice = ''; }}>Sharp</button></div>
+      <div class="head" role="status"><h1>{queuedNotice.startsWith('Your request') ? 'Sent' : 'Not sent'}</h1><p>{queuedNotice}</p></div>
+      <div class="foot"><button class="primary" onclick={() => { queuedNotice = ''; }}>Sharp</button>{#if signedOutHere}<button class="ghost" onclick={() => { location.href = '/signin'; }}>Sign in</button>{/if}<button class="ghost" onclick={() => { queuedNotice = ''; v.goHelp(); }}>See the help numbers</button></div>
     </div>
   {/if}
 

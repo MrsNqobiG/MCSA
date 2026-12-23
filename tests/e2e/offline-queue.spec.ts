@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { submitForm } from './targets';
 
 /**
  * G1 (gap report, 30 Sep; the approved device-storage policy, Gate 0.5) — the phone half of the
@@ -104,7 +105,7 @@ test('queued in the order check-in, consent: sent in the order consent, check-in
   await context.setOffline(true);
   await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); // first: a check-in ("Okay")
   await expect(page.locator('[data-host-screen="queued"]')).toContainText('not sent yet');
-  await page.locator('[data-host-screen="queued"] button').click(); // he dismisses the notice ("Sharp"), as he would
+  await page.locator('[data-host-screen="queued"] button').first().click(); // he dismisses the notice ("Sharp"), as he would
   await page.locator('[data-action="c.toggle"]').nth(2).click(); // then: a consent change (Research: on)
   await expect.poll(async () => (await queue(page)).n).toBe(2);
   const sent: string[] = [];
@@ -161,4 +162,137 @@ test('log-out wipes the queue and its key (approved storage policy)', async ({ p
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   expect((await queue(page)).exists).toBe(false);
 });
+});
+
+test.describe('our server refuses it: never shown as saved, never lost (F40)', () => {
+  const NOTICE = '[data-host-screen="queued"]';
+  async function signIn(page: Page, handle: string) {
+    await page.goto('/signin');
+    await page.fill('input[name="handle"]', handle);
+    await page.fill('input[name="passphrase"]', 'correct horse battery');
+    await submitForm(page, page.locator('form:has(input[name="handle"]) button').first());
+    await expect.poll(async () => (await me(page)).handle).toBe(handle);
+  }
+  /** the session ends on the server while this page stays open: the 12-hour end, or signed out from another phone */
+  const endSession = (page: Page) => call(page, '/api/auth/signout', {});
+  const me = async (page: Page) => (await server(page, '/api/me'));
+
+  test('signed out elsewhere, then a check-in: he is told, it is kept, and it goes when he signs in again', async ({ page }) => {
+    await join(page);
+    const handle = (await me(page)).handle;
+    await open(page, '?screen=home&overlay=checkin');
+    await endSession(page);
+    await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
+    await expect(page.locator(NOTICE)).toContainText("you're signed out");
+    await expect(page.locator(NOTICE)).not.toContainText('no connection');
+    await expect(page.locator(NOTICE).getByRole('button', { name: 'Sign in' })).toBeVisible();
+    await expect(page.locator(NOTICE).getByRole('button', { name: 'See the help numbers' })).toBeVisible();
+    expect((await queue(page)).n).toBe(1);
+    await page.locator(NOTICE).getByRole('button', { name: 'Sharp' }).click();
+    await expect(page.locator('[data-host="sync-status"]')).toContainText('sign in');
+    await signIn(page, handle);
+    await open(page, '?screen=home');
+    await expect.poll(async () => (await me(page)).checkedInToday).toBe(true);
+    await expect.poll(async () => (await queue(page)).n).toBe(0);
+  });
+
+  test('the heaviest face while signed out: the numbers at once, and under them that nothing was sent', async ({ page }) => {
+    await join(page);
+    await open(page, '?screen=home&overlay=checkin');
+    await endSession(page);
+    await page.locator('[data-action="m.pickAndClose"]').first().click(); // "heavy"
+    await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
+    await expect(page.locator('[data-host="ticket-status"]')).toContainText("Not sent: you're signed out");
+    expect((await queue(page)).n).toBe(1);
+  });
+
+  test('taking back a yes while signed out: told it has not reached us, kept, and it lands when he signs in again', async ({ page }) => {
+    await join(page);
+    const handle = (await me(page)).handle;
+    await open(page, '?screen=privacy');
+    await endSession(page);
+    await page.locator('[data-action="c.toggle"]').nth(1).click(); // Crisis features: on -> off
+    await expect(page.locator(NOTICE)).toContainText("Not sent: you're signed out");
+    expect((await queue(page)).n).toBe(1);
+    await signIn(page, handle);
+    await open(page, '?screen=privacy');
+    await expect.poll(async () => (await server(page, '/api/consent')).consents.crisis_features).toBe(false);
+  });
+
+  test('a shared phone: another man has signed in since; the check-in is never saved as his', async ({ page }) => {
+    await join(page);
+    await open(page, '?screen=home&overlay=checkin');
+    await endSession(page);
+    const other = 'oq_' + Math.random().toString(36).slice(2, 10);
+    expect((await call(page, '/api/auth/signup', { handle: other, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] })).status).toBe(200);
+    await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
+    await expect(page.locator(NOTICE)).toContainText('someone else is signed in');
+    await page.locator(NOTICE).getByRole('button', { name: 'See the help numbers' }).click();
+    await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
+    expect((await me(page)).checkedInToday).toBe(false);
+    await open(page, '?screen=home');
+    await page.waitForTimeout(800);
+    expect((await me(page)).checkedInToday, 'nor on the next open').toBe(false);
+  });
+
+  for (const [what, status, body, line, kept] of [
+    ['too many requests', 429, { ok: false, reason: 'rate_limited' }, 'not sent yet', 1],
+    ['a proxy page', 404, null, 'not sent yet', 1],
+    ['his yes to health data is off', 403, { ok: false, reason: 'consent_required' }, 'Not saved', 0]
+  ] as const) test(`a check-in answered with ${status} (${what}) is never shown as saved`, async ({ page }) => {
+    await join(page);
+    await open(page, '?screen=home&overlay=checkin');
+    await page.route('**/api/checkin', (r) => r.fulfill(body ? { status, contentType: 'application/json', body: JSON.stringify(body) } : { status, contentType: 'text/html', body: '<h1>nope</h1>' }));
+    await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
+    await expect(page.locator(NOTICE)).toContainText(line);
+    expect((await queue(page)).n).toBe(kept);
+  });
+
+  // Supervisor review of PR 30. A slow start: the page does not know who he is yet. Nothing may be refused as "someone else's".
+  for (const [what, screen, tap, saved] of [
+    ['an ordinary check-in', '?screen=home&overlay=checkin', (p: Page) => p.locator('[data-action="m.pickAndClose"]').nth(2).click(), async (p: Page) => (await me(p)).checkedInToday === true],
+    ['the heaviest face', '?screen=home&overlay=checkin', (p: Page) => p.locator('[data-action="m.pickAndClose"]').first().click(), async (p: Page) => (await me(p)).checkedInToday === true],
+    ['a withdrawal', '?screen=privacy', (p: Page) => p.locator('[data-action="c.toggle"]').nth(1).click(), async (p: Page) => (await server(p, '/api/consent')).consents.crisis_features === false]
+  ] as const) {
+    test(`a slow start, then ${what}: saved as his, never "someone else"`, async ({ page }) => {
+      await join(page);
+      let release!: () => void;
+      const gate = new Promise<void>((r) => { release = r; });
+      await page.route('**/api/me', async (r) => { await gate; await r.continue(); });
+      await page.goto('/' + screen);
+      await tap(page);
+      const answered = page.waitForResponse((r) => /\/api\/(checkin|consent)$/.test(r.url()) && r.request().method() === 'POST');
+      release();
+      expect((await answered).status()).toBe(200);
+      expect(await saved(page)).toBe(true);
+      await expect(page.locator(NOTICE)).toHaveCount(0);
+    });
+    test(`the start-up check fails, then ${what}: told it was not sent, never "someone else", never shown as saved`, async ({ page }) => {
+      await join(page);
+      await page.route('**/api/me', (r) => r.fulfill({ status: 503, body: 'down' }));
+      await open(page, screen);
+      await tap(page);
+      if (what === 'the heaviest face') { await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); await page.locator('[data-action="back"]').first().click(); }
+      await expect(page.locator(NOTICE)).toContainText('could not check it is you');
+      await expect(page.locator('body')).not.toContainText('Checked in. See you tomorrow');
+    });
+  }
+
+  test('a visitor who is not signed in taps a face: told nothing was kept, with sign-in and the numbers, never "Checked in"', async ({ page }) => {
+    await open(page, '?screen=home&overlay=checkin');
+    await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
+    await expect(page.locator(NOTICE)).toContainText("Not saved: you're not signed in, and nothing was kept");
+    await expect(page.locator(NOTICE).getByRole('button', { name: 'Sign in' })).toBeVisible();
+    await page.locator(NOTICE).getByRole('button', { name: 'Sharp' }).click();
+    await expect(page.locator('body')).not.toContainText('Checked in. See you tomorrow');
+  });
+
+  test('signed out, and the phone cannot keep it: not blamed on the connection', async ({ page }) => {
+    await join(page);
+    await open(page, '?screen=home&overlay=checkin');
+    await endSession(page);
+    await page.evaluate(() => { IDBFactory.prototype.open = () => { throw new Error('blocked'); }; });
+    await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
+    await expect(page.locator(NOTICE)).toContainText("Not saved: you're not signed in, and nothing was kept");
+  });
 });

@@ -138,9 +138,14 @@ const LH_ADVISORY = {}; // L731: empty. Home's LCP and performance score are req
   if (fs.existsSync(ci)) {
     const text = fs.readFileSync(ci, 'utf8');
     const jobs = text.slice(text.indexOf('\njobs:\n')).split(/\n(?=  [a-z0-9-]+:\s*\n)/).slice(1).map((b) => [b.match(/^  ([a-z0-9-]+):/)?.[1], b]);
+    // Main requires these two checks BY NAME (23 Dec): renamed, or split by a matrix, the check never reports and every merge is blocked.
+    for (const name of ['build-audit-test', 'report']) {
+      const job = jobs.find(([n]) => n === name)?.[1];
+      if (!job) fails.push(`ci.yml: the job "${name}" is gone or renamed; main requires a check with that exact name (L736)`);
+      else if (/^    (name|strategy):/m.test(job)) fails.push(`ci.yml: job "${name}" has a name: or strategy: line, which changes the name of the check main requires (L736)`);
+    }
     const report = jobs.find(([n]) => n === 'report')?.[1];
-    if (!report) fails.push('ci.yml: the report job is gone (L736)');
-    else {
+    if (report) {
       const needs = (report.match(/^    needs: \[([^\]]*)\]/m)?.[1] ?? '').split(',').map((x) => x.trim());
       for (const [n] of jobs) if (n !== 'report' && !needs.includes(n)) fails.push(`ci.yml: report does not wait for "${n}" (L736)`);
       if (!/^    if: always\(\)\s*$/m.test(report)) fails.push('ci.yml: report must run with if: always(), or a skipped report counts as passed (L736)');

@@ -5942,3 +5942,15 @@ Limits first: the image scan (`trivy-image`) stays advisory. On main it still fi
 - Home's largest-contentful-paint and performance score are errors again (L720, L721 undone). Evidence from CI logs: home missed at 3.1 to 4.3 s on 20 to 22 Dec, last at 2.58 s on 24595f2 (22 Dec 07:36 UTC). Every later run read, 6ae8618 to a1273fe, shows no warning. The logs do show warnings when there are any. By how much home passes is not known: LHCI prints a number only on a miss, so a slow runner could still turn this red.
 - Voices: `/access` dropped repeated voices in two places (G25, L723). Now only `src/lib/access-prefs.js` does. The two differed: voices with no id were kept apart by name there, and only G25's copy caught them. The one that stays now covers both.
 GUARD: `scripts/audit/ci-pins.mjs` for the gate and the budgets, `tests/unit/access-prefs.test.ts` for the voices.
+
+## L732 — two reports of the same kind gave a moderator two regions with one name; CI prints the page at a failure (23 Dec 2026)
+**DEFECT:** on `/moderate`, each report's AI-suggestion region was named "AI suggestion for: Report about a post". With two reported posts waiting, a moderator who moves by landmark heard the same name twice. L722, L727 and L730 put this down to a long queue; that was wrong. Two reports of one kind are enough, and CI's fresh database seldom had them during the sweep.
+- Fix: the hidden name now carries the place in the queue ("AI suggestion for number 2 of 5: Report about a post"). Nothing on screen changes. ⟦COPY-UNREVIEWED⟧
+GUARD: `tests/e2e/reports.spec.ts` files two post reports itself, so it does not depend on what other tests left. On the old page: fails, and the staff sweep in `tests/e2e/a11y.spec.ts` fails with it. On the fixed page: both pass.
+- `.github/workflows/ci.yml`: when a browser test fails, the page at that moment is printed in the job log as well as kept in the artifact. Reason: PR #21's WebKit recovery failure (one in seven WebKit runs) could not be explained from the log alone.
+
+## L733 — the rest of Dependabot #17, the developer tools (23 Dec 2026)
+Limits first: only Chromium runs here, and with the installed build, not the one Playwright 1.66.1 ships. CI is the first real run of the new Playwright browsers.
+- lhci 0.18.0, playwright 1.66.1, stryker 10.2.0, knip 6.57.0, lucide-static 1.94.0, svelte-check 4.8.1, vite 8.4.4, vitest 5.1.2. axe 4.14.1 came in L730.
+- Lock file: every package from registry.npmjs.org, no new install scripts, two small packages in (jsonc-parser, napi-windows-process-start-time) and two out.
+- Client JS drops from 248.32 to 246.49 kB of 250.

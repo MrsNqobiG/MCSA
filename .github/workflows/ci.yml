@@ -215,6 +215,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/ci-out/e2e-context"
           find test-results -name 'error-context.md' 2>/dev/null | while read -r f; do cp "$f" "$RUNNER_TEMP/ci-out/e2e-context/$(basename "$(dirname "$f")").md"; done || true
+          # L732: also in this log (first 6 kB of each), so a failure can be read without downloading the artifact. Synthetic data only.
+          for f in "$RUNNER_TEMP"/ci-out/e2e-context/*.md; do [ -f "$f" ] || continue; echo "::group::page at failure: $(basename "$f")"; head -c 6000 "$f"; echo; echo "::endgroup::"; done
 
       - name: record this job's outcomes
         if: always()
@@ -301,6 +303,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/ci-out/e2e-context"
           find test-results -name 'error-context.md' 2>/dev/null | while read -r f; do cp "$f" "$RUNNER_TEMP/ci-out/e2e-context/$(basename "$(dirname "$f")").md"; done || true
+          # L732: also in this log (first 6 kB of each), so a failure can be read without downloading the artifact. Synthetic data only.
+          for f in "$RUNNER_TEMP"/ci-out/e2e-context/*.md; do [ -f "$f" ] || continue; echo "::group::page at failure: $(basename "$f")"; head -c 6000 "$f"; echo; echo "::endgroup::"; done
           {
             echo "install:   ${{ steps.install.outcome }}"
             echo "setup:     ${{ steps.setup.outcome }}"

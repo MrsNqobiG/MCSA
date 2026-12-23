@@ -52,7 +52,7 @@ for (const f of files) {
     if (!text.includes('--project=chromium')) fails.push(`${f}: the main job no longer runs the chromium project (L79)`);
   }
   if (f === 'ci.yml' && !text.includes('npm audit --audit-level=high')) fails.push(`${f}: the whole-tree audit (npm audit --audit-level=high) is missing (L81: shipped framework code is listed as dev)`);
-  if (f === 'ci.yml' && !(text.includes('node tools/alloy-check.mjs') && text.includes('sha256sum -c') && text.includes('gen-alloy.mjs --check'))) fails.push(`${f}: the formal-model step (gen-alloy --check, a SHA-256-pinned Alloy jar, alloy-check) is missing or unpinned (L83)`);
+  if (f === 'ci.yml' && !(/node tools\/fetch-pinned\.mjs "\$RUNNER_TEMP\/alloy\.jar" [0-9a-f]{64} [\s\S]*?\n          node tools\/alloy-check\.mjs "\$RUNNER_TEMP\/alloy\.jar"/.test(text) && text.includes('gen-alloy.mjs --check'))) fails.push(`${f}: the formal-model step (gen-alloy --check, a SHA-256-pinned Alloy jar, alloy-check) is missing or unpinned (L83)`);
   if (f === 'ci.yml' && !text.includes('node scripts/audit/e2e-skips.mjs')) fails.push(`${f}: the e2e skip gate (node scripts/audit/e2e-skips.mjs) is missing (L77)`);
 }
 
@@ -61,7 +61,7 @@ for (const f of files) {
 {
   const ci = path.join(DIR, 'ci.yml');
   const step = fs.existsSync(ci) ? fs.readFileSync(ci, 'utf8').split(/\n(?=      - )/).find((st) => /- id: quality\b/.test(st)) : undefined;
-  if (step && /node build\/index\.js/.test(step) && !(/^\s+LH_SERVER=\$!$/m.test(step) && /^\s+trap 'kill "\$LH_SERVER"[^\n]*' EXIT$/m.test(step))) fails.push('ci.yml: the quality step starts a server and does not stop it when the step ends (GC16)');
+  if (step && /node build\/index\.js/.test(step) && !(/^\s+LH_SERVER=\$!$/m.test(step) && /^\s+trap 'kill -9 "\$LH_SERVER"[^\n]*; wait "\$LH_SERVER"[^\n]*' EXIT$/m.test(step))) fails.push('ci.yml: the quality step starts a server and does not stop it for certain (kill -9, then wait) when the step ends (GC16, L738)');
 }
 
 // L717: a job whose steps may fail without stopping it (continue-on-error) must end with its own `gate` step that is
@@ -114,6 +114,24 @@ const LH_ADVISORY = {}; // L731: empty. Home's LCP and performance score are req
         if (!allowed.includes(level)) fails.push(`lighthouserc.cjs: ${page} ${id} is "${level ?? 'missing'}", must be error (L731: no advisory budgets; see LH_ADVISORY)`);
       }
     }
+  }
+}
+
+// L735: build/** branches get no push run, so the pull_request trigger is the only thing that checks work on its way into
+// main. It must be there with no filter at all (a branches/paths/types filter is a way past it), and main's own push run too.
+{
+  const ci = path.join(DIR, 'ci.yml');
+  if (fs.existsSync(ci)) {
+    const on = fs.readFileSync(ci, 'utf8').match(/^on:\n((?:[ #].*\n|\n)*)/m)?.[1].replace(/^\s*#.*\n/gm, '') ?? '';
+    if (!/^  pull_request:[ \t]*(#.*)?\n(?! {3,}\S)/m.test(on + '\n')) fails.push('ci.yml: "pull_request:" is missing, or has a filter, so a pull request could reach main unchecked (L735)');
+    if (!/^  push:\n    branches: \[[^\]]*\bmain\b[^\]]*\]/m.test(on)) fails.push('ci.yml: pushes to main no longer run CI (L735)');
+  }
+}
+
+// L737: a raw download gives up in seconds on a busy server, or can skip its checksum. tools/fetch-pinned.mjs does neither.
+for (const f of fs.readdirSync(DIR).filter((x) => /\.ya?ml$/.test(x))) {
+  for (const line of fs.readFileSync(path.join(DIR, f), 'utf8').split('\n')) {
+    if (!/^\s*#/.test(line) && /\b(curl|wget)\b.*https:\/\//.test(line)) fails.push(`${f}: download files with tools/fetch-pinned.mjs, not ${line.trim().slice(0, 60)} (L737)`);
   }
 }
 

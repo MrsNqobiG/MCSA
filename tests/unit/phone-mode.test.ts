@@ -2,6 +2,7 @@
 // shown on every switch. Help always works, in every mode."; 6 Nov: photography in Best experience only). Kept on this
 // phone only, like the theme; applied before first paint so no photograph is requested in the other two modes.
 import { describe, it, expect } from 'vitest';
+import { ACCESS_STORE } from '../../src/lib/access-prefs.js';
 import fs from 'node:fs';
 import { MODES, MODE_KEY, BUILT, readMode, setMode, photosAllowed } from '../../src/lib/phone-mode.js';
 
@@ -77,6 +78,15 @@ describe('before first paint, and never on the help card', () => {
     expect(boot).toMatch(/setAttribute\('data-mode', m\)/);
     expect(boot).toMatch(/m === 'offline' \|\| m === 'saver'/);
     expect(boot).not.toMatch(/fetch|XMLHttpRequest|sendBeacon/);
+  });
+  it('L742: the boot script applies Calm screen from the settings key, and only a real "on"', () => {
+    const run = (kept: string | null) => {
+      const set: string[] = [];
+      new Function('localStorage', 'document', boot)({ getItem: (k: string) => (k === ACCESS_STORE ? kept : null) }, { documentElement: { setAttribute: (k: string) => set.push(k) } });
+      return set;
+    };
+    expect(run('{"calm":true}')).toEqual(['data-access-calm']);
+    for (const kept of [null, '{"calm":false}', '{"calm":"yes"}', 'null', '[]', 'not json']) expect(run(kept)).toEqual([]);
   });
   it('the help card carries no boot script', () => {
     const card = fs.readFileSync('src/lib/generated/crisis-card.html', 'utf8');

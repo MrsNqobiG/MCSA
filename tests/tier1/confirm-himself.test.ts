@@ -23,7 +23,7 @@ describe.skipIf(!HAVE_DB)('his passphrase again before export and deletion (Tier
     return { accountId: res.accountId, handle };
   };
   const post = async (h: Handler | undefined, session: unknown, body: unknown) => {
-    const res = await h!({ locals: { session }, cookies: { delete: () => {} }, url: new URL('https://localhost/'),
+    const res = await h!({ locals: { session }, cookies: { delete: () => {}, set: () => {} }, url: new URL('https://localhost/'),
       request: new Request('https://localhost/', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) }) });
     return { status: res.status, text: await res.text() };
   };
@@ -84,6 +84,16 @@ describe.skipIf(!HAVE_DB)('his passphrase again before export and deletion (Tier
       expect(await pending(who.accountId)).toBeNull();
     }
   }, 60_000);
+
+  it('F37: a page left open by another man is refused first, so it never uses up this man\'s tries', async () => {
+    const me = await join();
+    for (let i = 0; i < 6; i++) {
+      const r = await post(del.POST, me, { confirm: 'DELETE', passphrase: 'guess ' + i, as: 'someone_else' });
+      expect([r.status, JSON.parse(r.text).reason]).toEqual([409, 'other_man']);
+    }
+    expect(await pending(me.accountId)).toBeNull();
+    expect((await post(exp.POST, me, { passphrase: PASS })).status).toBe(200);
+  });
 
   it('signed out: refused before anything else', async () => {
     expect((await post(exp.POST, null, { passphrase: PASS })).status).toBe(401);

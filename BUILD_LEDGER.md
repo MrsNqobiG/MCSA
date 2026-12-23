@@ -6986,3 +6986,12 @@ GUARD: `tests/e2e/phone-mode.spec.ts`, `tests/e2e/week-checkins.spec.ts`, `tests
 - **Checks:** Chromium: `a11y`, `waiting`, `home-real`, `sync-honest-states` 194 passed (the five aside); `dm` 15 of 15. Type ratchet passes.
 GUARD: `tests/e2e/a11y.spec.ts`, `tests/e2e/home-real.spec.ts`, `tests/e2e/waiting.spec.ts`, `tests/e2e/dm.spec.ts`, `tests/e2e/sync-honest-states.spec.ts`
 
+
+### F57 — The first-visit limit is 140 kB, and two CI test faults named (23 Dec 2026)
+- **Limitation first:** both test changes pass in Chromium only; whether they hold in Safari shows in CI. The Safari log-out change means Safari and Firefox no longer use the browser's own offline switch in that one test, so that switch is tested in Chromium alone there.
+- **Operator decision ("Raise to 140 kB"):** first-visit scripts for "/" may weigh 140 kB, up from 132 kB; recorded in the decisions file. Every page address adds about 40 bytes to that visit (F55). The other limits are unchanged.
+- **Safari log-out test, cause recorded by F56's reporting:** "Importing a module script failed" after the test tool's offline switch (five runs). On Safari and Firefox the test now cuts only the server.
+- **Contrast checks, second fix:** one look for running animations came too early on a slow mobile Safari run (four screens, two specs). `settled()` waits until nothing moves on three looks in a row, capped at 4 s.
+- **Open, cause not proven:** `waiting.spec.ts:74` (Chromium, one of two runs), `goals.spec.ts:63` and `plan-reminder.spec.ts:122` (Safari), `profile-scene.spec.ts:73` (Chromium, one run).
+- **Checks:** Chromium `a11y` and `look-modes` 193 passed (the five help-wording failures aside); `sync-honest-states` 3 of 3; type ratchet and dead-code pass.
+GUARD: `.size-limit.cjs`, `tests/e2e/targets.ts`, `tests/e2e/a11y.spec.ts`, `tests/e2e/look-modes.spec.ts`, `tests/e2e/sync-honest-states.spec.ts`

@@ -5,7 +5,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import type { TestCase, TestResult } from '@playwright/test/reporter';
-import Recorder, { linesAround } from '../e2e/load-failure-reporter';
+import Recorder, { linesAround, sentOrStuck } from '../e2e/load-failure-reporter';
 import { requestLines } from '../../tools/vite/request-lines.mjs';
 
 /** L739: when a page load fails, CI says what the server saw and what Firefox logged, and nothing private. */
@@ -38,6 +38,16 @@ describe('a page load that failed explains itself', () => {
   });
   it('L742: speaks when a form was sent and no new page came', () => {
     expect(told('TimeoutError: page.waitForEvent: Timeout 30000ms exceeded while waiting for event "load"')).toContain('PAGE LOAD FAILED');
+  });
+  it('F64: names a form that was sent and a request that never finished, however many lines came after them', () => {
+    const busy = Array.from({ length: 200 }, (_, i) => `2026-12-23T01:13:39.000Z #${i + 10} GET /busy arrived\n2026-12-23T01:13:39.100Z #${i + 10} GET /busy 200 after 100 ms`);
+    const log = ['2026-12-23T01:13:10.000Z #2 POST /verify arrived', '2026-12-23T01:13:10.050Z #2 POST /verify 200 after 50 ms', '2026-12-23T01:13:10.100Z #3 GET /_app/34.js arrived',
+      '2026-12-23T01:13:10.200Z #4 POST /api/checkin arrived', '2026-12-23T01:13:10.300Z #4 POST /api/checkin 200 after 100 ms', '2026-12-23T01:13:10.400Z #5 GET /late arrived', ...busy, '2026-12-23T01:13:41.000Z #5 GET /late 200 after 30600 ms'].join('\n');
+    const got = sentOrStuck(log, END).join('\n');
+    expect(got).toContain('#2 POST /verify 200 after 50 ms');
+    expect(got).toContain('#3 GET /_app/34.js arrived');
+    expect(got, 'still waiting when the test gave up').toContain('#5 GET /late arrived');
+    expect(got).not.toMatch(/busy|checkin/);
   });
   it('says nothing for another kind of failure, or for a pass', () => {
     expect(told('Error: expect(locator).toBeVisible() failed')).toBe('');

@@ -49,6 +49,7 @@
     "/settings/phone-mode",
     "/settings/phone-mode/mix",
     "/settings/low-battery",
+    "/settings/dead-zone",
     "/settings/download-data",
     "/profile/avatar",
     "/profile/days",

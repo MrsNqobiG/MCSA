@@ -90,6 +90,7 @@
       <a class="lk-row" href="/access#appearance" data-access-link="appearance"><span class="lead"><Icon name="sun" /></span><span class="tx"><b>Appearance</b><small>Dark or light: your choice</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
       <a class="lk-row" href="/settings/area" data-area-link><span class="lead"><Icon name="map" /></span><span class="tx"><b>Your area</b><small>Your province, for events near you</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
       <a class="lk-row" href="/settings/sponsor-code" data-sponsor-link><span class="lead"><Icon name="badge" /></span><span class="tx"><b>Sponsor code</b><small>A code from your employer or sponsor</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
+      <a class="lk-row" href="/settings/dead-zone" data-deadzone-link><span class="lead"><Icon name="cloud" /></span><span class="tx"><b>Dead-zone forecast</b><small>When your signal usually drops</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
     </div>
     <div class="lk-card lk-rows">
       <div class="lk-row"><span class="lead"><Icon name="info" /></span><span class="tx"><b>About</b><small>Version 1.0.0 · Men's Conference SA</small></span></div>

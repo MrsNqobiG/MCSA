@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 153 |
+| works (checked) | 154 |
 | partly works | 63 |
 | demo only | 7 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 15 |
 | named in code, no test (unchecked) | 20 |
 | named in a test only | 11 |
-| not found in code | 292 |
+| not found in code | 291 |
 | skeleton only: hidden, not built (still to do) | 5 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -31,7 +31,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §3 Better Man: growth, learning and Man Power | 16 | 18 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 0 | 6 |
 | §4 Help: the human safety net | 8 | 4 | 0 | 0 | 8 | 3 | 1 | 29 | 0 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
-| §6 Profile and Settings | 28 | 14 | 1 | 0 | 0 | 1 | 0 | 11 | 0 | 2 | 0 | 2 |
+| §6 Profile and Settings | 29 | 14 | 1 | 0 | 0 | 1 | 0 | 10 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 51 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 0 | 3 |
@@ -362,7 +362,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-14 | Your data helped | [P] keep | not found in code | text search |  |
 | ST-15 | Today's mood on the map | [D] changed | not found in code | text search |  |
 | ST-16 | Back up my journal and goals | [D] keep | partly works | set by hand | /settings/backup — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — says there is no backup and points to the journal export; no backup service exists and goals cannot be exported |
-| ST-17 | Dead-zone forecast | [D] keep | not found in code | text search |  |
+| ST-17 | Dead-zone forecast | [D] keep | works (checked) | set by hand | /settings/dead-zone — tests/e2e/dead-zone.spec.ts, tests/unit/dead-zone.test.ts (chromium, 23 Dec 2026) — F59: forecast only (operator, 23 Dec): it says when his signal usually drops, learned on the phone; it does not save things ahead (X-09 stays not built) |
 | ST-18 | Who can see my details | [P] keep | not found in code | text search |  |
 | N33 | Access log | [P] changed | works (checked) | set by hand | /privacy/access — tests/e2e/access-log.spec.ts, tests/tier1/access-log.test.ts, tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026) — F35: reached from the privacy centre, in the current look, and in his data file. Never kept on the phone, so it needs signal. The words are not reviewed |
 | N34 | Consent receipts | [P] keep | works (checked) | set by hand | /privacy/receipts — tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026) — F35: every yes and no, with the date we got it. The date of a change made with no signal, and locking the records, are in docs/plan/needs-crisis.md |

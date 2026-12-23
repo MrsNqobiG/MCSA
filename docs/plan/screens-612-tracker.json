@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 153,
+    "works": 154,
     "partly": 63,
     "demo": 7,
     "listed-built": 8,
     "code+test": 15,
     "code-only": 20,
     "test-only": 11,
-    "not-found": 292,
+    "not-found": 291,
     "stub": 5,
     "not-started": 7,
     "blocked": 0,
@@ -3256,10 +3256,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/settings/dead-zone — tests/e2e/dead-zone.spec.ts, tests/unit/dead-zone.test.ts (chromium, 23 Dec 2026)",
+      "note": "F59: forecast only (operator, 23 Dec): it says when his signal usually drops, learned on the phone; it does not save things ahead (X-09 stays not built)"
     },
     {
       "code": "ST-18",

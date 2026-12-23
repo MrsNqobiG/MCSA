@@ -6123,3 +6123,12 @@ DEFECT: the replay check in `tests/tier1/mfa.test.ts` failed once in PR 2's CI: 
 - Two checks added: a used code across a step change, and one code sent twice at the same moment (made to overlap by holding the row).
 - Looked for the same pattern in the other tests that make codes. The browser tests reserve a step each (`tests/e2e/targets.ts`); the demo and evidence runs type a code once and check no replay.
 GUARD: `tests/tier1/mfa.test.ts`. Broken on purpose: with both replay guards taken out of mfa.ts three checks go red; with only the database one out, the same-moment check does. With only the first (`afterTimeStep`) out it stays green, because the database one still refuses every used code.
+
+## L750 — sign-in lockout tests could fail on a slow moment (23 Dec 2026)
+DEFECT: "five wrong passphrases lock the handle" in `tests/tier1/signin-step.test.ts` failed once in PR 41's CI: one of the five was answered "limited". Reported by the supervisor session, whose reading was right as far as it can be shown: when the shared count does not answer in 300 ms, the server counts alone at half the limit, two tries, on purpose (L98). The test assumed the shared count always answers in time.
+- Forced, by locking the limiter's table for one try: slow at try 3, 4 or 5 gives that early "limited"; slow at 1 or 2 changes nothing. The old test, slowed at try 3, fails at the same line with the same message. That run's log does not show the slow moment itself, so it is the likely cause there, not a proven one.
+- The lockout holds: with one slow answer at any try, never more than five wrong passphrases were checked. `ratelimit.ts` is not changed, nor its 300 ms.
+- `tests/helpers/store-answers.ts`: in tests about the shared count, only that 300 ms wait never runs out. Used in `signin-step`, `confirm-himself`, five tests of `shared-limits` and `mfa-limit`, all of which rested on the same assumption.
+- Two checks added: with no answer from the shared count, two wrong passphrases lock the handle and the right one is refused too; with one slow answer, at most five are checked.
+- With the table locked 400 ms in every 700: three of the old tests failed (two in `signin-step`, one in `shared-limits`); all pass now.
+GUARD: `tests/tier1/signin-step.test.ts` and `tests/tier1/shared-limits.test.ts`. Broken on purpose: a full limit while counting alone, and six tries for a member, each turn `signin-step` red.

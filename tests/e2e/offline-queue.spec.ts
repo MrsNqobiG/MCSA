@@ -108,10 +108,13 @@ test('queued in the order check-in, consent: sent in the order consent, check-in
   await page.locator('[data-action="c.toggle"]').nth(2).click(); // then: a consent change (Research: on)
   await expect.poll(async () => (await queue(page)).n).toBe(2);
   const sent: string[] = [];
-  page.on('request', (r) => { const p = new URL(r.url()).pathname; if (r.method() === 'POST' && (p === '/api/consent' || p === '/api/checkin')) sent.push(p); });
+  let answer: Record<string, unknown> = {};
+  page.on('request', (r) => { const p = new URL(r.url()).pathname; if (r.method() === 'POST' && (p === '/api/consent' || p === '/api/checkin')) { sent.push(p); if (p === '/api/consent') answer = r.postDataJSON(); } });
   await context.setOffline(false); // the browser's online event flushes the queue
   await expect.poll(() => sent.length).toBeGreaterThanOrEqual(2);
   expect(sent.slice(0, 2)).toEqual(['/api/consent', '/api/checkin']);
+  // SG2: his answer carries its one-time reference, how long it waited, and the version of the words on his screen
+  expect(answer).toMatchObject({ purpose: 'research', granted: true, queuedSeconds: expect.any(Number), clientRef: expect.stringMatching(/^[0-9a-f-]{36}$/), wordingVersion: expect.stringMatching(/^[0-9a-f]{16}$/) });
   await expect.poll(async () => (await queue(page)).n).toBe(0);
 });
 });

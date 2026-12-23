@@ -4,7 +4,7 @@
 // No helpline number is typed here: every value is read from docs/extracted/crisis-lines.json or the generated module.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { crisisLines, labelOverrides } from '../../src/lib/generated/crisis-lines';
 import {
   groupCrisisLines,

@@ -1,7 +1,7 @@
 // L136 (worklist #24, P4-3b): property tests on LOCKED rules, as guards before later loops touch triage and the queue.
 // Pure functions only here; the database-backed properties are in tests/tier1/triage-properties.test.ts.
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { orderForFlush, PRIORITY } from '../../src/lib/offline-queue.js';
 import { presortWith } from '../../src/lib/lexicon.js';
 

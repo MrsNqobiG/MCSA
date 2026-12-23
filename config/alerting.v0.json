@@ -5,7 +5,8 @@
   "escalateAfterSeconds": 120,
   "escalationRole": "admin",
   "escalationRoleStatus": "OPEN: the clinical lead and the operator are not named in the system yet (Amendment 02 Phase 0, decision 8). Until they are, escalation goes to active admin accounts.",
-  "lookbackHours": 24,
+  "remindEverySeconds": 3600,
+  "remindEveryStatus": "PROPOSAL, waiting on the operator and the clinical lead: how often everyone already told is reminded, by push, while a Tier-1 request still waits for a person. There is no age limit (SG1); until 23 Dec 2026 a request older than 24 hours was no longer looked at.",
   "alertText": "MCSA: someone is waiting for a person. Open the expert view.",
   "alertTextStatus": "COPY-UNREVIEWED — fixed and content-free: no name, no ticket, no reason, safe on a lock screen (WP-6).",
   "alertTextMany": "MCSA: {n} people are waiting for a person. Open the expert view."

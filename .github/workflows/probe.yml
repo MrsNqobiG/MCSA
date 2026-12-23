@@ -27,14 +27,13 @@ env:
 
 jobs:
   probe:
-    name: probe (pw ${{ matrix.pw }}, worker ${{ matrix.sw }})
+    name: probe (pw ${{ matrix.pw }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         pw: ['1.63.0', '1.66.1']
-        sw: [allow, block]
     services:
       postgres:
         image: postgres:16
@@ -54,9 +53,5 @@ jobs:
       - run: npm run migrate && npm run provision:db && node tools/seed-demo.mjs && node tools/seed-gbv-demo.mjs && npm run build
       - run: npx playwright install --with-deps firefox > /dev/null
       - name: probe
-        env: { PROBE_SW: '${{ matrix.sw }}', DEBUG: 'pw:protocol' }
         run: |
-          timeout 780 npx playwright test zz-probe --project=firefox --repeat-each=70 --workers=3 > out.log 2> proto.log || true
-          grep -E "PROBE|passed|failed|did not run" out.log | sort | uniq -c | sort -rn | head -60
-          echo "== aborted navigations"; grep -h "navigationAborted" proto.log | grep -oE '"errorText":"[^"]*"' | sort | uniq -c || true
-          echo "== around the first unknown error"; n=$(grep -n "unknown error" proto.log | head -1 | cut -d: -f1); [ -z "$n" ] || sed -n "$((n>60?n-60:1)),$((n+5))p" proto.log | cut -c1-400
+          timeout 600 npx playwright test zz-probe --project=firefox --workers=4 --trace off 2>&1 | grep -v WebServer | grep -E "PROBE|PAGE LOAD|what (the|Firefox)|^    [0-9(]|passed|failed" | cut -c1-300 || true

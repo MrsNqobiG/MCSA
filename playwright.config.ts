@@ -1,4 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { ensureDevCert, CERT_DIR } from './tools/dev-cert.mjs';
 import { BASE } from './tests/e2e/base';
 
@@ -9,6 +12,15 @@ ensureDevCert();
 // L801: one id per test run, set where the run starts; workers (and a worker restarted after a failure) inherit it.
 // Reports written row by row (tests/e2e/latency-record.ts) use it to tell this run's file from an old one.
 process.env.E2E_RUN_ID ??= `${Date.now()}-${process.pid}`;
+
+// L739: what the server saw and what Firefox logged, read by load-failure-reporter.ts only when a page load fails. In a new
+// folder outside the repository; set once here, inherited by the workers. Firefox writes its own network codes, no headers.
+if (process.env.CI && !process.env.E2E_REQUEST_LINES) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcsa-e2e-'));
+  fs.mkdirSync(path.join(dir, 'firefox'));
+  process.env.E2E_REQUEST_LINES = path.join(dir, 'requests.log');
+  process.env.E2E_FIREFOX_LOGS = path.join(dir, 'firefox');
+}
 
 /**
  * L77 (operator, 1 Oct: "all tests to pass... including chromium etc"): five browser projects.
@@ -34,7 +46,10 @@ const WORKER_REQUESTS_SEEN = ['**/offline-session-hint.spec.ts'];
 // even with ignoreHTTPSErrors; measured with a probe, 1 Oct). Test-browser settings only — the app, its
 // cookies and its headers are unchanged. WebKit needs neither.
 const chromiumTls = { launchOptions: { args: ['--ignore-certificate-errors'] } };
-const firefoxTls = { launchOptions: { firefoxUserPrefs: { 'dom.serviceWorkers.testing.enabled': true } } };
+const firefoxLog = process.env.E2E_FIREFOX_LOGS
+  ? { env: { ...(process.env as Record<string, string>), MOZ_LOG: 'timestamp,DocumentChannel:4,DocLoader:4', MOZ_LOG_FILE: path.join(process.env.E2E_FIREFOX_LOGS, 'moz-%PID') } }
+  : {};
+const firefoxTls = { launchOptions: { firefoxUserPrefs: { 'dom.serviceWorkers.testing.enabled': true }, ...firefoxLog } };
 
 // L77: on WebKit, Playwright cannot see or route the requests of a page a service worker controls (probed:
 // 0 of 1 requests seen), and whether the worker has taken control yet depends on timing — so any WebKit test
@@ -47,7 +62,7 @@ export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 120_000, // L50: a staff sign-in may wait up to 31 s for the next TOTP step (the server refuses a replayed code)
   retries: 0,
-  reporter: [['list'], ['json', { outputFile: 'test-results/e2e-report.json' }]],
+  reporter: [['list'], ['json', { outputFile: 'test-results/e2e-report.json' }], ['./tests/e2e/load-failure-reporter.ts']],
   use: {
     baseURL: BASE,
     ignoreHTTPSErrors: true // the throwaway self-signed test certificate (tools/dev-cert.mjs)

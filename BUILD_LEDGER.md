@@ -5950,6 +5950,15 @@ GUARD: `tests/tier1/alert-outbox.test.ts` (four SG1 tests, written first: all fo
 - Nothing about an answer can make the server refuse it: a reference, wait or version it can't read is ignored.
 GUARD: `tests/tier1/consent-integrity.test.ts` (written first: seven of nine failed before the change), `tests/e2e/offline-queue.spec.ts`.
 
+### SG3 — his passphrase again before he downloads his data or deletes his account (22 Dec, operator: "Start with safety gaps")
+- **Limits first:** passphrase only. Members have no passkey on this app (staff only, 1 Oct), and staff have a passphrase too, so none is offered here. Staff are not asked for their 6-digit code or passkey as well. Taking a deletion back still needs only the session. The panel's words are new and unreviewed. No screen reader or real phone was used.
+- **DEFECT:** an open session was enough. Anyone holding his unlocked phone could save a file of everything we hold, check-ins included, or start the deletion.
+- **Now:** `POST /api/me/export {passphrase}` (the GET is gone, so a link alone cannot do it) and `POST /api/me/delete {confirm:'DELETE', passphrase}`. Refusals: 403 `passphrase_needed`, 403 `passphrase_wrong`, 429 `rate_limited`.
+- **Guessing:** five wrong in 15 minutes per account, both endpoints together, counted before the check so a burst cannot pass. It also goes through the sign-in step, so it is no extra place to guess. For a member, wrong tries here count towards his sign-in lock too; staff can still sign in.
+- **DEFECT:** on a slow connection, the handle typed on `/recover` was emptied when the page's code started. It is now a default value, which leaves typed words alone.
+GUARD: `tests/tier1/confirm-himself.test.ts` (all six failed before the change); `tests/e2e/privacy-checkin.spec.ts`; `tests/e2e/recover-early-words.spec.ts` (failed before the change).
+Checks (this container): unit 1375 and Tier 1 518 passed; audits 27/27; Chromium e2e on eight specs 96 passed; client JS 248.63 of 250 kB; axe clean and no sideways scroll on both panels at 320 px. The demo scripts were edited to type the passphrase but not run here.
+
 ### GC21 — "privacy reopened offline: received null" in Firefox on PR 24: the test's second read was cut off (23 Dec)
 - **Limits first:** that CI's browser was too busy at that moment is inferred, not recorded. It fits: the test failed after 5.8 s although it waits 10 s for a screen that never comes, and CI's own page snapshot shows the Privacy centre complete.
 - **DEFECT (test only, from GC20):** `shownScreen` found the right screen, then read it a second time with a 1 s limit. A browser busy for longer than that gave nothing, and the test failed with the page on screen.

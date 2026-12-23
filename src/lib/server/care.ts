@@ -42,6 +42,7 @@ type TicketRow = {
   status: string;
   severity_tier: number | null;
   lease_until: Date | null;
+  claimed_at: Date | null;
   created_meta: { source?: string; hint?: string } | null;
 };
 
@@ -49,7 +50,7 @@ type TicketRow = {
 async function loadTicket(ticketId: string): Promise<TicketRow | null> {
   if (!UUID.test(String(ticketId ?? ''))) return null;
   const { rows } = await getPool('clinical').query(
-    `SELECT t.raised_by, t.claimed_by, t.status, t.severity_tier, t.lease_until, e.meta AS created_meta
+    `SELECT t.raised_by, t.claimed_by, t.status, t.severity_tier, t.lease_until, t.claimed_at, e.meta AS created_meta
        FROM clinical.crisis_tickets t
        LEFT JOIN clinical.ticket_events e ON e.ticket_id = t.id AND e.kind = 'created'
       WHERE t.id = $1 LIMIT 1`, [ticketId]);
@@ -102,10 +103,10 @@ export async function closeThread(ticketId: string, accountId: string): Promise<
   return true;
 }
 
-/** Does this expert hold the live claim on a request that has a thread? */
-export async function careHeldBy(ticketId: string, expertId: string): Promise<boolean> {
+/** Does this expert hold the live claim on a request that has a thread, and since when? null = he does not. */
+export async function careHeldBy(ticketId: string, expertId: string): Promise<{ since: Date | null } | null> {
   const t = await loadTicket(ticketId);
-  return hasThread(t) && participantRole(t, expertId) === 'expert';
+  return hasThread(t) && participantRole(t, expertId) === 'expert' ? { since: t.claimed_at } : null;
 }
 
 /**

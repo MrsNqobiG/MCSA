@@ -1010,3 +1010,10 @@ The operator asked to be covered for letting applicants read the public wall. **
 - **Any man can press "I'm worried about him"** (MJ-14, MS-16, MS-17). This replaces "staff-only" in the 19 Oct Interactions list. Unchanged: flags go to the on-call professional rota, and staff moderators see only that a flag exists.
 - **Open, not yet decided:** how many times one man may press it in a day, and the button's wording (clinician). The limit will ship as a setting marked unsigned, and must never hide the help numbers.
 - **Staff alerts:** build real push alerts for on-call staff, with the libraries already approved. Build the SMS step too, but leave it switched off. Nothing paid, no sign-ups, no deployment.
+
+## 23 Dec — Lockdown reads, the map's opt-in, and grootman details (operator)
+*The lockdown answer was given in chat with the Crisis and security builder and again to the MCSA supervisor ("Yes, if already helping"). The map and grootman answers were typed in the operator's other supervising session ("yes to lockdown, map opt-in and grootman details") and passed on by the supervisor.*
+- **During a security lockdown, a professional who was already helping a man may keep reading that conversation.** Only on the messages page, only for a claim that is his and began before the lockdown, every read logged with its reason as made during a lockdown. A request claimed, or claimed again, after it began can still be read once. A held account reads nothing. If either time can't be read, the one-read rule applies.
+  - **Accepted risk:** an account that was broken into could keep reading a conversation it already held. For the auditor to confirm.
+- **Majita map: a man is counted only if he opts in.** This replaces "counted unless he opts out" in the 19 Oct text.
+- **Grootman, on top of the 12 Dec terms:** at most 3 men each to start; two references, checked by the coordinator; the founders are the coordinator for now. **Open for the lawyer:** background checks. Made-up data only until then.

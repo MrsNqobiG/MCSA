@@ -30,7 +30,9 @@ const Body = z.object({
   // L93: seconds since he tapped (a retried or queued request), so the human knows how late it is. A sanity bound only.
   attemptedSeconds: z.number().int().min(0).max(366 * 24 * 3600).optional(),
   // L94: set on a request that waited in the phone's queue — whose it was. Another man's session never sends it.
-  queuedBy: z.string().max(64).optional()
+  queuedBy: z.string().max(64).optional(),
+  // F41: whose page a LIVE request comes from. Never a reason to refuse: see `shared` below. Empty = the page does not know.
+  pageHandle: z.string().max(64).optional()
 });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -52,6 +54,10 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
     // his request, kept on his phone, must not become someone else's ticket; the numbers were on his screen
     return json(NOT_YOURS, { status: 409 });
   }
+  // F41: another man has signed in on this phone since the page was opened. The request goes at once, WITHOUT a name: under
+  // the second man's name he would see the first man's thread, and refusing it would leave a man in danger alone. The
+  // second man's consent is neither read nor written. No ticket id in the answer: this is his session.
+  const shared = !!parsed.data.pageHandle && !!locals.session && queuedByMismatch(parsed.data.pageHandle, locals.session.handle);
   try {
     // identity is attached to a ticket ONLY with the man's specific Crisis-features consent (POPIA s26/s27;
     // operator decision 23 Sep); without it the ticket is raised as the help path always could — anonymous
@@ -62,7 +68,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
     // it only labels a burst for the humans and can never refuse, delay or re-route this request
     const address = (() => { try { return getClientAddress(); } catch { return 'unknown'; } })();
     const [who, floodGroup] = await Promise.all([
-      ticketIdentity({
+      shared ? { ok: true as const, raisedBy: null } : ticketIdentity({
         accountId: locals.session?.accountId ?? null, consented: parsed.data.consented === true, askedNow: parsed.data.askedNow === true,
         ref: parsed.data.clientRef && UUID.test(parsed.data.clientRef) ? parsed.data.clientRef : null,
         askedAt: parsed.data.attemptedSeconds !== undefined ? new Date(Date.now() - parsed.data.attemptedSeconds * 1000) : null
@@ -86,6 +92,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
     // L101: a Tier-1 request alerts the on-call experts NOW (the 10 s tick is the safety net). Never awaited: the
     // answer to his phone never waits on an alert.
     if (res.broadcast) requestTick(); // L103: debounced
+    if (shared) return json({ ok: true, tier: res.tier, named: false, helpUrl: '/help' });
     return json({ ok: true, ticketId: res.ticketId, tier: res.tier, helpUrl: '/help' });
   } catch {
     return json({ ok: false, helpUrl: '/help', reason: 'error' }, { status: 500 });

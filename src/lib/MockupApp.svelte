@@ -878,6 +878,10 @@
        skipped this link and landed on a button (found by the cross-browser run). An explicit tabindex puts it
        first in every engine; it stays a plain link, so it works with JavaScript off. -->
   <a class="help-first" href="/help" data-sveltekit-reload tabindex="0">I need help now</a>
+  <!-- F61: every button that opens the numbers belongs to this form, so before the app's code runs (or if it never does)
+       the browser takes the tap to /help by itself. Once the screen it opens is up in the app, the page load is stopped. It has no
+       fields: the address never says which button he pressed. -->
+  <form id="help-now" action="/help" data-sveltekit-reload hidden onsubmit={(e) => { if (logic.state.screen === (e.submitter?.dataset.action === 'goCrisis' ? 'crisis' : 'help')) e.preventDefault(); }}></form>
   {#if v.showJoinPill && !del}
     <!-- operator, 22 Sep: "add leave and join buttons for rooms". Leave is the design's own A18
          button; this is the join half, on the room itself, in the HELP badge idiom. -->
@@ -895,7 +899,7 @@
     <!-- the design's own tab-bar HELP badge, for screens that lack any help route. The join/codes
          panels sit on A2b (a badge screen) and are only HIDDEN while he is on the help screen —
          recovery codes are never discarded by asking for help. -->
-    <button class="help-badge" data-action="goHelp" onclick={() => { closeDel(); v.goHelp(); }} aria-label="Help — talk to someone now">
+    <button class="help-badge" data-action="goHelp" form="help-now" onclick={() => { closeDel(); v.goHelp(); }} aria-label="Help — talk to someone now">
       <span>HELP</span>
     </button>
   {/if}

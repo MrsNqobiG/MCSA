@@ -54,7 +54,7 @@
       <div class="lk-row soon" data-soon="account"><span class="lead"><Icon name="user" /></span><span class="tx"><b>Account</b><small>Handle, avatar, grootman</small></span><span class="soon-tag">Coming soon</span></div>
       <button class="lk-row" data-action="goPrivacy" onclick={v.goPrivacy}><span class="lead"><Icon name="shield" /></span><span class="tx"><b>Privacy &amp; data</b><small>Your data. Your call.</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
       <div class="lk-row soon" data-soon="notifications"><span class="lead"><Icon name="bell" /></span><span class="tx"><b>Notifications</b><small>Once a day, batched</small></span><span class="soon-tag">Coming soon</span></div>
-      <button class="lk-row" data-action="goHelp" onclick={v.goHelp}><span class="lead"><Icon name="buoy" /></span><span class="tx"><b>Help &amp; safety</b><small>Crisis numbers, guidelines</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
+      <button class="lk-row" data-action="goHelp" form="help-now" onclick={v.goHelp}><span class="lead"><Icon name="buoy" /></span><span class="tx"><b>Help &amp; safety</b><small>Crisis numbers, guidelines</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
     </div>
     <!-- J1: the pages this account can open, listed by the server (/api/me doors). Links only: each page checks the
          session and role itself. Only same-site paths are ever rendered as links. Absent when signed out. -->

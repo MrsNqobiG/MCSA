@@ -5,7 +5,7 @@
 <script lang="ts">
   import { onMount, tick as settle } from 'svelte';
   import { page } from '$app/state';
-  import { goto } from '$app/navigation';
+  import { goto, preloadCode } from '$app/navigation';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PlanReminder from '$lib/PlanReminder.svelte';
@@ -30,6 +30,10 @@
   let edit = $state({ when: '', will: '' });
   let editError = $state('');
   let confirmDelete = $state(false);
+  /** where he goes once it is deleted; set the moment the delete is done, so he is told before the next page's code has come */
+  let gone = $state(''), deleted = $state(false);
+  /** the next page's code is fetched while he reads the question: on a weak signal the move after "Yes" then waits for nothing */
+  const askDelete = () => { confirmDelete = true; for (const to of ['/better-man/plans', '/cosign'] as const) void preloadCode(to).catch(() => {}); };
   const started = $derived(page.url.searchParams.get('started') === '1');
 
   const cs = $derived(row && data.signedIn ? cosignState(row.goal, data.shares) : { state: 'none' as const });
@@ -88,12 +92,14 @@
     try {
       const all = await loadPlans(), others = all.state === 'ready' ? all.rows.filter((r) => r.id !== id).map((r) => r.goal) : [];
       await deletePlan(id);
+      deleted = true; await settle(); document.getElementById('bm09-gone')?.focus(); // told now, whatever the copies and the next page take
       let left = false; // the copies other men have go too
       let unknown = false; // no answer at all (no signal): the page that lists his copies would not open either
       if (data.signedIn) { const c = await loadCopies(); if (c.state !== 'signed_out') { unknown = c.state === 'error'; left = c.state !== 'ok' || !(await takeBackCopies(copiesOf(g, others, c))); } } // signed out: nobody has a copy
-      await goto(unknown ? '/better-man/plans?left=1' : left ? '/cosign?left=1' : '/better-man/plans');
+      gone = unknown ? '/better-man/plans?left=1' : left ? '/cosign?left=1' : '/better-man/plans';
+      await goto(gone);
     }
-    catch { await say('That did not delete. Try again.'); }
+    catch { if (deleted) gone = '/better-man/plans?left=1'; else await say('That did not delete. Try again.'); }
     finally { busy = false; }
   }
 </script>
@@ -108,6 +114,11 @@
     <h1>Plan</h1><p role="status">Loading…</p>
   {:else if view === 'unavailable'}
     <h1>Plan</h1><p role="alert">This phone's browser won't open its private storage, so the Plan can't load here. <button type="button" class="lk-btn ghost sm" onclick={load}>Try again</button></p>
+  {:else if deleted}
+    <!-- F65: the Plan is gone from this phone already. He is told now; the list opens when its code is here (Safari in CI: 5 s on the deleted Plan, no word). -->
+    <h1 id="bm09-gone" tabindex="-1">Plan deleted</h1>
+    <p role="status">It is off this phone. {gone ? 'Taking you to your Plans…' : 'Taking back any copy you shared…'}</p>
+    {#if gone}<a class="lk-btn ghost wide" href={gone} data-sveltekit-reload>Go to my Plans</a>{/if}
   {:else if view === 'missing' || !row}
     <h1>Plan not found</h1><p>This Plan isn't on this phone. It may have been deleted.</p>
   {:else}
@@ -205,7 +216,7 @@
           <button type="button" class="lk-btn ghost" onclick={() => (confirmDelete = false)}>Keep it</button>
         </div>
       {:else}
-        <button type="button" class="lk-btn ghost wide" onclick={() => (confirmDelete = true)}>Delete</button>
+        <button type="button" class="lk-btn ghost wide" onclick={askDelete}>Delete</button>
       {/if}
     </section>
   {/if}

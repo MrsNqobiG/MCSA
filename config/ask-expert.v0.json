@@ -1,0 +1,12 @@
+{
+  "version": "v0",
+  "status": "COPY-UNREVIEWED ⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧",
+  "note": "Ask an expert (operator, 19 and 20 Oct: he picks the professional, and that professional answers; 31 Oct: up to 3 open questions, each to a different kind). The limit of 3 is held by the database (migration 0053), not here.",
+  "types": { "GP": "gp", "Psychologist": "psychologist", "Psychiatrist": "psychiatrist", "Social worker": "social_worker" },
+  "typesNote": "Profession as kept on the professional's profile -> kind of professional. The four kinds are the operator's (31 Oct). Counsellor, Pastor / imam and Lawyer are on the sign-up list but not among the four, so they can't be asked. Psychiatrist is among the four but not on the sign-up list yet.",
+  "maxLetters": 2000,
+  "consent": {
+    "wording": "Your question may say something about your health. Only the professional you pick can open it, and each time they do is written down. You can take this yes back at any time: then they can no longer open your questions, and the ones not answered yet are taken back.",
+    "yes": "Yes, send my question"
+  }
+}

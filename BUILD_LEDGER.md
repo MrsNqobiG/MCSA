@@ -6167,3 +6167,16 @@ GUARD: `tests/tier1/clean-shutdown.test.ts` (4 tests on the real built server, a
 - **Test changed on purpose:** `help-numbers.spec.ts` expected the clinician mark on the page; it now expects "draft guidance".
 - **Limits:** the check looks for our known marks on pages for men; it does not judge the words, and it does not cover staff pages.
 GUARD: the builder-note check in `tests/e2e/a11y.spec.ts` (from PR 5; 5 pages failed first).
+
+### F59 — "Ask an expert": the store and the rules, no screens yet (23 Dec; operator 19, 20 and 31 Oct; `needs-crisis.md` point 2)
+- **Limits first:** no page uses this yet (HP-20 to HP-23, PR-20 and PR-21 are the full build's). Nothing says what a professional does when a question shows danger, how long an answer may take, or how long questions are kept: for the clinician and the lawyer. The pages must show the crisis numbers and say this is not for right now. All wording is unreviewed.
+- **Store:** `clinical.expert_questions` (migration 0053). Question and answer are each sealed with their own purpose. No link to the operational store.
+- **Held by the database:** 3 open at most, each to a different kind of professional, even when sent together; one answer; nothing rewritten; a question he takes back loses its words.
+- **His yes:** a new consent, `ask_expert`, asked with the question and checked live. Taking it back closes his open questions at once. Asking for deletion shuts the professional out too.
+- **The professional:** only the one he picked, while verified. No typed reason, but every opening is counted and logged first, shows in "Who has seen my record", and is on the monitor. Refused while he is held, in a lockdown, or when nothing can be counted: this is not the crisis path.
+- **For the auditor:** these openings share the one read limit (20 an hour), so a professional who opens more than that is held from help requests as well, as with any other read.
+- **Who can be asked:** GP, psychologist, psychiatrist, social worker. Psychiatrist is not on the professionals' sign-up list, so none can be asked yet: for the operator.
+- **His rights:** in his download; removed with his account. An answered question can't be taken back on its own: whether the professional must keep a record is the lawyer's.
+- **Found by a guard here:** my first notification line named Help, which someone could read over his shoulder. Now "There is an answer waiting for you."
+- **Also recorded:** the 6 Dec hosting decision (Render, Frankfurt, lawyer first), as passed on by the supervisor.
+GUARD: `tests/tier1/ask-expert.test.ts` (15). Written beside the code, not before it; so five rules were then broken on purpose (live consent, the picked professional, the read guard, deletion, the crisis-path exception) and each was caught. The two closed lists (sealed fields in `tests/tier1/mcs2-format.test.ts`, who may use the read guard in `tests/tier1/decrypt-guard.test.ts`) now name these additions, with the same order check as the messages page.

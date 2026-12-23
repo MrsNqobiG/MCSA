@@ -44,10 +44,11 @@ export type Decision = { ok: true; breakGlass?: boolean } | { ok: false; held: t
   | { ok: false; held: false; lockdown: false; unavailable: true }; // L365: a registration read while the guard is blind
 // L362: two kinds of staff field read share one guard and one rate: a help request's words (clinical), and an expert's
 // registration number (operational, read by a verifier). Both are personal information decrypted for a person.
-type ReadKind = 'help_request' | 'registration';
+// 'question' (Ask an expert): not the crisis path, so like a registration number it waits in a lockdown or when nothing can be counted.
+type ReadKind = 'help_request' | 'registration' | 'question';
 type Read = { kind?: ReadKind; ticketId?: string; subject?: string; reason?: string; claimed?: boolean; thread?: boolean; claimedSince?: Date | null };
-const EVENT: Record<ReadKind, string> = { help_request: 'clinical.decrypt', registration: 'registration.decrypt' };
-const FIELD_READS = `event_type IN ('clinical.decrypt', 'registration.decrypt')`;
+const EVENT: Record<ReadKind, string> = { help_request: 'clinical.decrypt', registration: 'registration.decrypt', question: 'question.decrypt' };
+const FIELD_READS = `event_type IN ('clinical.decrypt', 'registration.decrypt', 'question.decrypt')`;
 
 export function decryptRate(): { perWindow: number; windowSeconds: number; setBy: 'pending-auditor' } {
   return { perWindow: dv.hardCeilingPerActor, windowSeconds: dv.windowSeconds, setBy: 'pending-auditor' };
@@ -267,7 +268,7 @@ async function refuseHeld(staff: Staff, key: string): Promise<Decision> {
 
 async function logRead(staff: Staff, read: Read, breakGlass: string | null = null, again = false): Promise<void> {
   const kind = read.kind ?? 'help_request';
-  const which = kind === 'registration' ? { accountId: read.subject?.toLowerCase() ?? null } : { ticketId: read.ticketId?.toLowerCase() ?? null };
+  const which = kind === 'registration' ? { accountId: read.subject?.toLowerCase() ?? null } : kind === 'question' ? { questionId: read.subject?.toLowerCase() ?? null } : { ticketId: read.ticketId?.toLowerCase() ?? null };
   await auditEvent(staff.accountId, EVENT[kind], { ...which, reason: read.reason ?? null, role: staff.role, ...(again ? { again: true } : {}), ...(breakGlass ? { breakGlass: true, lockdownId: breakGlass } : {}) });
 }
 

@@ -6025,3 +6025,11 @@ DEFECT: on PR 21's re-run a Tier-1 test failed: "a flood while an older request 
 - `.github/workflows/ci.yml`: the step now ends that server with kill -9 and waits for it to be gone.
 - Open, for the crisis builder: the app itself does not stop when asked to (SIGTERM). The likely reason, not proven, is that the 10-second alert tick keeps its database connections from ever going idle. No alert is lost or doubled by it, but a real deploy would have to force the old server to stop.
 GUARD: `scripts/audit/ci-pins.mjs` fails if that step does not force the server to stop and wait for it. Seeded with the old line: FAIL; clean: PASS.
+
+## L739 — `npm run convert:mockup` works again, and CI now runs it (23 Dec 2026)
+DEFECT: the generator of `src/lib/mockup` had refused to run on main since 8 Dec (24fe6fc7). That commit turned A2b's "What each one means" from the design's link (`href="#"`, which goes nowhere) into a button, as the operator asked, but the difference was never recorded in the tool. Nothing noticed, because every test read the generated files or the tool's text and none ran it.
+- `tools/convert-mockup.mjs`: the ConsentScreen entry now records that one dropped link, by its whole tag and words, with the reason. The existing `dropped` list held actions only; it now takes a link too, more strictly: it must be the block's only use of that address, and the two buttons that replace it (the explainer, then the full notice) must be in the screen. The check on every other screen, and on everything else in A2b, is unchanged.
+- Checked first: the button does reach the full notice, by the same bindings A2 draws (`tests/e2e/consent-explainer.spec.ts`, in a browser).
+- The regenerated files are byte for byte what was committed. No consent wording and no mock-up file changed.
+Checks (this container): unit 1400 passed, 2 skipped; Tier 1 553 passed, 1 todo (one run, fresh database); audits 27/27; `consent-explainer` 2 passed on Chromium only. The new test fails on the converter as it was.
+GUARD: `tests/unit/convert-mockup.test.ts` runs the real converter in a temp copy and compares its output with what is committed; seeded: the notice button removed, a second `#` link added to A2b, an action lost on A2b, a link lost on S1 — each makes the converter fail.

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import fs from 'node:fs';
+import { EventEmitter } from 'node:events';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -55,6 +56,18 @@ describe('a page load that failed explains itself', () => {
     await expect.poll(() => fs.readFileSync(file, 'utf8')).toMatch(/#1 POST \/a arrived[\s\S]*#1 POST \/a 201 after \d+ ms/);
     expect(fs.readFileSync(file, 'utf8')).not.toMatch(/-words/);
     server.close();
+  });
+  it('each line is in the file when its moment has passed, so lines can never swap or be lost (L745)', () => {
+    const file = path.join(temp(), 'requests.log');
+    let use!: (q: http.IncomingMessage, s: http.ServerResponse, next: () => void) => void;
+    requestLines(file).configurePreviewServer({ middlewares: { use: (fn) => { use = fn; } } });
+    const states = () => fs.readFileSync(file, 'utf8').trim().split('\n').map((l) => l.replace(/^\S+ /, '').replace(/ after .*/, ''));
+    const q = { method: 'GET', url: '/a' } as http.IncomingMessage;
+    const s = Object.assign(new EventEmitter(), { writableFinished: true, statusCode: 200 });
+    use(q, s as unknown as http.ServerResponse, () => {});
+    expect(states()).toEqual(['#1 GET /a arrived']); // read at once, no waiting: a write still queued is a failure
+    s.emit('close');
+    expect(states()).toEqual(['#1 GET /a arrived', '#1 GET /a 200']);
   });
   it('writes nothing unless the browser tests ask for it', () => {
     let used = false;

@@ -6061,6 +6061,14 @@ FINDING: PR 24's Firefox job failed once with "page.goto: <unknown error>" (run 
 - The same runs tried ten ways for a page load to go wrong. None gave "<unknown error>". A service worker that never answers holds Firefox for 60 s and then the page loads, which matches the time and not the message, so it is a lead and not the cause.
 GUARD: `tests/unit/load-failure-reporter.test.ts` (prints both logs for a failed load only, from that moment only, and nothing private).
 
+## L745 — the L739 recorder could write its two lines in the wrong order (23 Dec 2026)
+DEFECT: a local run of the unit tests, with Tier 1 running beside it, failed once in `tests/unit/load-failure-reporter.test.ts`: a request's "201 after 2 ms" line stood above its "arrived" line. `tools/vite/request-lines.mjs` queued each line as a separate write (`fs.appendFile`), and two queued writes may finish in either order. It could turn CI red on any pull request, and mislead whoever reads the recorder's lines.
+- Fix: each line is written before anything else runs. A write that fails is still ignored, so it can never fail a request. Only the browser tests' server uses this; the deployed app does not.
+- Placed beside L739, which it corrects.
+- Checks (this container): unit 1413 passed, 2 skipped; Tier 1 553 passed, 1 todo; audits 27/27; `consent-explainer` on Chromium with the recorder on: 330 requests, every line in order.
+- For anyone running suites side by side: give each its own checkout. SvelteKit keeps the environment, database address included, in `.svelte-kit/generated/dev/env/config.js`, so two runs in one checkout swap databases under each other (seen here: 247 false Tier-1 failures).
+GUARD: `tests/unit/load-failure-reporter.test.ts` reads the file at once after each moment, without waiting. On the old code: fails every time. On the new: passes.
+
 ## L740 — bits-ui 2.24.3, folded in from Dependabot #16 (23 Dec 2026)
 Operator, 23 Dec 2026, in this session: "Fold in and close 16".
 - `bits-ui` 2.24.2 → 2.24.3 (MIT, same maintainer, no install scripts). The published files were compared: the only code changes are in its context menu and its select, and `src/lib/look/kit` uses neither.

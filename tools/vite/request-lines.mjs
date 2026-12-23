@@ -14,7 +14,10 @@ export function requestLines(file = process.env.E2E_REQUEST_LINES) {
     server.middlewares.use((req, res, next) => {
       const id = ++n, started = Date.now(), what = `${req.method} ${String(req.url).split('?')[0]}`;
       /** @param {string} state */
-      const line = (state) => fs.appendFile(file, `${new Date().toISOString()} #${id} ${what} ${state}\n`, () => {});
+      const line = (state) => {
+        // L745: written before anything else runs. Two queued writes (fs.appendFile) could land in the wrong order.
+        try { fs.appendFileSync(file, `${new Date().toISOString()} #${id} ${what} ${state}\n`); } catch { /* a lost note must never fail a request */ }
+      };
       line('arrived');
       res.once('close', () => line(`${res.writableFinished ? res.statusCode : 'CLOSED BEFORE IT WAS ANSWERED'} after ${Date.now() - started} ms`));
       next();

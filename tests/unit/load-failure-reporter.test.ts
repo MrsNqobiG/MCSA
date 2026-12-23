@@ -17,7 +17,7 @@ function told(message: string, status = 'failed') {
   const d = temp();
   fs.mkdirSync(path.join(d, 'firefox'));
   fs.writeFileSync(path.join(d, 'requests.log'), '2026-12-23T01:10:00.000Z #1 GET /old arrived\n2026-12-23T01:12:41.000Z #2 GET /rooms arrived\n');
-  fs.writeFileSync(path.join(d, 'firefox', 'moz-1'), '2026-12-23 01:13:39.500000 UTC - [Parent 1: Main Thread]: D/DocLoader OnStopRequest[7f] (https://localhost/?screen=private) status=2152398868 mIs\n2026-12-23 01:13:39.600000 UTC - [Parent 1: Main Thread]: D/DocLoader status=0 nothing of note\n');
+  fs.writeFileSync(path.join(d, 'firefox', 'moz-1'), '2026-12-23 01:13:39.500000 UTC - [Parent 1: Main Thread]: D/DocLoader OnStopRequest[7f] (https://localhost/?screen=private) status=2152398868 mIs\n2026-12-23 01:13:39.600000 UTC - [Parent 1: Main Thread]: D/DocLoader status=0 nothing of note\n2026-12-23 01:13:39.700000 UTC - [Parent 1: Main Thread]: D/DocLoader OnStopRequest[7f](documentchannel:https://localhost/redirected) status=2152398851 mIs\n');
   vi.stubEnv('E2E_REQUEST_LINES', path.join(d, 'requests.log'));
   vi.stubEnv('E2E_FIREFOX_LOGS', path.join(d, 'firefox'));
   const out = vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -33,6 +33,7 @@ describe('a page load that failed explains itself', () => {
     expect(t).toContain('status=0x804b0014');
     expect(t).not.toContain('nothing of note');
     expect(t).not.toContain('private');
+    expect(t).not.toContain('redirected');
   });
   it('says nothing for another kind of failure, or for a pass', () => {
     expect(told('Error: expect(locator).toBeVisible() failed')).toBe('');

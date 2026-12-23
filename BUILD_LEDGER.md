@@ -6011,7 +6011,8 @@ GUARD: `scripts/audit/ci-pins.mjs` fails if that step does not force the server 
 FINDING: PR 24's Firefox job failed once with "page.goto: <unknown error>" (run 51211104662). The test took 60 s against about 3 s in other runs, and nothing was logged to say why. The cause is still unknown: 560 test runs of the same steps in CI, on Playwright 1.63.0 and 1.66.1, with the service worker on and off, all passed.
 - `tests/e2e/load-failure-reporter.ts`: when a page load fails, the job log shows what the test server saw and what Firefox logged in the 75 seconds before. It retries nothing and changes no result.
 - `tools/vite/request-lines.mjs`: the test server notes each request's method, path, status and time. Off unless the browser tests ask; the deployed app does not use it. No query, body, header or cookie is written.
-- Not confirmed yet: that Firefox's own log carries the code. Tried here on Chromium only; the check on real Firefox is running in CI (throwaway branch, never merged).
+- Tried on real Firefox in CI (throwaway branch, never merged; runs 51219380177 and 51220171548): a dropped connection showed Firefox's own code (0x804b0014, connection reset) beside the server's lines. A load that only hangs shows no Firefox code; the sign is a request with no answer in the server's lines. Ordinary redirects and Firefox's own pages are filtered out; that filter is tested on sample lines, not yet in CI.
+- The same runs tried ten ways for a page load to go wrong. None gave "<unknown error>". A service worker that never answers holds Firefox for 60 s and then the page loads, which matches the time and not the message, so it is a lead and not the cause.
 GUARD: `tests/unit/load-failure-reporter.test.ts` (prints both logs for a failed load only, from that moment only, and nothing private).
 
 ## L740 — bits-ui 2.24.3, folded in from Dependabot #16 (23 Dec 2026)

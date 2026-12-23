@@ -12,12 +12,14 @@ const BEFORE_MS = 75_000, AFTER_MS = 2_000, MOST = 60;
 
 // Firefox writes a network code as a decimal number (2152398868); the lists of codes are in hex (0x804b0014 = connection reset)
 const cut = (l: string) => l.replace(/\?[^\s\])'"]*/g, '?…').replace(/\bstatus=(\d{10})\b/g, (_, n) => `status=0x${Number(n).toString(16)}`).slice(0, 260);
+// Not failures: 0x804b0003 is an ordinary redirect, and chrome://, moz-extension:// are Firefox's own pages (44 of 45 codes in the CI trial)
+const NOISE = /\bstatus=(2152398851|0x804b0003)\b|\((documentchannel:)?(chrome|moz-extension):/;
 /** The lines of a log whose own UTC time falls in the window, newest last. A line with no time is left out. */
 export function linesAround(text: string, end: number, keep: RegExp = /./): string[] {
   return text.split('\n').filter((l) => {
     const m = l.match(/^(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d:\d\d\.\d{3})/);
     const t = m ? Date.parse(`${m[1]}T${m[2]}Z`) : NaN;
-    return t >= end - BEFORE_MS && t <= end + AFTER_MS && keep.test(l);
+    return t >= end - BEFORE_MS && t <= end + AFTER_MS && keep.test(l) && !NOISE.test(l);
   }).slice(-MOST).map(cut);
 }
 

@@ -35,6 +35,9 @@ describe('a page load that failed explains itself', () => {
     expect(t).not.toContain('private');
     expect(t).not.toContain('redirected');
   });
+  it('L742: speaks when a form was sent and no new page came', () => {
+    expect(told('TimeoutError: page.waitForEvent: Timeout 30000ms exceeded while waiting for event "load"')).toContain('PAGE LOAD FAILED');
+  });
   it('says nothing for another kind of failure, or for a pass', () => {
     expect(told('Error: expect(locator).toBeVisible() failed')).toBe('');
     expect(told('page.goto: x', 'passed')).toBe('');

@@ -7,7 +7,7 @@ import type { Reporter, TestCase, TestResult } from '@playwright/test/reporter';
  * fails, this prints what the test server saw and what Firefox itself logged in the 75 seconds before the failure (a hung load
  * can take 60). It changes no result and retries nothing. Synthetic data only; and still no query, body, header or cookie.
  */
-export const LOAD_FAILED = /page\.(goto|reload|goBack|goForward|waitForURL)\b|NS_ERROR|<unknown error>/;
+export const LOAD_FAILED = /page\.(goto|reload|goBack|goForward|waitForURL)\b|waiting for (event "load"|navigation)|NS_ERROR|<unknown error>/;
 const BEFORE_MS = 75_000, AFTER_MS = 2_000, MOST = 60;
 
 // Firefox writes a network code as a decimal number (2152398868); the lists of codes are in hex (0x804b0014 = connection reset)

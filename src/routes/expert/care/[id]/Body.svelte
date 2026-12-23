@@ -19,9 +19,11 @@
         {#each form.messages as m}<li><h2>{m.role === 'member' ? 'He wrote' : 'On-call professional'}, {when(m.at)}</h2><p class="msg">{m.text}</p></li>{/each}
       </ul>
     {:else}<p>No messages yet.</p>{/if}
+  {/if}
+  {#if form?.mine}
     <form method="POST" action="?/reply" class="fields">
       <input type="hidden" name="why" value={form.why} /><input type="hidden" name="ref" value={data.ref} />
-      <label>Write to him<textarea name="text" rows="4" maxlength="2000" required>{form.text ?? ''}</textarea></label>
+      <label>Write to him<textarea name="text" rows="4" maxlength="2000" required>{'text' in form ? form.text : ''}</textarea></label>
       <button>Send</button>
     </form>
   {/if}

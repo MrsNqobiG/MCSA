@@ -30,7 +30,7 @@ import { recordProgress } from './triage';
 import { pushTo } from './staff-push';
 import { log } from './log';
 import alerting from '../../../config/alerting.v0.json';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 const PURPOSE = 'care.message.content';
 const MAX = 2000;
@@ -108,6 +108,16 @@ export async function careHeldBy(ticketId: string, expertId: string): Promise<bo
   return hasThread(t) && participantRole(t, expertId) === 'expert';
 }
 
+/**
+ * What is stored as client_ref: the page's one-time ref bound to the ticket, the sender and the exact words. So a double
+ * tap is one message, and a kept copy of the page sent again with other words is a new message, never lost behind the
+ * first. The ref is random and is not stored, so the stored value says nothing about the words.
+ */
+function repeatRef(ref: string, ticketId: string, senderId: string, text: string): string {
+  const h = createHash('sha256').update(JSON.stringify([ref.toLowerCase(), ticketId.toLowerCase(), senderId.toLowerCase(), text])).digest('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
 export type PostResult = { ok: true; messageId: string } | { ok: false; reason: string };
 
 /**
@@ -119,12 +129,12 @@ export async function postCareMessage(input: { ticketId: string; senderId: strin
   const text = String(input.text ?? '').trim();
   if (!text) return { ok: false, reason: 'empty' };
   if (text.length > MAX) return { ok: false, reason: 'too_long' };
-  const ref = input.clientRef && UUID.test(input.clientRef) ? input.clientRef : null;
   const t = await loadTicket(input.ticketId);
   if (!hasThread(t)) return { ok: false, reason: 'no_thread' };
   const role = participantRole(t, input.senderId);
   if (!role) return { ok: false, reason: 'not_participant' };
   const cl = getPool('clinical');
+  const ref = input.clientRef && UUID.test(input.clientRef) ? repeatRef(input.clientRef, input.ticketId, input.senderId, text) : null;
   if (ref) {
     const prior = (await cl.query(`SELECT id FROM clinical.care_messages WHERE client_ref = $1 AND ticket_id = $2`, [ref, input.ticketId])).rows[0];
     if (prior) return { ok: true, messageId: prior.id };
@@ -145,7 +155,7 @@ export async function postCareMessage(input: { ticketId: string; senderId: strin
     [id, input.ticketId, role, input.senderId, body, ref]);
   if (!ins.rows.length) {
     // a concurrent repeat with the same ref won the insert: its message is this request's message
-    const won = (await cl.query(`SELECT id FROM clinical.care_messages WHERE client_ref = $1`, [ref])).rows[0];
+    const won = (await cl.query(`SELECT id FROM clinical.care_messages WHERE client_ref = $1 AND ticket_id = $2`, [ref, input.ticketId])).rows[0];
     return { ok: true, messageId: won.id };
   }
   if (closed) await cl.query(`INSERT INTO clinical.ticket_events (ticket_id, kind) VALUES ($1, 'thread_reopened')`, [input.ticketId]);

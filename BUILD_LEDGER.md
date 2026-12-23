@@ -6003,3 +6003,12 @@ GUARD: `tests/e2e/offline-cold-open.spec.ts` (the GC21 test, and `stays`).
 - Three server-only pages now share one stylesheet and ship no page body to the browser. Client JS 249.97 of 250 kB and CSS 33.97 of 34 kB: the next screen needs room first.
 Checks (this container, fresh database): unit 1392 and Tier 1 545 passed; audits 27/27; the new spec on Chromium, WebKit and Firefox; crisis specs 73 passed on Chromium; axe clean and no sideways scroll at 320 px on both pages.
 GUARD: `tests/tier1/care-thread.test.ts` (three new tests, failing first), `tests/tier1/decrypt-guard.test.ts` (claim, then guard, then read), `tests/e2e/care-thread.spec.ts`, `tests/unit/doors.test.ts`.
+
+**M21 review fixes (23 Dec; the supervisor read the diff at 4277cec):**
+- **DEFECT 1:** an ordinary conversation held the professional's account. Every reply and every check counted as a read, so the hold came on the 11th reply. Now, on the messages page only, reading again the thread of a request he holds does not count towards his hold. It is still logged every time with its reason, marked `again`. The first read in each window counts, every different request counts, and a held account reads nothing. **For the auditor to confirm, with the rate.**
+- **DEFECT 2:** when a read was refused, the page said the request had "gone back to the queue" when it had not, sometimes beside "Sent. The claim stays yours.", and took the write box away. Now it uses the real outcome, says only what is true, and keeps the write box while the request is his.
+- **DEFECT 3:** a kept copy of the page, sent again with other words, showed "Sent." and lost them. Now only the same reference, request, sender and words is a repeat.
+- **NOT changed, for the operator:** in a lockdown he can still read a request only once (L358), so he can write but not see new answers until two admins unlock. The page says so.
+- **Limits:** the monitor's alert still counts every read, so a long conversation can raise a "many reads" alert for a person to look at; it holds nobody. `/expert`'s own "Read his words" still counts every time.
+- **For whoever builds closing a request:** a man can write on a request whose status is `closed`, and nobody would be told. Nothing closes a request today.
+GUARD: `tests/tier1/care-conversation.test.ts` (8 tests, 7 failing before the fixes), `tests/tier1/decrypt-guard.test.ts`.

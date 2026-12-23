@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { getPool } from '$lib/server/db';
-import { careHeldBy, postCareMessage, readCareThread } from '$lib/server/care';
+import { careHeldBy, postCareMessage, readCareThread, type CareMessage } from '$lib/server/care';
 import { beforeDecrypt } from '$lib/server/decrypt-guard';
 import { handBackHeld } from '$lib/server/triage';
 
@@ -18,7 +18,8 @@ export const csr = false;
 const expert = (locals: App.Locals) => requireStaff(locals, ['expert'], 'verified expert role');
 const Form = z.object({ why: z.string().catch('').transform((s) => s.trim().slice(0, 200)), text: z.string().catch(''), ref: z.uuid().catch('') });
 const fields = async (request: Request) => Form.parse(Object.fromEntries(await request.formData()));
-const GONE = 'This request is not yours any more: it went back to the queue, or it was closed. Your message was not sent.';
+const GONE = 'This request is not yours any more: it went back to the queue, or it was closed.';
+const STILL = 'The request is still yours, and nobody else has been alerted. You can still write to him. If you cannot carry on, ask another on-call professional.';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
   const me = expert(locals);
@@ -26,18 +27,22 @@ export const load: PageServerLoad = async ({ locals, params }) => {
   return { ref: randomUUID() as string };
 };
 
-async function read(me: ReturnType<typeof expert>, ticketId: string, why: string) {
-  if (!why) return { ok: false as const, message: 'Give a reason first. It is logged.' };
-  if (!(await careHeldBy(ticketId, me.accountId))) return { ok: false as const, message: GONE };
-  const guard = await beforeDecrypt(me, { ticketId, reason: why, claimed: true });
+/** One read, and whether the request is his when it is over: the page says only what is true at that moment. */
+async function read(me: ReturnType<typeof expert>, ticketId: string, why: string): Promise<{ mine: boolean; messages?: CareMessage[]; message?: string }> {
+  if (!(await careHeldBy(ticketId, me.accountId))) return { mine: false, message: GONE };
+  if (!why) return { mine: true, message: 'Give a reason first. It is logged.' };
+  const guard = await beforeDecrypt(me, { ticketId, reason: why, claimed: true, thread: true });
   if (!guard.ok) {
-    // as on the queue (L368): a held account gives the request back, so the man is never left waiting on it
-    if (!guard.lockdown) await handBackHeld(ticketId, me.accountId).catch(() => false);
-    return { ok: false as const, message: guard.lockdown ? 'Reading is paused for every staff account: a security lockdown. You have already read this request once during it.' : 'Your reads are held for review by an admin. This request has gone back to the queue so another professional can reach him.' };
+    // as on the queue (L368): a held account gives the request back, unless he is already with the man
+    const cause = guard.lockdown ? 'You cannot read new messages now: reading is paused for every staff account (a security lockdown), and you have already read this request once during it.'
+      : 'You cannot read new messages now: your reads are held for review by an admin.';
+    if (!guard.lockdown && (await handBackHeld(ticketId, me.accountId).catch(() => false))) return { mine: false, message: `${cause} This request has gone back to the queue so another professional can reach him.` };
+    const mine = await careHeldBy(ticketId, me.accountId);
+    return { mine, message: `${cause} ${mine ? STILL : GONE}` };
   }
   await getPool('clinical').query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'decrypted', $2)`, [ticketId, JSON.stringify({ by: me.accountId })]);
   const r = await readCareThread({ ticketId, readerId: me.accountId, reason: why });
-  return r.ok ? { ok: true as const, messages: r.messages } : { ok: false as const, message: GONE };
+  return r.ok ? { mine: true, messages: r.messages } : { mine: false, message: GONE };
 }
 
 export const actions: Actions = {
@@ -45,17 +50,16 @@ export const actions: Actions = {
     const me = expert(locals);
     const { why } = await fields(request);
     const r = await read(me, params.id, why);
-    return r.ok ? { why, messages: r.messages } : fail(403, { message: r.message });
+    return r.messages ? { why, ...r } : fail(403, { why, ...r });
   },
   reply: async ({ locals, params, request }) => {
     const me = expert(locals);
     const { why, text, ref } = await fields(request);
     const sent = await postCareMessage({ ticketId: params.id, senderId: me.accountId, text, clientRef: ref });
     const r = await read(me, params.id, why);
-    const messages = r.ok ? r.messages : undefined;
-    if (sent.ok) return { why, messages, done: 'Sent. The claim stays yours.', ...(r.ok ? {} : { message: r.message }) };
-    const message = sent.reason === 'closed' ? 'Not sent. He stopped these messages. If he writes again, you can answer.'
-      : sent.reason === 'empty' ? 'Write something first.' : sent.reason === 'too_long' ? 'Not sent: over 2000 letters. Send it in two parts.' : GONE;
-    return fail(400, { why, text, messages, message });
+    if (sent.ok) return { why, ...r, done: 'Sent.' };
+    const not = sent.reason === 'closed' ? 'Not sent. He stopped these messages. If he writes again, you can answer.'
+      : sent.reason === 'empty' ? 'Write something first.' : sent.reason === 'too_long' ? 'Not sent: over 2000 letters. Send it in two parts.' : 'Not sent.';
+    return fail(400, { why, text, ...r, message: r.message ? `${not} ${r.message}` : not });
   }
 };

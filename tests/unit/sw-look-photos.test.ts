@@ -20,9 +20,9 @@ describe('the worker and the photographs', () => {
     expect(sw).toMatch(/url\.pathname\.startsWith\('\/look\/'\)/);
     const block = lookBlock();
     expect(block.length).toBeGreaterThan(100);
-    expect(block).toContain('caches.match(event.request)');
-    expect(block).toContain('caches.open(ART)');
-    expect(block).not.toContain('caches.open(SHELL)');
+    expect(block).toContain('kept(event.request)');
+    expect(block).toContain('keep(ART, event.request, res)');
+    expect(block).not.toContain('SHELL');
   });
   it('a photograph request has an explicit timeout (CLAUDE.md §4: every network call)', () => {
     expect(lookBlock()).toContain('setTimeout(() => ctrl.abort(), 8000)');

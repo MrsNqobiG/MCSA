@@ -5949,3 +5949,11 @@ GUARD: `tests/tier1/alert-outbox.test.ts` (four SG1 tests, written first: all fo
 - **Fix:** migration 0049 takes UPDATE, DELETE and TRUNCATE away from the app's login (deleting an account still removes his records) and adds a reference per answer. The phone sends that reference, how long the answer waited, and the version of the words on its screen. A "no" always takes effect; a "yes" is not stored if he said no after it. Words we never published are marked "not known", never claimed as the ones he saw.
 - Nothing about an answer can make the server refuse it: a reference, wait or version it can't read is ignored.
 GUARD: `tests/tier1/consent-integrity.test.ts` (written first: seven of nine failed before the change), `tests/e2e/offline-queue.spec.ts`.
+
+### GC21 — "privacy reopened offline: received null" in Firefox on PR 24: the test's second read was cut off (23 Dec)
+- **Limits first:** that CI's browser was too busy at that moment is inferred, not recorded. It fits: the test failed after 5.8 s although it waits 10 s for a screen that never comes, and CI's own page snapshot shows the Privacy centre complete.
+- **DEFECT (test only, from GC20):** `shownScreen` found the right screen, then read it a second time with a 1 s limit. A browser busy for longer than that gave nothing, and the test failed with the page on screen.
+- **Not the app:** 82 normal repeats passed in Firefox, most under heavy load, and in 75 watched opens the screen never went away.
+- **Fix:** it returns the screen as first read, with no second read and no longer wait. A separate check, half a second later, says the screen is still there. A wrong screen is still named and still fails.
+- **Proof** (Firefox, the browser held for 2.5 s right after the first read): the old helper gave nothing 5 times of 5, the new one the right screen 5 of 5. A screen made to vanish failed the new check 10 of 10. The spec passes on Firefox, WebKit and Chromium.
+GUARD: `tests/e2e/offline-cold-open.spec.ts` (the GC21 test, and `stays`).

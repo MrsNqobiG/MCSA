@@ -2,6 +2,8 @@ import cfg from '../../../config/alerting.v0.json';
 import { getPool, storeConfigured } from './db';
 import { log } from './log';
 import { runOnce } from './run-once';
+import { pushTo } from './staff-push';
+import { smsTo } from './staff-sms';
 
 /**
  * L100 — the Tier-1 alert outbox (Amendment 02 Phase 1 item 4; Master Plan §2.2 #7; pre-mortem A5, the #1 risk).
@@ -17,8 +19,9 @@ import { runOnce } from './run-once';
  *   2. CANCEL: alerts still waiting for a ticket a person has claimed are cancelled — nothing new goes after a claim.
  *   3. DELIVER: waiting alerts go through the configured sender, each once (row-locked, marked sent in the same
  *      transaction).
- * Senders: real Web Push and SMS are §12.3 stops (operator, 7 Nov). Until approved: ALERT_SENDER=fake (tests, demo)
- * records the delivery in memory; 'none' (the default) leaves alerts pending and counted — never silently dropped.
+ * Senders (SG4; operator, 23 Dec): ALERT_SENDER=push sends real Web Push (staff-push.ts). SMS is built but switched off
+ * (staff-sms.ts), so that step waits, counted, while the ladder goes on. ALERT_SENDER=fake (tests, demo) records the
+ * delivery in memory; 'none' (the default) leaves alerts pending and counted — never silently dropped.
  * The text is fixed and content-free (config/alerting.v0.json alertText): no man, no ticket, no reason (WP-6).
  * L103 (from the L101 security review):
  *   - only VERIFIED, active experts whose accounts are not being deleted are alerted (the claim path's own checks);
@@ -56,8 +59,7 @@ export const alertTimings = () => ({ smsAfterSeconds: cfg.smsAfterSeconds, escal
 /** The role escalation goes to (config; the named clinical lead and operator are OPEN). Exposed for tests. */
 export const escalationRole = () => cfg.escalationRole as string;
 
-/** The sender seam: one message to one person on one channel. True when delivered. A real sender replaces this
- * behind a §12.3 approval. */
+/** The sender seam: one message to one person on one channel. True when the push or SMS service accepted it. */
 async function send(d: Delivery): Promise<boolean> {
   const mode = process.env.ALERT_SENDER ?? 'none';
   if (mode === 'fake') {
@@ -67,6 +69,7 @@ async function send(d: Delivery): Promise<boolean> {
     fakeSent.push(d);
     return true;
   }
+  if (mode === 'push') return d.channel === 'sms' ? smsTo(d.recipient, d.text) : pushTo(d.recipient, d.text);
   return false; // 'none': kept pending and counted
 }
 
@@ -122,8 +125,10 @@ export async function outboxTick(now: Date = new Date()): Promise<{ planned: num
         WHERE o.status = 'pending' AND t.status IN ('broadcast', 'fallback')
         GROUP BY 1, 2`)).rows as { recipient: string; channel: Channel; n: number; maxId: string; tickets: string[] }[];
     let sent = 0;
-    for (const g of groups) {
-      const ok = await send({ recipient: g.recipient, channel: g.channel, ticketIds: g.tickets, text: textFor(g.n) }).catch(() => false);
+    // all at once: one slow push service must not hold up the next person's alert
+    const oks = await Promise.all(groups.map((g) => send({ recipient: g.recipient, channel: g.channel, ticketIds: g.tickets, text: textFor(g.n) }).catch(() => false)));
+    for (const [i, g] of groups.entries()) {
+      const ok = oks[i];
       const r = await cl.query(
         `UPDATE clinical.alert_outbox o SET attempts = attempts + 1${ok ? `, status = 'sent', sent_at = now()` : ''}
            FROM clinical.crisis_tickets t

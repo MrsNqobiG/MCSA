@@ -73,7 +73,7 @@ await c.end();
  */
 const MON = roles.find((r) => r.schema === 'monitor')?.user ?? '(no monitor login configured)';
 const EXPECTED = [
-  [`cross-store: ${MON} (monitor) has SELECT(status,created_at) on clinical.alert_outbox`, 'L101 (0027_alert_outbox.sql): the monitor counts undelivered Tier-1 alerts — status and age only, never the recipient or the ticket'],
+  [`cross-store: ${MON} (monitor) has SELECT(step,status,created_at) on clinical.alert_outbox`, 'L101 (0027_alert_outbox.sql), SG4 (0051): the monitor counts undelivered Tier-1 alerts — step, status and age only, never the recipient or the ticket'],
   [`cross-store: ${MON} (monitor) has SELECT(created_at,severity_tier,status,claimed_at,timeout_at) on clinical.crisis_tickets`, 'Block M5 (0011_monitor.sql): ticket status and timing columns only — never content_enc, raised_by or claimed_by'],
   [`cross-store: ${MON} (monitor) has SELECT(ticket_id,at,kind) on clinical.ticket_events`, 'Block M5 (0011_monitor.sql): event kind and time for the fallback detector — never meta'],
   [`cross-store: ${MON} (monitor) has SELECT(is_backup,active) on operational.on_call`, 'Block M5: roster counts for roster_empty — never who is on call'],

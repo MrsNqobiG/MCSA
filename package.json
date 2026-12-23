@@ -26,7 +26,7 @@
     "quality:all-pages": "unlighthouse-ci --config-file unlighthouse.config.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "0.131.0",
+    "@anthropic-ai/sdk": "1.23.0",
     "@internationalized/date": "3.12.4",
     "@simplewebauthn/browser": "14.0.0",
     "@simplewebauthn/server": "14.2.1",

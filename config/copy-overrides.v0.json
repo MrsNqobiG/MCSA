@@ -70,6 +70,10 @@
       "value": "Sent to the on-call team.",
       "status": "canonical 7 Nov (tick model): shown only after the server confirms the request. \"Seen by a counsellor\" is OPEN for the clinician and not built."
     },
+    "ticketSentNoName": {
+      "value": "Sent to the on-call team, without your name, because someone else is signed in on this phone. They cannot reply to you in the app. Please use a number above now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F41): the line under the numbers after \"I'm not safe\" from a page left open on a shared phone. Shown only after the server confirms. Plain crisis voice. Never promises contact."
+    },
     "ticketLink": {
       "value": "Write to them",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (M21): the link to his message thread, only after the server confirms the request. Never promises an answer."

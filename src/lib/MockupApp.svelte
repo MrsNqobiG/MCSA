@@ -180,7 +180,10 @@
       if (!last && outcome === 'refused' && path === '/api/crisis/tickets' && res.status === 403 && json?.reason === 'consent_required') return 'after_consent';
       const answered = outcome !== 'retry';
       // L93: the kept help request was answered — the in-app attempts for it (same ref) stop, and the line says so
-      if (answered && path === '/api/crisis/tickets') helpRequester.settledByQueue(body?.clientRef, outcome === 'sent');
+      if (answered && path === '/api/crisis/tickets') {
+        if (res.status === 409) helpRequester.notHisSession(body?.clientRef); // F41
+        else helpRequester.settledByQueue(body?.clientRef, outcome === 'sent');
+      }
       if (outcome === 'refused') refusedKinds.add(path); // O4 loop 2: the honest line says it was not taken
       return answered ? 'sent' : 'retry';
     } catch {
@@ -193,6 +196,7 @@
   const helpRequester = createHelpRequester({
     enqueue: (path, body) => enqueue(path, body, myHandle, { hinted: !signedIn && hinted }), // L94: kept as HIS request (L309: under the hint's tag)
     removeQueued: removeWhere,
+    pageHandle: () => myHandle, // F41: whose page this is
     setState: (st) => logic.setState({ x_ticket: st }),
     // L133: the server says his switch is off — the phone's copy was stale. Take the server's word, then ask him in the moment.
     askNow: () => logic.setState({ consents: (logic.state.consents ?? []).map((/** @type {boolean} */ c, /** @type {number} */ i) => (i === 1 ? false : c)), x_askNow: 'asking' })

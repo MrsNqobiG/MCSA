@@ -20,7 +20,8 @@ const TICKET = '/api/crisis/tickets';
  * @param {{
  *   enqueue: (path: string, body: any) => Promise<void>,
  *   removeQueued: (pred: (path: string, body: any) => boolean) => Promise<void>,
- *   setState: (state: 'sending' | 'sent' | 'queued' | 'notSaved' | '') => void,
+ *   setState: (state: 'sending' | 'sent' | 'sentNoName' | 'queued' | 'notSaved' | '') => void,
+ *   pageHandle?: () => string,
  *   askNow?: () => void,
  *   fetchImpl?: typeof fetch,
  * }} deps
@@ -35,13 +36,13 @@ export function createHelpRequester(deps) {
     clearTimeout(run.timer);
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), cfg.attemptTimeoutMs);
-    let outcome = 'retry';
+    let outcome = 'retry', named = true;
     try {
-      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), attemptedSeconds: Math.round((Date.now() - run.tappedAt) / 1000) };
+      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), attemptedSeconds: Math.round((Date.now() - run.tappedAt) / 1000), pageHandle: deps.pageHandle?.() || undefined };
       const res = await doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
       const json = await res.json().catch(() => null);
       const answer = classifyAnswer(res.status, json); // L163: a proxy's page is never "sent" or "refused"
-      if (answer === 'sent') outcome = 'sent';
+      if (answer === 'sent') { outcome = 'sent'; named = json.named !== false; } // F41: another man is signed in here now
       else if (answer === 'refused' && res.status === 403 && json?.reason === 'consent_required' && !run.askedNow) outcome = 'ask'; // L133: the phone thought the switch was on
       else if (answer === 'refused') outcome = 'refused'; // a definite no from OUR server: never retried, never kept
     } catch { /* no signal, a timeout: try again on schedule */ }
@@ -49,7 +50,7 @@ export function createHelpRequester(deps) {
     if (run !== cur || run.done) return;
     if (outcome === 'sent' || outcome === 'refused' || outcome === 'ask') {
       finish(run);
-      deps.setState(outcome === 'sent' ? 'sent' : '');
+      deps.setState(outcome === 'sent' ? (named ? 'sent' : 'sentNoName') : '');
       if (outcome === 'ask') deps.askNow?.(); // L133: ask him in the moment instead of falling silent
       await deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref).catch(() => {});
       return;
@@ -94,6 +95,14 @@ export function createHelpRequester(deps) {
       if (!cur || cur.ref !== ref) return;
       finish(cur);
       deps.setState(sent ? 'sent' : '');
+    },
+    /** F41: the kept copy was refused because another man is signed in now, and is gone. The live request, which goes without
+     *  a name, is the one that counts: if its attempts were spent, it is tried once more.
+     *  @param {string | undefined} ref */
+    notHisSession(ref) {
+      if (!cur || cur.ref !== ref) return;
+      cur.kept = false;
+      if (cur.done) { cur.done = false; void attempt(cur); }
     },
     /** Sign-out, deletion, wipe: nothing more is sent. */
     cancel() {

@@ -1,0 +1,52 @@
+import { fail } from '@sveltejs/kit';
+import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import type { Actions, PageServerLoad } from './$types';
+import { closeThread, ownThreads, postCareMessage, readCareThread, type CareMessage } from '$lib/server/care';
+
+// plain forms: the app's own code is not loaded here
+export const csr = false;
+
+/**
+ * M21 — his side of the care thread. It opens at once with his own "I'm not safe" (his request was his consent, operator
+ * 19 Oct). The numbers are on the page whatever happens to the rest: signed out, no thread, or the store down.
+ * Nothing here says a person has seen his message (open for the clinician).
+ */
+// a bad id or ref becomes empty (then it matches no thread); his words are kept as typed, so a refusal can hand them back
+const Form = z.object({ id: z.uuid().catch(''), ref: z.uuid().catch(''), text: z.string().catch('') });
+const read = async (request: Request) => Form.parse(Object.fromEntries(await request.formData()));
+
+export const load: PageServerLoad = async ({ locals, url }) => {
+  const none = { signedIn: Boolean(locals.session), down: false, thread: null, messages: [] as CareMessage[], others: [] as { id: string; at: string }[], ref: randomUUID() as string };
+  if (!locals.session) return none;
+  try {
+    const all = await ownThreads(locals.session.accountId);
+    const t = all.find((x) => x.id === url.searchParams.get('t')) ?? all[0];
+    if (!t) return none;
+    const own = await readCareThread({ ticketId: t.id, readerId: locals.session.accountId, reason: 'his own messages' });
+    return { ...none, down: !own.ok, thread: { id: t.id, at: t.at.toISOString(), closed: t.closed }, messages: own.ok ? own.messages : [],
+      others: all.filter((x) => x.id !== t.id).map((x) => ({ id: x.id, at: x.at.toISOString() })) };
+  } catch {
+    return { ...none, down: true };
+  }
+};
+
+export const actions: Actions = {
+  send: async ({ locals, request }) => {
+    const { id, ref, text } = await read(request);
+    // his words always come back to him when they were not sent
+    if (!locals.session) return fail(401, { text, message: 'Not sent: you are signed out. Sign in, then send it again.' });
+    try {
+      const r = await postCareMessage({ ticketId: id, senderId: locals.session.accountId, text, clientRef: ref });
+      if (r.ok) return { done: 'Sent.' };
+      return fail(400, { text, message: r.reason === 'empty' ? 'Write something first.' : r.reason === 'too_long' ? 'Not sent: that is over 2000 letters. Send it in two parts.' : 'Not sent. Please try again.' });
+    } catch {
+      return fail(503, { text, message: 'Not sent. Please try again.' });
+    }
+  },
+  close: async ({ locals, request }) => {
+    const { id } = await read(request);
+    const ok = locals.session ? await closeThread(id, locals.session.accountId).catch(() => false) : false;
+    return ok ? { done: '' } : fail(400, { message: 'That did not work. Please try again.' });
+  }
+};

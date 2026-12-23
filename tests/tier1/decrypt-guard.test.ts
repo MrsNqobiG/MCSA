@@ -228,7 +228,14 @@ export const actions = {
     // admin pages that check the admin role on the server. Member pages, the help path and the crisis API never import it.
     const required = ['src/lib/server/experts.ts', 'src/routes/admin/decrypt/+page.server.ts', 'src/routes/expert/+page.server.ts'];
     for (const r of required) expect(importers, r).toContain(r);
+    // M21: the messages page of the professional who holds the request. Same order: the claim, then the guard, then the read.
+    const care = 'src/routes/expert/care/[id]/+page.server.ts';
+    const c = strip(fs.readFileSync(care, 'utf8'));
+    const at = ['async function read(', 'await careHeldBy(ticketId, me.accountId)', 'await beforeDecrypt(me, { ticketId, reason: why, claimed: true })', 'if (!guard.ok) {', 'await readCareThread('].map((x) => c.indexOf(x));
+    expect(at.every((x, i) => x > (i ? at[i - 1] : -1)), `the order in ${care}: ${at}`).toBe(true);
+    expect(c.match(/readCareThread\(/g), 'one way to read, behind the guard').toHaveLength(1);
     for (const p of importers) {
+      if (p === care) continue;
       if (required.includes(p)) continue;
       expect(p, 'only admin page servers may import the guard').toMatch(/^src\/routes\/admin\/(.+\/)?\+page\.server\.ts$/);
       expect(everyHandlerIsAdminFirst(strip(fs.readFileSync(p, 'utf8'))), `${p}: every load and action must check the admin role before anything else`).toBe(true);

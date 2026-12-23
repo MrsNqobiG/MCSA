@@ -166,4 +166,46 @@ describe.skipIf(!HAVE_DB)('care thread — server contract (Tier 1)', () => {
     const ev = (await cl.query(`SELECT meta FROM clinical.ticket_events WHERE ticket_id = $1`, [t])).rows;
     expect(JSON.stringify(ev)).not.toMatch(/uniquewordxyzzy|uniquewordplugh/);
   });
+
+  // M21 (operator, 19 Oct): the man's page and the expert's page use these.
+  it('his own list: his "I\'m not safe" requests only, newest first; never another man\'s, never one with no thread', async () => {
+    const he = id();
+    const first = await ticket({ raisedBy: he });
+    await cl.query(`UPDATE clinical.crisis_tickets SET created_at = now() - interval '1 day' WHERE id = $1`, [first]);
+    const second = await ticket({ raisedBy: he });
+    await ticket({ raisedBy: he, hint: 'other_danger' });
+    await ticket({ raisedBy: he, tier: 2 });
+    await ticket({ raisedBy: id() });
+    expect((await care.ownThreads(he)).map((t) => t.id)).toEqual([second, first]);
+    expect(await care.ownThreads('not-an-id')).toEqual([]);
+  });
+
+  it('he closes it: the expert can no longer write, his request still waits for the team; writing again opens it again', async () => {
+    const he = id(), ex = id();
+    const t = await ticket({ raisedBy: he, claimedBy: ex, leaseUntil: new Date(Date.now() + 600_000) });
+    expect(await care.closeThread(t, id()), 'only he can close it').toBe(false);
+    expect(await care.closeThread(t, ex), 'never the expert').toBe(false);
+    expect(await care.closeThread(t, he)).toBe(true);
+    expect((await care.ownThreads(he))[0].closed).toBe(true);
+    expect(await care.postCareMessage({ ticketId: t, senderId: ex, text: 'hello?' })).toEqual({ ok: false, reason: 'closed' });
+    expect((await cl.query(`SELECT status FROM clinical.crisis_tickets WHERE id = $1`, [t])).rows[0].status, 'closing messages never closes the request').toBe('claimed');
+    expect((await care.postCareMessage({ ticketId: t, senderId: he, text: 'I am back' })).ok).toBe(true);
+    expect((await care.ownThreads(he))[0].closed).toBe(false);
+    expect((await care.postCareMessage({ ticketId: t, senderId: ex, text: 'good to hear from you' })).ok).toBe(true);
+  });
+
+  it('his message tells the professional who holds the request, with a line that says nothing about him; nobody else', async () => {
+    const he = id(), ex = id(), told: [string, string][] = [];
+    const tell = async (who: string, line: string) => { told.push([who, line]); return true; };
+    const t = await ticket({ raisedBy: he, claimedBy: ex, leaseUntil: new Date(Date.now() + 600_000) });
+    await care.postCareMessage({ ticketId: t, senderId: he, text: 'are you there' }, tell);
+    expect(told.map((x) => x[0])).toEqual([ex]);
+    expect(told[0][1]).not.toMatch(/there|crisis|safe|help/i);
+    await care.postCareMessage({ ticketId: t, senderId: ex, text: 'yes' }, tell);
+    const waiting = await ticket({ raisedBy: he }); // nobody holds it: the alert ladder is already running for it
+    await care.postCareMessage({ ticketId: waiting, senderId: he, text: 'anyone' }, tell);
+    expect(told).toHaveLength(1);
+    const broken = await care.postCareMessage({ ticketId: t, senderId: he, text: 'still here' }, async () => { throw new Error('push service down'); });
+    expect(broken.ok, 'a failed alert never loses his message').toBe(true);
+  });
 });

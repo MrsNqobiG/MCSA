@@ -5,6 +5,9 @@ import { addDevice, devicesOf, pushPublicKey, removeDevice, testDevice, unreacha
 import { hasPhone, savePhone, smsOn } from '$lib/server/staff-sms';
 import { limited } from '$lib/server/ratelimit';
 
+// plain forms: the app's own code is not loaded here
+export const csr = false;
+
 /** SG4 — where an on-call expert, a backup or an admin turns alerts on for his own phones, tests them and removes them. */
 const staff = (locals: App.Locals) => requireStaff(locals, ['expert', 'admin'], 'verified expert or admin role');
 const idOf = async (request: Request) => { const id = String((await request.formData()).get('id') ?? ''); return /^[0-9a-f-]{36}$/i.test(id) ? id : null; };

@@ -115,7 +115,7 @@ test('left on the phone from before: nothing says what it is until he has signed
   await endSession(page);
   await page.unroute('**' + TICKET);
   const sent: string[] = [];
-  page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith(TICKET)) sent.push(r.url()); });
+  page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith(TICKET)) sent.push((r.postDataJSON() as { clientRef: string }).clientRef); });
 
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=home')]); // closed, opened again
   await expect(page.locator(NOTICE)).toContainText("Something saved on this phone hasn't been sent. Sign in to send it.");
@@ -129,10 +129,16 @@ test('left on the phone from before: nothing says what it is until he has signed
   expect(await page.evaluate(async () => (await (await navigator.serviceWorker?.getRegistration?.())?.getNotifications?.())?.length ?? 0)).toBe(0);
   expect(sent, 'never sent without a name hours later').toEqual([]);
 
+  // it goes from the page he lands on; that page is cut off after the request reached us and before the answer came back
+  let cut = () => {};
+  const reached = new Promise<void>((x) => { cut = x; });
+  await page.route('**' + TICKET, async (r) => { await r.fetch(); cut(); }, { times: 1 });
   await signIn(page, handle);
+  await reached;
   await page.goto('/?screen=home');
   await expect(page.locator(NOTICE)).toContainText(/Your request for help from \d+ minutes? ago has reached the on-call team\./, { timeout: 15_000 });
   await expect(page.locator(NOTICE).getByRole('heading')).toHaveText('Sent');
-  expect(sent.length).toBe(1);
+  expect(sent.length, 'sent again, because the first answer was lost').toBe(2);
+  expect(new Set(sent).size, 'under the same one-time reference: one request (signed-out-help.test.ts)').toBe(1);
   await expect.poll(() => kept(page)).toBe(0);
 });

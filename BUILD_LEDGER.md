@@ -7138,3 +7138,11 @@ GUARD: `tests/e2e/waiting.spec.ts`, `tests/unit/phone-mode.test.ts`
 - **Checks:** `tests/unit/late-styles.test.ts` 25 of 25; `tests/e2e/first-paint.spec.ts` passes; Chromium on the changed screens and the wide set 565 passed, 5 failed (the five pages with builder notes, fixed by the Crisis builder's PR 49, not merged).
 - **Not ours, seen in the same CI job:** the container scan reports a HIGH finding in the base image's `libc6` with no fixed version yet. That is for the Integration & CI builder.
 GUARD: `tests/unit/late-styles.test.ts`, `tests/e2e/first-paint.spec.ts`
+
+### F64 — Free sessions left, on My pros and bookings (PF-07, still partly) (23 Dec 2026)
+- **Limitation first:** PF-07 stays "partly works": Ask an expert on that page is still demo (its store is the Crisis builder's PR 51, not merged) and "refer a brother" is not built. The count is his sessions a year less his confirmed bookings since 1 January; booking does not draw on the sponsor's pool yet. The wording is unreviewed. Chromium only. This entry's number is provisional until `main` is next merged in.
+- **What is real:** a "Free sessions" part on `/profile/pros`, from his saved sponsor (ST-20): how many are left and who pays; his year used up; the sponsor out for now (no number he cannot use); no code saved, with the way to add one; no answer, with Try again. Signed out, nothing is asked. An account that is not a member's, or a session that ended in between, gets no part at all.
+- **Review (one independent reviewer), six findings fixed:** staff saw a "try again" that could never work; a missing answer read as "no code saved"; Try again lost his place; "you have used all 6" could be untrue and promised January for a sponsor who is out; two loads could cross; the test named a state it did not reach.
+- **Checks:** `tests/unit/sponsor-sessions.test.ts` 5 of 5; `tests/e2e/pros-free-sessions.spec.ts` and `tests/e2e/recovered-batch-1.spec.ts` 6 of 6; 27 of 27 audits; first visit 131.24 kB of 140, saved on the phone 479.21 kB of 520.
+- **Count:** unchanged, 154 of 612.
+GUARD: `tests/unit/sponsor-sessions.test.ts`, `tests/e2e/pros-free-sessions.spec.ts`

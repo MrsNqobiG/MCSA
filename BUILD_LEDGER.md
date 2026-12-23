@@ -6075,6 +6075,20 @@ GUARD: `tests/e2e/feel-craft.spec.ts` and `tests/unit/phone-mode.test.ts`.
 The same CI run also failed once in Firefox: on the staff second-factor page, "Turn it on" was pressed and no new page loaded in 30 s (`admin-chain.spec.ts`). Cause unknown. The same sign-in passed 120 times out of 120 on Firefox with Playwright 1.66.1 in run 51335756975. The L739 recorder did not speak, because it did not know that wording; it does now.
 GUARD: `tests/unit/load-failure-reporter.test.ts`.
 
+## L736 — the long browser jobs run in parallel parts, and a count proves nothing was dropped (23 Dec 2026)
+Operator, 23 Dec 2026, in this session: "Split browser jobs". Why: on PR #5 (1,088 tests per browser, main has about 550) Firefox reached its 45-minute limit at test 1,068. It was not a hang: the last test finished half a second before the cut. The cut also hid four failed tests.
+Limits first: Firefox and WebKit do not run here, so their real times in parts are not known until CI. Each part installs and builds again, so total machine time goes up while the wait goes down. `build-audit-test` is not split yet; on PR #5 it takes up to 42 of its 45 minutes. Main requires two checks by name, `build-audit-test` and `report` (the supervisor session reports setting `report` on 23 Dec with the operator's approval; not changed by this work).
+- `.github/workflows/ci.yml`: Firefox in 3 parts, WebKit and mobile-safari in 2 each, mobile-chrome whole. Playwright's own --shard, which never cuts a spec file in two. Each part has its own database and server.
+- `report` is the last word. Red unless every job ended in success, no step outcome is missing, and for each engine the tests its parts ran are exactly the tests `playwright test --list` names, each once.
+GUARD: `scripts/audit/e2e-parts.mjs` with `tests/unit/e2e-parts.test.ts`, and `scripts/audit/ci-pins.mjs` (every part in the matrix; `report` always runs, waits for every job, and reads the count; neither required job is renamed).
+Broken on purpose, 23 Dec, running the gate from ci.yml on real Playwright lists. Red: a missing part, a part that ran nothing, a spec left out, a part cut off at its limit, a job cancelled, failed or skipped. Green: the whole set (549, 540, 549 and 540 tests).
+
+## L741 — the failure pages in the public CI log hold synthetic data only, and a guard keeps it so (23 Dec 2026)
+Asked by the supervisor session: this repository is public, and since L732 the job log prints the page a browser test failed on.
+Checked: the browser jobs use a local database made for the job and filled only by the migrations, `tools/seed-demo.mjs`, `tools/seed-gbv-demo.mjs` and the tests themselves. Their passphrases and keys are test values made for the run or written in the workflow. No repository secret reaches them; the only tokens used are the run's own GitHub token in `scorecard` and in `report`, and neither job opens a browser. The real information a page can show is what the app shows everyone, such as the crisis numbers and the directory.
+Limits first: the guard reads the workflow files. It cannot tell whether someone writes a real person's details into a seed file or a test; ground rule 6 and review cover that.
+GUARD: `scripts/audit/ci-pins.mjs` (fails on any other repository secret in a workflow, on either token in any other job, and on a database that is not local).
+
 ### F42 — DEFECT: a stopped server never ended, and went on sending alerts (23 Dec; the cause behind GC16 and GC18)
 - **What went wrong:** after SIGTERM the web server closed, but the 10-second alert tick kept the database pools in use, so the process lived on until it was killed. It then competed with its replacement, or was killed halfway through a delivery.
 - **Now** (`src/lib/server/shutdown.ts`): on SIGTERM or SIGINT it starts no new background work, finishes what is running, ends the live streams, closes the pools and exits 0. After 15 seconds it exits 1 and logs `shutdown_cut_off`.

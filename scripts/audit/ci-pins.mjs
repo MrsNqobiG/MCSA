@@ -26,7 +26,13 @@ if (!files.length) { console.error('FAIL ci-pins: no workflow files found'); pro
 
 for (const f of files) {
   const text = fs.readFileSync(path.join(DIR, f), 'utf8');
+  let job = '';
   for (const [i, line] of text.split('\n').entries()) {
+    job = line.match(/^  ([\w-]+):\s*(#.*)?$/)?.[1] ?? job;
+    // L741: job logs are public and print the page a browser test failed on, so CI holds nothing real: no secret but the
+    // run's own GitHub token in the two jobs that open no browser (scorecard, report), and only the throwaway local database.
+    if (/\$\{\{[^}]*(\bsecrets\b|\bgithub\.token\b)|^\s*secrets:/.test(line) && !(job === 'scorecard' && /^\s*repo_token: \$\{\{ secrets\.GITHUB_TOKEN \}\}\s*$/.test(line)) && !(job === 'report' && /^\s*GH_TOKEN: \$\{\{ github\.token \}\}\s*$/.test(line))) fails.push(`${f}:${i + 1}: uses a repository secret; the public CI logs must not be able to print one (L741)`);
+    if (/postgres(ql)?:\/\//.test(line) && !/@(localhost|127\.0\.0\.1)[:/]/.test(line)) fails.push(`${f}:${i + 1}: names a database that is not the job's own local one (L741)`);
     const m = line.match(/^\s*-?\s*uses:\s*([^\s#]+)/);
     if (!m || m[1].startsWith('./') || m[1].startsWith('docker://')) continue;
     if (!/@[0-9a-f]{40}$/.test(m[1])) fails.push(`${f}:${i + 1}: action "${m[1]}" is not pinned to a full commit SHA`);
@@ -47,7 +53,10 @@ for (const f of files) {
     }
     const cfg = fs.readFileSync(path.join(ROOT, 'playwright.config.ts'), 'utf8');
     const projects = [...cfg.matchAll(/name: '([a-z-]+)', use:/g)].map((m) => m[1]);
-    const matrix = (text.match(/project: \[([^\]]*)\]/) ?? [null, ''])[1].split(',').map((s) => s.trim()).filter(Boolean);
+    // L736: the matrix lists each engine's parts; every part from 1 to its own count must be there.
+    const rows = [...text.matchAll(/^\s+- \{ project: ([a-z-]+), part: (\d+), parts: (\d+) \}$/gm)].map((m) => ({ project: m[1], part: Number(m[2]), parts: Number(m[3]) }));
+    const matrix = rows.map((r) => r.project);
+    for (const r of rows) for (let n = 1; n <= r.parts; n++) if (rows.filter((x) => x.project === r.project && x.part === n && x.parts === r.parts).length !== 1) fails.push(`${f}: browser project "${r.project}" does not have exactly one part ${n} of ${r.parts} (L736)`);
     for (const p of projects) if (p !== 'chromium' && !matrix.includes(p)) fails.push(`${f}: browser project "${p}" is not in the e2e matrix (L79)`);
     if (!text.includes('--project=chromium')) fails.push(`${f}: the main job no longer runs the chromium project (L79)`);
   }
@@ -125,6 +134,31 @@ const LH_ADVISORY = {}; // L731: empty. Home's LCP and performance score are req
     const on = fs.readFileSync(ci, 'utf8').match(/^on:\n((?:[ #].*\n|\n)*)/m)?.[1].replace(/^\s*#.*\n/gm, '') ?? '';
     if (!/^  pull_request:[ \t]*(#.*)?\n(?! {3,}\S)/m.test(on + '\n')) fails.push('ci.yml: "pull_request:" is missing, or has a filter, so a pull request could reach main unchecked (L735)');
     if (!/^  push:\n    branches: \[[^\]]*\bmain\b[^\]]*\]/m.test(on)) fails.push('ci.yml: pushes to main no longer run CI (L735)');
+  }
+}
+
+// L736: `report` is the one job that reads every other. It must always run (a skipped job counts as passed on GitHub), wait
+// for every other job, read their results and the browser parts, and never be allowed to fail quietly.
+{
+  const ci = path.join(DIR, 'ci.yml');
+  if (fs.existsSync(ci)) {
+    const text = fs.readFileSync(ci, 'utf8');
+    const jobs = text.slice(text.indexOf('\njobs:\n')).split(/\n(?=  [a-z0-9-]+:\s*\n)/).slice(1).map((b) => [b.match(/^  ([a-z0-9-]+):/)?.[1], b]);
+    // Main requires these two checks BY NAME (23 Dec): renamed, or split by a matrix, the check never reports and every merge is blocked.
+    for (const name of ['build-audit-test', 'report']) {
+      const job = jobs.find(([n]) => n === name)?.[1];
+      if (!job) fails.push(`ci.yml: the job "${name}" is gone or renamed; main requires a check with that exact name (L736)`);
+      else if (/^    (name|strategy):/m.test(job)) fails.push(`ci.yml: job "${name}" has a name: or strategy: line, which changes the name of the check main requires (L736)`);
+    }
+    const report = jobs.find(([n]) => n === 'report')?.[1];
+    if (report) {
+      const needs = (report.match(/^    needs: \[([^\]]*)\]/m)?.[1] ?? '').split(',').map((x) => x.trim());
+      for (const [n] of jobs) if (n !== 'report' && !needs.includes(n)) fails.push(`ci.yml: report does not wait for "${n}" (L736)`);
+      if (!/^    if: always\(\)\s*$/m.test(report)) fails.push('ci.yml: report must run with if: always(), or a skipped report counts as passed (L736)');
+      if (/continue-on-error:\s*true/.test(report)) fails.push('ci.yml: report must not continue on error (L736)');
+      if (!report.includes("join(needs.*.result, ' ')")) fails.push("ci.yml: report's gate does not read every job's result (L736)");
+      if (!/e2e-parts\.mjs "\$RUNNER_TEMP\/ci-out" \|\| bad=1/.test(report)) fails.push("ci.yml: report's gate does not count the browser parts (L736)");
+    }
   }
 }
 

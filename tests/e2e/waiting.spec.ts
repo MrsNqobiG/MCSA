@@ -51,7 +51,10 @@ test('no signal: a note, a block and a consent change are listed with when; with
   await expect(async () => { const b = page.getByRole('button', { name: 'Send now' }); if (await b.count()) await b.click(); await expect(rows).toHaveCount(1, { timeout: 2000 }); }).toPass();
   await expect(page.locator('.said')).toHaveText('Some went. The rest is still here.');
   expect(await page.evaluate(async () => (await (await fetch('/api/contact')).json()).notes?.map((n: { words: string }) => n.words))).toEqual(['A synthetic secret idea']);
-  await rows.first().getByRole('link').click(); // Home sends the consent change itself
+  // Home sends the consent change itself. The test waits for that to land: /api/me alone answers before it has (mobile Safari in CI).
+  const landed = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/consent' && r.request().method() === 'POST' && r.status() === 200, { timeout: 30_000 });
+  await rows.first().getByRole('link').click();
+  await landed;
   await expect.poll(async () => { await page.waitForTimeout(500); return page.evaluate(async () => (await (await fetch('/api/me')).json()).signedIn); }).toBe(true);
   await page.goto('/settings/waiting');
   await expect(page.locator('main')).toContainText('Nothing is waiting on this phone.');

@@ -95,7 +95,9 @@ test('Home: he was here last and the server cannot be reached: no sample, and Tr
   await a.page.waitForTimeout(500); // …and has written that down on the phone (as offline-session-hint.spec.ts waits)
   await a.page.route('**/api/me', (r) => r.abort());
   await a.page.reload();
-  await expect(home(a.page)).toContainText('We could not get the posts.');
+  // F31: it says so either way. With posts this phone last saw (other tests' posts reach his feed when they run beside this one, as on
+  // WebKit in CI) it shows those and says they are old; with none it says it could not get the posts.
+  await expect(home(a.page)).toContainText(/We could not get the posts\. Check your signal and try again\.|We could not get new posts\. These are the ones this phone last saw/);
   await expect(home(a.page)).not.toContainText(SAMPLE);
   await expect(a.page.locator('.demo-chip')).toHaveCount(0);
   await a.page.unroute('**/api/me');

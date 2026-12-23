@@ -17,26 +17,27 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | named in a test only | 11 |
 | not found in code | 294 |
 | skeleton only: hidden, not built (still to do) | 5 |
-| roadmap, not in scope now | 11 |
+| not started (set by hand) | 7 |
+| roadmap, not in scope now | 4 |
 | removed or merged | 27 |
 | **all** | **612** |
 
 ## By journey
 
-| Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 13 | 13 | 0 | 0 | 4 | 2 | 8 | 3 | 1 | 0 | 5 |
-| §2 Majita: the brotherhood | 48 | 4 | 2 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 16 | 18 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 6 |
-| §4 Help: the human safety net | 8 | 4 | 0 | 0 | 8 | 3 | 1 | 29 | 0 | 0 | 2 |
-| §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 2 |
-| §6 Profile and Settings | 25 | 14 | 1 | 0 | 0 | 2 | 0 | 13 | 0 | 2 | 2 |
-| §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 51 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 2 | 2 |
-| §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 1 | 0 | 0 | 0 | 1 | 1 | 1 | 46 | 0 | 5 | 3 |
-| §11 Screens and states that cut across every journey | 8 | 4 | 0 | 4 | 0 | 1 | 0 | 32 | 0 | 1 | 1 |
-| §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 |
+| Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | not started (set by hand) | roadmap, not in scope now | removed or merged |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| §1 A man's first visit: install, welcome and onboarding | 13 | 13 | 0 | 0 | 4 | 2 | 8 | 3 | 1 | 0 | 0 | 5 |
+| §2 Majita: the brotherhood | 48 | 4 | 2 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 1 |
+| §3 Better Man: growth, learning and Man Power | 16 | 18 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 0 | 6 |
+| §4 Help: the human safety net | 8 | 4 | 0 | 0 | 8 | 3 | 1 | 29 | 0 | 0 | 0 | 2 |
+| §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
+| §6 Profile and Settings | 25 | 14 | 1 | 0 | 0 | 2 | 0 | 13 | 0 | 2 | 0 | 2 |
+| §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 51 | 0 | 0 | 1 | 0 |
+| §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 0 | 2 | 2 |
+| §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 0 | 3 |
+| §10 Admin, partners, sponsors and research | 1 | 0 | 0 | 0 | 1 | 1 | 1 | 46 | 0 | 4 | 1 | 3 |
+| §11 Screens and states that cut across every journey | 8 | 4 | 0 | 4 | 0 | 1 | 0 | 32 | 0 | 1 | 0 | 1 |
+| §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
 
@@ -354,8 +355,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-09 | SMS reminders | [D] keep | not found in code | text search |  |
 | S2 | Privacy centre | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | ST-10 | Research: your say | [D] changed | not found in code | text search |  |
-| ST-11 | Join a study (Tier B) | [R] changed | roadmap, not in scope now | list tag [R] |  |
-| ST-12 | Interview or group consent (Tier C) | [R] keep | roadmap, not in scope now | list tag [R] |  |
+| ST-11 | Join a study (Tier B) | [R] changed | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): men; research rules: no Man Power for taking part until ethics decides |
+| ST-12 | Interview or group consent (Tier C) | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): men; research rules: no Man Power for taking part until ethics decides |
 | ST-13 | Leave a study | [D] changed | not found in code | text search |  |
 | ST-26 | Research prompt (micro-survey) | [D] NEW | not found in code | text search |  |
 | ST-14 | Your data helped | [P] keep | not found in code | text search |  |
@@ -606,10 +607,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | AD-16 | Demo and hallway-test controls | [D] changed | not found in code | text search |  |
 | CP-01 | Partner verification review [D role; R screen] | [-] keep | not found in code | text search |  |
 | CP-02 | Partner listing editor | [P] changed | not found in code | text search |  |
-| N123 | Partner onboarding and verification | [R] keep | roadmap, not in scope now | list tag [R] |  |
-| CP-03 | Partner agreement | [R] keep | roadmap, not in scope now | list tag [R] |  |
+| N123 | Partner onboarding and verification | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research |
+| CP-03 | Partner agreement | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research |
 | CP-04 | Partner webinar submission | [D] keep | not found in code | text search |  |
-| CP-05 | Partner dashboard | [R] keep | roadmap, not in scope now | list tag [R] |  |
+| CP-05 | Partner dashboard | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research |
 | SP-01 | Sponsor sign-in | [P] keep | not found in code | text search |  |
 | SP-02 | Sponsor contract and pool setup | [P] keep | not found in code | text search |  |
 | N75 | Sponsor dashboard (Tier 1) | [D] changed | not found in code | text search |  |
@@ -630,7 +631,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | RS-05 | Consent tiers overview | [P] keep | not found in code | text search |  |
 | RS-06 | Research ID custodian [D separation; P screen] | [-] keep | not found in code | text search |  |
 | RS-07 | R9 sub-study governance | [D] changed | not found in code | text search |  |
-| N76 | Research request (Tier 2) | [R] keep | roadmap, not in scope now | list tag [R] |  |
+| N76 | Research request (Tier 2) | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research; never an export of rows |
 
 ## §11 Screens and states that cut across every journey
 
@@ -651,7 +652,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N81 | Busy page (server under strain) | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | N82 | Update available | [P] keep | works (checked) | set by hand | every page, /system/update-available — tests/e2e/app-notice.spec.ts (22 Dec 2026) — F24: the bar shows only on a page older than the version the phone holds. No separate refresh-failed message: with no signal the kept copy opens |
 | N83 | Storage cleared by the phone | [P] keep | works (checked) | set by hand | every page, /system/storage-cleared — tests/e2e/app-notice.spec.ts (22 Dec 2026) — F24: help is saved again first. Lost unsent items are described, not listed one by one; a phone that clears everything at once cannot be told |
-| X-11 | Edited on two phones | [R] keep | roadmap, not in scope now | list tag [R] |  |
+| X-11 | Edited on two phones | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): shared state; no new library |
 | X-32 | Install to home screen | [-] MERGED into ON-01 | removed or merged | list disposition | MERGED into ON-01 |
 | N6 | Session expired or signed out elsewhere | [P] changed | partly works | set by hand | /session-expired — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — nothing links to it yet |
 | X-12 | Staff idle sign-out | [D] keep | not found in code | text search |  |

@@ -6987,3 +6987,22 @@ GUARD: `tests/e2e/phone-mode.spec.ts`, `tests/e2e/week-checkins.spec.ts`, `tests
 - **Checks:** Chromium: the Plans, co-sign, goals, Better Man, kept-pages, accessibility, crisis-path, look and text-spacing specs, 312 tests: all pass but the five help-wording failures (F51). Unit and database tests 2,810 passed, 2 skipped, on the version before the review fixes; the changed unit tests ran again after. 27 of 27 audits, before the review fixes. First visit 131.91 of 132 kB. No full Chromium run for this unit.
 GUARD: `tests/e2e/plans-offline.spec.ts`, `tests/unit/plan-news.test.ts`, `tests/unit/sw-kept-pages.test.ts`
 
+
+### F56 — What CI said about `c6f8696` in Firefox and Safari, and the test faults it showed (23 Dec 2026)
+- **Limitation first:** nothing here could be run in Firefox or Safari on this machine. Three faults stay open with their cause unknown: the log-out panel's code does not load in Safari (every run), the messages database is still listed after log-out in Firefox (one run), and the Safari browser crashed twice in two of four runs, on different tests each time.
+- **Firefox ran to the end for the first time:** 1,182 passed, 6 failed (the five help-wording failures of F51 and the log-out one above). The F49 Firefox fixes hold.
+- **Safari:** the three F53 fixes hold (`phone-mode` twice, `week-checkins`).
+- **Test faults fixed:** Home's no-answer test expected one of two honest lines, and other tests' posts made it the other; the contrast check measured screens while they were still easing in (a different screen each run); the waiting-list test looked before Home had sent his consent change.
+- **Reporting added, nothing loosened:** the log-out test records why a part of the page did not load; the messages test says what is in the database if it is still there.
+- **Checks:** Chromium: `a11y`, `waiting`, `home-real`, `sync-honest-states` 194 passed (the five aside); `dm` 15 of 15. Type ratchet passes.
+GUARD: `tests/e2e/a11y.spec.ts`, `tests/e2e/home-real.spec.ts`, `tests/e2e/waiting.spec.ts`, `tests/e2e/dm.spec.ts`, `tests/e2e/sync-honest-states.spec.ts`
+
+
+### F57 — The first-visit limit is 140 kB, and two CI test faults named (23 Dec 2026)
+- **Limitation first:** both test changes pass in Chromium only; whether they hold in Safari shows in CI. The Safari log-out change means Safari and Firefox no longer use the browser's own offline switch in that one test, so that switch is tested in Chromium alone there.
+- **Operator decision ("Raise to 140 kB"):** first-visit scripts for "/" may weigh 140 kB, up from 132 kB; recorded in the decisions file. Every page address adds about 40 bytes to that visit (F55). The other limits are unchanged.
+- **Safari log-out test, cause recorded by F56's reporting:** "Importing a module script failed" after the test tool's offline switch (five runs). On Safari and Firefox the test now cuts only the server.
+- **Contrast checks, second fix:** one look for running animations came too early on a slow mobile Safari run (four screens, two specs). `settled()` waits until nothing moves on three looks in a row, capped at 4 s.
+- **Open, cause not proven:** `waiting.spec.ts:74` (Chromium, one of two runs), `goals.spec.ts:63` and `plan-reminder.spec.ts:122` (Safari), `profile-scene.spec.ts:73` (Chromium, one run).
+- **Checks:** Chromium `a11y` and `look-modes` 193 passed (the five help-wording failures aside); `sync-honest-states` 3 of 3; type ratchet and dead-code pass.
+GUARD: `.size-limit.cjs`, `tests/e2e/targets.ts`, `tests/e2e/a11y.spec.ts`, `tests/e2e/look-modes.spec.ts`, `tests/e2e/sync-honest-states.spec.ts`

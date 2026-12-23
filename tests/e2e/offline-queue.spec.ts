@@ -74,7 +74,7 @@ test('consent switch with no signal: kept encrypted on the phone, he is told, an
   await context.setOffline(false);
   await open(page, '?screen=privacy'); // the next open with signal (the online event may beat it; either path sends it)
   await expect.poll(async () => (await call(page, '/api/consent')).json.consents.research).toBe(true);
-  expect((await queue(page)).n).toBe(0);
+  await expect.poll(async () => (await queue(page)).n).toBe(0); // L744: the phone clears its copy only once the server's answer reaches it, a moment after the server has it
   await expect(page.locator('[data-host-screen="queued"]')).toHaveCount(0);
 });
 
@@ -92,7 +92,7 @@ test('check-in with no signal: kept, never shown as sent, and sent when signal r
   expect((await server(page, '/api/me')).checkedInToday).toBe(false); // not sent — and not pretended
   await context.setOffline(false); // no reload: the browser's own 'online' event sends it
   await expect.poll(async () => (await call(page, '/api/me')).json.checkedInToday).toBe(true);
-  expect((await queue(page)).n).toBe(0);
+  await expect.poll(async () => (await queue(page)).n).toBe(0); // L744: the phone clears its copy only once the server's answer reaches it, a moment after the server has it
 });
 
 test.describe('flush order (L92, Step-up item 2: crisis → consent → check-in)', () => {

@@ -5985,3 +5985,9 @@ Limits first: only Chromium runs here, and with the installed build, not the one
 - Fix: it counts those lines before it locks, and expects one more after. An unlock that leaves no line still fails.
 GUARD: `tests/e2e/lockdown.spec.ts`, run three times on one database: all pass.
 - Follow-up branch, full Chromium suite with the new tools: 564 passed, and this one failed.
+
+## L735 — no more duplicate CI runs (23 Dec 2026)
+Operator, 23 Dec 2026, in this session: "Cut duplicate CI runs", to the two changes below. No check is dropped from any pull request or from main.
+- `.github/workflows/ci.yml`: push runs on main only. build/full-features ran everything twice per push (at least 10 commits), about 80 machine-minutes each time. The catch: a build/** branch with no open pull request gets no CI, so it needs a draft one. The `ci-results` branch now holds main's results only.
+- `.github/dependabot.yml`: open Dependabot PRs are no longer rebased each time main moves.
+- When it takes effect: Dependabot's setting once this is on main. The push change on a build/** branch only once that branch has this file, because a push run reads the branch's own copy.

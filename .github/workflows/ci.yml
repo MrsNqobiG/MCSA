@@ -1,7 +1,9 @@
 name: ci
 on:
+  # L735: main only. build/** ran everything twice per push, once here and once for its pull request. A build/** branch
+  # with no pull request now gets no CI: open a draft PR for it.
   push:
-    branches: [main, "build/**"]
+    branches: [main]
   pull_request:
 
 # L64: read-only by default (OpenSSF Scorecard "token permissions"). contents: write is granted on ONE

@@ -6110,3 +6110,8 @@ Limits first: the moderator assistant's real request was checked against a stand
 - `actions/setup-node` 4.4.0 to 7.2.0 (#36), in every job, the new `drills` one included.
 - Held back: `typescript` 7.1.2 (#40). svelte-check calls its TypeScript 7 support experimental and refuses to check Svelte files without a further package and a tsconfig entry, which is a new dependency (§12.3) for no gain today.
 GUARD: `tests/unit/ai-request.test.ts` (the assistant's real request through the real SDK: address, version, key header, fields, fixed choices, one try only, and no suggestion on a refusal; fails on the old SDK).
+
+## L746 — three privacy checks could fail on a random id (23 Dec 2026)
+DEFECT: main's run 51372065031 went red on "the delay never reaches the audit log". The app was right: the check looks for "4321" anywhere in the audit rows, and that run's random ticket id was `8b78831c-2c43-4d6f-9674-774321dd1e7f`. The same mistake stood in two more checks: "1234" for a late help request, and "Deaf" (also valid hex) in a Fireside notification. All three now blank whole, well-formed ids first and still read every other key and value.
+Left as they are: the checks for a 7-digit registration number. Seven given digits turning up by chance in a random id is far too rare to matter.
+GUARD: `tests/unit/without-ids.test.ts` (that exact id passes; a real 4321 beside it, as a number, in words, as a key or joined to an id is still caught), used by `tests/tier1/offline-queue.test.ts`, `tests/tier1/f009-late-ticket.test.ts` and `tests/tier1/firesides.test.ts`.

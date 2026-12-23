@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
+import { withoutIds } from '../helpers/without-ids';
 
 /**
  * G1 (gap report, 30 Sep; the approved device-storage policy, Gate 0.5): the server half of the
@@ -78,6 +79,6 @@ describe.skipIf(!HAVE_DB)('offline queue — server contract (Tier 1)', () => {
     await checkin.storeCheckin(acct, 'heavy', 4321);
     const rows = (await au.query(`SELECT event_type, meta FROM audit.log WHERE actor = $1`, [acct])).rows;
     expect(rows.length).toBeGreaterThan(0);
-    expect(JSON.stringify(rows)).not.toMatch(/4321|queued|offline_queue|heavy/);
+    expect(withoutIds(rows)).not.toMatch(/4321|queued|offline_queue|heavy/);
   });
 });

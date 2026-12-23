@@ -45,13 +45,33 @@ async function installWorker(context: BrowserContext): Promise<Page> {
 /**
  * GC20: the screen he is left on. The worker answers every address with the one kept page (Landing), which moves to his
  * screen as the app starts (L131), 30 to 110 ms later here and longer on a busy machine. Waits up to 10 s for the screen
- * he asked for; then returns whatever is shown, so a wrong screen is still named and still fails.
+ * he asked for, and returns it as read: a second read could be cut off by a busy browser and report nothing (GC21).
+ * If it never comes, returns the last screen seen, so a wrong one is still named and still fails.
  */
-async function shownScreen(page: Page, wanted: string): Promise<string | null> {
-  const label = () => page.locator('[data-screen-label]').first().getAttribute('data-screen-label', { timeout: 1000 }).catch(() => null);
-  for (const end = Date.now() + 10_000; Date.now() < end; await page.waitForTimeout(100)) if ((await label())?.startsWith(wanted)) break;
-  return label();
+async function shownScreen(page: Page, wanted: string, waitMs = 10_000): Promise<string | null> {
+  let seen: string | null = null;
+  for (const end = Date.now() + waitMs; Date.now() < end; await page.waitForTimeout(100)) {
+    seen = (await page.locator('[data-screen-label]').first().getAttribute('data-screen-label', { timeout: 1000 }).catch(() => null)) ?? seen;
+    if (seen?.startsWith(wanted)) break;
+  }
+  return seen;
 }
+
+/** GC21: and it stays there once the app has started. Waits for a busy browser; a screen that went away fails. */
+async function stays(page: Page, label: string | null): Promise<void> {
+  await page.waitForTimeout(500);
+  await expect(page.locator('[data-screen-label]').first(), 'the screen stays').toHaveAttribute('data-screen-label', label ?? '?');
+}
+
+test('GC21: a screen that was read is reported even if the browser is then too busy to answer; a wrong one is named', async () => {
+  const phone = (reads: (string | null)[]) => ({
+    waitForTimeout: () => new Promise((r) => setTimeout(r, 5)),
+    locator: () => ({ first: () => ({ getAttribute: async () => { const r = reads.length ? reads.shift() : null; if (!r) throw new Error('timed out'); return r; } }) })
+  }) as unknown as Page;
+  expect(await shownScreen(phone(['A0 Landing', 'S2 Privacy centre']), 'S2 ', 200)).toBe('S2 Privacy centre');
+  expect(await shownScreen(phone(['A0 Landing']), 'S2 ', 200)).toBe('A0 Landing');
+  expect(await shownScreen(phone([]), 'S2 ', 200)).toBeNull();
+});
 
 test('cold open with no signal: every member screen opens as the app, from the cache', async ({ context, signal }) => {
   const page = await installWorker(context);
@@ -87,6 +107,7 @@ test('cold open with no signal: a page he opened with signal reopens on the SAME
     await openFresh(page, `/?screen=${s}`);
     const offline = await shownScreen(page, online[s] ?? '?');
     expect(offline, `screen "${s}" reopened offline`).toBe(online[s]);
+    await stays(page, online[s]);
   }
 });
 

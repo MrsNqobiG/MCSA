@@ -5980,3 +5980,11 @@ GUARD: `scripts/audit/ci-pins.mjs` for the gate and the budgets, `tests/unit/acc
 - **For people:** real phones, above all an iPhone from the Home Screen, with the phone locked and in battery saver; the lawyer on push services abroad (s72) and on staff numbers going to WinSMS; the clinical lead on the ten minutes. If a browser changes its push address by itself, the old one shows as stopped and he adds the phone again.
 Checks (on top of PR 23, this container): unit 1385 and Tier 1 542 passed (on a fresh database); audits 27/27; before the ten-minute change, Chromium: help, offline and worker specs 106 passed, the staff alert, expert queue and privacy specs passed; WebKit: the staff page. Client JS 249.59 of 250 kB and CSS 33.96 of 34 kB, both nearly full. The page itself is not in the browser build (it never hydrates).
 GUARD: `tests/tier1/staff-push.test.ts`, `tests/tier1/alert-outbox.test.ts`, `tests/e2e/staff-alerts.spec.ts`, `tests/e2e/staff-alert-worker.spec.ts`, `tests/unit/notification-lines.test.ts`.
+
+### GC21 — "privacy reopened offline: received null" in Firefox on PR 24: the test's second read was cut off (23 Dec)
+- **Limits first:** that CI's browser was too busy at that moment is inferred, not recorded. It fits: the test failed after 5.8 s although it waits 10 s for a screen that never comes, and CI's own page snapshot shows the Privacy centre complete.
+- **DEFECT (test only, from GC20):** `shownScreen` found the right screen, then read it a second time with a 1 s limit. A browser busy for longer than that gave nothing, and the test failed with the page on screen.
+- **Not the app:** 82 normal repeats passed in Firefox, most under heavy load, and in 75 watched opens the screen never went away.
+- **Fix:** it returns the screen as first read, with no second read and no longer wait. A separate check, half a second later, says the screen is still there. A wrong screen is still named and still fails.
+- **Proof** (Firefox, the browser held for 2.5 s right after the first read): the old helper gave nothing 5 times of 5, the new one the right screen 5 of 5. A screen made to vanish failed the new check 10 of 10. The spec passes on Firefox, WebKit and Chromium.
+GUARD: `tests/e2e/offline-cold-open.spec.ts` (the GC21 test, and `stays`).

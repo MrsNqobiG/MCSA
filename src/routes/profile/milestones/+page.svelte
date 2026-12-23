@@ -39,7 +39,7 @@
     {:else}
       <ul class="list" aria-label="Reached milestones">
         {#each reached as m (m.id)}
-          <li class="panel highlight">
+          <li class="panel">
             <p class="meta">{m.date}</p>
             <h2 class="mtitle">{m.title}</h2>
             <a class="lk-btn ghost sm share-btn" href="/milestones/{encodeURIComponent(m.id)}">
@@ -59,7 +59,6 @@
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .mtitle { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
   .meta { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 700; }
   .share-btn { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }

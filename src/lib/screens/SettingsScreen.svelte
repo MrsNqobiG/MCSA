@@ -98,7 +98,7 @@
   .trade { grid-column: 2 / 4; margin-top: 8px; color: var(--t-muted); font-size: calc(13px * var(--lk-a)); line-height: 1.45; }
   .trade strong { color: var(--t-text); font-weight: 600; }
   /* operator, 11 Nov: planned behaviour is shown, but marked, never presented as working */
-  .coming { grid-column: 2 / 4; margin-top: 6px; padding-left: 10px; border-left: 2px dashed var(--t-line); color: var(--t-muted); font-size: calc(12.5px * var(--lk-a)); line-height: 1.45; font-style: italic; }
+  .coming { grid-column: 2 / 4; margin-top: 6px; color: var(--t-muted); font-size: calc(12.5px * var(--lk-a)); line-height: 1.45; font-style: italic; }
   .promise { display: flex; align-items: center; gap: var(--rel-sm); margin: 12px 16px 0; padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-text); color: var(--t-surface); font: 600 calc(15px * var(--lk-a)) / 1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   .said { display: flex; align-items: flex-start; gap: var(--rel-xs); min-height: 1px; margin: 10px 20px 0; color: var(--t-text); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
   .said:empty { margin: 0; }

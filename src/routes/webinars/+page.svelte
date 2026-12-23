@@ -52,7 +52,7 @@
     <p class="lede">{copy.lead}</p>
 
     {#if !confirmed18}
-      <section class="panel highlight" aria-labelledby="n5-gate-h" data-age-gate="true">
+      <section class="panel" aria-labelledby="n5-gate-h" data-age-gate="true">
         <h2 id="n5-gate-h">{copy.gateHeading}</h2>
         <p class="meta">{copy.gateLead}</p>
         <div class="acts">
@@ -94,7 +94,7 @@
         </ul>
 
         {#if current}
-          <section class="panel highlight" aria-labelledby="n5-player-h" data-webinar-player={current.id}>
+          <section class="panel" aria-labelledby="n5-player-h" data-webinar-player={current.id}>
             <h2 id="n5-player-h">{current.title}</h2>
             <p class="meta">{current.speaker} · {current.role} · {current.length}</p>
             <p class="tx">{current.summary}</p>
@@ -167,17 +167,16 @@
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .w-card { width: 100%; min-height: 64px; padding: 14px 16px; border: 0; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); text-align: left; display: flex; flex-direction: column; gap: 4px; cursor: pointer; font: inherit; }
-  .w-card[aria-pressed='true'] { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); background: var(--t-wash); }
+  .w-card[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--w-ember), var(--lk-lift); background: var(--t-wash); }
   .w-title { font-weight: 700; font-size: calc(15.5px * var(--lk-a)); line-height: 1.3; }
   .w-meta { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
   .mode-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .chip { min-height: 48px; padding: 10px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
   .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
-  .warn { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-btn); background: var(--t-wash); box-shadow: inset 3px 0 0 var(--w-ember); display: flex; align-items: flex-start; gap: 8px; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .warn { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; align-items: flex-start; gap: 8px; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
   .tx { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; color: var(--t-text); }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .meta a { color: var(--t-text); text-decoration: underline; }

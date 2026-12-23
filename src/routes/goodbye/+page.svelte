@@ -22,7 +22,7 @@
   <main class="goodbye-page" data-screen-code="N104">
     <h1>{copy.title}</h1>
 
-    <section class="panel highlight">
+    <section class="panel">
       <p class="lead-voice">{copy.thankYou}</p>
       <p class="meta">{copy.honestDataNote}</p>
     </section>
@@ -37,7 +37,6 @@
 <style>
   .goodbye-page { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .lead-voice { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.25 var(--lk-display); color: var(--t-text); }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }

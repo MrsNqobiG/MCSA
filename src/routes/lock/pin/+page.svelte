@@ -76,7 +76,7 @@
     <p class="lede">{copy.setLead}</p>
 
     {#if saved}
-      <section class="panel highlight" role="status" aria-live="polite">
+      <section class="panel" role="status" aria-live="polite">
         <p><strong>{copy.savedNotice}</strong></p>
         <div class="acts">
           <a class="lk-btn wide" href="/lock/unlock">Try the unlock screen</a>
@@ -115,11 +115,10 @@
 <style>
   .pin-set { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
   .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
   input { min-height: 50px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(18px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); letter-spacing: 0.2em; }
-  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .err { margin: 0; padding: 10px 12px; background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
   .not-on { margin: 0; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: var(--lk-radius-card); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
   .status { margin: 0; font-size: calc(14px * var(--lk-a)); }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }

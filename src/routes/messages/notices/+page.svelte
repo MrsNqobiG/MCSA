@@ -33,7 +33,7 @@
     {:else}
       <ul class="list" aria-label="Read-only notices from MCSA">
         {#each notices as item (item.id)}
-          <li class="panel highlight">
+          <li class="panel">
             <p class="meta">{item.at} · Read-only</p>
             <h2 class="ntitle">{item.title}</h2>
             <p class="body">{item.summary}</p>
@@ -56,7 +56,6 @@
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .ntitle { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
   .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
   .meta { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 700; }

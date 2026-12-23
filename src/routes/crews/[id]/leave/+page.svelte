@@ -38,7 +38,7 @@
     {/if}
 
     {#if doneMessage}
-      <section class="panel highlight" role="status" aria-live="polite" data-leave-done="true">
+      <section class="panel" role="status" aria-live="polite" data-leave-done="true">
         <p class="body"><strong>{doneMessage}</strong></p>
         <a class="lk-btn wide" href="/crews">Back to Crews home</a>
       </section>
@@ -64,7 +64,6 @@
   .leave-crew { display: flex; flex-direction: column; gap: var(--rel-md); }
   .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
 </style>

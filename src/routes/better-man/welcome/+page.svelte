@@ -46,7 +46,7 @@
   <main class="bm-welcome" data-screen-code="BM-01">
     <h1>Learn something. Put it to work. Look back.</h1>
 
-    <section class="panel highlight">
+    <section class="panel">
       <p class="body">{lines[1]}</p>
       <p class="body"><strong>{lines[2]}</strong></p>
 
@@ -69,7 +69,6 @@
 <style>
   .bm-welcome { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .panel button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
   .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }

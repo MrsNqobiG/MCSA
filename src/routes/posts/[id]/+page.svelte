@@ -149,7 +149,7 @@
   <main class="post-detail" data-screen-code="N8" data-replies-closed={repliesClosed ? 'true' : 'false'}>
     <p class="lk-label demo-chip" role="note">DEMO DATA</p>
 
-      <article class="panel highlight">
+      <article class="panel">
         <header class="post-head">
           <div>
             <h1 class="author">@{post.handle}</h1>
@@ -250,7 +250,6 @@
   .post-detail { display: flex; flex-direction: column; gap: var(--rel-md); }
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
   .post-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
   .post-head button { display: inline-flex; align-items: center; gap: 6px; }

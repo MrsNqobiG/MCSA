@@ -6369,3 +6369,10 @@ GUARD: `tests/e2e/offline-cold-open.spec.ts`
 - `main`'s versions taken whole; the only conflict was the ledger. This section's heading moves from L729 to L731, because `main` used L729 and L730.
 - CI on `f10b1a3` (G39): Firefox 923, Chromium 939, mobile Chrome 923, mobile Safari 914 and vitest 2296 passed. WebKit 913 passed, 1 failed: the cold-open test, read too early, which G41 brings the fix for.
 GUARD: `tests/e2e/offline-cold-open.spec.ts`, `scripts/audit/ratchet.mjs`
+
+### G43 — no accent strips anywhere in the app (operator, 23 Dec 2026: "no accent strips on anything in the app")
+- **Removed:** every coloured bar along one edge of a card, notice, error, tab or choice, across 73 files; most were one copied `.panel.highlight` rule.
+- **Instead:** a chosen language, phone mode or webinar has a full outline; the chosen tab has a filled background. Hairlines between rows stay.
+- **Limitation:** in dark mode the chosen tab's fill is faint; its brighter label and `aria-current`/`aria-selected` also mark it. A person should check it on a real phone.
+- **Size:** all client CSS 94.26 → 92.22 kB, all client JS 516 → 515.55 kB.
+GUARD: `tests/unit/no-accent-strips.test.ts`, which fails on a bar drawn as an inset shadow, a thick or dashed one-sided border, or a `::before`/`::after`.

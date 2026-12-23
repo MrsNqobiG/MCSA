@@ -33,7 +33,7 @@
       Your crew currently has fewer than 4 active brothers. Nobody moves without saying yes, and any crew size can keep running.
     </p>
 
-    <section class="panel highlight">
+    <section class="panel">
       <p class="lk-label">Similar crew offered</p>
       <h2>{similarCrew.name}</h2>
       <p class="meta">{similarCrew.themeLabel} · {similarCrew.language} · {similarCrew.time}</p>
@@ -63,7 +63,6 @@
   .merge { display: flex; flex-direction: column; gap: var(--rel-md); }
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
   .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }

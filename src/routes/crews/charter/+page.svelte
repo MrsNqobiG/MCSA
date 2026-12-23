@@ -42,7 +42,7 @@
     <h1>{crew.name}</h1>
     <p class="lede">Guided by: <strong>{crew.guideHandle}</strong> ({crew.guideType})</p>
 
-    <section class="panel highlight" aria-labelledby="mj19-rules-h">
+    <section class="panel" aria-labelledby="mj19-rules-h">
       <h2 id="mj19-rules-h">Crew charter</h2>
       <ol class="rules">
         {#each cfg.charterRules as rule (rule)}
@@ -79,7 +79,6 @@
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .charter { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
   .rules { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
   .privacy { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }

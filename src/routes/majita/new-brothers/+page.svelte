@@ -34,7 +34,7 @@
 
     <ul class="list" aria-label="New brothers">
       {#each newBrothers as b (b.id)}
-        <li class="panel highlight">
+        <li class="panel">
           <p class="who">@{b.handle} · {b.joined}</p>
           <p class="meta">Working towards: {b.striving}</p>
           <button
@@ -64,7 +64,6 @@
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .who { margin: 0; font-weight: 700; font-size: calc(16px * var(--lk-a)); }
   .meta { margin: 0; font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
   .panel button { display: inline-flex; align-items: center; gap: 6px; }

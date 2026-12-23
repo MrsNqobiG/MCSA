@@ -29,7 +29,7 @@
   <main class="res" data-screen-code="MJ-30" data-outcome={result.outcome} data-no-numbers="true">
     <p class="lk-label demo-chip" role="note">DEMO DATA</p>
 
-    <section class="card highlight" aria-live="polite">
+    <section class="card" aria-live="polite">
       <span class="badge" aria-hidden="true"><Icon name={iconName} size={28}/></span>
       <p class="lk-label">{result.outcome === 'win' ? 'Win' : result.outcome === 'draw' ? 'Draw' : 'Finished'}</p>
       <h1>{result.heading}</h1>
@@ -52,7 +52,7 @@
 <style>
   .res { display: flex; flex-direction: column; gap: var(--rel-md); }
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
-  .card { padding: 24px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: inset 0 4px 0 var(--w-ember), var(--lk-lift); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+  .card { padding: 24px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
   .badge { width: 56px; height: 56px; border-radius: 50%; background: var(--t-wash); color: var(--w-ember); display: grid; place-items: center; }
   .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); }
   .encourage { margin: 4px 0 0; padding: 12px 14px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; font-weight: 600; color: var(--t-text); }

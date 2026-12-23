@@ -28,7 +28,7 @@
         <EmptyState {...emptyProps}/>
       </section>
     {:else}
-      <section class="panel highlight" role="status">
+      <section class="panel" role="status">
         <p class="lk-label">Total days showed up</p>
         <p class="big" data-days-total={summary.totalDays}>{summary.totalDays}</p>
         <p class="meta">Only grows. Gaps are never marked as failures.</p>
@@ -53,7 +53,6 @@
   .days-page { display: flex; flex-direction: column; gap: var(--rel-md); }
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
   .big { margin: 0; font: 500 calc(38px * var(--lk-a)) / 1 var(--lk-display); color: var(--t-accent); }
   .cal-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }

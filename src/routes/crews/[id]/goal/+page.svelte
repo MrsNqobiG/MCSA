@@ -49,7 +49,7 @@
     <h1>This week's crew goal</h1>
     <p class="lede">{crew.name} · Shared goal — no winner and no Man Power (Δ131).</p>
 
-    <section class="panel highlight" role="status" aria-live="polite">
+    <section class="panel" role="status" aria-live="polite">
       <p class="lk-label">This week</p>
       <p class="goal-title">15 phone-free minutes with family or a brother</p>
       {#if finished}
@@ -89,7 +89,6 @@
   .crew-goal { display: flex; flex-direction: column; gap: var(--rel-md); }
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
   .goal-title { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.2 var(--lk-display); }
   .panel button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }

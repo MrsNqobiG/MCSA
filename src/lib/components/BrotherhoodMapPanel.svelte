@@ -66,6 +66,6 @@
   .prov-table thead th { font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-muted); background: var(--t-wash); }
   .prov-table tbody tr:last-child th, .prov-table tbody tr:last-child td { border-bottom: 0; }
   .prov-table td.suppressed { color: var(--t-muted); font-style: italic; }
-  .help-bar { min-height: 48px; padding: 12px 16px; border-radius: var(--lk-radius-btn); background: var(--t-surface); box-shadow: inset 3px 0 0 var(--t-text), var(--lk-lift); display: flex; align-items: center; color: var(--t-text); font-weight: 600; font-size: calc(14.5px * var(--lk-a)); text-decoration: none; }
+  .help-bar { min-height: 48px; padding: 12px 16px; border-radius: var(--lk-radius-btn); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; align-items: center; color: var(--t-text); font-weight: 600; font-size: calc(14.5px * var(--lk-a)); text-decoration: none; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

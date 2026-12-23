@@ -35,8 +35,7 @@
   .mode-line i.quiet { background: var(--t-line); }
   .tabs { display: flex; padding: 4px 4px calc(10px + env(safe-area-inset-bottom, 0px)); }
   .tab { position: relative; flex: 1; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; background: transparent; padding: 0; color: var(--t-line); cursor: pointer; font: 600 calc(11px * var(--access-text, 1)) / 1 "DM Sans", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
-  .tab.on { color: var(--t-text); }
-  .tab.on::before { content: ""; position: absolute; top: 0; width: 28px; height: 3px; border-radius: 0 0 3px 3px; background: var(--w-ember); }
+  .tab.on { color: var(--t-text); background: var(--t-wash); border-radius: var(--lk-radius-btn); }
   .tab.help { color: var(--t-text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   .ic { width: 28px; height: 28px; display: grid; place-items: center; }
   .me { width: 26px; height: 26px; border-radius: 50%; padding: 2px; background: var(--ring); }

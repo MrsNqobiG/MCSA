@@ -121,7 +121,7 @@
     <p class="lede">{crew.themeLabel} · {crew.language} · Weekly huddle: {crew.time}</p>
     <p class="meta">Guide: {crew.guideHandle} · Your own days showed up stay private to you (zero crew streaks, Δ130).</p>
 
-    <section class="panel highlight" aria-labelledby="n89-goal-h">
+    <section class="panel" aria-labelledby="n89-goal-h">
       <p class="lk-label">This week's shared crew goal (no winner, no Man Power · Δ131)</p>
       <h2 id="n89-goal-h">15 phone-free minutes with family or a brother</h2>
       <p class="meta">
@@ -231,7 +231,6 @@
   .crew-page { display: flex; flex-direction: column; gap: var(--rel-md); }
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
   .row-acts { display: flex; flex-wrap: wrap; gap: 8px; }
   .row-acts button { display: inline-flex; align-items: center; gap: 6px; }

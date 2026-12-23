@@ -197,7 +197,6 @@
   .t-chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .win-card { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .who { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 600; }
   .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); }
   .react-row { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -22,7 +22,7 @@
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
 
-    <section class="panel highlight" role="status">
+    <section class="panel" role="status">
       <p class="explain" data-explanation="true">{info.explanation}</p>
       <a class="lk-btn wide" href="/?screen=settings">{copy.changeLabel}</a>
       <a class="lk-btn ghost wide" href="/?screen=notifs">Back to Notifications</a>
@@ -34,6 +34,5 @@
   .why-page { display: flex; flex-direction: column; gap: var(--rel-md); }
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .explain { margin: 0; font-size: calc(16px * var(--lk-a)); line-height: 1.5; font-weight: 600; }
 </style>

@@ -62,7 +62,7 @@
     </section>
 
     {#if sent}
-      <section class="panel highlight" role="status" aria-live="polite">
+      <section class="panel" role="status" aria-live="polite">
         <p><strong>Demo only: nothing was sent to @{handle}.</strong> When this is connected, the rally opens only if he says yes.</p>
         <a class="lk-btn wide" href="/rally/confirm?mode=consent&handle={encodeURIComponent(handle)}">
           Preview author consent screen (MJ-16)
@@ -85,7 +85,6 @@
   .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
   .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
   .preview { margin: 0; padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; font-weight: 600; }
 </style>

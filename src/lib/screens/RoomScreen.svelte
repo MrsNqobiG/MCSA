@@ -70,9 +70,9 @@
   .title { flex: 1; min-width: 0; min-height: 48px; display: flex; flex-direction: column; justify-content: center; border: 0; background: transparent; padding: 0; text-align: left; color: var(--t-text); }
   .nm { font: 500 calc(26px * var(--lk-a)) / 1.05 var(--lk-display); overflow-wrap: anywhere; }
   .faces img { width: 28px; height: 28px; }
-  .tabs { display: flex; gap: var(--rel-md); padding: 6px 20px 0; overflow-x: auto; scrollbar-width: none; }
-  .tab { min-height: 48px; padding: 0 2px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--t-muted); font-weight: 600; font-size: calc(14px * var(--lk-a)); white-space: nowrap; }
-  .tab.on { color: var(--t-text); border-bottom-color: var(--w-ember); }
+  .tabs { display: flex; gap: var(--rel-2xs); padding: 6px 20px 0; overflow-x: auto; scrollbar-width: none; }
+  .tab { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: transparent; color: var(--t-muted); font-weight: 600; font-size: calc(14px * var(--lk-a)); white-space: nowrap; }
+  .tab.on { color: var(--t-text); background: var(--t-wash); }
   .body { padding-top: 14px; padding-bottom: calc(96px * var(--lk-a)); }
   .ring { width: 44px; height: 44px; flex: none; border-radius: 50%; padding: 2px; background: var(--ring); }
   .ring.sm { width: 36px; height: 36px; }

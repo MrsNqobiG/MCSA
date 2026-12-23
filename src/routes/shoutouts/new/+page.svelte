@@ -88,7 +88,7 @@
         <a class="lk-btn wide" href="/?screen=home">Back to Majita</a>
       </section>
     {:else if sent}
-      <section class="panel highlight" role="status" aria-live="polite" data-shoutout-sent="true">
+      <section class="panel" role="status" aria-live="polite" data-shoutout-sent="true">
         <p class="body"><strong>{sentNotice}</strong></p>
         <div class="acts">
           <a class="lk-btn wide" href="/shoutouts">Preview Shoutouts received (N103)</a>
@@ -136,7 +136,6 @@
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .shout-new { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .to-line { margin: 0; font-size: calc(15px * var(--lk-a)); }
   .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
   .grp { border: 0; padding: 0; margin: 0; }

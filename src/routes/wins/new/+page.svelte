@@ -90,7 +90,7 @@
     <p class="lede">{copy.lead}</p>
 
     {#if postedMessage}
-      <section class="panel highlight" role="status" aria-live="polite" data-win-posted="true">
+      <section class="panel" role="status" aria-live="polite" data-win-posted="true">
         <p class="body"><strong>{postedMessage}</strong></p>
         <div class="acts">
           <a class="lk-btn wide" href={audience === 'crew' ? '/crews' : '/wins'}>
@@ -186,7 +186,6 @@
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .post-win { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .self-start { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
   .grp { border: 0; padding: 0; margin: 0; }
   .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }

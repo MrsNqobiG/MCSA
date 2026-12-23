@@ -67,7 +67,7 @@
       <a class="lk-btn ghost wide" href="/?screen=home">Back to Majita</a>
     {:else if result?.state === 'blocked'}
       <h1>@{handle} is blocked</h1>
-      <section class="panel highlight" role="status" aria-live="polite">
+      <section class="panel" role="status" aria-live="polite">
         <p class="body">{result.line} Neither of you can message the other, and neither of you sees the other's posts.</p>
         <p class="meta">To undo it, open his profile and tap Unblock.</p>
         <a class="lk-btn wide" href="/?screen=dms">Back to Inbox</a>
@@ -76,7 +76,7 @@
       <h1>Block @{handle}?</h1>
       <p class="lede">Nobody is told. You can undo it from his profile.</p>
 
-      <section class="panel highlight">
+      <section class="panel">
         <ul class="facts">
           <li>Neither of you can message the other.</li>
           <li>You don't see his posts, and he doesn't see yours.</li>
@@ -105,7 +105,6 @@
 
 <style>
   .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .facts { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
   .body { margin: 0; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }

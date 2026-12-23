@@ -98,7 +98,7 @@
 
       <ul class="list" aria-label="This month's huddle awards">
         {#each awardsResult.assignments as item (item.handle)}
-          <li class="panel highlight" data-award-for={item.handle}>
+          <li class="panel" data-award-for={item.handle}>
             <p class="who">{item.handle === 'You' ? 'Your award' : `@${item.handle}`}</p>
             <p class="award-title">{item.award}</p>
 
@@ -148,7 +148,6 @@
   .awards { display: flex; flex-direction: column; gap: var(--rel-md); }
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   .who { margin: 0; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); font-weight: 700; }
   .award-title { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.25 var(--lk-display); }

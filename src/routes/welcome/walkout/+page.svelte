@@ -33,7 +33,7 @@
         <a class="lk-btn ghost wide" href="/?screen=home">Go to Majita when ready</a>
       </section>
     {:else}
-      <section class="stage highlight">
+      <section class="stage">
         <span class="emblem" aria-hidden="true"><Icon name="flame" size={32} /></span>
         <h1>{handle ? copy.cheerLine.replace('{handle}', handle) : copy.cheerLineNoHandle}</h1>
         <p class="body">{copy.subLine}</p>
@@ -48,7 +48,6 @@
   .top-bar { display: flex; justify-content: flex-end; }
   .skip { min-height: 48px; padding: 0 8px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(15px * var(--lk-a)); text-decoration: underline; }
   .stage { padding: 24px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
-  .stage.highlight { box-shadow: inset 0 4px 0 var(--w-ember), var(--lk-lift); }
   .stage h1 { overflow-wrap: anywhere; }
   .emblem { width: 56px; height: 56px; border-radius: 50%; background: var(--t-wash); color: var(--w-ember); display: grid; place-items: center; }
   .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); }

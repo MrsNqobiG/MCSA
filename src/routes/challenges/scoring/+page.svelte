@@ -15,7 +15,7 @@
   <main class="scoring" data-screen-code="MJ-29">
     <h1>{ch.scoringTitle}</h1>
 
-    <section class="panel highlight">
+    <section class="panel">
       <p class="body">{ch.scoringRule}</p>
       <ul class="facts">
         <li><strong>Play:</strong> counts 100% of your lifetime Man Power.</li>
@@ -36,7 +36,6 @@
 <style>
   .scoring { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.55; }
   .facts { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }

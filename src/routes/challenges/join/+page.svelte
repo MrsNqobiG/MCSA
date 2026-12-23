@@ -67,7 +67,7 @@
     {/if}
 
     {#if inBoth}
-      <section class="panel highlight" aria-label="In both Firesides">
+      <section class="panel" aria-label="In both Firesides">
         <p><strong>You are in both Firesides.</strong> Play or cheer one side only, or play one side (100%) and cheer the other (50%).</p>
 
         <div class="dual-group">
@@ -135,7 +135,7 @@
         </button>
       </section>
     {:else}
-      <section class="panel highlight">
+      <section class="panel">
         <div class="acts">
           <button type="button" class="lk-btn wide" data-action="mj27.play" onclick={() => quickPick('play')}>
             Play for {sideA}
@@ -166,12 +166,11 @@
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .notice { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); }
   .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
   .dual-group { display: flex; flex-direction: column; gap: 6px; }
   .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .chip { min-height: 48px; padding: 10px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
   .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
-  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .err { margin: 0; padding: 10px 12px; background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
 </style>

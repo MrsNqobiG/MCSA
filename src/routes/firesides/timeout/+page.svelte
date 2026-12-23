@@ -40,7 +40,7 @@
       <p class="notice" role="status">{copy.offlineNote}</p>
     {/if}
 
-    <section class="panel highlight" role="status" aria-live="polite">
+    <section class="panel" role="status" aria-live="polite">
       {#if effectiveState === 'ended'}
         <p><strong>{copy.endedStatus.replace('{room}', model.roomName)}</strong></p>
       {:else}
@@ -87,7 +87,6 @@
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .timeout { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
   .facts { margin: 0; display: grid; gap: 6px; font-size: calc(14.5px * var(--lk-a)); }
   .facts dt { font-weight: 700; color: var(--t-muted); font-size: calc(12.5px * var(--lk-a)); text-transform: uppercase; letter-spacing: 0.08em; }

@@ -17,7 +17,7 @@
   <main class="cant-in" data-screen-code="ON-25">
     <h1>{copy.title}</h1>
 
-    <section class="panel highlight" role="note">
+    <section class="panel" role="note">
       <div class="ico" aria-hidden="true"><Icon name="lock" size={24}/></div>
       <p class="honest">{copy.honestLine}</p>
       <p class="detail">{copy.detail}</p>
@@ -38,7 +38,6 @@
 <style>
   .cant-in { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .ico { color: var(--t-accent); }
   .honest { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.25 var(--lk-display); color: var(--t-text); }
   .detail { margin: 0; font-size: calc(14.5px * var(--lk-a)); line-height: 1.5; color: var(--t-muted); }

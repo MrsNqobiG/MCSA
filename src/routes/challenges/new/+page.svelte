@@ -57,7 +57,7 @@
     </p>
 
     {#if alreadyLive}
-      <section class="panel highlight" role="status" data-already-live="true">
+      <section class="panel" role="status" data-already-live="true">
         <p><strong>Your Fireside already has a challenge live.</strong></p>
         <p class="meta">One challenge runs at a time. Open your live challenge below.</p>
         <a class="lk-btn wide" href="/challenges/ch-demo-1">Open challenge in progress</a>
@@ -86,7 +86,7 @@
         </div>
       </section>
 
-      <section class="panel highlight" aria-labelledby="mj25-theme-h">
+      <section class="panel" aria-labelledby="mj25-theme-h">
         <div class="theme-head">
           <h2 id="mj25-theme-h">Story theme: {theme.name}</h2>
           <button
@@ -127,7 +127,6 @@
   .new-ch { display: flex; flex-direction: column; gap: var(--rel-md); }
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
   .rivals { display: flex; flex-direction: column; gap: 8px; }
   .rival { min-height: 56px; padding: 12px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); text-align: left; display: flex; flex-direction: column; gap: 2px; cursor: pointer; font: inherit; }

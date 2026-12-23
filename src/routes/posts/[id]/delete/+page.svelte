@@ -36,7 +36,7 @@
     <p class="lede">{copy.lead}</p>
 
     {#if deleted}
-      <section class="panel highlight" role="status" aria-live="polite">
+      <section class="panel" role="status" aria-live="polite">
         <p><strong>Demo only: nothing was deleted.</strong> Deleting posts is not connected yet.</p>
         <a class="lk-btn wide" href="/?screen=home">Back to Majita</a>
       </section>
@@ -67,7 +67,6 @@
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .del-post { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .quote { margin: 0; padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }

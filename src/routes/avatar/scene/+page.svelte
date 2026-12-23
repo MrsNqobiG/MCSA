@@ -115,7 +115,7 @@
   .stxt strong { font-size: calc(15px * var(--lk-a)); }
   .stxt small { font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
 
-  .err { margin: 0; padding: 10px 12px; border-left: 3px solid var(--w-ember); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
+  .err { margin: 0; padding: 10px 12px; background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
 
   /* ten backdrops, flat fills from the look tokens only (no gradients, no colour values: CLAUDE.md §2 visual) */
   [data-backdrop='campfire'] { background: color-mix(in srgb, var(--w-ember) 24%, var(--t-surface)); }

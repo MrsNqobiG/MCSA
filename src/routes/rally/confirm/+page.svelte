@@ -53,7 +53,7 @@
     {#if rallyState === 'consent'}
       <h1>{copy.consentTitle}</h1>
       <p class="lede">{copy.consentLead}</p>
-      <section class="panel highlight">
+      <section class="panel">
         <div class="acts">
           <button type="button" class="lk-btn wide" data-action="mj16.yes" onclick={() => decide('yes')}>
             {copy.yesLabel}
@@ -79,7 +79,7 @@
       <h1>{copy.liveTitle}</h1>
       <p class="lede">{copy.liveLead.replace('{handle}', handle)}</p>
 
-      <section class="panel highlight" aria-label="Back this brother">
+      <section class="panel" aria-label="Back this brother">
         <div class="acts">
           {#each copy.backingOptions as opt (opt)}
             <button
@@ -109,7 +109,6 @@
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .rally-conf { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
   .acts { display: flex; flex-direction: column; gap: 8px; }
   .chip { min-height: 50px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14.5px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); display: inline-flex; align-items: center; gap: 8px; cursor: pointer; text-align: left; }

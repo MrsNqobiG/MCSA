@@ -86,7 +86,7 @@
     </p>
 
     {#if submitted}
-      <section class="panel highlight" role="status" aria-live="polite" data-start-status="demo-not-sent">
+      <section class="panel" role="status" aria-live="polite" data-start-status="demo-not-sent">
         <p class="body"><strong>Demo only: nothing was sent.</strong> When this is connected, a trained crew guide or moderator must agree to hold a new crew before it opens.</p>
         <a class="lk-btn wide" href="/crews">Back to Crews home</a>
       </section>
@@ -161,7 +161,6 @@
   .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
   .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
   input { min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 500 calc(15.5px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); }
   .grp { border: 0; padding: 0; margin: 0; }

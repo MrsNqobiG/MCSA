@@ -67,7 +67,7 @@
 
 <style>
   .wcard { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .welcome-card { padding: 22px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .welcome-card { padding: 22px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
   .card-title { margin: 0; font: 500 calc(26px * var(--lk-a)) / 1.15 var(--lk-display); color: var(--t-text); }
   .handle { margin: 0; font-weight: 700; font-size: calc(17px * var(--lk-a)); color: var(--t-accent); overflow-wrap: anywhere; }
   .note { margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }

@@ -33,7 +33,7 @@
         <a class="skip" href="/challenges/new" data-action="mj32.skip">Skip</a>
       </div>
 
-      <article class="panel highlight" aria-live="polite" data-walkthrough-stop={current.number}>
+      <article class="panel" aria-live="polite" data-walkthrough-stop={current.number}>
         <p class="tag">{current.screen}</p>
         <h1>{current.heading}</h1>
         <p class="body">{current.line}</p>
@@ -64,7 +64,6 @@
   .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .skip { min-height: 48px; padding: 0 8px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(15px * var(--lk-a)); text-decoration: underline; }
   .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .tag { margin: 0; font: 700 calc(11px * var(--lk-a)) / 1.2 var(--lk-label); letter-spacing: 0.12em; text-transform: uppercase; color: var(--t-accent); }
   .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
   .open-real { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); text-decoration: underline; }

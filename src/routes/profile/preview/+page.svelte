@@ -57,7 +57,7 @@
 
     <ul class="list" aria-label="Items visible to this audience">
       {#each preview.visibleItems as item (item.label)}
-        <li class="panel highlight">
+        <li class="panel">
           <p class="lk-label">{item.label}</p>
           <p class="val">{item.value}</p>
           <p class="meta">{item.why}</p>
@@ -83,7 +83,6 @@
   .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 6px; }
-  .panel.highlight { box-shadow: inset 3px 0 0 var(--w-ember), var(--lk-lift); }
   .val { margin: 0; font-size: calc(15.5px * var(--lk-a)); font-weight: 600; line-height: 1.45; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }

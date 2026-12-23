@@ -94,3 +94,30 @@ test('every message in a room and every post on the feed carries a Report BUTTON
   await page.locator('[data-action="p.report"]').first().click();
   await expect(page.locator('[data-host-screen="report"]')).toContainText(/demo content|Sign in/i);
 });
+
+// L732: two reports about the same kind of thing gave two AI-suggestion regions the same name, so a moderator moving by
+// landmark could not tell them apart (axe landmark-unique; it showed only once two posts were waiting).
+test('two reported posts: each AI-suggestion region has its own name', async ({ browser }) => {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  const health = await (await page.request.get('/api/health')).json();
+  test.skip(!health.accounts || !MOD_PASS, 'NO DATABASE / no SEED_MOD_PASSPHRASE — this leg DID NOT RUN');
+  await page.goto('/');
+  const join = async () => expect((await post(page, '/api/auth/signup', { handle: 'rep_two_' + Math.random().toString(36).slice(2, 8), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] })).status).toBe(200);
+  await join();
+  const made = [];
+  for (const n of ['one', 'two']) made.push(await post(page, '/api/posts', { roomId: 'father', body: `synthetic post ${n} ` + Math.random().toString(36).slice(2, 8) }));
+  await post(page, '/api/auth/signout', {});
+  await join();
+  for (const m of made) expect((await post(page, '/api/reports', { kind: 'post', ref: String(m.json.postId) })).status).toBe(200);
+  await ctx.close();
+
+  const mctx = await browser.newContext();
+  const mod = await mctx.newPage();
+  expect(await signInAsDemoModerator(mod)).toBe(true);
+  await mod.goto('/moderate?why=e2e%20landmark%20names');
+  const names = await mod.locator('section.ai').evaluateAll((els) => els.map((el) => (el.getAttribute('aria-labelledby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent?.trim()).join(' ')));
+  expect(names.length).toBeGreaterThanOrEqual(2);
+  expect(new Set(names).size, names.join(' | ')).toBe(names.length);
+  await mctx.close();
+});

@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R7: A20 DM conversation in the approved look. Today's header, Report and Block, messages, the message box and every
      handler come from the same view model (v). The "If tonight is heavy" card is crisis wording: its words are unchanged,
      it stays marked data-plain (the phone's own fonts) and only its button grows to the 48px target. -->

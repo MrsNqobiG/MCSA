@@ -13,10 +13,11 @@
   let view = $state<'loading' | 'ok' | 'signed_out' | 'error'>('loading'), items = $state<Item[]>([]), who = $state('');
   let part = $state(false), busy = $state(false), said = $state(''), line = $state<HTMLElement>();
   const can = $derived(items.some((i) => i.key.startsWith('m') && !i.no));
+  const out = () => view === 'signed_out'; // asked afresh each time: the answer can come while the phone is being read
   async function show() {
-    if (view === 'signed_out') return;
+    if (out()) return;
     const w = await look().catch(() => null);
-    if (view === 'signed_out') return; // the answer "nobody is signed in" came while the phone was being read: a look started earlier must not put the list back
+    if (out()) return; // the answer "nobody is signed in" came while the phone was being read: a look started earlier must not put the list back
     items = w?.items ?? []; part = w?.part ?? true; who = w?.who || who;
     view = part && !items.length ? 'error' : 'ok';
   }

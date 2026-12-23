@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- U6b: D1 Room health in the approved look. Today's words and data (v.healthRooms: name, moderators, state, the
      14 bars, three figures) and the closing line. Only the look is new. State is a word, never the bar colour alone. -->
 <script>

@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- F42 (N38): before a log-out he reads what goes from this phone. A log-out used to take his journal with one tap. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import { goes, type Goes } from './log-out';

@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- U6b: D3 Escalation in the approved look. Today's words, the three paths (ep.pick), the trail and the Record decision
      button (no handler in the design: On the fire) come from the same view model (v). Only the look is new. The chosen
      path shows by a thicker border AND aria-pressed, never colour alone. -->

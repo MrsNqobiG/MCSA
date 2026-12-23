@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- F24: N82 "a new version is ready" and N83 "your phone cleared saved files", as a small bar over the page he is on. Fetched only
      when one of them happens. Never on a help or crisis screen, or the joining steps, never while his recovery codes show, never over the bottom bar. -->
 <script lang="ts">

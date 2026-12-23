@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R8: A16 Search in the approved look. Today's words, tabs, recent searches, results and handlers (v). -->
 <script>
   import '$lib/look/look.css';

@@ -69,8 +69,7 @@ jobs:
         run: (npm install -g npm@11.21.3 && npm ci) 2>&1 | tee "$RUNNER_TEMP/ci-out/01-npm-ci.log"
       - id: depaudit
         continue-on-error: true
-        # L719 (operator, 20 Dec): ADVISORY. It runs and reports, but neither gate reads it (named in ci-pins
-        # ADVISORY_STEPS). The SvelteKit advisories are cleared by the Kit 3 upgrade PR.
+        # L731: required again. It was advisory (L719) only until the Kit 3 upgrade cleared the SvelteKit advisories.
         # L64: the dependencies that ship (runtime only). Fails at moderate or worse; lows are logged
         # and read by a person (the known one, cookie <0.7.0 via SvelteKit, is dev-side and recorded).
         # L81: ALSO the whole tree at high or worse — SvelteKit and Svelte are listed as dev dependencies here, yet
@@ -222,6 +221,7 @@ jobs:
         run: |
           {
             echo "install:   ${{ steps.install.outcome }}"
+            echo "depaudit:  ${{ steps.depaudit.outcome }}"
             echo "sbom:      ${{ steps.sbom.outcome }}"
             echo "migrate:   ${{ steps.migrate.outcome }}"
             echo "provision: ${{ steps.provision.outcome }}"
@@ -238,7 +238,6 @@ jobs:
             echo "e2e:       ${{ steps.e2e.outcome }}"
             echo "load:      ${{ steps.load.outcome }}"
             echo "gameday:   ${{ steps.gameday.outcome }}"
-            echo "advisory (L719, not gated) depaudit = ${{ steps.depaudit.outcome }}"
             echo "advisory (L719, not gated) trivy-image = ${{ steps.trivy-image.outcome }}"
           } > "$RUNNER_TEMP/ci-out/OUTCOMES.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -247,12 +246,12 @@ jobs:
       # L717: THIS job's own gate. build-audit-test is the required check on main, so it must fail when any of
       # its steps fails. Steps keep continue-on-error so every check still runs and the evidence uploads; this
       # last step, not continue-on-error, turns any outcome but success into a red job.
-      # L719: depaudit and trivy-image are ADVISORY (operator, 20 Dec) and deliberately not read here.
+      # L719: trivy-image is ADVISORY (operator, 20 Dec) and deliberately not read here. L731: depaudit is read again.
       - name: gate
         if: always()
         run: |
           bad=0
-          for o in "install=${{ steps.install.outcome }}" "sbom=${{ steps.sbom.outcome }}" "migrate=${{ steps.migrate.outcome }}" "provision=${{ steps.provision.outcome }}" "seed=${{ steps.seed.outcome }}" "fault=${{ steps.fault.outcome }}" "image=${{ steps.image.outcome }}" "build=${{ steps.build.outcome }}" "audits=${{ steps.audits.outcome }}" "formal=${{ steps.formal.outcome }}" "quality=${{ steps.quality.outcome }}" "trivy=${{ steps.trivy.outcome }}" "tier1=${{ steps.tier1.outcome }}" "reseed=${{ steps.reseed.outcome }}" "e2e=${{ steps.e2e.outcome }}" "load=${{ steps.load.outcome }}" "gameday=${{ steps.gameday.outcome }}"; do
+          for o in "install=${{ steps.install.outcome }}" "depaudit=${{ steps.depaudit.outcome }}" "sbom=${{ steps.sbom.outcome }}" "migrate=${{ steps.migrate.outcome }}" "provision=${{ steps.provision.outcome }}" "seed=${{ steps.seed.outcome }}" "fault=${{ steps.fault.outcome }}" "image=${{ steps.image.outcome }}" "build=${{ steps.build.outcome }}" "audits=${{ steps.audits.outcome }}" "formal=${{ steps.formal.outcome }}" "quality=${{ steps.quality.outcome }}" "trivy=${{ steps.trivy.outcome }}" "tier1=${{ steps.tier1.outcome }}" "reseed=${{ steps.reseed.outcome }}" "e2e=${{ steps.e2e.outcome }}" "load=${{ steps.load.outcome }}" "gameday=${{ steps.gameday.outcome }}"; do
             [ "${o#*=}" = success ] || { echo "step did not succeed: $o"; bad=1; }
           done
           exit $bad

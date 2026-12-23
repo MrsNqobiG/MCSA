@@ -5959,6 +5959,14 @@ GUARD: `tests/tier1/consent-integrity.test.ts` (written first: seven of nine fai
 GUARD: `tests/tier1/confirm-himself.test.ts` (all six failed before the change); `tests/e2e/privacy-checkin.spec.ts`; `tests/e2e/recover-early-words.spec.ts` (failed before the change).
 Checks (this container): unit 1375 and Tier 1 518 passed; audits 27/27; Chromium e2e on eight specs 96 passed; client JS 248.63 of 250 kB; axe clean and no sideways scroll on both panels at 320 px. The demo scripts were edited to type the passphrase but not run here.
 
+## L731 — depaudit and home's Lighthouse budgets are required again; one voice fix instead of two (23 Dec 2026)
+Operator, 22 Dec 2026, typed in this session: "yes, go in that order" and "keep going with the rest of the list", a list that named these checks. This tightens the required gate; nothing is loosened.
+Limits first: the image scan (`trivy-image`) stays advisory. On main it still finds 49 HIGH or CRITICAL (12 in Debian 12, 37 in node packages). The Screens lane's distroless image cuts that to 1 HIGH, so it can return only after that lands and the last one is dealt with.
+- `depaudit` is back in the job gate and in OUTCOMES. It has passed on every CI run read since the Kit 3 upgrade, and here: `npm audit` exits 0 for runtime packages at moderate and for the whole tree at high.
+- Home's largest-contentful-paint and performance score are errors again (L720, L721 undone). Evidence from CI logs: home missed at 3.1 to 4.3 s on 20 to 22 Dec, last at 2.58 s on 24595f2 (22 Dec 07:36 UTC). Every later run read, 6ae8618 to a1273fe, shows no warning. The logs do show warnings when there are any. By how much home passes is not known: LHCI prints a number only on a miss, so a slow runner could still turn this red.
+- Voices: `/access` dropped repeated voices in two places (G25, L723). Now only `src/lib/access-prefs.js` does. The two differed: voices with no id were kept apart by name there, and only G25's copy caught them. The one that stays now covers both.
+GUARD: `scripts/audit/ci-pins.mjs` for the gate and the budgets, `tests/unit/access-prefs.test.ts` for the voices.
+
 ### SG4 — real push alerts for on-call staff; SMS built, switched off (22 Dec, operator's 23 Dec decision)
 - **Limits first:** never tried on a real phone or through a real push service; every send in the tests goes to a stand-in. Off until a server has `ALERT_SENDER=push` and its three VAPID keys. Nothing is deployed, signed up for or paid. All wording is unreviewed.
 - **What:** `/expert/alerts`, for experts and admins: turn alerts on for this phone (permission is asked only on the tap), test, remove, up to five phones. `/expert` says so when he has no working phone, and an admin sees by handle everyone who would be alerted but has none.

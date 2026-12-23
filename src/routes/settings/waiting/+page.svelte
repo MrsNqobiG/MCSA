@@ -16,6 +16,7 @@
   async function show() {
     if (view === 'signed_out') return;
     const w = await look().catch(() => null);
+    if (view === 'signed_out') return; // the answer "nobody is signed in" came while the phone was being read: a look started earlier must not put the list back
     items = w?.items ?? []; part = w?.part ?? true; who = w?.who || who;
     view = part && !items.length ? 'error' : 'ok';
   }

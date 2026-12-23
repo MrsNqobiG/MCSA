@@ -14,6 +14,25 @@ import path from 'node:path';
 
 export const COPY_FILE = path.join('config', 'copy-overrides.v0.json');
 
+/** F40: notes for people in four more files the phone downloads. Named one by one: nothing else is ever left out. */
+export const NOTES = {
+  'triage.v0.json': ['note', 'claimLeaseNote', 'checkinEscalatesNote'],
+  'crisis-retry.v0.json': ['_note', 'status', 'lateTicketMaxAgeStatus'],
+  'lexicon.v1.json': ['note'],
+  'gbv.v0.json': ['status', 'room.descStatus', 'room.sensitiveNote', 'routingCard.status', 'demoThreads.status']
+};
+/** @param {string} name @param {Record<string, any>} json */
+export function withoutNotes(name, json) {
+  const out = structuredClone(json);
+  for (const k of NOTES[/** @type {keyof typeof NOTES} */ (name)] ?? []) {
+    const [key, inner] = k.split('.');
+    const at = inner ? out[key] : out;
+    if (typeof at?.[inner ?? key] !== 'string') throw new Error(`client-copy: "${k}" is not a note in config/${name}`);
+    delete at[inner ?? key];
+  }
+  return out;
+}
+
 /** Words only: version, and { value } for each override and addition. Throws on a shape it does not know, so a new
  *  field the app might read is never dropped silently.
  * @param {Record<string, any>} json */
@@ -46,6 +65,8 @@ export function clientCopy() {
       const consumer = this.environment?.config?.consumer;
       if (consumer ? consumer !== 'client' : options?.ssr !== false) return null;
       const file = id.split('?')[0];
+      const name = path.basename(file);
+      if (name in NOTES && path.resolve(file) === path.resolve(root, 'config', name)) return JSON.stringify(withoutNotes(name, JSON.parse(fs.readFileSync(file, 'utf8'))));
       if (path.resolve(file) !== path.resolve(root, COPY_FILE)) return null;
       // JSON text, not a module: Vite's own JSON step turns it into the module after this
       return JSON.stringify(wordsOnly(JSON.parse(fs.readFileSync(file, 'utf8'))));

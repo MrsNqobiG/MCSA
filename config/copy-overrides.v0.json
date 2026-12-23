@@ -70,12 +70,20 @@
       "value": "Sent to the on-call team.",
       "status": "canonical 7 Nov (tick model): shown only after the server confirms the request. \"Seen by a counsellor\" is OPEN for the clinician and not built."
     },
+    "ticketSentNoName": {
+      "value": "Sent to the on-call team, without your name, because someone else is signed in on this phone. They cannot reply to you in the app. Please use a number above now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F41): the line under the numbers after \"I'm not safe\" from a page left open on a shared phone. Shown only after the server confirms. Plain crisis voice. Never promises contact."
+    },
+    "ticketSentNoReply": {
+      "value": "Sent to the on-call team, without your name. They cannot reply to you in the app. Please use a number above now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F43; operator, 23 Dec, \"Yes, send it\"): \"I'm not safe\" when his session has ended. Shown only after the server confirms. Plain crisis voice. Never promises contact."
+    },
     "ticketLink": {
       "value": "Write to them",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (M21): the link to his message thread, only after the server confirms the request. Never promises an answer."
     },
     "ticketQueued": {
-      "value": "Saved on this phone, not sent yet. It goes to the on-call team when there's signal. Please use a number above now.",
+      "value": "Saved on this phone, not sent yet. It goes to the on-call team when there's signal and you're signed in. Please use a number above now.",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact."
     },
     "ticketSignedOut": {

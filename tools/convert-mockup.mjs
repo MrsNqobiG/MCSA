@@ -27,7 +27,8 @@ import { loadPalette } from './palette.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const SRC = path.join(ROOT, 'docs', 'MCSA_App_-_Offline.html');
-const OUT = path.join(ROOT, 'src', 'lib', 'mockup');
+// tests/unit/convert-mockup.test.ts writes elsewhere, to compare with what is committed (F61)
+const OUT = process.env.CONVERT_OUT ?? path.join(ROOT, 'src', 'lib', 'mockup');
 const fail = (m) => { console.error(`CONVERT FAILED: ${m}`); process.exit(1); };
 
 // ---------- load template ----------
@@ -504,6 +505,8 @@ function convertAttrs(attrStr) {
     const whole = value.match(/^\s*\{\{\s*([^}]*?)\s*\}\}\s*$/);
     // handler name survives as data-action so audits can find e.g. the help control on any screen
     if (whole && name === 'onclick') out.push(`data-action="${whole[1].trim()}"`);
+    // F61: before the app's code runs, or if it never does, the browser itself takes this button to /help (MockupApp's form)
+    if (whole && name === 'onclick' && ['goHelp', 'goCrisis', 'crisisNotSafe'].includes(whole[1].trim())) out.push('form="help-now"');
     if (whole) out.push(`${name}={${expr(whole[1])}}`);
     else out.push(`${name}="${convertText(value).replace(/"/g, '&quot;')}"`);
   }
@@ -900,7 +903,7 @@ const NEVER = ['v.is.crisis', 'v.is.help'];
       const gone = (d.now ?? []).filter((n) => !comp.includes(n));
       if (!d.now?.length || gone.length) fail(`screen seam: ${s.component} drops the link ${d.link}, but what replaces it is missing: ${gone.join(', ') || 'nothing named'}`);
     }
-    for (const token of dropped.keys()) if (!block.includes(token)) fail(`screen seam: ${s.component} declares dropping ${token}, but the design's ${s.label ?? s.cond} block has no such action`);
+    for (const token of dropped.keys()) if (!block.includes(token)) fail(`screen seam: ${s.component} declares dropping ${token}, but the design's ${s.label ?? s.cond} block has no such thing`);
     const need = [...new Set([...block.matchAll(/data-action="([^"]+)"/g)].map((m) => 'data-action="' + m[1] + '"')),
       ...new Set([...block.matchAll(/ href="([^"]+)"/g)].map((m) => 'href="' + m[1] + '"')),
       ...new Set([...block.matchAll(/placeholder="([^"]+)"/g)].map((m) => 'placeholder="' + m[1] + '"'))]

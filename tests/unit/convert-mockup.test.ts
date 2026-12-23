@@ -1,72 +1,57 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import fs from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
 
-/**
- * L743: `npm run convert:mockup` was broken on main from 8 Dec and nothing noticed, because every test read the
- * generated files or the tool's text and none RAN it. This runs it, in a temp copy of its inputs (it deletes and
- * rewrites its output folder, so it must never run on the repository itself from a test).
- */
-const OUT = 'src/lib/mockup';
-const SCREENS = 'src/lib/screens';
-const CONSENT = `${SCREENS}/ConsentScreen.svelte`;
-const HTML = 'docs/MCSA_App_-_Offline.html';
-let dir: string;
-
-const at = (p: string) => path.join(dir, p);
-const run = () => {
-  const r = spawnSync(process.execPath, [at('tools/convert-mockup.mjs')], { encoding: 'utf8' });
-  return { status: r.status, out: r.stdout + r.stderr };
-};
-/** runs the converter with one file changed, then puts the file back */
-const withChange = (file: string, from: string, to: string) => {
-  const was = fs.readFileSync(at(file), 'utf8');
-  expect(was.split(from).length - 1, `${file} must hold the text this test changes, once`).toBe(1);
-  fs.writeFileSync(at(file), was.replace(from, () => to));
-  try { return run(); } finally { fs.writeFileSync(at(file), was); }
-};
-
-beforeAll(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcsa-convert-'));
-  for (const p of ['tools/convert-mockup.mjs', 'tools/palette.mjs', HTML, 'docs/extracted/tokens.json', 'docs/extracted/overrides', SCREENS]) {
-    fs.cpSync(p, at(p), { recursive: true });
-  }
-});
-afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
-
-describe('convert:mockup runs, and its output is what is committed (L743)', () => {
-  it('passes, and writes exactly the files in src/lib/mockup', () => {
-    const r = run();
-    expect(r.status, r.out).toBe(0);
-    const files = fs.readdirSync(OUT).sort();
-    expect(fs.readdirSync(at(OUT)).sort()).toEqual(files);
-    for (const f of files) {
-      const same = fs.readFileSync(at(`${OUT}/${f}`), 'utf8') === fs.readFileSync(`${OUT}/${f}`, 'utf8');
-      expect(same, `${OUT}/${f} differs from what the converter writes: run npm run convert:mockup, never edit it by hand`).toBe(true);
-    }
-  });
+/** F61: the generator had stopped working on main and nothing said so. It must run, and give exactly what is committed. */
+describe('the mock-up converter', () => {
+  it('runs, and its output is the committed src/lib/mockup, byte for byte', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'convert-'));
+    const out = path.join(dir, 'mockup');
+    try {
+      execFileSync(process.execPath, ['tools/convert-mockup.mjs'], { env: { ...process.env, CONVERT_OUT: out }, stdio: 'pipe' });
+      const kept = 'src/lib/mockup';
+      expect(readdirSync(out).sort()).toEqual(readdirSync(kept).sort());
+      const lf = (p: string) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
+      for (const f of readdirSync(out)) expect(lf(path.join(out, f)) === lf(path.join(kept, f)), `${f} differs: run npm run convert:mockup`).toBe(true);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }, 60_000);
 });
 
-describe('the A2b link is the only link excused, and only while its buttons are there (L743)', () => {
-  it('fails if the button to the full notice goes', () => {
-    const r = withChange(CONSENT, 'data-action="consentNotice"', '');
-    expect(r.status).toBe(1);
-    expect(r.out).toContain('what replaces it is missing: data-action="consentNotice"');
+/** L743: the converter excuses that one dead link by name, and only while the two buttons that replace it are there. */
+describe('the A2b link is the only link excused', () => {
+  const CONSENT = 'src/lib/screens/ConsentScreen.svelte';
+  const HTML = 'docs/MCSA_App_-_Offline.html';
+  let dir: string;
+  // a temp copy, because these tests change what the converter reads
+  beforeAll(() => {
+    dir = mkdtempSync(path.join(os.tmpdir(), 'convert-in-'));
+    for (const p of ['tools/convert-mockup.mjs', 'tools/palette.mjs', HTML, 'docs/extracted/tokens.json', 'docs/extracted/overrides', 'src/lib/screens']) cpSync(p, path.join(dir, p), { recursive: true });
   });
-  it('fails if the design\'s A2b block gains a second link to the same address', () => {
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  /** what the converter says with one text changed in one file; the file is put back after */
+  const failsWith = (file: string, from: string, to: string) => {
+    const at = path.join(dir, file);
+    const was = readFileSync(at, 'utf8');
+    expect(was.split(from).length - 1, `${file} must hold the text this test changes, once`).toBe(1);
+    writeFileSync(at, was.replace(from, () => to));
+    try {
+      const r = spawnSync(process.execPath, [path.join(dir, 'tools/convert-mockup.mjs')], { encoding: 'utf8', env: { ...process.env, CONVERT_OUT: path.join(dir, 'out') } });
+      expect(r.status, r.stdout + r.stderr).toBe(1);
+      return r.stderr;
+    } finally { writeFileSync(at, was); }
+  };
+
+  it('fails if either button that replaces it goes', () => {
+    for (const button of ['data-action="consentExplain"', 'data-action="consentNotice"']) expect(failsWith(CONSENT, button, '')).toContain(`what replaces it is missing: ${button}`);
+  }, 60_000);
+  it("fails if the design's A2b block gains a second link to the same address", () => {
     const words = 'What each one means';
-    const r = withChange(HTML, words, `${words} <a href=\\"#\\">another</a>`);
-    expect(r.status).toBe(1);
-    expect(r.out).toContain('does not have exactly that one link with that address');
-  });
+    expect(failsWith(HTML, words, `${words} <a href=\\"#\\">another</a>`)).toContain('does not have exactly that one link with that address');
+  }, 60_000);
   it('still fails for anything else a rebuilt screen loses, on A2b and on another screen', () => {
-    const a2b = withChange(CONSENT, 'data-action="goAvatar"', '');
-    expect(a2b.status).toBe(1);
-    expect(a2b.out).toContain('ConsentScreen is missing what the design\'s A2b Your data, your call block has: data-action="goAvatar"');
-    const s1 = withChange(`${SCREENS}/SettingsScreen.svelte`, 'href="/access"', 'href="/"');
-    expect(s1.status).toBe(1);
-    expect(s1.out).toMatch(/SettingsScreen is missing what the design's S1 Settings block has: href="\/access"/);
-  });
+    expect(failsWith(CONSENT, 'data-action="goAvatar"', '')).toContain('ConsentScreen is missing what the design\'s A2b Your data, your call block has: data-action="goAvatar"');
+    expect(failsWith('src/lib/screens/SettingsScreen.svelte', 'href="/access"', 'href="/"')).toContain('SettingsScreen is missing what the design\'s S1 Settings block has: href="/access"');
+  }, 60_000);
 });

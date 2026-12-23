@@ -6065,13 +6065,14 @@ GUARD: `tests/unit/load-failure-reporter.test.ts` (prints both logs for a failed
 Operator, 23 Dec 2026, in this session: "Fold in and close 16".
 - `bits-ui` 2.24.2 → 2.24.3 (MIT, same maintainer, no install scripts). The published files were compared: the only code changes are in its context menu and its select, and `src/lib/look/kit` uses neither.
 
-## L743 — `npm run convert:mockup` works again, and CI now runs it (23 Dec 2026)
-DEFECT: the generator of `src/lib/mockup` had refused to run on main since 8 Dec (24fe6fc7). That commit turned A2b's "What each one means" from the design's link (`href="#"`, which goes nowhere) into a button, as the operator asked, but the difference was never recorded in the tool. Nothing noticed, because every test read the generated files or the tool's text and none ran it.
-- `tools/convert-mockup.mjs`: the ConsentScreen entry now records that one dropped link, by its whole tag and words, with the reason. The existing `dropped` list held actions only; it now takes a link too, more strictly: it must be the block's only use of that address, and the two buttons that replace it (the explainer, then the full notice) must be in the screen. The check on every other screen, and on everything else in A2b, is unchanged.
-- Checked first: the button does reach the full notice, by the same bindings A2 draws (`tests/e2e/consent-explainer.spec.ts`, in a browser).
-- The regenerated files are byte for byte what was committed. No consent wording and no mock-up file changed.
-Checks (this container): unit 1400 passed, 2 skipped; Tier 1 553 passed, 1 todo (one run, fresh database); audits 27/27; `consent-explainer` 2 passed on Chromium only. The new test fails on the converter as it was.
-GUARD: `tests/unit/convert-mockup.test.ts` runs the real converter in a temp copy and compares its output with what is committed; seeded: the notice button removed, a second `#` link added to A2b, an action lost on A2b, a link lost on S1 — each makes the converter fail.
+## L743 — the converter excuses one named dead link, not every one on the consent screen (23 Dec 2026)
+F61 (PR 53) got `npm run convert:mockup` running again and made CI run it. Its record excused any `href="#"` on A2b.
+DEFECT: with that, the converter still passed when the design gained a second dead link there, and when either button that replaces the link was gone. Tried on 53's code before this change.
+- `tools/convert-mockup.mjs`: the dropped link is now named by its whole tag and words, with the reason. It must be the block's only use of that address, and the two buttons that replace it (the explainer, then the full notice) must be in the screen. The check on every other screen, and on everything else in A2b, is unchanged.
+- The button does reach the full notice: `tests/e2e/consent-explainer.spec.ts`, in a browser.
+- The generated files are byte for byte what was committed. No consent wording and no mock-up file changed.
+- Limits: it checks that the two buttons are in the screen's code, not that they work; the browser test does that.
+GUARD: `tests/unit/convert-mockup.test.ts`, on a temp copy: either button removed, a second `#` link added to A2b, an action lost on A2b, a link lost on S1. Each makes the converter fail.
 
 ## L742 — Calm screen now holds from the first paint (23 Dec 2026)
 DEFECT: PR 32's CI (run 51226150561) failed `feel-craft.spec.ts` on WebKit and mobile Safari. The test put the Calm screen attribute on by hand, and the app, still starting, took it off again. That was the test's race, not the browser update: the older WebKit did it too (throwaway run 51335756975). The same run showed a real fault behind it. Light/dark and the phone mode are applied before first paint, but Calm screen waited for the app's code, so the first screen could still ease in for a man who had asked for no motion.
@@ -6090,6 +6091,14 @@ Limits first: Firefox and WebKit do not run here, so their real times in parts a
 - `report` is the last word. Red unless every job ended in success, no step outcome is missing, and for each engine the tests its parts ran are exactly the tests `playwright test --list` names, each once.
 GUARD: `scripts/audit/e2e-parts.mjs` with `tests/unit/e2e-parts.test.ts`, and `scripts/audit/ci-pins.mjs` (every part in the matrix; `report` always runs, waits for every job, and reads the count; neither required job is renamed).
 Broken on purpose, 23 Dec, running the gate from ci.yml on real Playwright lists. Red: a missing part, a part that ran nothing, a spec left out, a part cut off at its limit, a job cancelled, failed or skipped. Green: the whole set (549, 540, 549 and 540 tests).
+
+## L747 — `report` no longer reads a re-run job's old results (23 Dec 2026)
+DEFECT: on PR 33 a WebKit job hung while installing its browser, was cancelled and re-run, and passed (run 51369041975). `report`, which main requires, still went red: "webkit-1-of-2 | e2e: cancelled". Both tries had uploaded their results under one name. The download keeps the highest artifact id of a name, and the cancelled try had the higher id. So re-running a failed job could leave a pull request blocked with every test green.
+- `.github/workflows/ci.yml`: each job's results are now named by the run's attempt (`-try1`, `-try2`). `tools/latest-try.mjs` keeps the newest of each straight after the download. Anything it cannot place, or no results at all, turns `report` red.
+- It cannot turn a red run green: the `report` gate still reads each job's own result, so a re-run that died before uploading is red.
+- Tried here by running `report`'s own steps from ci.yml on made-up results of the same shape. The old way: red, with the same messages as that day. Now: a green re-run is green; a re-run that failed, or died before uploading, is red.
+- Limits: no real re-run has been through it in CI yet, and that run's own files could not be downloaded here. The hang in the browser install is a separate fault, still open: that step has no time limit of its own.
+GUARD: `tests/unit/latest-try.test.ts` (that day's case; a re-run that went red; try 10 after try 9; unnamed or missing results fail) and `scripts/audit/ci-pins.mjs` (every upload names its try, and `report` picks the newest before reading). Broken on purpose, red each time: a job's upload without its try, a browser part's without it, the pick step removed, the pick step made conditional.
 
 ## L741 — the failure pages in the public CI log hold synthetic data only, and a guard keeps it so (23 Dec 2026)
 Asked by the supervisor session: this repository is public, and since L732 the job log prints the page a browser test failed on.
@@ -6118,3 +6127,87 @@ Limits first: the moderator assistant's real request was checked against a stand
 - `actions/setup-node` 4.4.0 to 7.2.0 (#36), in every job, the new `drills` one included.
 - Held back: `typescript` 7.1.2 (#40). svelte-check calls its TypeScript 7 support experimental and refuses to check Svelte files without a further package and a tsconfig entry, which is a new dependency (§12.3) for no gain today.
 GUARD: `tests/unit/ai-request.test.ts` (the assistant's real request through the real SDK: address, version, key header, fields, fixed choices, one try only, and no suggestion on a refusal; fails on the old SDK).
+
+### M21b — a security lockdown no longer cuts off a conversation that was already going (23 Dec; operator, the same day: yes, "for that one conversation only")
+- **What it loosens, first:** during a lockdown a professional could read each claimed request once. Now, on the messages page only, they can keep reading a conversation they already held when the lockdown began. The risk, which the operator was told: if that professional's account is the one broken into, the intruder can keep reading that one conversation, and what the man writes in it, until two admins unlock.
+- **Unchanged:** a request claimed after the lockdown began, and any read on `/expert`, stays once per request. Anything unclaimed is refused. A held account reads nothing. Every read is logged with its reason, as break-glass, against the lockdown.
+- "Already held" is the claim's own start time. If the claim lapses and is taken again during the lockdown, it is a new claim: one read.  If either time cannot be read, the one-read rule applies. For the auditor to confirm. Decision recorded in `operator/OPERATOR_DECISIONS_2026-10-19.md`, with two others passed on by the supervisor (map opt-in, grootman details; nothing built for them here).
+GUARD: `tests/tier1/care-conversation.test.ts` (failing first: the conversation he already held; also claimed afterwards, held account, the queue page, a request he does not hold); `tests/tier1/lockdown.test.ts` (the old rule, untouched).
+
+### F40 — DEFECT: a check-in or a consent change our server refused was shown as saved, and lost (23 Dec; found by the full build, confirmed here)
+- **What went wrong:** `saveOrQueue` treated only a 5xx or no answer as "not saved". After the 12-hour session end, or signed out from another phone, the 401 passed as saved: nothing was kept, the card said he had checked in, and after the heaviest face no request reached a person. A withdrawn consent stayed on at our side. The help numbers always showed. The same happened with 403, 404, 413 and 429.
+- **Now:** only our server's own yes is "saved" (`classifyAnswer`, the queue's own rule). Signed out: kept on the phone, encrypted, under his handle; he is told it is not sent, with "Sign in" and "See the help numbers"; it goes when he signs in. After the heaviest face the numbers open as before, with "Not sent: you're signed out on this phone" under them. A definite refusal says "Not saved" and the card no longer says he checked in.
+- **Shared phone:** a live check-in or consent change now carries his handle, so if another man has signed in since the page was opened, the server refuses it and he is told. It is not kept.
+- **Limits:** while he stays signed out, nobody at MCSA knows about the heaviest face; only the numbers on his screen help him. If another man signs in on that phone first, what was kept is deleted, as before (L94). Wording is COPY-UNREVIEWED.
+- **Found, not fixed here:** a live "I'm not safe" does not carry his handle. On a shared phone, a page left open by one man could raise it under the next man's account. Refusing it would be worse than the fault, so it needs its own design (raise it without a name).
+- **Size:** notes for people were still being sent to every phone from three more config files (`tools/vite/client-copy.mjs`). Leaving them out took client JS from 249.56 to 248.89 kB with this fix included.
+- **Supervisor review (23 Dec):** the feared loss on a slow start (no handle yet, so a 409) cannot happen: the tap waits for the start-up check. Now tested, and an unknown handle is left out of the request anyway. DEFECT found beside it: when that check failed, or a visitor was not signed in, nothing was sent and the card still said "Checked in"; a visitor was told nothing. DEFECT: signed out on a phone that cannot keep it, he was told "no connection". All three now say what happened. A tap after a failed check is still not kept, only told (as before). Two tests (`heavy-tap-help`, `honest-copy`) expected "Checked in" for a visitor, which was the defect; the man in them now signs in.
+GUARD: `tests/e2e/offline-queue.spec.ts` ("our server refuses it", 15 tests; 11 failed first); `tests/unit/client-copy.test.ts`.
+
+### F41 — DEFECT: on a shared phone, one man's "I'm not safe" could be raised as another man's (23 Dec; found while fixing F40)
+- **What went wrong:** a page left open by one man kept its "I'm not safe" button after another man signed in on the same phone. The request went under the second man's account. Since M21 he could then open the thread, read what a professional wrote to the first man, and see it in his own data export.
+- **Now:** the page says whose it is (`pageHandle`, its own field). When that is not the man signed in, the request goes at once, top tier, without a name. It is never refused. The second man's consent is neither read nor written, and the answer holds no request id. His messages, notices, data export and "who has seen your record" page show nothing.
+- **He is told**, under the numbers: it was sent without his name, and they cannot reply to him in the app. COPY-UNREVIEWED, CLINICIAN-UNSIGNED.
+- **Kept requests** still get their 409 under another man's session. That refusal used to blank the line of the live request; now the live request goes on, and if its attempts were spent it is sent once more.
+- **Limits:** the professional cannot reach him in the app, and is not told why there is no name. If the page does not know his handle, nothing changes. If the app is closed first, a kept request is still deleted when another man signs in (L94).
+- **OPEN, found here, not changed:** when nobody is signed in any more (his session ended), "I'm not safe" gets a 401 and is kept, and no person is told. The line then says it goes "when there's signal", which is not true.
+- **Size:** notes for people in a fourth config file (`gbv.v0.json`) no longer go to phones. PR 2 has its own step for this (`client-notes.mjs`); when both are in main, keep only that one, with `crisis-retry.v0.json` and the gbv notes added to its list. Measured that way: first visit 131,776 of 132,000 bytes.
+GUARD: `tests/tier1/shared-phone-help.test.ts` (4 of 6 failed first), `tests/e2e/shared-phone-help.spec.ts`, `tests/unit/help-request-answers.test.ts`.
+
+
+### F43 — DEFECT: signed out, a man pressed "I'm not safe" and no person was told (23 Dec; found in F41; operator: "Yes, send it", relayed by the supervisor)
+- **What went wrong:** his session had ended (12 hours, or signed out elsewhere). The server answered 401, the phone kept the request, and the line said it goes "when there's signal", which was not true.
+- **Now:** it goes at once, top tier, without a name, one request per one-time reference. No consent record, no account in the ticket or the audit log, no request id in the answer. Under the numbers he reads that it was sent without his name and that they cannot reply to him in the app. The kept copy is removed, so it cannot go again under his name.
+- **Signal returns and he turns out to be signed out (L309):** the page no longer cancels the request and says "Not sent" while an attempt may be landing. It says it is sending, then the true line once the server confirms. Both orders of the two answers are tested.
+- **Left on the phone from an earlier visit:** not sent without a name. Signed out, the page says only that something saved hasn't been sent, with "Sign in" and "See the help numbers"; nothing shown says it was a request for help. Once he has signed in and the server confirms, he is told what it was and how old. Decided by the operator, 23 Dec ("Yes, show the note"). If a different man signs in, he sees nothing about it and it is deleted, never sent.
+- **DEFECT, same lines:** a request that had reached us under his name, with only the reply lost, was reported as "without your name" when sent again. It now says "Sent".
+- **DEFECT, found here:** a database fault during the session check looked like "signed out". It now answers 503, so the phone tries again and he keeps his name and his thread.
+- **DEFECT, found by repeating the browser test (from F41):** when the kept copy's refusal arrived after the live request had already gone, the phone sent it once more. The server still made one request. It no longer sends again.
+- **Size:** with PR 2 merged locally, first visit was 132,120 bytes, over the 132,000 limit; the "how old" sentence now comes from the server instead.
+- **Found by CI (Firefox):** a request left on the phone is sent from the page he lands on after signing in. If that page is cut off before the answer comes back, the next page sends it again under the same reference, and it stays one request. The app was right; the browser test had assumed one send. It now forces that cut-off.
+- **Limits:** the professional has no way to reach him and is not told why there is no name. A page opened fresh while signed out still shows only the numbers, with no "I'm not safe" button (L305). If another man signs in first, a kept request is still deleted (L94). The neutral line also shows for a kept check-in. Service-worker cases (no signal at start) are not run on WebKit. Wording is COPY-UNREVIEWED and CLINICIAN-UNSIGNED.
+- **Tests changed on purpose:** two expected the 401 or "Not sent" for a signed-out man, which was the defect (`shared-phone-help`, `offline-session-hint`).
+GUARD: `tests/tier1/signed-out-help.test.ts` (7; 5 of the first 6 failed first), `tests/unit/help-request-answers.test.ts`, `tests/e2e/signed-out-help.spec.ts` (6; the first 5 all failed first), `tests/e2e/offline-session-hint.spec.ts`.
+
+### F42 — DEFECT: a stopped server never ended, and went on sending alerts (23 Dec; the cause behind GC16 and GC18)
+- **What went wrong:** after SIGTERM the web server closed, but the 10-second alert tick kept the database pools in use, so the process lived on until it was killed. It then competed with its replacement, or was killed halfway through a delivery.
+- **Now** (`src/lib/server/shutdown.ts`): on SIGTERM or SIGINT it starts no new background work, finishes what is running, ends the live streams, closes the pools and exits 0. After 15 seconds it exits 1 and logs `shutdown_cut_off`.
+- **An alert is not lost** if it is cut off: it is only marked sent when the delivery commits, so the next server sends it.
+- **Notification lines too** (supervisor review): bookings, rally, experts, Fireside and reactions write a line without waiting for it, so one started in the last moment could be lost when the pools closed. The stop now waits for them, even one a last request starts while stopping.
+- **Limits:** a cut-off alert can arrive twice. A request raised in the last moment waits for the next server, whose background work starts with its first web request (a health check is enough). How long the host waits before killing is not known here: `docs/DEPLOY.md`, NEEDS-SOURCE.
+GUARD: `tests/tier1/clean-shutdown.test.ts` (4 tests on the real built server, all failing first), `tests/unit/shutdown.test.ts`.
+
+
+### F58 — DEFECT: notes for the builders showed on the help pages (23 Dec; found by PR 5's new check, asked for by the supervisor)
+- **What went wrong:** "(§12.4)" showed on `/help/numbers`, `/help/someone-else`, `/care` signed out and the error page; "⟦CLINICIAN-UNSIGNED⟧" showed on `/help/someone-else`. A man in trouble should not have to read our codes. Main has the same text.
+- **Now:** the pages say "Official source and date check pending." and "(draft guidance)". Both plain, honest lines stay. The marks are in `status` lines in `config/help-safety.v0.json`, for the clinician. No number changed.
+- **Test changed on purpose:** `help-numbers.spec.ts` expected the clinician mark on the page; it now expects "draft guidance".
+- **Limits:** the check looks for our known marks on pages for men; it does not judge the words, and it does not cover staff pages.
+GUARD: the builder-note check in `tests/e2e/a11y.spec.ts` (from PR 5; 5 pages failed first).
+
+
+### F59 — "Ask an expert": the store and the rules, no screens yet (23 Dec; operator 19, 20 and 31 Oct; `needs-crisis.md` point 2)
+- **Limits first:** no page uses this yet (HP-20 to HP-23, PR-20 and PR-21 are the full build's). Nothing says what a professional does when a question shows danger, how long an answer may take, or how long questions are kept: for the clinician and the lawyer. The pages must show the crisis numbers and say this is not for right now. All wording is unreviewed.
+- **Store:** `clinical.expert_questions` (migration 0053). Question and answer are each sealed with their own purpose. No link to the operational store.
+- **Held by the database:** 3 open at most, each to a different kind of professional, even when sent together; one answer; nothing rewritten; a question he takes back loses its words.
+- **His yes:** a new consent, `ask_expert`, asked with the question and checked live. Taking it back closes his open questions at once. Asking for deletion shuts the professional out too.
+- **The professional:** only the one he picked, while verified. No typed reason, but every opening is counted and logged first, shows in "Who has seen my record", and is on the monitor. Refused while he is held, in a lockdown, or when nothing can be counted: this is not the crisis path.
+- **DEFECT, found in the supervisor's review before merge:** question openings shared the help-request read limit, so a professional answering ordinary questions could be held and shut out of a man's "I'm not safe". Now they have their own count: past 20 different questions in an hour, only questions pause. No hold, and help-request reads are untouched. The monitor still raises an alert. **For the auditor:** the number, and that one account can now read 20 questions as well as 20 help requests in an hour.
+- **Who can be asked:** GP, psychologist, psychiatrist, social worker. Psychiatrist was missing from the professionals' sign-up list; added in `wire.js` (the design's own file is generated).
+- **His rights:** in his download; removed with his account. An answered question can't be taken back on its own: whether the professional must keep a record is the lawyer's.
+- **Found by a guard here:** my first notification line named Help, which someone could read over his shoulder. Now "There is an answer waiting for you."
+- **Also recorded:** the 6 Dec hosting decision (Render, Frankfurt, lawyer first), as passed on by the supervisor.
+GUARD: `tests/tier1/ask-expert.test.ts` (18; the pause tests failed first), `tests/unit/wire-screens.test.ts` (Psychiatrist). Written beside the code, not before it; so five rules were then broken on purpose (live consent, the picked professional, the read guard, deletion, the crisis-path exception) and each was caught. The two closed lists (sealed fields in `tests/tier1/mcs2-format.test.ts`, who may use the read guard in `tests/tier1/decrypt-guard.test.ts`) now name these additions, with the same order check as the messages page.
+
+### F60 — Two failures in Safari's engine on CI: one dead button, one test that looked too early (23 Dec)
+- **DEFECT (on main too):** on a calm tool, "1 minute" showed before the page's script was running, so an early tap on a slow phone did nothing. Reproduced by holding the script back. The lengths now can't be pressed, and look faded, until they work. With JavaScript off they stay faded, and the written steps still show.
+- **Test fault:** after the heaviest face while signed out, "Not sent" shows first, on purpose, and the copy is kept a moment later. The test looked in between. It now slows the save down on purpose and waits for the copy; it still fails if nothing is kept. The other immediate reads in that file wait for a notice the app shows only after saving, so they stay as they are.
+- **Limits:** the other pages were not searched for early taps in this loop.
+GUARD: `tests/e2e/tools.spec.ts` ("never a dead tap", failed first), `tests/e2e/offline-queue.spec.ts`.
+
+### F61 — DEFECT: help buttons did nothing until the app's code had arrived (23 Dec; found by the Screens builder, on main too)
+- **Limits first:** an early tap on "I'm not safe right now" opens the numbers but sends no request to the on-call team, and nothing says one was sent. Keeping that tap would mean storing on the phone that he said it: an operator decision (device storage policy). Other early taps ("Agree", "Post", Report, Block) are still lost. Not tried on a real phone.
+- **DEFECT:** with the app's code held back, every button that opens the numbers was dead, on 18 screens: "I need help now", the HELP badge and tab, "Not now — just show me the help numbers", all four on the crisis screen, "Help & safety" in settings, and the heaviest face on the check-in.
+- **Fix:** each one belongs to a plain form that goes to `/help`, so the browser does it with no app code. Look, words and tap count are unchanged. With the app running they open HELP inside it, as before; if that ever fails to open, the browser goes to `/help`. The address never says which button he pressed.
+- **DEFECT found on the way:** the mock-up converter had stopped running on main (its drift check was never told that the consent screen's dead "full notice" link became a button). Declared with its reason; its output differs only in the four crisis buttons.
+GUARD: `tests/e2e/early-help.spec.ts` (every screen with the code blocked; failed first), `tests/unit/convert-mockup.test.ts` (the converter runs and matches what is committed).

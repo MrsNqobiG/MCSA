@@ -6778,4 +6778,5 @@ GUARD: `tests/unit/saved-pages.test.ts`, `tests/e2e/saved-pages.spec.ts` (PR 5's
 - **Service worker:** `main`'s new version (F65: no wait on the phone's store without a limit) as it is, plus the saved-files filter from G56. Nothing else in it is ours. The only conflict was this ledger; both sides are kept.
 - **Trim:** the merge put the first visit 307 bytes over. Phones no longer download where each translated word came from, or the note on how the avatar tones were made. Every word and its "not checked" mark still arrive.
 - **Measured** with the processor kept equally busy, 36 help taps each: none over 200 ms on either; slowest 176 ms here, 120 on `main` (`d079d24f`).
+- **Test change:** F65's worker test runs the real worker with stand-in files; they are now on the saved list too, as on PR 5. No expectation changed.
 GUARD: `tests/unit/client-notes.test.ts`, `tests/unit/saved-pages.test.ts`, `tests/e2e/interaction-latency.spec.ts`

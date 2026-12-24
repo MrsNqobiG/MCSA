@@ -657,7 +657,7 @@
     "PF-07": {
       "status": "partly",
       "evidence": "/profile/pros — tests/e2e/recovered-batch-1.spec.ts, tests/e2e/pros-free-sessions.spec.ts (chromium, 23 Dec 2026)",
-      "note": "F21, F67: bookings, How was it? and free sessions left are real; Ask an expert is demo (waits for the Crisis builder's store); refer a brother is not built (lawyer)"
+      "note": "F21, F67, F95: bookings, How was it?, free sessions left and Ask an expert are real; refer a brother is not built (lawyer)"
     },
     "N101": {
       "status": "works",

@@ -112,6 +112,13 @@ for (const seam of SEAMS) {
   if (at < 0 || at >= hi || (again >= 0 && again < hi)) fail(`copy seam "${seam.bind}"${seam.screen ? ' on ' + seam.screen : ''} must match exactly once`);
   const end = markup.indexOf('<', at + 1);
   copyDefaults[seam.bind] = markup.slice(at + 1, end);
+  // F72 (operator, 25 Dec 2026): the design's privacy email and page are on a domain that is not ours. The sentences that
+  // name it are left out here, so they cannot show through (or reach a phone) if the override is ever missing.
+  if (seam.bind === 'popiaFooter') {
+    const kept = copyDefaults.popiaFooter.split(/(?<=\.)\s+/).filter((x) => !/mcsa\.org\.za/i.test(x));
+    if (kept.length !== 2) fail('the consent footer changed: check which sentences name an address');
+    copyDefaults.popiaFooter = kept.join(' ');
+  }
   if (seam.fallback) FALLBACKS[seam.bind] = copyDefaults[seam.bind];
   if (seam.optional) {
     const open = markup.lastIndexOf('<', at); // the element whose only child is this text

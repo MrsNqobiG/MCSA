@@ -6254,6 +6254,14 @@ GUARD: `tests/unit/load-failure-reporter.test.ts` (F66, failed first).
 - **`crisis-ticket.spec.ts`:** failed once in another builder's full run. Its presses could land before the app was running, which is F63's case and has its own tests. It now waits for the app; the sign-in answer is held until he has pressed, not for a guessed 1.5 seconds. That this was the cause is likely, not proven.
 GUARD: `tests/e2e/signed-out-help.spec.ts` (F67: two tests failed first; a third checks that a real "signed out" is never undone), `tests/e2e/crisis-ticket.spec.ts`.
 
+### F72 — DEFECT: the consent notice gave men a privacy address that belongs to another organisation (25 Dec; found by the supervisor; operator: "Yes, take it off")
+- **Limits first:** men now have no privacy contact at all, and the notice says so. A man who agreed to the old words still sees them in his own consent receipts and his download: that is the record of what he was shown, and it was left alone. A phone that has not updated yet shows the old notice until it does. The new words are COPY-UNREVIEWED and ⟦LAWYER-UNSIGNED⟧.
+- **The fault:** the design's privacy email and notice page are on a domain that belongs to the Mountain Club of South Africa. A man's privacy question would have gone to strangers.
+- **Now:** both are gone, and nothing stands in their place. The Information Regulator line stays. `tools/convert-mockup.mjs` drops the two sentences as well, so they can't show through, or reach a phone, if our words are ever missing. The design's own files are untouched.
+- **Consent:** only "I read the notice" gets a new wording version. It switches nothing on or off, so nobody is asked again and nothing is blocked.
+- **Launch blocker added:** `privacy-contact` in `config/prelaunch-gates.v0.json`.
+GUARD: `tests/unit/not-our-address.test.ts` (3 of its 4 tests failed first; the fourth reads the built files).
+
 ### F68 — The Majita map has a real count: only men who opt in, once a day (24 Dec; operator, 19 Oct and 23 Dec)
 - **Limits first:** no screen uses it yet. The map page and its setting are on the full build's branch and still show demo data; this is the count, the yes and the address (`/api/map`) behind them. The consent words are COPY-UNREVIEWED and ⟦LAWYER-UNSIGNED⟧. The 10 and the 5 are unsigned. How men feel is not counted: whether others may see that is still open (CLAUDE.md Appendix 3). With few men early on, most of the map will say too few to show.
 - **What is kept:** operational: his yes or no (`majita_map`, its own consent, off by default) and the province he chooses to give, erased when he opts out. Clinical: which check-in was the one counted. Analytics: one number per province for today, nothing else; a new day replaces it. No login can read two of these.

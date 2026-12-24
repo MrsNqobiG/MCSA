@@ -120,3 +120,8 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 - What differs: the crisis screen has 144 letters of text at that moment; the others 383 to 1,477. Safari's engine holds back its first paint of a page with little on it while more files are expected. I have not proved that this is the reason.
 - Not measured: whether a man on a real iPhone on a slow line sees a blank screen there. A screenshot could not be taken (it waits for the same frame). Worth one look on a real iPhone with the line throttled.
 - My test that tripped on it (`tests/e2e/early-tap-counts.spec.ts`, F93) now sends its press without waiting for a frame (F97). Nothing of yours changed.
+
+## Two meanings of `operational.profiles.province` (found 24 Dec, merging main 4936ef19; F104)
+- Your 0055 uses `profiles.province` for the map count and erases it on a no. Our 0077 (F23, not on main yet) had used the same name for the province a man shows on his profile.
+- We renamed ours to `shown_province`; nothing of yours changed. Please keep `province` for the map only. `tests/tier1/profile-and-map-province.test.ts` holds the two apart.
+- The data download now gives both as `provinceOnProfile` and `provinceForTheMap` (`src/lib/server/rights.ts`). Your map test still passes.

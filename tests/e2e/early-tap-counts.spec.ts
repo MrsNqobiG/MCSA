@@ -71,3 +71,13 @@ test('a switch first shown as off that was really on is not turned off for him',
   await page.waitForTimeout(400);
   await expect(sounds).toHaveAttribute('aria-checked', 'true');
 });
+
+test('F93: an early "I\'m not safe right now" is never kept to be pressed again for him; the browser\'s own form and the app\'s question handle it', async ({ page }) => {
+  const wake = await asleep(page, '/?screen=crisis');
+  const notSafe = page.getByRole('button', { name: "I'm not safe right now" });
+  await expect(notSafe).toHaveAttribute('form', 'help-now');
+  await page.evaluate(() => document.addEventListener('submit', (e) => e.preventDefault(), true)); // stay on this page to look
+  await notSafe.click();
+  expect(await page.evaluate(() => (window as unknown as { mcsaTap?: unknown }).mcsaTap)).toBeNull();
+  wake();
+});

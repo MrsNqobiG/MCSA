@@ -105,6 +105,7 @@ const ownerOf = (handle) => String(handle ?? '').trim().toLowerCase();
  * everything on arrival: the session cookie, queuedBy and consent checks are unchanged.
  */
 const HINT = 'hint';
+const EARLY = 'n'; // F63: the encrypted note static/early-help.js leaves
 const TAG_KEY = 'h';
 /** @param {IDBDatabase} db @returns {Promise<CryptoKey>} */
 function tagKey(db) {
@@ -311,6 +312,32 @@ export async function removeWhere(pred) {
   } finally {
     db.close();
   }
+}
+
+/**
+ * F63: was "I'm not safe" pressed on this phone before the app was running (static/early-help.js), by the man who is here
+ * now, in the last few minutes? The note is deleted on reading, so he is asked once. Too old, unreadable or another man's:
+ * deleted, and false. While nobody is known it stays until its time is up, and nothing is said.
+ * @param {string} owner the signed-in man's handle, or '' @param {boolean} hinted no signal, but the hint says who was here
+ * @param {number} minutes @returns {Promise<boolean>}
+ */
+export async function takeEarlyTap(owner, hinted, minutes) {
+  let db;
+  try { db = await openExisting(); } catch { return false; } // no queue on this phone: no note
+  try {
+    const note = await done(db.transaction(KEYS).objectStore(KEYS).get(EARLY));
+    if (!note) return false;
+    let msg;
+    try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: note.iv }, await key(db), note.ct))); } catch { /* unreadable: deleted below */ }
+    const age = Date.now() - Number(msg?.at);
+    const fresh = age >= 0 && age <= minutes * 60_000;
+    if (fresh && !ownerOf(owner) && !hinted) return false;
+    const mine = ownerOf(owner) ? await tagOf(db, owner) : (await done(db.transaction(KEYS).objectStore(KEYS).get(HINT)))?.tag;
+    const box = db.transaction(KEYS, 'readwrite').objectStore(KEYS);
+    const still = await done(box.get(EARLY)); // two open pages: only one of them asks
+    await done(box.delete(EARLY));
+    return Boolean(still) && fresh && typeof mine === 'string' && msg.tag === mine;
+  } catch { return false; } finally { db.close(); }
 }
 
 /** Log-out and deletion: the queue and its key go with everything else user-linked. */

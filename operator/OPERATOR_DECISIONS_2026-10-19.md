@@ -1055,3 +1055,8 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **"Early"** means before the app's code is running, when the button could only open the numbers. The numbers still open at once. Nothing is sent unless he says Yes when asked.
 - The supervisor session had recommended keeping nothing; the operator decided this directly.
 - **Open for the clinician:** how many minutes (10 is the build's proposal) and the words he reads.
+
+## 24 Dec — A man messages his grootman only once his inbox is earned (operator, in chat with the full-build session)
+- **Asked:** "May a man message his grootman before his inbox is earned?" **Answer: "Keep inbox rule".**
+- The earned inbox stays as it is for a grootman pair too (LOCKED: DMs are earned). Nothing changes in `src/lib/server/dm.ts`.
+- My grootman (A25) says "You can message him once your inbox opens" and shows the Message button only when the inbox is open (ledger F96).

@@ -31,3 +31,9 @@ Things found while building features that belong to the test setup. Nothing in t
 
 ## A generated report was wrong on one branch (found 24 Dec 2026)
 - `docs/audit/U4-db-grants.md` on `build/men-plans-offline` listed five tables that only exist on branches above it (left from an earlier conflict). Running the audits there on 24 Dec regenerated it correctly (84 relations). CI had passed with the wrong file, so the `db-grants` audit does not compare the committed report with the database; you may want it to.
+
+## A wider reading of `page.goto: <unknown error>` in Firefox (24 Dec 2026)
+- An eighth sighting was not after sign-in: `tests/e2e/journal.spec.ts:216`, the first goto after "Leave now", which does `location.replace('/')` (Firefox 2/3, PR 58 commit `743b8c2`).
+- What the eight have in common: the goto is sent while a move to another page that the app itself started (the sign-in form's redirect, or `location.replace`) is still under way. The tests had checked the address or nothing, not that the page had arrived.
+- Suggested remedy for your helper (`tests/e2e/targets.ts`, after `submitForm` on `/signin`): wait for the page it lands on to load (`page.waitForLoadState()`), then go on. Not measured: the fault did not reproduce here in 72 runs. The journal test now does this (ledger F86), so its CI runs will show whether it holds.
+- Hung axe scans in Firefox: six on 24 Dec, six different pages (bookings, access settings, Better Man, firesides ritual, crew charter, one more native page), about one Firefox part in five. Cause not known.

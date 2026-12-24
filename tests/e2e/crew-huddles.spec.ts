@@ -115,7 +115,8 @@ test.describe('with the database', () => {
     const crew = await openCrew(db, [ha, hb, ...more]);
     await db.query(`UPDATE operational.crew_members SET awards_since = now() WHERE crew_id = $1 AND account_id IN (SELECT id FROM operational.accounts WHERE handle = ANY($2))`, [crew.id, more.slice(0, 2)]);
     await db.query('DELETE FROM operational.crew_award_names');
-    const turnOn = async (p: Page) => { await p.goto(`/crews/${crew.id}/awards`); await p.getByRole('switch', { name: 'Take part in awards' }).click(); };
+    // F121: his yes is saved before anyone looks again. On a slow machine the other man's reload came first, saw three men and no link.
+    const turnOn = async (p: Page) => { await p.goto(`/crews/${crew.id}/awards`); const kept = p.waitForResponse((r) => r.request().method() !== 'GET' && r.url().includes(`/crews/${crew.id}/awards`)); await p.getByRole('switch', { name: 'Take part in awards' }).click(); expect((await kept).ok()).toBe(true); };
     await turnOn(a);
     await expect(a.locator('main')).toContainText('Awards have not started yet.');
     const mod = await (await browser.newContext({ baseURL, ignoreHTTPSErrors: true })).newPage();

@@ -840,6 +840,66 @@
       "status": "demo",
       "evidence": "/expert/task — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "shows his card as the professional types; nothing is sent"
+    },
+    "PR-21": {
+      "status": "demo",
+      "evidence": "/expert/demo/answer — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content behind the professional check; nothing is sent or kept"
+    },
+    "PR-23": {
+      "status": "demo",
+      "evidence": "/expert/demo/booking-change — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content behind the professional check; nothing is sent or kept"
+    },
+    "PR-24": {
+      "status": "demo",
+      "evidence": "/expert/demo/his-details — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content behind the professional check; nothing is sent or kept"
+    },
+    "PR-52": {
+      "status": "demo",
+      "evidence": "/expert/demo/his-tools — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content behind the professional check; nothing is sent or kept"
+    },
+    "PR-26": {
+      "status": "demo",
+      "evidence": "/expert/demo/notes — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content behind the professional check; nothing is sent or kept"
+    },
+    "PR-36": {
+      "status": "demo",
+      "evidence": "/expert/demo/lessons — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content behind the professional check; nothing is sent or kept"
+    },
+    "PR-37": {
+      "status": "demo",
+      "evidence": "/expert/demo/review-lesson — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content behind the professional check; nothing is sent or kept"
+    },
+    "PR-43": {
+      "status": "demo",
+      "evidence": "/expert/demo/breaks — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content behind the professional check; nothing is sent or kept"
+    },
+    "PR-44": {
+      "status": "demo",
+      "evidence": "/expert/demo/ratings — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content behind the professional check; nothing is sent or kept"
+    },
+    "PR-45": {
+      "status": "demo",
+      "evidence": "/expert/demo/pause — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content behind the professional check; nothing is sent or kept"
+    },
+    "PR-46": {
+      "status": "demo",
+      "evidence": "/expert/demo/hand-over — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content behind the professional check; nothing is sent or kept"
+    },
+    "PR-22": {
+      "status": "partly",
+      "evidence": "/expert/sessions — tests/tier1/expert-sessions.test.ts, tests/e2e/recovered-batch-8.spec.ts",
+      "note": "the request, its mode, day and time, Confirm and Decline are real there; no page of its own, and no \"Propose another time\""
     }
   }
 }

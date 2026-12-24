@@ -63,6 +63,18 @@ describe.skipIf(!HAVE_DB)('/expert/sessions (Tier 1)', () => {
     }
   });
 
+  it('G62: the demo address opens for a verified professional only, and an unknown page is not found', async () => {
+    const p = await import('../../src/routes/expert/demo/[page]/+page.server');
+    const open = async (session: Who, page: string) => p.load({ locals: { session }, params: { page }, setHeaders: () => {} } as never);
+    const [man, pending, pro] = [await account('member'), await account('expert'), await account('expert', true)];
+    await expect(open(null, 'pause')).rejects.toMatchObject({ status: 403 });
+    await expect(open(man, 'pause')).rejects.toMatchObject({ status: 403 });
+    await expect(open({ ...man, role: 'moderator' }, 'pause')).rejects.toMatchObject({ status: 403 });
+    await expect(open(pending, 'pause')).rejects.toMatchObject({ status: 303, location: '/?screen=pro3' });
+    await expect(open(pro, 'pause')).resolves.toMatchObject({ page: { code: 'PR-45' } });
+    for (const bad of ['nope', 'constructor', '__proto__']) await expect(open(pro, bad)).rejects.toMatchObject({ status: 404 });
+  });
+
   it('he sees and decides only his own bookings, and the read is recorded without the name', async () => {
     const m = await account('member'), ex = await account('expert', true), other = await account('expert', true);
     const bid = await booked(m, ex);

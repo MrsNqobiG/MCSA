@@ -236,3 +236,5 @@ Rules for every recovered page: keep the layout and wording, use our stores, end
 ## Professional pages, 24 Dec 2026 (G61)
 
 Built from the 612 list in the layouts the operator picked, not from a Gemini draft: `/expert/questions` (PR-20), `/expert/prepare` (PR-25), `/expert/task` (PR-50).
+
+More pages on one address, `/expert/demo/` (G62): PR-21, PR-23, PR-24, PR-26, PR-36, PR-37, PR-43, PR-44, PR-45, PR-46, PR-52.

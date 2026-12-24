@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 33,
-    "partly": 91,
-    "demo": 81,
+    "partly": 92,
+    "demo": 92,
     "listed-built": 16,
     "code+test": 17,
     "code-only": 27,
     "test-only": 10,
-    "not-found": 292,
+    "not-found": 280,
     "stub": 7,
     "not-started": 0,
     "blocked": 0,
@@ -4488,10 +4488,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/answer — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content behind the professional check; nothing is sent or kept"
     },
     {
       "code": "N46",
@@ -4510,10 +4510,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/expert/sessions — tests/tier1/expert-sessions.test.ts, tests/e2e/recovered-batch-8.spec.ts",
+      "note": "the request, its mode, day and time, Confirm and Decline are real there; no page of its own, and no \"Propose another time\""
     },
     {
       "code": "PR-23",
@@ -4521,10 +4521,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/booking-change — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-24",
@@ -4532,10 +4532,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/his-details — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-48",
@@ -4576,10 +4576,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/his-tools — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-25",
@@ -4620,10 +4620,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/notes — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-27",
@@ -4730,10 +4730,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/lessons — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content behind the professional check; nothing is sent or kept"
     },
     {
       "code": "N120",
@@ -4752,10 +4752,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/review-lesson — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-38",
@@ -4840,10 +4840,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/breaks — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-44",
@@ -4851,10 +4851,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/ratings — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content behind the professional check; nothing is sent or kept"
     },
     {
       "code": "N50",
@@ -4873,10 +4873,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/pause — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-46",
@@ -4884,10 +4884,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/hand-over — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content behind the professional check; nothing is sent or kept"
     },
     {
       "code": "N105",

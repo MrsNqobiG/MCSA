@@ -63,6 +63,18 @@
       <a href="/expert/prepare" data-sveltekit-reload>Before you start a session</a>
       <a href="/expert/questions" data-sveltekit-reload>Questions for you</a>
       <a href="/expert/task" data-sveltekit-reload>Offer a task</a>
+      <details>
+        <summary>More pages to try (demos)</summary>
+        <a href="/expert/demo/answer" data-sveltekit-reload>Answer a question</a>
+        <a href="/expert/demo/booking-change" data-sveltekit-reload>Move or cancel a session</a>
+        <a href="/expert/demo/his-details" data-sveltekit-reload>Details he shared with you</a>
+        <a href="/expert/demo/his-tools" data-sveltekit-reload>The tools he uses</a>
+        <a href="/expert/demo/notes" data-sveltekit-reload>Session notes</a>
+        <a href="/expert/demo/lessons" data-sveltekit-reload>Your lessons</a>
+        <a href="/expert/demo/breaks" data-sveltekit-reload>Take a break</a>
+        <a href="/expert/demo/ratings" data-sveltekit-reload>Ratings and thanks</a>
+        <a href="/expert/demo/pause" data-sveltekit-reload>Pause or step back</a>
+      </details>
     </nav>
     <a class="ghost" href="/expert" data-sveltekit-reload>Expert desk and on-call</a>
   </main>
@@ -75,7 +87,7 @@
   .card { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; overflow-wrap: anywhere; }
   form { display: flex; flex-direction: column; gap: 8px; }
   summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
-  nav { display: flex; flex-direction: column; }
+  nav, nav details { display: flex; flex-direction: column; gap: 0; }
   nav a { min-height: 48px; display: flex; align-items: center; font-weight: 700; }
   .days li { display: flex; gap: 12px; }
   .days strong { flex: 0 0 64px; }

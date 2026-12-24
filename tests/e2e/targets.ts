@@ -181,6 +181,17 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/expert/prepare (signed in)', url: '/expert/prepare', group: 'staff' }, // G61
   { name: '/expert/questions (signed in)', url: '/expert/questions', group: 'staff' }, // G61
   { name: '/expert/task (signed in)', url: '/expert/task', group: 'staff' }, // G61
+  { name: '/expert/demo/answer (signed in)', url: '/expert/demo/answer', group: 'staff' }, // G62
+  { name: '/expert/demo/booking-change (signed in)', url: '/expert/demo/booking-change', group: 'staff' }, // G62
+  { name: '/expert/demo/his-details (signed in)', url: '/expert/demo/his-details', group: 'staff' }, // G62
+  { name: '/expert/demo/his-tools (signed in)', url: '/expert/demo/his-tools', group: 'staff' }, // G62
+  { name: '/expert/demo/notes (signed in)', url: '/expert/demo/notes', group: 'staff' }, // G62
+  { name: '/expert/demo/lessons (signed in)', url: '/expert/demo/lessons', group: 'staff' }, // G62
+  { name: '/expert/demo/review-lesson (signed in)', url: '/expert/demo/review-lesson', group: 'staff' }, // G62
+  { name: '/expert/demo/breaks (signed in)', url: '/expert/demo/breaks', group: 'staff' }, // G62
+  { name: '/expert/demo/ratings (signed in)', url: '/expert/demo/ratings', group: 'staff' }, // G62
+  { name: '/expert/demo/pause (signed in)', url: '/expert/demo/pause', group: 'staff' }, // G62
+  { name: '/expert/demo/hand-over (signed in)', url: '/expert/demo/hand-over', group: 'staff' }, // G62
   { name: '/review (asks why, signed in)', url: '/review', group: 'staff' },
   { name: '/review (queue, signed in)', url: '/review?why=accessibility%20audit', group: 'staff' },
   { name: '/mfa/enrol (enrolled; add a passkey)', url: '/mfa/enrol', group: 'staff' } // L74

@@ -6465,3 +6465,17 @@ GUARD: `tests/unit/operator-decisions-24-dec.test.ts`
 - **Reused the scaffolder's rules, not its stub:** its stub hides a page outside demo builds; these need the professional check instead.
 - **First visit:** the three pages took it 19 bytes over 132 kB. A staff note in `config/avatar-presets.v0.json` (`tones`, now `_tonesNote`) no longer ships to phones. The limit is not raised.
 GUARD: `tests/tier1/expert-sessions.test.ts`, `tests/e2e/expert-demo.spec.ts`, `tests/unit/variations-stay-out.test.ts`
+
+### G62 — eleven more professional screens, on one address (24 Dec 2026)
+- **Limits first:** all eleven are demos with made-up people, figures and bookings. Nothing typed is sent or kept. The words are not reviewed, and a clinician has not seen session notes, breaks or questions.
+- **Built:** PR-21, PR-23, PR-24, PR-26, PR-36, PR-37, PR-43, PR-44, PR-45, PR-46 and PR-52, under `/expert/demo/`. The words live in `config/expert-demo.v0.json` and stay on the server until a verified professional opens a page.
+- **Why one address:** each new address adds to every first visit, which has about 0.1 kB left.
+- **PR-22 is "partly", not new:** `/expert/sessions` already shows a request and confirms or declines it for real.
+- **Left out on purpose:** the "may need help now" button on PR-21, and claimed help requests on PR-46. Both belong to the Crisis builder.
+- **Not decided, and each page says so:** pay when a man does not come, the undo time, when a break is offered, and how long notes are kept.
+GUARD: `tests/tier1/expert-sessions.test.ts`, `tests/e2e/expert-demo.spec.ts`, `tests/unit/variations-stay-out.test.ts`
+
+#### G62 checks, and one open problem
+- **Checks:** 2,423 unit tests and all 27 audits passed. Chromium: 1,031 passed and 1 failed. The failure was `help-csp.spec.ts`, "the service worker must install" within 8 seconds. It then passed 15 times out of 15 alone.
+- **Open, not fixed:** the worker saves every built file before it takes over, so more pages mean a longer wait before the help card works with no signal. Measured here: 525 files and about 1.1 s on this branch, 262 files and about 0.6 s on PR 2. A slow phone waits longer. The numbers themselves still show on a page that has loaded.
+- **Not changed by this builder:** `src/service-worker.ts` is on the help path. The proposal is to take over once the help card and the first-visit files are saved, then save the rest.

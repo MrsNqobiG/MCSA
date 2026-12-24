@@ -1,0 +1,373 @@
+{
+  "version": "0.1.0",
+  "status": "⟦COPY-UNREVIEWED⟧ demo words for professionals (612 list PR-21 to PR-52). ⟦CLINICIAN-UNSIGNED⟧ for session notes, breaks and questions. Every person, figure and booking is made up.",
+  "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
+  "pages": {
+    "answer": {
+      "code": "PR-21",
+      "title": "Answer a question",
+      "lede": "One answer, not an open chat. This question is made up, because men can't send questions yet.",
+      "blocks": [
+        {
+          "h": "His question",
+          "quote": "I moved cities for work and I only see my children once a month. How do I stay close to them?",
+          "text": [
+            "Topic: fatherhood. You see his words, never his name."
+          ]
+        },
+        {
+          "h": "Your answer",
+          "field": "Answer in plain words",
+          "long": true,
+          "text": [
+            "He can read it as often as he likes, and book a session if he wants more."
+          ]
+        }
+      ],
+      "act": "Try sending it",
+      "after": "This is a demo, so nothing was sent. Your words are still in the box.",
+      "notes": [
+        "If a question sounds like danger, it needs the on-call team. That button isn't on this page yet."
+      ]
+    },
+    "booking-change": {
+      "code": "PR-23",
+      "title": "Move or cancel a session",
+      "lede": "For a session you already confirmed. The booking is made up.",
+      "blocks": [
+        {
+          "h": "The session",
+          "rows": [
+            [
+              "Example man",
+              "Text, Thursday 10:00"
+            ]
+          ]
+        },
+        {
+          "h": "What needs to change?",
+          "choices": [
+            "Move it to another time",
+            "Cancel it",
+            "He didn't come"
+          ],
+          "text": [
+            "Cancelling needs a reason he can read. If he didn't come, nothing counts against him."
+          ]
+        },
+        {
+          "h": "What he will read",
+          "field": "One line to him"
+        }
+      ],
+      "act": "Try it",
+      "after": "This is a demo, so nothing changed and he wasn't told.",
+      "notes": [
+        "You can't change a confirmed session in the app yet. Whether you're paid when he doesn't come isn't decided."
+      ]
+    },
+    "his-details": {
+      "code": "PR-24",
+      "title": "Details he shared with you",
+      "lede": "Only you would see these, and only while he shares them. These are made up.",
+      "blocks": [
+        {
+          "h": "What he shared",
+          "rows": [
+            [
+              "Name",
+              "Example Name"
+            ],
+            [
+              "Area",
+              "Exampletown"
+            ],
+            [
+              "Emergency contact",
+              "His brother"
+            ],
+            [
+              "Shared on",
+              "Monday"
+            ]
+          ]
+        },
+        {
+          "h": "If he stops sharing",
+          "text": [
+            "The details disappear from here straight away. You can ask him about it, but he doesn't owe you a reason."
+          ]
+        }
+      ],
+      "notes": [
+        "Men can't share these details in the app yet."
+      ]
+    },
+    "his-tools": {
+      "code": "PR-52",
+      "title": "The tools he uses",
+      "lede": "Shown only if he agrees, and he can stop sharing at any time. These figures are made up.",
+      "blocks": [
+        {
+          "h": "Last four weeks",
+          "rows": [
+            [
+              "Breathing",
+              "6 times"
+            ],
+            [
+              "Journal",
+              "4 times"
+            ],
+            [
+              "Sleep steps",
+              "3 times"
+            ]
+          ],
+          "text": [
+            "You would see which tools he used and how often. Never what he wrote."
+          ]
+        },
+        {
+          "h": "What it means",
+          "text": [
+            "No automatic \"patterns\" about him. Ask him what it means."
+          ]
+        }
+      ],
+      "notes": [
+        "A regulatory adviser must check this page before any real man's use is shown."
+      ]
+    },
+    "notes": {
+      "code": "PR-26",
+      "title": "Session notes",
+      "lede": "Only you would read these, and he can ask for them. This is a demo, so don't type anything real.",
+      "blocks": [
+        {
+          "h": "This session",
+          "field": "What you talked about",
+          "long": true
+        },
+        {
+          "h": "Next step",
+          "field": "What you agreed"
+        },
+        {
+          "h": "After you sign",
+          "text": [
+            "A signed note is locked. A later change is added below it, with the date, and the first version stays."
+          ]
+        }
+      ],
+      "act": "Try signing it",
+      "after": "This is a demo, so nothing was signed or saved. Leaving this page clears it.",
+      "notes": [
+        "How long notes are kept is a question for the lawyer. A clinician still has to choose the headings."
+      ]
+    },
+    "lessons": {
+      "code": "PR-36",
+      "title": "Your lessons",
+      "lede": "Lessons you write for Better Man. These are made up, and you can't write one here yet.",
+      "blocks": [
+        {
+          "h": "Yours",
+          "rows": [
+            [
+              "Talking to your teenager",
+              "Draft"
+            ],
+            [
+              "Sleep on night shift",
+              "With a second expert"
+            ],
+            [
+              "Money talks at home",
+              "Sent back with comments"
+            ],
+            [
+              "Being there after a split",
+              "Live"
+            ]
+          ]
+        },
+        {
+          "h": "Before a lesson goes live",
+          "list": [
+            "You list the sources.",
+            "A second expert reads all of it.",
+            "Only then can men see it."
+          ]
+        }
+      ],
+      "link": [
+        "review-lesson",
+        "Read a lesson as the second expert"
+      ]
+    },
+    "review-lesson": {
+      "code": "PR-37",
+      "title": "Review a lesson",
+      "lede": "You check another expert's lesson before men see it. You can never review your own. This lesson is made up.",
+      "blocks": [
+        {
+          "h": "Talking to your teenager",
+          "text": [
+            "Pick a moment when you're doing something together, like driving or cooking. Ask one open question, then wait."
+          ],
+          "rows": [
+            [
+              "Sources",
+              "None listed"
+            ]
+          ]
+        },
+        {
+          "h": "Your answer",
+          "choices": [
+            "Approve it",
+            "Send it back with comments"
+          ]
+        },
+        {
+          "h": "Comments",
+          "field": "What needs to change, or what works",
+          "long": true
+        }
+      ],
+      "act": "Try sending it",
+      "after": "This is a demo, so no lesson was approved or sent back.",
+      "notes": [
+        "Check the sources first. A lesson with none listed goes back."
+      ]
+    },
+    "breaks": {
+      "code": "PR-43",
+      "title": "Take a break",
+      "lede": "Hard reading adds up. This page would show your own shift, and only to you. These figures are made up.",
+      "blocks": [
+        {
+          "h": "Today",
+          "rows": [
+            [
+              "Time on shift",
+              "2 hours 10 minutes"
+            ],
+            [
+              "Hard posts read",
+              "7"
+            ]
+          ]
+        },
+        {
+          "h": "When you take a break",
+          "list": [
+            "The queue holds.",
+            "New posts that aren't urgent go to others.",
+            "You stay on call for the most urgent requests until you switch it off yourself."
+          ]
+        }
+      ],
+      "act": "Try a break",
+      "after": "This is a demo, so no break has started and the queue hasn't changed.",
+      "notes": [
+        "When the app should offer a break is for the clinical lead to set."
+      ]
+    },
+    "ratings": {
+      "code": "PR-44",
+      "title": "Ratings and thanks",
+      "lede": "What men's ratings are used for, and who sees them.",
+      "blocks": [
+        {
+          "h": "Ratings",
+          "text": [
+            "Men can't rate professionals yet. When they can, only MCSA staff will see the ratings. No man sees a score, and nobody is ranked."
+          ]
+        },
+        {
+          "h": "Thanks",
+          "text": [
+            "Professional awards come from MCSA staff, as part of staff thanks. Men don't vote on them."
+          ]
+        },
+        {
+          "h": "If staff are worried",
+          "text": [
+            "A person contacts you to talk about support. The level that starts this isn't decided."
+          ]
+        }
+      ]
+    },
+    "pause": {
+      "code": "PR-45",
+      "title": "Pause or step back",
+      "lede": "You can stop for a while, or leave. The men you work with are looked after first.",
+      "blocks": [
+        {
+          "h": "What do you need?",
+          "choices": [
+            "Pause for a while",
+            "Step back for good"
+          ]
+        },
+        {
+          "h": "What happens then",
+          "list": [
+            "Your profile is hidden and you come off the on-call list.",
+            "Each man is told who takes over.",
+            "You get a short time to undo it."
+          ]
+        }
+      ],
+      "act": "Try it",
+      "after": "This is a demo, so you haven't paused or left, and nobody was told.",
+      "notes": [
+        "To stop being on call today, use the switch on the expert desk. That one is real."
+      ],
+      "link": [
+        "hand-over",
+        "Hand over your open work"
+      ]
+    },
+    "hand-over": {
+      "code": "PR-46",
+      "title": "Hand over your work",
+      "lede": "Every man gets a named person before you go. This work and these names are made up.",
+      "blocks": [
+        {
+          "h": "Still open",
+          "rows": [
+            [
+              "Session, Thursday 10:00",
+              "Needs someone"
+            ],
+            [
+              "Question about money",
+              "Needs someone"
+            ]
+          ]
+        },
+        {
+          "h": "Hand the session to",
+          "choices": [
+            "Example counsellor",
+            "Example social worker",
+            "Let staff find someone"
+          ]
+        },
+        {
+          "h": "A note for them",
+          "field": "What they should know first",
+          "long": true
+        }
+      ],
+      "act": "Try handing it over",
+      "after": "This is a demo, so nothing was handed over and no man was told.",
+      "notes": [
+        "Who holds a man's records after you leave is a question for the lawyer. Help requests you've claimed are on the expert desk."
+      ]
+    }
+  }
+}

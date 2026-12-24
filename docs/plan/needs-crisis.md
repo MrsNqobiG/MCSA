@@ -148,3 +148,6 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 
 ## Your map-count test can miss the count on a slow machine (F113, 24 Dec)
 - `tests/tier1/map-count.test.ts` waited a fixed 150 ms for `countOnMap`, which runs after the check-in answers. Seen failing in CI on PR 59 (two tests; the late count also leaked into the next test). On the men's stack the test now follows each count to its end. Main still has the fixed wait. No product change is needed.
+
+## A yes to the map is saved in two steps (found F114, 24 Dec)
+- `setMap` records the consent, then updates `profiles.province` in a second query. `countOnMap` running between the two reads "on" with no province and counts him under `'none'` for the day. Seen in a test (two of eight men). Small: one man in the wrong row, nothing personal. One fix: write the province first, then the yes; or both in one transaction.

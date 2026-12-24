@@ -12,7 +12,8 @@
   import { matchAvatars, presetSrc, PRESET_KEY } from './avatar-describe.js';
   import Icon from '$lib/look/Icon.svelte';
   import copyOverrides from '../../config/copy-overrides.v0.json';
-  import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath } from './offline-queue.js';
+  import retryCfg from '../../config/crisis-retry.v0.json';
+  import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
   import { wipeAllPrivate } from './private-store.js';
   import { createHelpRequester } from './help-request.js';
@@ -126,6 +127,14 @@
   let choiceNoticeShown = false; // L302 // it never answered: he may be signed in, so a tap is not "signed out, nothing to do"
   /** @type {(() => void)[]} */
   const sessionWaiters = [];
+  // F63: he pressed "I'm not safe" before the app was running. The numbers first, then the question; nothing goes unasked.
+  function askAboutEarlyTap() {
+    takeEarlyTap(signedIn ? myHandle : '', !signedIn && hinted, retryCfg.earlyTapMinutes).then((yes) => {
+      if (!yes) return;
+      if (logic.state.screen !== 'help') v.goHelp();
+      logic.setState({ x_askNow: 'early' });
+    }).catch(() => {});
+  }
   function markSessionKnown() { if (sessionKnown) return; sessionKnown = true; for (const fn of sessionWaiters.splice(0)) { try { fn(); } catch { /* one waiter never blocks another */ } } }
 
   /**
@@ -761,6 +770,7 @@
       hinted = await Promise.race([signedInHint(), new Promise((r) => setTimeout(() => r(false), 1500))]).catch(() => false);
       markSessionKnown();
       if (hinted) logic.setState({}); // re-render: HELP's "I'm not safe" may now show
+      askAboutEarlyTap();
       window.addEventListener('online', recheck, { once: true }); // ask again when signal returns (the browser's own event; no polling)
     };
     let rechecking = false;
@@ -781,6 +791,7 @@
       if (!signedIn) {
         forgetSignedIn().catch(() => {});
         markSessionKnown();
+        askAboutEarlyTap(); // signed out: only clears one whose time is up
         if (wasHinted) logic.setState({});
         // L309, F43: pressed on this page with no signal, and his session has ended. It goes now, without a name; the line
         // says "sending" until the server confirms. The kept copy is dropped then, so it cannot go again under his name.
@@ -801,6 +812,7 @@
       // server, so the cached app page stays the same for everyone (L88: it holds nothing about who is signed in).
       // A deep link (?screen=) is always honoured.
       if (logic.state.screen === 'landing' && !new URL(location.href).searchParams.has('screen')) logic.go('home', { hist: [] });
+      askAboutEarlyTap();
       flushQueue().then(async (r) => { if (r.sent) { const again = await api('/api/me').catch(() => null); if (again?.signedIn) applyMe(again); } });
       window.addEventListener('online', () => { flushQueue(); void sync.drain(); }); // the browser's own event; no polling
       api('/api/feed').then((f) => { if (f?.ok) applyFeed(logic, f.posts, myHandle); }).catch(() => {});
@@ -814,6 +826,7 @@
       if (logic.state.screen === 'room') loadRoom(logic.state.roomId ?? 'father'); // deep link straight into a room
       if (logic.state.screen === 'saved') void loadSaved(); // U9: deep link straight into A17
     };
+    window.addEventListener('pageshow', (e) => { if (e.persisted && sessionKnown) askAboutEarlyTap(); }); // F63: Back brought this page as it was, without a load
     // no answer (no signal): numbers only, unless the hint says he was signed in here (L309: then his request is kept)
     api('/api/me').then(onMe, afterFailedCheck).catch(() => {}); // L309 review: a fault in onMe is not a failed check
   });
@@ -862,6 +875,8 @@
     resume?.();
   }
 </script>
+
+<svelte:head><script src="/early-help.js" async></script></svelte:head>
 
 <noscript>
   <!-- JS-off safety net (CLAUDE.md §2): the mock-up's buttons need JS; this link never does -->

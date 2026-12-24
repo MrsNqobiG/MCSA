@@ -49,6 +49,12 @@ describe('a page load that failed explains itself', () => {
     expect(got, 'still waiting when the test gave up').toContain('#5 GET /late arrived');
     expect(got).not.toMatch(/busy|checkin/);
   });
+  it('F66: speaks when a page never goes quiet or never answers a check, and looks back over the whole test', () => {
+    expect(told('Error: page.waitForLoadState: Test timeout of 120000ms exceeded.')).toContain('PAGE LOAD FAILED');
+    expect(told('Error: page.evaluate: Test timeout of 120000ms exceeded.')).toContain('PAGE LOAD FAILED');
+    const early = '2026-12-23T01:11:45.000Z #7 GET /never-answered arrived'; // 115 s before the end of a 120 s test
+    expect(sentOrStuck(early, END, 120_000).join()).toContain('#7 GET /never-answered arrived');
+  });
   it('says nothing for another kind of failure, or for a pass', () => {
     expect(told('Error: expect(locator).toBeVisible() failed')).toBe('');
     expect(told('page.goto: x', 'passed')).toBe('');

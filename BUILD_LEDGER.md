@@ -6225,3 +6225,15 @@ GUARD: `tests/e2e/crisis-path.spec.ts`, `tests/tier1/sw-stall.test.ts` (nine of 
 - **DEFECT:** `captured_at` held the arrival time for a check-in kept with no signal; the wait stood only in the words of `derived_from`. It now holds when he tapped, as consent records do, and `at` stays when we got it. Migration 0054 dates the older rows from those words and adds indexes on the man and time, and on time.
 - **Limits:** the wait is his phone's own count, so a wrong one is believed up to the existing 366-day limit. Nothing on screen reads the new time yet; PR 5's `checkin-today.ts` can use it instead of the words. His data download still shows when we got it.
 GUARD: `tests/tier1/offline-queue.test.ts` (failed first).
+
+### F63 — An early "I'm not safe" press is kept for a few minutes, and he is asked (23 Dec; operator: "yes to both")
+- **Limits first:** he is asked only if he opens the app again within 10 minutes, signed in, on that phone. The 10 minutes and the words are ⟦CLINICIAN-UNSIGNED⟧. On a phone where nobody has signed in nothing is kept, so an early press still only opens the numbers. A note he never comes back to stays on the phone, encrypted, until the app is next opened or he logs out. Not tried on a real phone.
+- **What holds the press:** the page's memory, for at most 0.3 seconds, while the numbers open; then one encrypted entry with the time and the tag that says whose it is. Nothing readable is written, and the address does not say which button he pressed. If storage is slow or missing, the numbers open anyway.
+- **When he comes back:** the numbers, then "Nobody has been told", then the usual question. Yes sends it; No sends nothing. He is asked once.
+- **Shared phone:** the next man is not asked and sees nothing, and the note is deleted when he signs in. With nobody signed in, nothing is said. Log-out removes it.
+GUARD: `tests/e2e/early-not-safe.spec.ts` (failed first).
+
+### F66 — The failure report was silent for two Firefox stalls (24 Dec; PR 56)
+- **What happened:** in one Firefox CI job, `/directory` never went quiet and the accessibility scan of the profile screen never answered, both for 120 seconds, at about the same time. Both pages were drawn and the server kept answering others. **The cause is not known.** The same two tests passed in the same job on PRs 54 and 55, and 111 runs here under load all passed with every request answered. It may be the same fault as PR 31's stall (F64). A cause in the app is not ruled out.
+- **DEFECT in the report:** it did not recognise these two kinds of timeout, so it printed nothing, and it looked back 75 seconds when the stall lasted 120. It now does both.
+GUARD: `tests/unit/load-failure-reporter.test.ts` (F66, failed first).

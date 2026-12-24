@@ -7,7 +7,7 @@ import type { Reporter, TestCase, TestResult } from '@playwright/test/reporter';
  * fails, this prints what the test server saw and what Firefox itself logged in the 75 seconds before the failure (a hung load
  * can take 60). It changes no result and retries nothing. Synthetic data only; and still no query, body, header or cookie.
  */
-export const LOAD_FAILED = /page\.(goto|reload|goBack|goForward|waitForURL)\b|waiting for (event "load"|navigation)|NS_ERROR|<unknown error>/;
+export const LOAD_FAILED = /page\.(goto|reload|goBack|goForward|waitForURL|waitForLoadState)\b|page\.evaluate: Test timeout|waiting for (event "load"|navigation)|NS_ERROR|<unknown error>/;
 const BEFORE_MS = 75_000, AFTER_MS = 2_000, MOST = 60;
 const timeOf = (l: string) => { const m = l.match(/^(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d:\d\d\.\d{3})/); return m ? Date.parse(`${m[1]}T${m[2]}Z`) : NaN; };
 
@@ -25,8 +25,8 @@ export function linesAround(text: string, end: number, keep: RegExp = /./): stri
 
 /** F64: on a busy run the last 60 lines cover two seconds, so PR 31's sent form had scrolled away. These two kinds are kept
  *  apart from the rest: every form sent to a page in the window, and every request still unanswered when the test gave up. */
-export function sentOrStuck(text: string, end: number): string[] {
-  const lines = text.split('\n').filter((l) => timeOf(l) >= end - BEFORE_MS && timeOf(l) <= end);
+export function sentOrStuck(text: string, end: number, lasted = 0): string[] {
+  const lines = text.split('\n').filter((l) => timeOf(l) >= end - Math.max(BEFORE_MS, lasted + 1000) && timeOf(l) <= end); // F66: a stall can last the whole test
   const idOf = (l: string) => l.match(/ (#\d+) /)?.[1];
   const answered = new Set(lines.filter((l) => !l.endsWith(' arrived')).map(idOf));
   return lines.filter((l) => / POST (?!\/api\/)/.test(l) || (l.endsWith(' arrived') && !answered.has(idOf(l)))).slice(-MOST).map(cut);
@@ -42,7 +42,7 @@ export default class LoadFailureReporter implements Reporter {
     const seen = process.env.E2E_REQUEST_LINES;
     if (seen && fs.existsSync(seen)) {
       const text = fs.readFileSync(seen, 'utf8');
-      print('forms sent to a page, and requests with no answer yet (all workers):', sentOrStuck(text, end));
+      print('forms sent to a page, and requests with no answer yet (all workers):', sentOrStuck(text, end, result.duration));
       print('what the test server saw (all workers):', linesAround(text, end));
     }
     const dir = process.env.E2E_FIREFOX_LOGS;

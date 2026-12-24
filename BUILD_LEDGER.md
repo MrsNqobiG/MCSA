@@ -6267,6 +6267,13 @@ DEFECT: "five wrong passphrases lock the handle" in `tests/tier1/signin-step.tes
 - With the table locked 400 ms in every 700: three of the old tests failed (two in `signin-step`, one in `shared-limits`); all pass now.
 GUARD: `tests/tier1/signin-step.test.ts` and `tests/tier1/shared-limits.test.ts`. Broken on purpose: a full limit while counting alone, and six tries for a member, each turn `signin-step` red.
 
+## L748 — a browser install that stops answering no longer holds a CI job (23 Dec 2026)
+DEFECT: on PR 33 (run 51369041975, first try) the WebKit install stopped answering and held its job for 23 minutes, until a person cancelled it. The step had no limit of its own; only the job's 45 minutes stood behind it. Why the download hung is not known.
+- `tools/install-browser.mjs`: 5 minutes a try (it normally takes well under one), and one more try if the first runs out or fails. The hung try is stopped with everything it started. Two bad tries turn the job red.
+- `.github/workflows/ci.yml`: all three installs use it. Only the download is tried twice, never a test.
+- Limits: `--with-deps` runs apt through sudo, and this cannot stop a root process; the step still ends, but red. Not yet run in CI, and no real hang has been through it.
+GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, two failures, and nothing left running) and `scripts/audit/ci-pins.mjs` (fails on a browser install without the limit).
+
 ---
 
 ## L746 — Screens and look builder's entries (G-series), kept together when `main` was merged in (22 Dec 2026)

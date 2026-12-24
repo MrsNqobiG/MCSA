@@ -7534,3 +7534,9 @@ GUARD: `tests/e2e/early-tap-counts.spec.ts` (F93: an early "I'm not safe right n
 - **What happened:** `tests/e2e/dm.spec.ts` waited a fixed 0.4 s for a sheet to finish coming in, then ran the contrast scan. On a slow CI machine the sheet (which fades in, `src/lib/look/look.css`) was not finished, and the scan read `color-contrast` on it.
 - **Fix:** the test waits until nothing on the page is still moving (`settled`, `tests/e2e/targets.ts`), not for a fixed time.
 GUARD: `tests/e2e/dm.spec.ts` (`clean` waits with `settled` before the scan)
+### F97 — My F93 test could not press the button on Safari's engine (24 Dec 2026)
+- **Limitation first:** I ran F93's new test in Chromium only before pushing it. It failed on CI in WebKit and mobile Safari (PR 5, `f392bbb`), and fails the same way here.
+- **DEFECT (test):** `tests/e2e/early-tap-counts.spec.ts` "F93: an early I'm not safe right now…" timed out at its click. Cause, measured: while the page's code is held back, Safari's engine gives the crisis screen no animation frame (none in 6 s; Settings, Home, Help and the landing page each get one at once), and Playwright's click waits for a frame. The crisis screen has 144 letters of text; the others have 383 or more. The test now sends the press straight to the button. What it proves is unchanged: the button belongs to the `help-now` form and the early press is not kept to be pressed again.
+- **Not measured, and passed on:** whether a man on a real iPhone sees a blank crisis screen in that state. No screenshot could be taken here (it waits for the same frame). The crisis screen is the Crisis builder's: written up in `docs/plan/needs-crisis.md`.
+- **Evidence:** the test fails on WebKit before the change (same call log as CI) and the file passes 6 of 6 after it on WebKit, mobile Safari, Firefox and Chromium.
+GUARD: `tests/e2e/early-tap-counts.spec.ts` (runs on all four engines in CI)

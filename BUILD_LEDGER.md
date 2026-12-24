@@ -7778,3 +7778,9 @@ Limits first: the timing was not reproduced here; it showed once in CI. The fix 
 - The notice is now written only while that brother still has an unread, undeleted message waiting for him in that conversation (`src/lib/server/notifications.ts`). Removing, reading and deleting all end that, so a late notice finds nothing to tell.
 - Checks: all tier-1 tests 842 passed; Chromium dm, messages, notifications 28 of 28.
 GUARD: `tests/tier1/dm.test.ts`
+
+### F112 — A privacy test looked for two letters inside random sealed bytes, so it failed by chance now and then (24 Dec 2026)
+Limits first: a test change only, in a test that came from main with Ask an expert (the Crisis builder's, F59). Noted for them in `docs/plan/needs-crisis.md`; main still has the old line.
+**DEFECT (CI, PR 67 `build-audit-test`, `tests/tier1/ask-expert.test.ts`):** the test checks that a man's question is sealed and that no words reach the audit log or a notice. It searched the sealed bytes for "gp" as well. Sealed bytes are random, so those two letters turn up by chance about once in a hundred runs.
+- The sealed bytes are now searched for his words and the answer's words, and must not hold the question whole. The audit log and notices, which are plain text, are still searched for "gp" too. Nothing about the product changed.
+GUARD: `tests/tier1/ask-expert.test.ts`

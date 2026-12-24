@@ -59,6 +59,11 @@
         {#each data.days as d (d.date)}<li><strong>{d.label}</strong> <span>{d.times.length ? d.times.join(', ') : 'Nothing open'}</span></li>{/each}
       </ul>
     </section>
+    <nav aria-label="More for professionals">
+      <a href="/expert/prepare" data-sveltekit-reload>Before you start a session</a>
+      <a href="/expert/questions" data-sveltekit-reload>Questions for you</a>
+      <a href="/expert/task" data-sveltekit-reload>Offer a task</a>
+    </nav>
     <a class="ghost" href="/expert" data-sveltekit-reload>Expert desk and on-call</a>
   </main>
 </LookPage>
@@ -70,6 +75,8 @@
   .card { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; overflow-wrap: anywhere; }
   form { display: flex; flex-direction: column; gap: 8px; }
   summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+  nav { display: flex; flex-direction: column; }
+  nav a { min-height: 48px; display: flex; align-items: center; font-weight: 700; }
   .days li { display: flex; gap: 12px; }
   .days strong { flex: 0 0 64px; }
 </style>

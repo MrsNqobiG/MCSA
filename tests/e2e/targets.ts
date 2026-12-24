@@ -178,6 +178,9 @@ export const TARGETS: Target[] = [
 export const STAFF_TARGETS: Target[] = [
   { name: '/expert (claim view, signed in)', url: '/expert', group: 'staff' },
   { name: '/expert/sessions (signed in)', url: '/expert/sessions', group: 'staff' }, // G58
+  { name: '/expert/prepare (signed in)', url: '/expert/prepare', group: 'staff' }, // G61
+  { name: '/expert/questions (signed in)', url: '/expert/questions', group: 'staff' }, // G61
+  { name: '/expert/task (signed in)', url: '/expert/task', group: 'staff' }, // G61
   { name: '/review (asks why, signed in)', url: '/review', group: 'staff' },
   { name: '/review (queue, signed in)', url: '/review?why=accessibility%20audit', group: 'staff' },
   { name: '/mfa/enrol (enrolled; add a passkey)', url: '/mfa/enrol', group: 'staff' } // L74

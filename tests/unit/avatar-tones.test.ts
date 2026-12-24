@@ -45,7 +45,7 @@ describe('forty pictures: the ten originals and three tones of each', () => {
     }
   });
   it('the limit is written beside them', () => {
-    expect(cfg.tones).toMatch(/only the skin tone changes/);
+    expect(cfg._tonesNote).toMatch(/only the skin tone changes/);
   });
   for (let k = 1; k <= 3; k++) {
     for (let from = 1; from <= 10; from++) {

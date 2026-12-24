@@ -11,7 +11,7 @@ import path from 'node:path';
 /** @type {Record<string, string[]>} */
 export const NOTES = {
   'gbv.v0.json': ['status', 'operatorDecisions', 'reviewerBanner', 'demoThreads.status', 'room.descStatus', 'room.sensitiveNote', 'room.pinnedResources', 'routingCard.status'],
-  'avatar-presets.v0.json': ['_note', 'status'],
+  'avatar-presets.v0.json': ['_note', 'status', '_tonesNote'],
   'triage.v0.json': ['status', 'note', 'claimLeaseNote', 'checkinEscalatesNote'],
   'lexicon.v1.json': ['status', 'note', 'categories.distress.source', 'categories.gbv_experiencing.source', 'categories.gbv_witness.source', 'categories.gbv_own_behaviour.source'],
   // G49: staff notes only. The retry times, the null cut-off and every word on the help pages still reach the browser.

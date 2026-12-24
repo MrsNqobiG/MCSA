@@ -10,12 +10,12 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|
 | works (checked) | 33 |
 | partly works | 91 |
-| demo only | 78 |
+| demo only | 81 |
 | built per the list on 1 Nov (unchecked since) | 16 |
 | named in code and tests (unchecked) | 17 |
 | named in code, no test (unchecked) | 27 |
 | named in a test only | 10 |
-| not found in code | 295 |
+| not found in code | 292 |
 | skeleton only: hidden, not built (still to do) | 7 |
 | roadmap, not in scope now | 11 |
 | removed or merged | 27 |
@@ -32,7 +32,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 4 | 8 | 5 | 2 | 1 | 0 | 2 | 10 | 1 | 0 | 2 |
 | §6 Profile and Settings | 5 | 16 | 10 | 2 | 2 | 2 | 1 | 17 | 0 | 2 | 2 |
 | §7 Grootman (mentor) journey | 0 | 5 | 14 | 0 | 0 | 2 | 0 | 32 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 4 | 3 | 0 | 2 | 0 | 4 | 0 | 59 | 0 | 2 | 2 |
+| §8 Professional (pro) journey | 4 | 3 | 3 | 2 | 0 | 4 | 0 | 56 | 0 | 2 | 2 |
 | §9 Moderators | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 34 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 47 | 0 | 5 | 3 |
 | §11 Screens and states that cut across every journey | 0 | 4 | 0 | 7 | 0 | 1 | 0 | 37 | 0 | 1 | 1 |
@@ -482,7 +482,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-18 | Close or hand over | [D] changed | not found in code | text search |  |
 | PR-51 | Shift summary | [D] NEW | not found in code | text search |  |
 | PR-19 | Practice shift | [D] keep | not found in code | text search |  |
-| PR-20 | Ask an expert inbox | [D] changed | not found in code | text search |  |
+| PR-20 | Ask an expert inbox | [D] changed | demo only | set by hand | /expert/questions — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up questions; no question can be sent, so no Answer button |
 | PR-21 | Answer a question | [D] keep | not found in code | text search |  |
 | N46 | Bookings list | [P] changed | partly works | set by hand | /expert/sessions — tests/e2e/recovered-batch-8.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16) — requests, confirmed and past from the server, confirm and decline work; no filter, funded or waitlist tag, or calendar |
 | PR-22 | Booking request detail | [P] keep | not found in code | text search |  |
@@ -490,9 +490,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-24 | Details he shared with you | [D] changed | not found in code | text search |  |
 | PR-48 | Request journal entries | [D] NEW | not found in code | text search |  |
 | PR-49 | Shared journal entries | [D] NEW | not found in code | text search |  |
-| PR-50 | Set a task (pro) | [D] NEW | not found in code | text search |  |
+| PR-50 | Set a task (pro) | [D] NEW | demo only | set by hand | /expert/task — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16) — shows his card as the professional types; nothing is sent |
 | PR-52 | His tool use and trends (with consent) | [D] NEW | not found in code | text search |  |
-| PR-25 | Before the session | [P] changed | not found in code | text search |  |
+| PR-25 | Before the session | [P] changed | demo only | set by hand | /expert/prepare — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16) — four checks in order; nothing recorded and no session starts; words clinician-unsigned |
 | E5 | Session thread | [B] keep | partly works | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N47 | Session room | [R] keep | roadmap, not in scope now | list tag [R] |  |
 | PR-26 | Session notes | [D] keep | not found in code | text search |  |

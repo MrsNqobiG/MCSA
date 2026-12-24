@@ -232,3 +232,7 @@ Rules for every recovered page: keep the layout and wording, use our stores, end
 | `/system/service-status` | none | Not on the 612 list; no source for any status |
 | `/system/sync-conflict` | X-11 | Marked roadmap on the 612 list |
 | `/welcome/striving` | N98 | Health and faith data in plain browser storage; consent wording unsigned |
+
+## Professional pages, 24 Dec 2026 (G61)
+
+Built from the 612 list in the layouts the operator picked, not from a Gemini draft: `/expert/questions` (PR-20), `/expert/prepare` (PR-25), `/expert/task` (PR-50).

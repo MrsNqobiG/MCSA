@@ -6456,3 +6456,12 @@ GUARD: `tests/unit/grootman-demo.test.ts`, `tests/e2e/grootman-demo.spec.ts`
   8. json-render: a small trial (three screens, three variations each) outside the app. OpenUI is not used: it needs an AI model running.
 - **Not yet in `operator/OPERATOR_DECISIONS_2026-10-19.md`:** that file is the record of note and was not edited here.
 GUARD: `tests/unit/operator-decisions-24-dec.test.ts`
+
+### G61 — three pages for professionals, in the layouts the operator picked (24 Dec 2026)
+- **Limits first:** three demos behind the real professional check. No question, session check or task is sent or kept. Every word about consent, identity, location and emergencies is unsigned by a clinician.
+- **Picked by the operator from three variations each, 24 Dec:** the inbox as one list (`/expert/questions`, PR-20), the session checks step by step (`/expert/prepare`, PR-25), and a task shown as the man will see it (`/expert/task`, PR-50).
+- **Changed from the pictures:** the inbox has no Answer button, and his Accept and No thanks are words, not buttons, because nothing would happen.
+- **json-render kept outside the app** (operator, 24 Dec; §12.3): `tools/variations`, with its own exact versions. The app's `package.json` is unchanged.
+- **Reused the scaffolder's rules, not its stub:** its stub hides a page outside demo builds; these need the professional check instead.
+- **First visit:** the three pages took it 19 bytes over 132 kB. A staff note in `config/avatar-presets.v0.json` (`tones`, now `_tonesNote`) no longer ships to phones. The limit is not raised.
+GUARD: `tests/tier1/expert-sessions.test.ts`, `tests/e2e/expert-demo.spec.ts`, `tests/unit/variations-stay-out.test.ts`

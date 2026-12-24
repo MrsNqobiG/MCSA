@@ -7445,3 +7445,11 @@ GUARD: `tests/e2e/journal.spec.ts`
 - **Fix:** an answer that earned nothing no longer touches the line (`src/lib/MockupApp.svelte`, `saveLessonProgress`).
 - **Test first:** a new test holds the answer to step 3 back until the line is on screen, then lets it through and checks the line is still there. It failed before the fix and passes after. Chromium `challenges learn a11y`: 194 of 194. Types unchanged at 233.
 GUARD: `tests/e2e/challenges.spec.ts` (F87)
+
+### F88 — The no-signal Home test no longer breaks the phone store it is about to test (24 Dec 2026)
+- **Limitation first:** the cause is read from the code and from the same fault measured in F81, not reproduced for this test (it needs the test's look to land before the app's first save, which happened on CI's Firefox and not here). 16 other places in the tests still open a phone store with nothing to stop the browser making one; each can do the same harm if it runs early. F77's fix for this test was aimed at the wrong cause and is superseded.
+- **What failed on CI:** `today-card.spec.ts:90`, Firefox 3/3, PR 46 commit `9308b97`: with no signal, Home said "We could not get the posts" for 15 s and never showed the posts the phone had last seen.
+- **Cause (the test):** before going offline the test opens the phone's message store to check that nothing readable is in it. Its open had nothing to stop the browser creating the store. When it ran before the app had made its own, it left an empty store with no shelves; the app then found a store already there, could put nothing in it, and so had no posts to show.
+- **Fix (test only):** wait until the app's store is there, and make the test's own open create nothing. No retry, no longer timeout.
+- **Checked:** Firefox on 2 cores, `today-card` ×4: 16 of 16.
+GUARD: `tests/e2e/today-card.spec.ts`

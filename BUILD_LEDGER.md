@@ -7837,3 +7837,11 @@ Limits first: a test change only. Not reproduced here; the cause is read from th
 **DEFECT (CI, PR 5 `bd2b21b`, mobile Safari; the fourth such contrast reading on Safari's engine):** `tests/e2e/look-modes.spec.ts:30` read one accent button on the composer as under 4.5:1. The test waited for the screen to stop moving, but before the app's code runs nothing moves, so that wait ended at once. The code then put the screen in with its 180 ms ease-in, and the scan read it part-faded.
 - The test now waits until the app's code is running (`html[data-ready]`), then for the screen to stop moving. No time limit was changed and nothing is retried.
 GUARD: `tests/e2e/look-modes.spec.ts`
+
+### F107 — Download my data and Delete my account: the passphrase step is there, so both are marked working (N35, N36, 24 Dec 2026)
+Limits first: no code changed here. The passphrase step was built by the Crisis builder (SG3, on main) and came in with F104; this entry only checks it and updates the list. A passkey is not offered, only the passphrase. Wording unreviewed; the lawyer still sets how long a deletion waits.
+- N35: with no passphrase or a wrong one he gets nothing and is told why; with the right one his real file downloads and the box is cleared.
+- N36: a wrong passphrase deletes nothing and he stays signed in; the right one deletes; he can come back within the 30 days.
+- Checks: `settings-batch-11-part1`, `passphrase-step` 12 of 12 and `leaving`, `privacy-checkin` 9 of 9, each on Chromium, mobile Safari and Firefox; `confirm-himself` and `goodbye` tier-1 14 of 14.
+- `docs/plan/needs-crisis.md`: that request is marked done.
+GUARD: `tests/e2e/passphrase-step.spec.ts`

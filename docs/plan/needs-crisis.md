@@ -21,7 +21,7 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 - The joining path remembers, for that browser tab only (`mcsa.quiet` in session storage, removed when he has joined or logs out), that a man opened Help from the app before joining, so he gets no fanfare. It can't tell when he opened `/help` by its address or from the story page.
 
 ## From F34 (22 Dec 2026)
-- **Downloading his data (N35) and deleting his account (N36) must ask for his passphrase or passkey first** (Δ199). Needed: `POST /api/me/export` and `POST /api/me/delete` that check it on the server, with the sign-in limiter. The two pages are ready for one more field.
+- **DONE (on main as SG3; checked here 24 Dec, F107).** Downloading his data (N35) and deleting his account (N36) must ask for his passphrase or passkey first (Δ199). Needed: `POST /api/me/export` and `POST /api/me/delete` that check it on the server, with the sign-in limiter. The two pages are ready for one more field.
 - F34 added a `GET` to `/api/me/delete` (the day it becomes final) and two reads before the deletion for the goodbye page. If those fail, the deletion still goes through. Please look at them when you review the file.
 
 ## From F35 (22 Dec 2026): consent receipts

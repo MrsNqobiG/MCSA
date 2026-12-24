@@ -380,11 +380,7 @@
       "evidence": "/profile/milestones — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
       "note": "F3: real; first crew and finished challenge join with those features"
     },
-    "N35": {
-      "status": "partly",
-      "evidence": "/settings/download-data — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "real /api/me/export; no re-confirm step"
-    },
+    "N35": {"status": "works", "evidence": "/settings/download-data — tests/e2e/settings-batch-11-part1.spec.ts (no passphrase, a wrong one, then his real file), tests/e2e/passphrase-step.spec.ts, tests/tier1/confirm-himself.test.ts (Chromium, mobile Safari, Firefox 24 Dec 2026)", "note": "F107: the server asks for his passphrase before the file is made (SG3, from main). Wording unreviewed"},
     "N41": {
       "status": "partly",
       "evidence": "/settings/about — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
@@ -835,11 +831,7 @@
       "evidence": "Composer — tests/e2e/post-offline.spec.ts, tests/e2e/own-post.spec.ts, tests/e2e/home-real.spec.ts, tests/tier1/post-visibility.test.ts (22 Dec 2026)",
       "note": "F32: a draft is never lost; a post is kept on the phone before it is sent and goes by itself, once. Left: a sticker in a post, voice, and the unsigned line about who can read the wall (it names applicants, who cannot read posts in this build)"
     },
-    "N36": {
-      "status": "partly",
-      "evidence": "Privacy centre and /settings/keep-account — tests/e2e/leaving.spec.ts, tests/tier1/goodbye.test.ts, tests/e2e/privacy-checkin.spec.ts (22 Dec 2026)",
-      "note": "F34: he can come back within the 30 days and keep his account, with the date shown. Left: asking for his passphrase before he deletes (docs/plan/needs-crisis.md); the lawyer sets the length"
-    },
+    "N36": {"status": "works", "evidence": "Privacy centre and /settings/keep-account — tests/e2e/leaving.spec.ts, tests/e2e/passphrase-step.spec.ts, tests/e2e/privacy-checkin.spec.ts, tests/tier1/goodbye.test.ts, tests/tier1/confirm-himself.test.ts (Chromium, mobile Safari, Firefox 24 Dec 2026)", "note": "F107: the server asks for his passphrase before he deletes (SG3, from main); he can come back within the 30 days and keep his account. The lawyer sets the length"},
     "N33": {
       "status": "works",
       "evidence": "/privacy/access — tests/e2e/access-log.spec.ts, tests/tier1/access-log.test.ts, tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026)",

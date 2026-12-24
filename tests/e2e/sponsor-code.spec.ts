@@ -42,6 +42,7 @@ test('an admin adds a sponsor and issues a code; he types it and it is saved; po
     test.skip(!(await signInAsSyntheticAdmin(ad)), 'NO ADMIN — this test DID NOT RUN');
     await ad.goto('/admin');
     await ad.getByRole('link', { name: /Sponsors/ }).click();
+    await expect(ad.getByLabel("Sponsor's name (men see it as \"Paid by\")")).toBeVisible(); // F91: the Sponsors page itself, not the moment between two pages
     await clean(ad);
     await ad.getByLabel("Sponsor's name (men see it as \"Paid by\")").fill(name);
     await ad.getByLabel('Sessions a man a year (1 to 52)').fill('99');

@@ -67,6 +67,25 @@ test('posted with no signal: Home says it waits, also after the app is closed, a
   expect(await later(page)).toBeNull();
 });
 
+test('F77: a post shared in the phone\'s first moment, before it knows who he is, is kept and not lost', async ({ page }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  const me = name('pv_'), words = 'first moment ' + name('');
+  await signup(page, me);
+  let answer!: () => void; const held = new Promise<void>((r) => { answer = r; });
+  await page.route('**/api/dm/receipts', async (route) => { const res = await route.fetch(); await held; await route.fulfill({ response: res }); });
+  const asked = page.waitForRequest('**/api/dm/receipts');
+  await page.goto('/?screen=home'); await expect(home(page)).toBeVisible();
+  await asked; // the phone has asked who he is, and has no answer yet
+  await page.route('**/api/posts', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue()));
+  await write(page, words);
+  await composer(page).locator('[data-action="share"]').click();
+  await page.waitForTimeout(300); // he has pressed; only now does the answer come
+  answer();
+  await expect(page.locator('[data-host-screen="queued"]')).toContainText('Saved on this phone, not sent yet');
+  await page.getByRole('button', { name: 'Sharp', exact: true }).click();
+  await expect(home(page).locator('.post', { hasText: words })).toContainText('MCSA has not answered yet. It is kept on this phone');
+});
+
 test('he takes a waiting post back: the words are in the box again and nothing is sent; a refused one says why', async ({ page }) => {
   test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
   const me = name('pq_'), words = 'back ' + name(''), second = 'refused ' + name('');

@@ -6,7 +6,7 @@
  * was tried may have landed: then a "take it down" waits in its place.
  * It stops nothing: the heavy-words card is shown as he writes, and the server reads the post when it lands, as always.
  */
-import { change, drop, later, mend, onlyFor, onPhone, put, rows, sendLater, sending, setLater, settle, type Draft, type Post } from './message-store';
+import { change, drop, later, mend, namedSoon, onlyFor, onPhone, put, rows, sendLater, sending, setLater, settle, type Draft, type Post } from './message-store';
 import { send } from './recovered-client';
 import { notYet } from './safety-tools.js';
 export { keepPosts, showPosts } from './message-store';
@@ -68,6 +68,7 @@ async function shareOne(f: typeof fetch, post: Words, who: string, room: string,
   let id: number | undefined;
   try {
     if (!by) throw new Error('nobody known');
+    await namedSoon(1500); // F77: the first moment on this phone
     id = await change(async () => {
       await put((v) => v.kind === 'post' && v.post.clientRef === post.clientRef, { kind: 'post', who: by, at: Date.now(), post, room });
       if (restored) { await noDraft(); had = false; } // what is posted never comes back as a draft; one not yet shown to him stays

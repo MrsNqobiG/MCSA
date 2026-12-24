@@ -13,13 +13,15 @@
   <body data-sveltekit-preload-data="tap">
     <!-- F65: a page can be drawn before its code arrives, or when it never does, and then looks ready while some buttons do
          nothing. After 12 seconds without the code it says so. No script is needed; +layout.svelte marks the page ready.
-         The !important pair beats the reduced-motion and calm rules, which would switch the reveal off: nothing moves.
+         The !important beats the reduced-motion rule, which would switch the reveal off: nothing moves. On the calm screen
+         there is no animation at all: theme-boot.js, which sets calm, counts the 12 seconds (data-slow).
          A page that never has code (csr = false) has no start-up script in its body, so it never shows this.
          No link here: it would come before the page's own help link, which must stay the first (E1) and works without code (F61). ⟦COPY-UNREVIEWED⟧ -->
     <style>
       @keyframes not-ready { to { max-height: none; visibility: visible; padding: 8px 12px; } }
       #not-ready { max-height: 0; margin: 0; overflow: hidden; visibility: hidden; font: 16px/1.5 sans-serif; }
-      html:not([data-ready]) body:has(div > script) #not-ready { animation: not-ready 1ms 12s forwards !important; }
+      html:not([data-ready], [data-access-calm]) body:has(div > script) #not-ready { animation: not-ready 1ms 12s forwards !important; }
+      html[data-slow]:not([data-ready]) body:has(div > script) #not-ready { max-height: none; visibility: visible; padding: 8px 12px; }
     </style>
     <div id="not-ready">This page has not finished loading, so some buttons may not work yet. Help still works. To try again, load the page again.</div>
     <div style="display: contents">%sveltekit.body%</div>

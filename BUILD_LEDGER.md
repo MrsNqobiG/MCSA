@@ -7822,3 +7822,12 @@ Limits first: a test change only. It also shows a small gap in the product that 
 - With no delay asked for, the real count now starts at once, as it does in the app. The test also waits for the before-yes counts to end before his yes, which is what it meant to test.
 - 16 of 16 three times in a row, and 16 of 16 with every count held back 600 ms.
 GUARD: `tests/tier1/map-count.test.ts`
+
+### F116 — A page that only looks for a private store no longer opens one the browser says is not there (24 Dec 2026)
+Limits first: the fault this is aimed at has only ever happened on GitHub's Firefox runners and could not be made to happen here (about 150 tries of look, delete and leave in Firefox, and 24 runs of the failing test). So this is a change that removes the only path able to cause it, not a fix proved against a failing run. The CI diagnostic in `tests/e2e/dm.spec.ts` stays, and the item stays open until CI has run clean on Firefox several times.
+**DEFECT (CI Firefox, PR 46 `tests/e2e/dm.spec.ts:410` and PR 65 `tests/e2e/week-checkins.spec.ts:100`):** five seconds after log-out the browser still listed `mcsa-messages` / `mcsa-week`. The diagnostic added earlier answered what was in it: "version 1, no stores". So nothing of his was left behind: it was an empty shell with the store's name. The only code that can make a store with nothing in it is a look (`make` false), which opens it and gives the new store up again.
+- `src/lib/private-store.js`: a look first asks the browser which stores exist and does not open one that is not listed. Where the browser cannot list its stores, it opens and gives up as before.
+- `tests/e2e/no-empty-stores.spec.ts` (new, 5): a visit by nobody to Home, Messages, Journal and the week page leaves no `mcsa-` store listed, empty or not.
+- `tests/e2e/goals.spec.ts`: the "browser never answers the open" test now puts a store there first, because a look no longer opens a missing one; both halves (asked once more; then told) still run.
+- Checks: Chromium dm/week-checkins/journal/messages/post-offline/log-out/goals/better-man/dead-zone/privacy 120 of 120; Firefox and mobile Safari dm/week-checkins/journal/post-offline/no-empty-stores 50 of 50 each, goals 8 of 8 each; full unit and tier-1 green; 27 of 27 audits.
+GUARD: `tests/e2e/no-empty-stores.spec.ts`

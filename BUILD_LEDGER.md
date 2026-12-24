@@ -7792,3 +7792,10 @@ Limits first: a test change only, in a test that came from main with Ask an expe
 **DEFECT (CI, PR 67 `build-audit-test`, `tests/tier1/ask-expert.test.ts`):** the test checks that a man's question is sealed and that no words reach the audit log or a notice. It searched the sealed bytes for "gp" as well. Sealed bytes are random, so those two letters turn up by chance about once in a hundred runs.
 - The sealed bytes are now searched for his words and the answer's words, and must not hold the question whole. The audit log and notices, which are plain text, are still searched for "gp" too. Nothing about the product changed.
 GUARD: `tests/tier1/ask-expert.test.ts`
+
+### F113 — The map-count test waited a fixed 150 ms for a count that runs in the background (24 Dec 2026)
+Limits first: a test change only, in a test that came from main with the map count (the Crisis builder's, F68). The product code is untouched. Noted for them in `docs/plan/needs-crisis.md`; main still has the fixed wait.
+**DEFECT (CI, PR 59 `build-audit-test`, `tests/tier1/map-count.test.ts`, 2 tests):** a check-in answers first and counts the man on the map afterwards. The test looked 150 ms later. On a slow runner the count landed after the look ("expected {} to equal { Gauteng: 1 }"), and then into the next test, which failed on a row that should not have been there. A third test read his download with no wait at all.
+- Each count is now followed to its end before the test looks (a spy around `countOnMap` that runs the real one); the 150 ms only lets a just-answered check-in start its count; a count that never ends is given up on after 5 s. The download test waits the same way.
+- Proof of the wait: with every count held back 600 ms and 1,500 ms (`MAP_COUNT_TEST_DELAY_MS`), 16 of 16 pass; before the change the same delay could not pass.
+GUARD: `tests/tier1/map-count.test.ts`

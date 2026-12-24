@@ -7893,3 +7893,11 @@ Limits first: a test change only. It also shows a small gap in the product that 
 - With no delay asked for, the real count now starts at once, as it does in the app. The test also waits for the before-yes counts to end before his yes, which is what it meant to test.
 - 16 of 16 three times in a row, and 16 of 16 with every count held back 600 ms.
 GUARD: `tests/tier1/map-count.test.ts`
+
+### F115 — N3 Your spare keys: Copy all and Read them aloud (24 Dec 2026)
+Limits first: the clipboard and the voice are stood in for in the tests, so what is proved is exactly what the page hands the phone; one Chromium test reads the real clipboard back. Not tried on a real phone, with TalkBack, or with a real phone voice. The new words are unreviewed copy. Copying puts the codes on the phone's clipboard, where another app could read them: the page says to paste them somewhere only he can open, and that is all it can do. No server change; the codes are still shown once and never kept by the page.
+- `src/lib/spare-keys.js`: what is copied (one code a line, nothing that says what they open) and what is said ("Code 1 of 5.", then one character at a time in fours; a dash is a pause, never a word).
+- `src/lib/SpareKeysTools.svelte`, under the codes in the phone shell: Copy all (told "Copied…" or, when the phone refuses, to write them down); Read them aloud / Stop reading (a pressed button), only with a voice that lives on the phone, so the codes are never sent away to be spoken; a phone with no such voice is told so. The voice stops when he moves on. A line warns that anyone near will hear.
+- Fetched only when his codes show, so no other visit pays for it (first load 133.68 kB of 140).
+- Tests: `tests/unit/spare-keys.test.ts` (3), `tests/e2e/spare-keys.spec.ts` (6: copy, copy refused, read/stop/move on, no voice and nothing sent, 320 px at double text light and dark with axe and 48 px, real clipboard on Chromium). 5 of 5 on mobile Safari and Firefox, 6 of 6 on Chromium; Chromium onboarding/a11y/crisis-path/scan-steps/passphrase-step/early-tap 482 of 482; full unit and tier-1 green; 27 of 27 audits. N3: partly → works.
+GUARD: `tests/e2e/spare-keys.spec.ts`

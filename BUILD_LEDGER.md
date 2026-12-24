@@ -6237,6 +6237,18 @@ GUARD: `tests/unit/load-failure-reporter.test.ts` (F66, failed first).
 - **`crisis-ticket.spec.ts`:** failed once in another builder's full run. Its presses could land before the app was running, which is F63's case and has its own tests. It now waits for the app; the sign-in answer is held until he has pressed, not for a guessed 1.5 seconds. That this was the cause is likely, not proven.
 GUARD: `tests/e2e/signed-out-help.spec.ts` (F67: two tests failed first; a third checks that a real "signed out" is never undone), `tests/e2e/crisis-ticket.spec.ts`.
 
+### F68 — The Majita map has a real count: only men who opt in, once a day (24 Dec; operator, 19 Oct and 23 Dec)
+- **Limits first:** no screen uses it yet. The map page and its setting are on the full build's branch and still show demo data; this is the count, the yes and the address (`/api/map`) behind them. The consent words are COPY-UNREVIEWED and ⟦LAWYER-UNSIGNED⟧. The 10 and the 5 are unsigned. How men feel is not counted: whether others may see that is still open (CLAUDE.md Appendix 3). With few men early on, most of the map will say too few to show.
+- **What is kept:** operational: his yes or no (`majita_map`, its own consent, off by default) and the province he chooses to give, erased when he opts out. Clinical: which check-in was the one counted. Analytics: one number per province for today, nothing else; a new day replaces it. No login can read two of these.
+- **Once a day:** by the South African day, also for check-ins that arrive together. One that waited on the phone since an earlier day is kept, not counted.
+- **The help path:** the count starts after the check-in and any help request are saved. It is not waited for and cannot fail them.
+- **A day already counted can't be taken back** when he opts out or deletes his account, because the number doesn't say who is in it. His consent words say so.
+- **Known weakness:** the shown number moves in steps of 5, so someone watching it at the moment a man checks in could, now and then, see it move. For the lawyer or auditor to judge.
+- **Seen, not changed:** `/api/me` decides "checked in today" by the database's day, not the South African one, so between midnight and 02:00 it can still say yes for yesterday.
+- **Seen, not changed:** `docs/audit/U4-db-grants.md` does not list permission to update single columns, so it shows less than the analytics login holds on this table (it may update `day` and `n`).
+- `src/lib/brotherhood-map.js`, its config and its test (the hiding rule) are copied unchanged from `build/full-features`, so both branches hold the same rule.
+GUARD: `tests/tier1/map-count.test.ts` (checked by breaking it: counting without a yes, no lock, and keeping an old day each fail it), `tests/unit/brotherhood-map.test.ts`.
+
 ## L746 — three privacy checks could fail on a random id (23 Dec 2026)
 DEFECT: main's run 51372065031 went red on "the delay never reaches the audit log". The app was right: the check looks for "4321" anywhere in the audit rows, and that run's random ticket id was `8b78831c-2c43-4d6f-9674-774321dd1e7f`. The same mistake stood in two more checks: "1234" for a late help request, and "Deaf" (also valid hex) in a Fireside notification. All three now blank whole, well-formed ids first and still read every other key and value.
 Left as they are: the checks for a 7-digit registration number. Seven given digits turning up by chance in a random id is far too rare to matter.
@@ -7711,3 +7723,37 @@ Limits first: 40 files conflicted and were settled by hand, not by a tool. Check
 - **Test change, said plainly:** `tests/e2e/early-tap-held.spec.ts` named buttons of the sample pages. For the three real pages it now checks the rule itself: no button in the page can be pressed until the page works. Its "crew-card tick" test is removed because the real crew card has no tick box; the join button is not there until the crew has loaded, and the rule check covers that.
 - Checks: unit 2,138 passed, 2 skipped; audits 27 of 27; Chromium 417 of 417 (early-tap, wins, look-kit, settings, notifications, a11y); first visit 132.38 of 140 kB.
 GUARD: `tests/e2e/early-tap-held.spec.ts`, `tests/unit/no-builder-notes.test.ts`
+
+### F101 — The Goals fix for Firefox (F85) brought down to PR 5 (24 Dec 2026)
+Limits first: this is the same test change as F85 on PR 43, copied here; nothing in the app changed. It was on PR 43 only, so PR 5's own Firefox run still lost the press.
+**DEFECT (CI, PR 5 `1e3c15f`, Firefox):** `tests/e2e/goals.spec.ts:99` pressed "Save my goal" and no "saved" line came. Seen here too: 1 of 32 on Firefox before the change, in the same file.
+- The tests bring a button into view before pressing it (`pressInView` in `tests/e2e/targets.ts`), as F85 records. No wait was made longer and nothing is retried.
+GUARD: `tests/e2e/goals.spec.ts`
+
+### F102 — A text-size test could set the size before the page started, and have it put back (24 Dec 2026)
+Limits first: a test fix only; the app is unchanged. Not reproduced here; the cause is read from the code and the CI log.
+**DEFECT (CI, PR 46 `cf5282b`, WebKit):** `tests/e2e/native-look.spec.ts:31` set text size to 1.5 and read 40 px, not 60. When the page's code starts it applies the man's saved text size (`src/routes/+layout.svelte`), which is 1 in a test. On a slow run that happened between the test's two lines.
+- The test now waits until the page's code is running (`html[data-ready]`) before it sets the size. No time limit was changed and nothing is retried.
+GUARD: `tests/e2e/native-look.spec.ts`
+## L748 — a browser install that stops answering no longer holds a CI job (23 Dec 2026)
+DEFECT: on PR 33 (run 51369041975, first try) the WebKit install stopped answering and held its job for 23 minutes, until a person cancelled it. The step had no limit of its own; only the job's 45 minutes stood behind it. Why the download hung is not known.
+- `tools/install-browser.mjs`: 5 minutes a try (it normally takes well under one), and one more try if the first runs out or fails. The hung try is stopped with everything it started. Two bad tries turn the job red.
+- `.github/workflows/ci.yml`: all three installs use it. Only the download is tried twice, never a test.
+- Limits: `--with-deps` runs apt through sudo, and this cannot stop a root process; the step still ends, but red. Not yet run in CI, and no real hang has been through it.
+GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, two failures, and nothing left running) and `scripts/audit/ci-pins.mjs` (fails on a browser install without the limit).
+
+## L751 — in Firefox, a page (once /help itself) stayed blank for a minute, then showed the browser's error page (24 Dec 2026)
+**Limits first:** the hang was forced here, not caught in the wild, so that this step is what stuck in CI is likely, not proven. 2,804 page moves in CI's Firefox build with nothing forced never gave the minute-long hang. Whether it has happened to a real man is not known.
+- **What was seen:** since 22 December, 9 failed Firefox jobs on 6 branches carry Firefox's code 0x804b0064 (NS_ERROR_INTERCEPTION_FAILED): the page he opened waited about a minute, then failed. Five were the expert queue; one was `/help` (PR 48, job 159416422905), which ended on "Corrupted Content Error" with no numbers. F64 and F66 may be the same fault.
+- **DEFECT:** the worker's start-up step waited for `clients.claim()` with no limit, and a browser holds every page, `/help` included, until that step ends. The limits of F65 are in the page handler, which has not been reached by then.
+- **Why this step:** in the same Firefox build, `claim()` made never to finish gives the same signs: `/help` blank for 58 to 60 seconds, then the same error page. A page handler that never answers does not: Firefox then loads the page itself after 60 seconds.
+- **Fix:** the step waits for it 1 second at most. With the same hang forced, `/help` opened within 1 second. If it is only slow, it still takes effect when it finishes.
+GUARD: `tests/tier1/sw-stall.test.ts` (never answers, and fails; failed first).
+
+### F104 — `main` (4936ef19: PR 63, the Majita map count) merged in; two provinces kept apart (24 Dec 2026)
+Limits first: no screen uses the map count yet; A13 still shows demo numbers with its demo label. Chromium only after the merge. The other builder has not seen the column change below; it is written in `docs/plan/needs-crisis.md`.
+**DEFECT (found by the merge; never on `main`, never deployed):** two migrations each added `operational.profiles.province`. `main`'s 0055 means "the province he gives for the map count, erased when he says no to the map". Ours (0077, F23) means "the province he shows on his profile". With both merged the database could not be built, and with one column a no to the map would have taken the province off his profile.
+- Ours is now `shown_province` (0077 changed before it has ever run outside a test database). The map's column and code are untouched. His data download names both: `provinceOnProfile` and `provinceForTheMap`.
+- Receipts: "Being counted on the Majita map" added to our receipt titles; our receipts page is kept.
+- Checks: full unit and tier-1 run 2,985 passed, 2 skipped, 1 todo; audits 27 of 27; Chromium profile, progress, a11y, crisis-path, privacy, map, after-checkin 274 of 274.
+GUARD: `tests/tier1/profile-and-map-province.test.ts`, `tests/tier1/map-count.test.ts`

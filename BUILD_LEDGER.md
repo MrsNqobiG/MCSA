@@ -6245,6 +6245,18 @@ GUARD: `tests/unit/load-failure-reporter.test.ts` (F66, failed first).
 - **`crisis-ticket.spec.ts`:** failed once in another builder's full run. Its presses could land before the app was running, which is F63's case and has its own tests. It now waits for the app; the sign-in answer is held until he has pressed, not for a guessed 1.5 seconds. That this was the cause is likely, not proven.
 GUARD: `tests/e2e/signed-out-help.spec.ts` (F67: two tests failed first; a third checks that a real "signed out" is never undone), `tests/e2e/crisis-ticket.spec.ts`.
 
+### F68 — The Majita map has a real count: only men who opt in, once a day (24 Dec; operator, 19 Oct and 23 Dec)
+- **Limits first:** no screen uses it yet. The map page and its setting are on the full build's branch and still show demo data; this is the count, the yes and the address (`/api/map`) behind them. The consent words are COPY-UNREVIEWED and ⟦LAWYER-UNSIGNED⟧. The 10 and the 5 are unsigned. How men feel is not counted: whether others may see that is still open (CLAUDE.md Appendix 3). With few men early on, most of the map will say too few to show.
+- **What is kept:** operational: his yes or no (`majita_map`, its own consent, off by default) and the province he chooses to give, erased when he opts out. Clinical: which check-in was the one counted. Analytics: one number per province for today, nothing else; a new day replaces it. No login can read two of these.
+- **Once a day:** by the South African day, also for check-ins that arrive together. One that waited on the phone since an earlier day is kept, not counted.
+- **The help path:** the count starts after the check-in and any help request are saved. It is not waited for and cannot fail them.
+- **A day already counted can't be taken back** when he opts out or deletes his account, because the number doesn't say who is in it. His consent words say so.
+- **Known weakness:** the shown number moves in steps of 5, so someone watching it at the moment a man checks in could, now and then, see it move. For the lawyer or auditor to judge.
+- **Seen, not changed:** `/api/me` decides "checked in today" by the database's day, not the South African one, so between midnight and 02:00 it can still say yes for yesterday.
+- **Seen, not changed:** `docs/audit/U4-db-grants.md` does not list permission to update single columns, so it shows less than the analytics login holds on this table (it may update `day` and `n`).
+- `src/lib/brotherhood-map.js`, its config and its test (the hiding rule) are copied unchanged from `build/full-features`, so both branches hold the same rule.
+GUARD: `tests/tier1/map-count.test.ts` (checked by breaking it: counting without a yes, no lock, and keeping an old day each fail it), `tests/unit/brotherhood-map.test.ts`.
+
 ## L746 — three privacy checks could fail on a random id (23 Dec 2026)
 DEFECT: main's run 51372065031 went red on "the delay never reaches the audit log". The app was right: the check looks for "4321" anywhere in the audit rows, and that run's random ticket id was `8b78831c-2c43-4d6f-9674-774321dd1e7f`. The same mistake stood in two more checks: "1234" for a late help request, and "Deaf" (also valid hex) in a Fireside notification. All three now blank whole, well-formed ids first and still read every other key and value.
 Left as they are: the checks for a 7-digit registration number. Seven given digits turning up by chance in a random id is far too rare to matter.
@@ -6267,14 +6279,9 @@ DEFECT: "five wrong passphrases lock the handle" in `tests/tier1/signin-step.tes
 - With the table locked 400 ms in every 700: three of the old tests failed (two in `signin-step`, one in `shared-limits`); all pass now.
 GUARD: `tests/tier1/signin-step.test.ts` and `tests/tier1/shared-limits.test.ts`. Broken on purpose: a full limit while counting alone, and six tries for a member, each turn `signin-step` red.
 
-### F68 — The Majita map has a real count: only men who opt in, once a day (24 Dec; operator, 19 Oct and 23 Dec)
-- **Limits first:** no screen uses it yet. The map page and its setting are on the full build's branch and still show demo data; this is the count, the yes and the address (`/api/map`) behind them. The consent words are COPY-UNREVIEWED and ⟦LAWYER-UNSIGNED⟧. The 10 and the 5 are unsigned. How men feel is not counted: whether others may see that is still open (CLAUDE.md Appendix 3). With few men early on, most of the map will say too few to show.
-- **What is kept:** operational: his yes or no (`majita_map`, its own consent, off by default) and the province he chooses to give, erased when he opts out. Clinical: which check-in was the one counted. Analytics: one number per province for today, nothing else; a new day replaces it. No login can read two of these.
-- **Once a day:** by the South African day, also for check-ins that arrive together. One that waited on the phone since an earlier day is kept, not counted.
-- **The help path:** the count starts after the check-in and any help request are saved. It is not waited for and cannot fail them.
-- **A day already counted can't be taken back** when he opts out or deletes his account, because the number doesn't say who is in it. His consent words say so.
-- **Known weakness:** the shown number moves in steps of 5, so someone watching it at the moment a man checks in could, now and then, see it move. For the lawyer or auditor to judge.
-- **Seen, not changed:** `/api/me` decides "checked in today" by the database's day, not the South African one, so between midnight and 02:00 it can still say yes for yesterday.
-- **Seen, not changed:** `docs/audit/U4-db-grants.md` does not list permission to update single columns, so it shows less than the analytics login holds on this table (it may update `day` and `n`).
-- `src/lib/brotherhood-map.js`, its config and its test (the hiding rule) are copied unchanged from `build/full-features`, so both branches hold the same rule.
-GUARD: `tests/tier1/map-count.test.ts` (checked by breaking it: counting without a yes, no lock, and keeping an old day each fail it), `tests/unit/brotherhood-map.test.ts`.
+## L748 — a browser install that stops answering no longer holds a CI job (23 Dec 2026)
+DEFECT: on PR 33 (run 51369041975, first try) the WebKit install stopped answering and held its job for 23 minutes, until a person cancelled it. The step had no limit of its own; only the job's 45 minutes stood behind it. Why the download hung is not known.
+- `tools/install-browser.mjs`: 5 minutes a try (it normally takes well under one), and one more try if the first runs out or fails. The hung try is stopped with everything it started. Two bad tries turn the job red.
+- `.github/workflows/ci.yml`: all three installs use it. Only the download is tried twice, never a test.
+- Limits: `--with-deps` runs apt through sudo, and this cannot stop a root process; the step still ends, but red. Not yet run in CI, and no real hang has been through it.
+GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, two failures, and nothing left running) and `scripts/audit/ci-pins.mjs` (fails on a browser install without the limit).

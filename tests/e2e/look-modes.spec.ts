@@ -32,12 +32,26 @@ for (const [theme, mode, width, bigText] of [
     const bad: string[] = [];
     for (const s of [...REBUILT, ...OVERLAYS]) {
       await page.goto(`/?screen=${s}`);
+      // F106: the app's code must be running first. Before it starts nothing moves, so "settled" was true at once; then the code
+      // arrived, put the screen in, and the screen was read half-way through its 180 ms ease-in (one accent button under 4.5:1).
+      await page.locator('html[data-ready]').waitFor({ state: 'attached' });
       await page.waitForTimeout(150);
       await settled(page); // GC14: the screen as it stands, not half-way through its ease-in
       if (bigText) await page.evaluate(() => document.documentElement.setAttribute('data-access-text', '2'));
       if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) bad.push(`${s}: overflow at ${width}px`);
       const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
-      for (const v of axe.violations) bad.push(`${s} ${theme}/${mode}/${width}: ${v.id} (${v.nodes.length}; first ${v.nodes[0]?.target?.join(' ')})`);
+      for (const v of axe.violations) {
+        // what the browser had on screen at that moment, so a contrast reading can be told from a screen still easing in
+        const seen = v.id !== 'color-contrast' ? '' : await page.evaluate((sel) => {
+          const e = document.querySelector(sel);
+          if (!e) return ' [node gone]';
+          const chain: string[] = [];
+          for (let n: Element | null = e; n; n = n.parentElement) { const o = getComputedStyle(n).opacity; if (o !== '1') chain.push(`${n.tagName.toLowerCase()}.${n.className}:${o}`); }
+          const c = getComputedStyle(e);
+          return ` [color ${c.color} on ${c.backgroundColor}; opacity ${chain.join(' > ') || 'all 1'}; moving ${document.getAnimations().filter((a) => a.playState === 'running').length}]`;
+        }, String(v.nodes[0]?.target?.[0] ?? 'html')).catch(() => '');
+        bad.push(`${s} ${theme}/${mode}/${width}: ${v.id} (${v.nodes.length}; first ${v.nodes[0]?.target?.join(' ')})${seen}`);
+      }
       if (mode !== 'best') {
         expect(await page.locator('.lk-photo').count(), `${s} photo in ${mode}`).toBe(0);
         expect(await page.evaluate(() => [...document.querySelectorAll('.lk-photo-bg')].map((e) => getComputedStyle(e).backgroundImage).filter((b) => b !== 'none')), `${s} hero in ${mode}`).toEqual([]);

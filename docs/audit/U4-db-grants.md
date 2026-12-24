@@ -77,11 +77,12 @@
 | `clinical.review_items` | table | SELECT, INSERT, UPDATE, DELETE |
 | `clinical.ticket_events` | table | SELECT, INSERT, UPDATE, DELETE |
 
-### `mcsa_an` (store: analytics) — 1 relations
+### `mcsa_an` (store: analytics) — 2 relations
 
 | Relation | Kind | Privileges |
 |---|---|---|
 | `analytics.events` | table | SELECT, INSERT |
+| `analytics.map_today` | table | SELECT, INSERT |
 
 ### `mcsa_au` (store: audit) — 1 relations
 

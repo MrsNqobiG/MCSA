@@ -5,6 +5,7 @@ import copyOverrides from '../../../config/copy-overrides.v0.json';
 import copyDefaults from '../mockup/copy-defaults.json';
 import firesides from '../../../config/firesides.v0.json';
 import grootman from '../../../config/grootman.v0.json';
+import majitaMap from '../../../config/majita-map.v0.json';
 import askExpert from '../../../config/ask-expert.v0.json';
 
 /**
@@ -24,8 +25,10 @@ const FIRESIDE_PURPOSES = ['fireside_private'] as const;
 const MENTOR_PURPOSES = ['grootman_share'] as const;
 /** Ask an expert: his question may be health information. Generic: the words never name the professional or their kind. */
 const QUESTION_PURPOSES = ['ask_expert'] as const;
-export type Purpose = (typeof ACK_PURPOSES)[number] | (typeof SWITCH_PURPOSES)[number] | (typeof ONCE_PURPOSES)[number] | (typeof FIRESIDE_PURPOSES)[number] | (typeof MENTOR_PURPOSES)[number] | (typeof QUESTION_PURPOSES)[number];
-export const ALL_PURPOSES: readonly Purpose[] = [...ACK_PURPOSES, ...SWITCH_PURPOSES, ...ONCE_PURPOSES, ...FIRESIDE_PURPOSES, ...MENTOR_PURPOSES, ...QUESTION_PURPOSES];
+/** The Majita map (operator, 23 Dec: counted only if he opts in). That he checked in may say something about his health. */
+const MAP_PURPOSES = ['majita_map'] as const;
+export type Purpose = (typeof ACK_PURPOSES)[number] | (typeof SWITCH_PURPOSES)[number] | (typeof ONCE_PURPOSES)[number] | (typeof FIRESIDE_PURPOSES)[number] | (typeof MENTOR_PURPOSES)[number] | (typeof QUESTION_PURPOSES)[number] | (typeof MAP_PURPOSES)[number];
+export const ALL_PURPOSES: readonly Purpose[] = [...ACK_PURPOSES, ...SWITCH_PURPOSES, ...ONCE_PURPOSES, ...FIRESIDE_PURPOSES, ...MENTOR_PURPOSES, ...QUESTION_PURPOSES, ...MAP_PURPOSES];
 
 export interface Wording { purpose: Purpose; wording: string; version: string }
 
@@ -56,6 +59,8 @@ ${firesides.consent.yes}`);
 ${grootman.consent.yes}`);
   add('ask_expert', `${askExpert.consent.wording}
 ${askExpert.consent.yes}`);
+  add('majita_map', `${majitaMap.consent.wording}
+${majitaMap.consent.yes}`);
   cache = out;
   return out;
 }

@@ -7679,3 +7679,12 @@ Limits first: my own miss. F116 was pushed after running the specs I thought it 
 - Other tests that stand in for a broken storage (`dm.spec.ts`, `early-not-safe.spec.ts`, `post-offline.spec.ts`, `offline-queue.spec.ts`) were read: they save something first or test a write, which still opens the store.
 **CHECKS:** `waiting.spec.ts` 4/4 on Chromium, WebKit and Firefox. The whole Chromium suite is run on this branch before the push (result recorded in the next entry or the report).
 GUARD: `tests/e2e/waiting.spec.ts`
+
+### F121 — The crew-awards test looked before the other man's yes was saved; the whole Chromium suite run on this branch (24 Dec 2026)
+Limits first: the awards failure was seen once in CI (PR 60, mobile Chrome) and never here, so the cause is read from the test and the page, not reproduced. The whole suite was run on Chromium only; the other engines are CI's.
+
+**DEFECT (`tests/e2e/crew-huddles.spec.ts:107`):** the test switched a second man's awards on and at once reloaded the first man's page. Nothing waited for the second man's yes to be saved. When the reload came first the page showed three men taking part, correctly said four are needed, and had no "Suggest awards" link; the test then waited 90 s for a link that could not come without another reload. The page was right.
+- `turnOn` now waits for the save to answer, and checks it answered well, before anyone looks again.
+**CHECKS:** the awards test 4/4 one after another on Chromium, and the file 4/4 on WebKit. (Three copies side by side fail one: the test empties the shared table of award names, so copies of it cannot run together. CI runs one copy.)
+**THE WHOLE SUITE, owed since F116:** Chromium, this branch with F118 to F120: **1,318 passed, 0 failed** (23.8 min), the repaired Waiting test among them.
+GUARD: `tests/e2e/crew-huddles.spec.ts`

@@ -1068,6 +1068,6 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
   - The count on the server holds no mood, by design (main PR 63). Adding the mood is the Crisis and security builder's work (stores and consent): see `docs/plan/needs-crisis.md`.
   - The words a man says yes to ("Yes, count me") do not mention his mood. New words are needed before any mood is shown, and they are for the lawyer: a mood is health information.
 - **Answered 24 Dec (operator, in chat): "Only 10 or more".** Asked: "Should mood dots show only in provinces where 10 or more men checked in that day?" So a province with fewer than 10 men that day shows no dots at all.
-- **Still open with the operator (asked 24 Dec, not yet answered):**
-  - Is a dot placed by province only, never closer? The build recommends: yes, province only, as the map is today.
+- **Answered 24 Dec (operator, in chat): "Province only".** Asked: "Should a mood dot be placed by province only, never closer than that?" So a dot says which province and nothing nearer: no town, no area, no place inside the province's shape that means anything.
+- Both questions are now answered. What is left is the server change and the consent words above.
 - Until those are answered the map stays as built in F105: rounded counts, no moods.

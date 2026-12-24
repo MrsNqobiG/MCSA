@@ -6,7 +6,7 @@ import { enterCode, mySponsor, removeCode } from '$lib/server/sponsor-codes';
 import { limited } from '$lib/server/ratelimit';
 
 const headers = { 'cache-control': 'no-store' };
-/** ST-20 (F62): his sponsor code. Members only. Help and crisis never pass through here. */
+/** ST-20 (F65): his sponsor code. Members only. Help and crisis never pass through here. */
 export const GET: RequestHandler = async ({ locals }) => {
   const me = crewMan(locals);
   return me instanceof Response ? me : json({ ok: true, mine: await mySponsor(me.id) }, { headers });

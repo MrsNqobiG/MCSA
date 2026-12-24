@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { test, expect } from './signal';
 
-// F63 (ST-17): the dead-zone forecast. It lives on the phone, so it is read from the phone's storage here, and signal is really cut.
+// F66 (ST-17): the dead-zone forecast. It lives on the phone, so it is read from the phone's storage here, and signal is really cut.
 test.use({ viewport: { width: 320, height: 640 } });
 const KEY = 'mcsa.deadzone.v1';
 const clean = async (page: Page) => {

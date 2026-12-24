@@ -167,6 +167,8 @@ test('N95: leaving is not finishing; words are said only when true; one challeng
 test('N93: saved just after midnight on Sunday, it still belongs to the week on the screen; focus goes to the answer', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-06T23:55:00') });
   await page.goto('/better-man/lookback');
+  // the page has read Sunday's clock before the test moves it (mobile Safari on CI: it had not, and started on Monday)
+  await expect(page.getByRole('button', { name: 'Save on this phone' })).toBeEnabled();
   await page.getByLabel('What happened?').fill('We talked');
   await page.clock.setSystemTime(new Date('2026-12-07T00:03:00'));
   await page.getByRole('button', { name: 'Save on this phone' }).click();

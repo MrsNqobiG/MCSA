@@ -1,0 +1,102 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import pg from 'pg';
+import { randomBytes, randomUUID } from 'node:crypto';
+
+/**
+ * F43 (operator, 23 Dec, "Yes, send it"): a man whose session has ended presses "I'm not safe". Until now the server said
+ * 401 and no person was told. It now goes at once: top tier, no name, never refused, one request however often it is sent;
+ * nothing is recorded as his consent and nothing links it to his account. Real database, the real route.
+ */
+const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT && process.env.PG_URL_OWNER);
+if (!HAVE_DB) console.error('TIER-1 signed-out-help SKIPPED: database not configured. Not closable on a skip.');
+
+describe.skipIf(!HAVE_DB)('"I\'m not safe" when nobody is signed in (F43, Tier 1)', () => {
+  let id: typeof import('../../src/lib/server/identity');
+  let POST: (e: never) => Promise<Response>;
+  let cl: pg.Pool, op: pg.Pool, owner: pg.Pool;
+  beforeAll(async () => {
+    id = await import('../../src/lib/server/identity');
+    POST = (await import('../../src/routes/api/crisis/tickets/+server')).POST as never;
+    cl = new pg.Pool({ connectionString: process.env.PG_URL_CLINICAL });
+    op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
+    owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
+    return async () => { await cl.end(); await op.end(); await owner.end(); };
+  });
+  const man = async (crisis = true) => {
+    const handle = 'so_' + randomBytes(5).toString('hex');
+    const r = await id.signUp({ handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, crisis, false, false] });
+    if (!r.ok) throw new Error('sign-up failed');
+    return { handle, accountId: r.accountId };
+  };
+  const press = async (session: { handle: string; accountId: string } | null, extra: Record<string, unknown> = {}, locals: Record<string, unknown> = {}) => {
+    const clientRef = (extra.clientRef as string) ?? randomUUID();
+    const res = await POST({
+      request: new Request('http://x/api/crisis/tickets', { method: 'POST', body: JSON.stringify({ source: 'help', hint: 'not_safe', consented: true, ...extra, clientRef }) }),
+      locals: { session, ...locals }, getClientAddress: () => '127.0.0.1'
+    } as never);
+    const rows = (await cl.query(`SELECT id, raised_by, severity_tier, status FROM clinical.crisis_tickets WHERE client_ref = $1`, [clientRef])).rows;
+    return { status: res.status, body: await res.json(), rows, clientRef };
+  };
+  const onceRecords = async (a: string) => (await op.query(`SELECT count(*)::int n FROM operational.consent_records WHERE account_id = $1 AND purpose = 'crisis_request_once'`, [a])).rows[0].n;
+  const auditOf = async (ticketId: string) => (await owner.query(`SELECT actor FROM audit.log WHERE meta->>'ticketId' = $1`, [ticketId])).rows.map((r) => r.actor);
+
+  it('goes at once, top tier, without a name; the answer has no request id', async () => {
+    const a = await man();
+    for (const askedNow of [false, true]) {
+      const r = await press(null, { pageHandle: a.handle, askedNow });
+      expect(r.status).toBe(200);
+      expect(r.rows).toHaveLength(1);
+      expect(r.rows[0]).toMatchObject({ raised_by: null, severity_tier: 1, status: 'broadcast' });
+      expect(r.body).toEqual({ ok: true, tier: 1, named: false, line: 'sentNoReply', helpUrl: '/help' });
+      expect(new Set(await auditOf(r.rows[0].id))).toEqual(new Set(['anonymous', 'system']));
+    }
+    expect(await onceRecords(a.accountId)).toBe(0);
+  });
+
+  it('a lost reply, then the same request again: one request', async () => {
+    const first = await press(null);
+    const again = await press(null, { clientRef: first.clientRef });
+    expect([again.status, again.rows.length, again.body.named]).toEqual([200, 1, false]);
+  });
+
+  it('he signs in again and the kept copy goes: still the one request, still without his name, no consent written, no audit link', async () => {
+    const a = await man(false);
+    const first = await press(null, { askedNow: true });
+    const kept = await press(a, { clientRef: first.clientRef, askedNow: true, queuedBy: a.handle });
+    expect([kept.status, kept.rows.length, kept.rows[0].raised_by, kept.body.named]).toEqual([200, 1, null, false]);
+    expect(kept.body.notice).toBe('Your request for help from 1 minute ago has reached the on-call team, without your name.');
+    expect(await onceRecords(a.accountId)).toBe(0);
+    expect(await auditOf(first.rows[0].id)).not.toContain(a.accountId);
+  });
+
+  it('it had already reached us under his name and only the reply was lost: he is not told it went without a name', async () => {
+    const a = await man(), b = await man();
+    const first = await press(a, { pageHandle: a.handle });
+    for (const session of [null, b]) {
+      const again = await press(session, { clientRef: first.clientRef, pageHandle: a.handle });
+      expect(again.body).toEqual({ ok: true, tier: 1, named: true, line: 'sentOnly', helpUrl: '/help' });
+      expect(again.rows).toEqual([expect.objectContaining({ raised_by: a.accountId })]);
+    }
+  });
+
+  it('the session check itself failed (a database fault): try again, never "signed out"', async () => {
+    const r = await press(null, {}, { sessionUnknown: true });
+    expect([r.status, r.body.reason, r.rows]).toEqual([503, 'store_unavailable', []]);
+  });
+
+  it('kept from before, and he signs in: raised as his, and he is told how old it is', async () => {
+    const a = await man();
+    for (const [attemptedSeconds, age] of [[600, '10 minutes'], [7200, '2 hours'], [259200, '3 days']] as const) {
+      const r = await press(a, { queuedBy: a.handle, attemptedSeconds });
+      expect(r.rows).toEqual([expect.objectContaining({ raised_by: a.accountId })]);
+      expect(r.body.notice).toBe(`Your request for help from ${age} ago has reached the on-call team.`);
+    }
+    expect((await press(a, { pageHandle: a.handle })).body.notice, 'pressed just now: no such line').toBeUndefined();
+  });
+
+  it('a kept copy is never sent for him while nobody is signed in', async () => {
+    const a = await man();
+    const r = await press(null, { queuedBy: a.handle });
+    expect([r.status, r.rows]).toEqual([409, []]);
+  });
+});

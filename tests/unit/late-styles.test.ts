@@ -1,4 +1,4 @@
-// F61: a screen or panel that is fetched only when opened carries its styles inside its own script. As a separate style file,
+// F64: a screen or panel that is fetched only when opened carries its styles inside its own script. As a separate style file,
 // SvelteKit links it in the head of the page that can open it, and every such file holds up the first paint (31 on Home: 0.9 s on slow 4G).
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';

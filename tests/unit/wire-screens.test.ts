@@ -1,6 +1,7 @@
 // Session C (L601 onwards): the design's screens driven through wire.js with a fake host — what each control really does.
 import { describe, it, expect } from 'vitest';
 import { Component, PEOPLE } from '../../src/lib/mockup/logic.js';
+import askExpert from '../../config/ask-expert.v0.json';
 import { wire } from '../../src/lib/mockup-runtime/wire.js';
 
 type Call = [string, ...unknown[]];
@@ -618,5 +619,20 @@ describe('F25: his Home holds only what men wrote', () => {
     expect(h.calls.map((c) => c[0])).not.toContain('savePost');
     signedIn = true;
     expect(h.v().posts).toEqual([]);
+  });
+});
+
+describe('E1: psychiatrists can sign up as professionals', () => {
+  it('the choice is there once, can be picked, and only one is picked at a time', () => {
+    const { v } = harness({ start: 'pro1' });
+    const picked = () => v().professions.filter((p: { border: string }) => p.border === 'var(--t-text)').map((p: { label: string }) => p.label);
+    const labels = v().professions.map((p: { label: string }) => p.label);
+    expect(labels.filter((l: string) => l === 'Psychiatrist')).toHaveLength(1);
+    expect(labels).toHaveLength(7);
+    for (const l of ['Psychiatrist', 'GP', 'Psychiatrist']) { v().professions.find((p: { label: string }) => p.label === l).pick(); expect(picked()).toEqual([l]); }
+  });
+  it('every kind a man can ask (config/ask-expert.v0.json) is on the sign-up list', () => {
+    const labels = harness({ start: 'pro1' }).v().professions.map((p: { label: string }) => p.label);
+    for (const kind of Object.keys(askExpert.types)) expect(labels).toContain(kind);
   });
 });

@@ -1,11 +1,11 @@
-// F62 (ST-20): sponsor codes. Real database.
+// F65 (ST-20): sponsor codes. Real database.
 import { describe, it, expect, afterAll, beforeEach } from 'vitest';
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 
 const HAVE_DB = Boolean(process.env.PG_URL_OWNER && process.env.PG_URL_OPERATIONAL);
 if (!HAVE_DB) console.error('TIER-1 sponsor-codes SKIPPED: database not configured.');
-describe.skipIf(!HAVE_DB)('F62: sponsor codes', async () => {
+describe.skipIf(!HAVE_DB)('F65: sponsor codes', async () => {
   const owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
   if (HAVE_DB) await owner.connect();
   const wipe = () => owner.query('DELETE FROM operational.sponsors');

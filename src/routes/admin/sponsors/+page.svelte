@@ -1,4 +1,4 @@
-<!-- F62 · the sponsor desk (ST-20). An admin adds a sponsor, issues codes for its men, and keeps the count of sessions left.
+<!-- F65 · the sponsor desk (ST-20). An admin adds a sponsor, issues codes for its men, and keeps the count of sessions left.
      A code is shown once. The desk shows how many men joined only from 10 up, in tens, and never who. -->
 <script lang="ts">
   import { tick } from 'svelte';

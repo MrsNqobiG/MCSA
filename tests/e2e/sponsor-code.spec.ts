@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import pg from 'pg';
 import { signInAsSyntheticAdmin } from './targets';
 
-/** F62 through the real screens (ST-20 and the admins' desk): added, issued, typed wrong, typed right, pool empty, no signal, removed. */
+/** F65 through the real screens (ST-20 and the admins' desk): added, issued, typed wrong, typed right, pool empty, no signal, removed. */
 test.use({ viewport: { width: 320, height: 640 }, serviceWorkers: 'block' });
 const clean = async (page: Page) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), page.url()).toBe(true);

@@ -1,6 +1,6 @@
 <!-- PF-07 My pros and bookings (layout and wording first drafted by Gemini, batch 09; recovered 21 Dec 2026, G28). Bookings and
      professionals come from his real GET /api/bookings (the newest 20). Ask an expert is demo and says so. Left out until
-     it exists: refer a brother. Free sessions left: his own count from GET /api/sponsor-code (ST-20, F62); booking does not
+     it exists: refer a brother. Free sessions left: his own count from GET /api/sponsor-code (ST-20, F65); booking does not
      draw on the sponsor's pool yet, and the page claims nothing about that. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import { onMount } from 'svelte';

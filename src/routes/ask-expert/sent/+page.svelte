@@ -1,46 +1,46 @@
-<!-- HP-21 Question sent (first drafted by Gemini, batch 02; reviewed 19 Dec 2026). A PREVIEW: Ask an expert is not
-     connected, so no question can have been sent. The page says so; it never claims a send. -->
+<!-- HP-21 Question sent. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ Says "sent" only for a question the store really holds.
+     No waiting time is promised: how long an answer may take is not decided (src/lib/server/ask-expert.ts). -->
 <script lang="ts">
-  import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { ASK_EXPERT_CONFIG } from '$lib/ask-expert.js';
-
-  const copy = ASK_EXPERT_CONFIG.hp21;
-  const raw = $derived(page.url.searchParams.get('state'));
-  const state = $derived(raw === 'queued' || raw === 'overdue' ? raw : 'sent');
+  import { KIND_NAME, when } from '$lib/ask-labels.js';
+  let { data } = $props();
 </script>
 
-<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+<svelte:head><title>Question sent · Ask an expert</title></svelte:head>
 
 <HelpLink />
 <LookPage>
-  <main data-screen-code="HP-21" data-question-state={state}>
-    <p class="lk-label demo-chip" role="note">Preview · not connected</p>
-    <h1>{copy.title}</h1>
-    <p class="note" role="note">{copy.previewNote}</p>
-    <p class="help-out"><a href="/help" data-sveltekit-reload>Open the help numbers</a></p>
-
-    <section class="panel">
-      {#if state === 'queued'}
-        <p class="headline">{copy.queuedHeadline}</p>
-      {:else if state === 'overdue'}
-        <p class="headline">{copy.overdueHeadline}</p>
+  <main data-screen-code="HP-21" data-sent={data.q ? 'yes' : 'no'}>
+    {#if data.q}
+      <h1>Question sent</h1>
+      <p class="box" role="status">Sent to {data.q.expert ?? 'the professional you picked'} ({KIND_NAME[data.q.type] ?? 'professional'}) on {when(data.q.askedAt)}.</p>
+      {#if data.q.answered}
+        <p>It has been answered.</p>
+        <a class="lk-btn wide" href="/ask-expert/{data.q.id}">Read the answer</a>
       {:else}
-        <p class="headline">{copy.sentHeadline}</p>
+        <p>You get a notice in MCSA when it is answered. We can't say how soon that will be.</p>
+        <p><b>If you need someone now, don't wait for this.</b></p>
+        <a class="lk-btn wide" href="/help" data-sveltekit-reload>Open the help numbers</a>
+        <a class="lk-btn ghost wide" href="/ask-expert/{data.q.id}">See my question, or take it back</a>
       {/if}
-      <p class="small">{copy.expectedWait}</p>
-    </section>
-
-    {#if state === 'overdue'}<a class="primary" href="/bookings">{copy.bookSessionLabel}</a>{/if}
-    <a class="ghost" href="/ask-expert/mine">{copy.myQuestionsLabel}</a>
+    {:else}
+      <h1>Ask an expert</h1>
+      {#if !data.signedIn}
+        <p>Sign in to see your questions.</p>
+        <a class="lk-btn wide" href="/signin">Sign in</a>
+      {:else if data.down}
+        <p class="box" role="alert">We could not check your question just now. Open My questions in a moment: if it is listed there, it was sent.</p>
+      {:else}
+        <p class="box" role="status">No question of yours is here. If you just sent one, look in My questions: if it is not listed there, it was not sent.</p>
+      {/if}
+    {/if}
+    {#if data.signedIn}<a class="quiet" href="/ask-expert/mine">See my questions</a>{/if}
   </main>
 </LookPage>
 
 <style>
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
-  .note { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-card); box-shadow: inset 0 0 0 1px var(--lk-hair); color: var(--t-muted); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
-  .headline { margin: 0; font-weight: 700; }
-  .help-out a { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
+  p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+  .box { padding: 12px 14px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 600; }
+  .quiet { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
 </style>

@@ -1,12 +1,12 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 154,
+    "works": 160,
     "partly": 63,
     "demo": 7,
     "listed-built": 8,
-    "code+test": 15,
-    "code-only": 22,
+    "code+test": 11,
+    "code-only": 20,
     "test-only": 11,
     "not-found": 289,
     "stub": 5,
@@ -2200,10 +2200,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/unit/batch-02-part1.test.ts",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/ask-expert — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026)",
+      "note": "F95: he picks one verified professional (one of the four kinds) and gives his yes on the form; no 'first available' and no 'prefer a man' (the store has neither); with no signal nothing is queued, his words stay in the box"
     },
     {
       "code": "HP-21",
@@ -2211,10 +2211,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§4 Help: the human safety net",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/routes/ask-expert/sent/+page.svelte, tests/unit/batch-02-part1.test.ts",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/ask-expert/sent — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026)",
+      "note": "F95: says sent only for a question the store holds; no waiting time is promised (not decided)"
     },
     {
       "code": "HP-22",
@@ -2222,10 +2222,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/routes/ask-expert/[id]/+page.svelte, tests/unit/batch-02-part1.test.ts",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/ask-expert/[id] — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026)",
+      "note": "F95: one question, one answer; he can take back one with no answer yet; an answer withdrawn by staff is not built (the store has none)"
     },
     {
       "code": "HP-23",
@@ -2233,10 +2233,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/unit/batch-02-part1.test.ts",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/ask-expert/mine — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026)",
+      "note": "F95: waiting and answered lists; he takes his yes back here"
     },
     {
       "code": "A22",
@@ -4477,10 +4477,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "code-only",
-      "how": "text search",
-      "evidence": "src/lib/server/ask-expert.ts",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/expert/questions — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026)",
+      "note": "F95: when each was asked, no words, nothing about the man"
     },
     {
       "code": "PR-21",
@@ -4488,10 +4488,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "code-only",
-      "how": "text search",
-      "evidence": "src/lib/server/ask-expert.ts",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/expert/questions/[id] — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026)",
+      "note": "F95: opened by his press (counted and logged by the store), answered once; what to do when a question shows danger is not decided (clinician)"
     },
     {
       "code": "N46",

@@ -115,3 +115,8 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 - Where, read from your code (`src/lib/server/ask-expert.ts`): the second send runs `sent()` at line 72 before the first has inserted, so it finds nothing; the first then inserts; the second's open-types query at line 75 now sees an open question of that type and returns `one_open` at line 77 without asking `sent()` again. The catch at line 90 already does the right thing for the insert race (`(await sent()) ?? one_open`); line 77 does not.
 - Suggested, yours to judge: at line 77 return `(await sent()) ?? { ok: false, reason: 'one_open' }`.
 - Why it matters to the screens I build on this store: a man on a poor line whose phone sends his question twice would be told he already has one open, as if his question had not gone. I will build the Ask screens to treat `one_open` straight after a send with the same `clientRef` as "check my questions", and say so here when done. Nothing of yours was changed.
+
+## Ask an expert screens are built on your store (F95, 24 Dec 2026)
+- Pages: `/ask-expert`, `/ask-expert/sent`, `/ask-expert/[id]`, `/ask-expert/mine`, `/expert/questions`, `/expert/questions/[id]`. `src/lib/server/ask-expert.ts` is unchanged.
+- The double send above: the ask page calls `askExpert` once more with the same input when it gets `one_open` and has a `clientRef`. If you fix line 77, that second call can go.
+- Asked of you, when it suits: (1) a link from `/expert` to `/expert/questions` (the notice a professional gets has no link either: `notify(pro.id, 'System', lines.questionAsked(), null)`); (2) a link in the answered notice to `/ask-expert/mine`.

@@ -74,7 +74,8 @@ export async function askExpert(input: { accountId: string; expertHandle: string
   if (before) return before;
   // the limits first, so a question that can't be sent leaves no consent behind; the database decides a race
   const openTypes = (await cl.query(`SELECT pro_type FROM clinical.expert_questions WHERE asked_by = $1 AND ${OPEN}`, [input.accountId])).rows.map((r) => r.pro_type);
-  if (openTypes.includes(type)) return { ok: false, reason: 'one_open' };
+  // F70: the open one may be this very question, sent twice by his phone and stored since the look above
+  if (openTypes.includes(type)) return (await sent()) ?? { ok: false, reason: 'one_open' };
   if (openTypes.length >= 3) return { ok: false, reason: 'three_open' };
   if (!(await hasConsent(input.accountId, 'ask_expert'))) await recordConsent(input.accountId, 'ask_expert', true);
 

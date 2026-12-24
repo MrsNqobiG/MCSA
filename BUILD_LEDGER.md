@@ -6273,6 +6273,13 @@ GUARD: `tests/tier1/map-count.test.ts` (checked by breaking it: counting without
 - **DEFECT (a test, found on the way):** "never which one" in `tests/tier1/firesides.test.ts` looks for "deaf" in the whole audit log, and a random id can spell it. Three did here, so the test failed with nothing wrong. It now blanks whole ids first, with L746's helper; L746 had missed this one.
 GUARD: `tests/tier1/confirm-himself.test.ts` (two tests failed first), `tests/e2e/recovery-feed.spec.ts`, `tests/tier1/firesides.test.ts` (failed on those three ids, passes on them now).
 
+### F70 — Two small faults in the map count and "Ask an expert", and two tests that failed by chance (24 Dec; all found by the full build, `needs-crisis.md`)
+- **Limits first:** both faults need two things at nearly the same moment, so they were forced here, not caught with a real man. A man already counted in the wrong row is not moved: the number doesn't say who is in it, and it is replaced the next day.
+- **DEFECT (F68, mine):** a man's yes to the map and his province were saved in two steps. A check-in counted between them went under "no province". They are now one transaction. A no is still recorded first and on its own.
+- **DEFECT (F59):** a question his phone sent twice at once could be answered "you already have one open", as if it had not gone. It was stored once and nothing was lost. The server now looks again for that same question before saying no.
+- **Tests:** the map test waited a fixed 150 ms for the count, and "Ask an expert" looked for the letters "gp" in random sealed bytes. Both corrections are the full build's own (F112, F113), taken unchanged so the branches agree.
+GUARD: `tests/tier1/map-count.test.ts`, `tests/tier1/ask-expert.test.ts` (the two F70 tests failed first).
+
 ## L746 — three privacy checks could fail on a random id (23 Dec 2026)
 DEFECT: main's run 51372065031 went red on "the delay never reaches the audit log". The app was right: the check looks for "4321" anywhere in the audit rows, and that run's random ticket id was `8b78831c-2c43-4d6f-9674-774321dd1e7f`. The same mistake stood in two more checks: "1234" for a late help request, and "Deaf" (also valid hex) in a Fireside notification. All three now blank whole, well-formed ids first and still read every other key and value.
 Left as they are: the checks for a 7-digit registration number. Seven given digits turning up by chance in a random id is far too rare to matter.

@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import pg from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
 import triageCfg from '../../config/triage.v0.json';
@@ -37,8 +37,27 @@ describe.skipIf(!HAVE_DB)('the Majita map counts only men who opted in', () => {
     if (!r.ok) throw new Error('signup failed');
     return r.accountId;
   };
-  /** The count runs after the check-in has been answered: give it a moment. */
-  const settle = () => new Promise((r) => setTimeout(r, 150));
+  /**
+   * The count runs after the check-in has been answered. F113: a fixed 150 ms was not always enough on a slow machine (CI, 24 Dec:
+   * the count landed after the look, and then into the next test). Each count is now followed to its end; the short pause only
+   * lets a check-in that was just answered start its count. A count that never ends is given up on after 5 s.
+   */
+  const running = new Set<Promise<void>>();
+  const PAUSE_MS = Number(process.env.MAP_COUNT_TEST_DELAY_MS ?? 0); // only to prove the wait: makes every count slow
+  beforeEach(() => {
+    const real = map.countOnMap;
+    vi.spyOn(map, 'countOnMap').mockImplementation((a, c) => {
+      const p: Promise<void> = (PAUSE_MS ? new Promise((r) => setTimeout(r, PAUSE_MS)).then(() => real(a, c)) : real(a, c)).finally(() => running.delete(p));
+      running.add(p);
+      return p;
+    });
+  });
+  /** Every count that has started is over (or given up on after 5 s). */
+  const counted = () => Promise.race([Promise.allSettled([...running]), new Promise((r) => setTimeout(r, 5000))]);
+  const settle = async () => {
+    await new Promise((r) => setTimeout(r, 150));
+    await counted();
+  };
   const counts = async () => { await settle(); return Object.fromEntries((await an.query('SELECT province, n FROM analytics.map_today WHERE n > 0')).rows.map((r) => [r.province, r.n])); };
   const provinceOf = async (a: string) => (await op.query('SELECT province FROM operational.profiles WHERE account_id = $1', [a])).rows[0].province;
   const answers = async (a: string) => (await op.query(`SELECT granted FROM operational.consent_records WHERE account_id = $1 AND purpose = 'majita_map' ORDER BY id`, [a])).rows.map((r) => r.granted);
@@ -68,6 +87,7 @@ describe.skipIf(!HAVE_DB)('the Majita map counts only men who opted in', () => {
     const men = await Promise.all(Array.from({ length: 8 }, man));
     for (const a of men) {
       for (let i = 0; i < 4; i++) await checkin.storeCheckin(a, 'okay'); // before his yes: kept, not counted
+      await counted(); // F114: those four are over before his yes. One still running while he says yes can see "yes" before his province is saved.
       await map.setMap(a, { on: true, province: 'Gauteng' });
       const ids = (await cl.query('SELECT id FROM clinical.checkins WHERE account_ref = $1', [a])).rows.map((r) => r.id);
       await Promise.all(ids.map((c) => map.countOnMap(a, c)));
@@ -107,6 +127,25 @@ describe.skipIf(!HAVE_DB)('the Majita map counts only men who opted in', () => {
     await checkin.storeCheckin(a, 'okay');
     expect(await counts()).toEqual({});
     expect(await answers(a)).toEqual([true, false]);
+  });
+
+  it('F70: his yes and his province land together: nobody can see the yes without the province', async () => {
+    const a = await man();
+    const slow = await owner.connect();
+    try {
+      await slow.query('BEGIN');
+      await slow.query('SELECT 1 FROM operational.profiles WHERE account_id = $1 FOR UPDATE', [a]); // the province has to wait
+      const saving = map.setMap(a, { on: true, province: 'Gauteng' });
+      for (let i = 0; i < 100; i++) { // until his save is held up on that row
+        if ((await owner.query(`SELECT 1 FROM pg_locks l JOIN pg_stat_activity s USING (pid) WHERE NOT l.granted AND s.datname = current_database() AND s.query LIKE '%operational.profiles%'`)).rowCount) break;
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      expect(await map.mapSetting(a), 'half-saved is not saved').toEqual({ on: false, province: null });
+      await slow.query('COMMIT');
+      expect(await saving).toEqual({ on: true, province: 'Gauteng' });
+    } finally { await slow.query('ROLLBACK').catch(() => {}); slow.release(); }
+    expect(await map.mapSetting(a)).toEqual({ on: true, province: 'Gauteng' });
+    expect(await answers(a)).toEqual([true]);
   });
 
   it('changing only his province is not a second yes', async () => {
@@ -187,6 +226,7 @@ describe.skipIf(!HAVE_DB)('the Majita map counts only men who opted in', () => {
     await map.setMap(a, { on: true, province: 'Mpumalanga' });
     await checkin.storeCheckin(a, 'okay');
     await checkin.storeCheckin(a, 'okay');
+    await settle(); // F113: the download was read with no wait at all for the count
     const x = JSON.parse(JSON.stringify(await rights.exportData(a)));
     expect(JSON.stringify(x)).toContain('Mpumalanga');
     expect(x.checkIns.map((c: { countedOnMap: boolean }) => c.countedOnMap)).toEqual([true, false]);

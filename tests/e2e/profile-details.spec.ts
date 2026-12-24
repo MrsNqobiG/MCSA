@@ -1,6 +1,7 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import pg from 'pg';
+import { settled } from './targets';
 
 /** F23 (N14, PF-01, A15, N100, N101): what a man picks to show is what another man gets, and a milestone reaches his crew only when he sends it. */
 const send = (page: Page, method: string, path: string, body?: unknown) => page.evaluate(async ([m, p, b]) => {
@@ -17,6 +18,7 @@ async function man(browser: Browser, baseURL: string) {
 }
 const sql = async (q: string, args: unknown[]) => { const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); try { return (await db.query(q, args)).rows; } finally { await db.end(); } };
 async function clean(page: Page) {
+  await settled(page); // F79: the screen as it stands, not while it eases in (Safari on CI read a button mid-fade)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), page.url()).toBe(true);
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${page.url()} ${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
 }

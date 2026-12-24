@@ -208,6 +208,9 @@ test('F13: clearing the box forgets the draft; "Leave now" keeps it; saving in o
   const ready = (p: Page) => expect(p.getByRole('button', { name: 'Save to this phone' })).toBeEnabled();
   await page.goto('/journal'); await ready(page);
   await box(page).fill('first try');
+  // F84: "Leave now" never waits more than 200 ms for a slow phone, by design (it is the quick way out). What it promises is that
+  // words already on the phone stay there, so the test lets them get there first. (Safari on CI took longer than 200 ms once.)
+  await expect(page.locator('main')).toHaveAttribute('data-draft', 'kept');
   await page.getByRole('button', { name: 'Leave now' }).click();
   await expect(page).not.toHaveURL(/journal/);
   await page.goto('/journal'); await ready(page);

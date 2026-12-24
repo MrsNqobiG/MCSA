@@ -33,20 +33,23 @@ export { staffRef };
  * (config/monitor.v0.json, decrypt_volume.hardCeilingPerActor, per windowSeconds), so there is one number, not two.
  * M21 (23 Dec): on the messages page only (read.thread), reading again the thread of a request he HOLDS is one
  * conversation, not more men's data: it is logged with its reason and marked `again`, but does not count towards his
- * hold. The first read in each window counts; different requests each count; a hold refuses re-reads too; a lockdown is
- * unchanged (once per request). For the auditor to confirm, with the rate.
+ * hold. The first read in each window counts; different requests each count; a hold refuses re-reads too. In a
+ * lockdown (operator, 23 Dec: "for that one conversation only") he keeps reading a conversation he already held when it
+ * began, each read logged as break-glass; anything claimed later stays once per request. For the auditor to confirm, with the rate.
  * L362: a verifier's reveal of one expert's registration number goes through this guard too (kind 'registration').
  */
 const dv = (monitorCfg as unknown as { detectors: { decrypt_volume: { hardCeilingPerActor: number; hardCeiling: number; windowSeconds: number } } }).detectors.decrypt_volume;
 
 export type Decision = { ok: true; breakGlass?: boolean } | { ok: false; held: true; lockdown?: false } | { ok: false; held: false; lockdown: true }
-  | { ok: false; held: false; lockdown: false; unavailable: true }; // L365: a registration read while the guard is blind
+  | { ok: false; held: false; lockdown: false; unavailable: true; paused?: boolean }; // L365: a registration read while the guard is blind
 // L362: two kinds of staff field read share one guard and one rate: a help request's words (clinical), and an expert's
 // registration number (operational, read by a verifier). Both are personal information decrypted for a person.
-type ReadKind = 'help_request' | 'registration';
-type Read = { kind?: ReadKind; ticketId?: string; subject?: string; reason?: string; claimed?: boolean; thread?: boolean };
-const EVENT: Record<ReadKind, string> = { help_request: 'clinical.decrypt', registration: 'registration.decrypt' };
-const FIELD_READS = `event_type IN ('clinical.decrypt', 'registration.decrypt')`;
+// 'question' (Ask an expert): not the crisis path, so like a registration number it waits in a lockdown or when nothing can be counted.
+// Its count is its own: too many questions pauses questions, never help requests, and never holds the account (F59).
+type ReadKind = 'help_request' | 'registration' | 'question';
+type Read = { kind?: ReadKind; ticketId?: string; subject?: string; reason?: string; claimed?: boolean; thread?: boolean; claimedSince?: Date | null };
+const EVENT: Record<ReadKind, string> = { help_request: 'clinical.decrypt', registration: 'registration.decrypt', question: 'question.decrypt' };
+const FIELD_READS = `event_type IN ('clinical.decrypt', 'registration.decrypt')`; // what counts towards a hold
 
 export function decryptRate(): { perWindow: number; windowSeconds: number; setBy: 'pending-auditor' } {
   return { perWindow: dv.hardCeilingPerActor, windowSeconds: dv.windowSeconds, setBy: 'pending-auditor' };
@@ -110,12 +113,15 @@ async function decide(staff: Staff, read: Read): Promise<Decision> {
   let since: Date | null = null;
   let fromLog = 0;
   let lockdownId: string | null = null;
+  let lockedAt = 0;
   // L365 (security review F1): the hold and the lockdown live in the OPERATIONAL store and are read first, on their own.
   // A known hold refuses whatever happens to the audit store; before, one try around every query meant an audit outage
   // skipped the hold, the overall rule and the break-glass limit all at once.
   try {
     if (opFailsForTests) throw new Error('operational store unavailable (test switch)');
-    lockdownId = (await activeLockdown())?.id ?? null;
+    const locked = await activeLockdown();
+    lockdownId = locked?.id ?? null;
+    lockedAt = locked ? Date.parse(locked.startedAt) : 0;
     const h = (await getPool('operational').query(
       `SELECT bool_or(released_at IS NULL) AS open, max(released_at) AS since FROM operational.staff_holds WHERE account_id = $1`, [staff.accountId])).rows[0];
     held = h?.open === true;
@@ -139,20 +145,22 @@ async function decide(staff: Staff, read: Read): Promise<Decision> {
         // not more data leaving. An entry with no ticket counts on its own.
         `SELECT count(DISTINCT coalesce(meta->>'ticketId', id::text))::int n FROM audit.log WHERE event_type = 'clinical.decrypt'
             AND at > greatest(now() - make_interval(secs => $1), coalesce($2::timestamptz, '-infinity'::timestamptz))`, [windowSeconds, lastEnd])).rows[0].n as number;
-      if (await lockdownByRule(overall, overallCeiling ?? dv.hardCeiling)) lockdownId = (await activeLockdown())?.id ?? null;
+      if (await lockdownByRule(overall, overallCeiling ?? dv.hardCeiling)) { const l = await activeLockdown(); lockdownId = l?.id ?? null; lockedAt = l ? Date.parse(l.startedAt) : 0; }
     }
   } catch {
     auditBlind = true;
   }
   // Break-glass (DSD D6: "except break-glass for the help and care path"; "never ... a lockdown that blocks a claimed
   // crisis ticket"): during a lockdown, an expert may still read the words of a ticket HE HAS CLAIMED, once per ticket,
-  // logged as break-glass. Any other read, or a second read of the same ticket, is refused until two admins unlock.
+  // logged as break-glass. Any other read, or a second read of the same ticket, is refused until two admins unlock
+  // (except the conversation he already held when it began, M21).
   if (lockdownId) {
     // break-glass is for the care path only: a registration number is never read during a lockdown (L362)
     if (!care || !read.claimed || !read.ticketId) return { ok: false, held: false, lockdown: true };
+    const already = conversation(read) && read.claimedSince instanceof Date && read.claimedSince.getTime() < lockedAt;
     // L365: this process's own record first, so "once per ticket" holds while the audit store is down
-    if (glassGranted.has(glassKey(lockdownId, key, read.ticketId))) return { ok: false, held: false, lockdown: true };
-    if (!auditBlind) {
+    if (!already && glassGranted.has(glassKey(lockdownId, key, read.ticketId))) return { ok: false, held: false, lockdown: true };
+    if (!already && !auditBlind) {
       try {
         const used = ((await auditDb().query(
           `SELECT count(*)::int n FROM audit.log WHERE actor = $1 AND event_type = 'clinical.decrypt' AND meta->>'breakGlass' = 'true'
@@ -163,7 +171,7 @@ async function decide(staff: Staff, read: Read): Promise<Decision> {
       }
     }
   }
-  if (!auditBlind) {
+  if (!auditBlind && read.kind !== 'question') {
     try {
       const row = (await auditDb().query(
         `SELECT count(*)::int n, coalesce(bool_or(event_type = 'clinical.decrypt' AND meta->>'ticketId' = $4), false) AS seen FROM audit.log WHERE actor = $1 AND ${FIELD_READS}
@@ -190,6 +198,7 @@ async function decide(staff: Staff, read: Read): Promise<Decision> {
     // (CLAUDE.md §2), but this process's own count below still holds the account past the rate.
     if (!care) return { ok: false, held: false, lockdown: false, unavailable: true };
   }
+  if (read.kind === 'question') return decideQuestion(staff, read, key, perWindow, windowSeconds);
   const now = Date.now();
   const floorSince = Math.max(now - windowSeconds * 1000, since ? since.getTime() : 0);
   const mine = (granted.get(key) ?? []).filter((t) => t > floorSince);
@@ -224,6 +233,39 @@ async function decide(staff: Staff, read: Read): Promise<Decision> {
     countBlind();
   }
   return { ok: false, held: true }; // past the rate: refused even if the hold could not be written
+}
+
+// this process's own record of the questions each professional opened (account -> question id -> last time)
+const openedQuestions = new Map<string, Map<string, number>>();
+/**
+ * Ask an expert (F59). The same number as help requests for now, counted apart and by DIFFERENT questions, so reading one
+ * again never adds up ⟦for the auditor, with the rate⟧. Past it, new questions wait until earlier ones leave the window:
+ * no hold, and help-request reads are not touched. An everyday feature must never close the crisis path.
+ */
+async function decideQuestion(staff: Staff, read: Read, key: string, perWindow: number, windowSeconds: number): Promise<Decision> {
+  const id = read.subject?.toLowerCase() ?? '', now = Date.now();
+  const seen = new Map([...(openedQuestions.get(key) ?? [])].filter(([, at]) => at > now - windowSeconds * 1000));
+  const ids = new Set(seen.keys());
+  try {
+    for (const r of (await auditDb().query(
+      `SELECT DISTINCT meta->>'questionId' AS id FROM audit.log WHERE actor = $1 AND event_type = 'question.decrypt' AND at > now() - make_interval(secs => $2)`,
+      [staff.accountId, windowSeconds])).rows) ids.add(r.id);
+  } catch {
+    countBlind();
+    return { ok: false, held: false, lockdown: false, unavailable: true };
+  }
+  if (!ids.has(id) && ids.size >= perWindow) {
+    if (now - (lastRefusalLogged.get(`q|${key}`) ?? 0) > 60_000) {
+      lastRefusalLogged.set(`q|${key}`, now);
+      await auditEvent(staff.accountId, 'question.paused', { questions: ids.size, perWindow, windowSeconds, role: staff.role });
+      log.warn('question_opens_paused', { count: 1 });
+    }
+    return { ok: false, held: false, lockdown: false, unavailable: true, paused: true };
+  }
+  seen.set(id, now);
+  openedQuestions.set(key, seen);
+  await logRead(staff, read);
+  return { ok: true };
 }
 
 const glassKey = (lockdownId: string, key: string, ticketId: string) => `${lockdownId}|${key}|${ticketId.toLowerCase()}`;
@@ -261,7 +303,7 @@ async function refuseHeld(staff: Staff, key: string): Promise<Decision> {
 
 async function logRead(staff: Staff, read: Read, breakGlass: string | null = null, again = false): Promise<void> {
   const kind = read.kind ?? 'help_request';
-  const which = kind === 'registration' ? { accountId: read.subject?.toLowerCase() ?? null } : { ticketId: read.ticketId?.toLowerCase() ?? null };
+  const which = kind === 'registration' ? { accountId: read.subject?.toLowerCase() ?? null } : kind === 'question' ? { questionId: read.subject?.toLowerCase() ?? null } : { ticketId: read.ticketId?.toLowerCase() ?? null };
   await auditEvent(staff.accountId, EVENT[kind], { ...which, reason: read.reason ?? null, role: staff.role, ...(again ? { again: true } : {}), ...(breakGlass ? { breakGlass: true, lockdownId: breakGlass } : {}) });
 }
 
@@ -302,7 +344,7 @@ export async function decryptMonitor(opts: { at?: Date } = {}): Promise<{ today:
   const rows = (await getPool('audit').query(
     `WITH d AS (SELECT date_trunc('day', coalesce($1::timestamptz, now()) AT TIME ZONE 'Africa/Johannesburg') AS local_day)
      SELECT actor, count(*)::int AS reads, max(at) AS last FROM audit.log, d
-      WHERE ${FIELD_READS}
+      WHERE (${FIELD_READS} OR event_type = 'question.decrypt')
         AND at >= (d.local_day AT TIME ZONE 'Africa/Johannesburg')
         AND at < ((d.local_day + interval '1 day') AT TIME ZONE 'Africa/Johannesburg')
       GROUP BY actor ORDER BY count(*) DESC LIMIT 200`, [opts.at ?? null])).rows;
@@ -321,7 +363,7 @@ let overallCeiling: number | null = null;
 export function _setOverallCeilingForTests(n: number | null): void { overallCeiling = n; }
 
 /** Tests only: forget this process's floor counts (as a restart would). */
-export function _resetForTests(): void { countedReads.clear(); granted.clear(); readTickets.clear(); lastRefusalLogged.clear(); glassGranted.clear(); knownHeld.clear(); }
+export function _resetForTests(): void { countedReads.clear(); granted.clear(); readTickets.clear(); lastRefusalLogged.clear(); glassGranted.clear(); knownHeld.clear(); openedQuestions.clear(); }
 
 /** Tests only: make the guard's own audit-store reads fail, as in an audit outage (L365). Writes are not affected. */
 export function _blindAuditForTests(on: boolean): void { auditFailsForTests = on; }

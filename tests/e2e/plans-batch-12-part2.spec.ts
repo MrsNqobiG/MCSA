@@ -92,7 +92,7 @@ test('BM-09 pause and delete; a missing Plan says so', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Plan not found' })).toBeVisible();
 });
 
-test('F65: the list page\'s code is slow to come: he is told the Plan is deleted at once, and the list opens when it is here', async ({ page, browserName }) => {
+test('F68: the list page\'s code is slow to come: he is told the Plan is deleted at once, and the list opens when it is here', async ({ page, browserName }) => {
   // Safari in CI (PRs 43 and 47): 5 s on the deleted Plan with no word, because the move waited for one script file
   await startPlan(page, 'Slow signal');
   await page.waitForLoadState('networkidle');

@@ -26,7 +26,7 @@
       <div data-plain="" class="heavy">
         <div>{v.routeBody}</div>
         <div class="hb">
-          <button class="talk" data-action="goCrisis" onclick={v.goCrisis}>Talk to someone</button>
+          <button class="talk" data-action="goCrisis" form="help-now" onclick={v.goCrisis}>Talk to someone</button>
           <button class="later">Not now</button>
         </div>
         {#if v.routeNote}<div class="note">{v.routeNote}</div>{/if}

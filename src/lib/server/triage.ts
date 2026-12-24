@@ -87,6 +87,11 @@ export async function auditRaised(raisedBy: string | null, r: Raised): Promise<v
   }
 }
 
+/** F43: the request this phone has already sent (its own one-time ref), if any. */
+export async function ticketByRef(ref: string): Promise<{ raisedBy: string | null; tier: number | null } | null> {
+  const r = (await getPool('clinical').query(`SELECT raised_by, severity_tier FROM clinical.crisis_tickets WHERE client_ref = $1`, [ref])).rows[0];
+  return r ? { raisedBy: r.raised_by, tier: r.severity_tier } : null;
+}
 export async function raiseTicket(opts: RaiseOpts): Promise<{ ticketId: string; tier: number | null; broadcast: boolean }> {
   const r = await insertTicket(getPool('clinical'), opts);
   await auditRaised(opts.raisedBy, r);

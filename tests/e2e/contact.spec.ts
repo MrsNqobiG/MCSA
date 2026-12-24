@@ -46,6 +46,7 @@ test('he writes, it is sent once, an admin answers it, he reads the answer and d
   await ad.goto('/admin');
   await ad.getByRole('link', { name: /Messages to the team/ }).click();
   const li = ad.locator('li', { hasText: words });
+  await expect(li).toBeVisible(); // the page the link opens is up before it is checked
   await clean(ad);
   await li.getByRole('textbox').fill('Thanks. It is fixed.\nTell us if it comes back.');
   await li.getByRole('button', { name: 'Send answer' }).click();

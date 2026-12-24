@@ -504,6 +504,8 @@ function convertAttrs(attrStr) {
     const whole = value.match(/^\s*\{\{\s*([^}]*?)\s*\}\}\s*$/);
     // handler name survives as data-action so audits can find e.g. the help control on any screen
     if (whole && name === 'onclick') out.push(`data-action="${whole[1].trim()}"`);
+    // F61: before the app's code runs, or if it never does, the browser itself takes this button to /help (MockupApp's form)
+    if (whole && name === 'onclick' && ['goHelp', 'goCrisis', 'crisisNotSafe'].includes(whole[1].trim())) out.push('form="help-now"');
     if (whole) out.push(`${name}={${expr(whole[1])}}`);
     else out.push(`${name}="${convertText(value).replace(/"/g, '&quot;')}"`);
   }

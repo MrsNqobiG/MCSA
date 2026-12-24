@@ -133,6 +133,7 @@
       "minEvents": 3,
       "privilegedEvents": [
         "clinical.decrypt",
+        "question.decrypt",
         "review.queue_viewed",
         "subject.access_export"
       ],

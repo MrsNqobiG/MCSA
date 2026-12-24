@@ -30,7 +30,7 @@
   </div>
   <div class="foota">
     <button class="lk-btn wide" class:inactive={!v.popiaOk} aria-disabled={!v.popiaOk} data-action="popiaContinue" onclick={v.popiaContinue}>{v.popiaCta}</button>
-    <button class="help" data-action="goHelp" onclick={v.goHelp}>Not now — just show me the help numbers</button>
+    <button class="help" data-action="goHelp" form="help-now" onclick={v.goHelp}>Not now — just show me the help numbers</button>
   </div>
 </div>
 

@@ -7379,3 +7379,9 @@ GUARD: `tests/e2e/protect-offline.spec.ts`, `tests/e2e/post-offline.spec.ts`
 - **Fix:** those links are drawn only once the list has been read (also when it fails or he is signed out). The help link is not one of them and is always there.
 - **Checks:** `tests/e2e/crew-huddles.spec.ts` (new test: the list is held; no link while it loads, help still there; links after).
 GUARD: `tests/e2e/crew-huddles.spec.ts`
+
+### F79 — Two contrast checks of ours read a screen mid-fade on Safari; Firefox's lost presses traced and handed over (24 Dec 2026)
+- **Limitation first:** the Firefox failures are not fixed. Their cause is in the test driver, the test setup is the CI builder's, and the one setting tried did not help. Until that is settled a Firefox run can still fail on one to three tests by chance. A wrong lead cost time first: an explicit close of a cancelled storage connection made no difference and was taken out again.
+- **Safari (CI, `delete-reply-lost.spec.ts:33` three times, `profile-details.spec.ts:21` once):** "color-contrast" on a panel or button just after it appeared. The same mid-fade reading as F75. Both checks now wait for the screen to settle. Safari's engine here: 39 of 39.
+- **Firefox (CI, `goals.spec.ts:50` and `:99`, `week-checkins.spec.ts:100`):** reproduced here, 2 to 4 failures in 180 under load. A listener on the page showed the failed press arrived as a finger-up with no finger-down, 25 to 80 ms after the driver scrolled the button into view. The app was ready and its storage answered at once. Written up with the numbers in `docs/plan/needs-ci.md`.
+GUARD: `tests/e2e/delete-reply-lost.spec.ts`, `tests/e2e/profile-details.spec.ts`; for the Firefox presses: none possible — the fault is in the test driver, not in code this session may change (`docs/plan/needs-ci.md`)

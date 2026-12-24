@@ -6266,6 +6266,12 @@ GUARD: `tests/e2e/signed-out-help.spec.ts` (F67: two tests failed first; a third
 - `src/lib/brotherhood-map.js`, its config and its test (the hiding rule) are copied unchanged from `build/full-features`, so both branches hold the same rule.
 GUARD: `tests/tier1/map-count.test.ts` (checked by breaking it: counting without a yes, no lock, and keeping an old day each fail it), `tests/unit/brotherhood-map.test.ts`.
 
+### F71 — DEFECT: a report about a real man's private messages was marked "(demo content)" to moderators (24 Dec; found by the supervisor)
+- **Limits first:** a report saved before this keeps the wrong mark, because the mark is stored with it. Nothing here corrects old rows: they are test data only today. A database that holds real reports needs the one-line correction in the pull request.
+- **The fault:** `fileReport` marked every report about private messages as demo, from the time before private messages were real. A moderator could pass over a real abuse report. The report was always saved, with his reason.
+- **Now:** only a name nobody has is marked demo, the same rule as a report about a member. The line is the full build's own (its F17), so the branches agree.
+GUARD: `tests/tier1/reports.test.ts` (the F71 test failed first).
+
 ### F69 — New recovery codes ask for his passphrase first (24 Dec)
 - **Limits first:** the words are ⟦COPY-UNREVIEWED⟧. If he mistyped his passphrase five times before using a recovery code, the 15-minute lock also covers this step: he is told to wait, and that the codes he has still work. A signed-in man has no page of his own for new codes; they are only offered after a recovery, as before. A passphrase over 200 characters, which `/recover` accepts, is refused here and by SG3's two checks; not changed.
 - **DEFECT:** with an open session and nothing else, `POST /recover?/regenerate` gave five new codes. Someone holding his unlocked phone could use one to set a new passphrase, which walks round SG3's check on downloading and deleting, and the codes he had saved stopped working. For staff a code alone opens the account (H5). SG3 missed it.

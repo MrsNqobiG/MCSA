@@ -94,6 +94,15 @@ describe.skipIf(!HAVE_DB)('report control + enforcement queue (Tier 1)', () => {
     expect(await reports.fileReport(reporter.accountId, { kind: 'post', ref: '00000000-0000-4000-8000-000000000000' })).toEqual({ ok: false, reason: 'not_found' });
   });
 
+  it('F71: a report about a real man\'s messages is not marked demo, however he typed the name; one about a made-up name still is', async () => {
+    const him = await join(), reporter = await join();
+    const handle = (await op.query('SELECT handle FROM operational.accounts WHERE id = $1', [him.accountId])).rows[0].handle as string;
+    const nobody = `nobody_${Date.now()}`;
+    for (const ref of [handle, handle.toUpperCase(), nobody]) expect(await reports.fileReport(reporter.accountId, { kind: 'dm', ref, reason: 'synthetic' })).toEqual({ ok: true });
+    const mine = (await op.query(`SELECT target_ref, is_demo_target FROM operational.reports WHERE reporter_account_id = $1 AND target_kind = 'dm'`, [reporter.accountId])).rows;
+    expect(Object.fromEntries(mine.map((r) => [r.target_ref, r.is_demo_target]))).toEqual({ [handle]: false, [handle.toUpperCase()]: false, [nobody]: true });
+  });
+
   it('the enforcement module and the moderator page name nothing clinical (the two-queues audit, in-process)', async () => {
     const fs = await import('node:fs');
     const code = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\'"`])\/\/[^\n]*/g, '$1'); // comments may explain the rule

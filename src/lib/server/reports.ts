@@ -26,9 +26,9 @@ export async function fileReport(
     isDemo = rows[0].is_demo === true;
   } else {
     if (!input.ref || input.ref.length > 64) return { ok: false, reason: 'bad_request' };
-    // member/DM targets are the design's demo people until DMs and profiles are wired — say so on the row
+    // a name nobody has is one of the design's sample people: the row says so. F17: a real man's conversation is a real report
     const { rows } = await op.query('SELECT 1 FROM operational.accounts WHERE lower(handle) = lower($1)', [input.ref]);
-    isDemo = input.kind === 'dm' || !rows.length;
+    isDemo = !rows.length;
   }
   const { rows } = await op.query(
     `INSERT INTO operational.reports (reporter_account_id, target_kind, target_ref, room_id, reason, is_demo_target)

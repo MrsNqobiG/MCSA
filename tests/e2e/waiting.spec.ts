@@ -63,6 +63,10 @@ test('no signal: a note, a block and a consent change are listed with when; with
 });
 
 test('a storage that does not answer is never called "nothing waiting"', async ({ page }) => {
+  // F120: since F116 a look does not open a store the browser says is not there (then nothing can be waiting in it, and "nothing
+  // waiting" is true). The case this test is about is a store that IS there and will not open, so one is put there first.
+  await page.goto('/help');
+  await page.evaluate(() => new Promise<void>((done, fail) => { const r = indexedDB.open('mcsa-messages', 1); r.onupgradeneeded = () => { r.result.createObjectStore('entries', { keyPath: 'id', autoIncrement: true }); r.result.createObjectStore('keys'); }; r.onsuccess = () => { r.result.close(); done(); }; r.onerror = () => fail(r.error); }));
   await page.addInitScript(() => { const real = IDBFactory.prototype.open; IDBFactory.prototype.open = function (n: string, v?: number) { if (n === 'mcsa-messages') throw new Error('blocked'); return real.call(this, n, v); }; });
   await page.route('**/api/dm/receipts', (r) => r.abort()); // no answer about who he is either; with one, a man who is signed out is asked to sign in instead
   await page.goto('/settings/waiting');

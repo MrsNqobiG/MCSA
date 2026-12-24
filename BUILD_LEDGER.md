@@ -7423,3 +7423,9 @@ GUARD: `tests/e2e/journal.spec.ts`
 - **Fix (tests only):** a helper, `pressInView`, scrolls the button into view, lets two frames pass, then presses once. No retry and no longer timeout.
 - **Measured in Firefox, the same mix that failed 2 to 4 times in 180 before:** with only "Save my goal" covered, 1 in 180 (a different, uncovered press in the same file); with every press in the Goals file covered, 0 lost presses in 180.
 GUARD: `tests/e2e/targets.ts` (`pressInView`), `tests/e2e/goals.spec.ts`
+
+### F86 — The journal test waits for the page "Leave now" sends him to before opening the next one (24 Dec 2026)
+- **Limitation first:** not reproduced here; the fix follows from where the fault sits, and the fault is rare (once on CI: Firefox 2/3, PR 58 commit `743b8c2`, `journal.spec.ts:216`). Other tests that open a page straight after the app itself has sent the browser somewhere can still hit it.
+- **What failed:** `page.goto: <unknown error>` in Firefox. Until now every sighting was the first page opened after the sign-in form (seven times). This one was the first page opened after "Leave now", which also sends the browser to another page (`location.replace('/')`). So the common cause is wider than sign-in: Firefox refuses a goto that arrives while an earlier move to another page is still under way. The test had only checked that the address had changed, not that the page had arrived.
+- **Fix (test only):** wait for that page to load, then open the next. No retry, no longer timeout. The same reading is passed to the CI builder for the sign-in helper (`docs/plan/needs-ci.md`).
+GUARD: `tests/e2e/journal.spec.ts`

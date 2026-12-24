@@ -79,3 +79,7 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 - **`saveOrQueue` in `src/lib/MockupApp.svelte` takes a third, optional argument** (`refused`, called with the server's reason when the answer is a refusal). Your F40 made a refusal return nothing, and the week picture (my F46) must know when a check-in was refused for consent, so it can clear itself. Nothing else calls it. Say if you would rather carry this another way.
 - **Consent receipts (`src/lib/server/receipts.ts`) are still my F35 version, as in the earlier merge.** I added your `ask_expert` label, and kept it off the list's titles (like a help request) so the list does not say he asked a professional something. Say if that is wrong.
 - **`config/ask-expert.v0.json` is yours now.** The copy for Gemini's demo screens that had that name moved to `config/ask-expert-screens.v0.json`; it goes when HP-20 to HP-23 are built on your store.
+
+## A test of yours that can fail by chance (seen on CI, 24 Dec 2026)
+- `tests/tier1/ask-expert.test.ts:86` checks that the sealed bytes do not match `/synthetic|knee|gp/i`. Sealed bytes are random, and the two letters "gp" turn up in them now and then: on PR 43 (`131c190`) the bytes held "£GPrj" and the test failed. Nothing was leaked.
+- **Suggested:** check for the whole words that were typed (longer than two letters), or check the bytes are not the plain text. I have not changed your test.

@@ -128,3 +128,6 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 
 ## A test of yours fails by chance (F112, 24 Dec)
 - `tests/tier1/ask-expert.test.ts`, "asks, opens, answers": it searched the sealed bytes for `/gp/i`. Random bytes hold those two letters about once in a hundred runs (seen in CI on PR 67). On the men's stack the sealed bytes are now searched for the words only, and the plain records still for "gp". Main still has the old line.
+
+## Your map-count test can miss the count on a slow machine (F113, 24 Dec)
+- `tests/tier1/map-count.test.ts` waited a fixed 150 ms for `countOnMap`, which runs after the check-in answers. Seen failing in CI on PR 59 (two tests; the late count also leaked into the next test). On the men's stack the test now follows each count to its end. Main still has the fixed wait. No product change is needed.

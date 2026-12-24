@@ -2389,8 +2389,8 @@
       "section": "§4 Help: the human safety net",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/bookings/share — tests/e2e/bookings-native.spec.ts, tests/unit/batch-02-part2.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
-      "note": "F21: to one brother, a crew, a Fireside or the wall. Missing: the card has words only, no link to Help or the tool; a crew huddle; only a message to a brother waits with no signal"
+      "evidence": "/bookings/share — tests/e2e/bookings-native.spec.ts (the link to Help or the tool is saved and shown; Chromium, mobile Safari, Firefox 24 Dec 2026), tests/unit/share-card.test.ts, tests/unit/batch-02-part2.test.ts",
+      "note": "F21, F108: to one brother, a crew, a Fireside or the wall, with one link under his words to Help or to the tool. Left: with no signal only a message to a brother waits on the phone (elsewhere his words stay in the box and it says so); naming the professional to one brother waits for the lawyer; in the feed and room lists the link shows once the post is opened"
     },
     {
       "code": "N111",

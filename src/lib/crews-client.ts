@@ -44,7 +44,7 @@ export const askForCrew = (f: typeof fetch, p: Picks & { name: string; extraLine
 export const join = (f: typeof fetch, id: string): Promise<Sent> => send(f, 'POST', at(id, '/member'), { agreed: true });
 export const leave = (f: typeof fetch, id: string): Promise<Sent> => send(f, 'DELETE', at(id, '/member'));
 export const move = (f: typeof fetch, id: string, on: boolean): Promise<Sent> => send(f, 'PATCH', at(id, '/member'), { move: on });
-export const say = (f: typeof fetch, id: string, body: string, clientRef?: string): Promise<Sent> => send(f, 'POST', at(id, '/messages'), { body, clientRef });
+export const say = (f: typeof fetch, id: string, body: string, clientRef?: string, card?: string): Promise<Sent> => send(f, 'POST', at(id, '/messages'), { body, clientRef, ...(card ? { card } : {}) });
 export const setMine = (f: typeof fetch, id: string, s: { hideRow?: boolean; muteNudges?: boolean; suggestionDone?: true }): Promise<Sent> => send(f, 'PATCH', at(id), s);
 export const goal = (f: typeof fetch, id: string, g: { goal: string } | { done: boolean }): Promise<Sent> => send(f, 'POST', at(id, '/goal'), g);
 export const missedYou = (f: typeof fetch, id: string, handle: string): Promise<Sent> => send(f, 'POST', at(id, '/nudge'), { handle });

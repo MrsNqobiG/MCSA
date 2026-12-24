@@ -4,8 +4,9 @@ import type { RequestHandler } from './$types';
 import { createPost } from '$lib/server/posts';
 import { deletePostByRef } from '$lib/server/one-post';
 import { limited } from '$lib/server/ratelimit';
+import { CARD } from '$lib/share-card.js';
 
-const Body = z.object({ as: z.string().max(64).optional(), roomId: z.string().min(1).max(32), body: z.string().min(1).max(5000), parentId: z.string().uuid().optional(), rally: z.boolean().optional(), visibility: z.enum(['room', 'public', 'trusted']).optional(), repliesClosed: z.boolean().optional(), clientRef: z.string().uuid().optional() });
+const Body = z.object({ as: z.string().max(64).optional(), roomId: z.string().min(1).max(32), body: z.string().min(1).max(5000), parentId: z.string().uuid().optional(), card: z.string().regex(CARD).optional(), rally: z.boolean().optional(), visibility: z.enum(['room', 'public', 'trusted']).optional(), repliesClosed: z.boolean().optional(), clientRef: z.string().uuid().optional() });
 
 // COPY-UNREVIEWED: what the composer and the rally say; F5: for a pause their box has "See why" and Help
 const WHY = {

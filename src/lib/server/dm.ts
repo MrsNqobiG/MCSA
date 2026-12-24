@@ -193,7 +193,7 @@ export async function messages(meId: string, threadId: string, before: string | 
   // "Read" stands on the newest one he read and on nothing above it, so a gap never says that one was read in private
   const { rows } = await op.query(
     `WITH newest_read AS (SELECT created_at, id FROM operational.dm_messages WHERE thread_id = $2 AND sender_id = $1 AND read_shown AND deleted_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 1)
-     SELECT id, sender_id = $1 AS mine, body, created_at AS "createdAt", edited_at IS NOT NULL AS edited, deleted_at IS NOT NULL AS deleted,
+     SELECT id, sender_id = $1 AS mine, body, CASE WHEN deleted_at IS NULL THEN card END AS card, created_at AS "createdAt", edited_at IS NOT NULL AS edited, deleted_at IS NOT NULL AS deleted,
             CASE WHEN sender_id <> $1 OR deleted_at IS NOT NULL THEN NULL WHEN $5 AND (created_at, id) = (SELECT r.created_at, r.id FROM newest_read r) THEN 'read' WHEN $5 AND (created_at, id) < (SELECT r.created_at, r.id FROM newest_read r) THEN NULL WHEN delivered_at IS NOT NULL THEN 'delivered' ELSE 'sent' END AS mark,
             CASE WHEN sender_id = $1 AND deleted_at IS NULL THEN GREATEST(0, floor(extract(epoch FROM created_at + make_interval(mins => $6) - now())))::int ELSE 0 END AS "editFor"
        FROM operational.dm_messages m WHERE thread_id = $2
@@ -283,7 +283,7 @@ export async function removeThread(meId: string, threadId: string): Promise<bool
 }
 
 /** `clientRef`: the phone's one-time reference, so a message sent again after a lost answer lands once. */
-export async function send(meId: string, threadId: string, body: string, clientRef: string | null = null): Promise<{ ok: true; id: string } | { ok: false; reason: string }> {
+export async function send(meId: string, threadId: string, body: string, clientRef: string | null = null, card: string | null = null): Promise<{ ok: true; id: string } | { ok: false; reason: string }> {
   const text = body.replace(/\u0000/g, '').trim();
   if (!text) return { ok: false, reason: 'empty' };
   if (text.length > dmCfg.maxBody) return { ok: false, reason: 'too_long' };
@@ -301,7 +301,7 @@ export async function send(meId: string, threadId: string, body: string, clientR
   if (hour >= dmCfg.maxMessagesPerHour) return { ok: false, reason: 'rate_limited' };
   const { rows, rowCount } = await inTx(async (tx) => {
     await tx.query(`UPDATE operational.dm_threads SET last_at = now() WHERE id = $1`, [threadId]); // the lock removeThread() waits for; the time is taken after it
-    return tx.query(`INSERT INTO operational.dm_messages (thread_id, sender_id, body, client_ref, created_at) VALUES ($1, $2, $3, $4, clock_timestamp()) ON CONFLICT (sender_id, client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`, [threadId, meId, text, clientRef]);
+    return tx.query(`INSERT INTO operational.dm_messages (thread_id, sender_id, body, client_ref, card, created_at) VALUES ($1, $2, $3, $4, $5, clock_timestamp()) ON CONFLICT (sender_id, client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`, [threadId, meId, text, clientRef, card]);
   });
   if (!rowCount) return same(await again()); // the same message twice at once
   void notifyMessage(t.other_id, threadId, { id: meId, handle: (await account('id', meId))?.handle ?? 'A brother' });

@@ -233,6 +233,11 @@ test('HP-30: he shares how it went in one place he picks, sees who will see it, 
   await page.unrouteAll(); await page.getByRole('radio', { name: 'A Fireside' }).check(); await share.click();
   await expect(page.getByRole('heading', { name: 'Shared.' })).toBeFocused();
   await page.getByRole('link', { name: 'See it' }).click(); await expect(page.getByText(mine)).toBeVisible();
+  // F108: the words carry one link, to Help (he came from a session, not a tool); the server kept a fixed mark, not an address
+  await expect(page.locator('[data-share-card="help"]')).toHaveAttribute('href', '/help');
+  await expect(page.locator('[data-share-card]')).toHaveCount(1);
+  const shared = page.url().split('/posts/')[1];
+  expect((await (await page.request.get('/api/posts/' + shared)).json()).post.card).toBe('help');
   const room = await (await page.request.get('/api/rooms/father/posts')).json();
   expect(JSON.stringify(room).split(mine).length - 1).toBe(1);
   // one brother, with no signal: it waits like any other message, then lands once
@@ -243,5 +248,31 @@ test('HP-30: he shares how it went in one place he picks, sees who will see it, 
   await page.unrouteAll(); await page.getByRole('link', { name: 'See it' }).click();
   await expect(page.locator('.words', { hasText: mine + ' too' })).toBeVisible();
   await expect.poll(async () => JSON.stringify(await (await b.request.get('/api/dm/' + threadId)).json()).split(mine + ' too').length - 1).toBe(1);
+  // F108: the link waited on the phone with the words, and his brother sees it under them
+  await b.goto('/messages/' + threadId);
+  await expect(b.locator('li', { hasText: mine + ' too' }).locator('[data-share-card="help"]')).toHaveAttribute('href', '/help');
+  await expect(b.locator('[data-share-card]')).toHaveCount(1); // the "hi" above it has none
+  for (const theme of ['light', 'dark']) { // the link is readable in his brother's thread in both looks, at 320 px
+    await b.setViewportSize({ width: 320, height: 640 }); await b.evaluate((t) => localStorage.setItem('mcsa.theme.v1', t), theme); await b.reload();
+    await expect(b.locator('[data-share-card="help"]')).toBeVisible();
+    expect((await new AxeBuilder({ page: b }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${theme} ${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+    expect(await b.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  }
+
+  // F108: from a tool, the link goes to that tool; the page says so before he shares
+  await page.goto('/bookings/share?tool=grounding');
+  await expect(page.locator('[data-card-line]')).toContainText('to the tool');
+  const tooled = 'The pause helped ' + Math.random().toString(36).slice(2, 10);
+  await page.getByLabel('Your words').fill(tooled); await page.getByRole('radio', { name: 'A Fireside' }).check(); await share.click();
+  await page.getByRole('link', { name: 'See it' }).click(); await expect(page.getByText(tooled)).toBeVisible();
+  await expect(page.locator('[data-share-card="tool"]')).toHaveAttribute('href', '/better-man/tools/grounding');
+  await shell(page, 'N8', true);
+  // the server takes a fixed mark only: an address is refused, a tool this build does not have is dropped, and a reply never carries one
+  expect((await page.request.post('/api/posts', { headers, data: { roomId: 'father', body: 'x', card: 'https://example.org' } })).status()).toBe(400);
+  const none = await post(page, '/api/posts', { roomId: 'father', body: 'no such tool', card: 'tool:not-a-tool' });
+  expect((await (await page.request.get('/api/posts/' + none.postId)).json()).post.card).toBeNull();
+  const rep = await post(b, '/api/posts', { roomId: 'father', body: 'a reply with a mark', parentId: top.postId, card: 'help' });
+  expect((await (await b.request.get('/api/posts/' + rep.postId)).json()).post.card).toBeNull();
+  expect((await page.request.post('/api/dm/' + threadId, { headers, data: { body: 'x', card: 'tel:123' } })).status()).toBe(400);
   await ex.context().close(); await b.context().close();
 });

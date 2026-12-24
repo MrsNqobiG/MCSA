@@ -26,7 +26,7 @@ export type Safe = { kind: 'block' | 'mute'; who: string; at: number; handle: st
 type Men = { kind: 'men'; who: string; at: number; list: 'block' | 'mute'; handles: string[] };
 /** F31 (A4): the newest page of Home as he last saw it, without rooms that say something about him */
 type Posts = { kind: 'posts'; who: string; at: number; list: { handle: string; roomId: string }[] };
-export type Waiting = { kind: 'send'; who: string; thread: string; handle: string; at: number; ref: string; body: string; no?: string }
+export type Waiting = { kind: 'send'; who: string; thread: string; handle: string; at: number; ref: string; body: string; /** F108: the share card goes with the words, also when they wait */ card?: string; no?: string }
   | { kind: 'delete'; who: string; thread: string; handle: string; at: number; message: string; no?: string }
   | { kind: 'receipts'; who: string; at: number; on: boolean; no?: string };
 export type Kept = Waiting & { id: number };
@@ -249,7 +249,7 @@ export async function men(list: Men['list']): Promise<{ who: string; at: number;
 /** a clear "no" about the thing itself. Any other answer (busy, a fault, a limit) leaves it waiting. */
 const FINAL = new Set(['unavailable', 'blocked', 'book_first', 'not_found', 'too_long', 'empty', 'bad_request', 'bad_ref']);
 const STOP = new Set(['offline', 'signed_out', 'other_man']);
-const once = (f: typeof fetch, w: Waiting) => w.kind === 'send' ? sendMessage(f, w.thread, w.body, w.ref, w.who)
+const once = (f: typeof fetch, w: Waiting) => w.kind === 'send' ? sendMessage(f, w.thread, w.body, w.ref, w.who, w.card)
   : w.kind === 'delete' ? deleteMessage(f, w.thread, w.message, w.who) : setReceipts(f, w.on, w.who);
 const FIRST = { receipts: 0, delete: 1, send: 2 }; // what he reads next must follow his switch; a delete must not wait behind a message
 

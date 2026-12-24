@@ -7845,3 +7845,12 @@ Limits first: no code changed here. The passphrase step was built by the Crisis 
 - Checks: `settings-batch-11-part1`, `passphrase-step` 12 of 12 and `leaving`, `privacy-checkin` 9 of 9, each on Chromium, mobile Safari and Firefox; `confirm-himself` and `goodbye` tier-1 14 of 14.
 - `docs/plan/needs-crisis.md`: that request is marked done.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
+
+### F108 — "Share how it went" now carries one link, to Help or to the tool he used (HP-30, 24 Dec 2026)
+Limits first: HP-30 stays "partly". With no signal only a message to a brother waits on the phone; a share to a Fireside, a crew or the wall does not (his words stay in the box and the page says so). Naming the professional to one brother still waits for the lawyer. In the Home feed and room lists the link shows only once the post is opened. Wording unreviewed ("Help is here", "Try it: …"). Not seen on a real phone.
+- The server keeps a fixed mark with the words, never an address: `help`, or `tool:<id>`. A rule in the database holds the same pattern (`0084_share_card.sql`, on posts and messages). The page turns the mark into the link; a tool this build does not have, or anything else, shows nothing. A reply never carries one.
+- Shown under the words on the post page, in a crew's messages and huddle, and in a message thread. The link to Help opens with a full page load, like every road to Help. A deleted message shows no link.
+- The share page says before he shares which link goes under his words. A message that waits with no signal keeps its link.
+**DEFECT (mine, caught by the test before any commit):** the message insert named five values and was given four, so every message would have failed to save. Fixed in `src/lib/server/dm.ts`.
+- Checks: `bookings-native.spec.ts` 5 of 5 on Chromium, mobile Safari and Firefox (link saved, shown to his brother in light and dark at 320 px, an address refused with 400, an unknown tool dropped, a reply's mark dropped); Chromium dm, crews, messages, posts, bookings, better-man, a11y, crisis-path and more 344 of 344; full unit and database tests 1,939 + 1,128 passed.
+GUARD: `tests/e2e/bookings-native.spec.ts`

@@ -166,10 +166,10 @@ export async function myCrews(accountId: string) {
   return { crews: mine.rows.map(card), requests: asked.rows as { name: string; status: string; reason: string | null }[], waiting: w ? { theme: THEMES.get(w.theme)?.label ?? w.theme, language: w.language as string, time: w.time as string } : null };
 }
 
-export interface CrewMessage { id: string; handle: string; body: string; at: string; mine: boolean; reply: boolean }
-const CHAT = `SELECT p.id, a.handle, p.body, p.created_at, (p.account_id = $1) AS mine, (p.parent_id IS NOT NULL) AS reply, to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') || '_' || p.id AS cursor
+export interface CrewMessage { id: string; handle: string; body: string; at: string; mine: boolean; reply: boolean; card: string | null }
+const CHAT = `SELECT p.id, a.handle, p.body, p.card, p.created_at, (p.account_id = $1) AS mine, (p.parent_id IS NOT NULL) AS reply, to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') || '_' || p.id AS cursor
   ${POST_FROM} WHERE p.room_id = $2 AND ${POST_VISIBLE} AND ${notBlocked('$1', 'p.account_id')}`;
-const asMessage = (m: { id: string; handle: string; body: string; created_at: Date; mine: boolean; reply: boolean }): CrewMessage => ({ id: m.id, handle: m.handle, body: m.body, at: m.created_at.toISOString(), mine: m.mine, reply: m.reply });
+const asMessage = (m: { id: string; handle: string; body: string; card: string | null; created_at: Date; mine: boolean; reply: boolean }): CrewMessage => ({ id: m.id, handle: m.handle, body: m.body, card: m.card, at: m.created_at.toISOString(), mine: m.mine, reply: m.reply });
 /** the crew's messages in one stretch of time (a huddle), oldest first, the newest 100; the caller checked he is in the crew */
 export async function chatRows(accountId: string, id: string, t: { from: Date; to: Date | null }): Promise<CrewMessage[]> {
   const { rows } = await getPool('operational').query(`${CHAT} AND p.created_at >= $3 AND ($4::timestamptz IS NULL OR p.created_at <= $4) ORDER BY p.created_at DESC, p.id DESC LIMIT 100`, [accountId, id, t.from, t.to]);
@@ -208,8 +208,8 @@ export async function crewPage(accountId: string, id: string, before?: string | 
   };
 }
 
-export const sayInCrew = (accountId: string, id: string, body: string, clientRef?: string): Promise<CreatePostResult> =>
-  createPost({ accountId, roomId: id, body, clientRef });
+export const sayInCrew = (accountId: string, id: string, body: string, clientRef?: string, card?: string): Promise<CreatePostResult> =>
+  createPost({ accountId, roomId: id, body, clientRef, card });
 
 export async function setMine(accountId: string, id: string, s: { hideRow?: boolean; muteNudges?: boolean; suggestionDone?: true }): Promise<boolean> {
   const r = await getPool('operational').query(

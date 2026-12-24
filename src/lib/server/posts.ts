@@ -1,3 +1,4 @@
+import { knownCard } from '$lib/share-card.js';
 import lexicon from '../../../config/lexicon.v1.json';
 import gbv from '../../../config/gbv.v0.json';
 import wallsCfg from '../../../config/walls.v0.json';
@@ -131,7 +132,7 @@ export type CreatePostResult = { ok: true; postId: string; offeredHelp: boolean 
 export const VISIBILITIES: readonly string[] = ['room', 'public', 'trusted'];
 export type Visibility = 'room' | 'public' | 'trusted';
 
-export async function createPost(input: { accountId: string; roomId: string; body: string; parentId?: string; isDemo?: boolean; rally?: boolean; visibility?: Visibility; repliesClosed?: boolean; clientRef?: string; /** F2: posted through walls.ts */ wall?: { theme?: string; othersCanTry?: boolean } }): Promise<CreatePostResult> {
+export async function createPost(input: { accountId: string; roomId: string; body: string; parentId?: string; isDemo?: boolean; rally?: boolean; visibility?: Visibility; repliesClosed?: boolean; clientRef?: string; /** F108: 'help' or 'tool:<id>', on his own post only, never a reply */ card?: string; /** F2: posted through walls.ts */ wall?: { theme?: string; othersCanTry?: boolean } }): Promise<CreatePostResult> {
   const body = input.body.trim();
   if (!body) return { ok: false, reason: 'empty' };
   if (input.visibility !== undefined && !VISIBILITIES.includes(input.visibility)) return { ok: false, reason: 'bad_visibility' };
@@ -170,15 +171,15 @@ export async function createPost(input: { accountId: string; roomId: string; bod
   // 1. publish — always, first.
   const { rows } = await getPool('operational').query(
     `WITH p AS (
-       INSERT INTO operational.posts (account_id, room_id, parent_id, body, is_demo, visibility, replies_closed, client_ref, presort_due, show_counts)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true,
+       INSERT INTO operational.posts (account_id, room_id, parent_id, body, is_demo, visibility, replies_closed, client_ref, card, presort_due, show_counts)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $11, true,
                  $3::uuid IS NULL AND $2 NOT LIKE 'k-%' AND COALESCE((SELECT show_counts FROM operational.message_settings WHERE account_id = $1), false)) -- F19, ST-06: a post, not a reply or a crew's own talk
        ON CONFLICT (account_id, client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id),
      w AS (INSERT INTO operational.post_wins (post_id, theme, others_can_try) SELECT id, $9, $10 FROM p WHERE $9::text IS NOT NULL)
      SELECT id FROM p`,
     [input.accountId, input.roomId, input.parentId ?? null, body.slice(0, 5000), input.isDemo === true, input.parentId ? 'public' : (input.visibility ?? 'public'),
       !input.parentId && input.repliesClosed === true, input.clientRef ?? null,
-      input.wall?.theme ?? null, input.wall?.othersCanTry === true]
+      input.wall?.theme ?? null, input.wall?.othersCanTry === true, !input.parentId && knownCard(input.card) ? input.card : null]
   );
   if (!rows.length) { // the same post, sent again after a lost answer: it is already here, once
     const first = await getPool('operational').query(`SELECT id FROM operational.posts WHERE account_id = $1 AND client_ref = $2`, [input.accountId, input.clientRef]);

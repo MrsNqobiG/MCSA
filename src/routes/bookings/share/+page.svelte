@@ -17,11 +17,14 @@
   import { namesAPro, SHARE } from '$lib/bookings-flow.js';
   import { toolById } from '$lib/better-man-tools.js';
   import { newClientRef } from '$lib/client-ref.js';
+  import { cardLink } from '$lib/share-card.js';
 
   type Kind = 'brother' | 'crew' | 'fireside' | 'wall';
   type Place = { id: string; name: string };
   const tool = $derived(toolById(page.url.searchParams.get('tool') ?? ''));
   const MAX = 1000;
+  // F108: the card under his words: the tool he used, or Help. A fixed mark, never an address.
+  const card = $derived(tool ? `tool:${tool.id}` : 'help');
   let view = $state<'loading' | 'ok' | 'signed_out' | 'error'>('loading');
   let me = $state(''), pros = $state<string[]>([]), places = $state<Record<Kind, Place[]>>({ brother: [], crew: [], fireside: [], wall: [] });
   let words = $state(''), kind = $state<Kind | ''>(''), to = $state(''), busy = $state(false), said = $state('');
@@ -64,13 +67,13 @@
     busy = true; said = '';
     let line = '', href = '', unsure = false;
     if (k === 'brother') {
-      const r = await act(fetch, { kind: 'send', who: me, thread: p.id, handle: p.name, at: Date.now(), ref: ref(k, p.id, body) ?? '', body });
+      const r = await act(fetch, { kind: 'send', who: me, thread: p.id, handle: p.name, at: Date.now(), ref: ref(k, p.id, body) ?? '', body, card });
       href = `/messages/${encodeURIComponent(p.id)}`;
       if (r.state === 'done') done = { href, line: `Sent to ${p.name}.` };
       else if (r.state === 'waits') done = { href, line: `Not sent yet. It is kept on this phone and goes when you open your messages with signal.` };
       else { unsure = r.state === 'unkept'; line = unsure ? why(r.reason === 'gone' ? 'gone' : 'offline') : `Not sent. ${why(r.reason)}`; }
     } else {
-      const r = k === 'crew' ? await sayInCrew(fetch, p.id, body, ref(k, p.id, body)) : await send(fetch, 'POST', '/api/posts', { roomId: p.id, body, visibility: k === 'wall' ? 'public' : 'room', clientRef: ref(k, p.id, body) });
+      const r = k === 'crew' ? await sayInCrew(fetch, p.id, body, ref(k, p.id, body), card) : await send(fetch, 'POST', '/api/posts', { roomId: p.id, body, visibility: k === 'wall' ? 'public' : 'room', clientRef: ref(k, p.id, body), card });
       if (r.ok) done = { href: k === 'crew' ? `/crews/${encodeURIComponent(p.id)}` : `/posts/${encodeURIComponent(String(r.body.postId))}`, line: 'Shared.' };
       else { unsure = r.reason === 'offline'; line = unsure ? why('offline') : k === 'crew' ? crewWhyNot('Not shared.', r.reason) : whyNot('Not shared.', r.reason); }
     }
@@ -100,6 +103,7 @@
         <label for="share-words">Your words</label>
         <textarea id="share-words" rows="4" maxlength={MAX} bind:value={words} aria-describedby="share-name"></textarea>
         <p id="share-name" class="small">Leave the professional's name out.</p>
+        <p class="small" data-card-line>Under your words goes one link: {cardLink(card)?.help ? 'to Help' : `to the tool, ${tool?.name}`}.</p>
         <fieldset>
           <legend>Where does it go?</legend>
           {#each kinds as k (k)}<label class="pick"><input type="radio" name="kind" value={k} checked={kind === k} onchange={() => pick(k)} />{SHARE.kinds[k].label}</label>{/each}

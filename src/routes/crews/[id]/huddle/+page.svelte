@@ -1,6 +1,7 @@
 <!-- N90 Crew huddle. F8 (22 Dec 2026): real, /api/crews/[id]/huddle. The men take turns to open; what is said is a crew message.
      No polling (his data): he taps to see new messages. A grootman backup waits for the grootman approval (section 12.6). -->
 <script lang="ts">
+  import ShareCard from '$lib/look/ShareCard.svelte';
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -100,7 +101,7 @@
         <section class="panel" aria-labelledby="n90-t">
           <h2 id="n90-t">{h.state === 'live' ? 'The huddle is on' : 'What was said'}</h2>
           <ol class="chat">
-            {#each h.messages as m (m.id)}<li class:me={m.mine}><p class="by">{m.mine ? 'You' : m.handle} · {ago(m.at)}</p><p class="words">{m.body}</p><a href="/posts/{m.id}" aria-label="{m.mine ? 'Change or delete your message' : `Open or report the message from ${m.handle}`}: {m.body.slice(0, 40)}">{m.mine ? 'Change or delete' : 'Open or report'}</a></li>
+            {#each h.messages as m (m.id)}<li class:me={m.mine}><p class="by">{m.mine ? 'You' : m.handle} · {ago(m.at)}</p><p class="words">{m.body}</p><ShareCard card={m.card} /><a href="/posts/{m.id}" aria-label="{m.mine ? 'Change or delete your message' : `Open or report the message from ${m.handle}`}: {m.body.slice(0, 40)}">{m.mine ? 'Change or delete' : 'Open or report'}</a></li>
             {:else}<li>{h.state === 'live' ? 'Nobody has said anything yet.' : 'Nobody wrote anything this time.'}</li>{/each}
           </ol>
           {#if h.state === 'live'}

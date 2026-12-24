@@ -25,7 +25,7 @@ export interface Reply { id: string; handle: string; body: string; createdAt: st
   /** Pass it down: the asker may mark this answer; and the mark, for the two of them alone (F2) */
   canMark: boolean; helpful: boolean }
 export interface OnePost {
-  id: string; parentId: string | null; handle: string; roomId: string; roomName: string; body: string; createdAt: string;
+  id: string; parentId: string | null; handle: string; roomId: string; roomName: string; body: string; /** F108: 'help' or 'tool:<id>' under words he chose to share */ card: string | null; createdAt: string;
   edited: boolean; mine: boolean; myRespect: boolean; mySolidarity: boolean; mySaved: boolean; rallyOpen: boolean;
   /** what he may still do about a rally here: ask, wait for the answer, or nothing (a moderator said no) */
   rallyAsk: 'can' | 'asked' | 'closed';
@@ -49,7 +49,7 @@ export async function onePost(viewer: string, postId: string, after?: string | n
   if (!UUID.test(postId)) return null;
   const op = getPool('operational');
   const p = (await op.query(
-    `SELECT p.id, p.parent_id, a.handle, p.room_id, r.name AS room_name, p.body, p.created_at, p.edited_at, (p.account_id = $1) AS mine,
+    `SELECT p.id, p.parent_id, a.handle, p.room_id, r.name AS room_name, p.body, p.card, p.created_at, p.edited_at, (p.account_id = $1) AS mine,
             (p.replies_closed OR r.tier = 'sensitive') AS closed, r.tier, r.wall, p.show_counts, p.rally_opened_at, p.rally_declined_at, p.rally_asked_at, p.rally_answer,
             EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id = $1) AS my_ask,
             p.created_at + make_interval(mins => $3) AS edit_until, p.created_at + make_interval(mins => $3) > now() AS in_window,
@@ -76,7 +76,7 @@ export async function onePost(viewer: string, postId: string, after?: string | n
     more = rows.length > page.length ? page[page.length - 1].cursor : null;
   }
   return {
-    id: p.id, parentId: p.parent_id, handle: p.handle, roomId: p.room_id, roomName: p.room_name, body: p.body, createdAt: p.created_at.toISOString(),
+    id: p.id, parentId: p.parent_id, handle: p.handle, roomId: p.room_id, roomName: p.room_name, body: p.body, card: p.card as string | null, createdAt: p.created_at.toISOString(),
     edited: p.edited_at !== null, mine: p.mine, myRespect: p.my_respect, mySolidarity: p.my_solidarity, mySaved: p.my_saved, rallyOpen,
     rallyAsk: rallyOpen || p.parent_id || p.rally_declined_at || p.wall || p.tier === 'crew' ? 'closed' : p.my_ask || (p.mine && p.rally_answer === 'yes') ? 'asked' : 'can',
     maxLength: maxLength(p.room_id, p.parent_id), replies: p.closed ? 'closed' : 'open', items, more,

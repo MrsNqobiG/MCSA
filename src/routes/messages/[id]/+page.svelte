@@ -10,6 +10,7 @@
 </script>
 
 <script lang="ts">
+  import ShareCard from '$lib/look/ShareCard.svelte';
   import { onMount, tick } from 'svelte';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -254,7 +255,7 @@
       <a class="skip" href="#dm-write">Go to where you write</a>
       <ol aria-label="Messages">
         {#each t.messages as m (m.id)}
-          <li class:mine={m.mine} id="m-{m.id}" tabindex="-1"><span class="vh">{m.mine ? 'You' : t.handle}:</span>{#if m.deleted}<span class="words gone">Message deleted</span>{:else}<span class="words">{m.body}</span>{/if}<span class="when"><time datetime={m.createdAt}>{ago(m.createdAt)}</time>{#if m.edited && !m.deleted}{' · Edited'}{/if}{#if m.mark}{' · '}<span class="mark" class:read={m.mark === 'read'}><Icon name="check" size={13} />{#if m.mark !== 'sent'}<Icon name="check" size={13} />{/if}{' '}{MARK[m.mark]}</span>{/if}{#if going.has(m.id) && !m.deleted}{' · '}<span class="mark"><Icon name="clock" size={13} />{' '}{going.get(m.id)?.no ? `Not deleted. ${why(going.get(m.id)?.no ?? '')}` : 'Not deleted yet'}</span><button type="button" class="take" disabled={busy} onclick={() => keepAfterAll(m.id)}>Keep it<span class="vh">: {m.body.slice(0, 40)}</span></button>{/if}{#if !m.deleted}<button type="button" class="more" id="o-{m.id}" disabled={busy} onclick={() => { picked = m; canEdit = m.editUntil > Date.now() && t?.state === 'ok' && !t.blocked && !t.readOnly; sheet = true; }}><Icon name="ellipsis" size={20} /><span class="vh">Options for {m.mine ? 'your message' : `${t.handle}'s message`}, {ago(m.createdAt)}</span></button>{/if}</span></li>
+          <li class:mine={m.mine} id="m-{m.id}" tabindex="-1"><span class="vh">{m.mine ? 'You' : t.handle}:</span>{#if m.deleted}<span class="words gone">Message deleted</span>{:else}<span class="words">{m.body}</span><ShareCard card={m.card} />{/if}<span class="when"><time datetime={m.createdAt}>{ago(m.createdAt)}</time>{#if m.edited && !m.deleted}{' · Edited'}{/if}{#if m.mark}{' · '}<span class="mark" class:read={m.mark === 'read'}><Icon name="check" size={13} />{#if m.mark !== 'sent'}<Icon name="check" size={13} />{/if}{' '}{MARK[m.mark]}</span>{/if}{#if going.has(m.id) && !m.deleted}{' · '}<span class="mark"><Icon name="clock" size={13} />{' '}{going.get(m.id)?.no ? `Not deleted. ${why(going.get(m.id)?.no ?? '')}` : 'Not deleted yet'}</span><button type="button" class="take" disabled={busy} onclick={() => keepAfterAll(m.id)}>Keep it<span class="vh">: {m.body.slice(0, 40)}</span></button>{/if}{#if !m.deleted}<button type="button" class="more" id="o-{m.id}" disabled={busy} onclick={() => { picked = m; canEdit = m.editUntil > Date.now() && t?.state === 'ok' && !t.blocked && !t.readOnly; sheet = true; }}><Icon name="ellipsis" size={20} /><span class="vh">Options for {m.mine ? 'your message' : `${t.handle}'s message`}, {ago(m.createdAt)}</span></button>{/if}</span></li>
         {/each}
         {#each went.filter((w) => !lines.some((x) => x.ref === w.ref)) as w (w.ref)}<li class="mine"><span class="vh">You:</span><span class="words">{w.body}</span><span class="when"><span class="mark"><Icon name="check" size={13} />{' '}Sent</span></span></li>{/each}
         {#each lines as w (w.ref)}

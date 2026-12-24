@@ -7832,3 +7832,8 @@ Limits first: wording unreviewed, and the words of the yes are lawyer-unsigned (
 **DEFECT (found by the new test before push):** at double text size on a 320 px screen the province table ran off the side. Fixed in the page (fixed table layout, words may break).
 - Checks: `majita-map.spec.ts` and `majita-batch-05-part1.spec.ts` 6 of 6 on Chromium, mobile Safari and Firefox; Chromium majita, a11y, scan-steps, crisis-path, profile, native-look, early-tap, privacy 512 of 512; unit 2,205 passed, 2 skipped.
 GUARD: `tests/e2e/majita-map.spec.ts`
+### F106 — The look test could read a screen before the app had started, then catch it easing in (24 Dec 2026)
+Limits first: a test change only. Not reproduced here; the cause is read from the code, and it is the same kind as F102. If the reading comes back, the failure line now says what was on screen (colours, any see-through layer, anything moving), so it can be settled from the log.
+**DEFECT (CI, PR 5 `bd2b21b`, mobile Safari; the fourth such contrast reading on Safari's engine):** `tests/e2e/look-modes.spec.ts:30` read one accent button on the composer as under 4.5:1. The test waited for the screen to stop moving, but before the app's code runs nothing moves, so that wait ended at once. The code then put the screen in with its 180 ms ease-in, and the scan read it part-faded.
+- The test now waits until the app's code is running (`html[data-ready]`), then for the screen to stop moving. No time limit was changed and nothing is retried.
+GUARD: `tests/e2e/look-modes.spec.ts`

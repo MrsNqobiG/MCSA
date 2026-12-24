@@ -74,7 +74,7 @@
           <button type="button" class="chip" aria-pressed={to === ''} onclick={() => (to = '')}>Wins wall</button>
         </div>{#if crewCheck === 'error'}<p class="err" role="alert">We couldn't check if you have a crew.</p><button type="button" class="chip" onclick={findCrews}>Try again</button>{/if}</fieldset>
       {/if}
-      {#if !to}<fieldset aria-describedby={themeError ? 'mj17-theme' : undefined}>
+      {#if !to}<fieldset disabled={!mounted} aria-describedby={themeError ? 'mj17-theme' : undefined}>
         <legend>What is it about?</legend>
         <div class="chips">
           {#each walls.wins.themes as t (t)}<button type="button" class="chip" aria-pressed={theme === t} onclick={() => { theme = t; themeError = ''; }}>{t}</button>{/each}

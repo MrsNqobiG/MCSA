@@ -14,7 +14,8 @@
   import { presetSrc, stockAvatar, PRESET_KEY } from './avatar-describe.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { owe, owes, settleOut } from './log-out-owed.js';
-  import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath } from './offline-queue.js';
+  import retryCfg from '../../config/crisis-retry.v0.json';
+  import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
   import { toWeek, wipeAllPrivate } from './private-wipe.js';
   import { createHelpRequester } from './help-request.js';
@@ -154,6 +155,14 @@
   let choiceNoticeShown = false; // L302 // it never answered: he may be signed in, so a tap is not "signed out, nothing to do"
   /** @type {(() => void)[]} */
   const sessionWaiters = [];
+  // F63: he pressed "I'm not safe" before the app was running. The numbers first, then the question; nothing goes unasked.
+  function askAboutEarlyTap() {
+    takeEarlyTap(signedIn ? myHandle : '', !signedIn && hinted, retryCfg.earlyTapMinutes).then((yes) => {
+      if (!yes) return;
+      if (logic.state.screen !== 'help') v.goHelp();
+      logic.setState({ x_askNow: 'early' });
+    }).catch(() => {});
+  }
   function markSessionKnown() { if (sessionKnown) return; sessionKnown = true; for (const fn of sessionWaiters.splice(0)) { try { fn(); } catch { /* one waiter never blocks another */ } } }
 
   /**
@@ -862,11 +871,23 @@
     api('/api/experts').then((r) => { if (r?.ok) logic.setState({ x_experts: r.experts ?? [] }); }).catch(() => {});
     // L309 (operator, 10 Nov): the check FAILED (no signal, a timeout, an error body) — not a real "signed out". Is
     // someone known on this phone? The hint read is bounded, and the numbers never wait for it (they are already up).
+    // F67: a phone whose storage is slower than that still gets its answer used when it comes, unless something newer is
+    // known by then (a real answer, a later check, a sign-up, a deletion).
+    let failedChecks = 0;
     const afterFailedCheck = async () => {
+      const check = ++failedChecks;
       sessionFailed = true;
-      hinted = !signedIn && await Promise.race([signedInHint(), new Promise((r) => setTimeout(() => r(false), 1500))]).catch(() => false);
+      const hint = signedInHint().catch(() => false);
+      const inTime = await Promise.race([hint, new Promise((r) => setTimeout(() => r(null), 1500))]);
+      const useHint = (/** @type {boolean} */ yes) => {
+        if (check !== failedChecks || !sessionFailed || signedIn) return;
+        hinted = yes;
+        if (hinted) { logic.setState({ x_feed: 'failed' }); void showKept(); his = import('./post-store').then((m) => m.open(fetch, logic, '', quietRoom).then(() => m)).catch(() => null); } // re-render: HELP's "I'm not safe" may now show
+        askAboutEarlyTap();
+      };
+      if (inTime === null) hint.then(useHint).catch(() => {});
+      else useHint(inTime === true);
       markSessionKnown();
-      if (hinted) { logic.setState({ x_feed: 'failed' }); void showKept(); his = import('./post-store').then((m) => m.open(fetch, logic, '', quietRoom).then(() => m)).catch(() => null); } // re-render: HELP's "I'm not safe" may now show
       window.addEventListener('online', recheck, { once: true }); // ask again when signal returns (the browser's own event; no polling)
     };
     again = recheck;
@@ -891,6 +912,7 @@
         import('./message-store').then((m) => m.onlyFor(null)).catch(() => {});
         markSessionKnown();
         import('./post-store').then((m) => m.signedOut(logic)).catch(() => {}); // F31, F32: what his phone kept is not for whoever is here now
+        askAboutEarlyTap(); // signed out: only clears one whose time is up
         if (wasHinted) logic.setState({});
         // L309, F43: pressed on this page with no signal, and his session has ended. It goes now, without a name; the line
         // says "sending" until the server confirms. The kept copy is dropped then, so it cannot go again under his name.
@@ -912,6 +934,7 @@
       // server, so the cached app page stays the same for everyone (L88: it holds nothing about who is signed in).
       // A deep link (?screen=) is always honoured.
       if (logic.state.screen === 'landing' && !new URL(location.href).searchParams.has('screen')) logic.go('home', { hist: [] });
+      askAboutEarlyTap();
       flushQueue().then(async (r) => { if (r.sent) { const again = await api('/api/me').catch(() => null); if (again?.signedIn) applyMe(again); } });
       window.addEventListener('online', () => { flushQueue(); void sync.drain(); if (del === 'checking') void leaving(false); }); // the browser's own event; no polling
       loadHis();
@@ -921,6 +944,7 @@
       if (logic.state.screen === 'dms' || logic.state.screen === 'dm') { location.replace('/messages'); return; } // F17: an old link to the inbox
       if (logic.state.screen === 'saved') void loadSaved(); // U9: deep link straight into A17
     };
+    window.addEventListener('pageshow', (e) => { if (e.persisted && sessionKnown) askAboutEarlyTap(); }); // F63: Back brought this page as it was, without a load
     // no answer (no signal): numbers only, unless the hint says he was signed in here (L309: then his request is kept)
     askMe().then(onMe, afterFailedCheck).catch(() => {}); // L309 review: a fault in onMe is not a failed check
   });
@@ -987,6 +1011,8 @@
     resume?.();
   }
 </script>
+
+<svelte:head><script src="/early-help.js" async></script></svelte:head>
 
 <!-- while his recovery codes show: Back keeps them, and any other way out asks first (never on the way to Help) -->
 <svelte:window

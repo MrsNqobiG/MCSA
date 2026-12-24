@@ -63,4 +63,27 @@ function firstLoadFiles(root, route = '/') {
   return { js: f.js.map((p) => path.join(clientDir, p)), css: f.css.map((p) => path.join(clientDir, p)) };
 }
 
-module.exports = { loadGraph, firstLoadFiles, appJsPath };
+/** Operator, 23 Dec 2026 ("Save only those pages"): the JS and CSS the service worker saves at install, build-relative.
+ *  The shell and every route in config/saved-pages.v0.json, with what they load later too (a panel that opens on a tap
+ *  must open with no signal), but never another route's page. Used by the worker's build and by .size-limit.cjs, so the
+ *  limit measures exactly what the phone keeps. */
+function savedFiles(root, routes = JSON.parse(fs.readFileSync(path.join(root, 'config', 'saved-pages.v0.json'), 'utf8')).routes) {
+  const g = loadGraph(path.join(root, '.svelte-kit', 'output', 'client'), appJsPath(root));
+  if (!g) throw new Error('saved-pages: no client build found');
+  const seen = new Set();
+  const stack = [];
+  for (const route of routes) {
+    const r = g.routes.find((x) => x.route === route);
+    if (!r) throw new Error(`saved-pages: no route ${route} in the build`);
+    stack.push(...g.routeLoad(r));
+  }
+  while (stack.length) {
+    const k = stack.pop();
+    if (seen.has(k) || !g.manifest[k]) continue;
+    seen.add(k);
+    stack.push(...(g.manifest[k].imports ?? []), ...(g.manifest[k].dynamicImports ?? []).filter((d) => !/(^|\/)nodes\/\d+\.js$/.test(d)));
+  }
+  return g.files(seen);
+}
+
+module.exports = { loadGraph, firstLoadFiles, savedFiles, appJsPath };

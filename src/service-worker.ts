@@ -10,6 +10,7 @@ import { asset } from '$app/paths';
 import { crisisLines } from '$lib/generated/crisis-lines';
 import { offlineFallbackText } from '$lib/offline-fallback';
 import { palette } from '$lib/generated/tokens';
+import savedFiles from 'virtual:saved-files';
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -68,7 +69,11 @@ const STAFF_UNAVAILABLE = staffPage('Server not answering', 'The server is busy 
 const failedAnswer = (status: number) => status >= 500 || status === 429 || status === 408;
 
 // R5: Best experience photographs (/look/) are never precached: Offline-ready and Battery saver never pay for them.
-const build = immutable.map(({ path }) => asset(path));
+// Operator, 23 Dec 2026 ("Save only those pages"): of the built scripts and styles, only those of Home and the pages that
+// work with no signal (config/saved-pages.v0.json). The rest are fetched when he opens the page, and the worker never keeps
+// them: what is saved is the same on every phone, so it says nothing about what one man opened.
+const saved = new Set(savedFiles.map((path) => asset(path)));
+const build = immutable.map(({ path }) => asset(path)).filter((f) => saved.has(f) || !/\.(js|css)$/.test(f));
 const files = assets.map(({ path }) => asset(path));
 const shellAssets = [...build, ...files.filter((f) => !f.startsWith('/avatars/') && !f.startsWith('/look/') && f !== '/staff-alerts.js')];
 const ART = 'mcsa-art-v1';

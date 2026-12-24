@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { clientCopy } from './tools/vite/client-copy.mjs';
 import { clientNotes } from './tools/vite/client-notes.mjs';
 import { requestLines } from './tools/vite/request-lines.mjs';
+import { savedFilesPlugin } from './tools/vite/saved-files.mjs';
 
 // L77: the browser tests run over HTTPS (WebKit drops Secure cookies on http://localhost). Set only by
 // playwright.config.ts for the test server; the deployed app terminates TLS at the host, not here.
@@ -20,6 +21,7 @@ export default defineConfig({
     clientNotes(), // G39: nor the internal notes in our page config files
     // L739: off unless the browser tests ask for it
     requestLines(),
+    savedFilesPlugin(), // which scripts and styles the phone saves (config/saved-pages.v0.json)
     // SvelteKit 3 (L722): svelte.config.js is gone; its settings are passed to the plugin, with no `kit` wrapper.
     sveltekit({
       adapter: adapter(),

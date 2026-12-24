@@ -7820,3 +7820,10 @@ Limits first: a test change only. Not reproduced here; the cause is read from th
 **DEFECT (CI, PR 5 `bd2b21b`, mobile Safari; the fourth such contrast reading on Safari's engine):** `tests/e2e/look-modes.spec.ts:30` read one accent button on the composer as under 4.5:1. The test waited for the screen to stop moving, but before the app's code runs nothing moves, so that wait ended at once. The code then put the screen in with its 180 ms ease-in, and the scan read it part-faded.
 - The test now waits until the app's code is running (`html[data-ready]`), then for the screen to stop moving. No time limit was changed and nothing is retried.
 GUARD: `tests/e2e/look-modes.spec.ts`
+
+### F111 — A message notice could be written just after he removed the conversation (24 Dec 2026)
+Limits first: the timing was not reproduced here; it showed once in CI. The fix closes it by rule, and the new test plays the late notice by hand.
+**DEFECT (CI, PR 68 `build-audit-test`, `tests/tier1/dm.test.ts` MS-25):** the notice for a new message is written after the message is saved and is not waited for. If he removed the conversation in that moment, the removal cleared his notices first and the late one landed after it: a notice for a conversation he had just removed. The same could happen when the message was deleted or he had already read it.
+- The notice is now written only while that brother still has an unread, undeleted message waiting for him in that conversation (`src/lib/server/notifications.ts`). Removing, reading and deleting all end that, so a late notice finds nothing to tell.
+- Checks: all tier-1 tests 842 passed; Chromium dm, messages, notifications 28 of 28.
+GUARD: `tests/tier1/dm.test.ts`

@@ -115,6 +115,8 @@ export async function notifyMessage(accountId: string, threadId: string, from: {
   try {
     await getPool('operational').query(
       `INSERT INTO operational.notifications (account_id, kind, text, ref, why) SELECT $1::uuid, 'Mentions', $2::text, $3::text, 'message' WHERE ${HEARS('$1::uuid', '$4::uuid')}
+         -- F111: this runs after the message is saved and is not waited for. If he has read, removed or lost the message by then, there is nothing to tell him
+         AND EXISTS (SELECT 1 FROM operational.dm_messages m WHERE m.thread_id::text = $3::text AND m.sender_id = $4::uuid AND m.read_at IS NULL AND m.deleted_at IS NULL)
        ON CONFLICT (account_id, ref) WHERE why = 'message' DO UPDATE SET created_at = now(), read_at = NULL`, [accountId, lines.message(from.handle), threadId, from.id]);
   } catch { log.error('notify_failed', {}); }
 }

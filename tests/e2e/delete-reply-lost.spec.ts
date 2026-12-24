@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import pg from 'pg';
+import { settled } from './targets';
 
 /** F36 (ST-23): he presses Delete and the reply is lost. The app finds out what really happened; it never guesses. */
 test.use({ viewport: { width: 320, height: 640 }, serviceWorkers: 'block' });
@@ -30,6 +31,7 @@ test('it went through but the reply was lost, with no signal after: it says it i
   await press(page);
   await expect(panel(page, 'checking')).toContainText('We have no clear answer yet.');
   await expect(page.locator('.help-badge')).toBeVisible();
+  await settled(page); // F79: the panel as it stands, not half-way through its ease-in (Safari on CI read it mid-fade, three times)
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
   expect(await page.evaluate(() => localStorage.getItem('mcsa.probe'))).toBe('his'); // nothing cleared on a guess
   await expect(page.getByRole('heading', { name: 'Checking if your delete went through' })).toBeFocused();

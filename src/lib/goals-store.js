@@ -25,8 +25,6 @@ export const addGoal = (goal) => store.add({ kind: 'goal', goal });
  * @param {number} id @param {(g: Goal) => Goal} change
  */
 export const changeGoal = (id, change) => store.update(id, (v) => ({ kind: 'goal', goal: change(/** @type {Goal} */ (v.goal)) }));
-/** @param {number} id */
-export const deleteGoal = (id) => store.remove(id);
 /** @param {LookBack} lb */
 export const addLookBack = (lb) => store.add({ kind: 'lookback', lb });
 

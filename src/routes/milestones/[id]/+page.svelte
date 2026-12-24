@@ -22,30 +22,29 @@
   const blocked = $derived(from === 'help' || from === 'crisis' || from === 'heavy-checkin');
 
   let destination: 'crew' | 'wins' | 'outside' = $state('crew');
-  let shared = $state(false);
+  let status = $state('');
 
   async function shareMilestone() {
     const res = buildMilestoneShareText({ milestoneId: milestone.id, destination, from });
     if (!res.ok) return;
     const shareText = res.text ?? `${milestone.title} — Men's Conference SA.`;
 
-    if (destination === 'outside') {
-      try {
-        if (typeof navigator !== 'undefined' && navigator.share) {
-          await navigator.share({ title: milestone.title, text: shareText });
-        } else if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(shareText);
-        }
-      } catch {
-        // User cancelled share sheet
-      }
-    }
     if (destination !== 'outside') {
       toast('Not connected yet: nothing was posted to your crew or the Wins wall.', { kind: 'info' });
       return;
     }
-    shared = true;
-    toast('Your phone’s share sheet opened (or the text was copied). Nothing was posted by MCSA.', { kind: 'info' });
+    // say only what really happened (as /welcome/card does)
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: milestone.title, text: shareText });
+        status = 'Shared from your phone. MCSA posted nothing.';
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareText);
+        status = 'Text copied. MCSA posted nothing.';
+      } else status = 'This phone could not share or copy. Nothing was shared.';
+    } catch {
+      status = 'Nothing was shared.'; // he closed the share sheet, or the phone refused
+    }
   }
 </script>
 
@@ -54,6 +53,7 @@
 <HelpLink/>
 <LookPage>
   <main class="milestone" data-screen-code="N101" data-blocked={blocked ? 'true' : 'false'}>
+    <p class="lk-label demo-chip" role="note">DEMO · a sample, not something you did</p>
     {#if blocked}
       <h1>{copy.title}</h1>
       <section class="panel" role="status">
@@ -80,7 +80,7 @@
               type="button"
               class="opt"
               aria-pressed={destination === d.value}
-              onclick={() => (destination = d.value as 'crew' | 'wins' | 'outside')}
+              onclick={() => { destination = d.value as 'crew' | 'wins' | 'outside'; status = ''; }}
             >
               {d.label}
             </button>
@@ -94,9 +94,7 @@
           <a class="lk-btn ghost wide" href="/?screen=home">{copy.closeLabel}</a>
         </div>
 
-        {#if shared}
-          <p class="status" role="status" aria-live="polite">Share sheet opened (or the text was copied).</p>
-        {/if}
+        <p class="status" role="status" aria-live="polite">{status}</p>
       </section>
     {/if}
   </main>

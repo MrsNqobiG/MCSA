@@ -143,7 +143,7 @@
     "appealNote": "Not connected yet. When it is, a staff moderator who did not make this call will look again.",
     "appealedStatus": "Second look requested. A different staff moderator will review this and share the outcome with you.",
     "endedStatus": "This timeout has ended. You can post in {room} again.",
-    "offlineNote": "Showing the last saved timeout details from this phone."
+    "offlineNote": "You're offline. This is a sample notice; nothing is saved on your phone."
   },
   "mj09": {
     "title": "Post held for a moderator",

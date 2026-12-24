@@ -9,6 +9,9 @@
   import { ifThen, daysShowedUp } from '$lib/goals.js';
   import { cosignState } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
+  import { takeBackCopies } from '$lib/shares-client';
+  import { invalidateAll } from '$app/navigation';
+  import { page } from '$app/state';
 
   let { data } = $props();
   let view = $state<'loading' | 'ready' | 'unavailable'>('loading');
@@ -24,6 +27,18 @@
     if (r.state === 'ready') { rows = r.rows; view = 'ready'; } else view = 'unavailable';
   }
   onMount(load);
+
+  // G70: a copy his grootman has of a Plan that is not on this phone (deleted here, or kept on another phone)
+  const loose = $derived(view === 'ready' ? data.shares.filter((s) => !rows.some((r) => r.goal.title === s.title)) : []);
+  let taking = $state(''), took = $state('');
+  async function takeBack(id: string) {
+    if (taking) return;
+    taking = id; took = '';
+    const gone = await takeBackCopies([id]);
+    if (gone) await invalidateAll();
+    taking = '';
+    took = gone ? 'Your grootman no longer has that copy.' : "That copy isn't deleted yet. Check your signal and try again.";
+  }
 
   function badge(title: string): string {
     if (!data.signedIn) return 'Not co-signed';
@@ -49,6 +64,21 @@
     <p role="alert">This phone's browser won't open its private storage, so your Plans can't load here. <button type="button" class="lk-btn ghost sm" onclick={load}>Try again</button></p>
   {:else}
     {#if data.sharesFailed}<p class="meta" role="status">The co-sign news can't load right now. Your Plans are fine.</p>{/if}
+    {#if page.url.searchParams.get('left') === '1' && (data.sharesFailed || loose.length)}
+      <p role="status">Your Plan is deleted from this phone. If you shared it, your grootman may still have a copy.</p>
+    {/if}
+    {#if loose.length}
+      <section class="lk-card lk-pad" aria-labelledby="loose-h">
+        <h2 id="loose-h">Copies your grootman still has</h2>
+        <p class="meta">These Plans aren't on this phone.</p>
+        <ul class="list">
+          {#each loose as s (s.shareId)}
+            <li><p class="title">{s.title}</p><button type="button" class="lk-btn ghost wide" aria-label="Delete his copy of {s.title}" disabled={taking !== ''} onclick={() => takeBack(s.shareId)}>{taking === s.shareId ? 'Deleting…' : 'Delete his copy'}</button></li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+    <p role="status">{took}</p>
     {#if rows.length === 0}
       <p class="empty">No Plans yet. Want a small one?</p>
     {:else}

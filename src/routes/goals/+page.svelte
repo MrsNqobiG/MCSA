@@ -9,10 +9,12 @@
   import { enhance } from '$app/forms';
   import HelpLink from '$lib/HelpLink.svelte';
   import { THEMES, LOOK_BACK, NOT_BUILT_ON_PAGE, newGoal, ifThen, tick, changeStep, setPaused, daysShowedUp, dayOf, lookBackDue, recordLookBack } from '$lib/goals.js';
-  import { loadGoals, addGoal, changeGoal, deleteGoal, addLookBack } from '$lib/goals-store.js';
+  import { loadGoals, addGoal, changeGoal, deletePlan, addLookBack } from '$lib/goals-store.js';
   // L433: the ONE thing a goal can do off the phone — a man may opt to share ONE goal with his grootman to co-sign it.
   // Nothing else is ever sent. The share needs his explicit yes (the consent wording below); the server records it.
   import grootman from '../../../config/grootman.v0.json';
+
+  import { loadCopies, copiesOf, takeBackCopies } from '$lib/shares-client';
 
   type Goal = ReturnType<typeof newGoal>;
   type Row = { id: number; goal: Goal };
@@ -122,8 +124,13 @@
   async function ask(id: number) { confirming = id; await focusId('confirm-q'); }
   async function keep() { const id = confirming; confirming = null; await focusId(`delete-${id}`); }
   async function remove(id: number) {
-    if (await write(() => deleteGoal(id), 'Goal deleted from this phone.', "Couldn't delete that goal. It is still here.")) {
+    const gone = rows.find((r) => r.id === id)?.goal, others = rows.filter((r) => r.id !== id).map((r) => r.goal);
+    if (await write(() => deletePlan(id), 'Goal deleted from this phone.', "Couldn't delete that goal. It is still here.")) {
       confirming = null;
+      if (gone && data.signedIn) { // the copy his grootman has goes too
+        const c = await loadCopies();
+        if (c.state !== 'ok' || !(await takeBackCopies(copiesOf(gone, others, c)))) await say('Goal deleted from this phone. If you shared it, your grootman may still have a copy: open My plans in Better Man to delete it.');
+      }
       await focusId('my-goals');
     }
   }
@@ -205,7 +212,7 @@
                   <button type="button" id="change-{r.id}" aria-describedby="goal-{r.id}" onclick={() => startEdit(r)}>Change the step</button>
                   <button type="button" id="pause-{r.id}" aria-describedby="goal-{r.id}" onclick={() => pauseToggle(r)}>{r.goal.status === 'active' ? 'Pause this goal' : 'Pick it up again'}</button>
                   {#if confirming === r.id}
-                    <p id="confirm-q" tabindex="-1">Delete this goal and its days? It can't be brought back.</p>
+                    <p id="confirm-q" tabindex="-1">Delete this goal and its days?{sharedByTitle.has(r.goal.title) ? ' The copy your grootman has goes too.' : ''} It can't be brought back.</p>
                     <button type="button" onclick={() => remove(r.id)}>Yes, delete this goal</button>
                     <button type="button" onclick={keep}>Keep it</button>
                   {:else}

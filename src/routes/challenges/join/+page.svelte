@@ -47,7 +47,7 @@
     }
     const label = check.playSide ? 'play' : 'cheer';
     toast('Demo only: your choice was not saved.', { kind: 'info' });
-    await goto(`/challenges/ch-demo-1?part=${label}&side=${encodeURIComponent(check.playSide === 'b' ? sideB : sideA)}`);
+    await goto(`/challenges/ch-demo-1?part=${label}&side=${encodeURIComponent((check.playSide ?? check.cheerSide) === 'b' ? sideB : sideA)}`);
   }
 </script>
 

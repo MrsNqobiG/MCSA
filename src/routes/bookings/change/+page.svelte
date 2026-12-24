@@ -31,9 +31,15 @@
     busy = true;
     status = copy.cancelling;
     const r = await cancelMyBooking(fetch, booking.id);
+    if (r.ok) { done = true; status = copy.cancelledHeadline; busy = false; return; }
+    // no clear answer: the server may have cancelled it. Ask what it says now, and never guess.
+    const unsure = r.reason === 'network' || r.reason === 'failed';
+    const again = await loadMyBookings(fetch);
     busy = false;
-    if (r.ok) { done = true; status = copy.cancelledHeadline; }
-    else status = copy.cancelFailed;
+    if (again.state === 'ok') result = again;
+    const now = again.state === 'ok' ? again.bookings.find((b) => b.id === id)?.status : undefined;
+    if (now === 'cancelled') { done = true; status = copy.cancelledHeadline; }
+    else status = !unsure ? copy.cancelFailed : now ? copy.cancelStill : copy.cancelUnknown;
   }
 </script>
 

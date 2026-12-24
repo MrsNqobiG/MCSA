@@ -19,6 +19,7 @@
 <main class="bm-tools" data-screen-code="BM-35">
   <h1>Tools</h1>
   <p class="lede">Short skills to steady yourself, grouped by what you need. Each one shows how strong its evidence is. {BETTER_MAN_TOOLS.notHelpLine}</p>
+  <p class="meta">No clinician has signed off the steps or the evidence yet.</p>
 
   {#each groups as g (g.need)}
     <section aria-labelledby="need-{g.tools[0].id}">

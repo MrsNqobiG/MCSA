@@ -51,3 +51,14 @@ test('the tool still starts, and Stop ends it', async ({ page }) => {
   await page.getByRole('button', { name: 'Stop' }).click();
   await expect(page.getByRole('button', { name: /^Start/ })).toBeVisible();
 });
+
+test('editing a post: his post is in the box before the page starts, and what he changed early is kept', async ({ page }) => {
+  const release = await held(page, '/posts/demo-1/edit');
+  const box = page.locator('textarea[name="postBody"]');
+  await expect(box, 'his post, not an empty box').not.toHaveValue('');
+  await box.fill('Honestly I feel alone tonight');
+  release();
+  await expect(page.getByRole('button', { name: 'Save' })).toBeEnabled();
+  await expect(box).toHaveValue('Honestly I feel alone tonight');
+  await expect(page.locator('.heavy-offer')).toBeVisible();
+});

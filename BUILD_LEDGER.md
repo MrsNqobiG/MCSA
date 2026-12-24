@@ -6422,3 +6422,12 @@ GUARD: `tests/unit/sound-gate.test.ts`
 - **Still open:** the number of free sessions, the another-chance rule (a proposal, so not shown), and a lawyer's view on referrals.
 - **Dropped from the remaining list:** 13 pages PR 5 has built with real servers; named in `review/screens-build/second-look.md`.
 GUARD: `tests/unit/recovered-batch-7.test.ts`, `tests/e2e/recovered-batch-7.spec.ts`
+
+### G58 — recovered pages, batch 8: the professional's sessions, and three honest explainers (24 Dec 2026)
+- **Limits first:** ON-31, ST-17, BM-27 and BM-28 have nothing behind them, say so, and have no box, switch or button. N46 has no filter, funded or waitlist tag, or calendar. N45 shows only the times men can ask for: no professional can set hours, shifts or caps yet. All copy is unreviewed.
+- **Built:** `/expert/sessions` (N46 with the booking half of N45), `/welcome/invite` (ON-31), `/settings/dead-zone` (ST-17), `/better-man/courses/awards` (BM-27 and BM-28 on one page). Each is linked from a page that already exists.
+- **Real:** `/expert/sessions` uses the same server rows, decision and read record as `/expert`, needs a verified professional, and works without JavaScript. One rule is new here: a request whose time has passed can only be declined. `/expert` still lets him confirm one.
+- **Left out of Gemini's drafts:** "Save availability" that saved nothing, a session cap and buffer nobody decided, "saved secretly", a signal switch nothing read, and a code box nothing checked.
+- **Not recovered:** `bookings/thread` (he can already message a professional) and `welcome/notifications` (MS-26 covers it).
+- (G52 to G57 are on `gemini/screens-build`, PR 2.)
+GUARD: `tests/tier1/expert-sessions.test.ts`, `tests/unit/recovered-batch-8.test.ts`, `tests/e2e/recovered-batch-8.spec.ts`

@@ -705,6 +705,36 @@
       "status": "demo",
       "evidence": "/bookings/refer — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "nothing can be sent until a lawyer clears referrals; example card is made up"
+    },
+    "N46": {
+      "status": "partly",
+      "evidence": "/expert/sessions — tests/e2e/recovered-batch-8.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "requests, confirmed and past from the server, confirm and decline work; no filter, funded or waitlist tag, or calendar"
+    },
+    "N45": {
+      "status": "partly",
+      "evidence": "/expert/sessions — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16); on-call switch on /expert",
+      "note": "shows the times men can really ask for; a professional cannot set hours yet; no rota, shifts, caps or swaps"
+    },
+    "BM-27": {
+      "status": "demo",
+      "evidence": "/better-man/courses/awards — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "no vote on the server, so no ballot; eligibility and period are open"
+    },
+    "BM-28": {
+      "status": "demo",
+      "evidence": "/better-man/courses/awards — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "section of the course awards page; no winner shown, none exists"
+    },
+    "ST-17": {
+      "status": "demo",
+      "evidence": "/settings/dead-zone — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "nothing records sync times, so no switch; says what works now"
+    },
+    "ON-31": {
+      "status": "demo",
+      "evidence": "/welcome/invite — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "no code checker and entry not decided, so no code box; no partner named"
     }
   }
 }

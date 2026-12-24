@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 33 |
-| partly works | 85 |
-| demo only | 60 |
+| partly works | 87 |
+| demo only | 64 |
 | built per the list on 1 Nov (unchecked since) | 16 |
 | named in code and tests (unchecked) | 17 |
-| named in code, no test (unchecked) | 26 |
-| named in a test only | 11 |
-| not found in code | 319 |
+| named in code, no test (unchecked) | 25 |
+| named in a test only | 10 |
+| not found in code | 315 |
 | skeleton only: hidden, not built (still to do) | 7 |
 | roadmap, not in scope now | 11 |
 | removed or merged | 27 |
@@ -25,14 +25,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 4 | 20 | 4 | 2 | 3 | 3 | 6 | 1 | 1 | 0 | 5 |
+| §1 A man's first visit: install, welcome and onboarding | 4 | 20 | 5 | 2 | 3 | 3 | 5 | 1 | 1 | 0 | 5 |
 | §2 Majita: the brotherhood | 7 | 7 | 37 | 1 | 2 | 1 | 0 | 3 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 3 | 23 | 3 | 0 | 0 | 8 | 0 | 11 | 4 | 0 | 6 |
 | §4 Help: the human safety net | 5 | 4 | 4 | 0 | 8 | 4 | 1 | 27 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 4 | 8 | 5 | 2 | 1 | 0 | 2 | 10 | 1 | 0 | 2 |
-| §6 Profile and Settings | 5 | 16 | 7 | 2 | 2 | 3 | 1 | 19 | 0 | 2 | 2 |
+| §6 Profile and Settings | 5 | 16 | 10 | 2 | 2 | 2 | 1 | 17 | 0 | 2 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 52 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 2 | 2 |
+| §8 Professional (pro) journey | 4 | 3 | 0 | 2 | 0 | 4 | 0 | 59 | 0 | 2 | 2 |
 | §9 Moderators | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 34 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 47 | 0 | 5 | 3 |
 | §11 Screens and states that cut across every journey | 0 | 4 | 0 | 7 | 0 | 1 | 0 | 37 | 0 | 1 | 1 |
@@ -49,7 +49,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | A0 | Landing | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | ON-27 | 18+ confirmation | [D] NEW | partly works | set by hand | /welcome/age — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — 18+ gate page; help first, 320 px, axe |
 | ON-28 | Welcome story (skippable) | [D] NEW | partly works | set by hand | /welcome/story — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
-| ON-31 | Invite code entry (founding cohort) | [P] NEW | named in a test only | text search | tests/e2e/onboarding-batch-03-part1.spec.ts |
+| ON-31 | Invite code entry (founding cohort) | [P] NEW | demo only | set by hand | /welcome/invite — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — no code checker and entry not decided, so no code box; no partner named |
 | ON-04 | Choose your language | [-] MERGED into ST-04 | removed or merged | list disposition | MERGED into ST-04 |
 | ON-05 | What is MCSA? | [P] keep | partly works | set by hand | /welcome/about — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — no audio/video; read-aloud uses the phone voice |
 | N5 | Free webinars, no account | [D] changed | named in code and tests (unchecked) | text search | src/routes/webinars/+page.svelte, tests/e2e/onboarding-batch-03-part1.spec.ts |
@@ -361,7 +361,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-14 | Your data helped | [P] keep | not found in code | text search |  |
 | ST-15 | Today's mood on the map | [D] changed | not found in code | text search |  |
 | ST-16 | Back up my journal and goals | [D] keep | partly works | set by hand | /settings/backup — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — says there is no backup and points to the journal export; no backup service exists and goals cannot be exported |
-| ST-17 | Dead-zone forecast | [D] keep | not found in code | text search |  |
+| ST-17 | Dead-zone forecast | [D] keep | demo only | set by hand | /settings/dead-zone — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — nothing records sync times, so no switch; says what works now |
 | ST-18 | Who can see my details | [P] keep | not found in code | text search |  |
 | N33 | Access log | [P] changed | not found in code | text search |  |
 | N34 | Consent receipts | [P] keep | named in code and tests (unchecked) | text search | src/lib/server/receipts.ts, src/routes/privacy/receipts/+page.server.ts, tests/e2e/consent-receipts.spec.ts |
@@ -381,8 +381,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-23 | Deletion pending | [D] changed | not found in code | text search |  |
 | N104 | Goodbye | [D] changed | partly works | set by hand | /goodbye — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
 | BM-26 | Awards (in Profile) | [D] moved from §3; renamed | not found in code | text search |  |
-| BM-27 | Cast a vote | [P] moved from §3 | named in code, no test (unchecked) | text search | src/lib/settings-account.js |
-| BM-28 | Vote saved and results | [P] moved from §3 | not found in code | text search |  |
+| BM-27 | Cast a vote | [P] moved from §3 | demo only | set by hand | /better-man/courses/awards — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — no vote on the server, so no ballot; eligibility and period are open |
+| BM-28 | Vote saved and results | [P] moved from §3 | demo only | set by hand | /better-man/courses/awards — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — section of the course awards page; no winner shown, none exists |
 
 ## §7 Grootman (mentor) journey
 
@@ -459,7 +459,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-04 | Not verified, and appeal | [P] keep | not found in code | text search |  |
 | N107 | Professional walk-out (verified welcome) | [P] changed | not found in code | text search |  |
 | N49 | Professional profile editor | [P] changed | not found in code | text search |  |
-| N45 | Availability and on-call rota | [P] changed | not found in code | text search |  |
+| N45 | Availability and on-call rota | [P] changed | partly works | set by hand | /expert/sessions — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16); on-call switch on /expert — shows the times men can really ask for; a professional cannot set hours yet; no rota, shifts, caps or swaps |
 | N44 | Alert settings | [D] changed | not found in code | text search |  |
 | N51 | My pay | [D] changed | not found in code | text search |  |
 | E4 | Today (expert dashboard) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
@@ -484,7 +484,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-19 | Practice shift | [D] keep | not found in code | text search |  |
 | PR-20 | Ask an expert inbox | [D] changed | not found in code | text search |  |
 | PR-21 | Answer a question | [D] keep | not found in code | text search |  |
-| N46 | Bookings list | [P] changed | not found in code | text search |  |
+| N46 | Bookings list | [P] changed | partly works | set by hand | /expert/sessions — tests/e2e/recovered-batch-8.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16) — requests, confirmed and past from the server, confirm and decline work; no filter, funded or waitlist tag, or calendar |
 | PR-22 | Booking request detail | [P] keep | not found in code | text search |  |
 | PR-23 | Reschedule, cancel or no-show | [P] keep | not found in code | text search |  |
 | PR-24 | Details he shared with you | [D] changed | not found in code | text search |  |

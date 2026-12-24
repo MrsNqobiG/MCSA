@@ -14,6 +14,10 @@
 
 **Batch 7 (G51):** `bookings/sessions` (also `settings/sponsor-code` and `bookings/waitlist`), `bookings/session`, `bookings/share-details`, `bookings/refer`.
 
+**Batch 8 (G58):** `welcome/invite`, `settings/dead-zone`, `better-man/courses/awards` (from `profile/awards/vote` and `results`), `expert/sessions` (from `pro/availability`).
+
+**Not recovered: `bookings/thread` and `welcome/notifications`.** A man can already message a professional, and `messages/notifications-ask` already covers the second.
+
 **Not recovered, because PR 5 has built the real thing:** `bookings/reminders`, `first-questions`, `feedback` and `share`; `messages/edit`, `delete` and `delete-thread`; `safety/block/crew-mate`; `profile/awards` and `man-power`; `settings/contact` and `devices`; `welcome/first-crew`.
 
 **Held back:** `welcome/pin-offer` and `welcome/phone-safety` until the app really asks for the PIN; `welcome/back` is a banner on the home feed (Δ055), not a page.

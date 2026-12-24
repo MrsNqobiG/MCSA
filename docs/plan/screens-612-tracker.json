@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 33,
-    "partly": 85,
-    "demo": 60,
+    "partly": 87,
+    "demo": 64,
     "listed-built": 16,
     "code+test": 17,
-    "code-only": 26,
-    "test-only": 11,
-    "not-found": 319,
+    "code-only": 25,
+    "test-only": 10,
+    "not-found": 315,
     "stub": 7,
     "not-started": 0,
     "blocked": 0,
@@ -99,10 +99,10 @@
       "tag": "P",
       "disposition": "NEW",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "test-only",
-      "how": "text search",
-      "evidence": "tests/e2e/onboarding-batch-03-part1.spec.ts",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/welcome/invite — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "no code checker and entry not decided, so no code box; no partner named"
     },
     {
       "code": "ON-04",
@@ -3256,10 +3256,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/settings/dead-zone — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "nothing records sync times, so no switch; says what works now"
     },
     {
       "code": "ST-18",
@@ -3476,10 +3476,10 @@
       "tag": "P",
       "disposition": "moved from §3",
       "section": "§6 Profile and Settings",
-      "status": "code-only",
-      "how": "text search",
-      "evidence": "src/lib/settings-account.js",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/better-man/courses/awards — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "no vote on the server, so no ballot; eligibility and period are open"
     },
     {
       "code": "BM-28",
@@ -3487,10 +3487,10 @@
       "tag": "P",
       "disposition": "moved from §3",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/better-man/courses/awards — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "section of the course awards page; no winner shown, none exists"
     },
     {
       "code": "GM-01",
@@ -4224,10 +4224,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/expert/sessions — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16); on-call switch on /expert",
+      "note": "shows the times men can really ask for; a professional cannot set hours yet; no rota, shifts, caps or swaps"
     },
     {
       "code": "N44",
@@ -4499,10 +4499,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/expert/sessions — tests/e2e/recovered-batch-8.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "requests, confirmed and past from the server, confirm and decline work; no filter, funded or waitlist tag, or calendar"
     },
     {
       "code": "PR-22",

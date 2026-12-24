@@ -1,0 +1,52 @@
+import { fail, redirect } from '@sveltejs/kit';
+import { requireStaff, isPendingExpert } from '$lib/server/authz';
+import { availability, decideBooking, expertBookingsWithMembers } from '$lib/server/bookings';
+import { recordStaffRead } from '$lib/server/staff-read';
+import type { Actions, PageServerLoad } from './$types';
+
+/**
+ * N46 Bookings list and the booking half of N45 Availability (G58). The same rows and the same decision as /expert, on a
+ * page of their own and in time order. On-call, tickets and anything clinical stay on /expert.
+ */
+const HOUR = 3_600_000;
+const LIMIT = 50; // expertBookingsWithMembers returns at most this many
+const day = new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', weekday: 'short', day: 'numeric', month: 'short' });
+const clock = new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', hour: '2-digit', minute: '2-digit', hour12: false });
+
+export const load: PageServerLoad = async ({ locals, setHeaders }) => {
+  setHeaders({ 'cache-control': 'no-store' }); // as on /expert: Back on a shared device never brings a man's name back
+  if (isPendingExpert(locals.session)) throw redirect(303, '/?screen=pro3');
+  const me = requireStaff(locals, ['expert'], 'verified expert role');
+  const rows = await expertBookingsWithMembers(me.accountId);
+  await recordStaffRead(me, rows.map((r) => r.memberId as string), 'booking'); // L350: he can see that his booking was read
+  const now = Date.now();
+  const list = rows.map((r) => {
+    const at = r.startsAt ? new Date(r.startsAt).getTime() : null;
+    // a row from before start times were kept has only the words he picked
+    return { id: r.id as string, handle: r.memberHandle as string, mode: r.mode as string, status: r.status as string, at, when: at === null ? `${r.day} ${r.time}` : `${day.format(at)}, ${clock.format(at)}`, past: at !== null && at < now, over: at !== null && at < now - HOUR };
+  }).sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity));
+  const open = await availability(me.handle);
+  return {
+    waiting: list.filter((b) => b.status === 'requested'),
+    coming: list.filter((b) => b.status === 'confirmed' && !b.over),
+    past: list.filter((b) => b.status === 'confirmed' && b.over).reverse(),
+    full: rows.length >= LIMIT,
+    days: open.ok ? open.days.map((d) => ({ date: d.date, label: `${d.dow} ${d.d}`, times: d.times.filter((t) => !t.off).map((t) => t.time) })) : []
+  };
+};
+
+export const actions: Actions = {
+  decide: async ({ locals, request }) => {
+    const me = requireStaff(locals, ['expert'], 'verified expert role');
+    const form = await request.formData();
+    const id = String(form.get('id') ?? '');
+    const decision = String(form.get('decision') ?? '');
+    if (!/^[0-9a-f-]{36}$/i.test(id) || (decision !== 'confirmed' && decision !== 'declined')) return fail(400, { message: 'Bad request.' });
+    if (decision === 'confirmed') {
+      const it = (await expertBookingsWithMembers(me.accountId)).find((r) => r.id === id);
+      if (it?.startsAt && new Date(it.startsAt).getTime() < Date.now()) return fail(400, { message: 'That time has passed, so it can only be declined.' });
+    }
+    const res = await decideBooking(me.accountId, id, decision);
+    return res.ok ? { done: decision } : fail(400, { message: 'That request is not yours, was already decided, or he cancelled it.' });
+  }
+};

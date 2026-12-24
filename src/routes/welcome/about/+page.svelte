@@ -71,6 +71,7 @@
 
     <nav class="acts" aria-label="Continue">
       <a class="lk-btn wide" href="/welcome/age" data-action="on05.enter">{copy.ctaLabel}</a>
+      <a class="lk-btn ghost wide" href="/welcome/invite">I was given an invite</a>
       <a class="lk-btn ghost wide" href="/">{copy.backLabel}</a>
     </nav>
 

@@ -163,11 +163,15 @@ export const TARGETS: Target[] = [
   { name: '/welcome/walkout', url: '/welcome/walkout', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/wins', url: '/wins', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/wins/new', url: '/wins/new', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/better-man/courses/awards', url: '/better-man/courses/awards', group: 'native' }, // G58
+  { name: '/settings/dead-zone', url: '/settings/dead-zone', group: 'native' }, // G58
+  { name: '/welcome/invite', url: '/welcome/invite', group: 'native' }, // G58
   { name: '/worried', url: '/worried', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
 ];
 /** Visited only once a synthetic expert session exists (needs the database). */
 export const STAFF_TARGETS: Target[] = [
   { name: '/expert (claim view, signed in)', url: '/expert', group: 'staff' },
+  { name: '/expert/sessions (signed in)', url: '/expert/sessions', group: 'staff' }, // G58
   { name: '/review (asks why, signed in)', url: '/review', group: 'staff' },
   { name: '/review (queue, signed in)', url: '/review?why=accessibility%20audit', group: 'staff' },
   { name: '/mfa/enrol (enrolled; add a passkey)', url: '/mfa/enrol', group: 'staff' } // L74

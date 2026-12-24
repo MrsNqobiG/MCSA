@@ -445,7 +445,9 @@ test('F20: a message that waits goes only as the man who wrote it, a refused one
   // an empty one made again by the signed-out page is not the same fault as his messages left behind.
   try { await expect.poll(async () => page.evaluate(async () => (await indexedDB.databases()).some((d) => d.name === 'mcsa-messages'))).toBe(false); }
   catch (e) {
-    const inside = await page.evaluate(() => new Promise<string>((done) => {
+    // What the browser lists BEFORE the probe opens it (the open below makes an empty version 1 itself if none is there).
+    const listed = await page.evaluate(async () => JSON.stringify((await indexedDB.databases()).filter((d) => d.name?.startsWith('mcsa-messages'))));
+    const inside = listed + ' then ' + await page.evaluate(() => new Promise<string>((done) => {
       const r = indexedDB.open('mcsa-messages');
       r.onerror = () => done('could not be opened'); r.onblocked = () => done('blocked');
       r.onsuccess = () => {

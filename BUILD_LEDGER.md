@@ -7453,3 +7453,11 @@ GUARD: `tests/e2e/challenges.spec.ts` (F87)
 - **Fix (test only):** wait until the app's store is there, and make the test's own open create nothing. No retry, no longer timeout.
 - **Checked:** Firefox on 2 cores, `today-card` ×4: 16 of 16.
 GUARD: `tests/e2e/today-card.spec.ts`
+
+### F89 — Two "post with no signal" tests no longer act before the app has got there (24 Dec 2026)
+- **Limitation first:** neither failure was reproduced here; both fixes follow from reading the test against the app, on a CI run where the machine was unusually slow (other jobs of that hour stalled for 28 minutes). My first try for the second test (wait for the "who is here" answer on the second man's Home) was wrong: that question is not asked there, the test hung here, and it was never pushed.
+- **What failed on CI (Firefox 3/3, PR 57 commit `039e9ce`):** `post-offline.spec.ts:243`, the refusal notice never showed; `post-offline.spec.ts:133`, the "something waits" mark was still set for the second man.
+- **Cause of :243 (the test):** it holds the post at the server's door and lets it go by calling `answer()`. On a slow machine `answer()` was called before the post had been sent; it did nothing, and the post then waited for ever. Now the test waits until the post is at the door.
+- **Cause of :133 (the test):** the mark is worked out again for the man now here when the phone next tries to send, behind the page. The test read it at once. Nothing of the first man's is shown or sent to the second man (the test checks both before this line); the mark itself shows him nothing. Now the test waits for the mark to go.
+- **Checked:** Firefox on 2 cores, `post-offline` ×3: 39 of 39.
+GUARD: `tests/e2e/post-offline.spec.ts`

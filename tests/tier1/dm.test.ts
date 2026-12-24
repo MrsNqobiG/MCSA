@@ -389,6 +389,28 @@ describe.skipIf(!HAVE_DB)('direct messages with the safety design (Tier 1)', () 
     expect((await exportData(a.accountId)).conversationsRemoved).toMatchObject([{ with: b.handle }]);
   });
 
+  it('F111: a notice that lands late, after he removed the conversation, read it, or the message was deleted, is not written', async () => {
+    const { notifyMessage } = await import('../../src/lib/server/notifications');
+    const a = await account(), b = await account();
+    await unlock(a); await reply(a, b);
+    const threadId = await agree(a, b);
+    const notices = async () => (await owner.query(`SELECT 1 FROM operational.notifications WHERE account_id = $1 AND why = 'message'`, [a.accountId])).rowCount;
+    const late = () => notifyMessage(a.accountId, threadId, { id: b.accountId, handle: b.handle });
+    await dm.send(b.accountId, threadId, 'one');
+    await expect.poll(notices).toBe(1); // the ordinary case still tells him
+    expect(await dm.removeThread(a.accountId, threadId)).toBe(true);
+    await late(); expect(await notices()).toBe(0);
+    const { id } = (await dm.send(b.accountId, threadId, 'two')) as { id: string };
+    await expect.poll(notices).toBe(1);
+    await dm.deleteMessage(b.accountId, threadId, id);
+    await late(); expect(await notices()).toBe(0);
+    await dm.send(b.accountId, threadId, 'three');
+    await expect.poll(notices).toBe(1);
+    await dm.messages(a.accountId, threadId); // he reads it
+    await owner.query(`DELETE FROM operational.notifications WHERE account_id = $1 AND why = 'message'`, [a.accountId]);
+    await late(); expect(await notices()).toBe(0);
+  });
+
   it('MS-08: an edit still landing when he deletes leaves no old words behind; a deleted message takes its notice with it', async () => {
     const a = await account(), b = await account();
     await unlock(a); await reply(a, b);

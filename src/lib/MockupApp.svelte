@@ -657,11 +657,11 @@
   // Ground rule 3: demo data is always labelled. These screens show no seeded people/posts.
   const NO_DEMO_CONTENT = new Set(['landing', 'role', 'popia', 'consent', 'avatar', 'crisis', 'help']);
   // F23: signed in, these hold only what the server sent (his notifications once they have come; a man's page once it is a real man's)
-  const allReal = () => (signedIn || (hinted && v.screenId === 'home')) && (['home', 'rooms', 'room', 'settings'].includes(v.screenId) || (v.screenId === 'profile' && logic.state.x_me?.handle) || (v.screenId === 'notifs' && Array.isArray(logic.state.x_notifs)) || (v.screenId === 'member' && String(logic.state.memberId).startsWith('u:')));
+  const allReal = () => (signedIn || (hinted && v.screenId === 'home')) && (['home', 'rooms', 'room', 'settings', 'bigbro'].includes(v.screenId) || (v.screenId === 'profile' && logic.state.x_me?.handle) || (v.screenId === 'notifs' && Array.isArray(logic.state.x_notifs)) || (v.screenId === 'member' && String(logic.state.memberId).startsWith('u:')));
   // L425: DEMO ONLY in the screen inventory: built as a design, nothing saved yet. J4 (29 Nov): the list had gone stale; five
   // screens that work (stickers, profile, member, search, the moderator queue's real counts) still said "Not live yet".
   // Now exactly the inventory's DEMO ONLY and ON THE FIRE screens (tests/unit/website-components.test.ts holds the two together).
-  const ON_THE_FIRE = new Set(['map', 'bigbro', 'session', 'escalation']); // U9: A17 Saved, U10: D1 Room health work now
+  const ON_THE_FIRE = new Set(['map', 'session', 'escalation']); // U9: A17 Saved, U10: D1 Room health, F96: A25 My grootman work now
   let tick = $state(0);
   logic.onChange = () => tick++;
   const v = $derived.by(() => {

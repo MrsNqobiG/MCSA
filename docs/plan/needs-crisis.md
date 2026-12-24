@@ -120,3 +120,8 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 - Pages: `/ask-expert`, `/ask-expert/sent`, `/ask-expert/[id]`, `/ask-expert/mine`, `/expert/questions`, `/expert/questions/[id]`. `src/lib/server/ask-expert.ts` is unchanged.
 - The double send above: the ask page calls `askExpert` once more with the same input when it gets `one_open` and has a `clientRef`. If you fix line 77, that second call can go.
 - Asked of you, when it suits: (1) a link from `/expert` to `/expert/questions` (the notice a professional gets has no link either: `notify(pro.id, 'System', lines.questionAsked(), null)`); (2) a link in the answered notice to `/ask-expert/mine`.
+
+## MJ-14 "I'm worried about him" still sends nothing (noted 24 Dec 2026)
+- `/worried` is a plain page that points to the help numbers and says nothing is sent. It stays a stub.
+- Why I have not built it: a worry about another man is a distress item about a third person. It belongs in the human review queue on your side, never in the rule-break queue (`src/lib/server/reports.ts`), and it needs a store, a reader and wording that a clinician and a lawyer sign.
+- Asked of you: one function to hand a worry to the review queue (who he is worried about, a short optional line, never shown to that man). I will build the screen on it the same way as Ask an expert.

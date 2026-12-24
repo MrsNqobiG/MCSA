@@ -8,9 +8,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 160 |
+| works (checked) | 161 |
 | partly works | 63 |
-| demo only | 7 |
+| demo only | 6 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 20 |
@@ -31,7 +31,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §3 Better Man: growth, learning and Man Power | 16 | 18 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 0 | 6 |
 | §4 Help: the human safety net | 12 | 4 | 0 | 0 | 4 | 3 | 1 | 29 | 0 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
-| §6 Profile and Settings | 29 | 14 | 1 | 0 | 0 | 1 | 0 | 10 | 0 | 2 | 0 | 2 |
+| §6 Profile and Settings | 30 | 14 | 0 | 0 | 0 | 1 | 0 | 10 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 51 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 6 | 1 | 0 | 2 | 0 | 4 | 0 | 59 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 0 | 3 |
@@ -338,7 +338,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N103 | Shoutouts received | [D] keep | works (checked) | set by hand | /shoutouts — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026) — F2: real; private until he shows one |
 | PF-07 | My pros and bookings | [D] keep | partly works | set by hand | /profile/pros — tests/e2e/recovered-batch-1.spec.ts, tests/e2e/pros-free-sessions.spec.ts (chromium, 23 Dec 2026) — F21, F67, F95: bookings, How was it?, free sessions left and Ask an expert are real; refer a brother is not built (lawyer) |
 | A17 | Saved | [B] NEW (in the mock-up; no Inventory v2 entry) | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| A25 | My grootman | [B] NEW (in the mock-up; no Inventory v2 entry) | demo only | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
+| A25 | My grootman | [B] NEW (in the mock-up; no Inventory v2 entry) | works (checked) | mock-up inventory, set by hand | /?screen=bigbro — tests/e2e/my-grootman.spec.ts (chromium, firefox, mobile Safari, 24 Dec 2026) — F96: his own grootman, the day they were paired and what he shares, or plainly none. He can't ask for a grootman or change one in the app (who mentors whom is set outside it). Message him needs the earned inbox (LOCKED rule) |
 | S1 | Settings | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N113 | Phone mode | [D] changed | works (checked) | set by hand | /settings/phone-mode and Settings — tests/e2e/phone-mode.spec.ts, tests/e2e/post-offline.spec.ts (chromium, 22 Dec 2026) — F44: Offline-ready saves every calm tool; Battery saver lets posts wait for the next open |
 | ST-01 | Switch mode: what changes | [D] keep | works (checked) | set by hand | the sheet before every switch — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026) — F44 |

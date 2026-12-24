@@ -1,9 +1,9 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 160,
+    "works": 161,
     "partly": 63,
-    "demo": 7,
+    "demo": 6,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 20,
@@ -2992,10 +2992,10 @@
       "tag": "B",
       "disposition": "NEW (in the mock-up; no Inventory v2 entry)",
       "section": "§6 Profile and Settings",
-      "status": "demo",
-      "how": "mock-up inventory",
-      "evidence": "docs/plan/screen-inventory-2026-11-09.md",
-      "note": ""
+      "status": "works",
+      "how": "mock-up inventory, set by hand",
+      "evidence": "/?screen=bigbro — tests/e2e/my-grootman.spec.ts (chromium, firefox, mobile Safari, 24 Dec 2026)",
+      "note": "F96: his own grootman, the day they were paired and what he shares, or plainly none. He can't ask for a grootman or change one in the app (who mentors whom is set outside it). Message him needs the earned inbox (LOCKED rule)"
     },
     {
       "code": "S1",

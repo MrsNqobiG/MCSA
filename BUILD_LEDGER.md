@@ -7414,3 +7414,8 @@ GUARD: `tests/e2e/protect-offline.spec.ts`
 - **`delete-reply-lost.spec.ts:43` (waited 120 s for "Check again"):** the checking panel shows while the app is still looking. The test gave the signal back at that moment, so the look itself got the server's answer and the panel moved on with no button left. The test now waits for the look to end first. No app fault: the app found out the truth sooner.
 - **`dm.spec.ts:337` ("'entries' is not a known object store name"):** the test's helper opened the message store just after the app's own look-without-making had ended, so the helper created an empty store itself and then could not read it. The helper now refuses to create one and reports nothing kept.
 GUARD: `tests/e2e/delete-reply-lost.spec.ts`, `tests/e2e/dm.spec.ts`
+
+### F82 — The scene test signed him out before the page knew he was signed in (24 Dec 2026)
+- **Limitation first:** seen once (Chromium on CI, `e3c9bdb`) and not reproduced here; the cause is read from CI's page snapshot and the code. Two other failures in that run are not fixed: `today-card.spec.ts:20` got "too many sign-ups" (429) from the test server, which waits on the operator's answer about the test-only sign-up limit, and Safari read a heading's size unchanged after large text was set (`native-look.spec.ts:31`, not this session's test, seen once).
+- **`profile-scene.spec.ts:92`:** the page asks the server who he is as it opens. The test cleared his cookies while that question was still on its way, so the answer was "signed out" and the page kept his pick on the phone and moved on, which is right for a signed-out man. The test now waits until the page knows he is signed in.
+GUARD: `tests/e2e/profile-scene.spec.ts`

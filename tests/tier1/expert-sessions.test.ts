@@ -64,7 +64,7 @@ describe.skipIf(!HAVE_DB)('/expert/sessions (Tier 1)', () => {
   });
 
   it('G62: the demo address opens for a verified professional only, and an unknown page is not found', async () => {
-    const p = await import('../../src/routes/expert/demo/[page]/+page.server');
+    const p = await import('../../src/routes/expert/demo/[[page]]/+page.server');
     const open = async (session: Who, page: string) => p.load({ locals: { session }, params: { page }, setHeaders: () => {} } as never);
     const [man, pending, pro] = [await account('member'), await account('expert'), await account('expert', true)];
     await expect(open(null, 'pause')).rejects.toMatchObject({ status: 403 });

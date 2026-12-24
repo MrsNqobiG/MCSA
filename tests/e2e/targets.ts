@@ -168,6 +168,8 @@ export const TARGETS: Target[] = [
   { name: '/settings/dead-zone', url: '/settings/dead-zone', group: 'native' }, // G58
   { name: '/welcome/invite', url: '/welcome/invite', group: 'native' }, // G58
   { name: '/grootman/become', url: '/grootman/become', group: 'native' }, // G59
+  { name: '/grootman/demo', url: '/grootman/demo', group: 'native' }, // G65
+  { name: '/demo', url: '/demo', group: 'native' }, // G65
   { name: '/grootman/crews', url: '/grootman/crews', group: 'native' }, // G59
   { name: '/grootman/request', url: '/grootman/request', group: 'native' }, // G59
   { name: '/grootman/support', url: '/grootman/support', group: 'native' }, // G59
@@ -182,17 +184,7 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/expert/prepare (signed in)', url: '/expert/prepare', group: 'staff' }, // G61
   { name: '/expert/questions (signed in)', url: '/expert/questions', group: 'staff' }, // G61
   { name: '/expert/task (signed in)', url: '/expert/task', group: 'staff' }, // G61
-  { name: '/expert/demo/answer (signed in)', url: '/expert/demo/answer', group: 'staff' }, // G62
-  { name: '/expert/demo/booking-change (signed in)', url: '/expert/demo/booking-change', group: 'staff' }, // G62
-  { name: '/expert/demo/his-details (signed in)', url: '/expert/demo/his-details', group: 'staff' }, // G62
-  { name: '/expert/demo/his-tools (signed in)', url: '/expert/demo/his-tools', group: 'staff' }, // G62
-  { name: '/expert/demo/notes (signed in)', url: '/expert/demo/notes', group: 'staff' }, // G62
-  { name: '/expert/demo/lessons (signed in)', url: '/expert/demo/lessons', group: 'staff' }, // G62
-  { name: '/expert/demo/review-lesson (signed in)', url: '/expert/demo/review-lesson', group: 'staff' }, // G62
-  { name: '/expert/demo/breaks (signed in)', url: '/expert/demo/breaks', group: 'staff' }, // G62
-  { name: '/expert/demo/ratings (signed in)', url: '/expert/demo/ratings', group: 'staff' }, // G62
-  { name: '/expert/demo/pause (signed in)', url: '/expert/demo/pause', group: 'staff' }, // G62
-  { name: '/expert/demo/hand-over (signed in)', url: '/expert/demo/hand-over', group: 'staff' }, // G62
+  { name: '/expert/demo (signed in)', url: '/expert/demo', group: 'staff' }, // G65: tests/e2e/demo-pages.spec.ts opens every demo
   { name: '/expert/alerts (signed in)', url: '/expert/alerts', group: 'staff' }, // SG4
   { name: '/review (asks why, signed in)', url: '/review', group: 'staff' },
   { name: '/review (queue, signed in)', url: '/review?why=accessibility%20audit', group: 'staff' },
@@ -203,6 +195,7 @@ export const STAFF_TARGETS: Target[] = [
 export const MODERATOR_TARGETS: Target[] = [
   { name: '/moderate (asks why, signed in)', url: '/moderate', group: 'staff' },
   { name: '/moderate (queue, signed in)', url: '/moderate?why=accessibility%20audit', group: 'staff' },
+  { name: '/moderate/demo (signed in)', url: '/moderate/demo', group: 'staff' }, // G65
   { name: '/moderate/decisions (asks why, signed in)', url: '/moderate/decisions', group: 'staff' }, // GH2
   { name: '/moderate/decisions (log, signed in)', url: '/moderate/decisions?why=accessibility%20audit', group: 'staff' }, // GH2
   { name: '/verify (asks why, signed in)', url: '/verify', group: 'staff' },
@@ -215,6 +208,7 @@ export const ADMIN_TARGETS: Target[] = [
   { name: '/admin/security (signed in)', url: '/admin/security', group: 'staff' },
   { name: '/admin/security/verify (signed in)', url: '/admin/security/verify', group: 'staff' }, // L370
   { name: '/expert/alerts (admin, signed in)', url: '/expert/alerts', group: 'staff' }, // SG4
+  { name: '/admin/demo (signed in)', url: '/admin/demo', group: 'staff' }, // G65
   { name: '/admin (signed in)', url: '/admin', group: 'staff' } // L432: admin home
 ];
 /**
@@ -464,3 +458,5 @@ export async function signInAsSyntheticAdmin(page: Page): Promise<string | false
   return res?.status() === 200 && new URL(page.url()).pathname === '/admin/chain' ? handle : false;
 }
 
+/** G65 (CI, mobile Safari): a button that has just been switched on fades in for 0.15 s, and axe measured its contrast half-way. */
+export const fadesDone = (page: Page) => page.evaluate(async () => { await Promise.allSettled(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished)); });

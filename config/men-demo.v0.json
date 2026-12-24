@@ -1,0 +1,722 @@
+{
+  "version": "0.1.0",
+  "status": "⟦COPY-UNREVIEWED⟧ demo words for men, open numbers and people waiting to join. ⟦CLINICIAN-UNSIGNED⟧: mood words, the journal request. Lawyer to check: the journal warning, voice, research and the wall promise. Every man, post and figure is made up.",
+  "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
+  "base": "/demo",
+  "home": [
+    "/settings/about",
+    "About MCSA"
+  ],
+  "title": "Pages to try",
+  "lede": "Made-up pages that show what is planned. Nothing you type or pick here is sent or kept.",
+  "pages": {
+    "journal-backup": {
+      "code": "BM-15",
+      "group": "Your journal",
+      "title": "Back up your journal and goals?",
+      "lede": "Off unless you want it. There is no backup yet, so today they live on this phone only.",
+      "blocks": [
+        {
+          "h": "What you’d gain",
+          "text": [
+            "Lose the phone and your words are still there."
+          ]
+        },
+        {
+          "h": "What it costs",
+          "text": [
+            "A locked copy would sit with MCSA. Right now nobody but you has one."
+          ]
+        },
+        {
+          "h": "Your choice",
+          "choices": [
+            "Keep it off",
+            "Turn it on"
+          ]
+        }
+      ],
+      "act": "Save my choice",
+      "after": "This is a demo, so no backup was turned on."
+    },
+    "journal-asked": {
+      "code": "BM-33",
+      "group": "Your journal",
+      "title": "He asked to read your journal",
+      "lede": "What you’d see if a professional you already work with asks. You decide. Made up.",
+      "blocks": [
+        {
+          "h": "The ask",
+          "quote": "It would help me to see how your evenings went.",
+          "rows": [
+            [
+              "From",
+              "Example professional"
+            ],
+            [
+              "What he is",
+              "Counsellor"
+            ]
+          ]
+        },
+        {
+          "h": "Before you decide",
+          "text": [
+            "If something you share shows that a life is in danger, he may have to act on it. Your sessions never depend on this."
+          ]
+        },
+        {
+          "h": "Your answer",
+          "choices": [
+            "Choose what to share",
+            "No thanks"
+          ]
+        }
+      ],
+      "act": "Answer",
+      "after": "This is a demo, so nobody was told.",
+      "notes": [
+        "A lawyer still has to check the part about danger. Your real journal isn’t on this page."
+      ],
+      "link": [
+        "journal-choose",
+        "Choose what to share"
+      ]
+    },
+    "journal-choose": {
+      "code": "BM-34",
+      "group": "Your journal",
+      "title": "Choose what to share",
+      "lede": "You pick the days. Everything else stays on your phone. These entries are made up.",
+      "blocks": [
+        {
+          "h": "Your entries",
+          "many": [
+            "Monday: took the long way home",
+            "Wednesday: shouted, said sorry",
+            "Saturday: braai with my brother"
+          ]
+        },
+        {
+          "h": "Cut it down first",
+          "text": [
+            "You could send one line and leave the rest out."
+          ],
+          "field": "The words he would get",
+          "long": true
+        }
+      ],
+      "act": "Try sending it",
+      "after": "This is a demo, so nothing was sent."
+    },
+    "journal-save": {
+      "code": "BM-42",
+      "group": "Your journal",
+      "title": "Save this to your journal",
+      "lede": "For when you see something in another app and want to keep it. Made up.",
+      "blocks": [
+        {
+          "h": "What you shared",
+          "quote": "“A man is not a stone.” From a song."
+        },
+        {
+          "h": "Add your own words",
+          "field": "Why it stuck with you",
+          "long": true
+        }
+      ],
+      "act": "Try saving it",
+      "after": "This is a demo, so your journal did not change.",
+      "notes": [
+        "It would stay on this phone."
+      ]
+    },
+    "mood-ring": {
+      "code": "ST-08",
+      "group": "You and your phone",
+      "title": "Who sees your mood ring?",
+      "lede": "Your colour shows how you checked in today. A word always goes with it. Nobody sees it unless you say so.",
+      "blocks": [
+        {
+          "h": "Show it to",
+          "choices": [
+            "Nobody",
+            "My Net",
+            "My crew"
+          ]
+        },
+        {
+          "h": "What they’d see",
+          "rows": [
+            [
+              "Your ring",
+              "Brown, “Getting there”"
+            ]
+          ]
+        }
+      ],
+      "act": "Save my choice",
+      "after": "This is a demo, so nobody can see your mood."
+    },
+    "mood-map": {
+      "code": "ST-15",
+      "group": "You and your phone",
+      "title": "Your mood on the map",
+      "lede": "Never you, only a group. A province shows only when 10 or more men checked in that day.",
+      "blocks": [
+        {
+          "h": "Count my check-ins?",
+          "choices": [
+            "Yes, in the group total",
+            "No, leave mine out"
+          ]
+        },
+        {
+          "h": "How it’s kept fair",
+          "list": [
+            "Counts are rounded to the nearest 5",
+            "No face, no dot, no town"
+          ]
+        }
+      ],
+      "act": "Save my choice",
+      "after": "This is a demo, so nothing changed on the map."
+    },
+    "my-details": {
+      "code": "ST-18",
+      "group": "You and your phone",
+      "title": "Who can see your details",
+      "lede": "Every professional you shared something with, and why. You can stop any time. Made up.",
+      "blocks": [
+        {
+          "h": "Example professional",
+          "rows": [
+            [
+              "Sees",
+              "Your area"
+            ],
+            [
+              "Why",
+              "To find a clinic near you"
+            ],
+            [
+              "Since",
+              "Monday"
+            ]
+          ],
+          "choices": [
+            "Keep sharing",
+            "Stop sharing"
+          ]
+        },
+        {
+          "h": "He also asks for your real name",
+          "text": [
+            "For a letter to a clinic. Saying no changes nothing about your sessions, and he isn’t told why."
+          ],
+          "choices": [
+            "Yes",
+            "No",
+            "Something feels off"
+          ]
+        }
+      ],
+      "act": "Save my answers",
+      "after": "This is a demo, so nothing changed. You haven’t shared anything."
+    },
+    "pin-and-exit": {
+      "code": "ST-21",
+      "group": "You and your phone",
+      "title": "PIN and quick exit",
+      "lede": "For when someone picks up your phone. Help never asks for your PIN.",
+      "blocks": [
+        {
+          "h": "What you could turn on",
+          "many": [
+            "Ask for a PIN when I come back",
+            "A button that closes MCSA fast",
+            "Leave no trace when I close it"
+          ]
+        }
+      ],
+      "act": "Save my choice",
+      "after": "This is a demo, so nothing was turned on.",
+      "notes": [
+        "The PIN lock is built but not switched on yet."
+      ],
+      "link": [
+        "app-icon",
+        "A plain icon"
+      ]
+    },
+    "app-icon": {
+      "code": "ST-24",
+      "group": "You and your phone",
+      "title": "A plain icon",
+      "lede": "So nobody reads “Men’s Conference” over your shoulder.",
+      "blocks": [
+        {
+          "h": "Which one?",
+          "choices": [
+            "The MCSA icon",
+            "A plain one, called “Notes”"
+          ]
+        },
+        {
+          "h": "Will it work on my phone?",
+          "text": [
+            "We don’t know yet. Some phones don’t let an app change its icon once it’s there."
+          ]
+        }
+      ],
+      "act": "Try it",
+      "after": "This is a demo, so your icon did not change."
+    },
+    "power-cut": {
+      "code": "X-10",
+      "group": "You and your phone",
+      "title": "A power cut is coming",
+      "lede": "What you’d see before the lights go. Made up: MCSA has no power-cut timetable yet.",
+      "blocks": [
+        {
+          "h": "Today, 18:00 to 20:00",
+          "quote": "A power cut is planned near you. We’ve saved what you need.",
+          "text": [
+            "You’d pick your area once, if you want this. We never use your location."
+          ]
+        },
+        {
+          "h": "What works with no signal",
+          "text": [
+            "The help numbers, always."
+          ]
+        }
+      ]
+    },
+    "no-picture": {
+      "code": "X-33",
+      "group": "You and your phone",
+      "title": "When a picture can’t load",
+      "lede": "A plain space takes its place, so the page never jumps and you never wait for a picture.",
+      "blocks": [
+        {
+          "h": "In the picture’s place",
+          "quote": "Picture not saved on this phone"
+        },
+        {
+          "h": "Why",
+          "text": [
+            "No signal, or you turned pictures off to save data. The words are always there."
+          ]
+        }
+      ]
+    },
+    "voice": {
+      "code": "X-18",
+      "group": "You and your phone",
+      "title": "Talk instead of type",
+      "lede": "What you’d see the first time you use the microphone. It isn’t built yet.",
+      "blocks": [
+        {
+          "h": "Before you start",
+          "text": [
+            "Your browser may send your voice to the company that made it, maybe outside South Africa. Typing never does that."
+          ]
+        },
+        {
+          "h": "Your choice",
+          "choices": [
+            "Use my voice",
+            "I’ll type"
+          ]
+        }
+      ],
+      "act": "Choose",
+      "after": "This is a demo, so the microphone stayed off.",
+      "notes": [
+        "Your voice would only become words. It never decides anything."
+      ]
+    },
+    "message-ask": {
+      "code": "X-13",
+      "group": "Getting messages",
+      "title": "Can we send you messages?",
+      "lede": "What you’d be asked once, and never nagged about. Nothing is sent to your phone today.",
+      "blocks": [
+        {
+          "h": "You’d get",
+          "list": [
+            "A reply to your post",
+            "A reminder you asked for"
+          ]
+        },
+        {
+          "h": "Your choice",
+          "choices": [
+            "Allow",
+            "Not now"
+          ]
+        }
+      ],
+      "act": "Choose",
+      "after": "This is a demo, so your phone wasn’t asked anything.",
+      "link": [
+        "locked-phone",
+        "What a locked phone shows"
+      ]
+    },
+    "locked-phone": {
+      "code": "X-14",
+      "group": "Getting messages",
+      "title": "What a locked phone shows",
+      "lede": "Whoever picks up your phone learns nothing.",
+      "blocks": [
+        {
+          "h": "The only words",
+          "quote": "You have something waiting in MCSA"
+        },
+        {
+          "h": "Never on a locked phone",
+          "list": [
+            "Names",
+            "What it’s about",
+            "Which room",
+            "That you see a professional"
+          ]
+        }
+      ]
+    },
+    "did-it-help": {
+      "code": "X-22",
+      "group": "Getting messages",
+      "title": "Did that help?",
+      "lede": "A small question after some things, like a lesson. Never after you ask for help or have a heavy day.",
+      "blocks": [
+        {
+          "h": "Did that help?",
+          "choices": [
+            "Yes",
+            "A bit",
+            "Not really",
+            "Skip"
+          ]
+        }
+      ],
+      "act": "Answer",
+      "after": "This is a demo, so your answer was not kept."
+    },
+    "research": {
+      "code": "ST-10",
+      "group": "Research",
+      "title": "Research: your say",
+      "lede": "You never have to join research to use MCSA or to get help. No study is running yet.",
+      "blocks": [
+        {
+          "h": "Group totals",
+          "text": [
+            "Your answers mixed with many others, with no name."
+          ],
+          "choices": [
+            "Yes",
+            "No"
+          ]
+        },
+        {
+          "h": "Later, maybe",
+          "list": [
+            "A study that follows men over time, with its own yes",
+            "A talk with a researcher, with a yes each time"
+          ]
+        }
+      ],
+      "act": "Save my choice",
+      "after": "This is a demo, so nothing was saved.",
+      "link": [
+        "research-leave",
+        "Leaving a study"
+      ]
+    },
+    "research-question": {
+      "code": "ST-26",
+      "group": "Research",
+      "title": "One short question",
+      "lede": "What a question from a study would look like. At most three a day, for a week. Made up.",
+      "blocks": [
+        {
+          "h": "From “Example study”",
+          "text": [
+            "An ethics committee would have to say yes first."
+          ]
+        },
+        {
+          "h": "Did you speak to a friend today?",
+          "choices": [
+            "Yes",
+            "No",
+            "Skip"
+          ]
+        }
+      ],
+      "act": "Answer",
+      "after": "This is a demo, so nothing was sent.",
+      "notes": [
+        "Skipping changes nothing."
+      ],
+      "link": [
+        "research-leave",
+        "Leave this study"
+      ]
+    },
+    "research-leave": {
+      "code": "ST-13",
+      "group": "Research",
+      "title": "Leave the study?",
+      "lede": "You don’t have to say why, and nothing else in the app changes. Made up.",
+      "blocks": [
+        {
+          "h": "What happens",
+          "text": [
+            "From now on your information isn’t used. Group totals that are already out can’t be taken back."
+          ]
+        },
+        {
+          "h": "Your choice",
+          "choices": [
+            "Leave",
+            "Stay"
+          ]
+        }
+      ],
+      "act": "Choose",
+      "after": "This is a demo, so there was no study to leave."
+    },
+    "research-helped": {
+      "code": "ST-14",
+      "group": "Research",
+      "title": "What your answers did",
+      "lede": "What men said, and what changed because of it. Only you would see which studies you were in. Made up.",
+      "blocks": [
+        {
+          "h": "Example study",
+          "rows": [
+            [
+              "Men said",
+              "Evenings are the hardest"
+            ],
+            [
+              "So we",
+              "Would open more rooms after 18:00"
+            ]
+          ]
+        }
+      ]
+    },
+    "open-numbers": {
+      "code": "N74",
+      "group": "Open numbers",
+      "title": "MCSA in numbers",
+      "lede": "Anyone could read this. Things men did, never time in the app. The figures are made up; there is no pilot yet.",
+      "blocks": [
+        {
+          "h": "This quarter",
+          "rows": [
+            [
+              "Went to a crew meet-up",
+              "About 120"
+            ],
+            [
+              "Finished a course",
+              "About 60"
+            ],
+            [
+              "Reached a person after asking",
+              "About 45"
+            ],
+            [
+              "In Northern Cape",
+              "Too few to show"
+            ]
+          ]
+        }
+      ],
+      "link": [
+        "how-we-count",
+        "How we count"
+      ]
+    },
+    "how-we-count": {
+      "code": "N77",
+      "group": "Open numbers",
+      "title": "How we count",
+      "lede": "How a number is made, and how we make sure it never points to a man. This is the plan.",
+      "blocks": [
+        {
+          "h": "The rules",
+          "list": [
+            "Fewer than 10 men: we don’t show it",
+            "We round to the nearest 5",
+            "We check that two numbers together can’t give a man away",
+            "Two people say yes before anything goes out"
+          ]
+        },
+        {
+          "h": "What a number can’t tell you",
+          "text": [
+            "That two things happen together doesn’t mean one caused the other."
+          ]
+        }
+      ]
+    },
+    "what-we-shared": {
+      "code": "N78",
+      "group": "Open numbers",
+      "title": "What we’ve shared",
+      "lede": "Every set of numbers that ever left MCSA, and why. Made up; nothing has been shared yet.",
+      "blocks": [
+        {
+          "h": "Shared",
+          "rows": [
+            [
+              "Crew meet-ups by province",
+              "For the yearly report"
+            ]
+          ]
+        },
+        {
+          "h": "The yearly report",
+          "rows": [
+            [
+              "Posts we removed",
+              "About 40"
+            ],
+            [
+              "Decisions we changed",
+              "Too few to show"
+            ]
+          ]
+        }
+      ],
+      "link": [
+        "how-we-count",
+        "How we count"
+      ]
+    },
+    "waiting-room": {
+      "code": "X-38",
+      "group": "Waiting to join the team",
+      "title": "We’re glad you’re here",
+      "lede": "What someone sees while we check him before he joins the team. Made up.",
+      "blocks": [
+        {
+          "h": "Where you are",
+          "rows": [
+            [
+              "Your papers",
+              "Here"
+            ],
+            [
+              "A person checks them",
+              "Now"
+            ],
+            [
+              "After that",
+              "Your training"
+            ]
+          ]
+        },
+        {
+          "h": "While you wait",
+          "text": [
+            "Have a look around with made-up men, or read about MCSA."
+          ]
+        }
+      ],
+      "link": [
+        "look-around",
+        "Look around"
+      ]
+    },
+    "look-around": {
+      "code": "X-39",
+      "group": "Waiting to join the team",
+      "title": "Look around",
+      "lede": "A short tour for someone waiting to join. Every man and post is made up.",
+      "blocks": [
+        {
+          "h": "The stops",
+          "list": [
+            "Majita: where men talk",
+            "Firesides: rooms on one topic",
+            "Better Man: goals, courses and a journal",
+            "Help: always first on every screen"
+          ]
+        }
+      ],
+      "link": [
+        "read-the-wall",
+        "Read the wall"
+      ]
+    },
+    "read-the-wall": {
+      "code": "X-40",
+      "group": "Waiting to join the team",
+      "title": "Read the wall",
+      "lede": "You could read the open wall while you wait, and nothing else. These posts are made up.",
+      "blocks": [
+        {
+          "h": "Before you read",
+          "text": [
+            "Men trust us with their words: no screenshots, no sharing, no contact."
+          ],
+          "ticks": [
+            "I’ll keep to that"
+          ]
+        },
+        {
+          "h": "Brother K",
+          "quote": "First month sober from Sunday beers with my uncles. Quiet house. Good quiet."
+        },
+        {
+          "h": "Brother T",
+          "quote": "My boy asked me to teach him to drive. I’m the one who’s nervous."
+        }
+      ],
+      "act": "I’ve read this",
+      "after": "This is a demo, so nothing was recorded.",
+      "notes": [
+        "Private rooms, crews and messages never show here. A lawyer has to check these words before real posts do."
+      ]
+    },
+    "make-it-yours": {
+      "code": "X-37",
+      "group": "Waiting to join the team",
+      "title": "Make it work for you",
+      "lede": "The last step for everyone who joins the team. Skip it if you like. Made up.",
+      "blocks": [
+        {
+          "h": "Language",
+          "choices": [
+            "English",
+            "isiZulu",
+            "isiXhosa",
+            "Setswana",
+            "Afrikaans"
+          ]
+        },
+        {
+          "h": "Easier to use",
+          "many": [
+            "Bigger words",
+            "Less movement",
+            "Read it out loud"
+          ]
+        }
+      ],
+      "act": "Save my choice",
+      "after": "This is a demo, so nothing changed on this phone.",
+      "notes": [
+        "You can really change these in Settings."
+      ]
+    }
+  }
+}

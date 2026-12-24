@@ -48,6 +48,7 @@
         <a class="inline-link" href="/public/faq" data-faq-link>Common questions</a>
         <a class="inline-link" href="/public/guidelines">House rules</a>
         <a class="inline-link" href="/public/glossary">What the words mean</a>
+        <a class="inline-link" href="/demo" data-sveltekit-reload>Pages to try (demos)</a>
       </div>
     </section>
 

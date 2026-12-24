@@ -1,0 +1,529 @@
+{
+  "version": "0.1.0",
+  "status": "⟦COPY-UNREVIEWED⟧ demo words for grootmen. ⟦CLINICIAN-UNSIGNED⟧ and lawyer to check: the agreement, the pause and who may read a chat. Every man, message and figure is made up.",
+  "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
+  "base": "/grootman/demo",
+  "home": [
+    "/grootman",
+    "Grootman home"
+  ],
+  "title": "Pages to try",
+  "lede": "Made-up pages that show what is planned for grootmen. Nothing you type or pick here is sent or kept.",
+  "pages": {
+    "later": {
+      "code": "GM-49",
+      "group": "Becoming a grootman",
+      "title": "One day, it could be you",
+      "lede": "A man who was helped might see this card once. Never on a help page, and never after a heavy day.",
+      "blocks": [
+        {
+          "h": "The card",
+          "quote": "Rise by lifting others. One day you could be a grootman for another brother.",
+          "choices": [
+            "Tell me more",
+            "Not for me"
+          ]
+        }
+      ],
+      "act": "Choose",
+      "after": "This is a demo, so nothing was saved.",
+      "notes": [
+        "“Not for me” would mean he never sees it again."
+      ]
+    },
+    "invited": {
+      "code": "GM-03",
+      "group": "Becoming a grootman",
+      "title": "We think you’d make a good grootman",
+      "lede": "What a man sees when the coordinator invites him. Nobody else is told.",
+      "blocks": [
+        {
+          "h": "What it is",
+          "text": [
+            "You walk beside a man or two: you check in, you listen, you co-sign his goals."
+          ]
+        },
+        {
+          "h": "What it isn’t",
+          "text": [
+            "You are not his counsellor, and you never carry a crisis alone."
+          ]
+        },
+        {
+          "h": "Your answer",
+          "choices": [
+            "Tell me more",
+            "Not for me"
+          ]
+        }
+      ],
+      "act": "Answer",
+      "after": "This is a demo, so nobody was told.",
+      "notes": [
+        "Saying no costs nothing. We won’t ask again unless you do."
+      ],
+      "link": [
+        "agree",
+        "What you’d agree to"
+      ]
+    },
+    "agree": {
+      "code": "GM-06",
+      "group": "Becoming a grootman",
+      "title": "What you’d agree to",
+      "lede": "We lift men, so men can lift each other, and South Africa rises with them. A lawyer still has to check these words.",
+      "blocks": [
+        {
+          "h": "What we’d record",
+          "list": [
+            "That you are a grootman, and when you started",
+            "Your training",
+            "What you do as a grootman, never what a man tells you"
+          ]
+        },
+        {
+          "h": "How we ride",
+          "list": [
+            "He leads, you walk beside him",
+            "Be honest, even when it’s “I don’t know”",
+            "What he tells you stays with you, unless someone is in danger"
+          ]
+        },
+        {
+          "h": "Two separate ticks",
+          "ticks": [
+            "I’ve read what is recorded",
+            "I agree to how we ride"
+          ]
+        },
+        {
+          "h": "Only if you want",
+          "many": [
+            "Put my team on the Flexes board"
+          ]
+        }
+      ],
+      "act": "Sign",
+      "after": "This is a demo, so nothing was signed.",
+      "link": [
+        "youre-in",
+        "What happens after"
+      ]
+    },
+    "youre-in": {
+      "code": "GM-09",
+      "group": "Becoming a grootman",
+      "title": "You’re a grootman",
+      "lede": "What a man sees once his training is done.",
+      "blocks": [
+        {
+          "h": "Welcome, grootman",
+          "quote": "Some man is going to be glad you said yes."
+        },
+        {
+          "h": "What happens next",
+          "rows": [
+            [
+              "Your status",
+              "Active"
+            ]
+          ],
+          "list": [
+            "The coordinator suggests a man to you",
+            "You both say yes, or you don’t ride",
+            "No match yet? You wait on the list, and that’s fine"
+          ]
+        }
+      ]
+    },
+    "talk": {
+      "code": "GM-12",
+      "group": "Riding with a man",
+      "title": "Talking with your man",
+      "lede": "The chat between a grootman and his man. This one is made up.",
+      "blocks": [
+        {
+          "h": "Example man",
+          "quote": "Eish, made it through the week.",
+          "rows": [
+            [
+              "You",
+              "Proud of you, boet. What helped?"
+            ],
+            [
+              "Example man",
+              "Walking before work."
+            ]
+          ]
+        },
+        {
+          "h": "Your message",
+          "field": "Write to him"
+        },
+        {
+          "h": "Who can read it",
+          "text": [
+            "You two. A supervisor may read it only after a report or a safety worry, and then your man is told. No machine reads it."
+          ]
+        }
+      ],
+      "act": "Try sending it",
+      "after": "This is a demo, so nothing was sent.",
+      "notes": [
+        "If tonight is heavy, Help is one tap away for both of you."
+      ],
+      "link": [
+        "check-in",
+        "Plan a check-in"
+      ]
+    },
+    "check-in": {
+      "code": "GM-13",
+      "group": "Riding with a man",
+      "title": "Plan a check-in",
+      "lede": "You suggest a time, he says yes or picks another.",
+      "blocks": [
+        {
+          "h": "When",
+          "choices": [
+            "Thursday evening",
+            "Saturday morning",
+            "Let him pick"
+          ]
+        },
+        {
+          "h": "Remind us both?",
+          "choices": [
+            "Yes, a plain reminder",
+            "No"
+          ]
+        }
+      ],
+      "act": "Try suggesting it",
+      "after": "This is a demo, so he wasn’t asked.",
+      "notes": [
+        "Missed one? It happens. No points lost, nobody keeps score."
+      ]
+    },
+    "pairing-ended": {
+      "code": "GM-32",
+      "group": "Riding with a man",
+      "title": "Your ride together has ended",
+      "lede": "What a grootman sees when a pairing ends, whoever ended it.",
+      "blocks": [
+        {
+          "h": "The ending",
+          "quote": "Your pairing with Example man has ended. Thanks for riding with him.",
+          "text": [
+            "You aren’t told why, and that’s on purpose. The chat closes and you have a free place again."
+          ]
+        },
+        {
+          "h": "Want to talk about it?",
+          "field": "Write to the coordinator",
+          "long": true
+        }
+      ],
+      "act": "Try sending it",
+      "after": "This is a demo, so nothing was sent."
+    },
+    "crew-reports": {
+      "code": "GM-17",
+      "group": "Riding with a man",
+      "title": "Reports from your crew",
+      "lede": "For a man who guides a crew. You can talk to someone or pass it on. You can’t remove anyone. Made up.",
+      "blocks": [
+        {
+          "h": "One open report",
+          "quote": "He keeps joking about my job after I asked him to stop.",
+          "rows": [
+            [
+              "When",
+              "Tuesday evening"
+            ]
+          ],
+          "choices": [
+            "Talk to him first",
+            "Pass it to a staff moderator"
+          ]
+        }
+      ],
+      "act": "Try it",
+      "after": "This is a demo, so nobody was contacted.",
+      "notes": [
+        "Worries about a man’s safety never come here. They go to the people on call."
+      ]
+    },
+    "rally-words": {
+      "code": "GM-18",
+      "group": "Riding with a man",
+      "title": "Rally words waiting",
+      "lede": "For a trained grootman when no moderator is on shift. The post is made up.",
+      "blocks": [
+        {
+          "h": "His post",
+          "quote": "First week back at work after a long time. Nervous.",
+          "rows": [
+            [
+              "He said yes to a rally",
+              "Yes"
+            ],
+            [
+              "Waiting",
+              "10 minutes"
+            ]
+          ]
+        },
+        {
+          "h": "What can brothers send?",
+          "choices": [
+            "Keep to stickers",
+            "Open words"
+          ]
+        }
+      ],
+      "act": "Choose",
+      "after": "This is a demo, so no rally changed.",
+      "notes": [
+        "Never in the sensitive room. How long it waits before it opens by itself is not decided yet."
+      ]
+    },
+    "tweak": {
+      "code": "GM-20",
+      "group": "Goals you co-sign",
+      "title": "Suggest a tweak",
+      "lede": "One line. He decides whether to change his goal. The goal is made up.",
+      "blocks": [
+        {
+          "h": "His goal",
+          "quote": "Phone away at supper, four nights a week."
+        },
+        {
+          "h": "Your line",
+          "field": "One small change"
+        }
+      ],
+      "act": "Try sending it",
+      "after": "This is a demo, so he wasn’t told.",
+      "link": [
+        "cant-cosign",
+        "I can’t co-sign this one"
+      ]
+    },
+    "cant-cosign": {
+      "code": "GM-21",
+      "group": "Goals you co-sign",
+      "title": "I can’t co-sign this one",
+      "lede": "No stress. The goal carries on, and he is offered someone else.",
+      "blocks": [
+        {
+          "h": "Why, if you want to say",
+          "choices": [
+            "Too busy now",
+            "Not my area",
+            "Something else",
+            "I’d rather not say"
+          ]
+        }
+      ],
+      "act": "Step aside",
+      "after": "This is a demo, so nothing changed.",
+      "notes": [
+        "He never sees the reason. Only the coordinator does."
+      ]
+    },
+    "progress": {
+      "code": "GM-22",
+      "group": "Goals you co-sign",
+      "title": "A goal you co-signed",
+      "lede": "What he chose to share, and nothing else. Made up.",
+      "blocks": [
+        {
+          "h": "Phone away at supper",
+          "rows": [
+            [
+              "Steps ticked",
+              "3 of 5"
+            ],
+            [
+              "By",
+              "End of the month"
+            ],
+            [
+              "His words",
+              "“Kids noticed.”"
+            ]
+          ]
+        },
+        {
+          "h": "Send a word of respect",
+          "field": "Your words"
+        }
+      ],
+      "act": "Try sending it",
+      "after": "This is a demo, so nothing was sent.",
+      "notes": [
+        "No streaks, and he is never compared with another man."
+      ]
+    },
+    "pay": {
+      "code": "GM-29",
+      "group": "You and MCSA",
+      "title": "Your pay",
+      "lede": "Grootmen are paid. How, and how much, is not decided yet.",
+      "blocks": [
+        {
+          "h": "So far",
+          "rows": [
+            [
+              "Paid to you",
+              "Nothing yet"
+            ],
+            [
+              "What counts",
+              "Not decided yet"
+            ],
+            [
+              "Rate",
+              "Not decided yet"
+            ]
+          ]
+        },
+        {
+          "h": "A question about pay?",
+          "field": "Ask it here"
+        }
+      ],
+      "act": "Try asking",
+      "after": "This is a demo, so nobody got your question."
+    },
+    "huddle": {
+      "code": "GM-48",
+      "group": "You and MCSA",
+      "title": "The grootmen’s huddle",
+      "lede": "We lift men, so men can lift each other. No names here, and nothing that points to a man. The messages are made up.",
+      "blocks": [
+        {
+          "h": "Today",
+          "rows": [
+            [
+              "Example grootman",
+              "How do you start when he goes quiet?"
+            ],
+            [
+              "Another one",
+              "I send “still here, no pressure”."
+            ]
+          ]
+        },
+        {
+          "h": "Once a month: a look back",
+          "text": [
+            "Come if you want. Skipping is fine and nobody asks why."
+          ],
+          "choices": [
+            "Join",
+            "Skip this month"
+          ]
+        }
+      ],
+      "act": "Save my choice",
+      "after": "This is a demo, so nobody was told."
+    },
+    "your-record": {
+      "code": "GM-31",
+      "group": "You and MCSA",
+      "title": "What is recorded about you",
+      "lede": "Only what you do as a grootman, never what a man told you. Made up.",
+      "blocks": [
+        {
+          "h": "Your log",
+          "rows": [
+            [
+              "Monday",
+              "You joined a pairing"
+            ],
+            [
+              "Friday",
+              "You co-signed a goal"
+            ]
+          ]
+        },
+        {
+          "h": "Who can see it",
+          "text": [
+            "You and the coordinator. Not other grootmen."
+          ]
+        },
+        {
+          "h": "Something wrong?",
+          "field": "What should be fixed?",
+          "long": true
+        }
+      ],
+      "act": "Try asking for a fix",
+      "after": "This is a demo, so nobody got your message."
+    },
+    "paused": {
+      "code": "GM-33",
+      "group": "You and MCSA",
+      "title": "Your role is paused",
+      "lede": "What a grootman sees while a person looks at a report about him. Made up.",
+      "blocks": [
+        {
+          "h": "What this means",
+          "list": [
+            "No new men for now",
+            "Your men get another grootman, so nobody is left alone",
+            "You can still use the app like any man"
+          ]
+        },
+        {
+          "h": "What we don’t tell you",
+          "text": [
+            "Who raised it. How long this takes is not decided yet."
+          ]
+        },
+        {
+          "h": "Your side",
+          "field": "What happened, in your words",
+          "long": true
+        }
+      ],
+      "act": "Ask for a second look",
+      "after": "This is a demo, so nothing was sent."
+    },
+    "goodbye": {
+      "code": "N106",
+      "group": "You and MCSA",
+      "title": "Thank you, grootman",
+      "lede": "What a man sees when he stops being a grootman. The figures are made up.",
+      "blocks": [
+        {
+          "h": "What you gave",
+          "quote": "Men walked further because you walked with them.",
+          "rows": [
+            [
+              "Men you rode with",
+              "4"
+            ],
+            [
+              "Goals you co-signed",
+              "9"
+            ]
+          ]
+        },
+        {
+          "h": "Anything we could do better?",
+          "field": "Only if you want to",
+          "long": true
+        }
+      ],
+      "act": "Try sending it",
+      "after": "This is a demo, so nothing was sent.",
+      "notes": [
+        "Only he would see this. The door stays open."
+      ]
+    }
+  }
+}

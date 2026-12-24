@@ -1,15 +1,15 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 33,
-    "partly": 92,
-    "demo": 92,
+    "works": 37,
+    "partly": 105,
+    "demo": 263,
     "listed-built": 16,
     "code+test": 18,
     "code-only": 26,
     "test-only": 10,
-    "not-found": 280,
-    "stub": 7,
+    "not-found": 90,
+    "stub": 9,
     "not-started": 0,
     "blocked": 0,
     "roadmap": 11,
@@ -55,10 +55,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "static/manifest.webmanifest",
+      "note": "the phone shows its own start picture from the app name and icon; no splash page of ours, so nothing delays help"
     },
     {
       "code": "A0",
@@ -1617,10 +1617,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/journal-backup — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "BM-33",
@@ -1628,10 +1628,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/journal-asked — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "BM-34",
@@ -1639,10 +1639,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/journal-choose — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "BM-42",
@@ -1650,10 +1650,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/journal-save — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "BM-43",
@@ -1672,10 +1672,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/webinars — tests/e2e/onboarding-batch-03-part1.spec.ts",
+      "note": "demo talks only; no recordings exist"
     },
     {
       "code": "BM-16",
@@ -3124,10 +3124,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/mood-ring — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "N32",
@@ -3168,10 +3168,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/research — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "ST-11",
@@ -3201,10 +3201,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/research-leave — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "ST-26",
@@ -3212,10 +3212,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/research-question — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "ST-14",
@@ -3223,10 +3223,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/research-helped — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "ST-15",
@@ -3234,10 +3234,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/mood-map — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "ST-16",
@@ -3267,10 +3267,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/my-details — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "N33",
@@ -3344,10 +3344,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/pin-and-exit — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "ST-22",
@@ -3366,10 +3366,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/app-icon — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "N39",
@@ -3388,10 +3388,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/recover — tests/e2e/recover-early-words.spec.ts, tests/tier1/identity-consent.test.ts",
+      "note": "a new passphrase and five new codes work with a recovery code; not from Settings with the old passphrase"
     },
     {
       "code": "N41",
@@ -3509,10 +3509,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/demo/later — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "GM-02",
@@ -3531,10 +3531,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/demo/invited — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "GM-04",
@@ -3564,10 +3564,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/demo/agree — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "N54",
@@ -3608,10 +3608,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/demo/youre-in — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "N52",
@@ -3663,10 +3663,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/demo/talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "GM-13",
@@ -3674,10 +3674,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/demo/check-in — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "GM-47",
@@ -3729,10 +3729,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/demo/crew-reports — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "GM-18",
@@ -3740,10 +3740,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/demo/rally-words — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "GM-19",
@@ -3773,10 +3773,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/demo/tweak — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "GM-21",
@@ -3784,10 +3784,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/demo/cant-cosign — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "GM-22",
@@ -3795,10 +3795,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/demo/progress — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "GM-23",
@@ -3872,10 +3872,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/demo/pay — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "GM-30",
@@ -3894,10 +3894,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/demo/huddle — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "GM-31",
@@ -3905,10 +3905,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/demo/your-record — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "GM-32",
@@ -3916,10 +3916,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/demo/pairing-ended — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "GM-33",
@@ -3927,10 +3927,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/demo/paused — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "GM-34",
@@ -3960,10 +3960,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/goodbye, /grootman/demo/goodbye — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check and open page; nothing is sent or kept"
     },
     {
       "code": "GM-36",
@@ -3971,10 +3971,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/grootman-home — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "GM-37",
@@ -3982,10 +3982,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/grootman-applications — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "GM-38",
@@ -3993,10 +3993,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/grootman-applicant — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "GM-39",
@@ -4004,10 +4004,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/grootman-training — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "GM-40",
@@ -4015,10 +4015,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/grootman-match — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "GM-41",
@@ -4026,10 +4026,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/grootman-places — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "GM-42",
@@ -4037,10 +4037,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/grootman-another — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "GM-43",
@@ -4048,10 +4048,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/grootman-support — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "GM-44",
@@ -4059,10 +4059,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/grootman-reports — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "GM-45",
@@ -4070,10 +4070,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/grootman-breaks — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "GM-46",
@@ -4081,10 +4081,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/grootman-settings — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "PR-01",
@@ -4092,10 +4092,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/notice — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "N42",
@@ -4103,10 +4103,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/agreement — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "E1",
@@ -4136,10 +4136,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/prove — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "/mfa/enrol",
@@ -4180,10 +4180,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/more-needed — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-04",
@@ -4191,10 +4191,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/declined — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "N107",
@@ -4202,10 +4202,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/welcome — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "N49",
@@ -4213,10 +4213,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/profile — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "N45",
@@ -4235,10 +4235,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/alert-settings — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "N51",
@@ -4246,10 +4246,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/pay — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "E4",
@@ -4268,10 +4268,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/recheck — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-06",
@@ -4279,10 +4279,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/system-status — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-07",
@@ -4455,10 +4455,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/shift-summary — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-19",
@@ -4490,8 +4490,8 @@
       "section": "§8 Professional (pro) journey",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/expert/demo/answer — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content behind the professional check; nothing is sent or kept"
+      "evidence": "/expert/demo/answer — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "N46",
@@ -4523,8 +4523,8 @@
       "section": "§8 Professional (pro) journey",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/expert/demo/booking-change — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content behind the professional check; nothing is sent or kept"
+      "evidence": "/expert/demo/booking-change — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-24",
@@ -4534,8 +4534,8 @@
       "section": "§8 Professional (pro) journey",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/expert/demo/his-details — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content behind the professional check; nothing is sent or kept"
+      "evidence": "/expert/demo/his-details — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-48",
@@ -4543,10 +4543,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/ask-journal — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-49",
@@ -4554,10 +4554,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/shared-journal — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-50",
@@ -4578,8 +4578,8 @@
       "section": "§8 Professional (pro) journey",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/expert/demo/his-tools — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content behind the professional check; nothing is sent or kept"
+      "evidence": "/expert/demo/his-tools — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-25",
@@ -4622,8 +4622,8 @@
       "section": "§8 Professional (pro) journey",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/expert/demo/notes — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content behind the professional check; nothing is sent or kept"
+      "evidence": "/expert/demo/notes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-27",
@@ -4642,10 +4642,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/export-notes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-29",
@@ -4653,10 +4653,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/notes-request — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-30",
@@ -4664,10 +4664,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/correction — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-31",
@@ -4675,10 +4675,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/edit-history-ask — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-32",
@@ -4686,10 +4686,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/edit-history — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-33",
@@ -4697,10 +4697,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/refer — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-34",
@@ -4708,10 +4708,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/referrals — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-35",
@@ -4732,8 +4732,8 @@
       "section": "§8 Professional (pro) journey",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/expert/demo/lessons — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content behind the professional check; nothing is sent or kept"
+      "evidence": "/expert/demo/lessons — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "N120",
@@ -4741,10 +4741,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/lesson-steps — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-37",
@@ -4754,8 +4754,8 @@
       "section": "§8 Professional (pro) journey",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/expert/demo/review-lesson — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content behind the professional check; nothing is sent or kept"
+      "evidence": "/expert/demo/review-lesson — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-38",
@@ -4763,10 +4763,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/course-outline — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-39",
@@ -4774,10 +4774,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/host-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-40",
@@ -4796,10 +4796,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/supervision — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-53",
@@ -4807,10 +4807,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/huddle — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-41",
@@ -4829,10 +4829,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/your-record — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-43",
@@ -4842,8 +4842,8 @@
       "section": "§8 Professional (pro) journey",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/expert/demo/breaks — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content behind the professional check; nothing is sent or kept"
+      "evidence": "/expert/demo/breaks — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-44",
@@ -4853,8 +4853,8 @@
       "section": "§8 Professional (pro) journey",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/expert/demo/ratings — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content behind the professional check; nothing is sent or kept"
+      "evidence": "/expert/demo/ratings — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "N50",
@@ -4862,10 +4862,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/course-for-pros — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-45",
@@ -4875,8 +4875,8 @@
       "section": "§8 Professional (pro) journey",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/expert/demo/pause — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content behind the professional check; nothing is sent or kept"
+      "evidence": "/expert/demo/pause — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-46",
@@ -4886,8 +4886,8 @@
       "section": "§8 Professional (pro) journey",
       "status": "demo",
       "how": "set by hand",
-      "evidence": "/expert/demo/hand-over — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content behind the professional check; nothing is sent or kept"
+      "evidence": "/expert/demo/hand-over — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "N105",
@@ -4895,10 +4895,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/goodbye — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-47",
@@ -4906,10 +4906,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/status-changed — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "PR-54",
@@ -4917,10 +4917,10 @@
       "tag": "P",
       "disposition": "NEW",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/report-about-you — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     {
       "code": "N61",
@@ -4928,10 +4928,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/training — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "MD-26",
@@ -4939,10 +4939,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/invited — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "MD-01",
@@ -4950,10 +4950,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/notice — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "MD-02",
@@ -4961,10 +4961,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/choices — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "MD-03",
@@ -4972,10 +4972,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/today — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "D1",
@@ -4994,10 +4994,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/room-rules — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "MD-05",
@@ -5027,10 +5027,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/held — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "MD-27",
@@ -5038,10 +5038,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/burst — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "N60",
@@ -5049,10 +5049,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/room-request — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "D2",
@@ -5082,10 +5082,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/report — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "MD-09",
@@ -5093,10 +5093,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/decide — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "MD-10",
@@ -5104,10 +5104,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/member-actions — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "MD-11",
@@ -5115,10 +5115,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/timeout — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "MD-12",
@@ -5126,10 +5126,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/rally — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "MD-28",
@@ -5137,10 +5137,10 @@
       "tag": "P",
       "disposition": "NEW",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/live-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "MD-13",
@@ -5148,10 +5148,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/auto-opened — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "MD-14",
@@ -5170,10 +5170,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/earlier-versions — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "MD-16",
@@ -5181,10 +5181,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/send-versions — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "N56",
@@ -5203,10 +5203,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/second-review — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "D3",
@@ -5225,10 +5225,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/law-report — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "MD-17",
@@ -5236,10 +5236,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/feels-off — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "N58",
@@ -5247,10 +5247,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/how-you-are — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "MD-18",
@@ -5258,10 +5258,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/handover — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "N59",
@@ -5269,10 +5269,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/room — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "MD-19",
@@ -5280,10 +5280,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/rules-library — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "MD-20",
@@ -5291,10 +5291,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/practice — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "MD-21",
@@ -5302,10 +5302,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/what-we-watch — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "MD-22",
@@ -5313,10 +5313,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/your-record — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "MD-23",
@@ -5324,10 +5324,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/moderate/decisions — tests/e2e/moderate-decisions.spec.ts",
+      "note": "decisions on reports, with who, why and when; not yet split by room"
     },
     {
       "code": "MD-24",
@@ -5335,10 +5335,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/alerts — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "MD-25",
@@ -5346,10 +5346,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/access-changed — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "N106",
@@ -5357,10 +5357,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/goodbye, /grootman/demo/goodbye — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check and open page; nothing is sent or kept"
     },
     {
       "code": "N62",
@@ -5368,10 +5368,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/admin — tests/e2e/staff-look.spec.ts, src/routes/admin/+page.server.ts",
+      "note": "links and live counts; no incident or rights-request queue yet"
     },
     {
       "code": "N72",
@@ -5379,10 +5379,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/staff — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "AD-01",
@@ -5390,10 +5390,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/who-sees-what — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "AD-02",
@@ -5401,10 +5401,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/two-people — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "AD-03",
@@ -5412,10 +5412,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/access-review — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "AD-04",
@@ -5423,10 +5423,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/sealed-account — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "/verify",
@@ -5445,10 +5445,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/registration-checks — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "N112",
@@ -5456,10 +5456,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/ratings — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "AD-06",
@@ -5489,9 +5489,9 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/admin/chain — tests/e2e/admin-chain.spec.ts",
       "note": ""
     },
     {
@@ -5511,10 +5511,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/incident — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "N64",
@@ -5522,10 +5522,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/data-leak — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "N65",
@@ -5533,10 +5533,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/rights — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "N69",
@@ -5544,10 +5544,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/open-report — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "AD-08",
@@ -5577,10 +5577,10 @@
       "tag": "P",
       "disposition": "NEW",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/number-recheck — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "N71",
@@ -5588,10 +5588,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/clinical-rules — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "N70",
@@ -5599,10 +5599,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/content — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "AD-10",
@@ -5610,10 +5610,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/sign-off — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "AD-11",
@@ -5643,10 +5643,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/man-power-rules — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "AD-14",
@@ -5654,10 +5654,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/settings — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "N67",
@@ -5665,10 +5665,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/health — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "N66",
@@ -5676,10 +5676,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/roster — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "AD-15",
@@ -5687,10 +5687,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/power-cuts — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "AD-16",
@@ -5698,10 +5698,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/demo-switch — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "CP-01",
@@ -5709,10 +5709,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/partner-check — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "CP-02",
@@ -5720,10 +5720,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/partner-listing — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "N123",
@@ -5753,10 +5753,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/partner-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "CP-05",
@@ -5775,10 +5775,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/sponsor-signin — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "SP-02",
@@ -5786,10 +5786,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/sponsor-setup — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "N75",
@@ -5797,10 +5797,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/sponsor-home — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "SP-03",
@@ -5808,10 +5808,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/sponsor-codes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "SP-04",
@@ -5819,10 +5819,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/sponsor-sessions — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "SP-05",
@@ -5830,10 +5830,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/sponsor-report — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "SP-06",
@@ -5841,10 +5841,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/general-pool — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "AD-17",
@@ -5863,10 +5863,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/research-home — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "RS-02",
@@ -5874,10 +5874,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/studies — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "RS-03",
@@ -5885,10 +5885,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/made-up-data — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "RS-08",
@@ -5907,10 +5907,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/check-output — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "N68",
@@ -5918,10 +5918,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/releases — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "N78",
@@ -5929,10 +5929,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/what-we-shared — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "N74",
@@ -5940,10 +5940,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/open-numbers — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "N77",
@@ -5951,10 +5951,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/how-we-count — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "RS-05",
@@ -5962,10 +5962,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/who-said-yes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "RS-06",
@@ -5984,10 +5984,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/health-study — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "N76",
@@ -6050,10 +6050,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "src/lib/offline-queue.js — tests/e2e/offline-queue.spec.ts, tests/tier1/offline-queue.test.ts",
+      "note": "check-ins and consent only; posts, reactions, messages and reports are not queued"
     },
     {
       "code": "N80",
@@ -6061,10 +6061,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "tests/e2e/sync-honest-states.spec.ts",
+      "note": "said on each screen that needs signal; no page of its own"
     },
     {
       "code": "X-05",
@@ -6072,10 +6072,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "tests/e2e/slow-network.spec.ts, tests/e2e/stalled-files.spec.ts",
+      "note": "help and Home checked on a stuck line; not every screen"
     },
     {
       "code": "X-06",
@@ -6083,10 +6083,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "src/service-worker.ts — tests/e2e/offline-cold-open.spec.ts",
+      "note": "G63 changed the worker; review pending. No real phone used"
     },
     {
       "code": "X-07",
@@ -6116,10 +6116,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "stub",
+      "how": "set by hand",
+      "evidence": "/settings/dead-zone — src/routes/settings/dead-zone/+page.svelte, tests/e2e/a11y.spec.ts",
+      "note": "says plainly that nothing learns his signal times yet"
     },
     {
       "code": "X-10",
@@ -6127,10 +6127,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/power-cut — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "N81",
@@ -6204,10 +6204,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/still-there — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "+error",
@@ -6226,10 +6226,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/message-ask — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "X-14",
@@ -6237,10 +6237,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/locked-phone — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "X-15",
@@ -6270,10 +6270,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "tests/e2e/empty-states.spec.ts",
+      "note": "main member screens; not every list checked"
     },
     {
       "code": "X-16",
@@ -6281,10 +6281,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/language — tests/e2e/languages.spec.ts",
+      "note": "five languages listed, missing words marked; no native speaker has checked any"
     },
     {
       "code": "X-17",
@@ -6292,10 +6292,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "src/lib/access-prefs.js — tests/e2e/access-settings.spec.ts",
+      "note": "reads aloud with the phone's own voice; no speed or pause control checked"
     },
     {
       "code": "X-18",
@@ -6303,10 +6303,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/voice — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "X-19",
@@ -6314,10 +6314,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "tests/e2e/a11y.spec.ts, tests/e2e/scan-steps.spec.ts",
+      "note": "automated checks only; TalkBack and a real phone are human tasks"
     },
     {
       "code": "X-33",
@@ -6325,10 +6325,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/no-picture — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "X-20",
@@ -6358,10 +6358,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/did-it-help — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "X-25",
@@ -6369,10 +6369,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/privacy/receipts — tests/e2e/consent-receipts.spec.ts",
+      "note": "a page of receipts; no receipt at the moment of the change, no download"
     },
     {
       "code": "X-36",
@@ -6380,10 +6380,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/choices — tests/e2e/demo-pages.spec.ts",
+      "note": "same page as MD-02"
     },
     {
       "code": "X-37",
@@ -6391,10 +6391,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/make-it-yours — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "X-38",
@@ -6402,10 +6402,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/waiting-room — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "X-39",
@@ -6413,10 +6413,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/look-around — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "X-40",
@@ -6424,10 +6424,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/demo/read-the-wall — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     {
       "code": "X-41",
@@ -6435,10 +6435,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/flexes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "X-42",
@@ -6446,10 +6446,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/team-huddle — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     {
       "code": "X-26",
@@ -6457,10 +6457,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/about — tests/e2e/settings-batch-11-part1.spec.ts",
+      "note": "the line is on the About page; beside the help numbers it belongs to the Crisis builder"
     },
     {
       "code": "X-27",
@@ -6468,10 +6468,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/settings/about — tests/e2e/settings-batch-11-part1.spec.ts",
+      "note": "company name and number left out until known"
     },
     {
       "code": "X-28",
@@ -6501,10 +6501,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/moderate/demo/practice — tests/e2e/demo-pages.spec.ts",
+      "note": "the marker shows on the practice page only; not on every practice item"
     },
     {
       "code": "X-23",
@@ -6523,10 +6523,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/expert/demo/system-status, /admin/demo/health — tests/e2e/demo-pages.spec.ts",
+      "note": "made-up answers; no live strip"
     },
     {
       "code": "X-31",
@@ -6534,10 +6534,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "stub",
+      "how": "set by hand",
+      "evidence": "/lock/pin, /lock/unlock — tests/e2e/onboarding-batch-04-part2.spec.ts",
+      "note": "PIN lock not switched on (operator item); no quick-exit button"
     },
     {
       "code": "X-34",
@@ -6556,10 +6556,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "src/lib/mockup-runtime/wire.js — tests/e2e/honest-copy.spec.ts",
+      "note": "the false line is removed before it is shown"
     },
     {
       "code": "CH-W1",
@@ -6567,10 +6567,10 @@
       "tag": "-",
       "disposition": "NEW",
       "section": "§12 Channels outside the app: WhatsApp and USSD",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/wa-menu — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "CH-W2",
@@ -6578,10 +6578,10 @@
       "tag": "-",
       "disposition": "NEW",
       "section": "§12 Channels outside the app: WhatsApp and USSD",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/wa-about — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "CH-W3",
@@ -6600,10 +6600,10 @@
       "tag": "-",
       "disposition": "NEW",
       "section": "§12 Channels outside the app: WhatsApp and USSD",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/wa-event — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "CH-U00",
@@ -6611,10 +6611,10 @@
       "tag": "-",
       "disposition": "NEW",
       "section": "§12 Channels outside the app: WhatsApp and USSD",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/ussd-start — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "CH-U01",
@@ -6677,10 +6677,10 @@
       "tag": "-",
       "disposition": "NEW",
       "section": "§12 Channels outside the app: WhatsApp and USSD",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/ussd-province — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "CH-U07",
@@ -6688,10 +6688,10 @@
       "tag": "-",
       "disposition": "NEW",
       "section": "§12 Channels outside the app: WhatsApp and USSD",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/ussd-meetups — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "CH-U08",
@@ -6699,10 +6699,10 @@
       "tag": "-",
       "disposition": "NEW",
       "section": "§12 Channels outside the app: WhatsApp and USSD",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/ussd-step — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "CH-U09",
@@ -6710,10 +6710,10 @@
       "tag": "-",
       "disposition": "NEW",
       "section": "§12 Channels outside the app: WhatsApp and USSD",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/ussd-grootman — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "CH-U10",
@@ -6732,10 +6732,10 @@
       "tag": "-",
       "disposition": "NEW",
       "section": "§12 Channels outside the app: WhatsApp and USSD",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/ussd-crews — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     },
     {
       "code": "CH-U12",
@@ -6743,10 +6743,10 @@
       "tag": "-",
       "disposition": "NEW",
       "section": "§12 Channels outside the app: WhatsApp and USSD",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/admin/demo/ussd-language — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept"
     }
   ]
 }

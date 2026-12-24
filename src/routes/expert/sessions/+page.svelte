@@ -63,18 +63,7 @@
       <a href="/expert/prepare" data-sveltekit-reload>Before you start a session</a>
       <a href="/expert/questions" data-sveltekit-reload>Questions for you</a>
       <a href="/expert/task" data-sveltekit-reload>Offer a task</a>
-      <details>
-        <summary>More pages to try (demos)</summary>
-        <a href="/expert/demo/answer" data-sveltekit-reload>Answer a question</a>
-        <a href="/expert/demo/booking-change" data-sveltekit-reload>Move or cancel a session</a>
-        <a href="/expert/demo/his-details" data-sveltekit-reload>Details he shared with you</a>
-        <a href="/expert/demo/his-tools" data-sveltekit-reload>The tools he uses</a>
-        <a href="/expert/demo/notes" data-sveltekit-reload>Session notes</a>
-        <a href="/expert/demo/lessons" data-sveltekit-reload>Your lessons</a>
-        <a href="/expert/demo/breaks" data-sveltekit-reload>Take a break</a>
-        <a href="/expert/demo/ratings" data-sveltekit-reload>Ratings and thanks</a>
-        <a href="/expert/demo/pause" data-sveltekit-reload>Pause or step back</a>
-      </details>
+      <a href="/expert/demo" data-sveltekit-reload>More pages to try (demos)</a>
     </nav>
     <a class="ghost" href="/expert" data-sveltekit-reload>Expert desk and on-call</a>
   </main>

@@ -1,10 +1,18 @@
 {
-  "version": "0.1.0",
-  "status": "⟦COPY-UNREVIEWED⟧ demo words for professionals (612 list PR-21 to PR-52). ⟦CLINICIAN-UNSIGNED⟧ for session notes, breaks and questions. Every person, figure and booking is made up.",
+  "version": "0.2.0",
+  "status": "⟦COPY-UNREVIEWED⟧ demo words for professionals. ⟦CLINICIAN-UNSIGNED⟧ for session notes, breaks, questions, the agreement and supervision. Every person, figure and booking is made up.",
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
+  "base": "/expert/demo",
+  "home": [
+    "/expert/sessions",
+    "Your sessions"
+  ],
+  "title": "Pages to try",
+  "lede": "Made-up pages that show what is planned for professionals. Nothing you type or pick here is sent or kept.",
   "pages": {
     "answer": {
       "code": "PR-21",
+      "group": "Men and sessions",
       "title": "Answer a question",
       "lede": "One answer, not an open chat. This question is made up, because men can't send questions yet.",
       "blocks": [
@@ -32,6 +40,7 @@
     },
     "booking-change": {
       "code": "PR-23",
+      "group": "Men and sessions",
       "title": "Move or cancel a session",
       "lede": "For a session you already confirmed. The booking is made up.",
       "blocks": [
@@ -68,6 +77,7 @@
     },
     "his-details": {
       "code": "PR-24",
+      "group": "Men and sessions",
       "title": "Details he shared with you",
       "lede": "Only you would see these, and only while he shares them. These are made up.",
       "blocks": [
@@ -105,6 +115,7 @@
     },
     "his-tools": {
       "code": "PR-52",
+      "group": "Men and sessions",
       "title": "The tools he uses",
       "lede": "Shown only if he agrees, and he can stop sharing at any time. These figures are made up.",
       "blocks": [
@@ -141,6 +152,7 @@
     },
     "notes": {
       "code": "PR-26",
+      "group": "Notes and records",
       "title": "Session notes",
       "lede": "Only you would read these, and he can ask for them. This is a demo, so don't type anything real.",
       "blocks": [
@@ -168,6 +180,7 @@
     },
     "lessons": {
       "code": "PR-36",
+      "group": "Lessons and talks",
       "title": "Your lessons",
       "lede": "Lessons you write for Better Man. These are made up, and you can't write one here yet.",
       "blocks": [
@@ -208,6 +221,7 @@
     },
     "review-lesson": {
       "code": "PR-37",
+      "group": "Lessons and talks",
       "title": "Review a lesson",
       "lede": "You check another expert's lesson before men see it. You can never review your own. This lesson is made up.",
       "blocks": [
@@ -244,6 +258,7 @@
     },
     "breaks": {
       "code": "PR-43",
+      "group": "Looking after yourself",
       "title": "Take a break",
       "lede": "Hard reading adds up. This page would show your own shift, and only to you. These figures are made up.",
       "blocks": [
@@ -277,6 +292,7 @@
     },
     "ratings": {
       "code": "PR-44",
+      "group": "You and MCSA",
       "title": "Ratings and thanks",
       "lede": "What men's ratings are used for, and who sees them.",
       "blocks": [
@@ -302,6 +318,7 @@
     },
     "pause": {
       "code": "PR-45",
+      "group": "You and MCSA",
       "title": "Pause or step back",
       "lede": "You can stop for a while, or leave. The men you work with are looked after first.",
       "blocks": [
@@ -333,6 +350,7 @@
     },
     "hand-over": {
       "code": "PR-46",
+      "group": "You and MCSA",
       "title": "Hand over your work",
       "lede": "Every man gets a named person before you go. This work and these names are made up.",
       "blocks": [
@@ -367,6 +385,1082 @@
       "after": "This is a demo, so nothing was handed over and no man was told.",
       "notes": [
         "Who holds a man's records after you leave is a question for the lawyer. Help requests you've claimed are on the expert desk."
+      ]
+    },
+    "notice": {
+      "code": "PR-01",
+      "group": "Joining as a professional",
+      "title": "What we record about you",
+      "lede": "We lift men, so men can lift each other, and South Africa rises with them. Before you send us anything, here is what we'd keep.",
+      "blocks": [
+        {
+          "h": "What is recorded",
+          "list": [
+            "Your account and the papers you send",
+            "What you do on staff pages, and when",
+            "The reason you type before you open a private record"
+          ]
+        },
+        {
+          "h": "Who can see it",
+          "text": [
+            "The founders who check professionals. You can see your own record too. How long it is kept is not decided yet; a lawyer has to say."
+          ]
+        },
+        {
+          "h": "Your rights",
+          "text": [
+            "You can ask to see it and to have mistakes fixed. You can also complain to the Information Regulator."
+          ]
+        },
+        {
+          "h": "Before you go on",
+          "ticks": [
+            "I've read this"
+          ]
+        }
+      ],
+      "act": "Carry on",
+      "after": "This is a demo, so nothing was recorded.",
+      "notes": [
+        "Reading this is not the same as agreeing. Anything you can say yes or no to comes later, on its own."
+      ],
+      "link": [
+        "agreement",
+        "The agreement"
+      ]
+    },
+    "agreement": {
+      "code": "N42",
+      "group": "Joining as a professional",
+      "title": "Professional agreement",
+      "lede": "How we work, one point at a time. A lawyer and a clinical lead still have to check these words.",
+      "blocks": [
+        {
+          "h": "Men come first",
+          "text": [
+            "You never start a direct message with a man. He decides if you see where he is, every time."
+          ]
+        },
+        {
+          "h": "When you are on call",
+          "text": [
+            "You take a request, you answer it, and you hand it over before you go. A person decides every step. No AI is used in a crisis."
+          ]
+        },
+        {
+          "h": "Pay",
+          "text": [
+            "Paid for on-call hours, for answers and for sessions. Never for sending a man somewhere else. The rates are not set yet."
+          ]
+        },
+        {
+          "h": "Records",
+          "text": [
+            "Your session notes stay locked in MCSA. You could copy your own notes to your practice system."
+          ]
+        },
+        {
+          "h": "When the law says you must speak up",
+          "text": [
+            "The rules are being set with our lawyer. No professional takes a real shift before they exist."
+          ]
+        },
+        {
+          "h": "Your answer",
+          "ticks": [
+            "I agree to work this way"
+          ]
+        }
+      ],
+      "act": "Sign",
+      "after": "This is a demo, so nothing was signed.",
+      "link": [
+        "prove",
+        "Prove it’s you"
+      ]
+    },
+    "prove": {
+      "code": "PR-02",
+      "group": "Joining as a professional",
+      "title": "Prove it's you",
+      "lede": "A person compares your ID with your photo. No machine matches faces.",
+      "blocks": [
+        {
+          "h": "What we would ask for",
+          "list": [
+            "Your ID",
+            "A photo of you, taken now",
+            "One person who has worked with you"
+          ]
+        },
+        {
+          "h": "Your reference",
+          "text": [
+            "We'd call them. This box is for a made-up name."
+          ],
+          "field": "Their name"
+        },
+        {
+          "h": "Who would see this",
+          "text": [
+            "Only the founder who checks you. It would be kept encrypted. How long is not decided yet."
+          ]
+        }
+      ],
+      "act": "Try sending it",
+      "after": "This is a demo, so nothing was sent. Please don’t use a real name here.",
+      "notes": [
+        "You can't add an ID or a photo on this page."
+      ]
+    },
+    "more-needed": {
+      "code": "PR-03",
+      "group": "Joining as a professional",
+      "title": "We need one more thing",
+      "lede": "What a professional sees when his check is not finished.",
+      "blocks": [
+        {
+          "h": "What is missing",
+          "quote": "Your registration card is hard to read. Please send a clearer photo of it.",
+          "rows": [
+            [
+              "Asked by",
+              "A founder"
+            ],
+            [
+              "Asked on",
+              "Tuesday"
+            ]
+          ]
+        },
+        {
+          "h": "What happens next",
+          "text": [
+            "Send it, and the check carries on from where it stopped. You don’t start again."
+          ]
+        },
+        {
+          "h": "Not sure what we mean?",
+          "field": "Ask a question",
+          "long": true
+        }
+      ],
+      "act": "Try asking",
+      "after": "This is a demo, so nobody got your question."
+    },
+    "declined": {
+      "code": "PR-04",
+      "group": "Joining as a professional",
+      "title": "Not verified this time",
+      "lede": "What a professional sees if the answer is no, with the reason.",
+      "blocks": [
+        {
+          "h": "The decision",
+          "rows": [
+            [
+              "Answer",
+              "Not verified"
+            ],
+            [
+              "Decided by",
+              "A founder"
+            ],
+            [
+              "Reason",
+              "The registration number belongs to someone else"
+            ]
+          ]
+        },
+        {
+          "h": "If you think we got it wrong",
+          "text": [
+            "Ask for a second look. A different person checks it, and you hear what he decided."
+          ],
+          "field": "What should he know?",
+          "long": true
+        }
+      ],
+      "act": "Ask for a second look",
+      "after": "This is a demo, so nothing was sent and nobody will look at it.",
+      "notes": [
+        "You could also close your account from your settings."
+      ]
+    },
+    "welcome": {
+      "code": "N107",
+      "group": "Joining as a professional",
+      "title": "Welcome to the team",
+      "lede": "What a professional sees once, after a person verifies him.",
+      "blocks": [
+        {
+          "h": "Tell the men you’ve joined?",
+          "text": [
+            "We’d post your name and profession as a new verified expert."
+          ],
+          "choices": [
+            "Yes, tell them",
+            "No, keep it quiet"
+          ]
+        },
+        {
+          "h": "Working with men",
+          "text": [
+            "A short course for every new professional. It isn’t written yet; the clinical lead will own it."
+          ]
+        }
+      ],
+      "act": "Save my choice",
+      "after": "This is a demo, so nothing was posted or saved.",
+      "link": [
+        "profile",
+        "Set up your profile"
+      ]
+    },
+    "profile": {
+      "code": "N49",
+      "group": "Joining as a professional",
+      "title": "Your profile",
+      "lede": "What men would see before they book you. These details are made up.",
+      "blocks": [
+        {
+          "h": "Shown to men",
+          "rows": [
+            [
+              "Name",
+              "Example Name"
+            ],
+            [
+              "Profession",
+              "Counsellor"
+            ],
+            [
+              "Checked with",
+              "His council"
+            ],
+            [
+              "Languages",
+              "English, isiZulu"
+            ],
+            [
+              "Area",
+              "Exampletown"
+            ]
+          ]
+        },
+        {
+          "h": "How you work",
+          "field": "In your own words",
+          "long": true
+        },
+        {
+          "h": "Sessions you offer",
+          "many": [
+            "Text",
+            "Call",
+            "Video",
+            "In person"
+          ]
+        },
+        {
+          "h": "What men don’t see",
+          "text": [
+            "Ratings go to MCSA staff only. There are no public scores and no “most booked” lists."
+          ]
+        }
+      ],
+      "act": "Try saving it",
+      "after": "This is a demo, so nothing was saved.",
+      "notes": [
+        "Whether a man can ask for a man, and how we’d show that, is still with our lawyer."
+      ]
+    },
+    "recheck": {
+      "code": "PR-05",
+      "group": "Joining as a professional",
+      "title": "Time for your registration check",
+      "lede": "We check every professional’s registration again every six months.",
+      "blocks": [
+        {
+          "h": "Your registration",
+          "rows": [
+            [
+              "Last checked",
+              "Six months ago"
+            ],
+            [
+              "Status",
+              "Due now"
+            ],
+            [
+              "Who checks",
+              "A founder"
+            ]
+          ]
+        },
+        {
+          "h": "What you need to do",
+          "text": [
+            "Nothing, unless we ask for a paper. If your registration has lapsed, your verified mark comes down until it is right again."
+          ]
+        }
+      ]
+    },
+    "shift-summary": {
+      "code": "PR-51",
+      "group": "Men and sessions",
+      "title": "End your shift",
+      "lede": "What you see when you go off call. The figures are made up.",
+      "blocks": [
+        {
+          "h": "This shift",
+          "rows": [
+            [
+              "Time on call",
+              "6 hours"
+            ],
+            [
+              "Requests you took",
+              "3"
+            ],
+            [
+              "Handed over",
+              "1"
+            ],
+            [
+              "Still open",
+              "0"
+            ]
+          ]
+        },
+        {
+          "h": "Support, if you want it",
+          "text": [
+            "You never have to talk about a shift. If you want to, you choose who with."
+          ],
+          "choices": [
+            "An outside support line",
+            "The clinical lead",
+            "Not now"
+          ]
+        }
+      ],
+      "act": "End shift",
+      "after": "This is a demo, so your on-call status did not change.",
+      "notes": [
+        "A shift can’t end while a request is still open. No shift is ever compared with someone else’s."
+      ]
+    },
+    "ask-journal": {
+      "code": "PR-48",
+      "group": "Men and sessions",
+      "title": "Ask to read his journal",
+      "lede": "Only for a man you already work with. The man and the request are made up.",
+      "blocks": [
+        {
+          "h": "Why you are asking",
+          "field": "One short line he will read"
+        },
+        {
+          "h": "What he would see",
+          "list": [
+            "Your line",
+            "That he can pick entries, or parts of them, or say no",
+            "That saying no costs him nothing",
+            "That you may have to act if an entry shows serious danger"
+          ]
+        }
+      ],
+      "act": "Try sending it",
+      "after": "This is a demo, so nobody was asked.",
+      "notes": [
+        "A lawyer still has to check the last line. Sessions never depend on his answer."
+      ],
+      "link": [
+        "shared-journal",
+        "What he chose to share"
+      ]
+    },
+    "shared-journal": {
+      "code": "PR-49",
+      "group": "Men and sessions",
+      "title": "What he chose to share",
+      "lede": "Only you could read this, and each look would be logged. The entry is made up.",
+      "blocks": [
+        {
+          "h": "Shared on Wednesday",
+          "quote": "Took the long way home so I could breathe before I walked in. It helped.",
+          "text": [
+            "He sent one part of one entry. You don’t see the rest, or how much there is."
+          ]
+        },
+        {
+          "h": "If he stops sharing",
+          "text": [
+            "You get nothing new. What happens to the part you already have is not decided yet."
+          ]
+        }
+      ]
+    },
+    "refer": {
+      "code": "PR-33",
+      "group": "Men and sessions",
+      "title": "Refer him to someone else",
+      "lede": "He says yes in writing first. Nothing goes anywhere without it.",
+      "blocks": [
+        {
+          "h": "Who to",
+          "choices": [
+            "Another MCSA professional",
+            "A psychiatrist",
+            "An outside service we checked",
+            "A grootman"
+          ]
+        },
+        {
+          "h": "What they would be told",
+          "field": "Only what they need",
+          "long": true
+        },
+        {
+          "h": "What he would see",
+          "text": [
+            "Your words, who gets them, and two buttons the same size: yes and no."
+          ]
+        }
+      ],
+      "act": "Try asking him",
+      "after": "This is a demo, so he wasn’t asked and nothing was shared.",
+      "notes": [
+        "Nobody is ever paid for a referral."
+      ],
+      "link": [
+        "referrals",
+        "Your referrals"
+      ]
+    },
+    "referrals": {
+      "code": "PR-34",
+      "group": "Men and sessions",
+      "title": "Your referrals",
+      "lede": "Where each one is. You see the stage, not what was said. All made up.",
+      "blocks": [
+        {
+          "h": "Open",
+          "rows": [
+            [
+              "Psychiatrist, Monday",
+              "Waiting for his yes"
+            ],
+            [
+              "Outside service, last week",
+              "Received"
+            ]
+          ]
+        },
+        {
+          "h": "Done",
+          "rows": [
+            [
+              "Another professional, last month",
+              "Booked"
+            ]
+          ]
+        }
+      ]
+    },
+    "export-notes": {
+      "code": "PR-28",
+      "group": "Notes and records",
+      "title": "Copy notes to your practice system",
+      "lede": "For your own session notes only. The sessions are made up.",
+      "blocks": [
+        {
+          "h": "Which notes",
+          "choices": [
+            "Thursday’s session",
+            "All my notes for this man"
+          ]
+        },
+        {
+          "h": "How",
+          "choices": [
+            "A document to print",
+            "A file for my system"
+          ]
+        }
+      ],
+      "act": "Try the copy",
+      "after": "This is a demo, so no file was made.",
+      "notes": [
+        "Every copy would be written in the log, with your name and the time."
+      ]
+    },
+    "notes-request": {
+      "code": "PR-29",
+      "group": "Notes and records",
+      "title": "He asked for his notes",
+      "lede": "A man may ask to read what was written about him. This request is made up.",
+      "blocks": [
+        {
+          "h": "The request",
+          "rows": [
+            [
+              "From",
+              "Example man"
+            ],
+            [
+              "Asked on",
+              "Monday"
+            ],
+            [
+              "Answer due",
+              "Not decided yet"
+            ]
+          ]
+        },
+        {
+          "h": "What he would get",
+          "text": [
+            "The session notes. Your private working notes stay locked."
+          ]
+        }
+      ],
+      "act": "Try releasing them",
+      "after": "This is a demo, so nothing was released.",
+      "link": [
+        "correction",
+        "He says something is wrong"
+      ]
+    },
+    "correction": {
+      "code": "PR-30",
+      "group": "Notes and records",
+      "title": "He says something is wrong",
+      "lede": "He may ask you to fix a note. The old words are never wiped; the change is added.",
+      "blocks": [
+        {
+          "h": "What he said",
+          "quote": "It says I moved out in March. It was May."
+        },
+        {
+          "h": "Your answer",
+          "choices": [
+            "Fix it with a note",
+            "Keep it, and add his words next to it"
+          ]
+        },
+        {
+          "h": "Why",
+          "field": "One line he will read"
+        }
+      ],
+      "act": "Try answering",
+      "after": "This is a demo, so no note changed and he wasn’t told."
+    },
+    "edit-history-ask": {
+      "code": "PR-31",
+      "group": "Notes and records",
+      "title": "Ask what a post said before",
+      "lede": "For when an earlier version matters to a man’s safety or care. A staff moderator decides.",
+      "blocks": [
+        {
+          "h": "Which post",
+          "rows": [
+            [
+              "Made-up post",
+              "Edited twice on Tuesday"
+            ]
+          ]
+        },
+        {
+          "h": "Why you need it",
+          "field": "Your reason"
+        }
+      ],
+      "act": "Try asking",
+      "after": "This is a demo, so no moderator was asked.",
+      "notes": [
+        "Your reason would be written in the log."
+      ],
+      "link": [
+        "edit-history",
+        "What you would get back"
+      ]
+    },
+    "edit-history": {
+      "code": "PR-32",
+      "group": "Notes and records",
+      "title": "Earlier versions",
+      "lede": "For reading only. You can’t send it on, and each look would be logged. The post is made up.",
+      "blocks": [
+        {
+          "h": "First version, 18:02",
+          "quote": "Work was rough and I shouted at my boss."
+        },
+        {
+          "h": "Second version, 18:10",
+          "quote": "Work was rough today."
+        },
+        {
+          "h": "Sent by",
+          "rows": [
+            [
+              "Staff moderator",
+              "Example Name"
+            ]
+          ],
+          "text": [
+            "How long you could read it is not decided yet."
+          ]
+        }
+      ]
+    },
+    "lesson-steps": {
+      "code": "N120",
+      "group": "Lessons and talks",
+      "title": "Steps men can take from a lesson",
+      "lede": "You write the steps. The app only fills in what he picks, like a day or a number.",
+      "blocks": [
+        {
+          "h": "Your step",
+          "field": "One small step, with [day] or [number] where he chooses"
+        },
+        {
+          "h": "Is it a heavy topic?",
+          "text": [
+            "Anger, alcohol and debt need a clinician to read the steps first."
+          ],
+          "choices": [
+            "Yes",
+            "No"
+          ]
+        },
+        {
+          "h": "What he would see",
+          "text": [
+            "“Put it to work this week?” and your step, with his own day in it."
+          ]
+        }
+      ],
+      "act": "Try signing it",
+      "after": "This is a demo, so nothing was saved or shown to men."
+    },
+    "course-outline": {
+      "code": "PR-38",
+      "group": "Lessons and talks",
+      "title": "Turn your paper into a course",
+      "lede": "The app would pull out your headings. You write the rest.",
+      "blocks": [
+        {
+          "h": "Do you have the right to use it?",
+          "choices": [
+            "Yes, I wrote it and hold the rights",
+            "I’m not sure"
+          ]
+        },
+        {
+          "h": "What we’d find in it",
+          "list": [
+            "Being a father after a divorce",
+            "Money and shame",
+            "Asking for help at work"
+          ]
+        },
+        {
+          "h": "Your outline",
+          "field": "Change it as you like",
+          "long": true
+        }
+      ],
+      "act": "Try saving a draft",
+      "after": "This is a demo, so nothing was saved.",
+      "notes": [
+        "You can’t add a paper on this page; the headings are made up. No AI writes any of it."
+      ]
+    },
+    "host-talk": {
+      "code": "PR-39",
+      "group": "Lessons and talks",
+      "title": "Host an Indaba",
+      "lede": "A live talk for the men. Staff set the date with you.",
+      "blocks": [
+        {
+          "h": "Your talk",
+          "field": "What is it about?"
+        },
+        {
+          "h": "Sound or video",
+          "choices": [
+            "Sound only",
+            "Video"
+          ]
+        },
+        {
+          "h": "Questions from the men",
+          "text": [
+            "A moderator reads each one before you see it."
+          ],
+          "choices": [
+            "Take questions",
+            "No questions this time"
+          ]
+        }
+      ],
+      "act": "Try proposing it",
+      "after": "This is a demo, so nobody got your idea.",
+      "notes": [
+        "Live talks can’t run in the app yet. No service has been chosen."
+      ]
+    },
+    "supervision": {
+      "code": "N48",
+      "group": "Looking after yourself",
+      "title": "Supervision",
+      "lede": "Time with a senior professional, about your work and how you are carrying it.",
+      "blocks": [
+        {
+          "h": "Next session",
+          "rows": [
+            [
+              "With",
+              "Your supervisor"
+            ],
+            [
+              "When",
+              "Not booked"
+            ]
+          ]
+        },
+        {
+          "h": "What to talk about",
+          "many": [
+            "A session that stayed with me",
+            "A decision I’m unsure of",
+            "My workload"
+          ]
+        }
+      ],
+      "act": "Try booking it",
+      "after": "This is a demo, so nothing was booked.",
+      "notes": [
+        "Your supervisor doesn’t see who the man is unless there is a reason, and every look is logged."
+      ],
+      "link": [
+        "huddle",
+        "The professionals’ huddle"
+      ]
+    },
+    "huddle": {
+      "code": "PR-53",
+      "group": "Looking after yourself",
+      "title": "Professionals’ huddle",
+      "lede": "A room for verified professionals. No names, and nothing that could point to a man. These messages are made up.",
+      "blocks": [
+        {
+          "h": "Today",
+          "rows": [
+            [
+              "Example Name",
+              "Anyone else finding evenings the busiest?"
+            ],
+            [
+              "Example Two",
+              "Yes. I moved my break to 19:00."
+            ]
+          ]
+        },
+        {
+          "h": "Once a month: a look back",
+          "text": [
+            "Come if you want to. Skipping is fine and nobody asks why."
+          ],
+          "choices": [
+            "Join",
+            "Skip this month"
+          ]
+        }
+      ],
+      "act": "Save my choice",
+      "after": "This is a demo, so nobody was told."
+    },
+    "your-record": {
+      "code": "PR-42",
+      "group": "You and MCSA",
+      "title": "What is recorded about you",
+      "lede": "Your own entries only. Nobody on your level can read yours, and you can’t read theirs. These are made up.",
+      "blocks": [
+        {
+          "h": "Last week",
+          "rows": [
+            [
+              "Monday 09:12",
+              "Signed in"
+            ],
+            [
+              "Monday 09:20",
+              "Opened a record. Reason: before a session"
+            ],
+            [
+              "Tuesday 14:02",
+              "Confirmed a session"
+            ]
+          ]
+        },
+        {
+          "h": "Something wrong?",
+          "field": "What should be fixed?",
+          "long": true
+        }
+      ],
+      "act": "Try asking for a fix",
+      "after": "This is a demo, so nobody got your message."
+    },
+    "course-for-pros": {
+      "code": "N50",
+      "group": "Lessons and talks",
+      "title": "Your own course",
+      "lede": "Short parts, at your own pace. Only you see how far you are.",
+      "blocks": [
+        {
+          "h": "The parts",
+          "rows": [
+            [
+              "How MCSA works",
+              "Not started"
+            ],
+            [
+              "Working with men",
+              "Not written yet"
+            ],
+            [
+              "Looking after yourself",
+              "Not started"
+            ]
+          ]
+        },
+        {
+          "h": "A certificate",
+          "text": [
+            "We intend to apply for training points. It isn’t accredited, so there is no certificate yet."
+          ]
+        }
+      ]
+    },
+    "pay": {
+      "code": "N51",
+      "group": "You and MCSA",
+      "title": "Your pay",
+      "lede": "What would count, without any man’s name. The figures are made up, and nothing is paid out yet.",
+      "blocks": [
+        {
+          "h": "This month",
+          "rows": [
+            [
+              "On-call hours",
+              "12"
+            ],
+            [
+              "Answers",
+              "4"
+            ],
+            [
+              "Sessions",
+              "6"
+            ]
+          ],
+          "text": [
+            "On-call hours count whether or not a request comes in."
+          ]
+        },
+        {
+          "h": "Rates",
+          "text": [
+            "Set once there is funding. Never for sending a man somewhere else."
+          ]
+        },
+        {
+          "h": "Does a line look wrong?",
+          "field": "Which one, and why?"
+        }
+      ],
+      "act": "Try asking",
+      "after": "This is a demo, so nobody got your question."
+    },
+    "alert-settings": {
+      "code": "N44",
+      "group": "You and MCSA",
+      "title": "How alerts reach you",
+      "lede": "For when you are on call. Your own alert page on the desk is the real one; this shows what is planned.",
+      "blocks": [
+        {
+          "h": "First",
+          "text": [
+            "A message on this phone."
+          ]
+        },
+        {
+          "h": "If nobody takes it",
+          "text": [
+            "An SMS to you, then to the clinical lead and the operator. How long it waits is not decided yet, and SMS is not set up."
+          ]
+        },
+        {
+          "h": "Quiet hours",
+          "text": [
+            "Never while you are on call."
+          ],
+          "choices": [
+            "22:00 to 06:00",
+            "No quiet hours"
+          ]
+        }
+      ],
+      "act": "Try saving it",
+      "after": "This is a demo, so your alerts did not change."
+    },
+    "system-status": {
+      "code": "PR-06",
+      "group": "You and MCSA",
+      "title": "Is everything working?",
+      "lede": "Staff would hear first when something is wrong. This is not live; the answers are made up.",
+      "blocks": [
+        {
+          "h": "Right now",
+          "rows": [
+            [
+              "People on call",
+              "Enough"
+            ],
+            [
+              "Alerts arriving",
+              "Yes"
+            ],
+            [
+              "Waiting requests",
+              "None"
+            ],
+            [
+              "The log",
+              "Working"
+            ]
+          ]
+        },
+        {
+          "h": "If something breaks",
+          "text": [
+            "The word changes from “Yes” to “Not working”, with what to do. Never by colour alone."
+          ]
+        }
+      ]
+    },
+    "report-about-you": {
+      "code": "PR-54",
+      "group": "You and MCSA",
+      "title": "A report about you",
+      "lede": "What a professional sees when a man reports him. This one is made up.",
+      "blocks": [
+        {
+          "h": "What was reported",
+          "quote": "A man reported a message you sent him.",
+          "rows": [
+            [
+              "Status",
+              "Being looked at"
+            ],
+            [
+              "Who looks",
+              "A moderator, then your supervisor"
+            ]
+          ]
+        },
+        {
+          "h": "What we don’t tell you",
+          "text": [
+            "Who reported it."
+          ]
+        },
+        {
+          "h": "Your side",
+          "field": "What happened, in your words",
+          "long": true
+        }
+      ],
+      "act": "Try sending it",
+      "after": "This is a demo, so nothing was sent.",
+      "notes": [
+        "Whether your verified mark stays up while this is looked at is not decided yet."
+      ]
+    },
+    "status-changed": {
+      "code": "PR-47",
+      "group": "You and MCSA",
+      "title": "Your status has changed",
+      "lede": "What a professional sees if he is paused or removed. Made up.",
+      "blocks": [
+        {
+          "h": "What changed",
+          "rows": [
+            [
+              "Now",
+              "Paused"
+            ],
+            [
+              "Reason",
+              "Your registration lapsed"
+            ],
+            [
+              "Your open work",
+              "Passed to someone else"
+            ]
+          ]
+        },
+        {
+          "h": "How to fix it",
+          "text": [
+            "Send your new registration and a founder checks it. If you think we are wrong, ask for a second look by a different person."
+          ],
+          "field": "What should he know?",
+          "long": true
+        }
+      ],
+      "act": "Ask for a second look",
+      "after": "This is a demo, so nothing was sent."
+    },
+    "goodbye": {
+      "code": "N105",
+      "group": "You and MCSA",
+      "title": "Thank you",
+      "lede": "What a professional sees when he steps back. The figures are made up.",
+      "blocks": [
+        {
+          "h": "What you gave",
+          "quote": "Thank you for the time and skill you gave our men. It mattered.",
+          "rows": [
+            [
+              "Sessions held",
+              "42"
+            ],
+            [
+              "Men helped",
+              "18"
+            ],
+            [
+              "Hours on call",
+              "60"
+            ]
+          ]
+        },
+        {
+          "h": "Anything we could do better?",
+          "field": "Only if you want to",
+          "long": true
+        }
+      ],
+      "act": "Try sending it",
+      "after": "This is a demo, so nothing was sent.",
+      "notes": [
+        "Only he would see this page. The door stays open."
       ]
     }
   }

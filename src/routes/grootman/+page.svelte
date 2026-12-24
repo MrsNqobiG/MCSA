@@ -44,6 +44,7 @@
     <a href="/grootman/tasks">Offer a task</a>
     <a href="/grootman/training">Training and rules</a>
     <a href="/grootman/support">Support for you</a>
+    <a href="/grootman/demo" data-sveltekit-reload>More pages to try (demos)</a>
     <a href="/grootman/become">Become a grootman</a>
     <a href="/">Back to the app</a>
   </nav>

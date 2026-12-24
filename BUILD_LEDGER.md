@@ -6915,3 +6915,18 @@ GUARD: `tests/tier1/expert-sessions.test.ts`, `tests/e2e/expert-demo.spec.ts`, `
 - **Size limit:** operator, 24 Dec: "Use 140 kB" for this branch, the limit already on PR 5 since 23 Dec (it was 132 here, and still is on PR 2). The first visit is 133.51 kB: this branch's extra page addresses, not the worker.
 - **The merge** (`gemini/screens-build` at `fe69c315`, which holds `main`): PR 2's worker, size limits and saved-pages list. This branch's 20 pages that never ask the server are sorted in `config/saved-pages.v0.json`: 3 saved, 17 need signal, each with its reason. Two different entries are both numbered G51; both are kept.
 GUARD: `tests/tier1/sw-first-visit.test.ts`; `tests/e2e/stalled-worker.spec.ts` (first visit cut short); `tests/unit/saved-pages.test.ts`.
+
+### G65 — the rest of the screens, as demos (24 Dec 2026)
+- **Limits first:** 178 pages with made-up people, posts and figures. Nothing typed or picked is sent or kept, and none of them has a backend. The words are not reviewed: a clinician, a lawyer and the moderation lead have not seen them. A demo is not a finished screen, and the tracker says "demo" for each.
+- **Operator, 24 Dec:** "continue building screens until all the screens are built".
+- **Built:** professionals 42 pages, moderators 34, admins with sponsors, partners, research, the grootman coordinator and WhatsApp/USSD 59, grootmen 17, men with open numbers and applicants 26. G62's eleven professional pages moved onto the same shared page.
+- **One address per role**, each with a list: `/expert/demo`, `/moderate/demo`, `/admin/demo`, `/grootman/demo` and `/demo`. The first three are refused by the server without the role. The words are in `config/*-demo.v0.json` and stay on the server until a page is opened, so a first visit grew by about 0.1 kB.
+- **WhatsApp and USSD are plans on an admin page only.** No channel, code, provider or number exists. No page asks for a number, and none shows one.
+- **The tracker** also gained 22 entries for things the app already did but nobody had recorded, each with the test that covers it and what is missing.
+- **Not built, on purpose:** help-path screens (the Crisis builder); screens the men's session has already built on its own branches; ST-09 and CH-U10 (they keep a man's phone number); RS-06 (it would link accounts to research, and that store is not decided); X-21 (a pattern, not a page).
+- **Undecided things say so on the page:** pay, timeouts, how long things are kept, the legal reports, and background checks.
+GUARD: `tests/unit/demo-pages.test.ts`, `tests/tier1/demo-pages-gate.test.ts`, `tests/tier1/expert-sessions.test.ts`, `tests/e2e/demo-pages.spec.ts`
+
+#### G65 near-miss: contrast measured during a fade
+- **CI, mobile Safari, on `2f211565`:** two professional-demo tests said a button's contrast was too low. The button had just been switched on and was still fading in (0.15 s). Its settled contrast passes in every browser. The two demo tests now wait for fades to finish before they measure; the rule itself is unchanged.
+GUARD: `tests/e2e/expert-demo.spec.ts`, `tests/e2e/demo-pages.spec.ts` (`fadesDone` in `tests/e2e/targets.ts`)

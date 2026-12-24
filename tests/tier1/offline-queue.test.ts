@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { withoutIds } from '../helpers/without-ids';
 
 /**
@@ -53,6 +54,39 @@ describe.skipIf(!HAVE_DB)('offline queue — server contract (Tier 1)', () => {
     const acct = await join();
     expect(await checkin.storeCheckin(acct, 'okay', 5400)).toEqual({ ok: true });
     expect(await checkinsOf(acct)).toEqual([{ source: 'offline_queue', derived_from: 'queued on device 5400s' }]);
+  });
+
+  /** seconds between when he tapped (captured_at) and when we got it (at) */
+  const waits = async (acct: string): Promise<number[]> =>
+    (await cl.query('SELECT round(extract(epoch FROM at - captured_at))::int AS s FROM clinical.checkins WHERE account_ref = $1 ORDER BY at', [acct])).rows.map((r) => r.s);
+
+  it('F62: when he tapped is kept as a time of its own, not only in words; a live one has no gap', async () => {
+    const acct = await join();
+    await checkin.storeCheckin(acct, 'okay');
+    await checkin.storeCheckin(acct, 'okay', 5400);
+    expect(await waits(acct)).toEqual([0, 5400]);
+  });
+
+  it('F62: the migration dates older kept check-ins from their words, once, and leaves every other one alone', async () => {
+    const acct = await join();
+    await checkin.storeCheckin(acct, 'okay');
+    // as they were stored before: one that waited 3 hours, and one whose words are not ours
+    for (const words of ['queued on device 10800s', 'queued on device 99999999999999s', 'something else'])
+      await cl.query(`INSERT INTO clinical.checkins (account_ref, mood_enc, source, derived_from) SELECT account_ref, mood_enc, 'offline_queue', $2 FROM clinical.checkins WHERE account_ref = $1 LIMIT 1`, [acct, words]);
+    const owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
+    try {
+      const sql = readFileSync('db/migrations/0054_checkin_times.sql', 'utf8');
+      await owner.query(sql);
+      await owner.query(sql);
+    } finally { await owner.end(); }
+    expect((await waits(acct)).sort((x, y) => x - y)).toEqual([0, 0, 0, 10800]);
+  });
+
+  it('F62: "did he check in today?" and "today\'s check-ins" each have an index to use', async () => {
+    const { rows } = await cl.query(`SELECT indexdef FROM pg_indexes WHERE schemaname = 'clinical' AND tablename = 'checkins'`);
+    const defs = rows.map((r) => r.indexdef as string).join('\n');
+    expect(defs).toContain('(account_ref, at)');
+    expect(defs).toContain('(at)');
   });
 
   it('a queued escalating check-in is routed exactly like a live one, and the ticket says how late it is', async () => {

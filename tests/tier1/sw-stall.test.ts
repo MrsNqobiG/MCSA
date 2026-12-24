@@ -1,0 +1,161 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { crisisLines } from '../../src/lib/generated/crisis-lines';
+
+/**
+ * F65: the phone's store of kept files can fail to answer at all, neither with a file nor with "not here". The worker then
+ * waited for ever, so /help stayed blank with the connection working. The real worker runs here with a store and a network
+ * that each answer, find nothing, fail, or never answer; the clock is false, so "never" is really never.
+ */
+vi.mock('$app/manifest', () => ({ immutable: [{ path: '_app/start.js' }, { path: '_app/page.css' }], assets: [{ path: 'theme-boot.js' }] }));
+vi.mock('$app/env', () => ({ version: 'test' }));
+vi.mock('$app/paths', () => ({ asset: (p: string) => `/${p}` }));
+
+const ORIGIN = 'https://mcsa.test';
+const never = <T>() => new Promise<T>(() => {});
+type Store = 'has it' | 'empty' | 'never' | 'late';
+type Net = 'answers' | 'fails' | 'never' | 'error page';
+let on: Record<string, (e: unknown) => void>;
+let store: Store, net: Net, lateMs: number, dropped: number;
+
+beforeEach(async () => {
+  vi.useFakeTimers();
+  vi.resetModules();
+  on = {}; store = 'has it'; net = 'answers'; lateMs = 2500; dropped = 0;
+  const copy = (k: unknown) => new Response(`kept ${typeof k === 'string' ? k : new URL((k as Request).url).pathname}`);
+  const match = (k: unknown) => store === 'never' ? never() : store === 'late' ? new Promise((r) => setTimeout(() => r(copy(k)), lateMs)) : Promise.resolve(store === 'has it' ? copy(k) : undefined);
+  const slow = <T>(v: T) => (store === 'never' ? never<T>() : Promise.resolve(v));
+  vi.stubGlobal('caches', { match, open: () => slow({ match, put: () => slow(undefined), add: () => slow(undefined), addAll: () => slow(undefined) }), keys: () => slow(['mcsa-shell-old']), delete: () => slow(true) });
+  vi.stubGlobal('location', { origin: ORIGIN });
+  vi.stubGlobal('self', { addEventListener: (n: string, f: (e: unknown) => void) => { on[n] = f; }, navigator: { userAgent: 'x' }, clients: { claim: vi.fn(async () => {}) }, skipWaiting: async () => {}, registration: {} });
+  vi.stubGlobal('fetch', (_: unknown, o?: { signal?: AbortSignal }) => net === 'answers' ? Promise.resolve(new Response('from the network'))
+    : net === 'error page' ? Promise.resolve(new Response('bad gateway', { status: 502 }))
+    : net === 'fails' ? Promise.reject(new TypeError('no connection'))
+    : new Promise((__, no) => o?.signal?.addEventListener('abort', () => { dropped++; no(new DOMException('late', 'AbortError')); })));
+  await import('../../src/service-worker');
+});
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+/** What the page is given, and after how many seconds; null when nothing came within a minute. */
+async function ask(path: string, mode = 'no-cors') {
+  let answer: Promise<Response> | undefined;
+  const request = { url: ORIGIN + path, method: 'GET', mode } as Request;
+  on.fetch({ request, respondWith: (p: Promise<Response>) => { answer = p; }, waitUntil: () => {} });
+  let got: Response | undefined;
+  void answer!.then((r) => { got = r; });
+  for (let s = 0; s <= 60; s += 0.5) {
+    await vi.advanceTimersByTimeAsync(s === 0 ? 0 : 500);
+    if (got) return { after: s, failed: got.type === 'error', text: got.type === 'error' ? '' : await got.text() };
+  }
+  return null;
+}
+const calls = crisisLines.filter((l) => l.href.startsWith('tel:'));
+
+describe('the numbers never wait on the phone\'s store', () => {
+  for (const at of ['/help', '/help/']) {
+    it(`${at}: the kept card at once, whatever the network does`, async () => {
+      for (net of ['answers', 'fails', 'never'] as Net[]) expect(await ask(at, 'navigate')).toMatchObject({ after: 0, text: 'kept /help' });
+    });
+    it(`${at}: the store never answers, the network does: the card from the network within 1 second`, async () => {
+      store = 'never';
+      const got = await ask(at, 'navigate');
+      expect(got?.text).toBe('from the network');
+      expect(got!.after).toBeLessThanOrEqual(1);
+    });
+    it(`${at}: neither answers: every number, ready to tap, within 4 seconds`, async () => {
+      for (const s of ['never', 'empty'] as Store[]) for (net of ['never', 'fails'] as Net[]) {
+        store = s;
+        const got = await ask(at, 'navigate');
+        for (const l of calls) { expect(got?.text, `store ${s}, network ${net}`).toContain(`href="${l.href}"`); expect(got!.text).toContain(l.number); }
+        expect(got!.after).toBeLessThanOrEqual(4);
+      }
+    });
+  }
+  it('a page he opens: neither answers, so he is given the numbers, never a blank or a browser error', async () => {
+    store = 'never'; net = 'never';
+    for (const p of ['/', '/?screen=home', '/directory']) {
+      const got = await ask(p, 'navigate');
+      for (const l of calls) expect(got?.text, p).toContain(`href="${l.href}"`);
+      expect(got!.after, p).toBeLessThanOrEqual(8);
+    }
+  });
+});
+
+describe('the files a page needs', () => {
+  it('kept: at once, with no request', async () => {
+    net = 'never';
+    expect(await ask('/_app/start.js')).toMatchObject({ after: 0, text: 'kept /_app/start.js' });
+  });
+  it('the store never answers: from the network within 1 second', async () => {
+    store = 'never';
+    for (const f of ['/_app/start.js', '/_app/page.css', '/theme-boot.js']) {
+      const got = await ask(f);
+      expect(got?.text, f).toBe('from the network');
+      expect(got!.after, f).toBeLessThanOrEqual(1);
+    }
+  });
+  it('neither answers: it fails instead of hanging; soonest for a file the page cannot be drawn without', async () => {
+    for (const s of ['never', 'empty'] as Store[]) {
+      store = s; net = 'never';
+      for (const [f, most] of [['/theme-boot.js', 6], ['/_app/page.css', 6], ['/_app/start.js', 21]] as const) {
+        const got = await ask(f);
+        expect(got?.failed, `${f}, store ${s}`).toBe(true);
+        expect(got!.after, f).toBeLessThanOrEqual(most);
+      }
+    }
+  });
+  it('a kept photo or face: at once, with no request; one that never comes is given up within 10 seconds', async () => {
+    for (const f of ['/look/a.avif', '/avatars/a.webp']) {
+      store = 'has it'; net = 'never';
+      expect(await ask(f), f).toMatchObject({ after: 0, text: `kept ${f}` });
+      store = 'empty';
+      expect((await ask(f))!.after, f).toBeLessThanOrEqual(10);
+    }
+    expect(dropped).toBe(2);
+  });
+  it('a picture or a face with neither: an honest empty answer, or the plain circle', async () => {
+    store = 'never'; net = 'never';
+    expect((await ask('/look/a.avif'))?.text).toBe('');
+    expect((await ask('/avatars/a.webp'))?.text).toContain('<svg');
+  });
+});
+
+describe('a store that is only slow: its late answer is used, never thrown away (supervisor review of PR 54)', () => {
+  const cases = [['/help', 'navigate', '/help', 4], ['/', 'navigate', '/', 8], ['/_app/start.js', 'no-cors', '/_app/start.js', 4], ['/_app/page.css', 'no-cors', '/_app/page.css', 4], ['/theme-boot.js', 'no-cors', '/theme-boot.js', 4]] as const;
+  for (const [at, mode, file, most] of cases) for (const network of ['fails', 'never', 'error page'] as Net[]) {
+    it(`${at}, network ${network}: the kept copy`, async () => {
+      store = 'late'; net = network;
+      for (lateMs of [2000, 3000]) {
+        const got = await ask(at, mode);
+        expect(got?.text, `store after ${lateMs} ms`).toBe(`kept ${file}`);
+        expect(got!.after).toBeLessThanOrEqual(most);
+      }
+    });
+  }
+  it('no signal: Home opens as soon as the store answers', async () => {
+    store = 'late'; net = 'fails';
+    expect(await ask('/', 'navigate')).toMatchObject({ after: 2.5, text: 'kept /' });
+  });
+  it('the network is quicker: its answer is used', async () => {
+    store = 'late'; lateMs = 3000;
+    for (const f of ['/help', '/_app/start.js']) expect(await ask(f, f === '/help' ? 'navigate' : 'no-cors'), f).toMatchObject({ after: 1, text: 'from the network' });
+  });
+  it('the store is quicker: the download is dropped, so he does not pay for the file twice', async () => {
+    store = 'late'; net = 'never';
+    expect((await ask('/_app/start.js'))?.text).toBe('kept /_app/start.js');
+    expect(dropped).toBe(1);
+  });
+  it('a face or a photo: the kept one too', async () => {
+    store = 'late'; net = 'fails';
+    expect((await ask('/avatars/a.webp'))?.text).toBe('kept /avatars/a.webp');
+    expect((await ask('/look/a.avif'))?.text).toBe('kept /look/a.avif');
+  });
+});
+
+it('a new worker takes over even when the store never answers: pages wait for that step', async () => {
+  store = 'never';
+  let done = false;
+  on.activate({ waitUntil: (p: Promise<unknown>) => { void p.then(() => { done = true; }); } });
+  await vi.advanceTimersByTimeAsync(3000);
+  expect(done).toBe(true);
+  expect((globalThis as unknown as { self: { clients: { claim: () => void } } }).self.clients.claim).toHaveBeenCalled();
+});

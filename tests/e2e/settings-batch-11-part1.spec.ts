@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /**
  * Settings pages kept from Gemini batches 10-11 after review (19 Dec 2026): N35, N41, ST-04, N113.

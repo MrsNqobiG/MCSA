@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /**
  * Batch 09 part 1 (reviewed 19 Dec 2026): N27, PF-01, PF-02 and PF-06 — demo-labelled profile views (synthetic data).

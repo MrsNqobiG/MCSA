@@ -457,6 +457,3 @@ export async function signInAsSyntheticAdmin(page: Page): Promise<string | false
   const res = await page.goto('/admin/chain');
   return res?.status() === 200 && new URL(page.url()).pathname === '/admin/chain' ? handle : false;
 }
-
-/** G65 (CI, mobile Safari): a button that has just been switched on fades in for 0.15 s, and axe measured its contrast half-way. */
-export const fadesDone = (page: Page) => page.evaluate(async () => { await Promise.allSettled(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished)); });

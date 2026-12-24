@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
-import { signInAsSyntheticExpert, signInAsDemoModerator, signInAsSyntheticAdmin, fadesDone } from './targets';
+import AxeBuilder from './axe';
+import { signInAsSyntheticExpert, signInAsDemoModerator, signInAsSyntheticAdmin } from './targets';
 import expert from '../../config/expert-demo.v0.json' with { type: 'json' };
 import moderator from '../../config/moderator-demo.v0.json' with { type: 'json' };
 import admin from '../../config/admin-demo.v0.json' with { type: 'json' };
@@ -38,7 +38,6 @@ for (const { name, set, from, enter } of SETS) test(`the demos for ${name}`, asy
     await expect(page.locator(`main[data-screen-code="${p.code}"] h1`), slug).toHaveText(p.title);
     expect(await page.locator('a, button').first().getAttribute('href'), 'help comes first').toBe('/help');
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), `${slug} overflows at 320 px`).toBe(false);
-    await fadesDone(page);
     const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
     expect(axe.violations.map((v) => `${slug} ${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
     if (!p.act) continue;

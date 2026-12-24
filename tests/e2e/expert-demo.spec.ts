@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
-import { signInAsSyntheticExpert, fadesDone } from './targets';
+import AxeBuilder from './axe';
+import { signInAsSyntheticExpert } from './targets';
 
 /** G61: PR-20, PR-25 and PR-50. Demos, but only a verified professional may open them. */
 test.use({ viewport: { width: 320, height: 640 } });
@@ -8,7 +8,6 @@ async function shell(page: Page, code: string) {
   await expect(page.locator(`main[data-screen-code="${code}"]`)).toBeVisible();
   expect(await page.locator('a, button').first().getAttribute('href'), 'help comes first').toBe('/help');
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), 'overflows at 320 px').toBe(false);
-  await fadesDone(page);
   const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
 }

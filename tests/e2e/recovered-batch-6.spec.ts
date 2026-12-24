@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /** G49: ON-10 making, ON-21 to ON-23 do-over, MS-12 mute — recovered from Gemini; none has a server behind it. */
 async function shell(page: Page, code: string) {

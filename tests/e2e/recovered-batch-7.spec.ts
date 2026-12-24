@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /** G51: HP-24 with ST-20 and HP-25, N30, N28, N110 — recovered from Gemini; only the next session has a server behind it. */
 async function shell(page: Page, code: string) {

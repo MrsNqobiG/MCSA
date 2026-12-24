@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import fs from 'node:fs';
 
 /** G44: common questions, words, house rules, ON-11 pick your avatar, MS-26 notifications on his phone — recovered from Gemini. */

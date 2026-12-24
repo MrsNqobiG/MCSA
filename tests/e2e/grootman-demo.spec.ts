@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /** G59: the grootman demo pages. Each button answers honestly, and nothing he types leaves the page. */
 test.use({ viewport: { width: 320, height: 640 } });

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /**
  * Website-look quality gate: every rebuilt screen is axe-checked in dark and in the two plain modes, at 320 AND 412 px,

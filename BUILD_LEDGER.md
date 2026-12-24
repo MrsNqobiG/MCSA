@@ -6929,4 +6929,10 @@ GUARD: `tests/unit/demo-pages.test.ts`, `tests/tier1/demo-pages-gate.test.ts`, `
 
 #### G65 near-miss: contrast measured during a fade
 - **CI, mobile Safari, on `2f211565`:** two professional-demo tests said a button's contrast was too low. The button had just been switched on and was still fading in (0.15 s). Its settled contrast passes in every browser. The two demo tests now wait for fades to finish before they measure; the rule itself is unchanged.
-GUARD: `tests/e2e/expert-demo.spec.ts`, `tests/e2e/demo-pages.spec.ts` (`fadesDone` in `tests/e2e/targets.ts`)
+GUARD: `tests/e2e/expert-demo.spec.ts`, `tests/e2e/demo-pages.spec.ts` (the wait now lives in `tests/e2e/axe.ts`, G66)
+
+### G66 — every contrast check waits for fades to end (24 Dec 2026)
+- **Limits first:** the failure shows only on CI's mobile Safari, which can't run here. Chromium shows only that nothing else broke.
+- **What happened:** on `c5f4a8ba` the same early measurement hit three more tests: `/for-family` and two grootman pages. Fixing G65's two tests alone was too narrow.
+- **Now:** all 37 axe checks go through `tests/e2e/axe.ts`, which waits for running transitions and then measures. No rule, page or known-issue entry changed.
+GUARD: `tests/unit/e2e-axe-waits.test.ts`

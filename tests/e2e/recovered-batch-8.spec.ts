@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticExpert, submitForm } from './targets';
 
 /** G58: N46 with N45 (real, for a verified professional); ON-31, ST-17, BM-27 with BM-28 (nothing behind them, and they say so). */

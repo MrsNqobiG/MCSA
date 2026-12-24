@@ -1,6 +1,6 @@
 import { appSaved } from './offline';
 import { createRequire } from 'node:module';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { test, expect } from './signal';
 
 // Operator, 23 Dec 2026 ("Save only those pages"). The phone holds Home and the pages that work with no signal, and what

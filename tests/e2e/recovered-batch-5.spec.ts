@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /** G45: ON-29 make it work better, ST-02 fine-tune, MS-09 read receipts, ST-06 messages and privacy, PF-05 Man Power — recovered from Gemini. */
 async function shell(page: Page, code: string) {

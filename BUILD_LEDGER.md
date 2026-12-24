@@ -7670,3 +7670,12 @@ Limits first: found by a reader, not by a test of ours, so the tests had a gap i
 **CHECKS:** RED first: both tests failed for the reasons above. Then `plans-batch-12-part2.spec.ts` + `ask-expert-own.spec.ts` 6/6 on Chromium, WebKit and Firefox; with early-tap, a11y and scan-steps for these pages 12/12 on Chromium; unit 20/20; first load 132.38 kB.
 GUARD: `tests/e2e/plans-batch-12-part2.spec.ts`
 GUARD: `tests/e2e/ask-expert-own.spec.ts`
+
+### F120 — F116 broke the Waiting page's "storage that does not answer" test on every engine (24 Dec 2026)
+Limits first: my own miss. F116 was pushed after running the specs I thought it touched, not the whole browser suite, and this test was not among them. It failed on every engine in CI (first seen: PR 58, WebKit) and failed 9 of 9 here once run.
+
+**DEFECT:** `tests/e2e/waiting.spec.ts:65` makes `indexedDB.open('mcsa-messages')` throw and expects the page to say it cannot tell. Since F116 a look first asks the browser which stores exist and does not open one that is not there; in the test there was none, so the page said, truthfully, that nothing is waiting. The page is right in that case: a store that does not exist holds nothing. The case the test is about is a store that exists and will not open.
+- The test now puts an empty store there first, then makes it refuse to open. The page says it cannot tell, as before. Same repair as the goals test in F116.
+- Other tests that stand in for a broken storage (`dm.spec.ts`, `early-not-safe.spec.ts`, `post-offline.spec.ts`, `offline-queue.spec.ts`) were read: they save something first or test a write, which still opens the store.
+**CHECKS:** `waiting.spec.ts` 4/4 on Chromium, WebKit and Firefox. The whole Chromium suite is run on this branch before the push (result recorded in the next entry or the report).
+GUARD: `tests/e2e/waiting.spec.ts`

@@ -194,3 +194,21 @@ test.describe('with the database', () => {
     await expect(a.locator('main')).toHaveAttribute('data-state', 'not_found');
   });
 });
+
+// F78: on CI's Safari a tap on a link under "My awards" did nothing, twice. The links sat under the "loading" line and jumped
+// down as the list arrived, so the tap landed on plain text. They are now drawn only once the list has been read.
+test('F78: My awards draws the links under the list only once the list has loaded, so they never move under his finger', async ({ page }) => {
+  let show!: () => void; const loading = new Promise<void>((r) => { show = r; });
+  await page.route('**/api/me/awards', async (route) => { await loading; await route.continue(); });
+  await page.goto('/profile/awards');
+  const main = page.locator('main[data-screen-code="BM-26"]');
+  await expect(main).toHaveAttribute('data-state', 'loading');
+  await page.waitForLoadState('load');
+  await expect(main.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('link', { name: 'My milestones' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'I need help now' })).toBeVisible(); // help never waits for the list
+  show();
+  await expect(main).not.toHaveAttribute('data-state', 'loading');
+  await expect(main.getByRole('link', { name: 'My milestones' })).toBeVisible();
+  await expect(main.getByRole('link', { name: 'Back to my profile' })).toBeVisible();
+});

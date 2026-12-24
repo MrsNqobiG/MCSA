@@ -101,6 +101,12 @@ test('no signal: Home shows the posts this phone last saw, says so, and lets him
   // the store is closed to anyone who looks at the phone
   expect(await page.evaluate(async () => { const d = await new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open('mcsa-messages'); r.onsuccess = () => ok(r.result); r.onerror = no; });
     let all = ''; for (const s of Array.from(d.objectStoreNames)) all += JSON.stringify(await new Promise((ok) => { const r = d.transaction(s).objectStore(s).getAll(); r.onsuccess = () => ok(r.result); }), (_k, v) => (v instanceof ArrayBuffer || ArrayBuffer.isView(v) ? new TextDecoder().decode(v as ArrayBuffer) : v)); d.close(); return all; })).not.toContain(words);
+  // F77: the posts are saved behind the page, after the phone has recorded who he is, and nothing on the page says when. On CI's
+  // Firefox he left Home before that was done, and there was nothing saved to show. So it is looked for the way he would find it.
+  const off = await page.context().newPage();
+  await off.route('**/api/**', (r) => r.abort());
+  await expect(async () => { await off.goto('/?screen=home'); await expect(off.locator('[data-screen-label="A4 Home feed"]')).toContainText('These are the ones this phone last saw', { timeout: 2500 }); }).toPass({ timeout: 15_000 });
+  await off.close();
   await page.goto('/safety/mute?handle=' + loud);
   await page.getByRole('button', { name: /^Mute/ }).first().click();
   await expect(page.getByRole('status').filter({ hasText: loud })).toBeVisible();

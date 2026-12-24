@@ -85,6 +85,28 @@ test.describe('with the database', () => {
     await clean(page);
   });
 
+  test('F87: the line that says what he earned stays when an earlier step\'s answer arrives after the last one', async ({ page }) => {
+    await signup(page, 'mo_' + rnd());
+    expect(await page.evaluate(async () => (await fetch('/api/man-power', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: '{"on":true}' })).status)).toBe(200);
+    await page.goto('/?screen=learn');
+    await expect(page.locator('[data-action="tr.open"]').first()).toContainText('Not started');
+    await page.locator('[data-action="tr.open"]').first().click();
+    // a slow network: the answer to step 3 is held until the answer to the last step has been shown
+    let n = 0, letGo = () => {}; const held = new Promise<void>((ok) => { letGo = ok; });
+    await page.route('**/api/learn/progress', async (route) => {
+      if (route.request().method() !== 'POST') return route.continue();
+      n++; if (n !== 3) return route.continue();
+      const answer = await route.fetch(); await held; await route.fulfill({ response: answer });
+    });
+    for (let i = 0; i < 4; i++) await page.locator('[data-action="lessonNext"]').click();
+    await expect(page.locator('[data-earned]')).toContainText('+5 Man Power for learning.');
+    const late = page.waitForResponse((r) => r.url().includes('/api/learn/progress') && r.request().postData()?.includes('"done":3') === true);
+    letGo(); await late;
+    await page.evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok()))));
+    await expect(page.locator('[data-earned]')).toContainText('+5 Man Power for learning.');
+    await clean(page);
+  });
+
   test('Learn: a new man starts at nothing, not at the demo’s progress; finishing a lesson says what he earned (BM-25)', async ({ page }) => {
     await signup(page, 'ml_' + rnd());
     expect(await page.evaluate(async () => (await fetch('/api/man-power', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: '{"on":true}' })).status)).toBe(200);

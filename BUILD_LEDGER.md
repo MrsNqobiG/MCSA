@@ -7452,3 +7452,9 @@ GUARD: `tests/e2e/post-offline.spec.ts`
 - **What did not change:** the live limit (60 an hour per address, `src/routes/api/auth/signup/+server.ts`), and the rule that a production server refuses to start with any multiplier (`src/lib/server/env.ts`), which its test still proves. No test reads the multiplier's value to expect a refusal (checked by search: the e2e tests that expect a 429 stub the answer themselves).
 - **Why:** measured on 24 Dec: the Chromium job (about 1,300 tests, 21 minutes, one address) passed 600 sign-ups and one test failed on a 429 in five runs that day, a different test each time.
 GUARD: `tests/tier1/shared-limits.test.ts` (production refuses the multiplier)
+
+### F92 — Seven more of my tests can no longer make an empty phone store (24 Dec 2026)
+- **Limitation first:** a guard on tests, not a fix to the app, and no failure was traced to these seven places. The help queue's store (`mcsa-queue`) is opened the same unguarded way in six of the Crisis builder's tests; those are theirs and are unchanged.
+- **Why:** F81 and F88 showed that a test which opens one of the app's phone stores before the app has made it creates an empty one, after which the app can save nothing there. The same open stood in `contact`, `courses`, `goals`, `journal` (twice), `post-offline` and `week-checkins` specs.
+- **What changed:** each of those opens now refuses to create the store (`onupgradeneeded` aborts) and fails at once with "the app has not made this store" where it could only have hung before.
+GUARD: `tests/e2e/journal.spec.ts` (and the five other specs named: the open that refuses to create)

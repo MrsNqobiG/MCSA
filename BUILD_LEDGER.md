@@ -7432,3 +7432,11 @@ GUARD: `tests/e2e/today-card.spec.ts`
 - **Cause of :133 (the test):** the mark is worked out again for the man now here when the phone next tries to send, behind the page. The test read it at once. Nothing of the first man's is shown or sent to the second man (the test checks both before this line); the mark itself shows him nothing. Now the test waits for the mark to go.
 - **Checked:** Firefox on 2 cores, `post-offline` ×3: 39 of 39.
 GUARD: `tests/e2e/post-offline.spec.ts`
+
+### F90 — The test-only sign-up limit is doubled, by the operator's decision (24 Dec 2026)
+- **Limitation first:** this buys room, it does not remove the cause. The Chromium job signs up a new synthetic man in most of its ~1,300 tests from one address; at the present growth it will reach the new ceiling too. The lasting answer (tests sharing a signed-in man where the test does not need a new one, or the job split in two) is the Integration & CI builder's to choose. The two files changed here are theirs; the change was made on the operator's direct yes and is listed for them in `docs/plan/needs-ci.md`.
+- **Decision:** operator, 24 Dec 2026, in answer to "May the test-only sign-up multiplier go from 10 to 20, with the live app's limit unchanged?": "Raise test limit".
+- **What changed:** `RATE_LIMIT_MULTIPLIER` from 10 to 20 in `.github/workflows/ci.yml` and `playwright.config.ts`. Tests now get 1,200 sign-ups an hour from one address instead of 600.
+- **What did not change:** the live limit (60 an hour per address, `src/routes/api/auth/signup/+server.ts`), and the rule that a production server refuses to start with any multiplier (`src/lib/server/env.ts`), which its test still proves. No test reads the multiplier's value to expect a refusal (checked by search: the e2e tests that expect a 429 stub the answer themselves).
+- **Why:** measured on 24 Dec: the Chromium job (about 1,300 tests, 21 minutes, one address) passed 600 sign-ups and one test failed on a 429 in five runs that day, a different test each time.
+GUARD: `tests/tier1/shared-limits.test.ts` (production refuses the multiplier)

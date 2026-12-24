@@ -7654,4 +7654,4 @@ GUARD: `tests/tier1/firesides.test.ts`
 - **Change:** `tests/e2e/home-real.spec.ts` waits for `settled()` before each of its four scans. Nothing about the scan or what it accepts changed.
 - **Checks:** `home-real.spec.ts` 7/7 on WebKit and 7/7 on Chromium here.
 - **Also here:** a note for the Crisis builder in `docs/plan/needs-crisis.md` on the game-day drill's one failed condition in CI (PR 57).
-- GUARD: tests/e2e/home-real.spec.ts
+GUARD: `tests/e2e/home-real.spec.ts`

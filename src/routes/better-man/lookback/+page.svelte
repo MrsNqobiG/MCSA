@@ -29,7 +29,7 @@
   const count = (n: number, one: string, many: string) => (n ? [`${n} ${n === 1 ? one : many}`] : []);
   let shown = Date.now(); // the week on the screen: saving just after midnight still belongs to it
   let store = $state<'opening' | 'ready' | 'unavailable'>('opening');
-  let kept: string[] = []; // questions already in the journal, so a second try never writes one twice
+  let kept = $state<string[]>([]); // questions already in the journal, so a second try never writes one twice
   async function load() {
     const now = Date.now(), from = weekStart(now), since = dayOf(from);
     shown = now;
@@ -89,7 +89,7 @@
   {#if !saved && store !== 'unavailable'}
     <form onsubmit={save} novalidate>
       <label for="lb-did">{Q1}</label>
-      <textarea id="lb-did" rows="3" maxlength="300" bind:value={didWhat}></textarea>
+      <textarea id="lb-did" rows="3" maxlength="300" readonly={kept.includes(Q1)} bind:value={didWhat}></textarea>
       <label for="lb-happened">{Q2}</label>
       <textarea id="lb-happened" rows="3" maxlength="300" bind:value={happened}></textarea>
       <button type="submit" class="lk-btn wide" disabled={store !== 'ready' || saving}>{saving ? 'Saving…' : 'Save on this phone'}</button>

@@ -144,3 +144,6 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 
 ## A yes to the map is saved in two steps (found F114, 24 Dec)
 - `setMap` records the consent, then updates `profiles.province` in a second query. `countOnMap` running between the two reads "on" with no province and counts him under `'none'` for the day. Seen in a test (two of eight men). Small: one man in the wrong row, nothing personal. One fix: write the province first, then the yes; or both in one transaction.
+
+## Game-day drill: the first request after the database drops every connection answered 500 (CI, PR 57, 24 Dec 22:12 UTC)
+- `drills` → gameday "connections dropped mid-claim (as in a database restart)": 5 app connections ended; the next request 500 in 7 ms; help with numbers, the claim and the sweep were all right. Eight other conditions passed. Seen once; not on the men's stack's diff. One reading: the pool hands out a connection the database has already closed, once. Yours to judge whether that first request should be tried again on a fresh connection.

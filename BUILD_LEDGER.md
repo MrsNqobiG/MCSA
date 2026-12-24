@@ -7581,3 +7581,9 @@ GUARD: `tests/e2e/my-grootman.spec.ts` (a signed-in man never sees "James"; no M
 - **Not measured, and passed on:** whether a man on a real iPhone sees a blank crisis screen in that state. No screenshot could be taken here (it waits for the same frame). The crisis screen is the Crisis builder's: written up in `docs/plan/needs-crisis.md`.
 - **Evidence:** the test fails on WebKit before the change (same call log as CI) and the file passes 6 of 6 after it on WebKit, mobile Safari, Firefox and Chromium.
 GUARD: `tests/e2e/early-tap-counts.spec.ts` (runs on all four engines in CI)
+
+### F98 — The journal's quiet help card carries the help numbers itself (BM-12, 24 Dec 2026)
+- **Limitations first:** BM-12 stays "partly works": "Call my net" (N17) and "My safety plan" (N24) are in its layout and do not exist. The card's words are ⟦CLINICIAN-UNSIGNED⟧, and so is the working assumption that he cannot turn the card off. Every number still carries its "not yet checked" note (§12.4). Not run: mutation, coverage, Semgrep, a real phone, TalkBack.
+- **What changed:** when his entry matches the heavy-words list, the card on `/journal` now shows the help numbers on the card (the app's own list through `PlainNumbersBlock`; no number is typed), one tap to call, where it only linked to the help card before. They are part of the page, so they show with no signal. "Not now" closes the card and puts focus on his list; his entry is already saved. Nothing is sent, flagged or logged, as before.
+- **Evidence:** `tests/e2e/journal.spec.ts` "a heavy word…" on Chromium, Firefox and mobile Safari: the links on the card are exactly the app's list, in order; they still show offline; Not now; no request was made; 320 px and axe with target size. Journal spec 11 of 11 on Chromium. 27 of 27 audits. Saved-on-his-phone JS 485.86 of 520 kB.
+GUARD: `tests/e2e/journal.spec.ts` (the card's links equal the app's own list)

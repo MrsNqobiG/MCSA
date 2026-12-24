@@ -4,6 +4,7 @@
   // States, as the 7 Nov rules ask: loading (words), empty (what is missing, why, a way out), saving, saved, a specific
   // error. Focus never falls to the page body when a button removes itself (review, L430).
   import { onMount, tick } from 'svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { PROMPTS, PRIVACY_NOTE, CHECK_NOTE, BACKUP_LINE, journalCheck, exportText, newestFirst, when } from '$lib/journal.js';
@@ -152,6 +153,9 @@
     await focusId('export');
   }
 
+  /** BM-12 "Not now": the card goes; his entry is already saved. Focus lands on his list, never nowhere. */
+  async function notNow() { card = null; await focusId('past'); }
+
   /** quick exit (spec §4 "his control"): leave without a Back step into the journal */
   async function leave() {
     await Promise.race([keepNow(), new Promise((r) => setTimeout(r, 200))]); // never held up by a slow phone
@@ -189,7 +193,10 @@
     <aside class="card" data-plain="" aria-labelledby="heavy-title">
       <p id="heavy-title" class="card-title">{card.title}</p>
       <p>{card.note}</p>
+      <!-- BM-12 (F98): the numbers are on the card itself, from the list kept with the app, so they show with no signal -->
+      <PlainNumbersBlock heading="Call or message now" showCopy={false} />
       <a href={card.href} data-sveltekit-reload>{card.helpLabel}</a>
+      <button type="button" class="not-now" onclick={notNow}>Not now</button>
     </aside>
   {/if}
 
@@ -257,6 +264,7 @@
   .card p { margin: 0 0 6px; }
   .card-title { font-weight: 700; }
   .card a { display: inline-flex; align-items: center; min-height: 48px; font-weight: 700; }
+  .not-now { display: block; min-height: 48px; margin-top: 4px; padding: 0 14px; border: 1.5px solid var(--t-text); border-radius: 3px; background: var(--t-surface); color: var(--t-text); font: 700 calc(15px * var(--access-text, 1)) / 1.2 system-ui, sans-serif; cursor: pointer; }
   ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
   li { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
   .text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }

@@ -1,6 +1,8 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { test as signalTest, openFresh } from './signal';
 import fs from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
+import { crisisLines } from '../../src/lib/generated/crisis-lines';
 
 const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v1.json', import.meta.url), 'utf8'));
 
@@ -94,6 +96,25 @@ test('a heavy word: the help card shows on his phone only, and nothing is sent',
   await expect(page.getByText('Heavy day? Help is here.')).toBeVisible();
   await expect(page.locator('aside.card').getByText('Nothing is sent, flagged or read by anyone.')).toBeVisible(); // the card, not the page's own note
   await expect(page.getByRole('link', { name: 'Open the help card' })).toHaveAttribute('href', '/help');
+  expect(sent).toEqual([]);
+  // F98 (BM-12): the numbers are on the card itself, one tap to call, and they are the app's own list
+  const card = page.locator('aside.card');
+  const onCard = await card.locator('a[href^="tel:"], a[href^="https://wa.me/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  expect(onCard).toEqual([...new Set(crisisLines.map((l) => l.href))]); // every line the app's own list holds, the approved GBV row included, in its order
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
+  // with no signal the card and its numbers still show: nothing on it is fetched
+  await page.context().setOffline(true);
+  await page.getByLabel('Write what you want').fill(`Again ${heavyTerm}.`);
+  await page.getByRole('button', { name: 'Save to this phone' }).click();
+  await expect(card.locator('a[href^="tel:"]').first()).toBeVisible();
+  await page.context().setOffline(false);
+  // Not now: the card goes, focus lands on his list, and both entries are still there
+  await card.getByRole('button', { name: 'Not now' }).click();
+  await expect(card).toHaveCount(0);
+  await expect(page.locator('#past')).toBeFocused();
+  await expect(page.locator('main')).toContainText(`Again ${heavyTerm}.`);
   expect(sent).toEqual([]);
 });
 

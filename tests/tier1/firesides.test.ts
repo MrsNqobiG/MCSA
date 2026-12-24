@@ -85,8 +85,9 @@ describe.skipIf(!HAVE_DB)('private Firesides', () => {
     expect(ev.map((e) => e.event_type)).toContain('room.joined'); // the same event as any room: not even "private" shows (L415)
     expect(ev.map((e) => e.event_type)).not.toContain('fireside.joined');
     for (const e of ev) expect(e.meta).toBe('{}');
-    const any = await audit.query(`SELECT 1 FROM audit.log WHERE meta::text ~* '(fs-|lgbt|deaf|blind|wheelchair)' LIMIT 1`);
-    expect(any.rowCount).toBe(0);
+    // F69: a random id is hex, so it can spell "deaf" by chance (as L746); what we wrote is still read whole
+    const any = (await audit.query(`SELECT meta FROM audit.log WHERE meta::text ~* '(fs-|lgbt|deaf|blind|wheelchair)'`)).rows;
+    expect(any.filter((r) => /fs-|lgbt|deaf|blind|wheelchair/i.test(withoutIds(r.meta)))).toEqual([]);
   });
 
   it('an 18+ Fireside refuses a man not known to be 18 or over', async () => {

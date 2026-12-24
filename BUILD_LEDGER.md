@@ -6257,6 +6257,13 @@ GUARD: `tests/e2e/signed-out-help.spec.ts` (F67: two tests failed first; a third
 - `src/lib/brotherhood-map.js`, its config and its test (the hiding rule) are copied unchanged from `build/full-features`, so both branches hold the same rule.
 GUARD: `tests/tier1/map-count.test.ts` (checked by breaking it: counting without a yes, no lock, and keeping an old day each fail it), `tests/unit/brotherhood-map.test.ts`.
 
+### F69 — New recovery codes ask for his passphrase first (24 Dec)
+- **Limits first:** the words are ⟦COPY-UNREVIEWED⟧. If he mistyped his passphrase five times before using a recovery code, the 15-minute lock also covers this step: he is told to wait, and that the codes he has still work. A signed-in man has no page of his own for new codes; they are only offered after a recovery, as before. A passphrase over 200 characters, which `/recover` accepts, is refused here and by SG3's two checks; not changed.
+- **DEFECT:** with an open session and nothing else, `POST /recover?/regenerate` gave five new codes. Someone holding his unlocked phone could use one to set a new passphrase, which walks round SG3's check on downloading and deleting, and the codes he had saved stopped working. For staff a code alone opens the account (H5). SG3 missed it.
+- **Fix:** the same check as SG3, sharing its five tries, so this is not another place to guess. The form still works with no JavaScript.
+- **DEFECT (a test, found on the way):** "never which one" in `tests/tier1/firesides.test.ts` looks for "deaf" in the whole audit log, and a random id can spell it. Three did here, so the test failed with nothing wrong. It now blanks whole ids first, with L746's helper; L746 had missed this one.
+GUARD: `tests/tier1/confirm-himself.test.ts` (two tests failed first), `tests/e2e/recovery-feed.spec.ts`, `tests/tier1/firesides.test.ts` (failed on those three ids, passes on them now).
+
 ## L746 — three privacy checks could fail on a random id (23 Dec 2026)
 DEFECT: main's run 51372065031 went red on "the delay never reaches the audit log". The app was right: the check looks for "4321" anywhere in the audit rows, and that run's random ticket id was `8b78831c-2c43-4d6f-9674-774321dd1e7f`. The same mistake stood in two more checks: "1234" for a late help request, and "Deaf" (also valid hex) in a Fireside notification. All three now blank whole, well-formed ids first and still read every other key and value.
 Left as they are: the checks for a 7-digit registration number. Seven given digits turning up by chance in a random id is far too rare to matter.

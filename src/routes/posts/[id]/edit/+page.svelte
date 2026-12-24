@@ -15,17 +15,11 @@
   const post = $derived(data.post);
   const copy = POSTS_RALLY_WINS.mj12;
 
-  let value = $state('');
-  let hydratedId = '';
+  // G64: his post is in the box from the start, never written into it once the code runs: that wiped anything he had
+  // already changed on a slow phone. (A different post starts again from its own text.)
+  let value = $derived(post.body);
   let errorText = $state('');
   let saved = $state(false);
-
-  $effect(() => {
-    if (post.id !== hydratedId) {
-      hydratedId = post.id;
-      value = post.body;
-    }
-  });
 
   const heavyWords = $derived(hasHeavyWordsInText(value));
   const fieldProps = $derived({

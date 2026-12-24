@@ -6796,6 +6796,12 @@ GUARD: `tests/unit/saved-pages.test.ts`, `tests/e2e/saved-pages.spec.ts` (PR 5's
 - **Test change:** F65's worker test runs the real worker with stand-in files; they are now on the saved list too, as on PR 5. No expectation changed.
 GUARD: `tests/unit/client-notes.test.ts`, `tests/unit/saved-pages.test.ts`, `tests/e2e/interaction-latency.spec.ts`
 
+### G64 — "Edit post": what he changed before the page had started was wiped (24 Dec 2026)
+- **Limits first:** the page is still a demo; Save changes nothing and says so. Only Chromium runs here, so CI's Safari engine is the proof there. (G58 to G63 are on `gemini/screens-batch-4`.)
+- **Found by CI** (Safari engine, part 2 of 2, on `fe69c315`): the page opened with an empty box and wrote his post into it once its code ran, over anything he had typed by then. So the words were lost, and heavy words typed early did not bring the help card.
+- **Now** his post is in the box from the start and nothing is written over it. Seen failing on the old page, then passing.
+GUARD: `tests/e2e/early-tap-held.spec.ts` (last test).
+
 ### G44 — recovered pages, batch 4 (23 Dec 2026)
 - **Limits first:** ON-11 makes no picture; it matches his words on the phone against the ready-made set, so there are no attempts or "Try once more". MS-26 has no Allow button or time picker, because nothing sends phone notifications. All copy is unreviewed, and the privacy answers wait for a lawyer.
 - **Built:** `/public/faq`, `/public/glossary`, `/public/guidelines` (not on the 612 list), `/avatar/pick` (ON-11, partly) and `/messages/notifications-ask` (MS-26, partly). Linked from About and legal, the avatar gallery and Notifications.

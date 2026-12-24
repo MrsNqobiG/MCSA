@@ -7769,3 +7769,11 @@ Limits first: not heard on a real phone; the tests use a stand-in voice, so how 
 - `speakLines` gained an optional `onEnd`. Pages that do not pass it behave as before.
 - Checks: `journal.spec.ts` 13 of 13 on Chromium, mobile Safari and Firefox; Chromium journal, a11y, better-man, access, native-look 264 of 264; unit 2,199 passed, 2 skipped; audits 27 of 27; first visit 133.02 of 140 kB.
 GUARD: `tests/e2e/journal.spec.ts`, `tests/unit/journal.test.ts`, `tests/unit/access-prefs.test.ts`
+
+### F103 — After a check-in, a man is offered his own grootman by name (MJ-22, 24 Dec 2026)
+Limits first: MJ-22 stays "partly works": "Say it to the majita" still opens an empty box. Who mentors whom is still set outside the app, so the test makes the pairing in the database. Wording unreviewed.
+- "Want to talk about it?" now lists "My grootman: @handle" when he has one, under his crew. A man with none sees no such line.
+- It is a link to My grootman (A25), which carries "Get help now", "He is not a counsellor" and "He does not handle a crisis alone". The operator's three terms hold: nothing about his check-in or mood goes to the grootman, no message or notification is made for him, and help is on the screen he lands on. Messaging still follows the earned inbox (operator, 24 Dec).
+- Asked for only when he opens the row, like his crews: no data spent on a closed row.
+- Checks: `after-checkin.spec.ts` 8 of 8 on Chromium, mobile Safari and Firefox; Chromium after-checkin, my-grootman, home, a11y, scan-steps, crisis-path 257 of 257.
+GUARD: `tests/e2e/after-checkin.spec.ts`

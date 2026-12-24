@@ -11,10 +11,12 @@
   import { read } from '$lib/recovered-client';
   let { fresh, pros, rooms, write, newDay }: { fresh: boolean; pros: () => void; rooms: () => void; write: () => void; newDay: () => void } = $props();
   let open = $state(false), men = $state<number | null>(null), crews = $state<{ id: string; name: string }[]>([]), asked = false;
+  let groot = $state<string | null>(null); // F103: his grootman's handle, if he has one. Only the link is shown: nothing about his check-in goes to him
   $effect(() => {
     if (!open || asked) return;
     asked = true; // only when he looks: no data spent for a closed row
     void loadMine(fetch).then((r) => { if (r.state === 'ok') crews = r.crews; else asked = false; });
+    void read(fetch, '/api/cosign').then((r) => { const g = r.state === 'ok' ? (r.body.grootman as { handle?: unknown } | null) : null; groot = typeof g?.handle === 'string' ? g.handle : null; });
   });
   async function count() {
     // his own check-in may still be on its way: asked again twice, never a number before it has landed
@@ -39,6 +41,7 @@
   <ul>
     <li><a href="/journal?start=1">Write it in my journal</a></li>
     {#each crews as c (c.id)}<li><a href="/crews/{c.id}?start=1">My crew: {c.name}</a></li>{/each}
+    {#if groot}<li><a href="/?screen=bigbro" data-grootman-link>My grootman: @{groot}</a></li>{/if}
     <li><button onclick={pros}>Talk to a professional</button></li>
   </ul>
   <details>

@@ -7867,3 +7867,9 @@ Limits first: naming the professional to one brother is not built; it waits for 
 - A crew's talk is a post in its own room, so a share to his crew now goes by the same road as F109: kept on the phone, sent when there is signal, once, link included. "See it" opens his crew.
 - Checks: `bookings-native.spec.ts` 6 of 6 on Chromium, mobile Safari and Firefox (the new test reads the saved post and its link from the database); Chromium bookings, crews, post-offline, home-real, a11y, after-checkin 226 of 226; unit 2,213 passed, 2 skipped.
 GUARD: `tests/e2e/bookings-native.spec.ts`
+### F111 — A message notice could be written just after he removed the conversation (24 Dec 2026)
+Limits first: the timing was not reproduced here; it showed once in CI. The fix closes it by rule, and the new test plays the late notice by hand.
+**DEFECT (CI, PR 68 `build-audit-test`, `tests/tier1/dm.test.ts` MS-25):** the notice for a new message is written after the message is saved and is not waited for. If he removed the conversation in that moment, the removal cleared his notices first and the late one landed after it: a notice for a conversation he had just removed. The same could happen when the message was deleted or he had already read it.
+- The notice is now written only while that brother still has an unread, undeleted message waiting for him in that conversation (`src/lib/server/notifications.ts`). Removing, reading and deleting all end that, so a late notice finds nothing to tell.
+- Checks: all tier-1 tests 842 passed; Chromium dm, messages, notifications 28 of 28.
+GUARD: `tests/tier1/dm.test.ts`

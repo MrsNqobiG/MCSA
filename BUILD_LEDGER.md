@@ -6274,6 +6274,14 @@ DEFECT: on PR 33 (run 51369041975, first try) the WebKit install stopped answeri
 - Limits: `--with-deps` runs apt through sudo, and this cannot stop a root process; the step still ends, but red. Not yet run in CI, and no real hang has been through it.
 GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, two failures, and nothing left running) and `scripts/audit/ci-pins.mjs` (fails on a browser install without the limit).
 
+## L751 — in Firefox, a page (once /help itself) stayed blank for a minute, then showed the browser's error page (24 Dec 2026)
+**Limits first:** the hang was forced here, not caught in the wild, so that this step is what stuck in CI is likely, not proven. 2,804 page moves in CI's Firefox build with nothing forced never gave the minute-long hang. Whether it has happened to a real man is not known.
+- **What was seen:** since 22 December, 9 failed Firefox jobs on 6 branches carry Firefox's code 0x804b0064 (NS_ERROR_INTERCEPTION_FAILED): the page he opened waited about a minute, then failed. Five were the expert queue; one was `/help` (PR 48, job 159416422905), which ended on "Corrupted Content Error" with no numbers. F64 and F66 may be the same fault.
+- **DEFECT:** the worker's start-up step waited for `clients.claim()` with no limit, and a browser holds every page, `/help` included, until that step ends. The limits of F65 are in the page handler, which has not been reached by then.
+- **Why this step:** in the same Firefox build, `claim()` made never to finish gives the same signs: `/help` blank for 58 to 60 seconds, then the same error page. A page handler that never answers does not: Firefox then loads the page itself after 60 seconds.
+- **Fix:** the step waits for it 1 second at most. With the same hang forced, `/help` opened within 1 second. If it is only slow, it still takes effect when it finishes.
+GUARD: `tests/tier1/sw-stall.test.ts` (never answers, and fails; failed first).
+
 ---
 
 ## L746 — Screens and look builder's entries (G-series), kept together when `main` was merged in (22 Dec 2026)

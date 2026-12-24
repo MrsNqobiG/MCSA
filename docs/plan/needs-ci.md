@@ -22,3 +22,12 @@ Things found while building features that belong to the test setup. Nothing in t
 
 ## Container scan: a high-severity finding with no fix yet (found 24 Dec 2026)
 - The image scan in `build-audit-test` now lists `libc6` CVE-2026-146838 (HIGH, status "affected", no fixed version). It was not listed when PR 5 went green on `b8588ec`. Whether this step alone fails the job was not confirmed: the one run read also had a failing test.
+
+## Chromium: the test sign-up limit is now reached on every run (measured 24 Dec 2026)
+- Three 429s on sign-up in one day, in three different tests (`today-card.spec.ts:20`, `waiting.spec.ts:13`, `screens-search.spec.ts:30`), all in the single Chromium job.
+- The numbers: the app allows 60 sign-ups an hour per address (`src/routes/api/auth/signup/+server.ts:23`); tests run with `RATE_LIMIT_MULTIPLIER: '10'` (`.github/workflows/ci.yml:40`, `playwright.config.ts:91`), so 600 an hour; the Chromium job runs about 1,290 tests from one address in about 21 minutes and now joins more than 600 men.
+- The change that would end it: the multiplier from 10 to 20 in those two places. Production refuses to start with any multiplier (`src/lib/server/env.ts:98`). Waiting on the operator's yes; nothing was changed.
+- Correction to the container-scan note above: the scan does not fail the job by itself (`build-audit-test` passed on PR 46 `ad82c54` with the finding present).
+
+## A generated report was wrong on one branch (found 24 Dec 2026)
+- `docs/audit/U4-db-grants.md` on `build/men-plans-offline` listed five tables that only exist on branches above it (left from an earlier conflict). Running the audits there on 24 Dec regenerated it correctly (84 relations). CI had passed with the wrong file, so the `db-grants` audit does not compare the committed report with the database; you may want it to.

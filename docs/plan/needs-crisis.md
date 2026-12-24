@@ -137,8 +137,8 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 - The data download now gives both as `provinceOnProfile` and `provinceForTheMap` (`src/lib/server/rights.ts`). Your map test still passes.
 
 ## Moods on the Majita map (operator, 24 Dec: "i want it populated with individual mood dots")
-- **Recorded in** `operator/OPERATOR_DECISIONS_2026-10-19.md`, 24 Dec section. The operator answered one on 24 Dec: dots only in a province where 10 or more men checked in that day ("Only 10 or more"). One is still open (province only, never closer).
-- **Needed from the Crisis and security builder, once those are answered:**
+- **Recorded in** `operator/OPERATOR_DECISIONS_2026-10-19.md`, 24 Dec section. The operator answered one on 24 Dec: dots only in a province where 10 or more men checked in that day ("Only 10 or more"). The second too, on 24 Dec: a dot is placed by province only, never closer ("Province only"). Nothing is open with the operator now.
+- **Needed from the Crisis and security builder (both questions are answered):**
   - `GET /api/map` to give, for each province with 10 or more counted men that day and no other, the moods of that day's counted check-ins (a list of mood words, shuffled, no times, no ids). The rule is kept on the server, so the moods of a small province never leave it.
   - A new consent wording that names his mood, with its own version, so a man who said yes to the count alone is not shown with a mood he never agreed to share. LAWYER-UNSIGNED.
   - The count is in the analytics store and the mood in the clinical one: the mood must be de-identified at capture, as the count is.

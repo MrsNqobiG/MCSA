@@ -7861,3 +7861,9 @@ Limits first: HP-30 stays "partly": a share to a crew still does not wait (his w
 - Operator, 24 Dec: "No, i want it populated with individual mood dots" (the map). Written into `operator/OPERATOR_DECISIONS_2026-10-19.md` with what it changes and what is open, and into `docs/plan/needs-crisis.md` with what the server needs. The map stays as F105 until then.
 - Checks: `bookings-native.spec.ts` 5 of 5 on Chromium, mobile Safari and Firefox; Chromium bookings, post-offline, own-post, home-real, log-out, a11y, dm, messages 259 of 259; unit 2,213 passed, 2 skipped.
 GUARD: `tests/e2e/bookings-native.spec.ts`
+
+### F110 — A share to his crew waits on the phone too; "Share how it went" marked working (HP-30, 24 Dec 2026)
+Limits first: naming the professional to one brother is not built; it waits for the lawyer. In the Home feed and room lists the link under shared words shows only once the post is opened. A share that waits shows on Home with its room or crew name, like any post of his that waits. Wording unreviewed. Not seen on a real phone.
+- A crew's talk is a post in its own room, so a share to his crew now goes by the same road as F109: kept on the phone, sent when there is signal, once, link included. "See it" opens his crew.
+- Checks: `bookings-native.spec.ts` 6 of 6 on Chromium, mobile Safari and Firefox (the new test reads the saved post and its link from the database); Chromium bookings, crews, post-offline, home-real, a11y, after-checkin 226 of 226; unit 2,213 passed, 2 skipped.
+GUARD: `tests/e2e/bookings-native.spec.ts`

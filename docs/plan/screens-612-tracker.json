@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 164,
-    "partly": 61,
+    "works": 165,
+    "partly": 60,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
@@ -2387,10 +2387,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§4 Help: the human safety net",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/bookings/share — tests/e2e/bookings-native.spec.ts (the link is saved and shown; with no signal a share to a Fireside waits on the phone and lands once; Chromium, mobile Safari, Firefox 24 Dec 2026), tests/unit/share-card.test.ts, tests/unit/batch-02-part2.test.ts",
-      "note": "F21, F108, F109: to one brother, a crew, a Fireside or the wall, with one link under his words; a message, a Fireside share and a wall share wait on the phone with no signal. Left: a crew share does not wait (his words stay in the box and it says so); naming the professional to one brother waits for the lawyer; in the feed and room lists the link shows once the post is opened"
+      "evidence": "/bookings/share — tests/e2e/bookings-native.spec.ts (to a brother, a Fireside, the wall and his crew; the link saved and shown; with no signal each waits on the phone and lands once; Chromium, mobile Safari, Firefox 24 Dec 2026), tests/unit/share-card.test.ts",
+      "note": "F21, F108 to F110: one link under his words to Help or the tool; every place waits on the phone with no signal. Naming the professional to one brother is not built: it waits for the lawyer. In the feed and room lists the link shows once the post is opened. Wording unreviewed"
     },
     {
       "code": "N111",

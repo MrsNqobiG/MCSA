@@ -291,3 +291,39 @@ test('HP-30: he shares how it went in one place he picks, sees who will see it, 
   expect((await page.request.post('/api/dm/' + threadId, { headers, data: { body: 'x', card: 'tel:123' } })).status()).toBe(400);
   await ex.context().close(); await b.context().close();
 });
+
+test('HP-30 (F110): a share to his crew with no signal waits on the phone, lands once with its link, and his crew sees it', async ({ page }) => {
+  test.skip(!process.env.PG_URL_OWNER, 'NO OWNER DATABASE — this test DID NOT RUN');
+  await page.setViewportSize({ width: 320, height: 640 });
+  const me = 'hc_' + Math.random().toString(36).slice(2, 10), crew = 'k-' + crypto.randomUUID().replaceAll('-', '').slice(0, 10);
+  await page.goto('/help');
+  expect(await page.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) })).status, me)).toBe(200);
+  const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect();
+  try {
+    await db.query(`INSERT INTO operational.crews (id, name, theme, language, huddle_time, status, code, charter_version, huddle_weekday, huddle_minute) VALUES ($1, 'Share crew', 'fatherhood', 'English', 'Evening', 'open', upper(translate(substr($1::text, 3, 8), '01', 'GH')), 't', 0, 960)`, [crew]);
+    await db.query(`INSERT INTO operational.crew_members (crew_id, account_id, charter_version) SELECT $1, id, 't' FROM operational.accounts WHERE handle = $2`, [crew, me]);
+    await db.query(`INSERT INTO operational.rooms (id, name, description, minors, sensitive, tier) VALUES ($1, 'Share crew', 'A crew', false, true, 'crew')`, [crew]);
+    await db.query(`INSERT INTO operational.room_members (room_id, account_id) SELECT $1, id FROM operational.accounts WHERE handle = $2`, [crew, me]);
+    const saved = async (words: string) => (await db.query(`SELECT card FROM operational.posts WHERE room_id = $1 AND body = $2`, [crew, words])).rows;
+    const words = 'The pause helped ' + Math.random().toString(36).slice(2, 10);
+    await page.goto('/bookings/share?tool=grounding');
+    await page.getByLabel('Your words').fill(words); await page.getByRole('radio', { name: 'My crew' }).check();
+    await expect(page.locator('.who')).toContainText('Share crew');
+    await page.route('**/api/posts', (r) => r.abort());
+    await page.getByRole('button', { name: 'Share' }).click();
+    await expect(page.getByRole('heading', { name: /^Not shared yet\. It is kept on this phone/ })).toBeFocused();
+    expect(await saved(words)).toHaveLength(0);
+    await page.unrouteAll(); await page.getByRole('link', { name: 'Go to Home' }).click();
+    await expect.poll(async () => (await saved(words)).length, { timeout: 20_000 }).toBe(1);
+    expect((await saved(words))[0].card).toBe('tool:grounding');
+    await page.goto('/crews/' + crew);
+    await expect(page.locator('.chat li', { hasText: words }).locator('[data-share-card="tool"]')).toHaveAttribute('href', '/better-man/tools/grounding');
+    // with signal: at once, and "See it" opens his crew
+    const now = words + ' now';
+    await page.goto('/bookings/share'); await page.getByLabel('Your words').fill(now); await page.getByRole('radio', { name: 'My crew' }).check();
+    await page.getByRole('button', { name: 'Share' }).click(); await expect(page.getByRole('heading', { name: 'Shared.' })).toBeFocused();
+    await page.getByRole('link', { name: 'See it' }).click();
+    await expect(page.locator('.chat li', { hasText: now }).locator('[data-share-card="help"]')).toHaveAttribute('href', '/help');
+    expect(await saved(now)).toHaveLength(1);
+  } finally { await db.end(); }
+});

@@ -143,3 +143,5 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
   - A new consent wording that names his mood, with its own version, so a man who said yes to the count alone is not shown with a mood he never agreed to share. LAWYER-UNSIGNED.
   - The count is in the analytics store and the mood in the clinical one: the mood must be de-identified at capture, as the count is.
 - **This session will build** the dots on `/majita/map` from that answer, each dot with its mood word as well as its colour. Nothing is built on the screen until the server has it.
+## A test of yours fails by chance (F112, 24 Dec)
+- `tests/tier1/ask-expert.test.ts`, "asks, opens, answers": it searched the sealed bytes for `/gp/i`. Random bytes hold those two letters about once in a hundred runs (seen in CI on PR 67). On the men's stack the sealed bytes are now searched for the words only, and the plain records still for "gp". Main still has the old line.

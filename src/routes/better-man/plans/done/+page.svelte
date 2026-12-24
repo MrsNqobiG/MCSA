@@ -38,6 +38,7 @@
     {:else if view === 'unavailable'}
       <p class="meta">This browser won't let the app open your Plans here.</p>
     {/if}
+    <p>Reaching a goal isn't recorded yet. This Plan stays in My plans until you pause it or delete it.</p>
     <p class="meta">A Plan you approved yourself doesn't earn Man Power. A step someone confirmed can, once Man Power is connected; it isn't yet.</p>
   </section>
   <div class="acts">

@@ -16,6 +16,7 @@
 <HelpLink />
 <LookPage>
 <main class="course-done" data-screen-code="BM-04">
+  <p class="lk-label" role="note">Demo · nothing is recorded</p>
   <h1>Course done.</h1>
   {#if course}
     <p class="lede">{course.title}</p>

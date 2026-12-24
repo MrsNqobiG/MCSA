@@ -21,7 +21,6 @@
   let checked = $state(true);
   let hydratedOpt = false;
   let sensitiveOn = $state(false);
-  let sharedMine = $state(false);
   let comments: Record<string, string[]> = $state({});
   // early-tap guard: Post waits until the page's code runs (tests/e2e/early-tap.spec.ts)
   let mounted = $state(false);
@@ -51,16 +50,14 @@
   async function shareMine(award: string) {
     const text = `${award} — shared from Men's Conference SA (no handle or tracking attached).`;
     try {
-      if (typeof navigator !== 'undefined' && navigator.share) {
+      if (navigator.share) {
         await navigator.share({ title: 'Monthly huddle award', text });
-      } else if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        toast('Shared from your phone. MCSA posted nothing.', { kind: 'done' });
+      } else {
         await navigator.clipboard.writeText(text);
+        toast('Text copied. MCSA posted nothing.', { kind: 'done' });
       }
-    } catch {
-      // Share cancelled
-    }
-    sharedMine = true;
-    toast('Your phone’s share sheet opened (or the text was copied). Nothing was posted by MCSA.', { kind: 'info' });
+    } catch { toast('Nothing was shared.', { kind: 'info' }); } // he closed the share sheet, or the phone refused
   }
 
   function addComment(handle: string) {
@@ -113,13 +110,13 @@
                 data-action="mj34.shareMine"
                 onclick={() => shareMine(item.award)}
               >
-                <Icon {...shareIconProps}/> <span>{sharedMine ? 'Share card ready' : 'Share mine'}</span>
+                <Icon {...shareIconProps}/> <span>Share mine</span>
               </button>
             {/if}
 
             {#if (comments[item.handle] ?? []).length > 0}
               <ul class="cmts">
-                {#each comments[item.handle] as c (c)}
+                {#each comments[item.handle] as c, i (i)}
                   <li>{c}</li>
                 {/each}
               </ul>

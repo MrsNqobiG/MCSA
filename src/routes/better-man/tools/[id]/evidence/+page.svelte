@@ -41,7 +41,7 @@
         </ul>
       {/if}
       <p class="meta">{BETTER_MAN_TOOLS.notHelpLine}</p>
-      <p class="meta">Wording waits for a clinician's sign-off.</p>
+      <p class="meta">No clinician has signed off these steps or this evidence yet.</p>
     </section>
     <button type="button" class="lk-btn ghost wide" onclick={readAloud}>Read aloud</button>
     <a class="lk-btn wide" href={toolHref(tool)}>Open the tool</a>

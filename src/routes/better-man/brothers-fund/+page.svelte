@@ -15,10 +15,11 @@
 <HelpLink />
 <LookPage>
 <main class="fund" data-screen-code="BM-45">
+  <p class="lk-label demo-chip" role="note">Demo · no fund yet</p>
   <h1>{copy.title}</h1>
   <p class="lede">{copy.lead}</p>
   <section class="panel" aria-labelledby="pay-h">
-    <h2 id="pay-h">What it can pay for</h2>
+    <h2 id="pay-h">What it would pay for</h2>
     <ul>
       {#each copy.items as item (item.id)}<li>{item.label}</li>{/each}
     </ul>

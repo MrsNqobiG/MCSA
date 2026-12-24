@@ -2,8 +2,7 @@
   "_refs": {
     "on30.stops.2.line": "⟦CLINICIAN-UNSIGNED⟧",
     "on07.youthStatus": "⟦NEEDS-SOURCE: a South African youth helpline, re-dialled by a human (§12.4) before it is listed⟧",
-    "n5.saslNote": "⟦NEEDS-SOURCE: SASL interpretation provider⟧",
-    "on06.howToTalkHeading": "⟦CLINICIAN-UNSIGNED⟧"
+    "n5.saslNote": "⟦NEEDS-SOURCE: SASL interpretation provider⟧"
   },
   "version": "v0",
   "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ §1 First visit, welcome and onboarding (Gemini batch 03, reviewed 19 Dec 2026). Kept: ON-01, ON-02, ON-27, ON-28, ON-30, ON-07, ON-05, ON-06, and N5 (used by /webinars). Dropped with their screens: N1, ON-03, ON-09, ON-29, ON-31 (and the founding-cohort demo codes), ON-32 copy. No helpline numbers live here: the numbers are only ever on /help, from docs/extracted/crisis-lines.json.",
@@ -153,12 +152,12 @@
   },
   "n5": {
     "title": "Free webinars",
-    "lead": "Watch or listen without an account. Nothing about what you open here is tracked or saved.",
+    "lead": "Read sample talks without an account. Nothing has been recorded yet. Nothing about what you open here is tracked or saved.",
     "gateHeading": "Confirm you are 18 or older to view webinars",
     "gateLead": "No account is needed. Help stays open to anyone of any age right now.",
-    "audioDefaultNote": "Audio plays by default to protect prepaid data. Video shows a data warning first.",
+    "audioDefaultNote": "There is no sound or video here yet. Once talks are recorded, audio comes first to save data, and video warns you before it plays. The sizes below are samples.",
     "videoWarning": "Video uses far more mobile data than audio. Switch to video only when you are ready for the data cost.",
-    "mediaPendingNote": "Full recorded webinar streams are coming soon. Read the full transcript, captions preview, or use your phone's read-aloud right now.",
+    "mediaPendingNote": "No recording and no captions exist yet. You can read the sample transcript, or let your phone read it aloud.",
     "saslNote": "A sign language version is not available yet.",
     "endCardHeading": "Want to go deeper with the brothers?",
     "endCardNote": "Join MCSA whenever you are ready — free, pseudonymous, and no pressure.",
@@ -200,13 +199,6 @@
     "title": "Here for someone else",
     "lead": "Thank you for looking out for him. No account is needed, nothing is stored, and we never ask for his name or details.",
     "dangerHeading": "If he is in danger right now",
-    "howToTalkHeading": "How to talk to him (draft guidance)",
-    "howToTalk": [
-      "Pick a quiet moment side by side (in the car, on a walk, or over tea) rather than a face-to-face confrontation.",
-      "Name what you noticed plainly without diagnosing or blaming: 'You've seemed worn out lately — how are things really going?'",
-      "Listen more than you fix. Let silence sit for a few seconds so he has room to answer.",
-      "Offer options he controls: the help numbers, the free services directory, or MCSA if he wants a brotherhood space."
-    ],
     "forFamilyCta": "For the people who love him",
     "directoryCta": "Open free services directory",
     "backLabel": "Back"

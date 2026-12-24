@@ -44,15 +44,19 @@
     try { entry = planJournal(a); } catch (err) { error = (err as Error).message; return; }
     saving = true;
     try {
+      const now = await loadPlans(); // deleted in another tab: an entry would be kept where he can never see it
+      if (now.state === 'ready' && !now.rows.some((r) => r.id === id)) { error = 'This Plan was deleted on this phone. Nothing was saved; copy your words before you leave.'; return; }
       await addPlanJournal(id, entry);
       a = { wish: '', outcome: '', obstacle: '', ifPart: '', thenPart: '', did: '', happened: '', learned: '', next: '', gratitude: '' };
-      entries = await loadPlanJournals(id);
+      entries = [entry, ...entries]; // no second read: if it failed, a saved entry would be called lost
       saved = 'Saved on this phone.';
     } catch {
       error = "This phone's private storage didn't save it. Your words are still in the boxes; try again.";
     } finally { saving = false; }
   }
 
+  const before = [['wish', 'Wish'], ['outcome', 'Outcome'], ['obstacle', 'Obstacle']] as const;
+  const after = [['did', 'What I did'], ['happened', 'What happened'], ['learned', 'Learned'], ['next', 'Next step'], ['gratitude', 'Grateful for']] as const;
   const dateOf = (at: number) => new Date(at).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' });
 </script>
 
@@ -71,9 +75,8 @@
   {:else}
     <p class="lede">For your Plan: <strong>{title}</strong>. Private, on this phone only. Never seen by a co-signer.</p>
     <p class="meta">{J.evidenceLine}</p>
-  {/if}
 
-  <form onsubmit={save} novalidate hidden={view !== 'ready'}>
+  <form onsubmit={save} novalidate>
     <fieldset>
       <legend>WOOP</legend>
       {#each J.woop as q (q.id)}
@@ -99,6 +102,7 @@
     <p role="status" class="ok">{saved}</p>
     <button type="submit" class="lk-btn wide" disabled={!mounted || saving}>{saving ? 'Saving…' : 'Save'}</button>
   </form>
+  {/if}
 
   {#if view === 'ready' && entries.length}
     <section aria-labelledby="gj-past">
@@ -107,10 +111,9 @@
         {#each entries as en (en.at)}
           <li class="lk-card lk-pad">
             <p class="meta">{dateOf(en.at)}</p>
-            {#if en.wish}<p><strong>Wish:</strong> {en.wish}</p>{/if}
+            {#each before as [k, name] (k)}{#if en[k]}<p><strong>{name}:</strong> {en[k]}</p>{/if}{/each}
             {#if en.ifPart || en.thenPart}<p><strong>Plan:</strong> If {en.ifPart || '…'}, then I {en.thenPart || '…'}</p>{/if}
-            {#if en.learned}<p><strong>Learned:</strong> {en.learned}</p>{/if}
-            {#if en.next}<p><strong>Next step:</strong> {en.next}</p>{/if}
+            {#each after as [k, name] (k)}{#if en[k]}<p><strong>{name}:</strong> {en[k]}</p>{/if}{/each}
           </li>
         {/each}
       </ul>

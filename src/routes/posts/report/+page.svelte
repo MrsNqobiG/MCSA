@@ -59,7 +59,7 @@
       return;
     }
     const label = copy.categories.find((c) => c.id === check.category)?.label ?? check.category;
-    const reason = (check.note ? `${label}: ${check.note}` : label).slice(0, 300);
+    const reason = (check.note ? `${label}: ${check.note}` : label).slice(0, 300); // the longest label and a full note fit
     busy = true;
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 8000);

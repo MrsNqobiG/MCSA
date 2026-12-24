@@ -37,10 +37,10 @@
       </section>
     {:else}
       <p class="lk-label demo-chip" role="note">DEMO DATA</p>
-      <h1>{sideName} vs Money & Hustle</h1>
+      <h1>{sideName} vs {sideName === 'Money & Hustle' ? 'Fatherhood' : 'Money & Hustle'}</h1>
 
       {#if isOffline}
-        <p class="notice" role="status">Offline — showing the last saved challenge state.</p>
+        <p class="notice" role="status">You're offline. This is sample data; nothing is saved on your phone.</p>
       {/if}
 
       <section class="story-art" aria-label="Challenge theme">

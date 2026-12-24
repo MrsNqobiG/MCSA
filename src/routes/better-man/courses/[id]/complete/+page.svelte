@@ -20,6 +20,7 @@
 <HelpLink />
 <LookPage>
 <main class="lesson-done" data-screen-code="BM-03">
+  <p class="lk-label" role="note">Demo · nothing is recorded</p>
   <h1>Done. Sharp.</h1>
   {#if !course}
     <p class="lede">That course isn't here. <a href="/better-man/courses">See all courses</a>.</p>

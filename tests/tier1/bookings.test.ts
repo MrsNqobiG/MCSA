@@ -61,6 +61,16 @@ describe.skipIf(!HAVE_DB)('bookings and on-call (Tier 1)', () => {
     expect(JSON.stringify(ev)).not.toMatch(/Thu 18|10:00|Call/); // ids only
   });
 
+  it('G70: the professional is told when a man cancels, once, and only by handle, day and time', async () => {
+    const m = await account('member'), ex = await account('expert', true);
+    const r = await bk.requestBooking(m.accountId, ex.handle, { mode: 'Call', day: 'Thu 18', time: '12:00' });
+    const bid = (r as { id: string }).id;
+    await bk.cancelBooking(m.accountId, bid);
+    await bk.cancelBooking(m.accountId, bid); // a second tap changes nothing and says nothing
+    const told = async () => (await owner.query(`SELECT text FROM operational.notifications WHERE account_id = $1 AND ref = $2 AND text LIKE '%cancelled%'`, [ex.accountId, bid])).rows.map((x) => x.text);
+    await expect.poll(told).toEqual([`${m.handle} cancelled: Thu 18, 12:00.`]);
+  });
+
   it('at most three open requests per member', async () => {
     const m = await account('member');
     const ex = await account('expert', true);

@@ -87,15 +87,10 @@
   }
 
   async function copyLink() {
-    const href = typeof window !== 'undefined' ? window.location.href : `/posts/${post.id}`;
     try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(href);
-      }
-    } catch {
-      // Ignore clipboard failure
-    }
-    toast('Link copied.', { kind: 'info' });
+      await navigator.clipboard.writeText(window.location.href);
+      toast('Link copied.', { kind: 'done' });
+    } catch { toast("Your phone didn't allow copying. Copy the address from the top of the screen.", { kind: 'error' }); }
   }
 
   const actionsSheetProps = $derived({

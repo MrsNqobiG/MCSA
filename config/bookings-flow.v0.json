@@ -43,7 +43,9 @@
     "cancelKeep": "Keep my session",
     "cancelling": "Cancelling…",
     "cancelledHeadline": "Session cancelled. No penalty.",
-    "cancelFailed": "Couldn't cancel it just now. Nothing changed. Check your signal and try again.",
+    "cancelStill": "No answer came back in time. When we looked again, it was still booked. Try again.",
+    "cancelUnknown": "No answer came back, so we don't know if it was cancelled. Look in My bookings before you try again.",
+    "cancelFailed": "Couldn't cancel it just now. Nothing changed. Try again in a little while.",
     "notChangeable": "This booking is already declined or cancelled, so there is nothing to change."
   }
 }

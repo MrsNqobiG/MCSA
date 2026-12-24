@@ -20,6 +20,7 @@
   let saved = $state(false);
   let status = $state('');
   let card = $state<ReturnType<typeof journalCheck>['card']>(null);
+  let kept = $state<string[]>([]); // questions already in the journal, so a second try never writes one twice
   onMount(() => { mounted = true; });
 
   async function save(e: SubmitEvent) {
@@ -29,12 +30,12 @@
     if (!answers.length) { status = 'Answer one of the two, or skip it this week.'; return; }
     saving = true;
     try {
-      for (const [prompt, text] of answers) await addEntry({ prompt, text });
+      for (const [prompt, text] of answers) if (!kept.includes(prompt)) { await addEntry({ prompt, text }); kept.push(prompt); }
       card = journalCheck(answers.map(([, a]) => a).join(' ')).card; // on this phone only; never stored
       saved = true;
       status = 'Saved on this phone, in your journal.';
     } catch {
-      status = "Couldn't save on this phone. Your words are still in the boxes.";
+      status = kept.length ? 'Your first answer is in your journal. The second is not saved yet. Try again.' : "Couldn't save on this phone. Your words are still in the boxes.";
     } finally { saving = false; }
   }
 </script>
@@ -50,7 +51,7 @@
   {#if !saved}
     <form onsubmit={save} novalidate>
       <label for="lb-did">{Q1}</label>
-      <textarea id="lb-did" rows="3" maxlength="300" bind:value={didWhat}></textarea>
+      <textarea id="lb-did" rows="3" maxlength="300" readonly={kept.includes(Q1)} bind:value={didWhat}></textarea>
       <label for="lb-happened">{Q2}</label>
       <textarea id="lb-happened" rows="3" maxlength="300" bind:value={happened}></textarea>
       <button type="submit" class="lk-btn wide" disabled={!mounted || saving}>{saving ? 'Saving…' : 'Save on this phone'}</button>

@@ -12,6 +12,7 @@
   import { changeGoal, loadPlanJournals, deletePlan } from '$lib/goals-store.js';
   import { cosignState, planIdOf, PLANS_COPY } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
+  import { loadCopies, copiesOf, takeBackCopies } from '$lib/shares-client';
 
   let { data } = $props();
   const id = $derived(planIdOf(page.params.id));
@@ -42,16 +43,19 @@
 
   async function say(words: string) { said = ''; await settle(); said = words; }
 
-  async function change(job: (g: PlanRow['goal']) => PlanRow['goal'], ok: string) {
-    if (busy || id === null) return;
+  /** true once it is on the phone. `quiet`: the form he is in says what went wrong, so it is said once */
+  async function change(job: (g: PlanRow['goal']) => PlanRow['goal'], ok: string, quiet = false): Promise<boolean> {
+    if (busy || id === null) return false;
     busy = true;
     try {
       await changeGoal(id, job);
       await load();
       await say(ok);
+      return true;
     } catch (e) {
       await load();
-      await say((e as Error).message === 'gone' ? 'This Plan was deleted on this phone in another tab.' : (e as Error).message || 'That did not save. Try again.');
+      if (!quiet) await say((e as Error).message === 'gone' ? 'This Plan was deleted on this phone in another tab.' : (e as Error).message || 'That did not save. Try again.');
+      return false;
     } finally { busy = false; }
   }
 
@@ -59,14 +63,24 @@
   async function saveEdit(e: SubmitEvent) {
     e.preventDefault();
     try { changeStep(row!.goal, edit); } catch (err) { editError = (err as Error).message; return; }
-    editing = false;
-    await change((g) => changeStep(g, edit), 'Step changed.');
+    editError = '';
+    const step = { ...edit };
+    // the form closes only once the new step is saved: a failed save keeps his words in it
+    if (await change((g) => changeStep(g, step), 'Step changed.', true)) editing = false;
+    else editError = 'That did not save. Your words are still here. Try again.';
   }
 
   async function remove() {
     if (busy || id === null) return;
     busy = true;
-    try { await deletePlan(id); await goto('/better-man/plans'); }
+    const g = row!.goal;
+    try {
+      const all = await loadPlans(), others = all.state === 'ready' ? all.rows.filter((r) => r.id !== id).map((r) => r.goal) : [];
+      await deletePlan(id);
+      let left = false; // signed out, we can't look: the question above told him, and My plans shows the copy once he signs in
+      if (data.signedIn) { const c = await loadCopies(); left = c.state !== 'ok' || !(await takeBackCopies(copiesOf(g, others, c))); }
+      await goto(left ? '/better-man/plans?left=1' : '/better-man/plans', { invalidateAll: true });
+    }
     catch { await say('That did not delete. Try again.'); }
     finally { busy = false; }
   }
@@ -153,7 +167,7 @@
         <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={() => change((x) => setPaused(x, true), 'Paused. Nothing breaks.')}>Pause</button>
       {/if}
       {#if confirmDelete}
-        <p role="alert">Delete this Plan and its journal from this phone? This can't be undone.</p>
+        <p role="alert">Delete this Plan and its journal from this phone?{!data.signedIn ? ' If you shared it, your grootman keeps his copy until you sign in and delete it under My plans.' : cs.state === 'none' && !data.sharesFailed ? '' : ' The copy your grootman has goes too.'} This can't be undone.</p>
         <div class="row">
           <button type="button" class="lk-btn" disabled={busy} onclick={remove}>Yes, delete it</button>
           <button type="button" class="lk-btn ghost" onclick={() => (confirmDelete = false)}>Keep it</button>

@@ -97,9 +97,11 @@ export async function decideBooking(expertId: string, bookingId: string, decisio
 
 export async function cancelBooking(memberId: string, bookingId: string): Promise<{ ok: true } | { ok: false; reason: string }> {
   const r = await getPool('operational').query(
-    `UPDATE operational.bookings SET status = 'cancelled', decided_at = now() WHERE id = $1 AND member_account_id = $2 AND status IN ('requested', 'confirmed') RETURNING id`, [bookingId, memberId]);
+    `UPDATE operational.bookings SET status = 'cancelled', decided_at = now() WHERE id = $1 AND member_account_id = $2 AND status IN ('requested', 'confirmed')
+     RETURNING expert_account_id AS expert, day, time, (SELECT handle FROM operational.accounts a WHERE a.id = $2) AS handle`, [bookingId, memberId]);
   if (!r.rowCount) return { ok: false, reason: 'not_yours_or_done' };
   await auditEvent(memberId, 'booking.cancelled', { bookingId });
+  void notify(r.rows[0].expert, 'Mentions', lines.bookingCancelled(r.rows[0].handle ?? 'A member', r.rows[0].day, r.rows[0].time), bookingId);
   return { ok: true };
 }
 

@@ -9,7 +9,6 @@
   import {
     ASK_EXPERT_CONFIG,
     DEMO_PROS,
-    DEMO_QUESTIONS,
     PRO_TYPES,
     filterVerifiedPros,
     resolveDefaultProId,
@@ -53,7 +52,8 @@
     e.preventDefault();
     errorText = '';
     status = '';
-    const check = validateExpertQuestion({ proType, question: value, openQuestions: DEMO_QUESTIONS });
+    // none of his can be open: nothing is ever sent from here. The sample questions are not his.
+    const check = validateExpertQuestion({ proType, question: value, openQuestions: [] });
     if (!check.ok) {
       errorText =
         check.reason === 'cap_reached' ? copy.capReachedNotice

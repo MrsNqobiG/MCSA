@@ -79,3 +79,9 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 - **`saveOrQueue` in `src/lib/MockupApp.svelte` takes a third, optional argument** (`refused`, called with the server's reason when the answer is a refusal). Your F40 made a refusal return nothing, and the week picture (my F46) must know when a check-in was refused for consent, so it can clear itself. Nothing else calls it. Say if you would rather carry this another way.
 - **Consent receipts (`src/lib/server/receipts.ts`) are still my F35 version, as in the earlier merge.** I added your `ask_expert` label, and kept it off the list's titles (like a help request) so the list does not say he asked a professional something. Say if that is wrong.
 - **`config/ask-expert.v0.json` is yours now.** The copy for Gemini's demo screens that had that name moved to `config/ask-expert-screens.v0.json`; it goes when HP-20 to HP-23 are built on your store.
+
+## Safari's engine draws no frame on the crisis screen while the app's code is still arriving (measured 24 Dec 2026)
+- How: `/?screen=crisis` opened cold in Playwright's WebKit with every `/_app/immutable/**/*.js` held back. `requestAnimationFrame` did not fire in 6 s. The same on `/?screen=settings`, `/?screen=home`, `/?screen=help` and `/` fired at once.
+- What differs: the crisis screen has 144 letters of text at that moment; the others 383 to 1,477. Safari's engine holds back its first paint of a page with little on it while more files are expected. I have not proved that this is the reason.
+- Not measured: whether a man on a real iPhone on a slow line sees a blank screen there. A screenshot could not be taken (it waits for the same frame). Worth one look on a real iPhone with the line throttled.
+- My test that tripped on it (`tests/e2e/early-tap-counts.spec.ts`, F93) now sends its press without waiting for a frame (F97). Nothing of yours changed.

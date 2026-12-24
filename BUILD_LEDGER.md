@@ -7321,3 +7321,9 @@ GUARD: `tests/e2e/better-man.spec.ts`
 - **Cause:** the test added its own text box to the look-back page before the page had finished drawing itself; when it did, the box went.
 - **Fix:** the test waits for the page, then types into the page's own "What happened?" box. 24 of 24 in the Safari engine; passes in Chromium.
 GUARD: `tests/e2e/app-notice.spec.ts`
+
+### F75 — A contrast check of ours looked at a panel half-way through its fade (23 Dec 2026)
+- **Limitation first:** seen once on CI and not reproduced here, so the fix is by reasoning: it is the same mid-fade reading as F53's and F56's, and the same cure. A test fault; no colour changed.
+- **How it showed:** CI, Chrome phone size, `passphrase-step.spec.ts:27` on `ee08bec`: "color-contrast .primary" on the delete panel, straight after it opened. 1,262 other tests passed.
+- **Fix:** the test's check waits for the panel to finish easing in (`settled()`), as the other contrast checks do. 24 of 24 on the Chrome phone size.
+GUARD: `tests/e2e/passphrase-step.spec.ts`

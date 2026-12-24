@@ -1,4 +1,9 @@
 {
+  "_refs": {
+    "n41.companyDetails": "⟦NEEDS-SOURCE: company details⟧",
+    "n41.clinicalStatusLine": "⟦CLINICIAN-UNSIGNED⟧",
+    "n41.infoOfficerLine": "⟦NEEDS-SOURCE: confirmed Information Officer registration details⟧"
+  },
   "version": "v0",
   "status": "⟦COPY-UNREVIEWED⟧ Plain English for N35 (Download my data) and N41 (About and legal), reviewed for facts on 19 Dec 2026 from a Gemini draft. No helpline numbers, no colours. Anything not sourced in docs/ or config/ is marked NEEDS-SOURCE.",
   "n35": {
@@ -13,15 +18,12 @@
     "title": "About and legal",
     "appVersion": "MCSA, test version",
     "companyDetails": "Who runs MCSA: the registered company name and number are not here yet.",
-    "companyStatus": "⟦NEEDS-SOURCE: company details⟧",
     "ageLine": "MCSA is for men 18 and over.",
     "dataNotSoldLine": "Your data is never sold.",
     "dataNotSoldSource": "docs/converted/MCSA-Business-Audit.md: 'user data never sold' (one of three fixed non-negotiables).",
     "notEmergencyLine": "MCSA is not an emergency or medical service. If you need help now, open the help numbers.",
     "clinicalStatusLine": "The crisis wording and the distress word list are not yet signed off by a clinician.",
-    "clinicalStatus": "⟦CLINICIAN-UNSIGNED⟧",
     "infoOfficerLine": "Information Officer contact and how to complain to the Information Regulator: see the privacy centre.",
-    "infoOfficerStatus": "⟦NEEDS-SOURCE: confirmed Information Officer registration details⟧",
     "demoModeLine": "Demo data is labelled as demo data wherever it appears."
   }
 }

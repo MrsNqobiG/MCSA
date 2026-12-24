@@ -52,7 +52,7 @@
 
       {#if status === 'removed'}
         {#if secondLookAsked}
-          <p class="status" role="status">Demo only: the second-look request was not sent. Appeals (MS-20) are not connected yet.</p>
+          <p class="status" role="status">Demo only: the second-look request was not sent. Appeals are not connected yet.</p>
         {:else}
           <button
             type="button"

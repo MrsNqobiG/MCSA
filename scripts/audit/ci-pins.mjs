@@ -11,6 +11,9 @@
  *      projects in playwright.config.ts must run in CI.
  *   7. (L717) has a job with continue-on-error steps and no gate step of its own that checks each of them;
  *   8. (GC16) leaves the Lighthouse step's server running into the Tier-1 suite;
+ *   9. (L744) drops a check, moves it to another job, gives it a condition or removes its command line, without the STEPS list saying so;
+ *  10. (L747) uploads a job's results without the try they are from, or has `report` read them before picking the newest try;
+ *  11. (L748) installs a browser without the time limit of tools/install-browser.mjs;
  *   6. (L716) runs `npm ci` (workflows and the Dockerfile) without first installing an exact npm version.
  * Static: it checks the YAML text, so it catches what it greps for.
  */
@@ -26,7 +29,15 @@ if (!files.length) { console.error('FAIL ci-pins: no workflow files found'); pro
 
 for (const f of files) {
   const text = fs.readFileSync(path.join(DIR, f), 'utf8');
+  let job = '';
   for (const [i, line] of text.split('\n').entries()) {
+    job = line.match(/^  ([\w-]+):\s*(#.*)?$/)?.[1] ?? job;
+    // L741: job logs are public and print the page a browser test failed on, so CI holds nothing real: no secret but the
+    // run's own GitHub token in the two jobs that open no browser (scorecard, report), and only the throwaway local database.
+    if (/\$\{\{[^}]*(\bsecrets\b|\bgithub\.token\b)|^\s*secrets:/.test(line) && !(job === 'scorecard' && /^\s*repo_token: \$\{\{ secrets\.GITHUB_TOKEN \}\}\s*$/.test(line)) && !(job === 'report' && /^\s*GH_TOKEN: \$\{\{ github\.token \}\}\s*$/.test(line))) fails.push(`${f}:${i + 1}: uses a repository secret; the public CI logs must not be able to print one (L741)`);
+    if (/postgres(ql)?:\/\//.test(line) && !/@(localhost|127\.0\.0\.1)[:/]/.test(line)) fails.push(`${f}:${i + 1}: names a database that is not the job's own local one (L741)`);
+    // L748: an install that stops answering holds its job until the job's own limit
+    if (!/^\s*#/.test(line) && /playwright(@\S+)?\s+install/.test(line)) fails.push(`${f}:${i + 1}: installs a browser with no time limit; use node tools/install-browser.mjs (L748)`);
     const m = line.match(/^\s*-?\s*uses:\s*([^\s#]+)/);
     if (!m || m[1].startsWith('./') || m[1].startsWith('docker://')) continue;
     if (!/@[0-9a-f]{40}$/.test(m[1])) fails.push(`${f}:${i + 1}: action "${m[1]}" is not pinned to a full commit SHA`);
@@ -47,12 +58,14 @@ for (const f of files) {
     }
     const cfg = fs.readFileSync(path.join(ROOT, 'playwright.config.ts'), 'utf8');
     const projects = [...cfg.matchAll(/name: '([a-z-]+)', use:/g)].map((m) => m[1]);
-    const matrix = (text.match(/project: \[([^\]]*)\]/) ?? [null, ''])[1].split(',').map((s) => s.trim()).filter(Boolean);
-    for (const p of projects) if (p !== 'chromium' && !matrix.includes(p)) fails.push(`${f}: browser project "${p}" is not in the e2e matrix (L79)`);
-    if (!text.includes('--project=chromium')) fails.push(`${f}: the main job no longer runs the chromium project (L79)`);
+    // L736: the matrix lists each engine's parts; every part from 1 to its own count must be there.
+    const rows = [...text.matchAll(/^\s+- \{ project: ([a-z-]+), part: (\d+), parts: (\d+) \}$/gm)].map((m) => ({ project: m[1], part: Number(m[2]), parts: Number(m[3]) }));
+    const matrix = rows.map((r) => r.project);
+    for (const r of rows) for (let n = 1; n <= r.parts; n++) if (rows.filter((x) => x.project === r.project && x.part === n && x.parts === r.parts).length !== 1) fails.push(`${f}: browser project "${r.project}" does not have exactly one part ${n} of ${r.parts} (L736)`);
+    for (const p of projects) if (!matrix.includes(p)) fails.push(`${f}: browser project "${p}" is not in the e2e matrix (L79)`);
   }
   if (f === 'ci.yml' && !text.includes('npm audit --audit-level=high')) fails.push(`${f}: the whole-tree audit (npm audit --audit-level=high) is missing (L81: shipped framework code is listed as dev)`);
-  if (f === 'ci.yml' && !(text.includes('node tools/alloy-check.mjs') && text.includes('sha256sum -c') && text.includes('gen-alloy.mjs --check'))) fails.push(`${f}: the formal-model step (gen-alloy --check, a SHA-256-pinned Alloy jar, alloy-check) is missing or unpinned (L83)`);
+  if (f === 'ci.yml' && !(/node tools\/fetch-pinned\.mjs "\$RUNNER_TEMP\/alloy\.jar" [0-9a-f]{64} [\s\S]*?\n          node tools\/alloy-check\.mjs "\$RUNNER_TEMP\/alloy\.jar"/.test(text) && text.includes('gen-alloy.mjs --check'))) fails.push(`${f}: the formal-model step (gen-alloy --check, a SHA-256-pinned Alloy jar, alloy-check) is missing or unpinned (L83)`);
   if (f === 'ci.yml' && !text.includes('node scripts/audit/e2e-skips.mjs')) fails.push(`${f}: the e2e skip gate (node scripts/audit/e2e-skips.mjs) is missing (L77)`);
 }
 
@@ -61,7 +74,7 @@ for (const f of files) {
 {
   const ci = path.join(DIR, 'ci.yml');
   const step = fs.existsSync(ci) ? fs.readFileSync(ci, 'utf8').split(/\n(?=      - )/).find((st) => /- id: quality\b/.test(st)) : undefined;
-  if (step && /node build\/index\.js/.test(step) && !(/^\s+LH_SERVER=\$!$/m.test(step) && /^\s+trap 'kill "\$LH_SERVER"[^\n]*' EXIT$/m.test(step))) fails.push('ci.yml: the quality step starts a server and does not stop it when the step ends (GC16)');
+  if (step && /node build\/index\.js/.test(step) && !(/^\s+LH_SERVER=\$!$/m.test(step) && /^\s+trap 'kill -9 "\$LH_SERVER"[^\n]*; wait "\$LH_SERVER"[^\n]*' EXIT$/m.test(step))) fails.push('ci.yml: the quality step starts a server and does not stop it for certain (kill -9, then wait) when the step ends (GC16, L738)');
 }
 
 // L717: a job whose steps may fail without stopping it (continue-on-error) must end with its own `gate` step that is
@@ -71,12 +84,30 @@ for (const f of files) {
 // job's gate does not read them, so they cannot fail the required check. This list is the ONLY exemption: a step
 // leaves the gate by being named here, in review, never by silently dropping it from the gate. Each must exist in the
 // job and stay continue-on-error. Remove an entry once its findings are cleared (Kit 3 upgrade; base-image PR).
-const ADVISORY_STEPS = { 'build-audit-test': ['depaudit', 'trivy-image'] };
+// L744: every check CI makes, and the job it runs in. Moving a step between jobs, or dropping one, is a line changed here, in
+// review. That the job then gates the step is the L717 check below; that main waits for the job is the L736 check.
+/** @type {Record<string, string[]>} */
+const STEPS = {
+  'build-audit-test': ['install', 'depaudit', 'sbom', 'migrate', 'provision', 'seed', 'image', 'build', 'audits', 'formal', 'quality', 'trivy', 'trivy-image', 'tier1'],
+  drills: ['install', 'fault', 'setup', 'load', 'gameday'],
+  'e2e-browsers': ['install', 'setup', 'e2e'],
+  scorecard: ['scorecard']
+};
+const ADVISORY_STEPS = { 'build-audit-test': ['trivy-image'] };
 {
   const ci = path.join(DIR, 'ci.yml');
   if (fs.existsSync(ci)) {
     const text = fs.readFileSync(ci, 'utf8');
     const jobsText = text.slice(text.indexOf('\njobs:\n'));
+    for (const [job, ids] of Object.entries(STEPS)) {
+      const steps = jobsText.split(/\n(?=  [a-z0-9-]+:\s*\n)/).find((x) => x.startsWith(`  ${job}:`))?.split(/\n(?=      - )/) ?? [];
+      for (const id of ids) {
+        const step = steps.find((x) => new RegExp(`^      - id: ${id}\\s*$`, 'm').test(x));
+        if (!step) fails.push(`ci.yml: job "${job}" no longer has its "${id}" step (L744)`);
+        else if (/^        if:/m.test(step)) fails.push(`ci.yml: job "${job}" step "${id}" has a condition, so it could be skipped (L744)`);
+        else if (!/^        (run|uses): *\S/m.test(step)) fails.push(`ci.yml: job "${job}" step "${id}" does nothing (L744)`);
+      }
+    }
     for (const b of jobsText.split(/\n(?=  [a-z0-9-]+:\s*\n)/).slice(1)) {
       const name = b.match(/^  ([a-z0-9-]+):/)?.[1];
       if (!name || name === 'scorecard') continue;
@@ -94,10 +125,10 @@ const ADVISORY_STEPS = { 'build-audit-test': ['depaudit', 'trivy-image'] };
   }
 }
 
-// L720 (operator, 20 Dec 2026): Lighthouse budgets. The ONLY advisory budget is home's largest-contentful-paint, while the
-// Screens lane fixes it. Every collected page must be judged by exactly one assertMatrix entry; every budget on every page
-// is 'error' (SEO excepted: advisory since K2), except LCP on '/' alone. /help's LCP can never be relaxed this way.
-const LH_ADVISORY = { '/': ['largest-contentful-paint', 'categories:performance'] }; // L721: + home's performance score (same LCP defect)
+// L720/L721/L731: Lighthouse budgets. Every collected page must be judged by exactly one assertMatrix entry, and every
+// budget on every page is 'error' (SEO excepted: advisory since K2). A page may leave only by being named here, in review,
+// at the operator's word. /help never may.
+const LH_ADVISORY = {}; // L731: empty. Home's LCP and performance score are required again
 {
   const rc = path.join(ROOT, 'lighthouserc.cjs');
   if (fs.existsSync(rc)) {
@@ -111,9 +142,65 @@ const LH_ADVISORY = { '/': ['largest-contentful-paint', 'categories:performance'
       for (const id of HARD) {
         const level = hits[0].assertions[id]?.[0];
         const allowed = (LH_ADVISORY[page] ?? []).includes(id) ? ['error', 'warn'] : ['error'];
-        if (!allowed.includes(level)) fails.push(`lighthouserc.cjs: ${page} ${id} is "${level ?? 'missing'}", must be error (L720/L721: the only advisory budgets are LCP and the performance score on /)`);
+        if (!allowed.includes(level)) fails.push(`lighthouserc.cjs: ${page} ${id} is "${level ?? 'missing'}", must be error (L731: no advisory budgets; see LH_ADVISORY)`);
       }
     }
+  }
+}
+
+// L747: a re-run job's results must never be mistaken for its first try's. Every upload says its try, and `report` picks
+// the newest (tools/latest-try.mjs) straight after the download, before anything reads them.
+{
+  const ci = path.join(DIR, 'ci.yml');
+  if (fs.existsSync(ci)) {
+    const text = fs.readFileSync(ci, 'utf8');
+    for (const st of text.split(/\n(?=      - )/)) if (/uses: actions\/upload-artifact@/.test(st) && !/name: '[^']+-try\$\{\{ github\.run_attempt \}\}'/.test(st)) fails.push(`ci.yml: an upload does not name its try (-try\${{ github.run_attempt }}): ${st.match(/with: .*/)?.[0].slice(0, 60) ?? '?'} (L747)`);
+    const steps = text.slice(text.indexOf('\n  report:\n')).split(/\n(?=      - )/);
+    const at = steps.findIndex((st) => /uses: actions\/download-artifact@/.test(st));
+    if (at < 0 || !/^        run: node tools\/latest-try\.mjs "\$RUNNER_TEMP\/ci-out"$/m.test(steps[at + 1] ?? '') || /continue-on-error|^        if:/m.test(steps[at + 1])) fails.push('ci.yml: report does not pick the newest try of each job straight after the download (L747)');
+  }
+}
+
+// L735: build/** branches get no push run, so the pull_request trigger is the only thing that checks work on its way into
+// main. It must be there with no filter at all (a branches/paths/types filter is a way past it), and main's own push run too.
+{
+  const ci = path.join(DIR, 'ci.yml');
+  if (fs.existsSync(ci)) {
+    const on = fs.readFileSync(ci, 'utf8').match(/^on:\n((?:[ #].*\n|\n)*)/m)?.[1].replace(/^\s*#.*\n/gm, '') ?? '';
+    if (!/^  pull_request:[ \t]*(#.*)?\n(?! {3,}\S)/m.test(on + '\n')) fails.push('ci.yml: "pull_request:" is missing, or has a filter, so a pull request could reach main unchecked (L735)');
+    if (!/^  push:\n    branches: \[[^\]]*\bmain\b[^\]]*\]/m.test(on)) fails.push('ci.yml: pushes to main no longer run CI (L735)');
+  }
+}
+
+// L736: `report` is the one job that reads every other. It must always run (a skipped job counts as passed on GitHub), wait
+// for every other job, read their results and the browser parts, and never be allowed to fail quietly.
+{
+  const ci = path.join(DIR, 'ci.yml');
+  if (fs.existsSync(ci)) {
+    const text = fs.readFileSync(ci, 'utf8');
+    const jobs = text.slice(text.indexOf('\njobs:\n')).split(/\n(?=  [a-z0-9-]+:\s*\n)/).slice(1).map((b) => [b.match(/^  ([a-z0-9-]+):/)?.[1], b]);
+    // Main requires these two checks BY NAME (23 Dec): renamed, or split by a matrix, the check never reports and every merge is blocked.
+    for (const name of ['build-audit-test', 'report']) {
+      const job = jobs.find(([n]) => n === name)?.[1];
+      if (!job) fails.push(`ci.yml: the job "${name}" is gone or renamed; main requires a check with that exact name (L736)`);
+      else if (/^    (name|strategy):/m.test(job)) fails.push(`ci.yml: job "${name}" has a name: or strategy: line, which changes the name of the check main requires (L736)`);
+    }
+    const report = jobs.find(([n]) => n === 'report')?.[1];
+    if (report) {
+      const needs = (report.match(/^    needs: \[([^\]]*)\]/m)?.[1] ?? '').split(',').map((x) => x.trim());
+      for (const [n] of jobs) if (n !== 'report' && !needs.includes(n)) fails.push(`ci.yml: report does not wait for "${n}" (L736)`);
+      if (!/^    if: always\(\)\s*$/m.test(report)) fails.push('ci.yml: report must run with if: always(), or a skipped report counts as passed (L736)');
+      if (/continue-on-error:\s*true/.test(report)) fails.push('ci.yml: report must not continue on error (L736)');
+      if (!report.includes("join(needs.*.result, ' ')")) fails.push("ci.yml: report's gate does not read every job's result (L736)");
+      if (!/e2e-parts\.mjs "\$RUNNER_TEMP\/ci-out" \|\| bad=1/.test(report)) fails.push("ci.yml: report's gate does not count the browser parts (L736)");
+    }
+  }
+}
+
+// L737: a raw download gives up in seconds on a busy server, or can skip its checksum. tools/fetch-pinned.mjs does neither.
+for (const f of fs.readdirSync(DIR).filter((x) => /\.ya?ml$/.test(x))) {
+  for (const line of fs.readFileSync(path.join(DIR, f), 'utf8').split('\n')) {
+    if (!/^\s*#/.test(line) && /\b(curl|wget)\b.*https:\/\//.test(line)) fails.push(`${f}: download files with tools/fetch-pinned.mjs, not ${line.trim().slice(0, 60)} (L737)`);
   }
 }
 

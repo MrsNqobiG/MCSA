@@ -50,7 +50,7 @@ describe('Batch 06 part 1: leaderboard, result card, ritual, timeout, and held-p
     const to = resolveTimeoutNotice({ roomName: 'Fatherhood' });
     expect(to.oneRoomOnly).toBe(true);
     expect(to.helpBlocked).toBe(false);
-    expect(to.untilLabel).toContain('⟦OPEN-OPERATOR:');
+    expect(to.untilLabel).toBe('Length not set yet'); // no length is invented
   });
 
   it('enforces kit/token/scaled-font rules on themed routes', () => {

@@ -1,6 +1,7 @@
-import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
+import { storeAlwaysAnswers } from '../helpers/store-answers';
 
 /**
  * L112 — the passphrase step (from the independent review; operator decision 8 Nov 2026: "delay staff, lock members").
@@ -32,6 +33,8 @@ describe.skipIf(!HAVE_DB)('the passphrase step (Tier 1)', () => {
     await owner.connect();
     return async () => { await owner.end(); vi.doUnmock('$lib/server/private-env.js'); };
   });
+  let undo = () => {};
+  beforeEach(async () => { undo = storeAlwaysAnswers((await import('../../src/lib/server/ratelimit')).LIMIT_BUDGET_MS); return () => { undo(); }; }); // L750: five tries is the shared count's limit
   const account = async (staff: boolean) => {
     const handle = (staff ? 'ssx_' : 'ssm_') + randomBytes(4).toString('hex');
     const res = await id.signUp({ handle, passphrase: 'correct horse battery', role: staff ? 'expert' : 'member', acks: ALL, consents: [true, true, false, false] });
@@ -44,6 +47,32 @@ describe.skipIf(!HAVE_DB)('the passphrase step (Tier 1)', () => {
     const h = await account(false);
     for (let i = 0; i < 5; i++) expect((await auth.passphraseStep(h, 'wrong wrong wrong', { sleep })).kind).toBe('bad');
     expect((await auth.passphraseStep(h, 'correct horse battery', { sleep })).kind).toBe('limited');
+  });
+
+  it('a member, while the shared count does not answer: two wrong passphrases lock the handle, not five (stricter, never looser)', async () => {
+    undo(); // the real 300 ms wait
+    const h = await account(false);
+    const out: string[] = [];
+    await owner.query('BEGIN');
+    try {
+      await owner.query('LOCK TABLE operational.rate_buckets IN ACCESS EXCLUSIVE MODE'); // the store is up but cannot answer
+      for (const p of ['wrong wrong wrong', 'wrong wrong wrong', 'wrong wrong wrong', 'correct horse battery']) out.push((await auth.passphraseStep(h, p, { sleep })).kind);
+    } finally { await owner.query('ROLLBACK'); }
+    expect(out).toEqual(['bad', 'bad', 'limited', 'limited']);
+  });
+
+  it('a member: one slow answer partway never lets more than five wrong passphrases be checked', async () => {
+    const { LIMIT_BUDGET_MS } = await import('../../src/lib/server/ratelimit');
+    for (const slow of [1, 3, 5]) {
+      const h = await account(false);
+      const out: string[] = [];
+      for (let i = 1; i <= 10; i++) {
+        if (i === slow) { undo(); await owner.query('BEGIN; LOCK TABLE operational.rate_buckets IN ACCESS EXCLUSIVE MODE'); }
+        try { out.push((await auth.passphraseStep(h, 'wrong wrong wrong', { sleep })).kind); } finally { if (i === slow) { await owner.query('ROLLBACK'); undo = storeAlwaysAnswers(LIMIT_BUDGET_MS); } }
+      }
+      expect(out.filter((k) => k === 'bad').length, `slow at try ${slow}: ${out.join(' ')}`).toBeLessThanOrEqual(5);
+      expect(out.at(-1)).toBe('limited');
+    }
   });
 
   it('a member: a burst of 20 wrong passphrases at once — at most 5 are ever checked', async () => {

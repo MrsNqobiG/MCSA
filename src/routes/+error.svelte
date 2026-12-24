@@ -4,15 +4,27 @@
   // GC1 (idea from Gemini batch 22, rewritten): the help numbers on every error page, so a broken page never stands
   // between a man and them. Gemini's heading claimed a check that has not happened and showed internal codes; neither is kept.
   import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  let still = $state(false);
+  const down = $derived(page.status > 499);
+  const said = $derived(page.error?.message);
+  const line = $derived(still ? 'Still no answer.' : said === 'Not Found' ? '' : said === 'Internal Error' ? 'It may be your signal, or our side. If you just sent something, check that it arrived.' : said);
+  // F52: it asks first. A reload with no signal would swap this page for the bare help card, which has no way back.
+  function again(e: Event) {
+    e.preventDefault();
+    still = false;
+    fetch('/api/health', { cache: 'no-store', signal: AbortSignal.timeout(6000) }).then(() => location.reload(), () => { still = true; });
+  }
 </script>
 
 <svelte:head><title>Something went wrong</title></svelte:head>
 
 <HelpLink />
-<main class="err">
-  <h1>{page.status}</h1>
-  <p>{page.error?.message ?? 'Something went wrong.'}</p>
-  <a href="/">Back to the start</a>
+<!-- X-15: a link that leads nowhere. A page that knows more ("He may have cancelled it") says that under it. No signal needed. -->
+<main class="err" data-screen-code="X-15">
+  <h1>{page.status === 404 ? "We couldn't find that page." : down ? "This page didn't load." : page.status}</h1>
+  <p role="status">{line}</p>
+  {#if down}<a href={page.url.href} data-sveltekit-reload onclick={again}>Try again</a><br>{/if}
+  <a href="/" data-sveltekit-reload>Go home</a>
   <div class="nums"><PlainNumbersBlock heading="Need help right now?" showCopy={false}/></div>
 </main>
 

@@ -5,6 +5,7 @@
      Reviewed 19 Dec: the award names were written by another AI and no person has reviewed them yet — the page says so.
      Comments stay on this page (demo) and say they were not posted. -->
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -22,6 +23,9 @@
   let sensitiveOn = $state(false);
   let sharedMine = $state(false);
   let comments: Record<string, string[]> = $state({});
+  // early-tap guard: Post waits until the page's code runs (tests/e2e/early-tap.spec.ts)
+  let mounted = $state(false);
+  onMount(() => { mounted = true; });
   let draftByHandle: Record<string, string> = $state({});
 
   $effect(() => {
@@ -75,11 +79,11 @@
   <main class="awards" data-screen-code="MJ-34" data-awards-visible={checked && awardsResult.enabled ? 'true' : 'false'}>
     <p class="lk-label demo-chip" role="note">DEMO DATA</p>
     <h1>Monthly huddle awards</h1>
-    <p class="lede">Every opted-in brother gets exactly one award — no winner, no ranking, and no counts shown (Δ185).</p>
+    <p class="lede">Every opted-in brother gets exactly one award — no winner, no ranking, and no counts shown.</p><!-- Δ185 -->
 
     <section class="panel">
       <Toggle bind:checked {...optInProps}/>
-      <p class="meta">⟦UNREVIEWED⟧ These award names still need a person's review before real use. AI never reads posts or chooses anyone's award.</p>
+      <!-- ⟦UNREVIEWED⟧ --><p class="meta">These award names still need a person's review before real use. AI never reads posts or chooses anyone's award.</p>
     </section>
 
     {#if !checked}
@@ -94,7 +98,7 @@
         </button>
       </section>
     {:else}
-      <a class="lk-btn wide" href="/crews/{crew.id}/awards/suggest">Suggest awards privately (MJ-35)</a>
+      <a class="lk-btn wide" href="/crews/{crew.id}/awards/suggest">Suggest awards privately</a>
 
       <ul class="list" aria-label="This month's huddle awards">
         {#each awardsResult.assignments as item (item.handle)}
@@ -127,10 +131,9 @@
                 id="cmt-{item.handle}"
                 maxlength={160}
                 placeholder="Add an optional comment…"
-                value={draftByHandle[item.handle] ?? ''}
-                oninput={(e) => (draftByHandle = { ...draftByHandle, [item.handle]: e.currentTarget.value })}
+                bind:value={draftByHandle[item.handle]}
               />
-              <button type="button" class="lk-btn sm ghost" onclick={() => addComment(item.handle)}>
+              <button type="button" class="lk-btn sm ghost" disabled={!mounted} onclick={() => addComment(item.handle)}>
                 Post
               </button>
             </div>

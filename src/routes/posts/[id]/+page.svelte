@@ -42,7 +42,9 @@
 
   const repliesClosed = $derived(repliesLockedBySafety || repliesClosedByAuthor);
   const allReplies = $derived([...post.replies, ...addedReplies]);
-  const heavyReply = $derived(hasHeavyWordsInText(value));
+  // his words leave the box when he sends, but the way to help stays on the page
+  let heavySent = $state(false);
+  const heavyReply = $derived(heavySent || hasHeavyWordsInText(value));
 
   const replyFieldProps = $derived({
     name: 'replyBody',
@@ -132,6 +134,7 @@
       ...addedReplies,
       { id: `r-${addedReplies.length + 1}`, handle: 'You', at: 'Demo, not sent', body: check.body }
     ];
+    heavySent ||= hasHeavyWordsInText(check.body);
     value = '';
     toast('Demo only: shown on this page, not posted.', { kind: 'info' });
   }

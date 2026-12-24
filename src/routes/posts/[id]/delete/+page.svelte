@@ -4,6 +4,7 @@
      nothing would make a man believe his words are gone (POPIA: posts deletable by author) — so the result now says
      plainly that nothing was deleted. A real author-delete is listed for the operator / Crisis team. -->
 <script lang="ts">
+  import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { ConfirmDialog, Toaster, toast } from '$lib/look/kit/index.js';
@@ -13,6 +14,9 @@
   const post = $derived(data.post);
   const copy = POSTS_RALLY_WINS.mj13;
 
+  // G54: a tap before this code runs did nothing, so nothing here can be pressed until it works
+  let ready = $state(false);
+  onMount(() => { ready = true; });
   let confirmOpen = $state(false);
   let deleted = $state(false);
 
@@ -49,6 +53,7 @@
             type="button"
             class="lk-btn wide"
             data-action="mj13.delete"
+            disabled={!ready}
             onclick={() => (confirmOpen = true)}
           >
             {copy.deleteLabel}

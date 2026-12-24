@@ -12,8 +12,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | partly works | 92 |
 | demo only | 92 |
 | built per the list on 1 Nov (unchecked since) | 16 |
-| named in code and tests (unchecked) | 17 |
-| named in code, no test (unchecked) | 27 |
+| named in code and tests (unchecked) | 18 |
+| named in code, no test (unchecked) | 26 |
 | named in a test only | 10 |
 | not found in code | 280 |
 | skeleton only: hidden, not built (still to do) | 7 |
@@ -30,12 +30,12 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §3 Better Man: growth, learning and Man Power | 3 | 23 | 3 | 0 | 0 | 8 | 0 | 11 | 4 | 0 | 6 |
 | §4 Help: the human safety net | 5 | 4 | 4 | 0 | 8 | 4 | 1 | 27 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 4 | 8 | 5 | 2 | 1 | 0 | 2 | 10 | 1 | 0 | 2 |
-| §6 Profile and Settings | 5 | 16 | 10 | 2 | 2 | 2 | 1 | 17 | 0 | 2 | 2 |
+| §6 Profile and Settings | 5 | 16 | 10 | 2 | 2 | 1 | 1 | 18 | 0 | 2 | 2 |
 | §7 Grootman (mentor) journey | 0 | 5 | 14 | 0 | 0 | 2 | 0 | 32 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 4 | 14 | 2 | 0 | 4 | 0 | 44 | 0 | 2 | 2 |
 | §9 Moderators | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 34 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 47 | 0 | 5 | 3 |
-| §11 Screens and states that cut across every journey | 0 | 4 | 0 | 7 | 0 | 1 | 0 | 37 | 0 | 1 | 1 |
+| §11 Screens and states that cut across every journey | 0 | 4 | 0 | 7 | 1 | 1 | 0 | 36 | 0 | 1 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -255,10 +255,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | HP-18 | Remove from Net / leave a Net | [D] keep | not found in code | text search |  |
 | N24 | My safety plan (view) | [D] keep | not found in code | text search |  |
 | HP-19 | Safety plan: create or edit a step | [D] keep | not found in code | text search |  |
-| HP-20 | Ask an expert: write a question | [D] changed | named in code and tests (unchecked) | text search | src/lib/ask-expert.js, src/routes/ask-expert/+page.svelte, tests/unit/batch-02-part1.test.ts |
+| HP-20 | Ask an expert: write a question | [D] changed | named in code and tests (unchecked) | text search | src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/unit/batch-02-part1.test.ts |
 | HP-21 | Question sent | [D] keep | named in code and tests (unchecked) | text search | src/routes/ask-expert/sent/+page.svelte, tests/unit/batch-02-part1.test.ts |
 | HP-22 | The expert's answer | [D] changed | named in code and tests (unchecked) | text search | src/routes/ask-expert/[id]/+page.svelte, tests/unit/batch-02-part1.test.ts |
-| HP-23 | My questions | [P] changed | named in code and tests (unchecked) | text search | src/lib/ask-expert.js, src/routes/ask-expert/mine/+page.svelte, tests/unit/batch-02-part1.test.ts |
+| HP-23 | My questions | [P] changed | named in code and tests (unchecked) | text search | src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/unit/batch-02-part1.test.ts |
 | A22 | Find an expert (directory) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | A23 | Expert profile | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | HP-24 | Your free sessions and sponsor code | [D] changed | demo only | set by hand | /bookings/sessions — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — no count, limit or code on the server; says what works today |
@@ -357,7 +357,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-11 | Join a study (Tier B) | [R] changed | roadmap, not in scope now | list tag [R] |  |
 | ST-12 | Interview or group consent (Tier C) | [R] keep | roadmap, not in scope now | list tag [R] |  |
 | ST-13 | Leave a study | [D] changed | not found in code | text search |  |
-| ST-26 | Research prompt (micro-survey) | [D] NEW | named in code, no test (unchecked) | text search | src/lib/components/ResearchMicroSurveySheet.svelte |
+| ST-26 | Research prompt (micro-survey) | [D] NEW | not found in code | text search |  |
 | ST-14 | Your data helped | [P] keep | not found in code | text search |  |
 | ST-15 | Today's mood on the map | [D] changed | not found in code | text search |  |
 | ST-16 | Back up my journal and goals | [D] keep | partly works | set by hand | /settings/backup — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — says there is no backup and points to the journal export; no backup service exists and goals cannot be exported |
@@ -658,7 +658,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | +error | Something went wrong | [B] keep | named in code, no test (unchecked) | route exists | src/routes/+error.svelte |
 | X-13 | Notification permission prompt | [P] keep | not found in code | text search |  |
 | X-14 | Lock-screen notification text | [D] changed | not found in code | text search |  |
-| X-15 | Page not found (404) | [P] keep | not found in code | text search |  |
+| X-15 | Page not found (404) | [P] keep | named in code and tests (unchecked) | text search | src/routes/+error.svelte, tests/e2e/saved-pages.spec.ts |
 | N84 | Maintenance | [P] keep | partly works | set by hand | /system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build) — pages work; nothing detects the condition yet |
 | N85 | Empty states for every list [B some; D all] | [-] keep | not found in code | text search |  |
 | X-16 | Language switcher and its effects [B/D] | [-] changed | not found in code | text search |  |

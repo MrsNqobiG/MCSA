@@ -53,7 +53,7 @@
     <p class="lk-label demo-chip" role="note">DEMO DATA</p>
     <h1>Pick a rival Fireside</h1>
     <p class="lede">
-      7 days, story theme only, no stakes. Sensitive Firesides never compete, and rivals can decline with zero penalty (Δ125).
+      7 days, story theme only, no stakes. Sensitive Firesides never compete, and rivals can decline with zero penalty.<!-- Δ125 -->
     </p>
 
     {#if alreadyLive}

@@ -62,7 +62,7 @@
 
     {#if effectiveState === 'appealed'}
       <section class="panel" role="status">
-        <p><strong>Demo only: the second-look request was not sent.</strong> Appeals (MS-20) are not connected yet.</p>
+        <p><strong>Demo only: the second-look request was not sent.</strong> Appeals are not connected yet.</p>
       </section>
     {:else if effectiveState === 'active'}
       <button

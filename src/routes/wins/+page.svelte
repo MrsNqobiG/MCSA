@@ -29,6 +29,8 @@
 
   const allWins = $derived([...localWins, ...DEMO_WINS]);
   const filtered = $derived(filterWinsWall(allWins, { topic }));
+  // his words leave the box when he sends, but the way to help stays on the page
+  let heavySent = $state(false);
   const heavyWinDraft = $derived(hasHeavyWordsInText(value));
 
   const sheetProps = {
@@ -76,6 +78,7 @@
       },
       ...localWins
     ];
+    heavySent ||= hasHeavyWordsInText(clean);
     value = '';
     open = false;
     toast('Demo only: shown on this page, not posted.', { kind: 'info' });
@@ -89,12 +92,20 @@
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
+{#snippet heavyCard()}
+  <aside class="heavy-offer" data-plain="" aria-label="Help is available">
+    <p>Those words sound heavy. Help is always one tap away.</p>
+    <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
+  </aside>
+{/snippet}
+
 <HelpLink/>
 <LookPage>
   <main class="wins" data-screen-code="N96" data-no-ranking="true">
     <p class="lk-label demo-chip" role="note">DEMO DATA</p>
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
+    {#if heavySent}{@render heavyCard()}{/if}
 
     <button type="button" class="lk-btn wide" data-action="n96.shareWin" onclick={openShare}>
       <Icon name="star" {...icon18}/> <span>{copy.shareWinCta}</span>
@@ -176,12 +187,7 @@
 
     <Field bind:value {...winFieldProps}/>
 
-    {#if heavyWinDraft}
-      <aside class="heavy-offer" data-plain="" aria-label="Help is available">
-        <p>Those words sound heavy. Help is always one tap away.</p>
-        <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
-      </aside>
-    {/if}
+    {#if heavyWinDraft}{@render heavyCard()}{/if}
 
     <button type="submit" class="lk-btn wide" disabled={!mounted}>Share to Wins wall</button>
   </form>

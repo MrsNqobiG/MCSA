@@ -1,10 +1,13 @@
 {
+  "_refs": {
+    "n27.whatCountsNote": "⟦OPEN-OPERATOR: which actions count as showing up⟧"
+  },
   "version": "v0",
   "status": "⟦COPY-UNREVIEWED⟧ Profile screens N27 (days you showed up), PF-01 (how others see me), PF-02 (my avatar) and PF-06 (milestones). From Gemini batch 09, reviewed 19 Dec 2026: Gemini's own decision numbers removed; the Man Power points scheme, the pros/bookings page (sponsor pool, professional body named for a demo person), the profile-edit form and the phone-mode copy were dropped with their screens. All lists here are synthetic demo data. No helpline numbers.",
   "n27": {
     "title": "Days you showed up",
     "lead": "Your total only ever grows. Quiet days are never marked as failures and nothing ever resets.",
-    "whatCountsNote": "Counts days you showed up in MCSA. ⟦OPEN-OPERATOR: which actions count as showing up⟧",
+    "whatCountsNote": "Counts days you showed up in MCSA. Which actions count is not decided yet.",
     "emptyText": "Your first day counts the moment you show up.",
     "demoDays": [
       "2026-12-02",

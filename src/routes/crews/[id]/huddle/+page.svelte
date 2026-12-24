@@ -39,11 +39,13 @@
   ]);
 
   const effectiveState = $derived(closedLocal ? 'ended' : rawState);
-  const heavyDraft = $derived(hasHeavyWordsInText(value));
+  // his words leave the box when he sends, but the way to help stays on the page
+  let heavySent = $state(false);
+  const heavyDraft = $derived(heavySent || hasHeavyWordsInText(value));
   const fieldProps = {
     name: 'huddleAnswer',
     label: 'Share with tonight’s huddle',
-    hint: 'Text only for now (audio later). The guide is a peer or grootman, never a counsellor.',
+    hint: 'Nobody gets messages here yet: this huddle is only an example. The guide is a peer or grootman, never a counsellor.',
     multiline: true,
     maxlength: 800
   };
@@ -55,6 +57,7 @@
     const clean = value.trim();
     if (!clean) return;
     messages = [...messages, { id: `hd-local-${messages.length + 1}`, handle: 'You', at: 'Demo, not sent', body: clean }];
+    heavySent ||= hasHeavyWordsInText(clean);
     value = '';
     toast('Demo only: shown on this page, not sent to the huddle.', { kind: 'info' });
   }
@@ -75,12 +78,12 @@
     <p class="lede">{crew.name} · {crew.time}</p>
 
     <section class="panel" aria-label="Who opens today">
-      <p class="lk-label">Opening today (Δ086)</p>
+      <p class="lk-label">Opening today</p><!-- Δ086 -->
       <p class="body" data-opener="true">
         <strong>@{opener.openerHandle}</strong> · {opener.openerRole}
       </p>
       <p class="meta">
-        Showing up counts toward Man Power after {opener.countsForManPowerAfterMinutes} minutes present (if you have Man Power on, Δ145).
+        Showing up counts toward Man Power after {opener.countsForManPowerAfterMinutes} minutes present (if you have Man Power on).<!-- Δ145 -->
       </p>
     </section>
 
@@ -113,7 +116,7 @@
             </div>
           {/if}
         </div>
-        <a class="lk-btn ghost wide" href="/crews/{crew.id}/awards">Monthly huddle awards (MJ-34)</a>
+        <a class="lk-btn ghost wide" href="/crews/{crew.id}/awards">Monthly huddle awards</a>
       </section>
     {:else}
       <section class="panel" aria-label="Huddle text thread">

@@ -10,6 +10,7 @@ import { purgeRateBuckets } from './lib/server/ratelimit';
 import { outboxTick } from './lib/server/alert-outbox';
 import { monitorTick, monitorTickSeconds } from './lib/server/monitor';
 import { recordTicketEndpoint, recordFailOpen, recordShed, setLagGauge } from './lib/server/metrics';
+import { every, stopCleanly } from './lib/server/shutdown';
 import { drainAuditQueue } from './lib/server/audit-queue';
 import { decide, loadShedConfig, startLagSampler } from './lib/server/load-shed.js';
 import shedCfgRaw from '../config/load-shed.v0.json';
@@ -23,47 +24,38 @@ const BUSY_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><m
 
 // One-time server init on the first request: env gate (refuses to serve without
 // AGE_POLICY) + the Tier-1 timeout sweeper interval (no client polling).
-// L46: every background timer is unref()'d — the HTTP server alone keeps the process alive, so SIGTERM
-// (a Fly deploy, a CI tool stopping the server) ends it. Before this the timers kept a stopped server alive forever.
+// Every background job runs through shutdown.ts, so SIGTERM (a deploy, a CI tool stopping the server) finishes what is
+// running, starts nothing new, and ends the process (F42; the timers alone being unref'd was not enough, L46).
 let initialised = false;
 function initOnce() {
   if (initialised) return;
   env(); // throws REFUSING TO START if AGE_POLICY / SESSION_SECRET are missing
+  stopCleanly(); // F42
   lag = startLagSampler(SHED.sampleSeconds);
   setLagGauge(() => ({ eventLoopLagMs: lag!.current(), maxLagMs: lag!.maxSeen() }));
   if (storeConfigured('clinical')) {
-    setInterval(() => {
-      sweepTimeouts().catch(() => { log.error('sweep_failed', {}); recordFailOpen('sweep_failed'); });
-    }, 30_000).unref();
+    every(30_000, () => sweepTimeouts().catch(() => { log.error('sweep_failed', {}); recordFailOpen('sweep_failed'); }));
   }
   // L101: the Tier-1 alert outbox (push → sms → escalation); run once at a time across servers
   if (storeConfigured('clinical') && storeConfigured('operational')) {
-    setInterval(() => {
-      outboxTick().catch(() => { log.error('alert_outbox_failed', {}); recordFailOpen('sweep_failed'); });
-    }, 10_000).unref();
+    every(10_000, () => outboxTick().catch(() => { log.error('alert_outbox_failed', {}); recordFailOpen('sweep_failed'); }));
   }
   // AD1: buffered audit events are replayed in order whenever the audit store answers again
   if (storeConfigured('audit')) {
-    setInterval(() => {
-      drainAuditQueue().catch(() => { log.error('audit_drain_failed', {}); recordFailOpen('audit_drain_failed'); });
-    }, 30_000).unref();
+    every(30_000, () => drainAuditQueue().catch(() => { log.error('audit_drain_failed', {}); recordFailOpen('audit_drain_failed'); }));
   }
   // rooms come from the mock-up's own list + operator-approved additions; idempotent
   if (storeConfigured('operational')) ensureRooms().catch(() => { log.error('ensure_rooms_failed', {}); recordFailOpen('ensure_rooms_failed'); });
   // s24: deletion requests past their grace period are purged (eligibility-checked) hourly
   if (storeConfigured('operational') && storeConfigured('clinical')) {
-    setInterval(() => {
-      purgeDueDeletions().catch(() => { log.error('deletion_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); });
-      // L96: ended rate-limit windows go too (run once at a time, like every sweep here)
-      purgeRateBuckets().catch(() => { log.error('rate_bucket_purge_failed', {}); recordFailOpen('rate_bucket_purge_failed'); });
-    }, 60 * 60 * 1000).unref();
+    every(60 * 60 * 1000, () => purgeDueDeletions().catch(() => { log.error('deletion_sweep_failed', {}); recordFailOpen('deletion_sweep_failed'); }));
+    // L96: ended rate-limit windows go too (run once at a time, like every sweep here)
+    every(60 * 60 * 1000, () => purgeRateBuckets().catch(() => { log.error('rate_bucket_purge_failed', {}); recordFailOpen('rate_bucket_purge_failed'); }));
   }
   // Block M: the monitor runs BESIDE the sweeper, observe-and-alert only, on its own
   // metadata-only credential. It never touches a ticket.
   if (storeConfigured('monitor')) {
-    setInterval(() => {
-      monitorTick().catch(() => { log.error('monitor_tick_failed', {}); recordFailOpen('monitor_tick_failed'); });
-    }, monitorTickSeconds * 1000).unref();
+    every(monitorTickSeconds * 1000, () => monitorTick().catch(() => { log.error('monitor_tick_failed', {}); recordFailOpen('monitor_tick_failed'); }));
   }
   initialised = true;
 }
@@ -90,7 +82,7 @@ function secure(response: Response): Response {
 }
 // L365 (ASVS 5.0 V14.3.2): staff pages and the privacy centre can show a registration number, a man's words or his own
 // access list; the browser must not keep them. Their page data (__data.json) sits under the same paths.
-const NO_STORE = /^\/(verify|admin|expert|moderate|review|privacy)(\/|$)/;
+const NO_STORE = /^\/(verify|admin|expert|moderate|review|privacy|care)(\/|$)/;
 // the busy page and the cross-origin refusal hold no script, style or image, so they get the strictest policy
 const PLAIN_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
@@ -123,6 +115,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   try {
     event.locals.session = await getSession(event.cookies.get('mcsa_session'));
   } catch {
+    event.locals.sessionUnknown = true;
     event.locals.session = null; // a DB hiccup never blocks a page — least of all /crisis or /help
   }
 

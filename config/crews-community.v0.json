@@ -1,4 +1,9 @@
 {
+  "_refs": {
+    "mj17.tryThisDetail": "Δ163",
+    "n97.helpfulNote": "Δ123",
+    "n102.capReachedNotice": "⟦OPEN-OPERATOR: shoutout daily cap⟧"
+  },
   "version": "v0",
   "status": "⟦COPY-UNREVIEWED⟧ Batch 07 (§2 Majita: the brotherhood, part 3 of 3). Zero helpline numbers and zero raw hex colours live here.",
   "mj17": {
@@ -10,7 +15,7 @@
     "themes": ["Fatherhood", "Money & hustle", "Steady habits", "Relationships", "Skills & work"],
     "stickers": ["I hear you", "Respect", "Celebrate", "Stay standing"],
     "tryThisLabel": "Others can try this",
-    "tryThisDetail": "Lets brothers start their own small Plan from your win (Δ163).",
+    "tryThisDetail": "Lets brothers start their own small Plan from your win.",
     "submitLabel": "Post",
     "postedCrew": "Win shared with your crew.",
     "postedWall": "Win shared to the Wins wall.",
@@ -22,10 +27,10 @@
     "askLabel": "Ask: how did you…?",
     "askHint": "Keep it pseudonymous — no real names or identifying details.",
     "askSubmit": "Post question",
-    "emptyAnswers": "A grootman will see this.",
+    "emptyAnswers": "No answers yet. This page is only an example, so nobody else sees your question.",
     "helpfulLabel": "Helpful",
     "helpfulDone": "Marked helpful",
-    "helpfulNote": "Marking a reply helpful gives its brother Man Power (if he has it on, Δ123). Helpful counts are never shown and nobody is ranked.",
+    "helpfulNote": "Marking a reply helpful gives its brother Man Power (if he has it on). Helpful counts are never shown and nobody is ranked.",
     "demoQuestions": [
       {
         "id": "pid-1",
@@ -67,7 +72,7 @@
     ],
     "submitLabel": "Send",
     "proBlockedNotice": "Verified professionals do not receive shoutouts. You can share private feedback after a session instead.",
-    "capReachedNotice": "You have reached today's shoutout limit (daily cap: ⟦OPEN-OPERATOR: shoutout daily cap⟧). You can send another tomorrow.",
+    "capReachedNotice": "You have reached today's shoutout limit. You can send another tomorrow.",
     "sentNotice": "Sent privately to @{handle}. He decides whether to keep it private or display it.",
     "queuedNotice": "Saved on this phone — will deliver privately when signal returns."
   },
@@ -109,7 +114,7 @@
     "languages": ["English", "isiZulu", "isiXhosa", "Setswana", "Afrikaans"],
     "times": ["Weekday evenings (19:00)", "Saturday mornings (08:00)", "Sunday afternoons (16:00)"],
     "provinces": ["Gauteng", "Western Cape", "KwaZulu-Natal", "Eastern Cape", "Free State", "Limpopo", "Mpumalanga", "North West", "Northern Cape"],
-    "noMatchLine": "We'll start a crew when enough men pick this.",
+    "noMatchLine": "No example crew matches that. Your choices were not saved or sent.",
     "notAdviceNote": "Crew conversations about money, fitness, or habits are peer support — never financial or medical advice.",
     "charterRules": [
       "What is said in this crew stays in this crew — no screenshots, real names, or outings.",

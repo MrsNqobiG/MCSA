@@ -20,14 +20,15 @@ const TICKET = '/api/crisis/tickets';
  * @param {{
  *   enqueue: (path: string, body: any) => Promise<void>,
  *   removeQueued: (pred: (path: string, body: any) => boolean) => Promise<void>,
- *   setState: (state: 'sending' | 'sent' | 'queued' | 'notSaved' | '') => void,
+ *   setState: (state: 'sending' | 'sent' | 'sentNoName' | 'sentNoReply' | 'sentOnly' | 'queued' | 'notSaved' | '') => void,
+ *   pageHandle?: () => string,
  *   askNow?: () => void,
  *   fetchImpl?: typeof fetch,
  * }} deps
  */
 export function createHelpRequester(deps) {
   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
-  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, askedNow: boolean, onOnline: () => void } | null} */
+  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, askedNow: boolean, onOnline: () => void } | null} */
   let cur = null;
 
   async function attempt(run) {
@@ -35,21 +36,23 @@ export function createHelpRequester(deps) {
     clearTimeout(run.timer);
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), cfg.attemptTimeoutMs);
-    let outcome = 'retry';
+    run.busy = true;
+    let outcome = 'retry', line;
     try {
-      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), attemptedSeconds: Math.round((Date.now() - run.tappedAt) / 1000) };
+      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), attemptedSeconds: Math.round((Date.now() - run.tappedAt) / 1000), pageHandle: deps.pageHandle?.() || undefined };
       const res = await doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
       const json = await res.json().catch(() => null);
       const answer = classifyAnswer(res.status, json); // L163: a proxy's page is never "sent" or "refused"
-      if (answer === 'sent') outcome = 'sent';
+      if (answer === 'sent') { outcome = 'sent'; line = json.line; } // F41, F43: how it went, when it did not go as his
       else if (answer === 'refused' && res.status === 403 && json?.reason === 'consent_required' && !run.askedNow) outcome = 'ask'; // L133: the phone thought the switch was on
       else if (answer === 'refused') outcome = 'refused'; // a definite no from OUR server: never retried, never kept
     } catch { /* no signal, a timeout: try again on schedule */ }
-    finally { clearTimeout(t); }
+    finally { clearTimeout(t); run.busy = false; }
     if (run !== cur || run.done) return;
     if (outcome === 'sent' || outcome === 'refused' || outcome === 'ask') {
+      run.over = true; // answered, not merely out of attempts
       finish(run);
-      deps.setState(outcome === 'sent' ? 'sent' : '');
+      deps.setState(outcome === 'sent' ? (line ?? 'sent') : '');
       if (outcome === 'ask') deps.askNow?.(); // L133: ask him in the moment instead of falling silent
       await deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref).catch(() => {});
       return;
@@ -90,10 +93,28 @@ export function createHelpRequester(deps) {
       await attempt(run);
     },
     /** The queue's own flush delivered or refused the kept copy (same ref): the in-app attempts stop. */
-    settledByQueue(ref, sent) {
-      if (!cur || cur.ref !== ref) return;
+    /** @param {string | undefined} ref @param {boolean} sent @param {any} [line] */
+    settledByQueue(ref, sent, line) {
+      if (!cur || cur.ref !== ref) return false;
       finish(cur);
-      deps.setState(sent ? 'sent' : '');
+      deps.setState(sent ? (line ?? 'sent') : '');
+      return true;
+    },
+    /** F41: the kept copy was refused because another man is signed in now, and is gone. The live request, which goes without
+     *  a name, is the one that counts: if its attempts were spent, it is tried once more.
+     *  @param {string | undefined} ref */
+    notHisSession(ref) {
+      if (!cur || cur.ref !== ref) return;
+      cur.kept = false;
+      if (cur.done && !cur.over) { cur.done = false; void attempt(cur); }
+    },
+    /** F43: signal is back and the server says he is signed out. He pressed it on this page: it goes now, without a name.
+     *  One already on its way is left alone, so this never makes a second request. */
+    goNow() {
+      if (!cur || cur.busy) return;
+      deps.setState('sending');
+      cur.done = false;
+      void attempt(cur);
     },
     /** Sign-out, deletion, wipe: nothing more is sent. */
     cancel() {

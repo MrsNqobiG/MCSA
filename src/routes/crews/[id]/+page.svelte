@@ -53,7 +53,9 @@
     ])
   );
 
-  const heavyChat = $derived(hasHeavyWordsInText(value));
+  // his words leave the box when he sends, but the way to help stays on the page
+  let heavySent = $state(false);
+  const heavyChat = $derived(heavySent || hasHeavyWordsInText(value));
   const hideRowToggleProps = {
     label: 'Hide my row on the crew board',
     detail: 'Optional privacy switch — your own "days showed up" stays private to you anyway.'
@@ -62,8 +64,8 @@
     name: 'crewMessage',
     label: 'Message your crew',
     hint: crew.sensitive
-      ? 'Sensitive crew: gentle stickers only; no rallies inside a crew.'
-      : 'No rallies inside a crew. Heavy words stay pre-sorted for human care.',
+      ? 'Nobody gets messages here yet: this crew is only an example. Gentle stickers only.'
+      : 'Nobody gets messages here yet: this crew is only an example.',
     multiline: true,
     maxlength: 1000,
     error: chatError || undefined
@@ -100,6 +102,7 @@
         sticker: selectedSticker || undefined
       }
     ];
+    heavySent ||= hasHeavyWordsInText(check.body);
     value = '';
     selectedSticker = '';
     toast('Demo only: shown on this page, not sent to your crew.', { kind: 'info' });
@@ -119,10 +122,10 @@
     <p class="lk-label demo-chip" role="note">DEMO DATA{#if crew.sensitive} · SENSITIVE CREW{/if}</p>
     <h1>{crew.name}</h1>
     <p class="lede">{crew.themeLabel} · {crew.language} · Weekly huddle: {crew.time}</p>
-    <p class="meta">Guide: {crew.guideHandle} · Your own days showed up stay private to you (zero crew streaks, Δ130).</p>
+    <p class="meta">Guide: {crew.guideHandle} · Your own days showed up stay private to you (zero crew streaks).</p><!-- Δ130 -->
 
     <section class="panel" aria-labelledby="n89-goal-h">
-      <p class="lk-label">This week's shared crew goal (no winner, no Man Power · Δ131)</p>
+      <p class="lk-label">This week's shared crew goal (no winner, no Man Power)</p><!-- Δ131 -->
       <h2 id="n89-goal-h">15 phone-free minutes with family or a brother</h2>
       <p class="meta">
         Done ticks:
@@ -140,7 +143,7 @@
     </section>
 
     {#if showSuggestion}
-      <aside class="panel" aria-label="One-time Fireside suggestion (C35, Δ136)">
+      <aside class="panel" aria-label="One-time Fireside suggestion">
         <p class="meta"><strong>Suggested once after joining:</strong> pull up a chair in the Fatherhood Fireside or join a monthly crew link-up.</p>
         <div class="row-acts">
           <a class="lk-btn sm ghost" href="/?screen=rooms">Open Firesides</a>
@@ -176,7 +179,7 @@
       <Toggle bind:checked {...hideRowToggleProps}/>
       <label class="mute-row">
         <input type="checkbox" bind:checked={missedNudgesMuted}/>
-        <span>Mute warm "missed you" check-ins (Δ048)</span>
+        <span>Mute warm "missed you" check-ins</span><!-- Δ048 -->
       </label>
     </section>
 
@@ -208,7 +211,7 @@
         <Field bind:value {...chatFieldProps}/>
         {#if heavyChat}
           <aside class="heavy-offer" data-plain="" aria-label="Help is available">
-            <p>Those words sound heavy. Your message is not blocked — and real human help is one tap away.</p>
+            <p>Those words sound heavy. Nobody gets messages here, but real help is one tap away.</p>
             <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
           </aside>
         {/if}
@@ -217,11 +220,11 @@
     </section>
 
     <nav class="foot-acts" aria-label="Crew tools and settings">
-      <a class="lk-btn ghost wide" href="/wins/new">Post a win to this crew (MJ-17)</a>
-      <a class="lk-btn ghost wide" href="/crews/{crew.id}/awards">Monthly huddle awards (MJ-34)</a>
+      <a class="lk-btn ghost wide" href="/wins/new">Post a win to this crew</a>
+      <a class="lk-btn ghost wide" href="/crews/{crew.id}/awards">Monthly huddle awards</a>
       <a class="lk-btn ghost wide" href="/crews/charter?crew={encodeURIComponent(crew.id)}">Read crew charter</a>
-      <a class="lk-btn ghost wide" href="/crews/{crew.id}/merge">Crew merge offer (MJ-20)</a>
-      <a class="lk-btn ghost wide" href="/crews/{crew.id}/leave">Leave or move crew (MJ-21)</a>
+      <a class="lk-btn ghost wide" href="/crews/{crew.id}/merge">Crew merge offer</a>
+      <a class="lk-btn ghost wide" href="/crews/{crew.id}/leave">Leave or move crew</a>
     </nav>
   </main>
 </LookPage>

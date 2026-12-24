@@ -1,0 +1,95 @@
+import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
+import pg from 'pg';
+import { randomBytes } from 'node:crypto';
+import { storeAlwaysAnswers } from '../helpers/store-answers';
+
+/**
+ * SG3 (operator, 22 Dec: safety gaps first; Δ199) — an open session is not enough to take a copy of his data or delete
+ * his account: someone holding his unlocked phone has that. The server asks for his passphrase again, checks it with the
+ * sign-in limiter, and cancelling a deletion stays free. Written BEFORE the change. Real database.
+ */
+const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT);
+if (!HAVE_DB) console.error('TIER-1 confirm-himself SKIPPED: database not configured. Not closable on a skip.');
+const PASS = 'correct horse battery';
+
+describe.skipIf(!HAVE_DB)('his passphrase again before export and deletion (Tier 1)', () => {
+  let id: typeof import('../../src/lib/server/identity');
+  let op: pg.Pool;
+  type Handler = (e: unknown) => Promise<Response>;
+  let exp: Record<string, Handler | undefined>, del: Record<string, Handler | undefined>;
+  const join = async () => {
+    const handle = 'CH_' + randomBytes(5).toString('hex');
+    const res = await id.signUp({ handle, passphrase: PASS, role: 'member', acks: [true, true, true], consents: [true, true, false, false] });
+    if (!res.ok) throw new Error('signup failed');
+    return { accountId: res.accountId, handle };
+  };
+  const post = async (h: Handler | undefined, session: unknown, body: unknown) => {
+    const res = await h!({ locals: { session }, cookies: { delete: () => {} }, url: new URL('https://localhost/'),
+      request: new Request('https://localhost/', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) }) });
+    return { status: res.status, text: await res.text() };
+  };
+  const pending = async (a: string) => (await op.query(`SELECT deletion_requested_at FROM operational.accounts WHERE id = $1`, [a])).rows[0].deletion_requested_at;
+
+  beforeAll(async () => {
+    // the real limits, not the test-only x10 (as signin-step.test.ts)
+    vi.doMock('$lib/server/private-env.js', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
+    id = await import('../../src/lib/server/identity');
+    exp = await import('../../src/routes/api/me/export/+server') as never;
+    del = await import('../../src/routes/api/me/delete/+server') as never;
+    op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
+    return async () => { await op.end(); vi.doUnmock('$lib/server/private-env.js'); };
+  });
+
+  beforeEach(async () => storeAlwaysAnswers((await import('../../src/lib/server/ratelimit')).LIMIT_BUDGET_MS)); // L750: five tries is the shared count's limit
+
+  it('there is no way to export with a link alone (no GET)', () => { expect(exp.GET).toBeUndefined(); });
+
+  it('export and deletion refuse a session with no passphrase, a wrong one, or an odd one, and give nothing away', async () => {
+    const me = await join();
+    for (const [body, reason] of [[{}, 'passphrase_needed'], ['not json', 'passphrase_needed'], [{ passphrase: '' }, 'passphrase_needed'], [{ passphrase: 'x'.repeat(5000) }, 'passphrase_needed'], [{ passphrase: 'wrong one here' }, 'passphrase_wrong']] as const) {
+      const e = await post(exp.POST, me, body);
+      expect([e.status, JSON.parse(e.text).reason]).toEqual([403, reason]);
+      expect(e.text).not.toContain(me.handle);
+    }
+    const d = await post(del.POST, me, { confirm: 'DELETE', passphrase: 'wrong one here' });
+    expect([d.status, JSON.parse(d.text).reason]).toEqual([403, 'passphrase_wrong']);
+    expect((await post(del.POST, me, { confirm: 'DELETE' })).status).toBe(403);
+    expect(await pending(me.accountId)).toBeNull();
+  });
+
+  it('with his passphrase, both work; taking a deletion back needs nothing more', async () => {
+    const me = await join();
+    const e = await post(exp.POST, me, { passphrase: PASS });
+    expect(e.status).toBe(200);
+    expect(JSON.parse(e.text).account.handle).toBe(me.handle);
+    expect((await post(del.POST, me, { confirm: 'DELETE', passphrase: PASS })).status).toBe(200);
+    expect(await pending(me.accountId)).not.toBeNull();
+    expect((await post(del.POST, me, { cancel: true })).status).toBe(200);
+    expect(await pending(me.accountId)).toBeNull();
+  });
+
+  it("another man's passphrase does not open his", async () => {
+    const me = await join();
+    const other = await id.signUp({ handle: 'CH_' + randomBytes(5).toString('hex'), passphrase: 'his own other words', role: 'member', acks: [true, true, true], consents: [true, true, false, false] });
+    expect(other.ok).toBe(true);
+    expect((await post(exp.POST, me, { passphrase: 'his own other words' })).status).toBe(403);
+  });
+
+  it('guessing stops after five, across both, even with the right one after; staff too', async () => {
+    const me = await join();
+    const staff = await join();
+    await op.query(`INSERT INTO operational.webauthn_credentials (id, account_id, public_key, counter, transports) VALUES ($1, $2, $3, 0, '{}')`, ['ch-' + randomBytes(6).toString('hex'), staff.accountId, Buffer.from('x')]);
+    for (const who of [me, staff]) {
+      const tries = await Promise.all([0, 1, 2, 3, 4].map((i) => (i % 2 ? post(exp.POST, who, { passphrase: 'guess ' + i }) : post(del.POST, who, { confirm: 'DELETE', passphrase: 'guess ' + i }))));
+      expect(tries.map((t) => t.status)).toEqual([403, 403, 403, 403, 403]);
+      expect((await post(exp.POST, who, { passphrase: PASS })).status).toBe(429);
+      expect((await post(del.POST, who, { confirm: 'DELETE', passphrase: PASS })).status).toBe(429);
+      expect(await pending(who.accountId)).toBeNull();
+    }
+  }, 60_000);
+
+  it('signed out: refused before anything else', async () => {
+    expect((await post(exp.POST, null, { passphrase: PASS })).status).toBe(401);
+    expect((await post(del.POST, null, { confirm: 'DELETE', passphrase: PASS })).status).toBe(401);
+  });
+});

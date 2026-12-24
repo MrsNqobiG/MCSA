@@ -2,7 +2,8 @@
  * G39: internal notes in these config files (who decided what, what is unsigned, why a number was chosen) are for people
  * and audits. The browser never reads them, so the client build leaves them out: every phone was downloading them.
  * Each path is named one by one; every other field reaches the browser unchanged. Client build only: the server, vitest
- * and the audits read the whole file. config/copy-overrides.v0.json has its own step (client-copy.mjs, L727).
+ * and the audits read the whole file. client-copy.mjs has its own list (L727, F40): copy-overrides, triage, crisis-retry,
+ * lexicon and gbv belong to it, and no file is on both lists.
  * Guard: tests/unit/client-notes.test.ts.
  */
 import fs from 'node:fs';
@@ -10,40 +11,35 @@ import path from 'node:path';
 
 /** @type {Record<string, string[]>} */
 export const NOTES = {
-  'gbv.v0.json': ['status', 'operatorDecisions', 'reviewerBanner', 'demoThreads.status', 'room.descStatus', 'room.sensitiveNote', 'room.pinnedResources', 'routingCard.status'],
+  // G44, G45: the pages' own configs: unread notes, copy and plans, checked by name in the guard.
+  // G53: `_refs` keeps the decision numbers and open marks that used to show in a page's own words
   'avatar-presets.v0.json': ['_note', 'status', '_tonesNote'],
-  'triage.v0.json': ['status', 'note', 'claimLeaseNote', 'checkinEscalatesNote'],
-  'lexicon.v1.json': ['status', 'note', 'categories.distress.source', 'categories.gbv_experiencing.source', 'categories.gbv_witness.source', 'categories.gbv_own_behaviour.source'],
-  // G49: staff notes only. The retry times, the null cut-off and every word on the help pages still reach the browser.
-  'crisis-retry.v0.json': ['_note', 'status', 'lateTicketMaxAgeStatus'],
-  'help-safety.v0.json': ['status'],
-  // G44: the pages' own configs. No page reads these fields (checked by name in the guard).
-  // G45: and unread copy and plans in the same files.
-  'ask-expert.v0.json': ['status', 'source'],
+  'help-safety.v0.json': ['status', 'checkNotes.status', 'n22.status'],
+  'ask-expert.v0.json': ['status'],
   'avatar-flow.v0.json': ['status', 'on12.savedNote'],
   'better-man-core.v0.json': ['status', 'source'],
-  'better-man-more.v0.json': ['status'],
-  'better-man-tools.v0.json': ['status', 'source'],
+  'better-man-more.v0.json': ['status', '_refs'],
+  'better-man-tools.v0.json': ['status', 'source', '_refs'],
   'bookings-flow.v0.json': ['status', 'source'],
   'brotherhood-map.v0.json': ['status', 'roundToStatus', 'minProvinceCountStatus'],
-  'crews-community.v0.json': ['status', 'mj17.queuedOffline', 'mj17.postedWall', 'mj17.postedCrew', 'n102.queuedNotice'],
-  'firesides-challenges.v0.json': ['status', 'n7.approvedNotice', 'n7.declinedNotice'],
+  'crews-community.v0.json': ['status', 'mj17.queuedOffline', 'mj17.postedWall', 'mj17.postedCrew', 'n102.queuedNotice', '_refs'],
+  'firesides-challenges.v0.json': ['status', 'n7.approvedNotice', 'n7.declinedNotice', '_refs'],
   'firesides.v0.json': ['status', 'tiers', 'operatorDecisions', 'opening.accessibilityGate', 'dmMetLine', 'words.sources'],
   'goals.v0.json': ['status', 'source', 'notBuilt', 'sensitiveStarters'],
   'grootman.v0.json': ['status', 'source', 'notBuilt', 'onCallCard'],
   'i18n.v0.json': ['note', 'copyStatus', 'unreviewedMarkNote', 'unreviewedFootnote'],
   'journal.v0.json': ['status', 'source'],
-  'majita-part2.v0.json': ['status', 'mj06.appealedStatus'],
-  'majita.v0.json': ['status'],
+  'majita-part2.v0.json': ['status', 'mj06.appealedStatus', '_refs'],
+  'majita.v0.json': ['status', '_refs'],
   'messages-safety.v0.json': ['status'],
   'notifications.v0.json': ['status', '_note', 'roomsNeverNamedNote', 'lockScreenLineNote'],
-  'onboarding-part2.v0.json': ['status', 'n101.sharedToast', 'n101.offlineNote'],
-  'onboarding.v0.json': ['status', 'n5.saslNote', 'n5.emptyDownloaded'],
+  'onboarding-part2.v0.json': ['status', 'n101.sharedToast', 'n101.offlineNote', '_refs'],
+  'onboarding.v0.json': ['status', 'n5.saslNote', 'n5.emptyDownloaded', '_refs'],
   'partners.v0.json': ['status', 'source'],
   'plans.v0.json': ['status', 'source'],
-  'posts-rally-wins.v0.json': ['status', 'mj12.savedToast', 'mj15.sentNotice'],
-  'profile-settings.v0.json': ['status'],
-  'settings-account.v0.json': ['status', 'n104', 'n41.dataNotSoldSource', 'n35.whatSource'],
+  'posts-rally-wins.v0.json': ['status', 'mj12.savedToast', 'mj15.sentNotice', '_refs'],
+  'profile-settings.v0.json': ['status', '_refs'],
+  'settings-account.v0.json': ['status', 'n104', 'n41.dataNotSoldSource', 'n35.whatSource', '_refs'],
   'system-resilience.v0.json': ['status', 'source'],
   'tools.v0.json': ['status', 'source', 'copyStatus', 'afterwards.keptNoteStatus', 'tools.1.stepsStatus']
 };

@@ -32,7 +32,7 @@
     {#if sensitiveBlocked}
       <h1>Challenge not available</h1>
       <section class="panel" role="status">
-        <p>Sensitive Firesides never enter challenges (Δ125).</p>
+        <p>Sensitive Firesides never enter challenges.</p><!-- Δ125 -->
         <a class="lk-btn wide" href="/?screen=rooms">Back to Firesides</a>
       </section>
     {:else}

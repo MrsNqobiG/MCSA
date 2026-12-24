@@ -124,7 +124,7 @@
           </a>
         {:else}
           <h2>No match yet</h2>
-          <p class="body" data-waitlist="true">{matchResult.waitlistLine} (Demo: the wait-list is not connected yet, so you were not added to it.)</p>
+          <p class="body" data-waitlist="true">{matchResult.waitlistLine}</p>
           <div class="acts">
             <a class="lk-btn wide" href="/crews/browse">Browse open crews</a>
             <a class="lk-btn ghost wide" href="/crews/start">Start one</a>

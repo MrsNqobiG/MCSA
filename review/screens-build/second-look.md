@@ -141,7 +141,7 @@ Rules for every recovered page: keep the layout and wording, use our stores, end
 | `/safety/report-sent` | MS-15 | The report sheet's success state |
 | `/settings/accessibility` | N31 | /access |
 | `/settings/logout` | N38 | The tested log-out in Settings |
-| `/settings/research/prompt` | ST-26 | ResearchMicroSurveySheet |
+| `/settings/research/prompt` | ST-26 | none since 23 Dec: the unused sheet was removed (G46) |
 | `/system/data-saver` | none | /settings/phone-mode |
 | `/system/error` | none | +error.svelte |
 | `/system/no-permission` | none | +error.svelte |

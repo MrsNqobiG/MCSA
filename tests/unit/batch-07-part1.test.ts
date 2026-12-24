@@ -102,7 +102,7 @@ describe('Batch 07 part 1: wins, Pass it down, shoutouts, and crew discovery rul
     });
     expect(miss.matched).toBeNull();
     expect(miss.waitlisted).toBe(true);
-    expect(miss.waitlistLine).toContain('start a crew');
+    expect(miss.waitlistLine).toContain('not saved or sent'); // G44: it no longer promises that MCSA will start one
 
     expect(lookupCrewByCode(DEMO_CREWS, 'DADS-2026')).toMatchObject({
       ok: true,

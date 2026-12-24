@@ -5,8 +5,8 @@
     "partly": 92,
     "demo": 92,
     "listed-built": 16,
-    "code+test": 17,
-    "code-only": 27,
+    "code+test": 18,
+    "code-only": 26,
     "test-only": 10,
     "not-found": 280,
     "stub": 7,
@@ -2202,7 +2202,7 @@
       "section": "§4 Help: the human safety net",
       "status": "code+test",
       "how": "text search",
-      "evidence": "src/lib/ask-expert.js, src/routes/ask-expert/+page.svelte, tests/unit/batch-02-part1.test.ts",
+      "evidence": "src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/unit/batch-02-part1.test.ts",
       "note": ""
     },
     {
@@ -2235,7 +2235,7 @@
       "section": "§4 Help: the human safety net",
       "status": "code+test",
       "how": "text search",
-      "evidence": "src/lib/ask-expert.js, src/routes/ask-expert/mine/+page.svelte, tests/unit/batch-02-part1.test.ts",
+      "evidence": "src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/unit/batch-02-part1.test.ts",
       "note": ""
     },
     {
@@ -3212,9 +3212,9 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§6 Profile and Settings",
-      "status": "code-only",
+      "status": "not-found",
       "how": "text search",
-      "evidence": "src/lib/components/ResearchMicroSurveySheet.svelte",
+      "evidence": "",
       "note": ""
     },
     {
@@ -6248,9 +6248,9 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
+      "status": "code+test",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/+error.svelte, tests/e2e/saved-pages.spec.ts",
       "note": ""
     },
     {

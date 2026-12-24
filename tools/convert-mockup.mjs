@@ -27,7 +27,8 @@ import { loadPalette } from './palette.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const SRC = path.join(ROOT, 'docs', 'MCSA_App_-_Offline.html');
-const OUT = path.join(ROOT, 'src', 'lib', 'mockup');
+// tests/unit/convert-mockup.test.ts writes elsewhere, to compare with what is committed (F61)
+const OUT = process.env.CONVERT_OUT ?? path.join(ROOT, 'src', 'lib', 'mockup');
 const fail = (m) => { console.error(`CONVERT FAILED: ${m}`); process.exit(1); };
 
 // ---------- load template ----------
@@ -307,12 +308,12 @@ const H1_BY_SCREEN = {
   const a7btn = markup.lastIndexOf('<button', notSafe);
   const btnStyle = markup.slice(a7btn, notSafe).match(/ style="([^"]*)"/)?.[1];
   if (a7 < 0 || notSafe < 0 || !btnStyle) fail('ask-now seam: A7\'s "I\'m not safe right now" button style was not found');
-  const askNow = `<sc-if value="{{ askNow }}"><div data-host="ask-now" role="group" aria-labelledby="ask-now-q" style="${style};padding-bottom:14px"><p id="ask-now-q" role="alert" style="margin:0 0 10px;font-weight:600">{{ askNowQuestion }}</p><div style="display:flex;flex-direction:column;gap:10px"><button sc-camel-on-click="{{ askNowYes }}" style="${btnStyle};min-height:56px;font-size:16px">{{ askNowYesLabel }}</button><button sc-camel-on-click="{{ askNowNo }}" style="${style};min-height:48px;background:transparent;border:0;text-align:left;cursor:pointer;padding:0">{{ askNowNoLabel }}</button></div></div></sc-if>`;
+  const askNow = `<sc-if value="{{ askNow }}"><div data-host="ask-now" role="group" aria-labelledby="ask-now-q" style="${style};padding-bottom:14px"><sc-if value="{{ askNowEarly }}"><p style="margin:0 0 6px">{{ askNowEarly }}</p></sc-if><p id="ask-now-q" role="alert" style="margin:0 0 10px;font-weight:600">{{ askNowQuestion }}</p><div style="display:flex;flex-direction:column;gap:10px"><button sc-camel-on-click="{{ askNowYes }}" style="${btnStyle};min-height:56px;font-size:16px">{{ askNowYesLabel }}</button><button sc-camel-on-click="{{ askNowNo }}" style="${style};min-height:48px;background:transparent;border:0;text-align:left;cursor:pointer;padding:0">{{ askNowNoLabel }}</button></div></div></sc-if>`;
   // L305 (operator, 10 Nov: "I'm not safe" under HELP on Home): under the numbers, the same button as A7, in A7's own
   // words and style, for a signed-in man with nothing already in flight. The numbers stay first and unchanged.
   const notSafeLabel = markup.slice(notSafe + 1, markup.indexOf('<', notSafe + 1));
   const helpNotSafe = `<sc-if value="{{ helpNotSafe }}"><div data-host="help-not-safe" style="${style};padding-bottom:14px"><button sc-camel-on-click="{{ helpNotSafeTap }}" style="${btnStyle};min-height:56px;font-size:16px">${notSafeLabel}</button></div></sc-if>`;
-  markup = markup.slice(0, at) + `<sc-if value="{{ ticketLine }}"><div data-host="ticket-status" role="status" style="${style};font-weight:600;padding-bottom:14px">{{ ticketLine }}</div></sc-if>` + askNow + helpNotSafe + markup.slice(at);
+  markup = markup.slice(0, at) + `<sc-if value="{{ ticketLine }}"><div data-host="ticket-status" role="status" style="${style};font-weight:600;padding-bottom:14px">{{ ticketLine }}<sc-if value="{{ ticketLink }}"> <a href="/care" data-sveltekit-reload style="display:inline-block;min-height:48px;line-height:48px;color:inherit">{{ ticketLink }}</a></sc-if></div></sc-if>` + askNow + helpNotSafe + markup.slice(at);
 }
 
 // BOOK SEAM (M3.6) — A24's confirm button has no handler in the design. Matched by its unique
@@ -504,6 +505,8 @@ function convertAttrs(attrStr) {
     const whole = value.match(/^\s*\{\{\s*([^}]*?)\s*\}\}\s*$/);
     // handler name survives as data-action so audits can find e.g. the help control on any screen
     if (whole && name === 'onclick') out.push(`data-action="${whole[1].trim()}"`);
+    // F61: before the app's code runs, or if it never does, the browser itself takes this button to /help (MockupApp's form)
+    if (whole && name === 'onclick' && ['goHelp', 'goCrisis', 'crisisNotSafe'].includes(whole[1].trim())) out.push('form="help-now"');
     if (whole) out.push(`${name}={${expr(whole[1])}}`);
     else out.push(`${name}="${convertText(value).replace(/"/g, '&quot;')}"`);
   }
@@ -858,7 +861,7 @@ const SCREENS = [
   { cond: 'v.is.landing', label: 'A0 Landing', component: 'LandingScreen' },
   { cond: 'v.is.role', label: 'A1 Role fork', component: 'RoleScreen' },
   { cond: 'v.is.popia', label: 'A2 Informed consent (POPIA)', component: 'PopiaScreen' },
-  { cond: 'v.is.consent', label: 'A2b Your data, your call', component: 'ConsentScreen' },
+  { cond: 'v.is.consent', label: 'A2b Your data, your call', component: 'ConsentScreen', dropped: [{ href: '#', why: 'the full notice opens from a button on the same screen, not a dead link' }] },
   { cond: 'v.is.privacy', label: 'S2 Privacy centre', component: 'PrivacyScreen' },
   { cond: 'v.is.pro1', label: 'E1 Professional onboarding', component: 'ProOnboardScreen' },
   { cond: 'v.is.pro2', label: 'E2 Verify credentials', component: 'ProVerifyScreen' },
@@ -891,8 +894,8 @@ const NEVER = ['v.is.crisis', 'v.is.help'];
     // (21 Nov: in-phone staff decisions open /expert, /moderate, /review — never a phone-only copy). Each dropped action
     // MUST be stated with a reason, MUST actually be in the design block (so the list can never go stale), and is the only
     // thing the drift check is allowed to skip. Everything else the design has must still be in the rebuilt component.
-    const dropped = new Map((s.dropped ?? []).map((d) => [`data-action="${d.action}"`, d.why]));
-    for (const token of dropped.keys()) if (!block.includes(token)) fail(`screen seam: ${s.component} declares dropping ${token}, but the design's ${s.label ?? s.cond} block has no such action`);
+    const dropped = new Map((s.dropped ?? []).map((d) => [d.href ? `href="${d.href}"` : `data-action="${d.action}"`, d.why]));
+    for (const token of dropped.keys()) if (!block.includes(token)) fail(`screen seam: ${s.component} declares dropping ${token}, but the design's ${s.label ?? s.cond} block has no such thing`);
     const need = [...new Set([...block.matchAll(/data-action="([^"]+)"/g)].map((m) => 'data-action="' + m[1] + '"')),
       ...new Set([...block.matchAll(/ href="([^"]+)"/g)].map((m) => 'href="' + m[1] + '"')),
       ...new Set([...block.matchAll(/placeholder="([^"]+)"/g)].map((m) => 'placeholder="' + m[1] + '"'))]

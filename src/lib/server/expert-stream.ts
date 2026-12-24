@@ -15,11 +15,13 @@
  */
 import { getSession } from './auth';
 import { isStaff, needsMfaEnrolment } from './authz';
+import { whenStopping } from './shutdown';
 import { queueMark, watchQueue, arrived, type QueueMark } from './queue-watch';
 
 export const MAX_STREAMS_PER_SESSION = 3;
 export const SESSION_CHECK_EVERY = 5; // ticks (about 25 s at WATCH_MS = 5 s)
 const perSession = new Map<string, (() => void)[]>();
+whenStopping(() => { for (const stop of [...perSession.values()].flat()) stop(); }); // F42: the page reconnects by itself
 
 /** The route's own rule, on every re-check: still a verified, MFA-enrolled expert with a live session. */
 export async function isStillVerifiedExpert(sessionId: string): Promise<boolean> {

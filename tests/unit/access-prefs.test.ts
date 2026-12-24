@@ -145,6 +145,9 @@ describe('read-aloud: the phone\'s own voice', () => {
   it('lists each voiceURI once, so the keyed voice list can never throw (L722: WebKit repeats URIs)', () => {
     const twice = [{ lang: 'en-US', localService: true, name: 'A', voiceURI: 'same' }, { lang: 'en-US', localService: true, name: 'B', voiceURI: 'same' }, v('en-GB', true, 'gb')];
     expect(pickVoices(twice, 'en', { userContent: false }).map((x) => x.name)).toEqual(['A', 'gb']);
+    // L731: no id at all (missing or empty) is one choice too; two rows with one key took the settings page away.
+    const blank = [{ lang: 'en-US', localService: true, name: 'C' }, { lang: 'en-US', localService: true, name: 'D' }, { lang: 'en-US', localService: true, name: 'E', voiceURI: '' }];
+    expect(pickVoices(blank, 'en', { userContent: false }).map((x) => x.name)).toEqual(['C']);
   });
   it('a number is spoken digit by digit, read from the generated card, never typed', () => {
     const n = crisisLines[0].number;

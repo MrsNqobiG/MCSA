@@ -133,6 +133,7 @@
       "minEvents": 3,
       "privilegedEvents": [
         "clinical.decrypt",
+        "question.decrypt",
         "review.queue_viewed",
         "subject.access_export"
       ],
@@ -149,8 +150,8 @@
       "severity": "page",
       "method": "threshold rule",
       "graceSeconds": 30,
-      "reads": "clinical.alert_outbox(status, created_at)",
-      "note": "L101: a Tier-1 alert not delivered within 30 s (a proposal). Pages until a real sender is approved (§12.3)."
+      "reads": "clinical.alert_outbox(status, created_at, step)",
+      "note": "L101: a Tier-1 alert not delivered within 30 s (a proposal). Pages while no sender is set. An SMS step waiting only because SMS is switched off is counted apart (smsSwitchedOff) and never pages by itself (SG4)."
     }
   },
   "falsePositiveBudget": {

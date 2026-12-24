@@ -1,24 +1,31 @@
 <!-- N35 Download my data [B]. Reviewed 19 Dec 2026 from a Gemini draft (batch 11). Calls the EXISTING s23 export
-     (/api/me/export, rights.ts exportData: signed-in only, 5 an hour). Gemini's "re-confirm with passphrase or passkey" step
-     was removed: it checked nothing on the server (a passkey button that only set a flag). Whether a re-confirm is needed
-     before the export is an operator item for the Crisis/security team, not faked here. The button is disabled until the
+     (/api/me/export, rights.ts exportData: signed-in only, 5 an hour). The server asks for his passphrase first (SG3, confirm.ts), so
+     this page sends it, as the Privacy centre does (G47). The button is disabled until the
      page's code runs (early-tap guard). Every call has a timeout and a plain error. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import { Field } from '$lib/look/kit/index.js';
   import cfg from '../../../../config/settings-account.v0.json';
 
   const copy = cfg.n35;
   let mounted = $state(false);
   let busy = $state(false);
+  let passphrase = $state('');
   let errorText = $state('');
   let statusLine = $state('');
   let signedOut = $state(false);
 
   onMount(() => { mounted = true; });
 
-  async function download() {
+  const REFUSED: Record<string, string> = {
+    passphrase_needed: 'Type your passphrase first. Nothing was downloaded.',
+    passphrase_wrong: 'That passphrase is not right. Nothing was downloaded.'
+  };
+
+  async function download(e: SubmitEvent) {
+    e.preventDefault();
     if (busy) return;
     errorText = '';
     statusLine = '';
@@ -27,11 +34,13 @@
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 15_000);
     try {
-      const res = await fetch('/api/me/export', { signal: ctrl.signal, credentials: 'same-origin' });
+      const res = await fetch('/api/me/export', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ passphrase }), signal: ctrl.signal, credentials: 'same-origin' });
       if (res.status === 401) { signedOut = true; return; }
-      if (res.status === 429) { errorText = 'You have downloaded your data 5 times this hour. Try again later.'; return; }
+      if (res.status === 429) { errorText = 'Too many tries, or 5 downloads this hour. Wait a while, then try again.'; return; }
+      if (res.status === 403) { errorText = REFUSED[(await res.json().catch(() => null))?.reason] ?? 'That did not work. Nothing was downloaded.'; return; }
       if (!res.ok) { errorText = 'Could not prepare your file. Nothing was downloaded. Try again shortly.'; return; }
       const blob = await res.blob();
+      passphrase = '';
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -64,9 +73,12 @@
       <p class="meta">{copy.limit}</p>
     </section>
 
-    <button type="button" class="lk-btn wide" data-action="n35.download" disabled={!mounted || busy} aria-busy={busy} onclick={download}>
-      {busy ? 'Preparing your file…' : copy.downloadLabel}
-    </button>
+    <form class="lk-form" onsubmit={download} novalidate>
+      <Field bind:value={passphrase} label="Your passphrase, so we know it's you" name="passphrase" type="password" autocomplete="current-password" maxlength={200} />
+      <button type="submit" class="lk-btn wide" data-action="n35.download" disabled={!mounted || busy} aria-busy={busy}>
+        {busy ? 'Preparing your file…' : copy.downloadLabel}
+      </button>
+    </form>
 
     {#if signedOut}
       <p class="status" role="status">Sign in first to download your data. <a href="/signin">Sign in</a></p>

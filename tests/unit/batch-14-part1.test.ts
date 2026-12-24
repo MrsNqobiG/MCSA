@@ -7,8 +7,8 @@ describe('Man Power terms and the brother\'s fund copy', () => {
     const t = BETTER_MAN_MORE.manPowerTerms;
     expect(t.clauses.join(' ')).toMatch(/At most 25 a day/);
     expect(t.clauses.join(' ')).toMatch(/challenge score/);
-    expect(t.legalStatus).toMatch(/LEGAL-UNSIGNED/);
-    expect(t.runBy).toMatch(/NEEDS-SOURCE/);
+    expect(t.legalStatus).toMatch(/A lawyer has not checked/);
+    expect(t.runBy).toMatch(/will be named here/);
   });
   it('says plainly that asking the fund is not connected', () => {
     expect(BETTER_MAN_MORE.brothersFund.notConnected).toMatch(/nothing was sent/);

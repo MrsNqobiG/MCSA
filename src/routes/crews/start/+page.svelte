@@ -82,7 +82,7 @@
 
     <p class="notice" role="note">
       <span class="ni" aria-hidden="true"><Icon {...infoIconProps}/></span>
-      <span>Invites from a new crew unlock shared actions only (like starting a huddle, Δ006). Grootman backup rules sit under the §12.6 design stop.</span>
+      <span>Invites from a new crew unlock shared actions only (like starting a huddle). Rules for a grootman as backup are not decided yet.</span><!-- Δ006; grootman: §12.6 -->
     </p>
 
     {#if submitted}
@@ -129,7 +129,7 @@
         </fieldset>
 
         <fieldset class="grp">
-          <legend>Who guides this crew? (Δ085)</legend>
+          <legend>Who guides this crew?</legend><!-- Δ085 -->
           <div class="chips">
             {#each GUIDE_CHOICES as g (g.id)}
               <button

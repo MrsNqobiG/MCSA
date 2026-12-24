@@ -6267,6 +6267,13 @@ DEFECT: "five wrong passphrases lock the handle" in `tests/tier1/signin-step.tes
 - With the table locked 400 ms in every 700: three of the old tests failed (two in `signin-step`, one in `shared-limits`); all pass now.
 GUARD: `tests/tier1/signin-step.test.ts` and `tests/tier1/shared-limits.test.ts`. Broken on purpose: a full limit while counting alone, and six tries for a member, each turn `signin-step` red.
 
+## L748 — a browser install that stops answering no longer holds a CI job (23 Dec 2026)
+DEFECT: on PR 33 (run 51369041975, first try) the WebKit install stopped answering and held its job for 23 minutes, until a person cancelled it. The step had no limit of its own; only the job's 45 minutes stood behind it. Why the download hung is not known.
+- `tools/install-browser.mjs`: 5 minutes a try (it normally takes well under one), and one more try if the first runs out or fails. The hung try is stopped with everything it started. Two bad tries turn the job red.
+- `.github/workflows/ci.yml`: all three installs use it. Only the download is tried twice, never a test.
+- Limits: `--with-deps` runs apt through sudo, and this cannot stop a root process; the step still ends, but red. Not yet run in CI, and no real hang has been through it.
+GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, two failures, and nothing left running) and `scripts/audit/ci-pins.mjs` (fails on a browser install without the limit).
+
 ## L751 — in Firefox, a page (once /help itself) stayed blank for a minute, then showed the browser's error page (24 Dec 2026)
 **Limits first:** the hang was forced here, not caught in the wild, so that this step is what stuck in CI is likely, not proven. 2,804 page moves in CI's Firefox build with nothing forced never gave the minute-long hang. Whether it has happened to a real man is not known.
 - **What was seen:** since 22 December, 9 failed Firefox jobs on 6 branches carry Firefox's code 0x804b0064 (NS_ERROR_INTERCEPTION_FAILED): the page he opened waited about a minute, then failed. Five were the expert queue; one was `/help` (PR 48, job 159416422905), which ended on "Corrupted Content Error" with no numbers. F64 and F66 may be the same fault.

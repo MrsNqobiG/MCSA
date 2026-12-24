@@ -1,7 +1,8 @@
 <!-- HP-30 Share how it went (22 Dec 2026). Only from a tap of his own: nothing on MCSA asks for it, and it is never offered after
      Help or a heavy check-in. One place at a time, and before he shares the page says who will see it and that it shows he got
      help. The professional is never named here: his words are checked for the names of the ones he booked. Naming one to a brother
-     waits for the lawyer. In a message with no signal it waits on this phone like any other; elsewhere his words stay in the box. -->
+     waits for the lawyer. With no signal a message, and since F109 a share to a Fireside or the wall, waits on this phone and goes by itself;
+     in a crew his words stay in the box. -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import { page } from '$app/state';
@@ -14,6 +15,7 @@
   import { loadMine, crewWhyNot, say as sayInCrew } from '$lib/crews-client';
   import { whyNot } from '$lib/post-client';
   import { act, mark, onlyFor } from '$lib/message-store';
+  import { share as keepAndPost } from '$lib/post-store';
   import { namesAPro, SHARE } from '$lib/bookings-flow.js';
   import { toolById } from '$lib/better-man-tools.js';
   import { newClientRef } from '$lib/client-ref.js';
@@ -72,10 +74,22 @@
       if (r.state === 'done') done = { href, line: `Sent to ${p.name}.` };
       else if (r.state === 'waits') done = { href, line: `Not sent yet. It is kept on this phone and goes when you open your messages with signal.` };
       else { unsure = r.state === 'unkept'; line = unsure ? why(r.reason === 'gone' ? 'gone' : 'offline') : `Not sent. ${why(r.reason)}`; }
+    } else if (k === 'crew') {
+      const r = await sayInCrew(fetch, p.id, body, ref(k, p.id, body), card);
+      if (r.ok) done = { href: `/crews/${encodeURIComponent(p.id)}`, line: 'Shared.' };
+      else { unsure = r.reason === 'offline'; line = unsure ? why('offline') : crewWhyNot('Not shared.', r.reason); }
     } else {
-      const r = k === 'crew' ? await sayInCrew(fetch, p.id, body, ref(k, p.id, body), card) : await send(fetch, 'POST', '/api/posts', { roomId: p.id, body, visibility: k === 'wall' ? 'public' : 'room', clientRef: ref(k, p.id, body), card });
-      if (r.ok) done = { href: k === 'crew' ? `/crews/${encodeURIComponent(p.id)}` : `/posts/${encodeURIComponent(String(r.body.postId))}`, line: 'Shared.' };
-      else { unsure = r.reason === 'offline'; line = unsure ? why('offline') : k === 'crew' ? crewWhyNot('Not shared.', r.reason) : whyNot('Not shared.', r.reason); }
+      // F109: a Fireside or the wall. Kept on this phone first, then sent, like a post from Home: with no signal it waits and goes by itself, once.
+      const post = { roomId: p.id, body, visibility: k === 'wall' ? 'public' : 'room', clientRef: ref(k, p.id, body) ?? '', card };
+      const r = await keepAndPost(fetch, post, me, p.name, () => false);
+      if (r.state === 'done') done = { href: `/posts/${encodeURIComponent(r.id)}`, line: 'Shared.' };
+      else if (r.state === 'waits' || r.state === 'held') done = { href: '/?screen=home', line: 'Not shared yet. It is kept on this phone and goes when you open MCSA with signal.' };
+      else if (r.state === 'refused') line = r.message ? r.message : whyNot('Not shared.', r.reason);
+      else { // this phone could not keep it: sent straight, as before
+        const s = await send(fetch, 'POST', '/api/posts', post);
+        if (s.ok) done = { href: `/posts/${encodeURIComponent(String(s.body.postId))}`, line: 'Shared.' };
+        else { unsure = s.reason === 'offline'; line = unsure ? why('offline') : whyNot('Not shared.', s.reason); }
+      }
     }
     busy = false; await tick();
     if (done) document.getElementById('share-done')?.focus();
@@ -92,7 +106,7 @@
     <p class="said" role="status">{said}</p>
     {#if done}
       <h2 id="share-done" tabindex="-1">{done.line}</h2>
-      <a class="lk-btn" href={done.href}>See it</a>
+      <a class="lk-btn" href={done.href}>{done.href === '/?screen=home' ? 'Go to Home' : 'See it'}</a>
       <a class="lk-btn ghost" href="/bookings">See my bookings</a>
     {:else if view === 'ok' && !kinds.length}
       <EmptyState icon="users" text="Nowhere to share it yet. Join a Fireside or a crew, or talk to a brother first." />

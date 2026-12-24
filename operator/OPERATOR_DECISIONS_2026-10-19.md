@@ -1060,3 +1060,14 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **Asked:** "May a man message his grootman before his inbox is earned?" **Answer: "Keep inbox rule".**
 - The earned inbox stays as it is for a grootman pair too (LOCKED: DMs are earned). Nothing changes in `src/lib/server/dm.ts`.
 - My grootman (A25) says "You can message him once your inbox opens" and shows the Message button only when the inbox is open (ledger F96).
+
+## 24 Dec — Moods on the Majita map: individual mood dots (operator, in chat with the full-build session)
+- **Asked:** "May other men see moods on the map, as rounded totals per province?" (the build recommended keeping moods off until a clinician has looked at it). **Answer: "No, i want it populated with individual mood dots".**
+- **What it changes:** the 19 Oct text said the map shows "anonymous group totals" and "His own face or dot is never shown". The operator now wants one dot for each man's check-in, in its mood colour.
+- **Not built yet. What it needs first:**
+  - The count on the server holds no mood, by design (main PR 63). Adding the mood is the Crisis and security builder's work (stores and consent): see `docs/plan/needs-crisis.md`.
+  - The words a man says yes to ("Yes, count me") do not mention his mood. New words are needed before any mood is shown, and they are for the lawyer: a mood is health information.
+- **Open with the operator (asked 24 Dec, not yet answered):**
+  1. In a province with fewer than 10 men that day, are their dots shown? One dot in a small province can point to one man. The build recommends: dots only where 10 or more men checked in, with no count beside them.
+  2. Is a dot placed by province only, never closer? The build recommends: yes, province only, as the map is today.
+- Until those are answered the map stays as built in F105: rounded counts, no moods.

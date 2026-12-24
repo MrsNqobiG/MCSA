@@ -135,3 +135,11 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 - Your 0055 uses `profiles.province` for the map count and erases it on a no. Our 0077 (F23, not on main yet) had used the same name for the province a man shows on his profile.
 - We renamed ours to `shown_province`; nothing of yours changed. Please keep `province` for the map only. `tests/tier1/profile-and-map-province.test.ts` holds the two apart.
 - The data download now gives both as `provinceOnProfile` and `provinceForTheMap` (`src/lib/server/rights.ts`). Your map test still passes.
+
+## Moods on the Majita map (operator, 24 Dec: "i want it populated with individual mood dots")
+- **Recorded in** `operator/OPERATOR_DECISIONS_2026-10-19.md`, 24 Dec section. Two questions are still open with the operator there (small provinces; province only).
+- **Needed from the Crisis and security builder, once those are answered:**
+  - `GET /api/map` to give, for each province it may show, the moods of that day's counted check-ins (a list of mood words, shuffled, no times, no ids).
+  - A new consent wording that names his mood, with its own version, so a man who said yes to the count alone is not shown with a mood he never agreed to share. LAWYER-UNSIGNED.
+  - The count is in the analytics store and the mood in the clinical one: the mood must be de-identified at capture, as the count is.
+- **This session will build** the dots on `/majita/map` from that answer, each dot with its mood word as well as its colour. Nothing is built on the screen until the server has it.

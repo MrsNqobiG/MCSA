@@ -222,24 +222,39 @@ test('HP-30: he shares how it went in one place he picks, sees who will see it, 
   await page.getByRole('radio', { name: 'The Majita wall' }).check();
   await expect(page.locator('.who')).toContainText('every man on MCSA'); await expect(page.locator('.who')).toContainText('It shows you got help.');
   await share.click(); await expect(page.getByText(/That has the name of a professional you booked/)).toBeVisible();
-  // the Fireside; the first answer is lost, the same words again arrive once
+  // F109: the Fireside with no signal. It is kept on this phone, nothing is on the server, and it goes by itself from Home, once
+  const inRoom = async (words: string) => ((await (await page.request.get('/api/rooms/father/posts')).json()).posts as { id: string; body: string }[]).filter((x) => x.body === words);
   await page.getByLabel('Your words').fill(mine);
   await page.getByRole('radio', { name: 'A Fireside' }).check(); await expect(page.locator('.who')).toContainText('any man who opens');
+  await page.route('**/api/posts', (r) => r.abort());
+  await share.click(); await expect(page.getByRole('heading', { name: /^Not shared yet\. It is kept on this phone/ })).toBeFocused();
+  expect(await inRoom(mine)).toHaveLength(0);
+  await page.unrouteAll(); await page.getByRole('link', { name: 'Go to Home' }).click();
+  await expect.poll(async () => (await inRoom(mine)).length, { timeout: 20_000 }).toBe(1);
+  // the answer is lost on the way back: it did land, the phone tries again, and it is still there once
+  const lost = mine + ' again';
+  await page.goto('/bookings/share'); await page.getByLabel('Your words').fill(lost); await page.getByRole('radio', { name: 'A Fireside' }).check();
   await page.route('**/api/posts', async (r) => { await r.fetch(); await r.abort(); });
-  await share.click(); await expect(page.getByText(/Your words are still here/)).toBeVisible();
-  // he tries another place that says no, then goes back to the first: still once
-  await page.unrouteAll(); await page.route('**/api/posts', (r) => r.fulfill({ status: 429, json: { ok: false, reason: 'rate_limited' } }));
-  await page.getByRole('radio', { name: 'The Majita wall' }).check(); await share.click(); await expect(page.getByText(/^Not shared\./)).toBeVisible();
-  await page.unrouteAll(); await page.getByRole('radio', { name: 'A Fireside' }).check(); await share.click();
+  await share.click(); await expect(page.getByRole('heading', { name: /^Not shared yet/ })).toBeVisible();
+  await page.unrouteAll(); await page.getByRole('link', { name: 'Go to Home' }).click();
+  await page.waitForTimeout(3000); expect(await inRoom(lost)).toHaveLength(1);
+  // the server says no: he is told why, his words stay in the box, and nothing is left waiting on the phone
+  await page.goto('/bookings/share'); await page.getByLabel('Your words').fill(mine + ' no'); await page.getByRole('radio', { name: 'The Majita wall' }).check();
+  await page.route('**/api/posts', (r) => r.fulfill({ status: 403, json: { ok: false, reason: 'paused', message: 'Not posted: a moderator paused your posting in this room for now. Your words are still here.' } }));
+  await share.click(); await expect(page.getByText(/a moderator paused your posting/)).toBeVisible(); await expect(page.getByLabel('Your words')).toHaveValue(mine + ' no');
+  await page.unrouteAll(); await page.goto('/?screen=home'); await page.waitForTimeout(2500); expect(await inRoom(mine + ' no')).toHaveLength(0);
+  // with signal it is shared at once
+  const now = mine + ' now';
+  await page.goto('/bookings/share'); await page.getByLabel('Your words').fill(now); await page.getByRole('radio', { name: 'A Fireside' }).check(); await share.click();
   await expect(page.getByRole('heading', { name: 'Shared.' })).toBeFocused();
-  await page.getByRole('link', { name: 'See it' }).click(); await expect(page.getByText(mine)).toBeVisible();
+  await page.getByRole('link', { name: 'See it' }).click(); await expect(page.getByText(now)).toBeVisible();
   // F108: the words carry one link, to Help (he came from a session, not a tool); the server kept a fixed mark, not an address
   await expect(page.locator('[data-share-card="help"]')).toHaveAttribute('href', '/help');
   await expect(page.locator('[data-share-card]')).toHaveCount(1);
   const shared = page.url().split('/posts/')[1];
   expect((await (await page.request.get('/api/posts/' + shared)).json()).post.card).toBe('help');
-  const room = await (await page.request.get('/api/rooms/father/posts')).json();
-  expect(JSON.stringify(room).split(mine).length - 1).toBe(1);
+  // the one that waited kept its link too
+  expect((await (await page.request.get('/api/posts/' + (await inRoom(mine))[0].id)).json()).post.card).toBe('help');
   // one brother, with no signal: it waits like any other message, then lands once
   await page.goto('/bookings/share'); await page.getByLabel('Your words').fill(mine + ' too'); await page.getByRole('radio', { name: 'One brother' }).check();
   await expect(page.locator('.who')).toContainText(`only ${bro}`);

@@ -41,7 +41,7 @@ const guard = async <T>(job: () => Promise<T>): Promise<T> => {
   try { return await job(); } catch (e) { if (e instanceof Error && e.message === 'no answer') dead = true; throw e; }
 };
 /** F32: a post on its way (`no`: the server's reason; `tried`: it may have landed; `gone`: he took it back after that), and the one he has not finished. post-store.ts */
-export type Post = { kind: 'post'; who: string; at: number; post: { roomId: string; body: string; rally?: boolean; visibility?: string; repliesClosed?: boolean; clientRef: string }; room: string; no?: string; tried?: boolean; gone?: boolean };
+export type Post = { kind: 'post'; who: string; at: number; post: { roomId: string; body: string; rally?: boolean; visibility?: string; repliesClosed?: boolean; clientRef: string; /** F108: the share card */ card?: string }; room: string; no?: string; tried?: boolean; gone?: boolean };
 export type Draft = { kind: 'draft'; who: string; at: number; text: string; room: string | null; visibility: string; closed: boolean; rally: boolean };
 type Any = Seen | Known | Out | Waiting | Safe | Men | Posts | Post | Draft;
 export const rows = () => guard(async () => (await store.list()).records as unknown as { id: number; value: Any }[]);

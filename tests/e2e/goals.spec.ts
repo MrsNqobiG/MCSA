@@ -123,6 +123,10 @@ test('a change made in another tab is kept: a stale page adds to the goal as sto
 });
 
 test('a browser that never answers when the store is opened: asked once more, then the page says so instead of waiting for ever', async ({ page }) => { // F18: goals, better-man on WebKit and Firefox in CI
+  // F116: a look no longer opens a store the browser says is not there, so the never-answering open is only met where a store
+  // exists, as on the phones this was seen on (he had goals). An empty one is put there first, before the stand-in below.
+  await page.goto('/help');
+  await page.evaluate(() => new Promise<void>((done, fail) => { const r = indexedDB.open('mcsa-goals', 1); r.onupgradeneeded = () => { r.result.createObjectStore('entries', { keyPath: 'id', autoIncrement: true }); r.result.createObjectStore('keys'); }; r.onsuccess = () => { r.result.close(); done(); }; r.onerror = () => fail(r.error); }));
   await page.addInitScript(() => {
     const open = IDBFactory.prototype.open; // on the prototype: WebKit can make a new indexedDB object, and a stand-in on the old one is lost
     let silent = 1;

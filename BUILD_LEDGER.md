@@ -7822,3 +7822,13 @@ Limits first: no screen uses the map count yet; A13 still shows demo numbers wit
 - Receipts: "Being counted on the Majita map" added to our receipt titles; our receipts page is kept.
 - Checks: full unit and tier-1 run 2,985 passed, 2 skipped, 1 todo; audits 27 of 27; Chromium profile, progress, a11y, crisis-path, privacy, map, after-checkin 274 of 274.
 GUARD: `tests/tier1/profile-and-map-province.test.ts`, `tests/tier1/map-count.test.ts`
+
+### F105 — The Majita map shows the real count, and he can say yes, give a province, or stop (A13, 24 Dec 2026)
+Limits first: wording unreviewed, and the words of the yes are lawyer-unsigned (they come from the server's config). No moods on the map: whether other men may see moods is still the operator's open question, so ST-15 is not built. ON-18 (the first reveal) is not built. The phone-shell sample map (`/?screen=map`) is still the design's demo; signed in, his profile row now opens the real page instead. Not seen on a real phone.
+- `/majita/map` reads `GET /api/map` (the Crisis builder's, main PR 63). Numbers are shown as they arrive, already hidden under 10 and rounded to 5; the page never works on them. "Too few to show" is never a zero. The demo label and the sample numbers are gone.
+- He sees today's numbers after he has checked in, or after "Not today" (operator, 19 Oct). The server does not enforce that; the page does.
+- "Count me on the map": off by default. The words of the yes are shown exactly as the server gives them. A province is his choice and can be left out. Each save sends the whole setting, so his province is never cleared by accident. "Stop counting me" erases his province. A link goes to his receipts.
+- States: loading, signed out, error with another try, saving, saved, too many changes, and no signal ("nothing changed", focus on the line).
+**DEFECT (found by the new test before push):** at double text size on a 320 px screen the province table ran off the side. Fixed in the page (fixed table layout, words may break).
+- Checks: `majita-map.spec.ts` and `majita-batch-05-part1.spec.ts` 6 of 6 on Chromium, mobile Safari and Firefox; Chromium majita, a11y, scan-steps, crisis-path, profile, native-look, early-tap, privacy 512 of 512; unit 2,205 passed, 2 skipped.
+GUARD: `tests/e2e/majita-map.spec.ts`

@@ -1,9 +1,9 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 161,
+    "works": 162,
     "partly": 63,
-    "demo": 6,
+    "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 20,
@@ -682,10 +682,10 @@
       "tag": "B",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "demo",
+      "status": "works",
       "how": "mock-up inventory, set by hand",
-      "evidence": "/majita/map — tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "synthetic aggregates; mood layer is the open mood-ring question"
+      "evidence": "/majita/map — tests/e2e/majita-map.spec.ts (his yes, province, counted once, change, no signal, stop; Chromium, mobile Safari, Firefox 24 Dec 2026), tests/tier1/map-count.test.ts, tests/tier1/profile-and-map-province.test.ts",
+      "note": "F105: the real count from /api/map, rounded, hidden under 10; shown after his check-in or Not today; his yes, province and no are saved. No moods (operator question open). Wording unreviewed; consent words lawyer-unsigned"
     },
     {
       "code": "A11",

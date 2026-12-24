@@ -28,10 +28,10 @@ for (const [url, code] of ROUTES) {
   });
 }
 
-test('A13 map reveal: interactive states hold with zero API writes', async ({ page }) => {
+test('A13 signed out: the map asks him to sign in, and shows no number (the real page is in majita-map.spec.ts, F105)', async ({ page }) => {
   await page.goto('/majita/map');
-  await expect(page.locator('main')).toHaveAttribute('data-revealed', 'false');
-  await page.locator('[data-action="a13.notToday"]').click();
-  await expect(page.locator('main')).toHaveAttribute('data-revealed', 'true');
-  await expect(page.locator('.prov-table')).toBeVisible();
+  await expect(page.locator('main')).toHaveAttribute('data-map', 'signed_out');
+  await expect(page.getByText('Sign in to see the Majita map.')).toBeVisible();
+  await expect(page.locator('.prov-table')).toHaveCount(0);
+  await expect(page.locator('main')).not.toContainText(/About \d/);
 });

@@ -139,11 +139,7 @@
       "evidence": "/majita/week — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026)",
       "note": "F3: real; Plan steps are added on the phone. \"Can we talk?\" joins the backed count with M18"
     },
-    "A13": {
-      "status": "demo",
-      "evidence": "/majita/map — tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "synthetic aggregates; mood layer is the open mood-ring question"
-    },
+    "A13": {"status": "works", "evidence": "/majita/map — tests/e2e/majita-map.spec.ts (his yes, province, counted once, change, no signal, stop; Chromium, mobile Safari, Firefox 24 Dec 2026), tests/tier1/map-count.test.ts, tests/tier1/profile-and-map-province.test.ts", "note": "F105: the real count from /api/map, rounded, hidden under 10; shown after his check-in or Not today; his yes, province and no are saved. No moods (operator question open). Wording unreviewed; consent words lawyer-unsigned"},
     "N7": {
       "status": "works",
       "evidence": "/firesides/request — tests/e2e/screens-firesides.spec.ts (ask, reload, waiting; a moderator approves and it opens), tests/tier1/firesides-community.test.ts",

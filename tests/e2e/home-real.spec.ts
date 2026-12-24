@@ -1,6 +1,7 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { BASE } from './base';
+import { settled } from './targets';
 
 /** F25 (A4, A11, A16): signed in, Home, the room list and Search hold only what men really wrote. Needs the database. */
 const call = (page: Page, path: string, body: unknown) => page.evaluate(async ([p, b]) =>
@@ -34,6 +35,7 @@ test('Home: no sample man; what he shares is saved, and Respect on it at once is
   expect((await kept).ok()).toBe(true);
   await a.page.goto('/?screen=home');
   await expect(home(a.page).locator('.post', { hasText: text }).locator('[data-action="p.respect"]')).toHaveAttribute('aria-pressed', 'true');
+  await settled(a.page); // F118: the screen as it stands, not part-way through its 180 ms ease-in (Safari on CI read the sub-heading at 84%)
   expect((await new AxeBuilder({ page: a.page }).include('[data-screen-label="A4 Home feed"]').analyze()).violations).toEqual([]);
   expect(await a.page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await a.ctx.close();
@@ -118,6 +120,7 @@ test('Home: no answer says so with Try again; an empty wall says that and leads 
   answer = 'none';
   await a.page.getByRole('button', { name: 'Try again', exact: true }).click();
   await expect(home(a.page)).toContainText('No posts yet.');
+  await settled(a.page); // F118: the screen as it stands, not part-way through its 180 ms ease-in (Safari on CI read the sub-heading at 84%)
   expect((await new AxeBuilder({ page: a.page }).include('[data-screen-label="A4 Home feed"]').analyze()).violations).toEqual([]);
   await expect(a.page.locator('.phone')).toBeFocused(); // Try again is gone: his place on the page is kept
   await a.page.getByRole('button', { name: 'Find your Fireside' }).click();
@@ -142,6 +145,7 @@ test('the room list: a face is a man who really posted there, never in the sensi
   await expect(tiles).toHaveCount(1);
   await a.page.getByLabel('Search rooms').fill('zzz');
   await expect(a.page.getByText('No room matches “zzz”.')).toBeVisible();
+  await settled(a.page); // F118: the screen as it stands, not part-way through its 180 ms ease-in (Safari on CI read the sub-heading at 84%)
   expect((await new AxeBuilder({ page: a.page }).include('[data-screen-label="A11 Room discovery"]').analyze()).violations).toEqual([]);
   await a.ctx.close(); await b.ctx.close();
 });
@@ -161,6 +165,7 @@ test('Search: his own words from this visit, used again or cleared, and gone aft
   await s.locator('input').fill('');
   await s.getByRole('button', { name: 'money', exact: true }).click();
   await expect(s.locator('input')).toHaveValue('money');
+  await settled(a.page); // F118: the screen as it stands, not part-way through its 180 ms ease-in (Safari on CI read the sub-heading at 84%)
   expect((await new AxeBuilder({ page: a.page }).include('[data-screen-label="A16 Search"]').analyze()).violations).toEqual([]);
   await s.getByRole('button', { name: 'Clear recent searches' }).click();
   await expect(s).not.toContainText('Recent searches');

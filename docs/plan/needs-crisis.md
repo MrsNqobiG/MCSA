@@ -97,3 +97,9 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 ## The claim-button test failed once on Safari's engine (24 Dec 2026)
 - `tests/e2e/claim-repeat.spec.ts:11` (L127), WebKit, PR 47 commit `d58d76f`: after the press the Claim button was still enabled; the test expects it disabled with "Claiming…".
 - A reading, not measured: the test presses right after `goto('/expert')`; if the press lands before the page's script has attached, nothing marks the button as waiting. A real press in that moment still sends the plain form. Yours to confirm, since it is the claim step of a help request. Seen once; nothing of yours changed.
+
+## The Help-screen test above failed a second time, and the speed budget once (24 Dec 2026)
+- `tests/e2e/signed-out-help.spec.ts:82` again, now Firefox 3/3 on PR 43 commit `69fca22` (first: mobile Chrome on PR 57). Same line 95: the "not safe" button never appeared within 120 s. Two browsers, two branches, so less likely the machine.
+- Where to look: `src/lib/mockup-runtime/wire.js:863` shows the button only when `host.signedIn()` or `host.hintedOffline()` is true (and no ticket is sending or queued). The test aborts `/api/me`, so it depends on `hintedOffline()`. If the hint that someone was signed in on this phone is written only after some earlier answer has landed, the test can reach the Help screen before it exists. A reading of your code, not measured; nothing of yours was changed.
+- If that reading is right it also matters for a real man: with no signal at start-up, whether he is offered "I'm not safe" depends on that hint being on the phone.
+- `tests/e2e/interaction-latency.spec.ts:54` ("I'm not safe right now": tap to numbers within 200 ms at 4× CPU slowdown) measured 216 ms once (Chromium, PR 47 commit `d58d76f`). It passed on every other Chromium run that day. One reading on a shared machine; listed so a second one is recognised.

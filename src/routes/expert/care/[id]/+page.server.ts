@@ -29,15 +29,16 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 
 /** One read, and whether the request is his when it is over: the page says only what is true at that moment. */
 async function read(me: ReturnType<typeof expert>, ticketId: string, why: string): Promise<{ mine: boolean; messages?: CareMessage[]; message?: string }> {
-  if (!(await careHeldBy(ticketId, me.accountId))) return { mine: false, message: GONE };
+  const held = await careHeldBy(ticketId, me.accountId);
+  if (!held) return { mine: false, message: GONE };
   if (!why) return { mine: true, message: 'Give a reason first. It is logged.' };
-  const guard = await beforeDecrypt(me, { ticketId, reason: why, claimed: true, thread: true });
+  const guard = await beforeDecrypt(me, { ticketId, reason: why, claimed: true, thread: true, claimedSince: held.since });
   if (!guard.ok) {
     // as on the queue (L368): a held account gives the request back, unless he is already with the man
-    const cause = guard.lockdown ? 'You cannot read new messages now: reading is paused for every staff account (a security lockdown), and you have already read this request once during it.'
+    const cause = guard.lockdown ? 'You cannot read new messages now: reading is paused for every staff account (a security lockdown). A request claimed during a lockdown can be read only once.'
       : 'You cannot read new messages now: your reads are held for review by an admin.';
     if (!guard.lockdown && (await handBackHeld(ticketId, me.accountId).catch(() => false))) return { mine: false, message: `${cause} This request has gone back to the queue so another professional can reach him.` };
-    const mine = await careHeldBy(ticketId, me.accountId);
+    const mine = (await careHeldBy(ticketId, me.accountId)) !== null;
     return { mine, message: `${cause} ${mine ? STILL : GONE}` };
   }
   await getPool('clinical').query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'decrypted', $2)`, [ticketId, JSON.stringify({ by: me.accountId })]);

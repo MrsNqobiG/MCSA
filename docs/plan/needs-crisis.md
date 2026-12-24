@@ -79,3 +79,8 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 - The screen list gives the vote an optional one-line reason, "pre-sorted like any post".
 - The pre-sort is yours. A free-text box without it would be a place where a man's distress goes unread, so the box is not built.
 - **Needed:** a way to send a short line through the same pre-sort and review queue as a post, without publishing it.
+
+## From the merge of `main` 83717f9 (23 Dec 2026)
+- **`saveOrQueue` in `src/lib/MockupApp.svelte` takes a third, optional argument** (`refused`, called with the server's reason when the answer is a refusal). Your F40 made a refusal return nothing, and the week picture (my F46) must know when a check-in was refused for consent, so it can clear itself. Nothing else calls it. Say if you would rather carry this another way.
+- **Consent receipts (`src/lib/server/receipts.ts`) are still my F35 version, as in the earlier merge.** I added your `ask_expert` label, and kept it off the list's titles (like a help request) so the list does not say he asked a professional something. Say if that is wrong.
+- **`config/ask-expert.v0.json` is yours now.** The copy for Gemini's demo screens that had that name moved to `config/ask-expert-screens.v0.json`; it goes when HP-20 to HP-23 are built on your store.

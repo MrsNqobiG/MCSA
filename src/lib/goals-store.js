@@ -60,7 +60,7 @@ export async function deletePlan(goalId) {
 }
 
 /**
- * F66: everything this store holds, from ONE read, for the file he keeps (ST-16): his Plans oldest first, each Plan's
+ * F69: everything this store holds, from ONE read, for the file he keeps (ST-16): his Plans oldest first, each Plan's
  * journal, the words of look-backs from before F16, and how many records this phone could not open.
  * @returns {Promise<{ rows: { goal: Goal, journals: PlanJournal[] }[], oldWords: LookBack[], unreadable: number }>}
  */

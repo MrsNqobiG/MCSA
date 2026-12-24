@@ -152,19 +152,19 @@ test('the kept copy itself is sent as his: the app is closed offline, and he ope
   await expect.poll(() => keptCount(p2), { timeout: 10_000 }).toBe(0);
 });
 
-test('the server still decides: his session ended before signal returned, so nothing is raised as his and he is told plainly', async ({ page, context, browserName }) => {
+test('his session ended before signal returned: it goes at once without his name, one request, and he is told plainly (F43)', async ({ page, context, browserName }) => {
   await join(page, [true, true, false, false]);
   await openOnceWithSignal(page);
   await openWithNoSignal(context, page, browserName);
   await keepRequestOffline(page);
   await context.clearCookies(); // his session is gone (expired, or signed out elsewhere) before the signal returns
-  const answers: number[] = [];
-  page.on('response', (r) => { if (new URL(r.url()).pathname === TICKET) answers.push(r.status()); });
+  const answers: Promise<{ named?: boolean; ticketId?: string }>[] = [];
+  page.on('response', (r) => { if (new URL(r.url()).pathname === TICKET) answers.push(r.json()); });
   await backOnline(context, page, browserName);
-  await expect(page.locator(STATUS)).toContainText("Not sent: you're signed out on this phone", { timeout: 30_000 });
-  await expect.poll(() => keptCount(page), { timeout: 10_000 }).toBe(0); // it can never go as his: not kept to go later
+  await expect(page.locator(STATUS)).toContainText('Sent to the on-call team, without your name. They cannot reply', { timeout: 30_000 });
+  await expect.poll(() => keptCount(page), { timeout: 10_000 }).toBe(0); // so it cannot go again under his name later
   await page.waitForTimeout(1000);
-  expect(answers, 'nothing was raised as his').not.toContain(200);
+  for (const a of await Promise.all(answers)) expect(a, 'never raised as his').toEqual({ ok: true, tier: 1, named: false, line: 'sentNoReply', helpUrl: '/help' });
   await expect(page.locator(STATUS).filter({ hasText: 'Saved on this phone' })).toHaveCount(0);
   await expect(page.locator(NUMBERS).first()).toBeVisible();
 });

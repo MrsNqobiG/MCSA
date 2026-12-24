@@ -1,4 +1,4 @@
-// ST-16 (F66): his Plans as plain text for a file he keeps.
+// ST-16 (F69): his Plans as plain text for a file he keeps.
 import { describe, it, expect } from 'vitest';
 import { plansText } from '../../src/lib/plans-export';
 import type { Goal } from '../../src/lib/goals.js';

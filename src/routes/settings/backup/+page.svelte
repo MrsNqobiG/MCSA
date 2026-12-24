@@ -1,6 +1,6 @@
 <!-- ST-16 Back up my journal and goals (heading and trade-off first drafted by Gemini, batch 10; recovered 22 Dec 2026, G34).
      There is no backup service, so there is no switch: the page says what would be lost and points to the real export.
-     F66: his Plans can be exported here too, to a plain text file made on this phone. Nothing is sent. ⟦COPY-UNREVIEWED⟧ -->
+     F69: his Plans can be exported here too, to a plain text file made on this phone. Nothing is sent. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';

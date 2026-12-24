@@ -1,4 +1,4 @@
-// F63 (ST-17): the dead-zone forecast, on the phone only.
+// F66 (ST-17): the dead-zone forecast, on the phone only.
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { DAYS_KEPT, DAYS_NEEDED, forecast, fresh, learnedFrom, noted, noteSignal, readLearned, writeLearned, type Learned } from '../../src/lib/dead-zone';
 

@@ -120,7 +120,7 @@ test('ST-16: reached from the journal, says there is no backup, and offers nothi
   await shell(page, 'ST-16');
 });
 
-test('ST-16 (F66): no Plans, nothing to export; with Plans, he is warned, and the file holds his Plan, its day and its journal', async ({ page }) => {
+test('ST-16 (F69): no Plans, nothing to export; with Plans, he is warned, and the file holds his Plan, its day and its journal', async ({ page }) => {
   await page.goto('/settings/backup');
   const panel = page.locator('[data-plans]');
   await expect(panel).toHaveAttribute('data-plans', 'none');
@@ -171,7 +171,7 @@ test('ST-16 (F66): no Plans, nothing to export; with Plans, he is warned, and th
   await shell(page, 'ST-16');
 });
 
-test('ST-16 (F66): the Plan is deleted elsewhere before he asks: no file, and he is told; storage refused: said so, and Try again works', async ({ page, context }) => {
+test('ST-16 (F69): the Plan is deleted elsewhere before he asks: no file, and he is told; storage refused: said so, and Try again works', async ({ page, context }) => {
   await page.goto('/better-man/plans/new');
   await expect(page.getByRole('button', { name: 'Start' })).toBeEnabled();
   await page.getByLabel('Body & fitness').check();

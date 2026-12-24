@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-// F61: Home's first paint waits for every style file linked in its head. It had 31 (one for each screen it can load later) and
+// F64: Home's first paint waits for every style file linked in its head. It had 31 (one for each screen it can load later) and
 // failed the page-speed check in CI at 2.9 s. This counts them on the served page; Lighthouse in CI measures the time itself.
 test('Home links few style files in its head, and a screen loaded later still arrives styled', async ({ page, request }) => {
   const html = await (await request.get('/')).text();

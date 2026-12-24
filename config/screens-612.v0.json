@@ -617,7 +617,7 @@
     "ST-16": {
       "status": "partly",
       "evidence": "/settings/backup — tests/e2e/recovered-batch-2.spec.ts, tests/unit/plans-export.test.ts (Chromium and the Safari engine pass 23 Dec 2026)",
-      "note": "says there is no backup; his journal (from /journal) and his Plans (here, F66) can each be exported to a plain text file made on the phone; no backup service exists: a real backup would keep his words off the phone, which is the operator's and the stores owner's decision"
+      "note": "says there is no backup; his journal (from /journal) and his Plans (here, F69) can each be exported to a plain text file made on the phone; no backup service exists: a real backup would keep his words off the phone, which is the operator's and the stores owner's decision"
     },
     "N14": {
       "status": "partly",
@@ -657,7 +657,7 @@
     "PF-07": {
       "status": "partly",
       "evidence": "/profile/pros — tests/e2e/recovered-batch-1.spec.ts, tests/e2e/pros-free-sessions.spec.ts (chromium, 23 Dec 2026)",
-      "note": "F21, F64: bookings, How was it? and free sessions left are real; Ask an expert is demo (waits for the Crisis builder's store); refer a brother is not built (lawyer)"
+      "note": "F21, F67: bookings, How was it? and free sessions left are real; Ask an expert is demo (waits for the Crisis builder's store); refer a brother is not built (lawyer)"
     },
     "N101": {
       "status": "works",
@@ -972,12 +972,12 @@
     "ST-20": {
       "status": "works",
       "evidence": "/settings/sponsor-code, /admin/sponsors — tests/e2e/sponsor-code.spec.ts, tests/tier1/sponsor-codes.test.ts (chromium, 23 Dec 2026)",
-      "note": "F62: he types a code and that sponsor is saved for him; booking does not draw on the sponsor's pool yet; sessions a year is typed by the admin per sponsor (per contract, open)"
+      "note": "F65: he types a code and that sponsor is saved for him; booking does not draw on the sponsor's pool yet; sessions a year is typed by the admin per sponsor (per contract, open)"
     },
     "ST-17": {
       "status": "works",
       "evidence": "/settings/dead-zone — tests/e2e/dead-zone.spec.ts, tests/unit/dead-zone.test.ts (chromium, 23 Dec 2026)",
-      "note": "F63: forecast only (operator, 23 Dec): it says when his signal usually drops, learned on the phone; it does not save things ahead (X-09 stays not built)"
+      "note": "F66: forecast only (operator, 23 Dec): it says when his signal usually drops, learned on the phone; it does not save things ahead (X-09 stays not built)"
     }
   }
 }

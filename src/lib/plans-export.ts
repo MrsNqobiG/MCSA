@@ -1,5 +1,5 @@
 /**
- * plans-export.ts — ST-16 (F66): his Plans as plain text for a file he keeps. Nothing is sent: the text is built on
+ * plans-export.ts — ST-16 (F69): his Plans as plain text for a file he keeps. Nothing is sent: the text is built on
  * his phone from what is stored on his phone. ⟦COPY-UNREVIEWED⟧ the head line and the labels are new copy.
  */
 import { THEMES, type Goal, type LookBack } from './goals.js';

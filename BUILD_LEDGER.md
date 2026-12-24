@@ -7416,3 +7416,9 @@ GUARD: `tests/e2e/delete-reply-lost.spec.ts`, `tests/e2e/profile-details.spec.ts
 - **For a real man:** this needs the signal to drop within about a second of his first ever Home on a phone. He is told "we can't say if it was sent. Check your signal and try again." Nothing is lost or claimed. No app change.
 - **Fix (tests only):** the two tests wait for the server's answer itself before cutting the signal. Firefox on two cores: 120 of 120 after, in four rounds.
 GUARD: `tests/e2e/protect-offline.spec.ts`
+
+### F81 — Two more tests of ours raced the app on CI's Firefox (24 Dec 2026)
+- **Limitation first:** each was seen once on CI and neither was reproduced here; the causes are read from the code and CI's output, not measured. Other tests open a phone store the same unguarded way (about fifteen places) and are unchanged.
+- **`delete-reply-lost.spec.ts:43` (waited 120 s for "Check again"):** the checking panel shows while the app is still looking. The test gave the signal back at that moment, so the look itself got the server's answer and the panel moved on with no button left. The test now waits for the look to end first. No app fault: the app found out the truth sooner.
+- **`dm.spec.ts:337` ("'entries' is not a known object store name"):** the test's helper opened the message store just after the app's own look-without-making had ended, so the helper created an empty store itself and then could not read it. The helper now refuses to create one and reports nothing kept.
+GUARD: `tests/e2e/delete-reply-lost.spec.ts`, `tests/e2e/dm.spec.ts`

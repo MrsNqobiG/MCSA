@@ -7559,3 +7559,9 @@ Limits first: this is the same test change as F85 on PR 43, copied here; nothing
 **DEFECT (CI, PR 5 `1e3c15f`, Firefox):** `tests/e2e/goals.spec.ts:99` pressed "Save my goal" and no "saved" line came. Seen here too: 1 of 32 on Firefox before the change, in the same file.
 - The tests bring a button into view before pressing it (`pressInView` in `tests/e2e/targets.ts`), as F85 records. No wait was made longer and nothing is retried.
 GUARD: `tests/e2e/goals.spec.ts`
+
+### F102 — A text-size test could set the size before the page started, and have it put back (24 Dec 2026)
+Limits first: a test fix only; the app is unchanged. Not reproduced here; the cause is read from the code and the CI log.
+**DEFECT (CI, PR 46 `cf5282b`, WebKit):** `tests/e2e/native-look.spec.ts:31` set text size to 1.5 and read 40 px, not 60. When the page's code starts it applies the man's saved text size (`src/routes/+layout.svelte`), which is 1 in a test. On a slow run that happened between the test's two lines.
+- The test now waits until the page's code is running (`html[data-ready]`) before it sets the size. No time limit was changed and nothing is retried.
+GUARD: `tests/e2e/native-look.spec.ts`

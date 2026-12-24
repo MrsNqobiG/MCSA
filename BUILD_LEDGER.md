@@ -7647,3 +7647,11 @@ Limits first: a test change only; nothing in the app was wrong and nothing leake
 **DEFECT (local full run, `tests/tier1/firesides.test.ts` "the audit log records that he joined a private Fireside, never which one"):** the test searches the whole audit log for a Fireside's id or name. Random ids in the long form were already taken out first (L746), but a crew's room id is "k-" and ten random hex letters, and one of them held "deaf". The row was a `crew.decided` event from another test, not a Fireside at all.
 - Any run of 8 or more hex letters is now taken out before the search as well. A real leak would be "fs-deaf" or the name "Deaf": neither is a long hex run, so both are still caught. The test passes on the very database that failed it.
 GUARD: `tests/tier1/firesides.test.ts`
+
+### F118 — The Home test read the screen while it was still fading in (24 Dec 2026)
+- **Limits first:** this explains one of the four Safari-engine contrast readings in CI (`home-real.spec.ts:19`, PR 64). It does not explain the other three, where the test already waits for the screen to settle (`look-modes.spec.ts:30` moderator screen, `passphrase-step.spec.ts:32`, `messages-batch-08-part2.spec.ts:15`): those stay open. The fault never happened here, on any engine, so the proof is the reading itself, not a failing run made to pass. Sixty other test files scan a page with no wait for it to settle; most are plain pages with no ease-in, and they are not changed here.
+- **What CI showed:** the scan read the Home sub-heading as `#987057` on `#f8f2e8`, 3.93:1. The token is `#85573a`. That is the right colour at about 84% strength: the screen part-way through its 180 ms ease-in. The test opened Home, saw his post, and scanned at once.
+- **Change:** `tests/e2e/home-real.spec.ts` waits for `settled()` before each of its four scans. Nothing about the scan or what it accepts changed.
+- **Checks:** `home-real.spec.ts` 7/7 on WebKit and 7/7 on Chromium here.
+- **Also here:** a note for the Crisis builder in `docs/plan/needs-crisis.md` on the game-day drill's one failed condition in CI (PR 57).
+- GUARD: tests/e2e/home-real.spec.ts

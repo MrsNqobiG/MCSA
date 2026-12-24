@@ -6293,6 +6293,13 @@ DEFECT: on PR 33 (run 51369041975, first try) the WebKit install stopped answeri
 - Limits: `--with-deps` runs apt through sudo, and this cannot stop a root process; the step still ends, but red. Not yet run in CI, and no real hang has been through it.
 GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, two failures, and nothing left running) and `scripts/audit/ci-pins.mjs` (fails on a browser install without the limit).
 
+## L755 — the recovery page's type error, before main's limit on them drops (24 Dec 2026)
+**Limits first:** one line; what he sees is the same. The page's other type error (`handle`) is older and is left.
+- **What was seen:** PR 72 added one type error in `src/routes/recover/+page.svelte` (`renew`). Main's limit had room, so its own check passed. PR 2 lowers the limit to the count it reached, so the two together fail `type-ratchet` (207 → 208), although each is green alone.
+- **DEFECT:** the page read `form.renew` from answers that do not all have it.
+- **Fix:** it asks whether the answer has `renew` first.
+GUARD: `scripts/audit/type-ratchet.mjs` (fails on PR 2 merged with main without this line, passes with it).
+
 ## L751 — in Firefox, a page (once /help itself) stayed blank for a minute, then showed the browser's error page (24 Dec 2026)
 **Limits first:** the hang was forced here, not caught in the wild, so that this step is what stuck in CI is likely, not proven. 2,804 page moves in CI's Firefox build with nothing forced never gave the minute-long hang. Whether it has happened to a real man is not known.
 - **What was seen:** since 22 December, 9 failed Firefox jobs on 6 branches carry Firefox's code 0x804b0064 (NS_ERROR_INTERCEPTION_FAILED): the page he opened waited about a minute, then failed. Five were the expert queue; one was `/help` (PR 48, job 159416422905), which ended on "Corrupted Content Error" with no numbers. F64 and F66 may be the same fault.

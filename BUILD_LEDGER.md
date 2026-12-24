@@ -7927,3 +7927,38 @@ Limits first: the awards failure was seen once in CI (PR 60, mobile Chrome) and 
 **CHECKS:** the awards test 4/4 one after another on Chromium, and the file 4/4 on WebKit. (Three copies side by side fail one: the test empties the shared table of award names, so copies of it cannot run together. CI runs one copy.)
 **THE WHOLE SUITE, owed since F116:** Chromium, this branch with F118 to F120: **1,318 passed, 0 failed** (23.8 min), the repaired Waiting test among them.
 GUARD: `tests/e2e/crew-huddles.spec.ts`
+
+### G64 — "Edit post": what he changed before the page had started was wiped (24 Dec 2026)
+- **Limits first:** the page is still a demo; Save changes nothing and says so. Only Chromium runs here, so CI's Safari engine is the proof there. (G58 to G63 are on `gemini/screens-batch-4`.)
+- **Found by CI** (Safari engine, part 2 of 2, on `fe69c315`): the page opened with an empty box and wrote his post into it once its code ran, over anything he had typed by then. So the words were lost, and heavy words typed early did not bring the help card.
+- **Now** his post is in the box from the start and nothing is written over it. Seen failing on the old page, then passing.
+GUARD: `tests/e2e/early-tap-held.spec.ts` (last test).
+
+### G70 — the full review's faults: a page never claims what did not happen, and never loses his words (24 Dec 2026)
+- **Limits first:** only Chromium runs here. The clinician marks say "not signed off"; no clinician has read those words. `main` is not in this change: it waits for the type-count fix (MrsNqobiG/MCSA#76). (G65, G66 are on `gemini/screens-batch-4`; G67, G68 on `gemini/send-early-tap`; G69 was folded in here.)
+- **Deleting a Plan or a goal takes the copy his grootman has.** It used to stay on the server. This is PR 5's own mechanism (F12, F13: `shares-client.ts`, `/api/cosign`), less the crew backers this branch does not have. If the copy can't be deleted, My plans says so and lets him finish it there. A man who deletes while signed out is told his grootman keeps the copy until he signs in.
+- **Known limit:** a copy is matched by its title, as on PR 5. If two Plans on the phone have the same title, deleting one leaves the copy, because the other may own it. "Stop sharing" on Goals still removes it.
+- **His words are kept:** a step that did not save stays in its form; the guided journal shows all ten answers, has no form for a Plan that is gone, and no longer calls a saved entry lost; a half-saved weekly look-back says which half, and a second try does not write the first answer twice.
+- **"Shared", "copied", "cancelled" only when it happened:** milestones, crew awards and post links; after a cancel with no answer the page asks the server again and says what it found, or that we don't know. The professional now gets a notice when a man cancels, which the page already promised.
+- **Labels:** milestones, the brother's fund and the two course end pages say demo. "You did it" says a reached goal isn't recorded yet. Tool steps say no clinician has signed them off. The draft "How to talk to him" words are off the public page until a clinician signs them, as on For family. The webinars page says there is no sound, video or captions yet.
+- **Smaller:** a man's first question to an expert gets "not connected", not "you already have one waiting"; the milestone link that led nowhere; two comments with the same words; a report note cut short at 300; cheering for side B shown as side A; three pages that spoke of a "last saved copy" nothing had saved.
+- **Size:** the first visit is 131,989 of 132,000 bytes, so 11 are left. The operator's "Raise to 140 kB" (23 Dec, recorded on PR 5) is not used here.
+- **Seen failing first:** all ten browser tests failed on the old build and pass on the new one.
+GUARD: `tests/e2e/honest-pages.spec.ts`, `tests/unit/honest-pages.test.ts`, `tests/tier1/bookings.test.ts` (the cancel notice), `tests/e2e/onboarding-batch-04-part2.spec.ts` (the milestone share).
+
+### F122 — The Screens builder's review fixes (G64, G70) merged in; PR 5 can run its checks again (24 Dec 2026)
+Limits first: PR 5 had no CI run since 17:46 UTC, because it clashed with its base; nobody was told, and I only saw it at 23:15. The merge was checked on Chromium only. One thing the review found is still not covered by a browser test here: the post link's "copied" words when the phone refuses. The stack above this branch still has to take this merge.
+
+**WHAT CLASHED:** `gemini/screens-build` got G64 and G70 (40 files) on 24 Dec. 31 of them are files this branch had already rebuilt as real pages, where G70 fixed the older sample versions. Several G70 fixes are this branch's own mechanisms carried over (F12, F13 copies; the look-back's half-saved answer).
+**HOW IT WAS MERGED:** this branch's pages are kept; every G70 change was read, and each one this branch lacked was put in by hand:
+- **A cancel with no answer** (`src/routes/bookings/change/+page.svelte`): the page asks the server again. Cancelled: it says so. Still booked: "it was still booked. Try again." No answer again: we can't say, look at your bookings. Before, it always said we can't say, even when the second look showed it cancelled.
+- **Guided journal:** the Plan is looked for again just before saving (deleted in another tab: nothing is saved and he is told to copy his words); a saved entry is shown without a second read that could fail and call it lost.
+- **Look-back:** the first answer cannot be changed once it is in his journal and the second is still to save.
+- **"How to talk to him"** is off `/welcome/someone-else` until a clinician signs it (config and page), as on For family. This is the stricter of the two branches; the words are in git history. OPERATOR: say if the draft should stay with its "not checked" line instead.
+- **Says what it is:** the webinars page (no sound, video or captions yet), the brother's fund lead (no fund yet), tool steps and evidence (no clinician has signed them), "You did it" (a reached goal isn't recorded yet).
+- **A report note** could be 400 letters while the server keeps 300 with the label: a long note was cut. The box now takes 200.
+**NOT TAKEN, and why:** the sample versions of crew awards, milestones, challenges, Edit post, the course end pages and the room-timeout notice are real pages here (or removed). Their G70 tests were refitted or replaced with a note naming this branch's own test; `/challenges/join` stays deleted. The "copies your grootman still has" list on My plans is not taken: this branch finishes a left-over copy from `/cosign`.
+**A fault the merge brought:** `tests/unit/notification-lines.test.ts` got `bookingCancelled` twice (one from each side); the type ratchet caught it; one is removed.
+**CHECKS:** unit and tier-1, all of it: 2,994 passed. Audits 27 of 27 after the fix above. Chromium: `honest-pages`, `early-tap-held`, bookings, plans, cosign, goals, onboarding 73/73; a11y, early-tap, scan-steps, crisis-path, progress, crew-huddles, waiting 447/447. First load 132.39 kB.
+GUARD: `tests/e2e/honest-pages.spec.ts`
+GUARD: `tests/unit/honest-pages.test.ts`

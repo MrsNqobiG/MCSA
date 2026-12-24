@@ -55,6 +55,8 @@ describe.skipIf(!HAVE_DB)('/expert/sessions (Tier 1)', () => {
     const bid = await booked(m, ex);
     expect((await load(other)).waiting).toEqual([]);
     expect(await decide(other, bid, 'confirmed')).toMatchObject({ status: 400 });
+    expect(await decide(ex, bid, 'cancelled')).toMatchObject({ status: 400 }); // only the two answers, never a third state
+    expect(await decide(ex, 'not-an-id', 'confirmed')).toMatchObject({ status: 400 });
     const seen = await load(ex);
     expect(seen.waiting).toMatchObject([{ id: bid, handle: m.handle, past: false }]);
     expect(JSON.stringify(seen)).not.toContain(m.accountId); // the account id stays on the server

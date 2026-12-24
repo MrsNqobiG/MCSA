@@ -62,6 +62,15 @@ export function withoutNotes(file, json) {
   return out;
 }
 
+/** G57: where each translated word came from and who checked it, in src/lib/generated/i18n.ts. The app reads only `value` and
+ * `display` (an unchecked word already carries its mark there). Throws when there is nothing to leave out.
+ * @param {string} code */
+export function withoutWordTrail(code) {
+  const out = code.replace(/^\s+"(?:source|suppliedBy|date|review)": .*,\n/gm, '');
+  if (out === code) throw new Error('client-notes: src/lib/generated/i18n.ts has no word trail to leave out');
+  return out;
+}
+
 /** @returns {import('vite').Plugin} */
 export function clientNotes() {
   let root = process.cwd();
@@ -69,6 +78,11 @@ export function clientNotes() {
     name: 'mcsa-client-notes',
     enforce: 'pre',
     configResolved(c) { root = c.root; },
+    transform(code, id) {
+      // @ts-ignore this.environment exists on Vite 8 plugin contexts
+      if (this.environment?.config?.consumer !== 'client' || path.resolve(id.split('?')[0]) !== path.resolve(root, 'src/lib/generated/i18n.ts')) return null;
+      return { code: withoutWordTrail(code), map: null };
+    },
     load(id) {
       // @ts-ignore this.environment exists on Vite 8 plugin contexts
       if (this.environment?.config?.consumer !== 'client') return null;

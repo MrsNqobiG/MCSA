@@ -6429,5 +6429,16 @@ GUARD: `tests/unit/recovered-batch-7.test.ts`, `tests/e2e/recovered-batch-7.spec
 - **Real:** `/expert/sessions` uses the same server rows, decision and read record as `/expert`, needs a verified professional, and works without JavaScript. One rule is new here: a request whose time has passed can only be declined. `/expert` still lets him confirm one.
 - **Left out of Gemini's drafts:** "Save availability" that saved nothing, a session cap and buffer nobody decided, "saved secretly", a signal switch nothing read, and a code box nothing checked.
 - **Not recovered:** `bookings/thread` (he can already message a professional) and `welcome/notifications` (MS-26 covers it).
+- **Caught by the audit before the push:** the new page read its form with no schema. It now uses zod, and the Tier 1 test sends it a wrong answer and a wrong id.
 - (G52 to G57 are on `gemini/screens-build`, PR 2.)
 GUARD: `tests/tier1/expert-sessions.test.ts`, `tests/unit/recovered-batch-8.test.ts`, `tests/e2e/recovered-batch-8.spec.ts`
+
+### G59 — the grootman (mentor) pages, as demos (24 Dec 2026)
+- **Limits first:** six demos. Nothing typed or picked is sent or kept, and each page says so when he presses the button. No application, match, training, break, crew or task exists on the server. All copy is unreviewed; the rules and training need the clinician and the lawyer.
+- **Go-ahead (§12.6):** the operator approved the grootman design on 11 Nov (`config/grootman.v0.json`), and on 24 Dec said: "for the screens, just build it... create a doc that details what the specialists need to look at". The doc is in the operator's Claude account.
+- **Built with the existing scaffolder** (`tools/gemini/scaffold.mjs`): `/grootman/become` (GM-01, 02, 04), `request` (GM-10), `training` (N54, GM-08, GM-27), `support` (GM-30, 34, 35), `crews` (GM-15, 16, 28), `tasks` (GM-47). Six addresses, not sixteen, because each one adds to the first visit.
+- **Tracker corrected:** N52, GM-11, N53 and GM-19 were "not found", but `/grootman` has done part of each since L433.
+- **Left out of Gemini's drafts:** "Application saved for human review", "Request saved", "Offer sent", "Break mode on", self-marked training, and a word list on the phone that judged what he typed.
+- **Left for the Crisis builder:** GM-23 to GM-26, what to do when a man is in danger. These pages only link to /help.
+- **First visit:** the six pages took it to 132.058 of 132 kB. The build trim from PR 2 (G57: staff notes and translation sources stay out of the browser) is brought over unchanged. The limit is not raised.
+GUARD: `tests/unit/grootman-demo.test.ts`, `tests/e2e/grootman-demo.spec.ts`

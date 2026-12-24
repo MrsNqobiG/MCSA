@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 33 |
-| partly works | 87 |
-| demo only | 64 |
+| partly works | 91 |
+| demo only | 78 |
 | built per the list on 1 Nov (unchecked since) | 16 |
 | named in code and tests (unchecked) | 17 |
-| named in code, no test (unchecked) | 25 |
+| named in code, no test (unchecked) | 27 |
 | named in a test only | 10 |
-| not found in code | 315 |
+| not found in code | 295 |
 | skeleton only: hidden, not built (still to do) | 7 |
 | roadmap, not in scope now | 11 |
 | removed or merged | 27 |
@@ -31,7 +31,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §4 Help: the human safety net | 5 | 4 | 4 | 0 | 8 | 4 | 1 | 27 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 4 | 8 | 5 | 2 | 1 | 0 | 2 | 10 | 1 | 0 | 2 |
 | §6 Profile and Settings | 5 | 16 | 10 | 2 | 2 | 2 | 1 | 17 | 0 | 2 | 2 |
-| §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 52 | 0 | 1 | 0 |
+| §7 Grootman (mentor) journey | 0 | 5 | 14 | 0 | 0 | 2 | 0 | 32 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 3 | 0 | 2 | 0 | 4 | 0 | 59 | 0 | 2 | 2 |
 | §9 Moderators | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 34 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 47 | 0 | 5 | 3 |
@@ -388,30 +388,30 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
-| GM-01 | Become a grootman | [P] changed | not found in code | text search |  |
+| GM-01 | Become a grootman | [P] changed | demo only | set by hand | /grootman/become — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — what a grootman is and what it asks; nothing stored |
 | GM-49 | Become a grootman later (pay-it-forward card) | [D] NEW | not found in code | text search |  |
-| GM-02 | Grootman application | [P] changed | not found in code | text search |  |
+| GM-02 | Grootman application | [P] changed | demo only | set by hand | /grootman/become — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — form works on the page only; nothing is sent or kept, and it says so |
 | GM-03 | Invitation from the coordinator | [P] keep | not found in code | text search |  |
-| GM-04 | Application status | [P] changed | not found in code | text search |  |
-| GM-05 | Vetting steps | [P] keep | not found in code | text search |  |
+| GM-04 | Application status | [P] changed | demo only | set by hand | /grootman/become — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — shows the steps after applying; no application exists |
+| GM-05 | Vetting steps | [P] keep | named in code, no test (unchecked) | text search | src/routes/grootman/become/+page.svelte |
 | GM-06 | Grootman notice and agreement (role consents) | [P] changed | not found in code | text search |  |
-| N54 | Grootman onboarding and training | [P] changed | not found in code | text search |  |
-| GM-07 | Training module | [P] keep | not found in code | text search |  |
-| GM-08 | Training check | [P] keep | not found in code | text search |  |
+| N54 | Grootman onboarding and training | [P] changed | demo only | set by hand | /grootman/training — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — lesson titles only; content waits for a clinician |
+| GM-07 | Training module | [P] keep | named in code, no test (unchecked) | text search | src/routes/grootman/training/+page.svelte |
+| GM-08 | Training check | [P] keep | demo only | set by hand | /grootman/training — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — one example question; nobody reads the answer, and it says so |
 | GM-09 | You're a grootman | [P] keep | not found in code | text search |  |
-| N52 | Grootman home | [P] changed | not found in code | text search |  |
-| GM-10 | Match suggestion | [D] changed | not found in code | text search |  |
-| GM-11 | My men | [P] changed | not found in code | text search |  |
-| N53 | Mentee view (limited) | [P] changed | not found in code | text search |  |
+| N52 | Grootman home | [P] changed | partly works | set by hand | /grootman — tests/e2e/grootman.spec.ts, tests/tier1/grootman.test.ts — his men by handle, goals to co-sign and the help card; no check-in dates |
+| GM-10 | Match suggestion | [D] changed | demo only | set by hand | /grootman/request — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — the man's side: theme and language only; no coordinator receives it |
+| GM-11 | My men | [P] changed | partly works | set by hand | /grootman — tests/e2e/grootman.spec.ts, tests/tier1/grootman.test.ts — same page as N52; a row per man with goals shared; no last message or next check-in |
+| N53 | Mentee view (limited) | [P] changed | partly works | set by hand | /grootman — tests/e2e/grootman.spec.ts, tests/tier1/grootman.test.ts — /grootman/[id]: only the goals he shared; no message, task or check-in buttons |
 | GM-12 | Mentee conversation | [D] changed | not found in code | text search |  |
 | GM-13 | Plan a check-in | [P] keep | not found in code | text search |  |
-| GM-47 | Set a task (grootman) | [D] NEW | not found in code | text search |  |
+| GM-47 | Set a task (grootman) | [D] NEW | demo only | set by hand | /grootman/tasks — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — shows what he would get; nothing is sent; the fixed task list is not written |
 | GM-14 | Voice call | [R] keep | roadmap, not in scope now | list tag [R] |  |
-| GM-15 | Crews I guide | [D] keep | not found in code | text search |  |
-| GM-16 | Crew huddle: guide view | [D] changed | not found in code | text search |  |
+| GM-15 | Crews I guide | [D] keep | demo only | set by hand | /grootman/crews — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — one made-up crew |
+| GM-16 | Crew huddle: guide view | [D] changed | demo only | set by hand | /grootman/crews — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — the three questions; no huddle to open or close |
 | GM-17 | Crew reports (guide view) | [P] changed | not found in code | text search |  |
 | GM-18 | Rally words waiting (grootman on duty) | [D] keep | not found in code | text search |  |
-| GM-19 | Co-sign requests | [P] keep | not found in code | text search |  |
+| GM-19 | Co-sign requests | [P] keep | partly works | set by hand | /grootman — tests/e2e/grootman.spec.ts, tests/tier1/grootman.test.ts — co-sign from /grootman/[id]; no separate list |
 | N117 | Co-sign request (co-signer's view) | [D] changed | partly works | set by hand | /better-man/plans/cosign/* + /grootman/[id]/cosign/[shareId] — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (DB co-sign loop) (chromium pass 19 Dec 2026, production build) — only a grootman can co-sign; no Seen / decline / change co-signer |
 | GM-20 | Suggest a tweak | [D] keep | not found in code | text search |  |
 | GM-21 | I can't co-sign this one | [P] keep | not found in code | text search |  |
@@ -420,16 +420,16 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | GM-24 | Worried flag sent | [D] keep | not found in code | text search |  |
 | GM-25 | If he's in danger: hand-off card | [P] changed | not found in code | text search |  |
 | GM-26 | After a hand-off: support offer | [P] changed | not found in code | text search |  |
-| GM-27 | Grootman rules | [P] changed | not found in code | text search |  |
-| GM-28 | Grootman awards ("most likely to") | [P] changed | not found in code | text search |  |
+| GM-27 | Grootman rules | [P] changed | demo only | set by hand | /grootman/training — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — the decided rules (612 list); nothing to sign yet |
+| GM-28 | Grootman awards ("most likely to") | [P] changed | demo only | set by hand | /grootman/crews — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — one example award; suggestions cannot be sent |
 | GM-29 | My pay | [P] keep | not found in code | text search |  |
-| GM-30 | My support | [P] changed | not found in code | text search |  |
+| GM-30 | My support | [P] changed | demo only | set by hand | /grootman/support — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — links to help and the professionals; no coordinator messages |
 | GM-48 | Grootman huddle | [D] NEW | not found in code | text search |  |
 | GM-31 | What's recorded about me | [P] changed | not found in code | text search |  |
 | GM-32 | Pairing ended or he asked for another | [P] changed | not found in code | text search |  |
 | GM-33 | Paused while a report is reviewed | [P] changed | not found in code | text search |  |
-| GM-34 | Take a break | [P] keep | not found in code | text search |  |
-| GM-35 | Step back | [P] changed | not found in code | text search |  |
+| GM-34 | Take a break | [P] keep | demo only | set by hand | /grootman/support — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — shows what would happen; nothing changes |
+| GM-35 | Step back | [P] changed | demo only | set by hand | /grootman/support — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — section of the break choice; nothing changes |
 | N106 | Goodbye (grootman) | [P] changed | not found in code | text search |  |
 | GM-36 | Coordinator home | [P] changed | not found in code | text search |  |
 | GM-37 | Applications queue | [P] keep | not found in code | text search |  |

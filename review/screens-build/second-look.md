@@ -16,6 +16,8 @@
 
 **Batch 8 (G58):** `welcome/invite`, `settings/dead-zone`, `better-man/courses/awards` (from `profile/awards/vote` and `results`), `expert/sessions` (from `pro/availability`).
 
+**Batch 9 (G59), the mentor pages:** `grootman/become` (from `apply`), `request` (from `request` and `profile/grootman`), `training`, `support` (from `support`, `availability` and `crew-guide/handover`), `crews` (from `crew-guide`, `rota`, `goal` and `awards`), `tasks`. `mentee/[handle]` already exists as `grootman/[id]`. Left out: `crew-guide/moves`, `linkups` and `reachout`, which act on real men and have no server.
+
 **Not recovered: `bookings/thread` and `welcome/notifications`.** A man can already message a professional, and `messages/notifications-ask` already covers the second.
 
 **Not recovered, because PR 5 has built the real thing:** `bookings/reminders`, `first-questions`, `feedback` and `share`; `messages/edit`, `delete` and `delete-thread`; `safety/block/crew-mate`; `profile/awards` and `man-power`; `settings/contact` and `devices`; `welcome/first-crew`.

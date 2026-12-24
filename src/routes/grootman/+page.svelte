@@ -39,7 +39,14 @@
     <a class="gm-oncall-go" href="/help" data-sveltekit-reload>{data.onCall.label}</a>
   </aside>
 
-  <p class="gm-links"><a href="/">Back to the app</a></p>
+  <nav class="gm-links" aria-label="More for grootmen">
+    <a href="/grootman/crews">Crews you guide</a>
+    <a href="/grootman/tasks">Offer a task</a>
+    <a href="/grootman/training">Training and rules</a>
+    <a href="/grootman/support">Support for you</a>
+    <a href="/grootman/become">Become a grootman</a>
+    <a href="/">Back to the app</a>
+  </nav>
 </main>
 </div>
 
@@ -64,6 +71,6 @@
   .gm-oncall-title { font-weight: 700; font-size: 17px; margin: 0; color: var(--w-paper); }
   .gm-oncall-note { font-size: 14px; line-height: 1.45; margin: 6px 0 12px; color: var(--w-sand); }
   .gm-oncall-go { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 3px; background: var(--w-ember); color: var(--w-on-ember); font-weight: 700; font-size: 15px; text-decoration: none; }
-  .gm-links { margin-top: 24px; }
+  .gm-links { margin-top: 24px; display: flex; flex-direction: column; align-items: flex-start; }
   .gm-links a { display: inline-flex; align-items: center; min-height: 48px; color: var(--w-sand); }
 </style>

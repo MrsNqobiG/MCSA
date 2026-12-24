@@ -1,4 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
+import { z } from 'zod';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
 import { availability, decideBooking, expertBookingsWithMembers } from '$lib/server/bookings';
 import { recordStaffRead } from '$lib/server/staff-read';
@@ -8,6 +9,7 @@ import type { Actions, PageServerLoad } from './$types';
  * N46 Bookings list and the booking half of N45 Availability (G58). The same rows and the same decision as /expert, on a
  * page of their own and in time order. On-call, tickets and anything clinical stay on /expert.
  */
+const Decide = z.object({ id: z.string().uuid(), decision: z.enum(['confirmed', 'declined']) });
 const HOUR = 3_600_000;
 const LIMIT = 50; // expertBookingsWithMembers returns at most this many
 const day = new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', weekday: 'short', day: 'numeric', month: 'short' });
@@ -38,10 +40,9 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
 export const actions: Actions = {
   decide: async ({ locals, request }) => {
     const me = requireStaff(locals, ['expert'], 'verified expert role');
-    const form = await request.formData();
-    const id = String(form.get('id') ?? '');
-    const decision = String(form.get('decision') ?? '');
-    if (!/^[0-9a-f-]{36}$/i.test(id) || (decision !== 'confirmed' && decision !== 'declined')) return fail(400, { message: 'Bad request.' });
+    const parsed = Decide.safeParse(Object.fromEntries(await request.formData()));
+    if (!parsed.success) return fail(400, { message: 'Bad request.' });
+    const { id, decision } = parsed.data;
     if (decision === 'confirmed') {
       const it = (await expertBookingsWithMembers(me.accountId)).find((r) => r.id === id);
       if (it?.startsAt && new Date(it.startsAt).getTime() < Date.now()) return fail(400, { message: 'That time has passed, so it can only be declined.' });

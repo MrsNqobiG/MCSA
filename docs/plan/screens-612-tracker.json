@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 33,
-    "partly": 87,
-    "demo": 64,
+    "partly": 91,
+    "demo": 78,
     "listed-built": 16,
     "code+test": 17,
-    "code-only": 25,
+    "code-only": 27,
     "test-only": 10,
-    "not-found": 315,
+    "not-found": 295,
     "stub": 7,
     "not-started": 0,
     "blocked": 0,
@@ -3498,10 +3498,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/become — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "what a grootman is and what it asks; nothing stored"
     },
     {
       "code": "GM-49",
@@ -3520,10 +3520,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/become — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "form works on the page only; nothing is sent or kept, and it says so"
     },
     {
       "code": "GM-03",
@@ -3542,10 +3542,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/become — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "shows the steps after applying; no application exists"
     },
     {
       "code": "GM-05",
@@ -3553,9 +3553,9 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/grootman/become/+page.svelte",
       "note": ""
     },
     {
@@ -3575,10 +3575,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/training — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "lesson titles only; content waits for a clinician"
     },
     {
       "code": "GM-07",
@@ -3586,9 +3586,9 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/routes/grootman/training/+page.svelte",
       "note": ""
     },
     {
@@ -3597,10 +3597,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/training — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "one example question; nobody reads the answer, and it says so"
     },
     {
       "code": "GM-09",
@@ -3619,10 +3619,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/grootman — tests/e2e/grootman.spec.ts, tests/tier1/grootman.test.ts",
+      "note": "his men by handle, goals to co-sign and the help card; no check-in dates"
     },
     {
       "code": "GM-10",
@@ -3630,10 +3630,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/request — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "the man's side: theme and language only; no coordinator receives it"
     },
     {
       "code": "GM-11",
@@ -3641,10 +3641,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/grootman — tests/e2e/grootman.spec.ts, tests/tier1/grootman.test.ts",
+      "note": "same page as N52; a row per man with goals shared; no last message or next check-in"
     },
     {
       "code": "N53",
@@ -3652,10 +3652,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/grootman — tests/e2e/grootman.spec.ts, tests/tier1/grootman.test.ts",
+      "note": "/grootman/[id]: only the goals he shared; no message, task or check-in buttons"
     },
     {
       "code": "GM-12",
@@ -3685,10 +3685,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/tasks — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "shows what he would get; nothing is sent; the fixed task list is not written"
     },
     {
       "code": "GM-14",
@@ -3707,10 +3707,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/crews — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "one made-up crew"
     },
     {
       "code": "GM-16",
@@ -3718,10 +3718,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/crews — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "the three questions; no huddle to open or close"
     },
     {
       "code": "GM-17",
@@ -3751,10 +3751,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/grootman — tests/e2e/grootman.spec.ts, tests/tier1/grootman.test.ts",
+      "note": "co-sign from /grootman/[id]; no separate list"
     },
     {
       "code": "N117",
@@ -3850,10 +3850,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/training — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "the decided rules (612 list); nothing to sign yet"
     },
     {
       "code": "GM-28",
@@ -3861,10 +3861,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/crews — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "one example award; suggestions cannot be sent"
     },
     {
       "code": "GM-29",
@@ -3883,10 +3883,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/support — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "links to help and the professionals; no coordinator messages"
     },
     {
       "code": "GM-48",
@@ -3938,10 +3938,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/support — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "shows what would happen; nothing changes"
     },
     {
       "code": "GM-35",
@@ -3949,10 +3949,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/grootman/support — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "section of the break choice; nothing changes"
     },
     {
       "code": "N106",

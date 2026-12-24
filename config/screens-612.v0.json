@@ -735,6 +735,96 @@
       "status": "demo",
       "evidence": "/welcome/invite — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
       "note": "no code checker and entry not decided, so no code box; no partner named"
+    },
+    "GM-01": {
+      "status": "demo",
+      "evidence": "/grootman/become — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "what a grootman is and what it asks; nothing stored"
+    },
+    "GM-10": {
+      "status": "demo",
+      "evidence": "/grootman/request — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "the man's side: theme and language only; no coordinator receives it"
+    },
+    "N54": {
+      "status": "demo",
+      "evidence": "/grootman/training — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "lesson titles only; content waits for a clinician"
+    },
+    "GM-30": {
+      "status": "demo",
+      "evidence": "/grootman/support — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "links to help and the professionals; no coordinator messages"
+    },
+    "GM-15": {
+      "status": "demo",
+      "evidence": "/grootman/crews — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "one made-up crew"
+    },
+    "GM-47": {
+      "status": "demo",
+      "evidence": "/grootman/tasks — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "shows what he would get; nothing is sent; the fixed task list is not written"
+    },
+    "GM-02": {
+      "status": "demo",
+      "evidence": "/grootman/become — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "form works on the page only; nothing is sent or kept, and it says so"
+    },
+    "GM-04": {
+      "status": "demo",
+      "evidence": "/grootman/become — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "shows the steps after applying; no application exists"
+    },
+    "GM-08": {
+      "status": "demo",
+      "evidence": "/grootman/training — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "one example question; nobody reads the answer, and it says so"
+    },
+    "GM-27": {
+      "status": "demo",
+      "evidence": "/grootman/training — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "the decided rules (612 list); nothing to sign yet"
+    },
+    "GM-34": {
+      "status": "demo",
+      "evidence": "/grootman/support — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "shows what would happen; nothing changes"
+    },
+    "GM-35": {
+      "status": "demo",
+      "evidence": "/grootman/support — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "section of the break choice; nothing changes"
+    },
+    "GM-16": {
+      "status": "demo",
+      "evidence": "/grootman/crews — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "the three questions; no huddle to open or close"
+    },
+    "GM-28": {
+      "status": "demo",
+      "evidence": "/grootman/crews — tests/e2e/grootman-demo.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "one example award; suggestions cannot be sent"
+    },
+    "N52": {
+      "status": "partly",
+      "evidence": "/grootman — tests/e2e/grootman.spec.ts, tests/tier1/grootman.test.ts",
+      "note": "his men by handle, goals to co-sign and the help card; no check-in dates"
+    },
+    "GM-11": {
+      "status": "partly",
+      "evidence": "/grootman — tests/e2e/grootman.spec.ts, tests/tier1/grootman.test.ts",
+      "note": "same page as N52; a row per man with goals shared; no last message or next check-in"
+    },
+    "N53": {
+      "status": "partly",
+      "evidence": "/grootman — tests/e2e/grootman.spec.ts, tests/tier1/grootman.test.ts",
+      "note": "/grootman/[id]: only the goals he shared; no message, task or check-in buttons"
+    },
+    "GM-19": {
+      "status": "partly",
+      "evidence": "/grootman — tests/e2e/grootman.spec.ts, tests/tier1/grootman.test.ts",
+      "note": "co-sign from /grootman/[id]; no separate list"
     }
   }
 }

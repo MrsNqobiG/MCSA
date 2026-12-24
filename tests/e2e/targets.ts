@@ -166,6 +166,12 @@ export const TARGETS: Target[] = [
   { name: '/better-man/courses/awards', url: '/better-man/courses/awards', group: 'native' }, // G58
   { name: '/settings/dead-zone', url: '/settings/dead-zone', group: 'native' }, // G58
   { name: '/welcome/invite', url: '/welcome/invite', group: 'native' }, // G58
+  { name: '/grootman/become', url: '/grootman/become', group: 'native' }, // G59
+  { name: '/grootman/crews', url: '/grootman/crews', group: 'native' }, // G59
+  { name: '/grootman/request', url: '/grootman/request', group: 'native' }, // G59
+  { name: '/grootman/support', url: '/grootman/support', group: 'native' }, // G59
+  { name: '/grootman/tasks', url: '/grootman/tasks', group: 'native' }, // G59
+  { name: '/grootman/training', url: '/grootman/training', group: 'native' }, // G59
   { name: '/worried', url: '/worried', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
 ];
 /** Visited only once a synthetic expert session exists (needs the database). */

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 /**
- * L747: on a slow phone the page can be read and typed in before the app has started. A tap on Send in that time did
+ * G67: on a slow phone the page can be read and typed in before the app has started. A tap on Send in that time did
  * nothing and said nothing, and starting the app wiped his words. Send is now held until it works, and his words stay.
  */
 const BOXES = [
@@ -57,7 +57,7 @@ test('rally: words typed early are the words that get sent', async ({ page }) =>
   await expect(screen.locator('.compose input')).toHaveValue('');
 });
 
-/** L748: buttons that matter most when a tap is lost. They cannot be pressed until they work. Help buttons are not here:
+/** G68: buttons that matter most when a tap is lost. They cannot be pressed until they work. Help buttons are not here:
  *  they are the Crisis builder's, and are never held. */
 const HELD = [
   { name: 'POPIA: the ticks and Agree', url: '/?screen=popia', buttons: ['[data-action="pc.toggle"]', '[data-action="popiaContinue"]'] },

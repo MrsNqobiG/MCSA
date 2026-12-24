@@ -14,7 +14,7 @@
   <p class="mode-line"><i class:quiet={look.mode === 'saver'} aria-hidden="true"></i>{LINE[look.mode]}</p>
   <nav class="tabs">
     {#each v.tabs as tb}
-      <button class="tab" class:help={tb.isHelp} class:on={tb.fg === 'var(--t-text)' && !tb.isHelp} aria-current={tb.fg === 'var(--t-text)' && !tb.isHelp ? 'page' : undefined} data-action="tb.go" onclick={tb.go}>
+      <button class="tab" class:help={tb.isHelp} class:on={tb.fg === 'var(--t-text)' && !tb.isHelp} aria-current={tb.fg === 'var(--t-text)' && !tb.isHelp ? 'page' : undefined} data-action="tb.go" form={tb.isHelp ? 'help-now' : undefined} onclick={tb.go}>
         <span class="ic">
           {#if tb.isProfile}<span class="me" style:--ring={tb.ring}><img src={v.heroAv} alt="" width="26" height="26" /></span>{/if}
           {#if tb.isHelp}<span class="hb">HELP</span>{/if}

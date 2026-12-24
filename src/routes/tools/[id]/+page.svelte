@@ -3,13 +3,15 @@
   // Calm screen, reduced motion or no JavaScript: words and a count, no movement. Nothing ever flashes: the square eases
   // over whole seconds (scripts/audit/no-flash.mjs). Buzz cues are his choice and never under calm screen.
   // Nothing is sent; nothing here is kept yet (AFTER.kept is false: what the phone may keep waits for DSP-07).
-  import { onDestroy } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import { phaseAt, rounds, cycleSeconds, SAFETY, NOT_HELP, AFTER, COPY } from '$lib/breathing.js';
   import { load as loadPrefs, canVibrate } from '$lib/access-prefs.js';
   let { data } = $props();
   const tool = $derived(data.tool);
 
+  let ready = $state(false); // F60: until the page's script runs, a tap would do nothing, so the lengths can't be pressed
+  onMount(() => { ready = true; });
   let minutes = $state(0);
   let running = $state(false);
   let finished = $state(false);
@@ -93,7 +95,7 @@
   {:else}
     <p>{tool.how}</p>
     <p class="safety">{SAFETY}</p>
-    <fieldset class="lengths">
+    <fieldset class="lengths" disabled={!ready}>
       <legend>{COPY.howLong}</legend>
       {#each tool.minutes as m (m)}
         <button type="button" class="primary" onclick={() => start(m)}>{m} minute{m === 1 ? '' : 's'}</button>
@@ -127,6 +129,7 @@
   .stop { position: sticky; bottom: 12px; z-index: 1; } /* always in view, at any text size */
   .answer, .skip { background: var(--white); color: var(--ink); border: 1.5px solid var(--ink); }
   fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .lengths:disabled .primary { opacity: 0.5; }
   legend { font-weight: 600; padding: 0 0 6px; }
   .buzz { display: flex; align-items: center; gap: 8px; min-height: 48px; }
   .buzz input { width: 24px; height: 24px; accent-color: var(--ink); }

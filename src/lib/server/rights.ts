@@ -7,6 +7,7 @@ import { openMood } from './mood-cipher';
 import { auditEvent } from './audit';
 import { log } from './log';
 import { grootmanExport } from './grootman';
+import { myQuestions } from './ask-expert';
 
 /**
  * Data-subject rights (POPIA s23 access, s24 deletion; NODE C3). A reasoned engineering
@@ -22,7 +23,7 @@ export async function exportData(accountId: string) {
 
   const account = (await op.query(
     `SELECT handle, role, expert_status, created_at, deletion_requested_at FROM operational.accounts WHERE id = $1`, [accountId])).rows[0];
-  const profile = (await op.query(`SELECT avatar_recipe, updated_at FROM operational.profiles WHERE account_id = $1`, [accountId])).rows[0] ?? null;
+  const profile = (await op.query(`SELECT avatar_recipe, province, updated_at FROM operational.profiles WHERE account_id = $1`, [accountId])).rows[0] ?? null;
   const consentHistory = (await op.query(
     // L133: a once-only Yes is labelled as such (one request, asked in the moment), never read as a standing consent
     `SELECT r.purpose, r.granted, r.at, r.captured_at AS said_at, CASE WHEN r.purpose = 'crisis_request_once' THEN 'asked in the moment, for one help request; not a setting' ELSE NULL END AS note, w.wording FROM operational.consent_records r
@@ -60,8 +61,8 @@ export async function exportData(accountId: string) {
     `SELECT post_id AS "postId", kind, created_at AS at FROM operational.reactions WHERE account_id = $1 ORDER BY created_at`, [accountId])).rows;
 
   // clinical fields are decrypted here for the data subject himself — counted and logged
-  const checkRows = (await cl.query(`SELECT at, mood_enc FROM clinical.checkins WHERE account_ref = $1 ORDER BY at`, [accountId])).rows;
-  const checkIns = checkRows.map((r) => ({ at: r.at, mood: openMood(r.mood_enc) }));
+  const checkRows = (await cl.query(`SELECT at, mood_enc, on_map FROM clinical.checkins WHERE account_ref = $1 ORDER BY at`, [accountId])).rows;
+  const checkIns = checkRows.map((r) => ({ at: r.at, mood: openMood(r.mood_enc), countedOnMap: r.on_map }));
   const ticketRows = (await cl.query(
     `SELECT id, created_at, source, status, content_enc FROM clinical.crisis_tickets WHERE raised_by = $1 ORDER BY created_at`, [accountId])).rows;
   const helpRequests = ticketRows.map((r) => ({ id: r.id, at: r.created_at, source: r.source, status: r.status, text: r.content_enc ? decryptField(r.content_enc) : null }));
@@ -73,6 +74,7 @@ export async function exportData(accountId: string) {
        FROM clinical.care_messages m JOIN clinical.crisis_tickets t ON t.id = m.ticket_id
       WHERE t.raised_by = $1 ORDER BY m.created_at, m.id`, [accountId])).rows;
   const careMessages = careRows.map((r) => ({ ticketId: r.ticket_id, from: r.sender_role === 'member' ? 'you' : 'the on-call expert', at: r.created_at, text: openField('care.message.content', r.id, r.body_enc) }));
+  const expertQuestions = await myQuestions(accountId); // his questions and the answers he was given (s23)
   const reviewed = (await cl.query(
     `SELECT post_ref, created_at, categories, status FROM clinical.review_items WHERE account_ref = $1 ORDER BY created_at`, [accountId])).rows;
 
@@ -85,11 +87,11 @@ export async function exportData(accountId: string) {
 
   const grootman = await grootmanExport(accountId); // L433 — his mentorship and the goals he chose to share (s23)
 
-  await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length });
+  await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length, expertQuestions: expertQuestions.length });
   return {
     generatedAt: new Date().toISOString(),
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there.',
-    account, profile, consentHistory, rooms, roomSettings, posts, reactions, stickers, saved, firesideRequests, checkIns, helpRequests, careMessages,
+    account, profile, consentHistory, rooms, roomSettings, posts, reactions, stickers, saved, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
     postsShownToAReviewer: reviewed, grootman, expertFile, staffAlerts,
     accessLog
   };
@@ -144,6 +146,7 @@ async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string
     }
     await cl.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
     await cl.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);
+    await cl.query(`DELETE FROM clinical.expert_questions WHERE asked_by = $1`, [id]);
     await cl.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [id]); // ticket_events cascade
     await op.query(`DELETE FROM operational.accounts WHERE id = $1`, [id]);
     purged.push(id);

@@ -379,6 +379,12 @@ export function wire(logic, host) {
     const realEx = typeof s.expertId === 'string' && s.expertId.startsWith('real:') ? s.expertId.slice(5) : null;
     const cal = realEx ? own(s.x_avail, realEx) : null;
     if (host && realEx && s.screen === 'book' && host.signedIn()) askOnce('avail:' + realEx, () => host.loadAvailability(realEx));
+    // E1: psychiatrists are among the professionals (operator/SPEC_PROFESSIONAL_v1.md; 31 Oct) but not in the design's list
+    if (Array.isArray(v.professions)) {
+      const label = 'Psychiatrist', on = s.pro?.profession === label;
+      v.professions.splice(1, 0, { label, pick: () => logic.setState((/** @type {any} */ st) => ({ pro: { ...st.pro, profession: label } })),
+        bg: on ? 'var(--t-text)' : 'transparent', fg: on ? 'var(--t-surface)' : 'var(--t-muted)', border: on ? 'var(--t-text)' : 'var(--t-wash)' });
+    }
     if (cal && Array.isArray(v.bookDays) && Array.isArray(v.bookTimes)) {
       const di = Math.min(s.bookDay ?? 0, cal.days.length - 1);
       const tpl = v.bookDays[0];
@@ -632,6 +638,7 @@ export function wire(logic, host) {
       if (Array.isArray(v.moods)) {
         v.moods = v.moods.map((m) => ({
           ...m,
+          opensHelp: triage.checkinEscalates.includes(m.id),
           pickAndClose: () => {
             // L159: wait for the session check, or a tap before it answers is silently never sent (and no ticket on a heavy mood)
             // never let the save stop the tap itself (or, on the heaviest face, the numbers) from happening
@@ -813,20 +820,26 @@ export function wire(logic, host) {
       // hidden only while a request is sending or kept on the phone; after "sent" or "not sent" he can ask again, as on A7
       // never stale: only on the help screen, only while he is signed in and the switch is off
       // L309: known only by the hint (no signal at start-up), his switch is unknown, so the question stands
-      v.askNow = s.x_askNow === 'asking' && s.screen === 'help' && (host.signedIn() ? !(Array.isArray(s.consents) && s.consents[1]) : Boolean(host.hintedOffline?.()));
+      const early = s.x_askNow === 'early'; // F63: pressed before the app was running, so he is asked whatever his switch says
+      v.askNow = (early || s.x_askNow === 'asking') && s.screen === 'help' && (host.signedIn() ? early || !(Array.isArray(s.consents) && s.consents[1]) : Boolean(host.hintedOffline?.()));
       // L309 review: hidden while the question is SHOWN (not merely pending): if signal returns mid-question with his
       // switch on, the question goes and the button comes back, so HELP is never left with neither
       v.helpNotSafe = s.screen === 'help' && (host.signedIn() || Boolean(host.hintedOffline?.())) && s.x_ticket !== 'sending' && s.x_ticket !== 'queued' && !v.askNow;
       v.helpNotSafeTap = () => v.crisisNotSafe();
       const askCopy = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
       v.askNowQuestion = askCopy.askNowQuestion.value;
+      v.askNowEarly = early ? askCopy.askNowEarly.value : '';
       v.askNowYesLabel = askCopy.askNowYes.value;
       v.askNowNoLabel = askCopy.askNowNo.value;
-      v.askNowYes = () => { logic.setState({ x_askNow: '' }); host.raiseTicket('not_safe', { askedNow: true }); };
+      v.askNowYes = () => {
+        const on = host.signedIn() && Array.isArray(s.consents) && s.consents[1]; // his standing consent: no one-time one is recorded
+        logic.setState({ x_askNow: '' });
+        if (on) host.raiseTicket('not_safe'); else host.raiseTicket('not_safe', { askedNow: true });
+      };
       v.askNowNo = () => { logic.setState({ x_askNow: '' }); };
       // L93 (F-009): one plain line under the numbers on A8 says where his request is. "Sent to the on-call team"
       // only after the server confirms (canonical 7 Nov). The host writes x_ticket; nothing here sends anything.
-      const TICKET_LINES = { sending: 'ticketSending', sent: 'ticketSent', queued: 'ticketQueued', notSaved: 'ticketNotSaved', signedOut: 'ticketSignedOut' };
+      const TICKET_LINES = { sending: 'ticketSending', sent: 'ticketSent', sentNoName: 'ticketSentNoName', sentNoReply: 'ticketSentNoReply', sentOnly: 'ticketSent', queued: 'ticketQueued', notSaved: 'ticketNotSaved', signedOut: 'ticketSignedOut' };
       const key = TICKET_LINES[/** @type {keyof typeof TICKET_LINES} */ (s.x_ticket)];
       v.ticketLine = key ? copyOverrides.additions[key].value : '';
       v.ticketLink = s.x_ticket === 'sent' ? copyOverrides.additions.ticketLink.value : ''; // M21: his thread is open once the server has his request

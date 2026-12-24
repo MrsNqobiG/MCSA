@@ -7,7 +7,7 @@
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
   let { v } = $props();
-  // L748: a tick or Agree tapped before the app has started was lost, so they wait. The help button below never does.
+  // G68: a tick or Agree tapped before the app has started was lost, so they wait. The help button below never does.
   let ready = $state(false);
   onMount(() => { ready = true; });
 </script>
@@ -34,7 +34,7 @@
   </div>
   <div class="foota">
     <button class="lk-btn wide" class:inactive={!v.popiaOk} disabled={!ready} aria-disabled={!v.popiaOk} data-action="popiaContinue" onclick={v.popiaContinue}>{v.popiaCta}</button>
-    <button class="help" data-action="goHelp" onclick={v.goHelp}>Not now — just show me the help numbers</button>
+    <button class="help" data-action="goHelp" form="help-now" onclick={v.goHelp}>Not now — just show me the help numbers</button>
   </div>
 </div>
 

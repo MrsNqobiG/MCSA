@@ -6,7 +6,7 @@
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
   let { v } = $props();
-  // L747: Send waits until it works, and words typed before the app started are kept (and seen like any others)
+  // G67: Send waits until it works, and words typed before the app started are kept (and seen like any others)
   const early = earlyWords('[data-screen-label="A10 Room"] .compose input');
   let ready = $state(false);
   onMount(() => { if (early && early !== v.roomText) v.onRoomText({ target: { value: early } }); ready = true; });

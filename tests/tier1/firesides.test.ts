@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
+import { withoutIds } from '../helpers/without-ids';
 
 /**
  * L407 — the private Fireside tier (post-demo workstream 4; operator 10 Nov: three disability Firesides, LGBTQ+ 18+).
@@ -84,8 +85,9 @@ describe.skipIf(!HAVE_DB)('private Firesides', () => {
     expect(ev.map((e) => e.event_type)).toContain('room.joined'); // the same event as any room: not even "private" shows (L415)
     expect(ev.map((e) => e.event_type)).not.toContain('fireside.joined');
     for (const e of ev) expect(e.meta).toBe('{}');
-    const any = await audit.query(`SELECT 1 FROM audit.log WHERE meta::text ~* '(fs-|lgbt|deaf|blind|wheelchair)' LIMIT 1`);
-    expect(any.rowCount).toBe(0);
+    // F69: a random id is hex, so it can spell "deaf" by chance (as L746); what we wrote is still read whole
+    const any = (await audit.query(`SELECT meta FROM audit.log WHERE meta::text ~* '(fs-|lgbt|deaf|blind|wheelchair)'`)).rows;
+    expect(any.filter((r) => /fs-|lgbt|deaf|blind|wheelchair/i.test(withoutIds(r.meta)))).toEqual([]);
   });
 
   it('an 18+ Fireside refuses a man not known to be 18 or over', async () => {
@@ -242,7 +244,7 @@ describe.skipIf(!HAVE_DB)('private Firesides', () => {
       note = (await op.query(`SELECT * FROM operational.notifications WHERE account_id = $1 ORDER BY created_at DESC LIMIT 1`, [a.accountId]).catch(() => ({ rows: [] }))).rows[0];
     }
     expect(note, 'the author was told of the reply').toBeTruthy();
-    expect(JSON.stringify(note)).not.toMatch(/Deaf|fs-deaf|hard of hearing/i);
+    expect(withoutIds(note)).not.toMatch(/Deaf|fs-deaf|hard of hearing/i);
     expect(await reactions.setReaction(c.accountId, parent.postId, 'respect', true)).toEqual({ ok: false, reason: 'not_found' });
     expect(await reactions.setReaction(b.accountId, parent.postId, 'respect', true)).toEqual({ ok: true });
   });

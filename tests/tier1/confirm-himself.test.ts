@@ -1,6 +1,7 @@
-import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
+import { storeAlwaysAnswers } from '../helpers/store-answers';
 
 /**
  * SG3 (operator, 22 Dec: safety gaps first; Δ199) — an open session is not enough to take a copy of his data or delete
@@ -15,6 +16,7 @@ describe.skipIf(!HAVE_DB)('his passphrase again before export and deletion (Tier
   let id: typeof import('../../src/lib/server/identity');
   let op: pg.Pool;
   type Handler = (e: unknown) => Promise<Response>;
+  let recover: { actions: Record<string, (e: unknown) => Promise<{ status?: number; codes?: string[]; data?: { codes?: string[] } }>> };
   let exp: Record<string, Handler | undefined>, del: Record<string, Handler | undefined>;
   const join = async () => {
     const handle = 'CH_' + randomBytes(5).toString('hex');
@@ -35,9 +37,12 @@ describe.skipIf(!HAVE_DB)('his passphrase again before export and deletion (Tier
     id = await import('../../src/lib/server/identity');
     exp = await import('../../src/routes/api/me/export/+server') as never;
     del = await import('../../src/routes/api/me/delete/+server') as never;
+    recover = await import('../../src/routes/recover/+page.server') as never;
     op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
     return async () => { await op.end(); vi.doUnmock('$lib/server/private-env.js'); };
   });
+
+  beforeEach(async () => storeAlwaysAnswers((await import('../../src/lib/server/ratelimit')).LIMIT_BUDGET_MS)); // L750: five tries is the shared count's limit
 
   it('there is no way to export with a link alone (no GET)', () => { expect(exp.GET).toBeUndefined(); });
 
@@ -82,6 +87,39 @@ describe.skipIf(!HAVE_DB)('his passphrase again before export and deletion (Tier
       expect((await post(exp.POST, who, { passphrase: PASS })).status).toBe(429);
       expect((await post(del.POST, who, { confirm: 'DELETE', passphrase: PASS })).status).toBe(429);
       expect(await pending(who.accountId)).toBeNull();
+    }
+  }, 60_000);
+
+  // F69: new recovery codes let their holder set a new passphrase, so without this the two checks above could be walked round
+  const renew = async (session: unknown, passphrase?: string) => {
+    const form = new FormData();
+    if (passphrase !== undefined) form.set('passphrase', passphrase);
+    const r = await recover.actions.regenerate({ locals: { session }, request: new Request('https://localhost/recover?/regenerate', { method: 'POST', body: form }) });
+    return { status: r.status ?? 200, codes: (r.data ?? r).codes as string[] | undefined };
+  };
+  const codesOf = async (a: string) => (await op.query(`SELECT id FROM operational.recovery_codes WHERE account_id = $1 ORDER BY id`, [a])).rows.map((r) => r.id);
+
+  it('new recovery codes: refused without his passphrase, and the codes he saved still stand', async () => {
+    const me = await join();
+    const before = await codesOf(me.accountId);
+    expect(before).toHaveLength(5);
+    for (const p of [undefined, '', 'wrong one here']) expect(await renew(me, p)).toEqual({ status: 403, codes: undefined });
+    expect(await codesOf(me.accountId)).toEqual(before);
+    const got = await renew(me, PASS);
+    expect(got.codes).toHaveLength(5);
+    expect(await codesOf(me.accountId)).not.toEqual(before);
+    expect((await renew(null, PASS)).status).toBe(401);
+  });
+
+  it('new recovery codes: the same five tries as the other two, staff too', async () => {
+    const staff = await join();
+    await op.query(`INSERT INTO operational.webauthn_credentials (id, account_id, public_key, counter, transports) VALUES ($1, $2, $3, 0, '{}')`, ['ch-' + randomBytes(6).toString('hex'), staff.accountId, Buffer.from('x')]);
+    for (const who of [await join(), staff]) {
+      const before = await codesOf(who.accountId);
+      const tries = await Promise.all([0, 1, 2, 3, 4].map((i) => (i % 2 ? post(exp.POST, who, { passphrase: 'guess ' + i }) : renew(who, 'guess ' + i))));
+      expect(tries.map((t) => t.status)).toEqual([403, 403, 403, 403, 403]);
+      expect(await renew(who, PASS)).toEqual({ status: 429, codes: undefined });
+      expect(await codesOf(who.accountId)).toEqual(before);
     }
   }, 60_000);
 

@@ -6,7 +6,7 @@
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
   let { v } = $props();
-  let ready = $state(false); // L747: Send waits until the app has started
+  let ready = $state(false); // G67: Send waits until the app has started
   onMount(() => { ready = true; });
 </script>
 

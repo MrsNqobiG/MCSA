@@ -28,7 +28,7 @@
     </header>
     <div class="acts">
       <button class="lk-btn wide" data-action="goRole" onclick={v.goRole}>{v.t.enter}</button>
-      <button class="help" data-action="goHelp" onclick={v.goHelp}>{v.t.need}</button>
+      <button class="help" data-action="goHelp" form="help-now" onclick={v.goHelp}>{v.t.need}</button>
       <div class="lk-seg langs" role="group" aria-label="Language">{#each v.langs as l}<button data-action="l.pick" onclick={l.pick} aria-pressed={l.bg === 'var(--t-text)'}>{l.label}</button>{/each}</div>
       <a class="ease" href="/access" data-access-link="chip">Make it easier to read or hear</a>
       <p class="oneTap">Help is always one tap away — no account needed.</p>

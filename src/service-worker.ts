@@ -8,7 +8,7 @@ import { immutable, assets } from '$app/manifest';
 import { version } from '$app/env';
 import { asset } from '$app/paths';
 import { crisisLines } from '$lib/generated/crisis-lines';
-import { offlineFallbackText } from '$lib/offline-fallback';
+import { offlineFallbackPage } from '$lib/offline-fallback';
 import { palette } from '$lib/generated/tokens';
 
 declare const self: ServiceWorkerGlobalScope;
@@ -73,6 +73,37 @@ const files = assets.map(({ path }) => asset(path));
 const shellAssets = [...build, ...files.filter((f) => !f.startsWith('/avatars/') && !f.startsWith('/look/') && f !== '/staff-alerts.js')];
 const ART = 'mcsa-art-v1';
 
+// F65: the phone's store of kept files can fail to answer at all (not "it is not here": nothing), and a wait on it with no
+// limit left every page blank, /help included, with the connection working. So nothing below waits on it without a limit.
+// A store that is only slow (a cheap phone, just started) is still listened to: with no signal its late answer is all he has.
+const STORE_MS = 1000; // the store alone; then the network is asked as well, and the first good answer is used
+const CARD_MS = 3000; // then this long for the card, from either, before the numbers this worker itself carries
+const PAGE_STORE_MS = 5000; // a page he opens: this long for the kept one, asked for as soon as the network fails or is slow
+const PAGE_SLOW_MS = 2000; // the network is slow: the kept page is looked for while he waits
+/** What it gives, or undefined if it fails or takes longer than this. */
+const within = <T>(p: Promise<T>, ms: number): Promise<T | undefined> => Promise.race([p.catch(() => undefined), new Promise<undefined>((r) => setTimeout(r, ms, undefined))]);
+const kept = (key: RequestInfo, ms: number, options?: MultiCacheQueryOptions) => within(caches.match(key, options), ms);
+/** The kept copy, or the network's from STORE_MS on: the first good one. Undefined when neither has given one `ms` later. */
+async function keptOr(key: RequestInfo, ms: number, network: (signal: AbortSignal) => Promise<Response | undefined>): Promise<Response | undefined> {
+  const store = kept(key, STORE_MS + ms);
+  const quick = await within(store, STORE_MS);
+  if (quick) return quick;
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms); // until it starts to arrive
+  const good = (p: Promise<Response | undefined>) => p.then((r) => r?.ok ? r : Promise.reject(new Error('no good answer')));
+  let arriving = false;
+  const fetched = good(network(ctrl.signal)).then((r) => { arriving = true; return r; }).finally(() => clearTimeout(t));
+  const late = good(store).then((r) => { if (!arriving) ctrl.abort(); return r; }); // the kept copy won: he does not pay for the download too
+  return Promise.any([late, fetched]).catch(() => undefined);
+}
+/** Keep a copy for next time; the answer never waits for it. */
+const keep = (name: string, key: RequestInfo, res: Response) => { const copy = res.clone(); return caches.open(name).then((c) => c.put(key, copy)).catch(() => {}); };
+/** A picture from the network, kept for next time. */
+const download = (request: Request) => async (signal: AbortSignal) => { const res = await fetch(request, { signal }); if (res.ok) void keep(ART, request, res); return res; };
+const numbersPage = () => new Response(offlineFallbackPage(crisisLines), { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...PLAIN_HEADERS } }); // L359: the worker's own answers carry a policy too
+/** The page cannot be drawn until these arrive or fail, so they get the shorter limit; the app's code may be slow on a slow line. */
+const HOLDS_THE_PAGE = /(-boot\.js|\.css)$/;
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
@@ -96,10 +127,13 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      for (const key of await caches.keys()) {
-        if (key !== SHELL && key !== HELP && key !== ART) await caches.delete(key);
-      }
-      await self.clients.claim();
+      // F65: every page waits for this step, so clearing out old copies gets two seconds; what is left goes with the next release
+      await within((async () => {
+        for (const key of await caches.keys()) {
+          if (key !== SHELL && key !== HELP && key !== ART) await caches.delete(key);
+        }
+      })(), 2000);
+      await within(self.clients.claim(), 1000); // L751: so does this; it carries on by itself if it is slow
     })()
   );
 });
@@ -112,23 +146,14 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname === HELP_URL || url.pathname === `${HELP_URL}/`) {
     event.respondWith(
       (async () => {
-        const cached = await caches.match(HELP_URL);
         const refresh = fetch(event.request)
-          .then(async (res) => {
-            if (res.ok) (await caches.open(HELP)).put(HELP_URL, res.clone());
+          .then((res) => {
+            if (res.ok) void keep(HELP, HELP_URL, res);
             return res;
           })
           .catch(() => { beacon('help_fetch_failed'); return undefined; });
-        if (cached) {
-          void refresh;
-          return cached;
-        }
-        const fresh = await refresh;
-        if (fresh?.ok) return fresh; // L164: never a proxy's error page in place of the numbers
-        return new Response(offlineFallbackText(crisisLines), {
-          status: 503,
-          headers: { 'content-type': 'text/plain; charset=utf-8', ...PLAIN_HEADERS } // L359: the worker's own answers carry a policy too
-        });
+        // L164: never a proxy's error page in place of the numbers
+        return (await keptOr(HELP_URL, CARD_MS, () => within(refresh, CARD_MS))) ?? numbersPage();
       })()
     );
     return;
@@ -140,16 +165,9 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/look/')) {
     event.respondWith(
       (async () => {
-        const hit = await caches.match(event.request);
-        if (hit) return hit;
-        const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 8000); // explicit timeout (CLAUDE.md §4); a photo is never worth a hang
-        const res = await fetch(event.request, { signal: ctrl.signal }).catch(() => null);
-        clearTimeout(t);
-        if (res?.ok) {
-          (await caches.open(ART)).put(event.request, res.clone()).catch(() => {});
-          return res;
-        }
+        // explicit timeout (CLAUDE.md §4); a photo is never worth a hang
+        const res = await keptOr(event.request, 8000, download(event.request));
+        if (res) return res;
         return new Response(null, { status: 504, headers: PLAIN_HEADERS });
       })()
     );
@@ -160,14 +178,7 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/avatars/')) {
     event.respondWith(
       (async () => {
-        const hit = await caches.match(event.request);
-        if (hit) return hit;
-        const res = await fetch(event.request).catch(() => null);
-        if (res?.ok) {
-          (await caches.open(ART)).put(event.request, res.clone());
-          return res;
-        }
-        return avatarPlaceholder();
+        return (await keptOr(event.request, 8000, download(event.request))) ?? avatarPlaceholder();
       })()
     );
     return;
@@ -176,7 +187,12 @@ self.addEventListener('fetch', (event) => {
   // Built assets: cache-first (immutable by version). Pages: network with timeout,
   // falling back to cache, falling back to the crisis card for navigations.
   if (shellAssets.includes(url.pathname)) {
-    event.respondWith(caches.match(url.pathname).then((r) => r ?? fetch(event.request)));
+    event.respondWith(
+      (async () => {
+        const res = await keptOr(url.pathname, HOLDS_THE_PAGE.test(url.pathname) ? 5000 : 20_000, (signal) => fetch(event.request, { signal }));
+        return res ?? Response.error(); // a file that fails is told to the page, which then says so (src/app.html); one that hangs never is
+      })()
+    );
     return;
   }
   if (event.request.mode === 'navigate') {
@@ -187,6 +203,11 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       (async () => {
         let answeredBadly = false;
+        // no signal: this exact page if it was kept → the app page (opens on its first screen) → the crisis card
+        // (asked for together, once: a store that does not answer costs him one wait, not three)
+        let asked: Promise<Response | undefined>[] | undefined;
+        const look = () => asked ??= [kept(KEPT_PAGE.test(url.pathname) ? url.pathname : event.request, PAGE_STORE_MS), url.pathname === APP_URL ? kept(APP_URL, PAGE_STORE_MS, { cacheName: SHELL }) : Promise.resolve(undefined), kept(HELP_URL, PAGE_STORE_MS)];
+        const slow = staff ? undefined : setTimeout(look, PAGE_SLOW_MS);
         try {
           const ctrl = new AbortController();
           const t = setTimeout(() => ctrl.abort(), staff ? 30_000 : 6000); // explicit timeout, always
@@ -198,21 +219,16 @@ self.addEventListener('fetch', (event) => {
           // the app page (any ?screen=) and the few KEPT_PAGE pages are kept under their own address for the next open with
           // no signal; never a redirect or an error page, never any other route (staff and sign-in pages stay online-only)
           if ((url.pathname === APP_URL || KEPT_PAGE.test(url.pathname)) && res.ok && !res.redirected && res.type === 'basic') {
-            const copy = res.clone();
             const key = url.pathname === APP_URL ? event.request : url.pathname; // a kept page has one entry, whatever its ?query
-            event.waitUntil(caches.open(SHELL).then((c) => c.put(key, copy)).catch(() => {}));
+            event.waitUntil(keep(SHELL, key, res));
           }
           return res;
         } catch {
           if (staff) return new Response(answeredBadly ? STAFF_UNAVAILABLE : STAFF_OFFLINE, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...PLAIN_HEADERS } });
-          // no signal: this exact page if it was kept → the app page (opens on its first screen) → the crisis card
-          const cached = await caches.match(KEPT_PAGE.test(url.pathname) ? url.pathname : event.request);
-          if (cached) return cached;
-          if (url.pathname === APP_URL) {
-            const app = await caches.match(APP_URL, { cacheName: SHELL });
-            if (app) return app;
-          }
-          return (await caches.match(HELP_URL)) ?? Response.error();
+          const [page, app, card] = look();
+          return (await page) ?? (await app) ?? (await card) ?? numbersPage();
+        } finally {
+          clearTimeout(slow);
         }
       })()
     );

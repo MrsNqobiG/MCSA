@@ -8,7 +8,7 @@
   // G25: the server's page shows this box before the app has started. On a slow connection he can already be typing: keep
   // his words (starting the app used to wipe them) and let the help card see them. Read here, before the box is redrawn.
   const early = typeof document === 'undefined' ? '' : (/** @type {HTMLTextAreaElement | null} */ (document.querySelector('[data-screen-label="A5 Composer + routing"] textarea'))?.value ?? '');
-  let ready = $state(false); // L748: a room or Post tapped before the app has started was lost, so they wait
+  let ready = $state(false); // G68: a room or Post tapped before the app has started was lost, so they wait
   onMount(() => { if (early && early !== v.text) v.onText({ target: { value: early } }); ready = true; });
   const on = (/** @type {{ border?: string, bg?: string }} */ x) => x.border === 'var(--t-text)' || x.bg === 'var(--t-text)';
 </script>
@@ -27,7 +27,7 @@
       <div data-plain="" class="heavy">
         <div>{v.routeBody}</div>
         <div class="hb">
-          <button class="talk" data-action="goCrisis" onclick={v.goCrisis}>Talk to someone</button>
+          <button class="talk" data-action="goCrisis" form="help-now" onclick={v.goCrisis}>Talk to someone</button>
           <button class="later">Not now</button>
         </div>
         {#if v.routeNote}<div class="note">{v.routeNote}</div>{/if}

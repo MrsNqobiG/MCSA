@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
+import { withoutIds } from '../helpers/without-ids';
 
 /**
  * L93 — F-009 server half (Tier 1). A help request that was retried or waited on the phone carries how late it is
@@ -34,6 +35,6 @@ describe.skipIf(!HAVE_DB)('F-009: a late help request (Tier 1)', () => {
     const late = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe', clientRef: randomUUID(), meta: { attemptedSeconds: 1234 } });
     const rows = (await au.query(`SELECT meta FROM audit.log WHERE meta->>'ticketId' = $1`, [late.ticketId])).rows;
     expect(rows.length).toBeGreaterThan(0);
-    for (const r of rows) expect(JSON.stringify(r.meta)).not.toContain('1234');
+    for (const r of rows) expect(withoutIds(r.meta)).not.toContain('1234');
   });
 });

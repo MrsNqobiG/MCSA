@@ -10,7 +10,7 @@
   import copy from '../../../config/copy-overrides.v0.json';
   const C = copy.additions;
   let { v } = $props();
-  // L747: Send waits until it works, and words typed before the app started are kept (and seen like any others)
+  // G67: Send waits until it works, and words typed before the app started are kept (and seen like any others)
   const early = earlyWords('[data-screen-label="A20 DM conversation"] .compose input');
   let ready = $state(false);
   onMount(() => { if (early && early !== v.dmText) v.onDmText({ target: { value: early } }); ready = true; });
@@ -35,7 +35,7 @@
     {#if v.dmDistress}
       <div data-plain="" class="heavy">
         <div>If tonight is heavy, there's someone to talk to. Only you can see this.</div>
-        <button data-action="goCrisis" onclick={v.goCrisis}>Talk to someone</button>
+        <button data-action="goCrisis" form="help-now" onclick={v.goCrisis}>Talk to someone</button>
       </div>
     {/if}
   </div>

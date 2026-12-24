@@ -2,6 +2,7 @@ import { getPool } from './db';
 import { sealMood } from './mood-cipher';
 import { hasConsent } from './identity';
 import { auditEvent } from './audit';
+import { countOnMap } from './majita-map';
 import { insertTicket, auditRaised, type Raised } from './triage';
 import triageCfg from '../../../config/triage.v0.json';
 // @ts-expect-error generated JS module without types
@@ -26,14 +27,16 @@ export async function storeCheckin(accountId: string, moodId: string, queuedSeco
   // so the phone's retry (same clientRef) raises the escalation once: never zero times, never twice.
   const client = await getPool('clinical').connect();
   let fresh = false;
+  let checkinId = '';
   let raised: Raised | null = null;
   try {
     await client.query('BEGIN');
     const ins = await client.query(
-      `INSERT INTO clinical.checkins (account_ref, mood_enc, source, derived_from, client_ref) VALUES ($1, $2, $3, $4, $5)
+      `INSERT INTO clinical.checkins (account_ref, mood_enc, source, derived_from, client_ref, captured_at) VALUES ($1, $2, $3, $4, $5, now() - make_interval(secs => $6))
        ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`,
-      [accountId, sealMood(moodId), queued ? 'offline_queue' : 'app', queued ? `queued on device ${queuedSeconds}s` : null, clientRef ?? null]
+      [accountId, sealMood(moodId), queued ? 'offline_queue' : 'app', queued ? `queued on device ${queuedSeconds}s` : null, clientRef ?? null, queued ? queuedSeconds : 0] // F62: captured_at is when he tapped
     );
+    checkinId = ins.rows[0]?.id ?? '';
     fresh = ins.rows.length > 0; // a repeat (same clientRef) was already stored, with its ticket, by the first copy
     // NODE A10 → A7: a mood the (unsigned) config lists reaches the human queue. No content,
     // never Tier 1 from a tap alone; covered by the same explicit special-information consent.
@@ -50,6 +53,7 @@ export async function storeCheckin(accountId: string, moodId: string, queuedSeco
   } finally {
     client.release();
   }
+  if (fresh) void countOnMap(accountId, checkinId); // A13: he is saved by now; never waited for, never thrown
   if (fresh) await auditEvent(accountId, 'checkin.recorded', {}); // the event, never the value
   if (raised) await auditRaised(accountId, raised);
   return { ok: true };

@@ -134,7 +134,7 @@ jobs:
           trap 'kill -9 "$LH_SERVER" 2>/dev/null || true; wait "$LH_SERVER" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:3105/help && break; sleep 1; done
           export CHROME_PATH="$(node -e "console.log(require('@playwright/test').chromium.executablePath())")" MCSA_LH_BASE=http://localhost:3105
-          npx playwright install chromium >/dev/null
+          node tools/install-browser.mjs chromium >/dev/null
           npx lhci collect --config=lighthouserc.cjs && npx lhci assert --config=lighthouserc.cjs 2>&1 | tee "$RUNNER_TEMP/ci-out/05d-lighthouse.log"
           cp -r test-results/lhci "$RUNNER_TEMP/ci-out/lighthouse" 2>/dev/null || true
       # K2: Trivy scans the lockfile and the image for known vulnerabilities (HIGH/CRITICAL fail). The binary is
@@ -177,7 +177,7 @@ jobs:
           } > "$RUNNER_TEMP/ci-out/OUTCOMES.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        with: { name: ci-main, path: '${{ runner.temp }}/ci-out', retention-days: 14 }
+        with: { name: 'ci-main-try${{ github.run_attempt }}', path: '${{ runner.temp }}/ci-out', retention-days: 14 }
       # L717: THIS job's own gate. build-audit-test is the required check on main, so it must fail when any of
       # its steps fails. Steps keep continue-on-error so every check still runs and the evidence uploads; this
       # last step, not continue-on-error, turns any outcome but success into a red job.
@@ -227,7 +227,7 @@ jobs:
           cp docs/demo/chain-cost.md "$RUNNER_TEMP/ci-out/chain-cost.md"
       - id: setup
         continue-on-error: true
-        run: (npm run build && npx playwright install --with-deps chromium) > "$RUNNER_TEMP/ci-out/02-setup.log" 2>&1
+        run: (npm run build && node tools/install-browser.mjs chromium --with-deps) > "$RUNNER_TEMP/ci-out/02-setup.log" 2>&1
       - id: load
         continue-on-error: true
         timeout-minutes: 12
@@ -256,7 +256,7 @@ jobs:
           } > "$RUNNER_TEMP/ci-out/OUTCOMES.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        with: { name: ci-drills, path: '${{ runner.temp }}/ci-out', retention-days: 14 }
+        with: { name: 'ci-drills-try${{ github.run_attempt }}', path: '${{ runner.temp }}/ci-out', retention-days: 14 }
       - name: gate
         if: always()
         run: |
@@ -315,7 +315,7 @@ jobs:
         continue-on-error: true
         run: |
           case "${{ matrix.project }}" in firefox) engine=firefox ;; webkit|mobile-safari) engine=webkit ;; *) engine=chromium ;; esac
-          npx playwright install --with-deps "$engine" > "$RUNNER_TEMP/ci-out/07a-playwright-install.log" 2>&1
+          node tools/install-browser.mjs "$engine" --with-deps > "$RUNNER_TEMP/ci-out/07a-playwright-install.log" 2>&1
           # L736: the engine's full list first, so report can tell what a part left out or never reached
           PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/ci-out/expected-tests.json" npx playwright test --list --project=${{ matrix.project }} --reporter=json > /dev/null
           npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.part }}/${{ matrix.parts }} 2>&1 | tee "$RUNNER_TEMP/ci-out/07-e2e-playwright.log"
@@ -338,7 +338,7 @@ jobs:
           } > "$RUNNER_TEMP/ci-out/OUTCOMES.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        with: { name: 'ci-${{ matrix.project }}-${{ matrix.part }}-of-${{ matrix.parts }}', path: '${{ runner.temp }}/ci-out', retention-days: 14 }
+        with: { name: 'ci-${{ matrix.project }}-${{ matrix.part }}-of-${{ matrix.parts }}-try${{ github.run_attempt }}', path: '${{ runner.temp }}/ci-out', retention-days: 14 }
       # L717: THIS job's own gate. build-audit-test is the required check on main, so it must fail when any of
       # its steps fails. Steps keep continue-on-error so every check still runs and the evidence uploads; this
       # last step, not continue-on-error, turns any outcome but success into a red job.
@@ -378,7 +378,7 @@ jobs:
           echo "scorecard: ${{ steps.scorecard.outcome }}" > out/OUTCOMES.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        with: { name: ci-scorecard, path: out, retention-days: 14 }
+        with: { name: 'ci-scorecard-try${{ github.run_attempt }}', path: out, retention-days: 14 }
 
   # L79: one place gathers every job's outcomes, publishes them to the ci-results branch and gates.
   # The ONLY job with write access (scripts/audit/ci-pins.mjs enforces it).
@@ -394,6 +394,9 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { path: '${{ runner.temp }}/ci-out' }
+      # L747: a re-run job's results stand beside its first try's; keep the newest of each, under its plain name
+      - name: newest try of each job
+        run: node tools/latest-try.mjs "$RUNNER_TEMP/ci-out"
       - name: summarise
         run: |
           cd "$RUNNER_TEMP/ci-out"

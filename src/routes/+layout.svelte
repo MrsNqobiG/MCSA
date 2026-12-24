@@ -68,6 +68,7 @@
   });
 
   onMount(() => {
+    document.documentElement.dataset.ready = ''; // F65: the code is running, so src/app.html stays quiet
     const apply = () => applyToDocument(load());
     apply();
     const onStorage = (e: StorageEvent) => { if (e.key === null || e.key === ACCESS_STORE) apply(); };

@@ -73,7 +73,9 @@
     <p class="meta">{J.evidenceLine}</p>
   {/if}
 
-  <form onsubmit={save} novalidate hidden={view !== 'ready'}>
+  <!-- F119: not `hidden`: this page's own `form { display: flex }` beat it, so the boxes showed for a Plan that is not here -->
+  {#if view === 'ready'}
+  <form onsubmit={save} novalidate>
     <fieldset>
       <legend>WOOP</legend>
       {#each J.woop as q (q.id)}
@@ -99,6 +101,7 @@
     <p role="status" class="ok">{saved}</p>
     <button type="submit" class="lk-btn wide" disabled={!mounted || saving}>{saving ? 'Saving…' : 'Save'}</button>
   </form>
+  {/if}
 
   {#if view === 'ready' && entries.length}
     <section aria-labelledby="gj-past">
@@ -107,10 +110,17 @@
         {#each entries as en (en.at)}
           <li class="lk-card lk-pad">
             <p class="meta">{dateOf(en.at)}</p>
-            {#if en.wish}<p><strong>Wish:</strong> {en.wish}</p>{/if}
-            {#if en.ifPart || en.thenPart}<p><strong>Plan:</strong> If {en.ifPart || '…'}, then I {en.thenPart || '…'}</p>{/if}
-            {#if en.learned}<p><strong>Learned:</strong> {en.learned}</p>{/if}
-            {#if en.next}<p><strong>Next step:</strong> {en.next}</p>{/if}
+            <!-- F119: every answer he gave, under the words he was asked with -->
+            {#each J.woop as q (q.id)}
+              {@const said = en[q.id as 'wish' | 'outcome' | 'obstacle']}
+              {#if said}<p><strong>{q.label}:</strong> {said}</p>{/if}
+            {/each}
+            {#if en.ifPart || en.thenPart}<p><strong>{J.ifThen.label}:</strong> If {en.ifPart || '…'}, then I {en.thenPart || '…'}</p>{/if}
+            {#each J.reflect as q (q.id)}
+              {@const said = en[q.id as 'did' | 'happened' | 'learned' | 'next']}
+              {#if said}<p><strong>{q.prompt}</strong> {said}</p>{/if}
+            {/each}
+            {#if en.gratitude}<p><strong>Grateful for:</strong> {en.gratitude}</p>{/if}
           </li>
         {/each}
       </ul>

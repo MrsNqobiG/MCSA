@@ -63,10 +63,21 @@ test('N92 → BM-09 → BM-30 → N91: help first, saved on this phone, nothing 
   await expect(page.getByRole('alert')).toHaveText(/Answer at least one prompt/);
   await page.getByLabel(/^Wish:/).fill('feel fitter');
   await page.getByLabel('What did you learn?').fill('mornings are easier');
+  // F119: every answer he gives is shown back to him, not five of the ten
+  const rest = { 'gj-outcome': 'more wind for soccer', 'gj-obstacle': 'the snooze button', 'gj-if': 'it rains', 'gj-then': 'do the stairs', 'gj-did': 'walked four days', 'gj-happened': 'slept better', 'gj-next': 'add Saturday', 'gj-gr': 'a dry week' };
+  for (const [box, words] of Object.entries(rest)) await page.locator('#' + box).fill(words);
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Saved on this phone.')).toBeVisible();
   await page.reload();
   await expect(page.getByText('mornings are easier')).toBeVisible();
+  const past = page.locator('ul.past li').first();
+  for (const words of ['feel fitter', ...Object.values(rest)]) await expect(past).toContainText(words);
+
+  // F119: a Plan that is not on this phone has no boxes and no Save, so he cannot write an entry he will never see
+  await page.goto('/better-man/plans/99999999/journal');
+  await expect(page.getByText("This Plan isn't on this phone.")).toBeVisible();
+  await expect(page.locator('form')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0);
 
   await page.goto('/better-man/plans');
   await expect(page.getByRole('link', { name: /Walk every morning/ })).toBeVisible();

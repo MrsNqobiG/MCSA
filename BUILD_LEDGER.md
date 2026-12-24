@@ -7655,3 +7655,18 @@ GUARD: `tests/tier1/firesides.test.ts`
 - **Checks:** `home-real.spec.ts` 7/7 on WebKit and 7/7 on Chromium here.
 - **Also here:** a note for the Crisis builder in `docs/plan/needs-crisis.md` on the game-day drill's one failed condition in CI (PR 57).
 GUARD: `tests/e2e/home-real.spec.ts`
+
+### F119 — Three faults the supervisor's review found: a journal with no Plan, answers not shown back, sample questions counted as his (24 Dec 2026)
+Limits first: found by a reader, not by a test of ours, so the tests had a gap in each place (below). The Ask-an-expert page on this branch is still demo ("Demo data · not connected"); PR 64 replaces it with the real one. Checked on Chromium, WebKit and Firefox here; not on a real phone.
+
+**FOUND:** a comment on PR 5 from the supervisor's review of PR 2 (read, not run). Each was confirmed here by a test that failed first.
+**DEFECT 1 (`src/routes/better-man/plans/[id]/journal/+page.svelte`):** the form was put away with `hidden`, but the page's own `form { display: flex }` beat it. For a Plan that is not on this phone he saw "This Plan isn't on this phone" and, under it, every box and Save: an entry he could write and never see again.
+- The form is now inside `{#if view === 'ready'}`: no Plan, no boxes.
+**DEFECT 2 (same page):** "Earlier entries" showed five of his ten answers. Outcome, Obstacle, What did you do, What happened and the gratitude line were saved and never shown.
+- Every answer is shown, under the words he was asked with (from `config`, not retyped).
+**DEFECT 3 (`src/routes/ask-expert/+page.svelte`):** Send checked his question against the sample questions, so with GP chosen he was told he already had a question waiting. He had none.
+- The demo page counts nothing as his, because nothing of his is saved from it.
+**WHY THE TESTS MISSED THEM:** the journal test filled two boxes and looked for one; no test opened the journal of a missing Plan; no test pressed Send on the demo page for each kind of professional.
+**CHECKS:** RED first: both tests failed for the reasons above. Then `plans-batch-12-part2.spec.ts` + `ask-expert-own.spec.ts` 6/6 on Chromium, WebKit and Firefox; with early-tap, a11y and scan-steps for these pages 12/12 on Chromium; unit 20/20; first load 132.38 kB.
+GUARD: `tests/e2e/plans-batch-12-part2.spec.ts`
+GUARD: `tests/e2e/ask-expert-own.spec.ts`

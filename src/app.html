@@ -15,15 +15,13 @@
          nothing. After 12 seconds without the code it says so. No script is needed; +layout.svelte marks the page ready.
          The !important pair beats the reduced-motion and calm rules, which would switch the reveal off: nothing moves.
          A page that never has code (csr = false) has no start-up script in its body, so it never shows this.
-         No help link here: it would come before the page's own help link, which must stay the first (E1) and works without code (F61). ⟦COPY-UNREVIEWED⟧ -->
+         No link here: it would come before the page's own help link, which must stay the first (E1) and works without code (F61). ⟦COPY-UNREVIEWED⟧ -->
     <style>
       @keyframes not-ready { to { max-height: none; visibility: visible; padding: 8px 12px; } }
       #not-ready { max-height: 0; margin: 0; overflow: hidden; visibility: hidden; font: 16px/1.5 sans-serif; }
-      body:has(div > script) #not-ready { animation: not-ready 1ms 12s forwards !important; }
-      html[data-ready] #not-ready { display: none; }
-      #not-ready a { display: inline-block; padding: 12px 16px 12px 0; color: inherit; }
+      html:not([data-ready]) body:has(div > script) #not-ready { animation: not-ready 1ms 12s forwards !important; }
     </style>
-    <div id="not-ready">This page has not finished loading, so some buttons may not work yet. Help still works.<br /><a href="">Load the page again</a></div>
+    <div id="not-ready">This page has not finished loading, so some buttons may not work yet. Help still works. To try again, load the page again.</div>
     <div style="display: contents">%sveltekit.body%</div>
   </body>
 </html>

@@ -6203,21 +6203,6 @@ GUARD: `tests/e2e/tools.spec.ts` ("never a dead tap", failed first), `tests/e2e/
 - **DEFECT found on the way:** the mock-up converter had stopped running on main (its drift check was never told that the consent screen's dead "full notice" link became a button). Declared with its reason; its output differs only in the four crisis buttons.
 GUARD: `tests/e2e/early-help.spec.ts` (every screen with the code blocked; failed first), `tests/unit/convert-mockup.test.ts` (the converter runs and matches what is committed).
 
-### F62 — A check-in that waited on his phone is dated when he tapped, and the table has its indexes (23 Dec; `needs-crisis.md`, F40)
-- **DEFECT:** `captured_at` held the arrival time for a check-in kept with no signal; the wait stood only in the words of `derived_from`. It now holds when he tapped, as consent records do, and `at` stays when we got it. Migration 0054 dates the older rows from those words and adds indexes on the man and time, and on time.
-- **Limits:** the wait is his phone's own count, so a wrong one is believed up to the existing 366-day limit. Nothing on screen reads the new time yet; PR 5's `checkin-today.ts` can use it instead of the words. His data download still shows when we got it.
-GUARD: `tests/tier1/offline-queue.test.ts` (failed first).
-
-
-
-### F63 — An early "I'm not safe" press is kept for a few minutes, and he is asked (23 Dec; operator: "yes to both")
-- **Limits first:** he is asked only if he opens the app again within 10 minutes, signed in, on that phone. The 10 minutes and the words are ⟦CLINICIAN-UNSIGNED⟧. On a phone where nobody has signed in nothing is kept, so an early press still only opens the numbers. A note he never comes back to stays on the phone, encrypted, until the app is next opened or he logs out. Not tried on a real phone.
-- **What holds the press:** the page's memory, for at most 0.3 seconds, while the numbers open; then one encrypted entry with the time and the tag that says whose it is. Nothing readable is written, and the address does not say which button he pressed. If storage is slow or missing, the numbers open anyway.
-- **When he comes back:** the numbers, then "Nobody has been told", then the usual question. Yes sends it; No sends nothing. He is asked once.
-- **Shared phone:** the next man is not asked and sees nothing, and the note is deleted when he signs in. With nobody signed in, nothing is said. Log-out removes it.
-GUARD: `tests/e2e/early-not-safe.spec.ts` (failed first).
-
-
 ### F64 — The page-load failure report names the sent form and anything left unanswered (23 Dec; PR 31, Firefox, asked by the supervisor)
 - **What happened:** `tests/e2e/expert-refresh.spec.ts` stopped once in CI after a verifier pressed "Verify": no "load" in 30 seconds. Firefox's lines show the new `/verify` page had arrived and was waiting for its seven script files, so the server had answered. **Why those files did not come is not known.** 240 presses under load here did not repeat it. Nothing in the app was changed for it.
 - **DEFECT in the report:** it printed the last 60 server lines, about two seconds on a busy run, so the press itself could not be seen. It now also prints every form sent to a page and every request with no answer when the test gave up.
@@ -6227,7 +6212,20 @@ GUARD: `tests/unit/load-failure-reporter.test.ts` (F64).
 - **Limits first:** whether this caused PR 31's stall is **not proven**. A real phone's store was never seen to stop; it was stopped by hand, in Chromium only, because no other test browser lets a test inside the worker. If the worker itself never starts, or a file starts to arrive and then stops, no limit here applies; the plain message still covers a drawn page whose code does not come. Moving to another screen inside the app is not covered by that message. The waits (1, 3, 5 and 20 seconds) are engineering guesses, not measured on slow phones. Copy is COPY-UNREVIEWED and English only.
 - **DEFECT (live on main):** `src/service-worker.ts` waited on the store with no limit. Stopped by hand, `/help` and Home stayed blank for all 45 seconds watched, with the connection working. A new worker's clear-out step had the same wait, and every page waits for that step.
 - **Fix:** every read of the store gets 1 second, then the network. `/help`: then 3 seconds for the card, then the numbers the worker itself carries, now ready to tap (they were plain text). Page files: 5 seconds for those a page cannot be drawn without, 20 for the app's code, then a clear failure instead of a hang. The clear-out step gets 2 seconds. With the store working nothing changes: the kept card still answers at once.
-- **DEFECT:** a page drawn without its code looked ready while some buttons did nothing. After 12 seconds without the code it now says so, that help still works (F61), and offers "Load the page again" (`src/app.html`, no script needed; `src/routes/+layout.svelte` marks the page ready).
+- **DEFECT:** a page drawn without its code looked ready while some buttons did nothing. After 12 seconds without the code it now says so, that help still works (F61) and that he can load it again (`src/app.html`, no script needed; `src/routes/+layout.svelte` marks the page ready).
 - **DEFECT in the first version, caught here before any push:** the message carried its own help link, hidden, ahead of the page's real one, so the first help link on a page could not be tapped. `tests/e2e/crisis-path.spec.ts` failed; the link was removed.
+- **DEFECT in the pushed version, caught by CI on PR 54:** the same message still held a reload link, which came before the page's help link, and its hidden timer counted as an animation on the calm screen. Now it is words only, and the timer is gone once the page is ready. Only the help and offline browser tests had been run before that push; the whole browser suite was run before this one.
+GUARD: `tests/e2e/access-log.spec.ts`, `tests/e2e/access-settings.spec.ts` (both failed first, in CI).
 GUARD: `tests/e2e/crisis-path.spec.ts`, `tests/tier1/sw-stall.test.ts` (nine of its twelve tests failed against the old worker), `tests/e2e/stalled-worker.spec.ts` (Chromium only), `tests/e2e/stalled-files.spec.ts` (every browser), `tests/unit/sw-fallback.test.ts` (F65).
 
+### F62 — A check-in that waited on his phone is dated when he tapped, and the table has its indexes (23 Dec; `needs-crisis.md`, F40)
+- **DEFECT:** `captured_at` held the arrival time for a check-in kept with no signal; the wait stood only in the words of `derived_from`. It now holds when he tapped, as consent records do, and `at` stays when we got it. Migration 0054 dates the older rows from those words and adds indexes on the man and time, and on time.
+- **Limits:** the wait is his phone's own count, so a wrong one is believed up to the existing 366-day limit. Nothing on screen reads the new time yet; PR 5's `checkin-today.ts` can use it instead of the words. His data download still shows when we got it.
+GUARD: `tests/tier1/offline-queue.test.ts` (failed first).
+
+### F63 — An early "I'm not safe" press is kept for a few minutes, and he is asked (23 Dec; operator: "yes to both")
+- **Limits first:** he is asked only if he opens the app again within 10 minutes, signed in, on that phone. The 10 minutes and the words are ⟦CLINICIAN-UNSIGNED⟧. On a phone where nobody has signed in nothing is kept, so an early press still only opens the numbers. A note he never comes back to stays on the phone, encrypted, until the app is next opened or he logs out. Not tried on a real phone.
+- **What holds the press:** the page's memory, for at most 0.3 seconds, while the numbers open; then one encrypted entry with the time and the tag that says whose it is. Nothing readable is written, and the address does not say which button he pressed. If storage is slow or missing, the numbers open anyway.
+- **When he comes back:** the numbers, then "Nobody has been told", then the usual question. Yes sends it; No sends nothing. He is asked once.
+- **Shared phone:** the next man is not asked and sees nothing, and the note is deleted when he signs in. With nobody signed in, nothing is said. Log-out removes it.
+GUARD: `tests/e2e/early-not-safe.spec.ts` (failed first).

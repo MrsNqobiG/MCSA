@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { settled } from './targets';
 import { openGate } from './gate';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
@@ -154,7 +155,7 @@ test('Not now tells the man who asked nothing, and may become a yes; Withdraw ta
 });
 
 const clean = async (page: Page) => {
-  await page.waitForTimeout(400); // a sheet has finished coming in: axe reads its real colours
+  await settled(page); // F94: a sheet has finished coming in, however slow the machine: axe reads its real colours (a fixed 0.4 s was not always enough in CI)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
 };

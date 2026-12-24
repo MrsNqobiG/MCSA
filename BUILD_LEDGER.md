@@ -6065,6 +6065,15 @@ GUARD: `tests/unit/load-failure-reporter.test.ts` (prints both logs for a failed
 Operator, 23 Dec 2026, in this session: "Fold in and close 16".
 - `bits-ui` 2.24.2 → 2.24.3 (MIT, same maintainer, no install scripts). The published files were compared: the only code changes are in its context menu and its select, and `src/lib/look/kit` uses neither.
 
+## L743 — the converter excuses one named dead link, not every one on the consent screen (23 Dec 2026)
+F61 (PR 53) got `npm run convert:mockup` running again and made CI run it. Its record excused any `href="#"` on A2b.
+DEFECT: with that, the converter still passed when the design gained a second dead link there, and when either button that replaces the link was gone. Tried on 53's code before this change.
+- `tools/convert-mockup.mjs`: the dropped link is now named by its whole tag and words, with the reason. It must be the block's only use of that address, and the two buttons that replace it (the explainer, then the full notice) must be in the screen. The check on every other screen, and on everything else in A2b, is unchanged.
+- The button does reach the full notice: `tests/e2e/consent-explainer.spec.ts`, in a browser.
+- The generated files are byte for byte what was committed. No consent wording and no mock-up file changed.
+- Limits: it checks that the two buttons are in the screen's code, not that they work; the browser test does that.
+GUARD: `tests/unit/convert-mockup.test.ts`, on a temp copy: either button removed, a second `#` link added to A2b, an action lost on A2b, a link lost on S1. Each makes the converter fail.
+
 ## L742 — Calm screen now holds from the first paint (23 Dec 2026)
 DEFECT: PR 32's CI (run 51226150561) failed `feel-craft.spec.ts` on WebKit and mobile Safari. The test put the Calm screen attribute on by hand, and the app, still starting, took it off again. That was the test's race, not the browser update: the older WebKit did it too (throwaway run 51335756975). The same run showed a real fault behind it. Light/dark and the phone mode are applied before first paint, but Calm screen waited for the app's code, so the first screen could still ease in for a man who had asked for no motion.
 - `static/theme-boot.js` applies Calm screen before first paint, from the setting kept on his phone. Nothing is sent.

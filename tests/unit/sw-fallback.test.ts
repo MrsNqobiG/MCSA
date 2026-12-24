@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crisisLines } from '../../src/lib/generated/crisis-lines';
-import { offlineFallbackText } from '../../src/lib/offline-fallback';
+import { offlineFallbackPage } from '../../src/lib/offline-fallback';
 
 /**
  * G4 (gap report, 30 Sep): the service worker's last-resort text — shown only when there is no
@@ -16,16 +16,17 @@ const telLines = crisisLines.filter((l) => l.href.startsWith('tel:'));
 
 describe('service-worker last-resort text (G4)', () => {
   it('lists every phone line from the generated crisis list, by its current label and number', () => {
-    const text = offlineFallbackText(crisisLines);
+    const text = offlineFallbackPage(crisisLines);
     expect(telLines.length).toBeGreaterThan(0);
     for (const l of telLines) {
       expect(text).toContain(l.number);
       expect(text).toContain(l.name);
+      expect(text, 'ready to tap').toContain(`<a href="${l.href}">${l.number}</a>`);
     }
   });
 
   it('lists only lines that work without data (tel:), never a web or WhatsApp link', () => {
-    const text = offlineFallbackText(crisisLines);
+    const text = offlineFallbackPage(crisisLines);
     for (const l of crisisLines.filter((x) => !x.href.startsWith('tel:'))) expect(text).not.toContain(l.number);
   });
 

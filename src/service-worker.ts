@@ -133,7 +133,7 @@ self.addEventListener('activate', (event) => {
           if (key !== SHELL && key !== HELP && key !== ART) await caches.delete(key);
         }
       })(), 2000);
-      await self.clients.claim();
+      await within(self.clients.claim(), 1000); // L751: so does this; it carries on by itself if it is slow
     })()
   );
 });

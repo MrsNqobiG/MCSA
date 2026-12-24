@@ -63,6 +63,19 @@ test('the buzz is his choice, and never under calm screen', async ({ page }) => 
   expect(await page.evaluate(() => (window as unknown as { __buzz: number }).__buzz)).toBe(0);
 });
 
+test('a tap before the page is ready is never a dead tap: the lengths cannot be pressed until they work', async ({ page }) => {
+  let go = () => {};
+  const held = new Promise<void>((r) => { go = r; });
+  await page.route('**/_app/**/*.js', async (r) => { await held; await r.continue(); }); // a slow phone: the words first, the script later
+  await page.goto('/tools/box', { waitUntil: 'commit' });
+  const one = page.getByRole('button', { name: '1 minute' });
+  await expect(one).toBeVisible();
+  await expect(one).toBeDisabled();
+  go();
+  await one.click(); // waits until it can be pressed
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+});
+
 test('moving to another tool mid-session never carries the session over', async ({ page }) => {
   await page.goto('/tools/box');
   await page.getByRole('button', { name: '1 minute' }).click();

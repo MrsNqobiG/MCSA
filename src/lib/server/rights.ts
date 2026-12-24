@@ -17,6 +17,7 @@ import { openMood } from './mood-cipher';
 import { auditEvent } from './audit';
 import { log } from './log';
 import { grootmanExport } from './grootman';
+import { myQuestions } from './ask-expert';
 
 /**
  * Data-subject rights (POPIA s23 access, s24 deletion; NODE C3). A reasoned engineering
@@ -151,6 +152,7 @@ export async function exportData(accountId: string) {
        FROM clinical.care_messages m JOIN clinical.crisis_tickets t ON t.id = m.ticket_id
       WHERE t.raised_by = $1 ORDER BY m.created_at, m.id`, [accountId])).rows;
   const careMessages = careRows.map((r) => ({ ticketId: r.ticket_id, from: r.sender_role === 'member' ? 'you' : 'the on-call expert', at: r.created_at, text: openField('care.message.content', r.id, r.body_enc) }));
+  const expertQuestions = await myQuestions(accountId); // his questions and the answers he was given (s23)
   const reviewed = (await cl.query(
     `SELECT post_ref, created_at, categories, status FROM clinical.review_items WHERE account_ref = $1 ORDER BY created_at`, [accountId])).rows;
 
@@ -165,11 +167,11 @@ export async function exportData(accountId: string) {
 
   const grootman = await grootmanExport(accountId); // L433 — his mentorship and the goals he chose to share (s23)
 
-  await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length });
+  await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length, expertQuestions: expertQuestions.length });
   return {
     generatedAt: new Date().toISOString(),
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.',
-    account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, courseVotes, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages,
+    account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, courseVotes, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
     questionsAskedOnce: await askedExport(accountId),
     postsShownToAReviewer: reviewed, grootman, expertFile, staffAlerts,
     whoHasSeenYourRecord, accessLog
@@ -248,6 +250,7 @@ async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string
     }
     await cl.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
     await cl.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);
+    await cl.query(`DELETE FROM clinical.expert_questions WHERE asked_by = $1`, [id]);
     await cl.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [id]); // ticket_events cascade
     // F7: a crew he asked for that never opened goes with him; an open one carries on without the line he wrote
     await op.query(`DELETE FROM operational.crews WHERE requested_by = $1 AND status IN ('requested', 'declined')`, [id]);

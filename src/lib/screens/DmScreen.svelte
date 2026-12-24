@@ -30,7 +30,7 @@
     {#if v.dmDistress}
       <div data-plain="" class="heavy">
         <div>If tonight is heavy, there's someone to talk to. Only you can see this.</div>
-        <button data-action="goCrisis" onclick={v.goCrisis}>Talk to someone</button>
+        <button data-action="goCrisis" form="help-now" onclick={v.goCrisis}>Talk to someone</button>
       </div>
     {/if}
   </div>

@@ -161,3 +161,16 @@ it('a new worker takes over even when the store never answers: pages wait for th
   expect(done).toBe(true);
   expect((globalThis as unknown as { self: { clients: { claim: () => void } } }).self.clients.claim).toHaveBeenCalled();
 });
+
+// L751: a browser holds every page he opens, /help included, until the worker's start-up step has ended. Firefox was seen
+// to give up on /help only after a minute, with its own error page (NS_ERROR_INTERCEPTION_FAILED), never the numbers.
+it('taking over open pages never answers, or fails: the start-up step still ends, within 1 second', async () => {
+  const { clients } = (globalThis as unknown as { self: { clients: { claim: () => Promise<void> } } }).self;
+  for (const claim of [() => never<void>(), () => Promise.reject(new Error('no'))]) {
+    clients.claim = claim;
+    let ended = '';
+    on.activate({ waitUntil: (p: Promise<unknown>) => { void p.then(() => { ended = 'ok'; }, () => { ended = 'failed'; }); } });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(ended).toBe('ok');
+  }
+});

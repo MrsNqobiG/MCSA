@@ -142,7 +142,7 @@ describe.skipIf(!HAVE_DB)('what he did (F3)', () => {
     await details.saveDetails(a.accountId, { province: 'Gauteng', languages: ['isiZulu', 'English', 'isiZulu'] });
     expect(await seen(b)).toEqual(['Gauteng', ['English', 'isiZulu']]); // the list's own order, each once
     const f = (await p.publicFace(a.accountId))!; expect([f.province, f.languages, f.crews]).toEqual(['Gauteng', ['English', 'isiZulu'], []]);
-    expect((await rights.exportData(a.accountId) as unknown as { profile: object }).profile).toMatchObject({ province: 'Gauteng', languages: ['English', 'isiZulu'] });
+    expect((await rights.exportData(a.accountId) as unknown as { profile: object }).profile).toMatchObject({ provinceOnProfile: 'Gauteng', languages: ['English', 'isiZulu'] });
     await owner.query('INSERT INTO operational.dm_blocks (blocker_id, blocked_id) VALUES ($1, $2)', [a.accountId, b.accountId]);
     expect(await seen(b)).toBe('not_found');
     await details.saveDetails(a.accountId, { province: null, languages: [] });

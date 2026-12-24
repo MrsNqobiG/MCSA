@@ -6203,6 +6203,70 @@ GUARD: `tests/e2e/tools.spec.ts` ("never a dead tap", failed first), `tests/e2e/
 - **DEFECT found on the way:** the mock-up converter had stopped running on main (its drift check was never told that the consent screen's dead "full notice" link became a button). Declared with its reason; its output differs only in the four crisis buttons.
 GUARD: `tests/e2e/early-help.spec.ts` (every screen with the code blocked; failed first), `tests/unit/convert-mockup.test.ts` (the converter runs and matches what is committed).
 
+### F64 — The page-load failure report names the sent form and anything left unanswered (23 Dec; PR 31, Firefox, asked by the supervisor)
+- **What happened:** `tests/e2e/expert-refresh.spec.ts` stopped once in CI after a verifier pressed "Verify": no "load" in 30 seconds. Firefox's lines show the new `/verify` page had arrived and was waiting for its seven script files, so the server had answered. **Why those files did not come is not known.** 240 presses under load here did not repeat it. Nothing in the app was changed for it.
+- **DEFECT in the report:** it printed the last 60 server lines, about two seconds on a busy run, so the press itself could not be seen. It now also prints every form sent to a page and every request with no answer when the test gave up.
+GUARD: `tests/unit/load-failure-reporter.test.ts` (F64).
+
+### F65 — A phone whose store of kept files stops answering no longer blanks every page, /help included (23 Dec; asked by the supervisor after PR 31's Firefox stall)
+- **Limits first:** whether this caused PR 31's stall is **not proven**. A real phone's store was never seen to stop; it was stopped by hand, in Chromium only, because no other test browser lets a test inside the worker. If the worker itself never starts, or a file starts to arrive and then stops, no limit here applies; the plain message still covers a drawn page whose code does not come. Moving to another screen inside the app is not covered by that message. The waits (1, 3, 5 and 20 seconds) are engineering guesses, not measured on slow phones. Copy is COPY-UNREVIEWED and English only.
+- **DEFECT (live on main):** `src/service-worker.ts` waited on the store with no limit. Stopped by hand, `/help` and Home stayed blank for all 45 seconds watched, with the connection working. A new worker's clear-out step had the same wait, and every page waits for that step.
+- **Fix:** every read of the store gets 1 second, then the network. `/help`: then 3 seconds for the card, then the numbers the worker itself carries, now ready to tap (they were plain text). Page files: 5 seconds for those a page cannot be drawn without, 20 for the app's code, then a clear failure instead of a hang. The clear-out step gets 2 seconds. With the store working nothing changes: the kept card still answers at once.
+- **DEFECT:** a page drawn without its code looked ready while some buttons did nothing. After 12 seconds without the code it now says so, that help still works (F61) and that he can load it again (`src/app.html`, no script needed; `src/routes/+layout.svelte` marks the page ready).
+- **DEFECT in the first version, caught here before any push:** the message carried its own help link, hidden, ahead of the page's real one, so the first help link on a page could not be tapped. `tests/e2e/crisis-path.spec.ts` failed; the link was removed.
+- **DEFECT in the pushed version, caught by CI on PR 54:** the same message still held a reload link, which came before the page's help link, and its hidden timer counted as an animation on the calm screen. Now it is words only, and the timer is gone once the page is ready. **A second CI run caught the rest:** on the calm screen the timer still counted until the page was ready, so the test passed or failed by timing. The calm screen now has no animation at any moment; `static/theme-boot.js` counts the time there. Only the help and offline browser tests had been run before that push; the whole browser suite was run before this one.
+- **DEFECT in this fix, found by the supervisor's review of PR 54 (24 Dec), before any merge:** a store that was only slow was treated as stopped. Its answer after 1 second was thrown away, so with no signal the app did not start and `/help` gave the short list instead of the full card. The old worker waited and worked. Now, after 1 second alone, the network is asked too and the first good answer is used; if one fails, the other is still waited for. `/help`: 4 seconds in all, as before. The app's own files: 6 seconds in all for start-up scripts and styles, 21 for code. A page he opens: the kept one is looked for as soon as the network fails, or after 2 seconds if it is slow, for up to 5 seconds. The price: with no signal and a store that is truly stopped, a page he opens gives the numbers after 5 seconds, not 1. A proxy's error page is no longer given in place of one of the app's own files.
+- **Measured, not on a phone:** cold offline starts in Chromium on the build machine, disk cache dropped, nine runs of 74 reads. Longest read 11 ms alone, 61 ms sharing one processor core with 5 to 11 busy programs; none over 1 second. **How long the store takes on a real, cheap phone is still unmeasured.**
+- **Limit kept, not solved:** on a very slow line, if the kept copy of a style sheet is gone, giving up after 6 seconds could draw a plain, unstyled page. The words, links and numbers are still there.
+GUARD: `tests/e2e/access-log.spec.ts`, `tests/e2e/access-settings.spec.ts` (both failed first, in CI), `tests/e2e/stalled-files.spec.ts` (calm screen, failed first).
+GUARD: `tests/e2e/crisis-path.spec.ts`, `tests/tier1/sw-stall.test.ts` (nine of its first twelve tests failed against the old worker; 18 slow-store tests failed against the first version of this fix), `tests/e2e/stalled-worker.spec.ts` (Chromium only), `tests/e2e/stalled-files.spec.ts` (every browser), `tests/unit/sw-fallback.test.ts` (F65).
+
+### F62 — A check-in that waited on his phone is dated when he tapped, and the table has its indexes (23 Dec; `needs-crisis.md`, F40)
+- **DEFECT:** `captured_at` held the arrival time for a check-in kept with no signal; the wait stood only in the words of `derived_from`. It now holds when he tapped, as consent records do, and `at` stays when we got it. Migration 0054 dates the older rows from those words and adds indexes on the man and time, and on time.
+- **Limits:** the wait is his phone's own count, so a wrong one is believed up to the existing 366-day limit. Nothing on screen reads the new time yet; PR 5's `checkin-today.ts` can use it instead of the words. His data download still shows when we got it.
+GUARD: `tests/tier1/offline-queue.test.ts` (failed first).
+
+### F63 — An early "I'm not safe" press is kept for a few minutes, and he is asked (23 Dec; operator: "yes to both")
+- **Limits first:** he is asked only if he opens the app again within 10 minutes, signed in, on that phone. The 10 minutes and the words are ⟦CLINICIAN-UNSIGNED⟧. On a phone where nobody has signed in nothing is kept, so an early press still only opens the numbers. A note he never comes back to stays on the phone, encrypted, until the app is next opened or he logs out. Not tried on a real phone.
+- **What holds the press:** the page's memory, for at most 0.3 seconds, while the numbers open; then one encrypted entry with the time and the tag that says whose it is. Nothing readable is written, and the address does not say which button he pressed. If storage is slow or missing, the numbers open anyway.
+- **When he comes back:** the numbers, then "Nobody has been told", then the usual question. Yes sends it; No sends nothing. He is asked once.
+- **Shared phone:** the next man is not asked and sees nothing, and the note is deleted when he signs in. With nobody signed in, nothing is said. Log-out removes it.
+GUARD: `tests/e2e/early-not-safe.spec.ts` (failed first).
+
+### F66 — The failure report was silent for two Firefox stalls (24 Dec; PR 56)
+- **What happened:** in one Firefox CI job, `/directory` never went quiet and the accessibility scan of the profile screen never answered, both for 120 seconds, at about the same time. Both pages were drawn and the server kept answering others. **The cause is not known.** The same two tests passed in the same job on PRs 54 and 55, and 111 runs here under load all passed with every request answered. It may be the same fault as PR 31's stall (F64). A cause in the app is not ruled out.
+- **DEFECT in the report:** it did not recognise these two kinds of timeout, so it printed nothing, and it looked back 75 seconds when the stall lasted 120. It now does both.
+GUARD: `tests/unit/load-failure-reporter.test.ts` (F66, failed first).
+
+### F67 — With no signal and slow phone storage, a signed-in man never got the "I'm not safe" button (24 Dec; found from a failed check on PR 57)
+- **Limits first:** a press made on the crisis screen before the phone has answered still gives the numbers only; nothing is kept from that press, and he must press the button again when it comes. How slow storage is on a real, cheap phone is not measured. Which of the two causes below made the check on PR 57 fail is **not proven**: each one, forced alone, gives the same failure.
+- **DEFECT (live on main):** with no signal, the app gave the phone 1.5 seconds to say whether someone was signed in here, then dropped the answer for good. The numbers showed; the button never came. Now a late answer brings the button in, unless something newer is known by then (a real answer, a later check, a sign-up, a deletion). The numbers never waited for this and still do not.
+- **DEFECT in the test:** it left the page before the phone had kept that he was signed in, so there was nothing to find. It now waits for that. For a man this can only happen if he closes the app straight after his first sign-in on that phone.
+- **`crisis-ticket.spec.ts`:** failed once in another builder's full run. Its presses could land before the app was running, which is F63's case and has its own tests. It now waits for the app; the sign-in answer is held until he has pressed, not for a guessed 1.5 seconds. That this was the cause is likely, not proven.
+GUARD: `tests/e2e/signed-out-help.spec.ts` (F67: two tests failed first; a third checks that a real "signed out" is never undone), `tests/e2e/crisis-ticket.spec.ts`.
+
+## L746 — three privacy checks could fail on a random id (23 Dec 2026)
+DEFECT: main's run 51372065031 went red on "the delay never reaches the audit log". The app was right: the check looks for "4321" anywhere in the audit rows, and that run's random ticket id was `8b78831c-2c43-4d6f-9674-774321dd1e7f`. The same mistake stood in two more checks: "1234" for a late help request, and "Deaf" (also valid hex) in a Fireside notification. All three now blank whole, well-formed ids first and still read every other key and value.
+Left as they are: the checks for a 7-digit registration number. Seven given digits turning up by chance in a random id is far too rare to matter.
+GUARD: `tests/unit/without-ids.test.ts` (that exact id passes; a real 4321 beside it, as a number, in words, as a key or joined to an id is still caught), used by `tests/tier1/offline-queue.test.ts`, `tests/tier1/f009-late-ticket.test.ts` and `tests/tier1/firesides.test.ts`.
+
+## L749 — a sign-in code test could fail on the half minute (23 Dec 2026)
+DEFECT: the replay check in `tests/tier1/mfa.test.ts` failed once in PR 2's CI: a code it expected to be refused opened a session. The fault was the test's. It enrolled with one code, made a second and took it to be the same; when a new 30-second step began in between, the second was a new code, rightly accepted. Reported by the supervisor session.
+- Confirmed by moving the clock to the next step between the two: the old test failed at that line every time. The used code itself was refused at every point tried: the same step, the next step (where a slightly late code is still allowed) and the one after.
+- The test now holds the clock still and reuses the enrolment code. `src/lib/server/mfa.ts` is not changed.
+- Two checks added: a used code across a step change, and one code sent twice at the same moment (made to overlap by holding the row).
+- Looked for the same pattern in the other tests that make codes. The browser tests reserve a step each (`tests/e2e/targets.ts`); the demo and evidence runs type a code once and check no replay.
+GUARD: `tests/tier1/mfa.test.ts`. Broken on purpose: with both replay guards taken out of mfa.ts three checks go red; with only the database one out, the same-moment check does. With only the first (`afterTimeStep`) out it stays green, because the database one still refuses every used code.
+
+## L750 — sign-in lockout tests could fail on a slow moment (23 Dec 2026)
+DEFECT: "five wrong passphrases lock the handle" in `tests/tier1/signin-step.test.ts` failed once in PR 41's CI: one of the five was answered "limited". Reported by the supervisor session, whose reading was right as far as it can be shown: when the shared count does not answer in 300 ms, the server counts alone at half the limit, two tries, on purpose (L98). The test assumed the shared count always answers in time.
+- Forced, by locking the limiter's table for one try: slow at try 3, 4 or 5 gives that early "limited"; slow at 1 or 2 changes nothing. The old test, slowed at try 3, fails at the same line with the same message. That run's log does not show the slow moment itself, so it is the likely cause there, not a proven one.
+- The lockout holds: with one slow answer at any try, never more than five wrong passphrases were checked. `ratelimit.ts` is not changed, nor its 300 ms.
+- `tests/helpers/store-answers.ts`: in tests about the shared count, only that 300 ms wait never runs out. Used in `signin-step`, `confirm-himself`, five tests of `shared-limits` and `mfa-limit`, all of which rested on the same assumption.
+- Two checks added: with no answer from the shared count, two wrong passphrases lock the handle and the right one is refused too; with one slow answer, at most five are checked.
+- With the table locked 400 ms in every 700: three of the old tests failed (two in `signin-step`, one in `shared-limits`); all pass now.
+GUARD: `tests/tier1/signin-step.test.ts` and `tests/tier1/shared-limits.test.ts`. Broken on purpose: a full limit while counting alone, and six tries for a member, each turn `signin-step` red.
+
 ---
 
 ## L746 — Screens and look builder's entries (G-series), kept together when `main` was merged in (22 Dec 2026)
@@ -6708,3 +6772,10 @@ Limits first: the margin is thinner than on `main` (slowest busy tap 192 ms here
 - **The same on every phone:** the worker never keeps a page's files because a man opened it.
 - The better error page put the first visit 135 bytes over. The notes in `help-safety.v0.json` no longer go to phones, which brings it to 131.79 of 132 kB. The file itself is unchanged.
 GUARD: `tests/unit/saved-pages.test.ts`, `tests/e2e/saved-pages.spec.ts` (PR 5's, with three floors set for this branch's fewer pages); `tests/e2e/interaction-latency.spec.ts`.
+
+### G57 — main merged (PRs 48, 54, 55, 56, 61), and the first visit trimmed back under its limit (24 Dec 2026)
+- **Limits first:** the first visit has 32 bytes to spare (131.968 of 132 kB), so the next page or crisis change will pass it. The operator's "Raise to 140 kB" (23 Dec) is recorded on PR 5 and is not used here. Only Chromium runs here.
+- **Service worker:** `main`'s new version (F65: no wait on the phone's store without a limit) as it is, plus the saved-files filter from G56. Nothing else in it is ours. The only conflict was this ledger; both sides are kept.
+- **Trim:** the merge put the first visit 307 bytes over. Phones no longer download where each translated word came from, or the note on how the avatar tones were made. Every word and its "not checked" mark still arrive.
+- **Measured** with the processor kept equally busy, 36 help taps each: none over 200 ms on either; slowest 176 ms here, 120 on `main` (`d079d24f`).
+GUARD: `tests/unit/client-notes.test.ts`, `tests/unit/saved-pages.test.ts`, `tests/e2e/interaction-latency.spec.ts`

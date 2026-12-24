@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import { NOTES, clientNotes, withoutNotes } from '../../tools/vite/client-notes.mjs';
+import { NOTES, clientNotes, withoutNotes, withoutWordTrail } from '../../tools/vite/client-notes.mjs';
 import { NOTES as COPY_NOTES } from '../../tools/vite/client-copy.mjs';
 
 const read = (f: string) => JSON.parse(fs.readFileSync(`config/${f}`, 'utf8'));
@@ -22,6 +22,18 @@ describe('G39: internal config notes stay out of the browser build', () => {
 
   it('no file is on this list and on client-copy\'s: only the first of two steps would ever run', () => {
     expect(Object.keys(NOTES).filter((f) => f in COPY_NOTES || f === 'copy-overrides.v0.json')).toEqual([]);
+  });
+
+  it('G57: a translated word loses only its paper trail: every word and its unchecked mark still reach the phone', () => {
+    const table = (code: string) => JSON.parse(code.match(/STRINGS: [^=]+= (\{[\s\S]*?\n\});/)![1]) as Record<string, Record<string, Record<string, unknown>>>;
+    const code = fs.readFileSync('src/lib/generated/i18n.ts', 'utf8'), full = table(code), out = table(withoutWordTrail(code));
+    let words = 0;
+    for (const [lang, keys] of Object.entries(full)) {
+      expect(Object.keys(out[lang]), lang).toEqual(Object.keys(keys));
+      for (const [k, w] of Object.entries(keys)) { words++; expect(out[lang][k], `${lang} ${k}`).toEqual({ value: w.value, display: w.display }); }
+    }
+    expect(words).toBeGreaterThan(10);
+    expect(() => withoutWordTrail('export {}')).toThrow(/no word trail/);
   });
 
   it('is loud when a named note no longer exists', () => {

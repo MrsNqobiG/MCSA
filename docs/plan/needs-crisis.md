@@ -93,3 +93,7 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 - `tests/e2e/signed-out-help.spec.ts:82` ("no signal at start, then signal, the start-up answer landing first"), mobile Chrome, PR 57 commit `cc679cc`: waited 120 s for `[data-host="help-not-safe"] button` after `goto('/?screen=help')` with `/api/me` aborted. The button never appeared.
 - The page snapshot shows the help numbers were on screen. Only the "not safe" part was missing.
 - Seen once, not reproduced here, nothing of yours changed. That branch does not touch the Help screen or this test.
+
+## The claim-button test failed once on Safari's engine (24 Dec 2026)
+- `tests/e2e/claim-repeat.spec.ts:11` (L127), WebKit, PR 47 commit `d58d76f`: after the press the Claim button was still enabled; the test expects it disabled with "Claiming…".
+- A reading, not measured: the test presses right after `goto('/expert')`; if the press lands before the page's script has attached, nothing marks the button as waiting. A real press in that moment still sends the plain form. Yours to confirm, since it is the claim step of a help request. Seen once; nothing of yours changed.

@@ -7483,3 +7483,8 @@ GUARD: `tests/tier1/shared-limits.test.ts` (production refuses the multiplier)
 - **What happened:** `tests/e2e/sponsor-code.spec.ts` pressed the "Sponsors" link on the admins' desk and at once measured the page's width. The browser was between the two pages, had no document, and the measure threw `Cannot read properties of null (reading 'scrollWidth')`. Every other width-and-axe check in the file already follows a check that its own page is showing; this one did not.
 - **Fix:** the test now waits for the Sponsors page's own first field before it measures.
 GUARD: `tests/e2e/sponsor-code.spec.ts` (the wait before the first check of the Sponsors page)
+### F92 — Seven more of my tests can no longer make an empty phone store (24 Dec 2026)
+- **Limitation first:** a guard on tests, not a fix to the app, and no failure was traced to these seven places. The help queue's store (`mcsa-queue`) is opened the same unguarded way in six of the Crisis builder's tests; those are theirs and are unchanged.
+- **Why:** F81 and F88 showed that a test which opens one of the app's phone stores before the app has made it creates an empty one, after which the app can save nothing there. The same open stood in `contact`, `courses`, `goals`, `journal` (twice), `post-offline` and `week-checkins` specs.
+- **What changed:** each of those opens now refuses to create the store (`onupgradeneeded` aborts) and fails at once with "the app has not made this store" where it could only have hung before.
+GUARD: `tests/e2e/journal.spec.ts` (and the five other specs named: the open that refuses to create)

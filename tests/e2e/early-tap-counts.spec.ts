@@ -77,7 +77,9 @@ test('F93: an early "I\'m not safe right now" is never kept to be pressed again 
   const notSafe = page.getByRole('button', { name: "I'm not safe right now" });
   await expect(notSafe).toHaveAttribute('form', 'help-now');
   await page.evaluate(() => document.addEventListener('submit', (e) => e.preventDefault(), true)); // stay on this page to look
-  await notSafe.click();
+  // The press is sent straight to the button. Safari's engine draws no frame on this short screen while the page's code
+  // is still arriving (measured: none in 6 s; Settings, Home and Help get one), and Playwright's own click waits for a frame.
+  await notSafe.dispatchEvent('click');
   expect(await page.evaluate(() => (window as unknown as { mcsaTap?: unknown }).mcsaTap)).toBeNull();
   wake();
 });

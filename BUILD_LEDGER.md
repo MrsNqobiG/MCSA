@@ -7805,3 +7805,44 @@ Limits first: a test change only; nothing in the app was wrong and nothing leake
 **DEFECT (local full run, `tests/tier1/firesides.test.ts` "the audit log records that he joined a private Fireside, never which one"):** the test searches the whole audit log for a Fireside's id or name. Random ids in the long form were already taken out first (L746), but a crew's room id is "k-" and ten random hex letters, and one of them held "deaf". The row was a `crew.decided` event from another test, not a Fireside at all.
 - Any run of 8 or more hex letters is now taken out before the search as well. A real leak would be "fs-deaf" or the name "Deaf": neither is a long hex run, so both are still caught. The test passes on the very database that failed it.
 GUARD: `tests/tier1/firesides.test.ts`
+
+### F118 — The Home test read the screen while it was still fading in (24 Dec 2026)
+- **Limits first:** this explains one of the four Safari-engine contrast readings in CI (`home-real.spec.ts:19`, PR 64). It does not explain the other three, where the test already waits for the screen to settle (`look-modes.spec.ts:30` moderator screen, `passphrase-step.spec.ts:32`, `messages-batch-08-part2.spec.ts:15`): those stay open. The fault never happened here, on any engine, so the proof is the reading itself, not a failing run made to pass. Sixty other test files scan a page with no wait for it to settle; most are plain pages with no ease-in, and they are not changed here.
+- **What CI showed:** the scan read the Home sub-heading as `#987057` on `#f8f2e8`, 3.93:1. The token is `#85573a`. That is the right colour at about 84% strength: the screen part-way through its 180 ms ease-in. The test opened Home, saw his post, and scanned at once.
+- **Change:** `tests/e2e/home-real.spec.ts` waits for `settled()` before each of its four scans. Nothing about the scan or what it accepts changed.
+- **Checks:** `home-real.spec.ts` 7/7 on WebKit and 7/7 on Chromium here.
+- **Also here:** a note for the Crisis builder in `docs/plan/needs-crisis.md` on the game-day drill's one failed condition in CI (PR 57).
+GUARD: `tests/e2e/home-real.spec.ts`
+
+### F119 — Three faults the supervisor's review found: a journal with no Plan, answers not shown back, sample questions counted as his (24 Dec 2026)
+Limits first: found by a reader, not by a test of ours, so the tests had a gap in each place (below). The Ask-an-expert page on this branch is still demo ("Demo data · not connected"); PR 64 replaces it with the real one. Checked on Chromium, WebKit and Firefox here; not on a real phone.
+
+**FOUND:** a comment on PR 5 from the supervisor's review of PR 2 (read, not run). Each was confirmed here by a test that failed first.
+**DEFECT 1 (`src/routes/better-man/plans/[id]/journal/+page.svelte`):** the form was put away with `hidden`, but the page's own `form { display: flex }` beat it. For a Plan that is not on this phone he saw "This Plan isn't on this phone" and, under it, every box and Save: an entry he could write and never see again.
+- The form is now inside `{#if view === 'ready'}`: no Plan, no boxes.
+**DEFECT 2 (same page):** "Earlier entries" showed five of his ten answers. Outcome, Obstacle, What did you do, What happened and the gratitude line were saved and never shown.
+- Every answer is shown, under the words he was asked with (from `config`, not retyped).
+**DEFECT 3 (`src/routes/ask-expert/+page.svelte`):** Send checked his question against the sample questions, so with GP chosen he was told he already had a question waiting. He had none.
+- The demo page counts nothing as his, because nothing of his is saved from it.
+**WHY THE TESTS MISSED THEM:** the journal test filled two boxes and looked for one; no test opened the journal of a missing Plan; no test pressed Send on the demo page for each kind of professional.
+**CHECKS:** RED first: both tests failed for the reasons above. Then `plans-batch-12-part2.spec.ts` + `ask-expert-own.spec.ts` 6/6 on Chromium, WebKit and Firefox; with early-tap, a11y and scan-steps for these pages 12/12 on Chromium; unit 20/20; first load 132.38 kB.
+GUARD: `tests/e2e/plans-batch-12-part2.spec.ts`
+GUARD: `tests/e2e/ask-expert-own.spec.ts`
+
+### F120 — F116 broke the Waiting page's "storage that does not answer" test on every engine (24 Dec 2026)
+Limits first: my own miss. F116 was pushed after running the specs I thought it touched, not the whole browser suite, and this test was not among them. It failed on every engine in CI (first seen: PR 58, WebKit) and failed 9 of 9 here once run.
+
+**DEFECT:** `tests/e2e/waiting.spec.ts:65` makes `indexedDB.open('mcsa-messages')` throw and expects the page to say it cannot tell. Since F116 a look first asks the browser which stores exist and does not open one that is not there; in the test there was none, so the page said, truthfully, that nothing is waiting. The page is right in that case: a store that does not exist holds nothing. The case the test is about is a store that exists and will not open.
+- The test now puts an empty store there first, then makes it refuse to open. The page says it cannot tell, as before. Same repair as the goals test in F116.
+- Other tests that stand in for a broken storage (`dm.spec.ts`, `early-not-safe.spec.ts`, `post-offline.spec.ts`, `offline-queue.spec.ts`) were read: they save something first or test a write, which still opens the store.
+**CHECKS:** `waiting.spec.ts` 4/4 on Chromium, WebKit and Firefox. The whole Chromium suite is run on this branch before the push (result recorded in the next entry or the report).
+GUARD: `tests/e2e/waiting.spec.ts`
+
+### F121 — The crew-awards test looked before the other man's yes was saved; the whole Chromium suite run on this branch (24 Dec 2026)
+Limits first: the awards failure was seen once in CI (PR 60, mobile Chrome) and never here, so the cause is read from the test and the page, not reproduced. The whole suite was run on Chromium only; the other engines are CI's.
+
+**DEFECT (`tests/e2e/crew-huddles.spec.ts:107`):** the test switched a second man's awards on and at once reloaded the first man's page. Nothing waited for the second man's yes to be saved. When the reload came first the page showed three men taking part, correctly said four are needed, and had no "Suggest awards" link; the test then waited 90 s for a link that could not come without another reload. The page was right.
+- `turnOn` now waits for the save to answer, and checks it answered well, before anyone looks again.
+**CHECKS:** the awards test 4/4 one after another on Chromium, and the file 4/4 on WebKit. (Three copies side by side fail one: the test empties the shared table of award names, so copies of it cannot run together. CI runs one copy.)
+**THE WHOLE SUITE, owed since F116:** Chromium, this branch with F118 to F120: **1,318 passed, 0 failed** (23.8 min), the repaired Waiting test among them.
+GUARD: `tests/e2e/crew-huddles.spec.ts`

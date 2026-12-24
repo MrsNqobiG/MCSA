@@ -4,7 +4,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { addSponsor, issueCode, setPool, sponsorDesk, takeBackCode, MAX_CODE_DAYS } from '$lib/server/sponsor-codes';
 
-/** F62 · the sponsor desk (ST-20). Admins only, second factor first (authz.ts). Totals only, and only from 10 men up; never who. */
+/** F65 · the sponsor desk (ST-20). Admins only, second factor first (authz.ts). Totals only, and only from 10 men up; never who. */
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   requireStaff(locals, ['admin'], 'admin role');
   setHeaders({ 'cache-control': 'no-store' });

@@ -6,9 +6,9 @@
     "demo": 7,
     "listed-built": 8,
     "code+test": 15,
-    "code-only": 20,
+    "code-only": 22,
     "test-only": 11,
-    "not-found": 291,
+    "not-found": 289,
     "stub": 5,
     "not-started": 7,
     "blocked": 0,
@@ -2202,7 +2202,7 @@
       "section": "§4 Help: the human safety net",
       "status": "code+test",
       "how": "text search",
-      "evidence": "src/lib/ask-expert.js, src/routes/ask-expert/+page.svelte, tests/unit/batch-02-part1.test.ts",
+      "evidence": "src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/unit/batch-02-part1.test.ts",
       "note": ""
     },
     {
@@ -2235,7 +2235,7 @@
       "section": "§4 Help: the human safety net",
       "status": "code+test",
       "how": "text search",
-      "evidence": "src/lib/ask-expert.js, src/routes/ask-expert/mine/+page.svelte, tests/unit/batch-02-part1.test.ts",
+      "evidence": "src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/unit/batch-02-part1.test.ts",
       "note": ""
     },
     {
@@ -3259,7 +3259,7 @@
       "status": "works",
       "how": "set by hand",
       "evidence": "/settings/dead-zone — tests/e2e/dead-zone.spec.ts, tests/unit/dead-zone.test.ts (chromium, 23 Dec 2026)",
-      "note": "F63: forecast only (operator, 23 Dec): it says when his signal usually drops, learned on the phone; it does not save things ahead (X-09 stays not built)"
+      "note": "F66: forecast only (operator, 23 Dec): it says when his signal usually drops, learned on the phone; it does not save things ahead (X-09 stays not built)"
     },
     {
       "code": "ST-18",
@@ -3336,7 +3336,7 @@
       "status": "works",
       "how": "set by hand",
       "evidence": "/settings/sponsor-code, /admin/sponsors — tests/e2e/sponsor-code.spec.ts, tests/tier1/sponsor-codes.test.ts (chromium, 23 Dec 2026)",
-      "note": "F62: he types a code and that sponsor is saved for him; booking does not draw on the sponsor's pool yet; sessions a year is typed by the admin per sponsor (per contract, open)"
+      "note": "F65: he types a code and that sponsor is saved for him; booking does not draw on the sponsor's pool yet; sessions a year is typed by the admin per sponsor (per contract, open)"
     },
     {
       "code": "ST-21",
@@ -4477,9 +4477,9 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/server/ask-expert.ts",
       "note": ""
     },
     {
@@ -4488,9 +4488,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/server/ask-expert.ts",
       "note": ""
     },
     {

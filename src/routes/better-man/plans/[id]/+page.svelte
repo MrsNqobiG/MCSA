@@ -115,7 +115,7 @@
   {:else if view === 'unavailable'}
     <h1>Plan</h1><p role="alert">This phone's browser won't open its private storage, so the Plan can't load here. <button type="button" class="lk-btn ghost sm" onclick={load}>Try again</button></p>
   {:else if deleted}
-    <!-- F65: the Plan is gone from this phone already. He is told now; the list opens when its code is here (Safari in CI: 5 s on the deleted Plan, no word). -->
+    <!-- F68: the Plan is gone from this phone already. He is told now; the list opens when its code is here (Safari in CI: 5 s on the deleted Plan, no word). -->
     <h1 id="bm09-gone" tabindex="-1">Plan deleted</h1>
     <p role="status">It is off this phone. {gone ? 'Taking you to your Plans…' : 'Taking back any copy you shared…'}</p>
     {#if gone}<a class="lk-btn ghost wide" href={gone} data-sveltekit-reload>Go to my Plans</a>{/if}

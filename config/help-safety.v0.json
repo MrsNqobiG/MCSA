@@ -3,7 +3,8 @@
   "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Plain copy for /help/numbers (HP-01) and /help/someone-else (N22). From Gemini batch 01, cut to the two screens brought in (GC1); no helpline number lives here — they come from docs/extracted/crisis-lines.json via src/lib/generated/crisis-lines.ts. None has had the §12.4 human re-dial yet.",
   "checkNotes": {
     "helplineUnchecked": "Not yet checked by phone.",
-    "emergencyUnchecked": "Official source and date check pending (§12.4).",
+    "emergencyUnchecked": "Official source and date check pending.",
+    "status": "CLAUDE.md §12.4: a person dials the helplines; police and ambulance are checked against their official source. Until then these notes stay on the page.",
     "audioUnchecked": "These numbers haven't been checked yet. Recorded audio will be added after the human checks are done."
   },
   "hp01": {
@@ -26,13 +27,14 @@
   "n22": {
     "title": "Someone else is in danger",
     "lead": "Tap police or ambulance below to open your dialler right away. Nothing here is recorded or sent by MCSA.",
-    "whatToSayHeading": "What to say (draft guidance, ⟦CLINICIAN-UNSIGNED⟧)",
+    "status": "⟦CLINICIAN-UNSIGNED⟧ whatToSay and cantStay: the page calls both draft guidance until a clinician signs them.",
+    "whatToSayHeading": "What to say (draft guidance)",
     "whatToSay": [
       "Where you are: street name, nearest landmark, or area.",
       "What happened and whether anyone is hurt right now.",
       "Whether there is immediate danger so responders can stay safe."
     ],
-    "cantStayHeading": "Can't stay on the line? (draft guidance, ⟦CLINICIAN-UNSIGNED⟧)",
+    "cantStayHeading": "Can't stay on the line? (draft guidance)",
     "cantStay": [
       "Say your exact location first before anything else.",
       "If it is unsafe to speak, keep the call open if you can, or move to safety first and call back."

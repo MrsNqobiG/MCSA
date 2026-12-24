@@ -1,3 +1,4 @@
+import { finishing } from './shutdown';
 import { getPool } from './db';
 import { log } from './log';
 import notifCfg from '../../../config/notifications.v0.json';
@@ -17,7 +18,9 @@ const HEARS = (to: string, from: string) => `NOT EXISTS (SELECT 1 FROM operation
 /** MS-24: which of his own actions or choices brought the line; the words are in config/messages-safety.v0.json */
 export type Why = keyof typeof whyCfg.ms24.sources;
 
-export async function notify(accountId: string, kind: Kind, text: string, ref: string | null = null, why: Why | null = null, from: string | null = null): Promise<void> {
+// F42: callers do not wait for it, a stop does
+export const notify = (accountId: string, kind: Kind, text: string, ref: string | null = null, why: Why | null = null, from: string | null = null): Promise<void> => finishing(writeLine(accountId, kind, text, ref, why, from));
+async function writeLine(accountId: string, kind: Kind, text: string, ref: string | null, why: Why | null, from: string | null): Promise<void> {
   try {
     await getPool('operational').query(
       `INSERT INTO operational.notifications (account_id, kind, text, ref, why) SELECT $1::uuid, $2::text, $3::text, $4::text, $5::text WHERE ${HEARS('$1::uuid', '$6::uuid')}`,
@@ -74,6 +77,8 @@ export const lines = {
   bookingMoved: (member: string, day: string, time: string) => `${member} moved his session. New time to answer: ${day}, ${time}.`,
   bookingCancelled: (member: string, day: string, time: string) => `${member} cancelled: ${day}, ${time}.`,
   bookingSoon: () => 'You have something booked soon. Open it for the time.',
+  questionAsked: () => 'A new question is waiting for you.',
+  questionAnswered: () => 'There is an answer waiting for you.',
   verified: () => 'A person checked your file. You are verified — sign in again to open the expert view.',
   declined: () => 'A person looked at your file and could not confirm it. Fix the documents and submit again.'
 };
@@ -90,7 +95,8 @@ export async function notifyRoom(roomIds: string[], text: string, ref: string, w
 }
 
 /** Rooms-kind notifications for a reaction are ONE line per post that updates its count, not one per tap. */
-export async function notifyReaction(postId: string, from: string): Promise<void> {
+export const notifyReaction = (postId: string, from: string): Promise<void> => finishing(writeReaction(postId, from));
+async function writeReaction(postId: string, from: string): Promise<void> {
   try {
     const op = getPool('operational');
     const { rows } = await op.query(

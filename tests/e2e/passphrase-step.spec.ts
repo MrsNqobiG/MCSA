@@ -2,6 +2,7 @@ import { test, expect, type Page, type Route } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
 import pg from 'pg';
+import { settled } from './targets';
 
 /** F45 (SG3, N35, N36): the server may ask for his passphrase before a download or a deletion. Its three refusals are played here in
  *  front of the real server, as gemini/crisis-reauth answers them; the last step always reaches the real one. */
@@ -23,6 +24,7 @@ async function join(page: Page) {
 const refusal = (given: unknown, locked = false) => (!given ? [403, 'passphrase_needed'] : locked ? [429, 'rate_limited'] : given !== RIGHT ? [403, 'passphrase_wrong'] : null) as [number, string] | null;
 const refuse = (r: Route, [status, reason]: [number, string]) => r.fulfill({ status, json: { ok: false, reason } });
 async function clean(page: Page) {
+  await settled(page); // the panel as it stands, not half-way through its ease-in (mobile Chrome on CI: its button failed contrast mid-fade)
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
 }

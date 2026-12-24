@@ -117,10 +117,28 @@ describe.skipIf(!HAVE_DB)('the professional\'s messages page (Tier 1)', () => {
     expect(s.message).toMatch(/Not sent/);
   });
 
-  it('a lockdown: one read, then no more (unchanged), but he can still write and is told the request is still his', async () => {
+  const lockdown = () => owner.query(`INSERT INTO operational.lockdowns (trigger, started_by, reason) VALUES ('admin', gen_random_uuid(), 'synthetic') RETURNING id`).then((r) => r.rows[0].id as string);
+
+  it('a lockdown never cuts off a conversation he already held: he keeps reading that one, every read logged as break-glass', async () => {
     const ex = expert(), t = await ticket(ex);
-    await owner.query(`INSERT INTO operational.lockdowns (trigger, started_by, reason) VALUES ('admin', gen_random_uuid(), 'synthetic')`);
+    await act('read', ex, t);
+    const id = await lockdown();
     try {
+      for (let i = 0; i < LIMIT + 5; i++) expect((await act(i % 2 ? 'read' : 'reply', ex, t, `synthetic ${i}`)).messages, `read ${i}`).toBeDefined();
+      const during = (await logged(ex)).slice(1);
+      expect(during).toHaveLength(LIMIT + 5);
+      for (const m of during) expect(m).toMatchObject({ breakGlass: true, lockdownId: id, ticketId: t, reason: 'talking with him (synthetic)' });
+      const me = { accountId: ex, role: 'expert' };
+      expect(await guard.beforeDecrypt(me, { ticketId: t, reason: 'x', claimed: true }), 'the queue page keeps the old rule: once').toMatchObject({ lockdown: true });
+      expect(await guard.beforeDecrypt(me, { ticketId: globalThis.crypto.randomUUID(), reason: 'x', thread: true, claimedSince: new Date(0) }), 'never one he does not hold').toMatchObject({ lockdown: true });
+    } finally { await owner.query(END); }
+  });
+
+  it('a request claimed after the lockdown began: one read, then no more; he can still write and is told it is still his', async () => {
+    const ex = expert();
+    await lockdown();
+    try {
+      const t = await ticket(ex);
       expect((await act('read', ex, t)).messages).toBeDefined();
       const s = await act('reply', ex, t, 'synthetic: still with you');
       expect(s.done).toMatch(/^Sent\./);
@@ -129,6 +147,27 @@ describe.skipIf(!HAVE_DB)('the professional\'s messages page (Tier 1)', () => {
       expect(s.message).toMatch(/still yours/);
       expect(s.mine).toBe(true);
     } finally { await owner.query(END); }
+  });
+
+  it('claimed again during the lockdown, or a claim time that cannot be read: back to one read', async () => {
+    for (const change of [`claimed_at = now()`, `claimed_at = NULL`]) {
+      const ex = expert(), t = await ticket(ex);
+      await lockdown();
+      try {
+        await cl.query(`UPDATE clinical.crisis_tickets SET ${change} WHERE id = $1`, [t]);
+        expect((await act('read', ex, t)).messages, change).toBeDefined();
+        expect((await act('read', ex, t)).messages, change).toBeUndefined();
+      } finally { await owner.query(END); }
+    }
+  });
+
+  it('a held account reads nothing in a lockdown either, even in his own conversation', async () => {
+    const ex = expert(), t = await ticket(ex);
+    await act('read', ex, t);
+    await others(ex, LIMIT);
+    await guard.beforeDecrypt({ accountId: ex, role: 'expert' }, { ticketId: id(), reason: 'x', claimed: true });
+    await lockdown();
+    try { expect((await act('read', ex, t)).messages).toBeUndefined(); } finally { await owner.query(END); }
   });
 
   it('a reused reference never loses words: only the same ticket, sender and text is a repeat', async () => {

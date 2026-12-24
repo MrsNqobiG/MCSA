@@ -47,14 +47,16 @@ describe.skipIf(!HAVE_DB)('the Majita map counts only men who opted in', () => {
   beforeEach(() => {
     const real = map.countOnMap;
     vi.spyOn(map, 'countOnMap').mockImplementation((a, c) => {
-      const p: Promise<void> = new Promise((r) => setTimeout(r, PAUSE_MS)).then(() => real(a, c)).finally(() => running.delete(p));
+      const p: Promise<void> = (PAUSE_MS ? new Promise((r) => setTimeout(r, PAUSE_MS)).then(() => real(a, c)) : real(a, c)).finally(() => running.delete(p));
       running.add(p);
       return p;
     });
   });
+  /** Every count that has started is over (or given up on after 5 s). */
+  const counted = () => Promise.race([Promise.allSettled([...running]), new Promise((r) => setTimeout(r, 5000))]);
   const settle = async () => {
     await new Promise((r) => setTimeout(r, 150));
-    await Promise.race([Promise.allSettled([...running]), new Promise((r) => setTimeout(r, 5000))]);
+    await counted();
   };
   const counts = async () => { await settle(); return Object.fromEntries((await an.query('SELECT province, n FROM analytics.map_today WHERE n > 0')).rows.map((r) => [r.province, r.n])); };
   const provinceOf = async (a: string) => (await op.query('SELECT province FROM operational.profiles WHERE account_id = $1', [a])).rows[0].province;
@@ -85,6 +87,7 @@ describe.skipIf(!HAVE_DB)('the Majita map counts only men who opted in', () => {
     const men = await Promise.all(Array.from({ length: 8 }, man));
     for (const a of men) {
       for (let i = 0; i < 4; i++) await checkin.storeCheckin(a, 'okay'); // before his yes: kept, not counted
+      await counted(); // F114: those four are over before his yes. One still running while he says yes can see "yes" before his province is saved.
       await map.setMap(a, { on: true, province: 'Gauteng' });
       const ids = (await cl.query('SELECT id FROM clinical.checkins WHERE account_ref = $1', [a])).rows.map((r) => r.id);
       await Promise.all(ids.map((c) => map.countOnMap(a, c)));

@@ -128,6 +128,10 @@ export const TARGETS: Target[] = [
   { name: '/avatar/do-over/vote', url: '/avatar/do-over/vote', group: 'native' }, // G49
   { name: '/avatar/do-over/result', url: '/avatar/do-over/result', group: 'native' }, // G49
   { name: '/messages/mute', url: '/messages/mute', group: 'native' }, // G49
+  { name: '/bookings/sessions', url: '/bookings/sessions', group: 'native' }, // G51
+  { name: '/bookings/session', url: '/bookings/session', group: 'native' }, // G51
+  { name: '/bookings/share-details', url: '/bookings/share-details', group: 'native' }, // G51
+  { name: '/bookings/refer', url: '/bookings/refer', group: 'native' }, // G51
   { name: '/messages/lock-preview', url: '/messages/lock-preview', group: 'native' }, // G36
   { name: '/settings/notifications', url: '/settings/notifications', group: 'native' }, // G34
   { name: '/settings/backup', url: '/settings/backup', group: 'native' }, // G34

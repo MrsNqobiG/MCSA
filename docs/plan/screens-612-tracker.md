@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 33 |
-| partly works | 84 |
-| demo only | 55 |
+| partly works | 85 |
+| demo only | 60 |
 | built per the list on 1 Nov (unchecked since) | 16 |
 | named in code and tests (unchecked) | 17 |
 | named in code, no test (unchecked) | 26 |
 | named in a test only | 11 |
-| not found in code | 325 |
+| not found in code | 319 |
 | skeleton only: hidden, not built (still to do) | 7 |
 | roadmap, not in scope now | 11 |
 | removed or merged | 27 |
@@ -28,9 +28,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §1 A man's first visit: install, welcome and onboarding | 4 | 20 | 4 | 2 | 3 | 3 | 6 | 1 | 1 | 0 | 5 |
 | §2 Majita: the brotherhood | 7 | 7 | 37 | 1 | 2 | 1 | 0 | 3 | 1 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 3 | 23 | 3 | 0 | 0 | 8 | 0 | 11 | 4 | 0 | 6 |
-| §4 Help: the human safety net | 5 | 3 | 0 | 0 | 8 | 4 | 1 | 32 | 0 | 0 | 2 |
+| §4 Help: the human safety net | 5 | 4 | 4 | 0 | 8 | 4 | 1 | 27 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 4 | 8 | 5 | 2 | 1 | 0 | 2 | 10 | 1 | 0 | 2 |
-| §6 Profile and Settings | 5 | 16 | 6 | 2 | 2 | 3 | 1 | 20 | 0 | 2 | 2 |
+| §6 Profile and Settings | 5 | 16 | 7 | 2 | 2 | 3 | 1 | 19 | 0 | 2 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 52 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 4 | 0 | 61 | 0 | 2 | 2 |
 | §9 Moderators | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 34 | 0 | 0 | 3 |
@@ -261,20 +261,20 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | HP-23 | My questions | [P] changed | named in code and tests (unchecked) | text search | src/lib/ask-expert.js, src/routes/ask-expert/mine/+page.svelte, tests/unit/batch-02-part1.test.ts |
 | A22 | Find an expert (directory) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | A23 | Expert profile | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| HP-24 | Your free sessions and sponsor code | [D] changed | not found in code | text search |  |
-| HP-25 | No sessions left: waitlist | [D] changed | not found in code | text search |  |
+| HP-24 | Your free sessions and sponsor code | [D] changed | demo only | set by hand | /bookings/sessions — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — no count, limit or code on the server; says what works today |
+| HP-25 | No sessions left: waitlist | [D] changed | demo only | set by hand | /bookings/sessions — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — section of the free sessions page; no waitlist exists, so no Join |
 | A24 | Book a session (slots) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| N28 | Share my details with this professional | [D] keep | not found in code | text search |  |
+| N28 | Share my details with this professional | [D] keep | demo only | set by hand | /bookings/share-details — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — lists what a professional really sees; nothing can take or withdraw his details |
 | HP-26 | Booking confirmation | [P] changed | partly works | set by hand | /bookings/confirmation?id= — tests/e2e/bookings-native.spec.ts (chromium pass 20 Dec 2026, Postgres 16) — real booking read; calendar download untested |
 | HP-31 | Two quick questions (after the first booking) | [D] NEW | not found in code | text search |  |
 | HP-27 | Reminders: push and SMS opt-in | [D] changed | not found in code | text search |  |
 | N29 | My bookings | [P] changed | partly works | set by hand | /bookings — tests/e2e/bookings-native.spec.ts (chromium pass 20 Dec 2026, Postgres 16) — real GET /api/bookings; signed-out line; lists his bookings |
 | HP-28 | Reschedule or cancel | [P] keep | partly works | set by hand | /bookings/change?id= — tests/e2e/bookings-native.spec.ts (chromium pass 20 Dec 2026, Postgres 16) — real cancel via POST /api/bookings; change = cancel and rebook |
-| N30 | Session (member side) [D hybrid; R in-app] | [-] changed | not found in code | text search |  |
+| N30 | Session (member side) [D hybrid; R in-app] | [-] changed | partly works | set by hand | /bookings/session — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — his next confirmed session is real; nothing in the app carries a call (section 12.3), so no Join |
 | HP-29 | After the session ("How was it?") | [P] changed | not found in code | text search |  |
 | HP-30 | Share how it went | [D] NEW | named in code, no test (unchecked) | text search | src/routes/better-man/tools/[id]/+page.svelte |
 | N111 | Rate a professional | [-] MERGED into HP-29 | removed or merged | list disposition | MERGED into HP-29 |
-| N110 | Refer a brother to this professional | [D] keep | not found in code | text search |  |
+| N110 | Refer a brother to this professional | [D] keep | demo only | set by hand | /bookings/refer — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — nothing can be sent until a lawyer clears referrals; example card is made up |
 | /directory | Free services directory | [B] changed | named in code, no test (unchecked) | route exists | src/routes/directory/+page.svelte |
 | HP-32 | Directory entry detail | [P] NEW | named in code, no test (unchecked) | text search | src/routes/directory/[id]/+page.svelte, src/routes/directory/[id]/+page.ts |
 | N121 | Community partners directory | [D] moved | named in code and tests (unchecked) | text search | src/lib/partners.js, src/routes/partners/+page.svelte, tests/unit/batch-02-part3.test.ts |
@@ -368,7 +368,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-19 | Receipt detail | [P] keep | named in code and tests (unchecked) | text search | src/lib/server/receipts.ts, src/routes/privacy/receipts/+page.server.ts, tests/e2e/consent-receipts.spec.ts |
 | N37 | Blocked list | [B] changed | partly works | set by hand | /settings/blocked — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16) — his real list; no offline queue; blocks cover posts and DMs |
 | N35 | Download my data | [B] changed | partly works | set by hand | /settings/download-data — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — real /api/me/export; no re-confirm step |
-| ST-20 | Sponsor code | [D] changed | not found in code | text search |  |
+| ST-20 | Sponsor code | [D] changed | demo only | set by hand | /bookings/sessions — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — section of the free sessions page; no code checker, so no code box |
 | ST-21 | PIN and quick exit | [D] changed | not found in code | text search |  |
 | ST-22 | Shared phone check-up | [P] changed | partly works | set by hand | /settings/shared-phone — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — real state per row; the PIN is not asked for, and quick exit, neutral icon and leave-no-trace are not built, so no 'all done' line |
 | ST-24 | Choose an app icon | [D] NEW | not found in code | text search |  |

@@ -6413,3 +6413,12 @@ GUARD: `tests/unit/recovered-batch-6.test.ts`, `tests/e2e/recovered-batch-6.spec
 - **Now:** ST-02 is allowed by name for the switch only, and the test fails if a switch page ever plays a sound. The test also reads files git does not track yet.
 - **The same blind spot elsewhere:** other tests and audits list files through git too. New files are now staged before a full run; batch 6 was rerun that way.
 GUARD: `tests/unit/sound-gate.test.ts`
+
+### G51 — recovered pages, batch 7: bookings (24 Dec 2026)
+- **Limits first:** only the next session is real. No code checker, session count, waitlist, detail sharing, referral or call exists on the server, so none of these pages has a box or button for one. All copy is unreviewed.
+- **Built:** `/bookings/sessions` (HP-24, with ST-20 and HP-25 as sections: one page, not three near-empty ones), `/bookings/session` (N30), `/bookings/share-details` (N28), `/bookings/refer` (N110). All linked from My bookings.
+- **Found, not fixed:** he can book a "Call" or "Video" and have it confirmed, but nothing in the app carries the call or says how it will happen. N30 says so and points to Message. A call provider is an operator decision (§12.3).
+- **Left out of Gemini's drafts:** a code kept on the phone as "accepted", "You are on the waitlist", a "consent receipt" for details that went nowhere, a "Sent" text box, a share that said it worked when he cancelled, "4 sessions left".
+- **Still open:** the number of free sessions, the another-chance rule (a proposal, so not shown), and a lawyer's view on referrals.
+- **Dropped from the remaining list:** 13 pages PR 5 has built with real servers; named in `review/screens-build/second-look.md`.
+GUARD: `tests/unit/recovered-batch-7.test.ts`, `tests/e2e/recovered-batch-7.spec.ts`

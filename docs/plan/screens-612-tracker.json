@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 33,
-    "partly": 84,
-    "demo": 55,
+    "partly": 85,
+    "demo": 60,
     "listed-built": 16,
     "code+test": 17,
     "code-only": 26,
     "test-only": 11,
-    "not-found": 325,
+    "not-found": 319,
     "stub": 7,
     "not-started": 0,
     "blocked": 0,
@@ -2266,10 +2266,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/bookings/sessions — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "no count, limit or code on the server; says what works today"
     },
     {
       "code": "HP-25",
@@ -2277,10 +2277,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/bookings/sessions — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "section of the free sessions page; no waitlist exists, so no Join"
     },
     {
       "code": "A24",
@@ -2299,10 +2299,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/bookings/share-details — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "lists what a professional really sees; nothing can take or withdraw his details"
     },
     {
       "code": "HP-26",
@@ -2365,10 +2365,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/bookings/session — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "his next confirmed session is real; nothing in the app carries a call (section 12.3), so no Join"
     },
     {
       "code": "HP-29",
@@ -2409,10 +2409,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/bookings/refer — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "nothing can be sent until a lawyer clears referrals; example card is made up"
     },
     {
       "code": "/directory",
@@ -3333,10 +3333,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "demo",
+      "how": "set by hand",
+      "evidence": "/bookings/sessions — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "section of the free sessions page; no code checker, so no code box"
     },
     {
       "code": "ST-21",

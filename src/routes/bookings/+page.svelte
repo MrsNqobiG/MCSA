@@ -54,6 +54,13 @@
         {/each}
       </ul>
     {/if}
+    <!-- G51 -->
+    <nav aria-label="About your sessions" class="about">
+      <a href="/bookings/session">Your next session</a>
+      <a href="/bookings/sessions">Free sessions and codes</a>
+      <a href="/bookings/share-details">What a professional sees</a>
+      <a href="/bookings/refer">Refer a brother</a>
+    </nav>
   </main>
 </LookPage>
 
@@ -62,4 +69,6 @@
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 8px; }
   .panel p { margin: 0; }
   .who { font-weight: 700; }
+  .about { display: flex; flex-direction: column; margin-top: 12px; }
+  .about a { min-height: 48px; display: flex; align-items: center; color: var(--t-text); font-weight: 700; }
 </style>

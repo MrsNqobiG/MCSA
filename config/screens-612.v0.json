@@ -675,6 +675,36 @@
       "status": "demo",
       "evidence": "/messages/mute — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
       "note": "no mute on the server, so no button; says what works today"
+    },
+    "HP-24": {
+      "status": "demo",
+      "evidence": "/bookings/sessions — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "no count, limit or code on the server; says what works today"
+    },
+    "ST-20": {
+      "status": "demo",
+      "evidence": "/bookings/sessions — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "section of the free sessions page; no code checker, so no code box"
+    },
+    "HP-25": {
+      "status": "demo",
+      "evidence": "/bookings/sessions — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "section of the free sessions page; no waitlist exists, so no Join"
+    },
+    "N30": {
+      "status": "partly",
+      "evidence": "/bookings/session — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "his next confirmed session is real; nothing in the app carries a call (section 12.3), so no Join"
+    },
+    "N28": {
+      "status": "demo",
+      "evidence": "/bookings/share-details — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "lists what a professional really sees; nothing can take or withdraw his details"
+    },
+    "N110": {
+      "status": "demo",
+      "evidence": "/bookings/refer — tests/e2e/recovered-batch-7.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "nothing can be sent until a lawyer clears referrals; example card is made up"
     }
   }
 }

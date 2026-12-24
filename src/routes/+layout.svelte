@@ -8,6 +8,7 @@
   // L401: his accessibility settings (N31) take effect on every page, from this phone's storage only (addendum D4).
   // Another tab changing them updates this one; the settings screen dispatches 'mcsa:access' for this tab.
   onMount(() => {
+    document.documentElement.dataset.ready = ''; // F65: the code is running, so src/app.html stays quiet
     const apply = () => applyToDocument(load());
     apply();
     const onStorage = (e: StorageEvent) => { if (e.key === null || e.key === ACCESS_STORE) apply(); };

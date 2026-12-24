@@ -5,6 +5,7 @@ import copyOverrides from '../../../config/copy-overrides.v0.json';
 import copyDefaults from '../mockup/copy-defaults.json';
 import firesides from '../../../config/firesides.v0.json';
 import grootman from '../../../config/grootman.v0.json';
+import askExpert from '../../../config/ask-expert.v0.json';
 
 /**
  * The exact words a man agreed to, taken from the mock-up's own screens at runtime
@@ -21,8 +22,10 @@ export const ONCE_PURPOSES = ['crisis_request_once'] as const;
 const FIRESIDE_PURPOSES = ['fireside_private'] as const;
 /** L433: sharing a goal with a grootman to co-sign (opt-in per goal). Generic wording: it never names the goal. */
 const MENTOR_PURPOSES = ['grootman_share'] as const;
-export type Purpose = (typeof ACK_PURPOSES)[number] | (typeof SWITCH_PURPOSES)[number] | (typeof ONCE_PURPOSES)[number] | (typeof FIRESIDE_PURPOSES)[number] | (typeof MENTOR_PURPOSES)[number];
-export const ALL_PURPOSES: readonly Purpose[] = [...ACK_PURPOSES, ...SWITCH_PURPOSES, ...ONCE_PURPOSES, ...FIRESIDE_PURPOSES, ...MENTOR_PURPOSES];
+/** Ask an expert: his question may be health information. Generic: the words never name the professional or their kind. */
+const QUESTION_PURPOSES = ['ask_expert'] as const;
+export type Purpose = (typeof ACK_PURPOSES)[number] | (typeof SWITCH_PURPOSES)[number] | (typeof ONCE_PURPOSES)[number] | (typeof FIRESIDE_PURPOSES)[number] | (typeof MENTOR_PURPOSES)[number] | (typeof QUESTION_PURPOSES)[number];
+export const ALL_PURPOSES: readonly Purpose[] = [...ACK_PURPOSES, ...SWITCH_PURPOSES, ...ONCE_PURPOSES, ...FIRESIDE_PURPOSES, ...MENTOR_PURPOSES, ...QUESTION_PURPOSES];
 
 export interface Wording { purpose: Purpose; wording: string; version: string }
 
@@ -51,6 +54,8 @@ ${firesides.consent.yes}`);
   // L433: the grootman goal-share consent, from config (⟦COPY-UNREVIEWED⟧): the words shown and the button he pressed
   add('grootman_share', `${grootman.consent.wording}
 ${grootman.consent.yes}`);
+  add('ask_expert', `${askExpert.consent.wording}
+${askExpert.consent.yes}`);
   cache = out;
   return out;
 }

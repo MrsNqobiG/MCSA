@@ -2,8 +2,8 @@
  * L94 (pre-mortem B3; Amendment 02 Phase 1 item 14): a write that waited in the phone's queue says who queued it
  * (`queuedBy`, his handle). If the session sending it now belongs to someone else — another man signed in on the same
  * phone before signal returned — the write is refused and NOTHING is stored: it must never land under the wrong name.
- * 409 is a definite answer, so the phone drops the item instead of retrying it. A write with no `queuedBy` is a live
- * one from the man himself and is unaffected.
+ * 409 is a definite answer, so the phone drops the item instead of retrying it. Since F40 a
+ * live check-in or consent change carries it too: the page may be older than the session. A write with none is unaffected.
  */
 export function queuedByMismatch(queuedBy: unknown, sessionHandle: string | undefined): boolean {
   if (queuedBy === undefined || queuedBy === null) return false;

@@ -51,6 +51,11 @@ export function getPool(store: Store): pg.Pool {
   return pool;
 }
 
+/** F42: at shutdown only. Waits for queries still running. */
+export async function closePools(): Promise<void> {
+  await Promise.allSettled([...pools.values()].map((p) => p.end()));
+}
+
 export function storeConfigured(store: Store): boolean {
   return Boolean(urlFor(store));
 }

@@ -1010,3 +1010,31 @@ The operator asked to be covered for letting applicants read the public wall. **
 - **Any man can press "I'm worried about him"** (MJ-14, MS-16, MS-17). This replaces "staff-only" in the 19 Oct Interactions list. Unchanged: flags go to the on-call professional rota, and staff moderators see only that a flag exists.
 - **Open, not yet decided:** how many times one man may press it in a day, and the button's wording (clinician). The limit will ship as a setting marked unsigned, and must never hide the help numbers.
 - **Staff alerts:** build real push alerts for on-call staff, with the libraries already approved. Build the SMS step too, but leave it switched off. Nothing paid, no sign-ups, no deployment.
+
+## 23 Dec — "I'm not safe" when he has been signed out (operator, relayed by the supervisor session)
+- **"Yes, send it."** When nobody is signed in and a man presses "I'm not safe", the request goes at once: top tier, without his name, never refused, and one request however often the phone sends it again. Nothing is recorded as his consent, and nothing links it to his account, the audit log included.
+- **What this changes in L93:** L93 refused such a request (401) so that it could never go as his, and the phone kept it until he signed in. Kept until then, no person was told. It still never goes as his; it is now sent without a name instead of being refused. A failed session check is still "try again", never "signed out".
+- **Covers "I'm not safe" only.** Check-ins, consent changes and everything else still wait for him to sign in.
+- **A request left on the phone from an earlier visit is NOT sent without a name** (it may be hours old, and signing in gets it to someone who can write back). At start-up the page says only "Something saved on this phone hasn't been sent. Sign in to send it.", because someone else may be holding the phone. **Decided by the operator, 23 Dec.** Asked by the supervisor session: 'For an old unsent "I'm not safe", show a private "sign in to send it" note instead of sending it?' Answer: "Yes, show the note". The operator also chose "Show private note" in chat with the Crisis and security builder.
+  - After he signs in it goes under his name, and once the server confirms he is told plainly what it was, how old it is, and that it has gone.
+  - If a different man signs in, he sees nothing about it and it never goes under his name.
+- **Wording** is COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧.
+
+## 23 Dec — Lockdown reads, the map's opt-in, and grootman details (operator)
+*The lockdown answer was given in chat with the Crisis and security builder and again to the MCSA supervisor ("Yes, if already helping"). The map and grootman answers were typed in the operator's other supervising session ("yes to lockdown, map opt-in and grootman details") and passed on by the supervisor.*
+- **During a security lockdown, a professional who was already helping a man may keep reading that conversation.** Only on the messages page, only for a claim that is his and began before the lockdown, every read logged with its reason as made during a lockdown. A request claimed, or claimed again, after it began can still be read once. A held account reads nothing. If either time can't be read, the one-read rule applies.
+  - **Accepted risk:** an account that was broken into could keep reading a conversation it already held. For the auditor to confirm.
+- **Majita map: a man is counted only if he opts in.** This replaces "counted unless he opts out" in the 19 Oct text.
+- **Grootman, on top of the 12 Dec terms:** at most 3 men each to start; two references, checked by the coordinator; the founders are the coordinator for now. **Open for the lawyer:** background checks. Made-up data only until then.
+
+## 6 Dec — Hosting (recorded 23 Dec)
+Passed on by the supervisor session, which also recorded it on `kb/vault` (`status/operator-answers.md`, aebc038). The builder writing this did not see the operator's message itself.
+- **Host:** Render, not Fly. The operator: "i don't wanna use flyy..... let's rather use render".
+- **Where:** told that Render has no South African region, and that keeping health data abroad is a cross-border transfer under POPIA s72, the operator chose "Render Frankfurt + lawyer".
+- **Until a lawyer signs off, only synthetic or demo data goes there.** Creating anything on Render still needs the operator's yes (CLAUDE.md §12.2).
+
+## 23 Dec — An early "I'm not safe" press may be kept for a few minutes (operator, in chat with the Crisis and security builder)
+- **Asked:** 'May the phone briefly keep an encrypted note that he pressed "I'm not safe" early, so the app can ask whether to send the request once it loads?' **Answer: "yes to both"** (the other question was merging PRs 49, 51, 52 and 53 in that order after 41, once their checks are green).
+- **"Early"** means before the app's code is running, when the button could only open the numbers. The numbers still open at once. Nothing is sent unless he says Yes when asked.
+- The supervisor session had recommended keeping nothing; the operator decided this directly.
+- **Open for the clinician:** how many minutes (10 is the build's proposal) and the words he reads.

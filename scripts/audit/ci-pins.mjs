@@ -12,6 +12,7 @@
  *   7. (L717) has a job with continue-on-error steps and no gate step of its own that checks each of them;
  *   8. (GC16) leaves the Lighthouse step's server running into the Tier-1 suite;
  *   9. (L744) drops a check, moves it to another job, gives it a condition or removes its command line, without the STEPS list saying so;
+ *  10. (L747) uploads a job's results without the try they are from, or has `report` read them before picking the newest try;
  *  11. (L748) installs a browser without the time limit of tools/install-browser.mjs;
  *   6. (L716) runs `npm ci` (workflows and the Dockerfile) without first installing an exact npm version.
  * Static: it checks the YAML text, so it catches what it greps for.
@@ -144,6 +145,19 @@ const LH_ADVISORY = {}; // L731: empty. Home's LCP and performance score are req
         if (!allowed.includes(level)) fails.push(`lighthouserc.cjs: ${page} ${id} is "${level ?? 'missing'}", must be error (L731: no advisory budgets; see LH_ADVISORY)`);
       }
     }
+  }
+}
+
+// L747: a re-run job's results must never be mistaken for its first try's. Every upload says its try, and `report` picks
+// the newest (tools/latest-try.mjs) straight after the download, before anything reads them.
+{
+  const ci = path.join(DIR, 'ci.yml');
+  if (fs.existsSync(ci)) {
+    const text = fs.readFileSync(ci, 'utf8');
+    for (const st of text.split(/\n(?=      - )/)) if (/uses: actions\/upload-artifact@/.test(st) && !/name: '[^']+-try\$\{\{ github\.run_attempt \}\}'/.test(st)) fails.push(`ci.yml: an upload does not name its try (-try\${{ github.run_attempt }}): ${st.match(/with: .*/)?.[0].slice(0, 60) ?? '?'} (L747)`);
+    const steps = text.slice(text.indexOf('\n  report:\n')).split(/\n(?=      - )/);
+    const at = steps.findIndex((st) => /uses: actions\/download-artifact@/.test(st));
+    if (at < 0 || !/^        run: node tools\/latest-try\.mjs "\$RUNNER_TEMP\/ci-out"$/m.test(steps[at + 1] ?? '') || /continue-on-error|^        if:/m.test(steps[at + 1])) fails.push('ci.yml: report does not pick the newest try of each job straight after the download (L747)');
   }
 }
 

@@ -13,8 +13,12 @@ const signup = (page: Page, consents: boolean[]) => page.evaluate(async ([c]) =>
   return r.status;
 }, [consents] as const);
 
+/** The app is running. A tap before that is F63's, and has its own tests (early-not-safe.spec.ts). */
+const ready = (page: Page) => expect(page.locator('html[data-ready]')).toBeAttached();
+
 async function pressNotSafe(page: Page) {
   await page.goto('/?screen=crisis');
+  await ready(page);
   const sent: Promise<number | null> = page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets') && r.request().method() === 'POST', { timeout: 4000 }).then((r) => r.status()).catch(() => null);
   await page.locator('[data-action="crisisNotSafe"]').click();
   await expect(page.locator(NUMBERS).first()).toBeVisible();
@@ -53,6 +57,7 @@ test('consent OFF + slow phone storage: never a ticket in the start-up window (L
   await page.goto('/');
   expect(await signup(page, [true, false, false, false])).toBe(200); // Crisis features OFF
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=crisis')]);
+  await ready(page);
   await page.waitForTimeout(200); // /api/me has answered; the (slow) queue has not
   const sent = page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets') && r.request().method() === 'POST', { timeout: 2500 }).then((r) => r.status()).catch(() => null);
   await page.locator('[data-action="crisisNotSafe"]').click();
@@ -63,17 +68,21 @@ test('consent OFF + slow phone storage: never a ticket in the start-up window (L
 // L67: the ticket decision needs to know whether he is signed in, and that takes one request. A man
 // who presses "I'm not safe" before it has answered used to get the numbers and NO ticket, silently.
 // Now the numbers still show at once, and the ticket decision waits for the answer. The answer is
-// held back 1.5 s here on purpose so the press always lands inside that window.
+// held back here until he has pressed, so the press always lands inside that window.
 test('pressed before the sign-in check answers: numbers at once, and the ticket still goes (L67)', async ({ page }) => {
   const health = await (await page.request.get('/api/health')).json();
   test.skip(!health.accounts, 'NO DATABASE — this leg DID NOT RUN');
   await page.goto('/');
   expect(await signup(page, [true, true, false, false])).toBe(200);
-  await page.route('**/api/me', async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue(); });
+  let answer = () => {};
+  const pressed = new Promise<void>((r) => { answer = r; });
+  await page.route('**/api/me', async (route) => { await pressed; await route.continue(); });
   await page.goto('/?screen=crisis');
+  await ready(page);
   const sent = page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets') && r.request().method() === 'POST', { timeout: 6000 }).then((r) => r.status()).catch(() => null);
   await page.locator('[data-action="crisisNotSafe"]').click();
   await expect(page.locator(NUMBERS).first()).toBeVisible(); // at once — not after the check
+  answer();
   expect(await sent).toBe(200);
 });
 

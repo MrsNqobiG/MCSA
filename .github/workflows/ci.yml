@@ -177,7 +177,7 @@ jobs:
           } > "$RUNNER_TEMP/ci-out/OUTCOMES.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        with: { name: ci-main, path: '${{ runner.temp }}/ci-out', retention-days: 14 }
+        with: { name: 'ci-main-try${{ github.run_attempt }}', path: '${{ runner.temp }}/ci-out', retention-days: 14 }
       # L717: THIS job's own gate. build-audit-test is the required check on main, so it must fail when any of
       # its steps fails. Steps keep continue-on-error so every check still runs and the evidence uploads; this
       # last step, not continue-on-error, turns any outcome but success into a red job.
@@ -256,7 +256,7 @@ jobs:
           } > "$RUNNER_TEMP/ci-out/OUTCOMES.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        with: { name: ci-drills, path: '${{ runner.temp }}/ci-out', retention-days: 14 }
+        with: { name: 'ci-drills-try${{ github.run_attempt }}', path: '${{ runner.temp }}/ci-out', retention-days: 14 }
       - name: gate
         if: always()
         run: |
@@ -338,7 +338,7 @@ jobs:
           } > "$RUNNER_TEMP/ci-out/OUTCOMES.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        with: { name: 'ci-${{ matrix.project }}-${{ matrix.part }}-of-${{ matrix.parts }}', path: '${{ runner.temp }}/ci-out', retention-days: 14 }
+        with: { name: 'ci-${{ matrix.project }}-${{ matrix.part }}-of-${{ matrix.parts }}-try${{ github.run_attempt }}', path: '${{ runner.temp }}/ci-out', retention-days: 14 }
       # L717: THIS job's own gate. build-audit-test is the required check on main, so it must fail when any of
       # its steps fails. Steps keep continue-on-error so every check still runs and the evidence uploads; this
       # last step, not continue-on-error, turns any outcome but success into a red job.
@@ -378,7 +378,7 @@ jobs:
           echo "scorecard: ${{ steps.scorecard.outcome }}" > out/OUTCOMES.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        with: { name: ci-scorecard, path: out, retention-days: 14 }
+        with: { name: 'ci-scorecard-try${{ github.run_attempt }}', path: out, retention-days: 14 }
 
   # L79: one place gathers every job's outcomes, publishes them to the ci-results branch and gates.
   # The ONLY job with write access (scripts/audit/ci-pins.mjs enforces it).
@@ -394,6 +394,9 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { path: '${{ runner.temp }}/ci-out' }
+      # L747: a re-run job's results stand beside its first try's; keep the newest of each, under its plain name
+      - name: newest try of each job
+        run: node tools/latest-try.mjs "$RUNNER_TEMP/ci-out"
       - name: summarise
         run: |
           cd "$RUNNER_TEMP/ci-out"

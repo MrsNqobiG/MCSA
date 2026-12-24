@@ -75,8 +75,12 @@ async function named(who: string) {
   if (last && last !== who) await belongsTo(last);
   await belongsTo(who);
 }
+/** F77: the first time on this phone (or since a log-out) nothing can be kept until the server's answer has named him here.
+ *  That takes a moment. What he does in that moment waits for it, for at most `ms`, instead of being dropped as "not kept". */
+const waitingToBeNamed: (() => void)[] = [];
+export const namedSoon = (ms: number): Promise<void> => (marked() === life ? Promise.resolve() : new Promise<void>((ok) => { waitingToBeNamed.push(ok); setTimeout(ok, ms); }));
 const sortOut = (who: string | null, at?: string | null): Promise<void> => change(async () => {
-  if (at !== undefined && who !== null && at === marked()) life = at;
+  if (at !== undefined && who !== null && at === marked()) { life = at; for (const go of waitingToBeNamed.splice(0)) go(); }
   const all = await rows();
   if (who === null) { if (all.length && !all.some((r) => r.value.kind === 'out')) await add({ kind: 'out', who: '' }); return; }
   for (const r of all) if (r.value.kind === 'out' || r.value.who !== who) { await store.remove(r.id); if (r.value.kind === 'receipts') setOff(false); }
@@ -148,6 +152,7 @@ export async function actSafe(f: typeof fetch, w: Safe): Promise<SafeDone> {
   let id: number | undefined;
   try {
     if (!w.who) throw new Error('nobody known');
+    await namedSoon(1500); // F77
     id = await change(async () => {
       await put((v) => sameSafe(v, w), w);
       setLater(true, true);
@@ -290,7 +295,7 @@ export type Done = { state: 'done' | 'waits' | 'refused' | 'unkept'; reason: str
 export async function act(f: typeof fetch, w: Waiting): Promise<Done> {
   if (w.kind === 'receipts') setOff(!w.on);
   let id: number | undefined;
-  try { await change(() => put((v) => same(v, w), w)); id = (await waitingFor(w.who)).find((x) => same(x, w))?.id; } catch {
+  try { await namedSoon(1500); await change(() => put((v) => same(v, w), w)); id = (await waitingFor(w.who)).find((x) => same(x, w))?.id; } catch {
     if (w.kind === 'receipts') setOff(false);
     const r = await once(f, w);
     return { state: r.ok ? 'done' : FINAL.has(r.reason) || r.reason === 'signed_out' || r.reason === 'other_man' ? 'refused' : 'unkept', reason: r.ok ? '' : r.reason };

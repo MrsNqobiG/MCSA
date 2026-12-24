@@ -7427,3 +7427,9 @@ GUARD: `tests/e2e/delete-reply-lost.spec.ts`, `tests/e2e/dm.spec.ts`
 - **Limitation first:** seen once (Chromium on CI, `e3c9bdb`) and not reproduced here; the cause is read from CI's page snapshot and the code. Two other failures in that run are not fixed: `today-card.spec.ts:20` got "too many sign-ups" (429) from the test server, which waits on the operator's answer about the test-only sign-up limit, and Safari read a heading's size unchanged after large text was set (`native-look.spec.ts:31`, not this session's test, seen once).
 - **`profile-scene.spec.ts:92`:** the page asks the server who he is as it opens. The test cleared his cookies while that question was still on its way, so the answer was "signed out" and the page kept his pick on the phone and moved on, which is right for a signed-out man. The test now waits until the page knows he is signed in.
 GUARD: `tests/e2e/profile-scene.spec.ts`
+
+### F83 — The post tests cut the signal before the phone knew who he is, as F80 (24 Dec 2026)
+- **Limitation first:** seen once (Firefox on CI, PR 60 `7700013`, `post-offline.spec.ts:291`) and not reproduced here; the cause is taken from F80, where the same thing was measured. Only a first Home through this file's `toHome` helper is covered; the few tests that open Home directly are unchanged.
+- **What happened:** the post was refused honestly ("Not posted. Your words are still here.") instead of kept, because the signal was cut before the server had told the phone who he is. No app change.
+- **Fix (tests only):** on a first Home after joining, `toHome` waits for that answer. A first try that waited on every Home broke eight tests, because later visits do not ask again; it was narrowed before anything was pushed. Firefox on two cores: 26 of 26. Chromium with the two sister files: 23 of 23.
+GUARD: `tests/e2e/post-offline.spec.ts`

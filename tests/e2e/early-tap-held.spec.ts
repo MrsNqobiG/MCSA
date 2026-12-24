@@ -49,3 +49,7 @@ test('the tool still starts, and Stop ends it', async ({ page }) => {
   await page.getByRole('button', { name: 'Stop' }).click();
   await expect(page.getByRole('button', { name: /^Start/ })).toBeVisible();
 });
+
+// F122: G64's test for "Edit post" is not here. On this branch the page is real: his post is fetched first and the box is only
+// put on the page with his words already in it (src/routes/posts/[id]/edit/+page.svelte), so there is no box to type in early.
+

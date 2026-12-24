@@ -85,6 +85,7 @@
   </section>
 
   <p class="meta">{BETTER_MAN_TOOLS.notHelpLine}</p>
+  <p class="meta">No clinician has signed off these steps yet.</p>
   <p class="links"><a href="/better-man/tools/{encodeURIComponent(tool.id)}/evidence{from}">Evidence and source</a> <a href="/better-man/tools">All tools</a></p>
 </main>
 </LookPage>

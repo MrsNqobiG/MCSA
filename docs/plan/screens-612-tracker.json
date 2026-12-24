@@ -1564,7 +1564,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts",
+      "evidence": "/journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts, tests/unit/access-prefs.test.ts (24 Dec 2026)",
       "note": "F13: his own journal works on the phone, with no signal too. A request from a pro (BM-33), sharing into it (BM-42) and a PIN lock are not built"
     },
     {
@@ -1576,7 +1576,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts",
-      "note": "F13: write, prompts, unsaved words kept, save, read, delete. No voice input and no read-aloud on this page"
+      "note": "F13: write, prompts, unsaved words kept, save, read, delete. F100: the phone reads an entry aloud with its own voice only. No voice input: on most phones that sends his voice to a company's servers, and the journal sends nothing"
     },
     {
       "code": "BM-12",

@@ -176,6 +176,28 @@ describe('read-aloud: the phone\'s own voice', () => {
     expect(synth.cancel).toHaveBeenCalledTimes(1);
     expect(synth.speak.mock.calls.map((c) => ((c as unknown[])[0] as U).text)).toEqual(['one', 'two', 'three']);
   });
+  it('F100: onEnd is called when the last line is over, not when the reading was cut off by Stop or a new reading', () => {
+    const said: { text: string, onend?: () => void, onerror?: (e: { error?: string }) => void }[] = [];
+    const synth = { speak: (u: unknown) => { said.push(u as (typeof said)[number]); }, cancel: vi.fn(), getVoices: () => [v('en-ZA', true, 'a')] };
+    class U { constructor(public text: string) {} }
+    const onEnd = vi.fn();
+    speakLines(['one', 'two'], DEFAULTS, { synth, lang: 'en', userContent: true, Utterance: U, onEnd });
+    expect(said[0].onend).toBeUndefined(); // only the last line ends the reading
+    said[1].onerror?.({ error: 'interrupted' });
+    said[1].onerror?.({ error: 'canceled' });
+    expect(onEnd).not.toHaveBeenCalled();
+    said[1].onend?.();
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    said[1].onerror?.({ error: 'synthesis-failed' });
+    expect(onEnd).toHaveBeenCalledTimes(2);
+    said.length = 0;
+    speakLines(['Yes.', 'No.', 'Yes.'], DEFAULTS, { synth, lang: 'en', userContent: true, Utterance: U, onEnd });
+    expect(said.map((u) => typeof u.onend)).toEqual(['undefined', 'undefined', 'function']); // a repeated sentence does not end it early
+    said.length = 0;
+    speakLines(['only'], DEFAULTS, { synth, lang: 'en', userContent: true, Utterance: U, onEnd });
+    said[0].onend?.();
+    expect(onEnd).toHaveBeenCalledTimes(3);
+  });
   it('with no voice for his language, speak says so plainly and says nothing aloud', () => {
     const synth = { speak: vi.fn(), cancel: vi.fn(), getVoices: () => [v('en-ZA', true)] };
     const r = speak('Sawubona', DEFAULTS, { synth, lang: 'xh', userContent: true, Utterance: class { constructor(public text: string) {} } });

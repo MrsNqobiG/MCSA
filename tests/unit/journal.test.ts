@@ -79,3 +79,24 @@ describe('nothing leaves the phone (journal and goals, L430-L431; L433 one share
     expect(store).not.toMatch(/localStorage\.setItem\([^)]*text/);
   });
 });
+
+describe('F100: his entry in pieces the phone can say (BM-11 read-aloud)', () => {
+  it('one piece per sentence or line, his words in his order, nothing added and nothing lost', async () => {
+    const { spokenParts } = await import('../../src/lib/journal.js');
+    expect(spokenParts('Fixed the gate. Felt good!\n\nCalled my boy')).toEqual(['Fixed the gate.', 'Felt good!', 'Called my boy']);
+    expect(spokenParts('')).toEqual([]);
+    expect(spokenParts('   \n  ')).toEqual([]);
+    const long = Array.from({ length: 80 }, (_, i) => `word${i}`).join(' ');
+    const parts = spokenParts(long, 60);
+    expect(parts.every((p) => p.length <= 60)).toBe(true);
+    expect(parts.join(' ')).toBe(long);
+    expect(spokenParts('x'.repeat(130), 60).join('')).toBe('x'.repeat(130)); // no space to cut at: still nothing lost
+  });
+  it('the journal page reads aloud with a voice on the phone only (userContent: true), and stops on Leave now', () => {
+    const page = fs.readFileSync('src/routes/journal/+page.svelte', 'utf8');
+    expect(page).toMatch(/speakLines\(spokenParts\(e\.text\), loadAccess\(\), \{ lang: 'en', userContent: true/);
+    expect(page).not.toMatch(/userContent: false/);
+    expect(page).toMatch(/async function leave\(\) \{\s*stopSpeaking\(\);/);
+    expect(page).not.toMatch(/SpeechRecognition/); // no voice input: on most phones that sends his voice to a company's servers
+  });
+});

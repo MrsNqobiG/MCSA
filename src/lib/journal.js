@@ -43,3 +43,24 @@ export function exportText(entries, now = Date.now()) {
   const head = `My journal (Men's Conference SA), exported ${when(now)}. ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}. Only you have this file.`;
   return [head, ...entries.map((e) => `\n--- ${when(e.at)}${e.prompt ? ` · ${e.prompt}` : ''}\n${e.text}`)].join('\n') + '\n';
 }
+
+/** F100 (BM-11 read-aloud): his entry in pieces the phone's voice can say, in his own words and order, nothing added.
+ *  One piece per sentence or line: Android Chrome can cut one long utterance short. A very long sentence is cut at a
+ *  space. Empty lines are dropped. */
+/** @param {string} text @param {number} [max] @returns {string[]} */
+export function spokenParts(text, max = 180) {
+  const out = [];
+  for (const line of String(text ?? '').split(/\n+/)) {
+    for (const sentence of line.match(/[^.!?]+[.!?]*\s*/g) ?? []) {
+      let rest = sentence.trim();
+      while (rest.length > max) {
+        const cut = rest.lastIndexOf(' ', max);
+        const at = cut > 0 ? cut : max;
+        out.push(rest.slice(0, at).trim());
+        rest = rest.slice(at).trim();
+      }
+      if (rest) out.push(rest);
+    }
+  }
+  return out;
+}

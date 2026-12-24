@@ -258,3 +258,74 @@ test('F13: clearing the box forgets the draft; "Leave now" keeps it; saving in o
   await other.goto('/tools'); await other.goto('/journal'); await ready(other);
   await expect(box(other)).toHaveValue('');
 });
+
+/** A phone voice for the test: records what it is asked to say, and ends only when the test says so. */
+async function fakeVoice(page: Page, voices: { lang: string; localService: boolean }[]) {
+  await page.addInitScript((vs) => {
+    const w = window as unknown as { __said: string[]; __cancels: number; __last: { onend?: () => void } | null };
+    w.__said = []; w.__cancels = 0; w.__last = null;
+    class U { voice: unknown; lang = ''; rate = 1; onend?: () => void; onerror?: (e: unknown) => void; constructor(public text: string) {} }
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: U, configurable: true });
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      getVoices: () => vs.map((v, i) => ({ ...v, voiceURI: 'voice-' + i, name: 'Voice ' + i })),
+      speak: (u: U) => { w.__said.push(u.text); w.__last = u; },
+      cancel: () => { w.__cancels++; }, addEventListener() {}, removeEventListener() {}
+    } });
+  }, voices);
+}
+
+test('F100: "Read it to me" reads one entry with the phone\'s own voice, Stop ends it, and nothing is sent', async ({ page }) => {
+  await fakeVoice(page, [{ lang: 'en-ZA', localService: true }]);
+  const sent = writes(page, /Fixed the gate with|Felt steady after/);
+  await page.goto('/journal');
+  await page.locator('main textarea').fill('Fixed the gate with my boy. Felt steady after!\nSlept well');
+  await page.getByRole('button', { name: 'Save to this phone' }).click();
+  await expect(page.getByText('Saved on this phone.')).toBeVisible();
+  await expect(page.getByText('People near you can hear it.')).toBeVisible();
+
+  const read = page.locator('[data-read]').first();
+  await expect(read).toHaveText('Read it to me');
+  await read.click();
+  await expect(read).toHaveText('Stop reading');
+  await expect(read).toBeFocused(); // the same button: focus never falls to the page
+  expect(await page.evaluate(() => (window as unknown as { __said: string[] }).__said)).toEqual(['Fixed the gate with my boy.', 'Felt steady after!', 'Slept well']);
+
+  // the voice finishes by itself: the button goes back
+  await page.evaluate(() => (window as unknown as { __last: { onend?: () => void } }).__last.onend?.());
+  await expect(read).toHaveText('Read it to me');
+
+  // Stop cuts it off
+  await read.click();
+  const before = await page.evaluate(() => (window as unknown as { __cancels: number }).__cancels);
+  await read.click();
+  await expect(read).toHaveText('Read it to me');
+  expect(await page.evaluate(() => (window as unknown as { __cancels: number }).__cancels)).toBeGreaterThan(before);
+
+  // deleting the entry he is hearing stops the voice
+  await read.click();
+  const c2 = await page.evaluate(() => (window as unknown as { __cancels: number }).__cancels);
+  await page.getByRole('button', { name: /^Delete this entry/ }).first().click();
+  await page.getByRole('button', { name: 'Yes, delete this entry' }).click();
+  await expect(page.getByText('Entry deleted from this phone.')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __cancels: number }).__cancels)).toBeGreaterThan(c2);
+  expect(sent, 'nothing he wrote left the phone').toEqual([]);
+});
+
+test('F100: with only a voice that lives on a company\'s servers, the journal says so and reads nothing; 320 px, large text, axe', async ({ page }) => {
+  await fakeVoice(page, [{ lang: 'en-US', localService: false }]);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/journal');
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await page.locator('main textarea').fill('A line for the voice test');
+  await page.getByRole('button', { name: 'Save to this phone' }).click();
+  const read = page.locator('[data-read]').first();
+  await read.click();
+  await expect(page.locator('#voice-note')).toContainText("We don't send your words away to be read.");
+  await expect(read).toHaveText('Read it to me');
+  expect(await page.evaluate(() => (window as unknown as { __said: string[] }).__said)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scroll').toBe(true);
+  const box = await read.boundingBox();
+  expect(box!.height).toBeGreaterThanOrEqual(48);
+  const axe = await new AxeBuilder({ page }).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+});

@@ -9,7 +9,7 @@ import { crisisLines } from '../../src/lib/generated/crisis-lines';
 vi.mock('$app/manifest', () => ({ immutable: [{ path: '_app/start.js' }, { path: '_app/page.css' }], assets: [{ path: 'theme-boot.js' }] }));
 vi.mock('$app/env', () => ({ version: 'test' }));
 // G57 (as on PR 5): the worker keeps only the files on the build's list, so the stand-in files are on it
-vi.mock('virtual:saved-files', () => ({ default: ['_app/start.js', '_app/page.css'] }));
+vi.mock('virtual:saved-files', () => ({ default: ['_app/start.js', '_app/page.css'], first: ['_app/start.js', '_app/page.css'] }));
 vi.mock('$app/paths', () => ({ asset: (p: string) => `/${p}` }));
 
 const ORIGIN = 'https://mcsa.test';

@@ -1,3 +1,4 @@
+import { appSaved } from './offline';
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { test as signalTest, openFresh } from './signal';
 import fs from 'node:fs';
@@ -151,6 +152,7 @@ test.describe('with no signal', () => {
     if (!ready) return null;
     await page.reload();
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+    await appSaved(page); // G63
     return page;
   }
   signalTest('the journal opens, saves and lists with no signal (kept at install)', async ({ context, signal }) => {

@@ -99,8 +99,12 @@ test('no signal: Home shows the posts this phone last saw, says so, and lets him
   await expect(post.getByRole('button', { name: 'Report', exact: true })).toBeVisible();
   await expect(home.locator('.post', { hasText: hush })).toBeVisible();
   await page.waitForLoadState('networkidle');
+  // F88: the look below opened the store with nothing to stop the browser making one. When it ran before the app had made its own,
+  // it left an empty store with no shelves, and the app could then save nothing in it: the test broke what it was testing. So it
+  // waits for the app's store, and its own open makes nothing.
+  await expect.poll(() => page.evaluate(async () => (await indexedDB.databases()).some((d) => d.name === 'mcsa-messages'))).toBe(true);
   // the store is closed to anyone who looks at the phone
-  expect(await page.evaluate(async () => { const d = await new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open('mcsa-messages'); r.onsuccess = () => ok(r.result); r.onerror = no; });
+  expect(await page.evaluate(async () => { const d = await new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open('mcsa-messages'); r.onupgradeneeded = () => r.transaction?.abort(); r.onsuccess = () => ok(r.result); r.onerror = no; });
     let all = ''; for (const s of Array.from(d.objectStoreNames)) all += JSON.stringify(await new Promise((ok) => { const r = d.transaction(s).objectStore(s).getAll(); r.onsuccess = () => ok(r.result); }), (_k, v) => (v instanceof ArrayBuffer || ArrayBuffer.isView(v) ? new TextDecoder().decode(v as ArrayBuffer) : v)); d.close(); return all; })).not.toContain(words);
   // F77: the posts are saved behind the page, after the phone has recorded who he is, and nothing on the page says when. On CI's
   // Firefox he left Home before that was done, and there was nothing saved to show. So it is looked for the way he would find it.

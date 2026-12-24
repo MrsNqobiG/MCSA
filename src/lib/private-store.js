@@ -120,6 +120,14 @@ export function privateStore(name) {
   /** A browser may never answer an open (Safari has done this after a reload): ask once more, then say so, so a page shows
    *  "can't open" and never waits for ever. Nothing has been written at this point. @param {boolean} make @returns {Promise<IDBDatabase | null>} */
   const rawOpen = async (make) => {
+    // F116: a look (`make` false) does not open a store the browser says is not there. The open below gives a new store up
+    // again, and here that leaves nothing in Chromium, Safari and Firefox; yet Firefox in CI twice listed an empty
+    // "mcsa-messages" / "mcsa-week" (version 1, no stores) after log-out, and a look is the only thing that can make one.
+    // Where the browser cannot list its stores, the look opens as before.
+    if (!make) {
+      try { if (typeof indexedDB.databases === 'function' && !(await indexedDB.databases()).some((d) => d.name === here(name))) return null; }
+      catch { /* cannot list: open and give it up, as before */ }
+    }
     try { return await openOnce(make); }
     catch (e) { if (!(e instanceof Error) || e.message !== 'no answer') throw e; return openOnce(make); }
   };

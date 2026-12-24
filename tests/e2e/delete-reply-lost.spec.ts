@@ -39,6 +39,9 @@ test('it went through but the reply was lost, with no signal after: it says it i
   await page.getByRole('button', { name: 'Close' }).click();
   await press(page);
   await expect(panel(page, 'checking')).toBeVisible();
+  // F81: the panel shows while the app is still looking. Only once that look has ended (the button offers "Check again") is the
+  // signal given back; given back sooner, the look itself gets the answer and there is no button left to press (Firefox on CI).
+  await expect(page.getByRole('button', { name: 'Check again' })).toBeVisible();
   await page.unroute('**/api/me');
   await page.getByRole('button', { name: 'Check again' }).click();
   await expect(page.getByRole('heading', { name: 'Done.' })).toBeFocused();

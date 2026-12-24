@@ -87,9 +87,9 @@
 
         <div class="keypad" role="group" aria-label="PIN keypad">
           {#each DIGITS as d (d)}
-            <button type="button" class="key" data-digit={d} onclick={() => appendDigit(d)}>{d}</button>
+            <button type="button" class="key" data-digit={d} disabled={!mounted} onclick={() => appendDigit(d)}>{d}</button>
           {/each}
-          <button type="button" class="key wide-key" data-action="n4.backspace" onclick={backspace}>Delete</button>
+          <button type="button" class="key wide-key" disabled={!mounted} data-action="n4.backspace" onclick={backspace}>Delete</button>
         </div>
 
         {#if errorText}

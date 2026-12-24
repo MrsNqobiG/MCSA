@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
 import { generate } from 'otplib';
@@ -13,6 +13,10 @@ const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_OWN
 const HAVE_KEY = /^[0-9a-f]{64}$/i.test(process.env.CLINICAL_FIELD_KEY ?? '');
 if (!HAVE_DB || !HAVE_KEY) console.error('TIER-1 mfa SKIPPED: database/key not configured.');
 const ALL = [true, true, true] as [boolean, boolean, boolean];
+const STEP = 30_000;
+/** L749: the clock stands still at `at`, so a code cannot go out of date halfway through a test. Date only: the database keeps real time. */
+const holdClock = (at: number) => { vi.useFakeTimers({ toFake: ['Date'], now: at }); };
+const stepStart = (n = 0) => (Math.floor(Date.now() / STEP) + n) * STEP;
 
 describe.skipIf(!HAVE_DB || !HAVE_KEY)('multi-factor authentication (Tier 1)', () => {
   let id: typeof import('../../src/lib/server/identity');
@@ -20,6 +24,7 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('multi-factor authentication (Tier 1)', (
   let mfa: typeof import('../../src/lib/server/mfa');
   let authz: typeof import('../../src/lib/server/authz');
   let owner: pg.Client, au: pg.Pool;
+  afterEach(() => { vi.useRealTimers(); });
   const handle = () => 'mfa_' + randomBytes(4).toString('hex');
 
   beforeAll(async () => {
@@ -81,16 +86,17 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('multi-factor authentication (Tier 1)', (
   });
 
   it('after enrolment: passphrase alone gives no session; the code does; wrong and replayed codes are refused', async () => {
+    holdClock(Date.now());
     const e = await verifiedExpert();
     const { secret } = mfa.beginEnrolment(e.handle);
-    await mfa.confirmEnrolment(e.accountId, secret, await generate({ secret }));
+    const same = await generate({ secret });
+    expect((await mfa.confirmEnrolment(e.accountId, secret, same)).ok).toBe(true);
     expect(await auth.signIn(e.handle, 'correct horse battery')).toBeNull(); // no passphrase-only session for an enrolled account
     const who = await auth.authenticate(e.handle, 'correct horse battery');
     expect(who).toMatchObject({ accountId: e.accountId, mfaEnrolled: true });
     expect(await auth.authenticate(e.handle, 'wrong')).toBeNull();
     expect(await mfa.completeSignIn(e.accountId, '123456')).toEqual({ ok: false, reason: 'bad_code' });
     // the enrolment consumed the current step — the same code cannot open a session again (replay)
-    const same = await generate({ secret });
     expect(await mfa.completeSignIn(e.accountId, same)).toEqual({ ok: false, reason: 'bad_code' });
     // move the recorded step back one, as if 30 s had passed, and the current code opens a session exactly once
     await owner.query(`UPDATE operational.accounts SET mfa_last_step = mfa_last_step - 1 WHERE id = $1`, [e.accountId]);
@@ -103,5 +109,42 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('multi-factor authentication (Tier 1)', (
     expect(t).not.toContain(e.accountId);
     expect(mfa.openPending<{ accountId: string; exp: number }>(t)?.accountId).toBe(e.accountId);
     expect(mfa.openPending('not-a-token')).toBeNull();
+  });
+
+  it('a used code stays refused in the next step, where a slightly late code would still be taken; the next code opens one session', async () => {
+    holdClock(stepStart(1) - 1); // the last millisecond of a step
+    const e = await verifiedExpert();
+    const { secret } = mfa.beginEnrolment(e.handle);
+    const used = await generate({ secret });
+    expect((await mfa.confirmEnrolment(e.accountId, secret, used)).ok).toBe(true);
+    holdClock(Date.now() + 1); // the next step starts: the case that failed by chance on 23 Dec
+    const next = await generate({ secret });
+    expect(next).not.toBe(used);
+    expect(await mfa.completeSignIn(e.accountId, used)).toEqual({ ok: false, reason: 'bad_code' });
+    expect((await mfa.completeSignIn(e.accountId, next)).ok).toBe(true);
+    for (const at of [0, STEP]) {
+      holdClock(Date.now() + at);
+      for (const code of [used, next]) expect(await mfa.completeSignIn(e.accountId, code)).toEqual({ ok: false, reason: 'bad_code' });
+    }
+  });
+
+  it('one code sent twice at the same moment opens one session, not two', async () => {
+    holdClock(stepStart());
+    const e = await verifiedExpert();
+    const { secret } = mfa.beginEnrolment(e.handle);
+    expect((await mfa.confirmEnrolment(e.accountId, secret, await generate({ secret }))).ok).toBe(true);
+    holdClock(Date.now() + STEP);
+    const code = await generate({ secret });
+    // hold his row until both have checked the code and are waiting to record it, so they truly overlap
+    const holder = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
+    await holder.connect();
+    try {
+      await holder.query('BEGIN');
+      await holder.query('SELECT 1 FROM operational.accounts WHERE id = $1 FOR UPDATE', [e.accountId]);
+      const both = Promise.all([mfa.completeSignIn(e.accountId, code), mfa.completeSignIn(e.accountId, code)]);
+      await expect.poll(async () => (await owner.query(`SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE 'UPDATE operational.accounts SET mfa_last_step%'`)).rows[0].n, { timeout: 10_000 }).toBe(2);
+      await holder.query('COMMIT');
+      expect((await both).filter((r) => r.ok)).toHaveLength(1);
+    } finally { await holder.end(); }
   });
 });

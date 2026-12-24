@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeAll } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
+import { storeAlwaysAnswers } from '../helpers/store-answers';
 
 /**
  * L51 — the code step's limit counts FAILED codes only. Before, every attempt counted, so a
@@ -14,6 +15,7 @@ describe('failure-only limit (L51)', () => {
     vi.doMock('$lib/server/private-env.js', () => ({ env: { ...process.env, RATE_LIMIT_MULTIPLIER: '1' } }));
     ({ limited, overLimit } = await import('../../src/lib/server/ratelimit'));
   });
+  beforeEach(async () => storeAlwaysAnswers((await import('../../src/lib/server/ratelimit')).LIMIT_BUDGET_MS)); // L750: with a database here, six is the shared count's limit
   it('reading the bucket never counts; six failures lock; other keys are untouched', async () => {
     const k = 'mfa:test-' + Math.random();
     for (let i = 0; i < 50; i++) expect(await overLimit(k, 6)).toBe(false); // honest sign-ins: read only

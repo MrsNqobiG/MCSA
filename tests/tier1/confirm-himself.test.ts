@@ -1,6 +1,7 @@
-import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
+import { storeAlwaysAnswers } from '../helpers/store-answers';
 
 /**
  * SG3 (operator, 22 Dec: safety gaps first; Δ199) — an open session is not enough to take a copy of his data or delete
@@ -38,6 +39,8 @@ describe.skipIf(!HAVE_DB)('his passphrase again before export and deletion (Tier
     op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
     return async () => { await op.end(); vi.doUnmock('$lib/server/private-env.js'); };
   });
+
+  beforeEach(async () => storeAlwaysAnswers((await import('../../src/lib/server/ratelimit')).LIMIT_BUDGET_MS)); // L750: five tries is the shared count's limit
 
   it('there is no way to export with a link alone (no GET)', () => { expect(exp.GET).toBeUndefined(); });
 

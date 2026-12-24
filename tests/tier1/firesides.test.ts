@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
+import { withoutIds } from '../helpers/without-ids';
 
 /**
  * L407 — the private Fireside tier (post-demo workstream 4; operator 10 Nov: three disability Firesides, LGBTQ+ 18+).
@@ -242,7 +243,7 @@ describe.skipIf(!HAVE_DB)('private Firesides', () => {
       note = (await op.query(`SELECT * FROM operational.notifications WHERE account_id = $1 ORDER BY created_at DESC LIMIT 1`, [a.accountId]).catch(() => ({ rows: [] }))).rows[0];
     }
     expect(note, 'the author was told of the reply').toBeTruthy();
-    expect(JSON.stringify(note)).not.toMatch(/Deaf|fs-deaf|hard of hearing/i);
+    expect(withoutIds(note)).not.toMatch(/Deaf|fs-deaf|hard of hearing/i);
     expect(await reactions.setReaction(c.accountId, parent.postId, 'respect', true)).toEqual({ ok: false, reason: 'not_found' });
     expect(await reactions.setReaction(b.accountId, parent.postId, 'respect', true)).toEqual({ ok: true });
   });

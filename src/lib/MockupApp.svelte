@@ -765,12 +765,23 @@
     });
     // L309 (operator, 10 Nov): the check FAILED (no signal, a timeout, an error body) — not a real "signed out". Is
     // someone known on this phone? The hint read is bounded, and the numbers never wait for it (they are already up).
+    // F67: a phone whose storage is slower than that still gets its answer used when it comes, unless something newer is
+    // known by then (a real answer, a later check, a sign-up, a deletion).
+    let failedChecks = 0;
     const afterFailedCheck = async () => {
+      const check = ++failedChecks;
       sessionFailed = true;
-      hinted = await Promise.race([signedInHint(), new Promise((r) => setTimeout(() => r(false), 1500))]).catch(() => false);
+      const hint = signedInHint().catch(() => false);
+      const inTime = await Promise.race([hint, new Promise((r) => setTimeout(() => r(null), 1500))]);
+      const useHint = (/** @type {boolean} */ yes) => {
+        if (check !== failedChecks || !sessionFailed || signedIn) return;
+        hinted = yes;
+        if (hinted) logic.setState({}); // re-render: HELP's "I'm not safe" may now show
+        askAboutEarlyTap();
+      };
+      if (inTime === null) hint.then(useHint).catch(() => {});
+      else useHint(inTime === true);
       markSessionKnown();
-      if (hinted) logic.setState({}); // re-render: HELP's "I'm not safe" may now show
-      askAboutEarlyTap();
       window.addEventListener('online', recheck, { once: true }); // ask again when signal returns (the browser's own event; no polling)
     };
     let rechecking = false;

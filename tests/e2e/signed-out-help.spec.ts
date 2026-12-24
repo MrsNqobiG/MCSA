@@ -30,6 +30,13 @@ async function atHelp(page: Page) {
   await expect(page.locator(BUTTON)).toBeVisible();
   return handle;
 }
+/** The phone has kept that someone was signed in here (a tag, no name): written just after the check answers. */
+const hintKept = (page: Page) => expect.poll(() => page.evaluate(() => new Promise<boolean>((resolve) => {
+  const r = indexedDB.open('mcsa-queue');
+  r.onupgradeneeded = () => r.transaction?.abort();
+  r.onerror = () => resolve(false);
+  r.onsuccess = () => { try { const g = r.result.transaction('keys').objectStore('keys').get('hint'); g.onsuccess = () => { r.result.close(); resolve(Boolean(g.result)); }; } catch { r.result.close(); resolve(false); } };
+})), { timeout: 10_000 }).toBe(true);
 const endSession = (page: Page) => post(page, '/api/auth/signout', {});
 async function signIn(page: Page, handle: string) {
   await page.goto('/signin');
@@ -81,6 +88,7 @@ test('the reply is lost: it is sent again under the same one-time reference, and
 for (const first of ['the start-up answer', 'the request'] as const) {
   test(`no signal at start, then signal, ${first} landing first: one request and one true line`, async ({ page }) => {
     await atHelp(page);
+    await hintKept(page); // F67: leaving before the phone has kept it is the other way the button never comes
     // he opens the app with no answer from us; his phone still knows someone was signed in here
     let up = false;
     await page.route('**/api/me', async (r) => { if (!up) { await r.abort(); return; } if (first === 'the request') await new Promise((x) => setTimeout(x, 1500)); await r.continue(); });
@@ -170,4 +178,49 @@ test('left on the phone from before, and a different man signs in: he sees nothi
   expect(answered, 'never accepted under his session').not.toContain(200);
   const mine = await (await page.request.get('/api/me')).json();
   expect(mine.handle).toBe(second);
+});
+
+/** F67: the phone's own storage takes 3 seconds to answer each time it is opened, from the next page on. */
+const slowStorage = (page: Page) => page.addInitScript(() => {
+  const open = indexedDB.open.bind(indexedDB);
+  indexedDB.open = ((...a: Parameters<typeof indexedDB.open>) => {
+    const req = open(...a);
+    let handler: ((e: Event) => void) | null = null;
+    Object.defineProperty(req, 'onsuccess', { configurable: true, set: (h) => { handler = h; }, get: () => handler });
+    req.addEventListener('success', (e) => { setTimeout(() => handler?.call(req, e), 3000); });
+    return req;
+  }) as typeof indexedDB.open;
+});
+// F67 (PR 57's CI run: with no signal the button never came, in 2 minutes). The app gave the phone 1.5 s to say whether someone
+// was signed in here, then dropped the answer for good. The numbers never wait for it; the button comes when it answers.
+for (const at of ['help', 'home'] as const) {
+  test(`no signal and slow phone storage, opened at ${at}: "I'm not safe" still comes, and is kept (F67)`, async ({ page }) => {
+    await atHelp(page);
+    await hintKept(page);
+    await slowStorage(page);
+    await page.route('**/api/**', (r) => r.abort());
+    await page.goto(`/?screen=${at}`);
+    await expect(page.locator('html[data-ready]')).toBeAttached();
+    if (at === 'home') await page.locator('button.tab.help').click();
+    await expect(page.locator(NUMBERS).first()).toBeVisible({ timeout: 2000 });
+    await page.locator(BUTTON).click({ timeout: 10_000 });
+    await page.locator('[data-action="askNowYes"]').click();
+    await expect(page.locator(STATUS)).toContainText('not sent yet', { timeout: 15_000 });
+    await expect.poll(() => kept(page), { timeout: 15_000 }).toBe(1);
+  });
+}
+test('no signal at start, then signal and a real "signed out", then the late answer: the button does not come back (F67)', async ({ page }) => {
+  await atHelp(page);
+  await hintKept(page);
+  await endSession(page);
+  await slowStorage(page);
+  let up = false;
+  await page.route('**/api/me', (r) => up ? r.continue() : r.abort());
+  await page.goto('/?screen=help');
+  await expect(page.locator('html[data-ready]')).toBeAttached();
+  await page.waitForTimeout(1700); // past the app's own wait, before the phone answers
+  up = true;
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.evaluate(() => window.dispatchEvent(new Event('online')))]);
+  await page.waitForTimeout(4000);
+  await expect(page.locator(BUTTON)).toHaveCount(0);
 });

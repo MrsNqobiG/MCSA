@@ -151,6 +151,33 @@ test('the first time on this phone, he reports a post from Home with no signal: 
   await expect.poll(async () => (await reports(me)).map((r) => r.target_ref)).toEqual([id]);
 });
 
+// F77: the first time on a phone there is a moment before it has recorded who he is. Slow Firefox on CI hit it (this file's
+// two reports said "not kept"). Here that moment is held open, so any browser shows the fault.
+test('F77: a report sent in the phone\'s first moment, before it knows who he is, waits for that and is kept', async ({ page, browser }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  const me = name('pr_'), bro = name('ps_'), words = 'first moment ' + name('');
+  const c = await browser.newContext(); const b = await c.newPage(); await signup(b, bro);
+  const id = (await send(b, '/api/posts', { roomId: 'father', body: words })).body.postId as string; await c.close();
+  await signup(page, me);
+  let answer!: () => void; const held = new Promise<void>((r) => { answer = r; });
+  await page.route('**/api/dm/receipts', async (route) => { const res = await route.fetch(); await held; await route.fulfill({ response: res }); });
+  const asked = page.waitForRequest('**/api/dm/receipts');
+  await page.goto('/?screen=home');
+  const post = page.locator('[data-screen-label="A4 Home feed"] .post', { hasText: words });
+  await expect(post).toBeVisible();
+  await asked; // the phone has asked who he is, and has no answer yet
+  await page.route('**/api/reports', (r) => r.abort());
+  await post.getByRole('button', { name: 'Report', exact: true }).click();
+  await page.getByRole('button', { name: 'Send report' }).click();
+  await page.waitForTimeout(300); // he has pressed; only now does the answer come
+  answer();
+  await expect(page.locator('[data-host-screen="report"]')).toContainText('Kept on this phone.');
+  expect(await reports(me)).toHaveLength(0);
+  await page.unroute('**/api/reports');
+  await page.goto('/goals');
+  await expect.poll(async () => (await reports(me)).map((r) => r.target_ref)).toEqual([id]);
+});
+
 test('the block can not go yet but messages can: what he wrote to that man never goes, not even after he unblocks him; his last choice is the one that counts', async ({ page, browser }) => {
   test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
   test.setTimeout(90_000);

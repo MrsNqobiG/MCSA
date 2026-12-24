@@ -7397,3 +7397,16 @@ GUARD: `tests/e2e/passphrase-step.spec.ts`
 - **Other lists checked:** the raw lists in the help directory and the moderators' page post as plain forms and are not touched by the code; the one on Share a booking is drawn only after the code has come.
 - **Checks:** `tests/e2e/early-pick.spec.ts` (new, 2): both failed before the fix ("Received: ''"), pass after; Safari's engine 6 of 6. Chromium on the pages that use the control and the access checks: 241 passed. Before this change the whole Chromium suite on the branch below passed 1,305 of 1,305.
 GUARD: `tests/e2e/early-pick.spec.ts`
+### F77 — DEFECT: what a man did in a phone's first moment with no signal was not kept (24 Dec 2026)
+- **Limitation first:** found from three Firefox failures on CI (`protect-offline.spec.ts:134` and `:207`, `today-card.spec.ts:89`). Firefox is not installed here, so the proof is in Chromium, where the same moment is held open on purpose. For `today-card` the cause is inferred, not proven: its fix is a wait in the test only. The same one line was added for messages (`act`), which has no test of its own.
+- **The fault:** the first time a man opens the app on a phone (or after a log-out), the phone asks the server who he is and records it. Until that record is written, nothing can be kept. A report, block, mute or post made in that moment with no signal was answered "we can't say if it was sent" or "Not posted", when waiting a few hundredths of a second would have kept it. Slow Firefox on CI stretched the moment enough to hit it.
+- **Fix:** `src/lib/message-store.ts` `namedSoon`: a report, block, mute, message or post waits for that record, for at most 1.5 seconds, before it is kept. If the record never comes it is told as before; nothing is claimed.
+- **Checks:** two new tests hold the server's "who he is" answer back until after he has pressed: `protect-offline.spec.ts` (report) and `post-offline.spec.ts` (post). Both fail without the fix, with CI's exact words, and pass with it. `today-card.spec.ts` now waits until the saved posts can be found with no signal before it goes on.
+GUARD: `tests/e2e/protect-offline.spec.ts`, `tests/e2e/post-offline.spec.ts`
+
+### F78 — DEFECT: links under "My awards" moved as the list loaded, so a tap could land on nothing (24 Dec 2026)
+- **Limitation first:** fixed on My awards only. At least 18 other pages have a "Back to…" link under a part that loads and so can move in the same way; they are not changed here. It belongs with the shared loading states, as one rule for all pages.
+- **The fault (CI, Safari and Safari phone size, three times: `course-votes.spec.ts:27`):** the links at the foot of My awards were drawn under the "loading" line. When his awards arrived they jumped down, and a tap aimed at "Course awards" landed on plain text. The page stayed where it was.
+- **Fix:** those links are drawn only once the list has been read (also when it fails or he is signed out). The help link is not one of them and is always there.
+- **Checks:** `tests/e2e/crew-huddles.spec.ts` (new test: the list is held; no link while it loads, help still there; links after).
+GUARD: `tests/e2e/crew-huddles.spec.ts`

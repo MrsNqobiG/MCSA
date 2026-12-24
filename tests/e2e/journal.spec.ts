@@ -213,6 +213,7 @@ test('F13: clearing the box forgets the draft; "Leave now" keeps it; saving in o
   await expect(page.locator('main')).toHaveAttribute('data-draft', 'kept');
   await page.getByRole('button', { name: 'Leave now' }).click();
   await expect(page).not.toHaveURL(/journal/);
+  await page.waitForLoadState(); // F86: Firefox refuses a goto sent while the page it was just sent to is still arriving
   await page.goto('/journal'); await ready(page);
   await expect(box(page)).toHaveValue('first try');
   await box(page).fill('');

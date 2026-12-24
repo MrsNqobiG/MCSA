@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
 import pg from 'pg';
 import net from 'node:net';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { storeAlwaysAnswers } from '../helpers/store-answers';
 
 /**
  * L94 — Step-up item 4, shared rate limits with flood protection (operator 29 Oct, canonical Finding C8; ASVS L84
@@ -17,6 +18,11 @@ import { randomBytes, randomUUID } from 'node:crypto';
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL && process.env.PG_URL_OWNER);
 if (!HAVE_DB) console.error('TIER-1 shared-limits SKIPPED: database not configured. Not closable on a skip.');
 
+/** L750: for the tests below that need the shared store's own answer, however slow the machine */
+let undoAnswers = () => {};
+const storeAnswers = (m: { LIMIT_BUDGET_MS: number }) => { undoAnswers = storeAlwaysAnswers(m.LIMIT_BUDGET_MS); };
+afterEach(() => { undoAnswers(); undoAnswers = () => {}; });
+
 describe.skipIf(!HAVE_DB)('shared rate limits and flood protection (Tier 1)', () => {
   let owner: pg.Client;
   beforeAll(async () => {
@@ -31,6 +37,7 @@ describe.skipIf(!HAVE_DB)('shared rate limits and flood protection (Tier 1)', ()
     const key = 'test-shared:' + randomBytes(6).toString('hex');
     vi.resetModules();
     const a = await import('../../src/lib/server/ratelimit');
+    storeAnswers(a);
     for (let i = 0; i < 3; i++) expect(await a.limited(key, 3, 60_000)).toBe(false);
     vi.resetModules(); // a second process: a fresh, empty in-memory map
     const b = await import('../../src/lib/server/ratelimit');
@@ -288,6 +295,7 @@ describe('every counted attempt reaches the shared bucket (L104, from the L102 s
   it('a critical key under its limit is never refused just for being concurrent — and every attempt is counted', async () => {
     vi.resetModules();
     const m = await import('../../src/lib/server/ratelimit');
+    storeAnswers(m);
     const key = 'mfa:' + randomBytes(4).toString('hex');
     const rs = await Promise.all(Array.from({ length: 8 }, () => m.limited(key, 20, 60_000)));
     expect(rs.every((x) => x === false)).toBe(true);
@@ -364,6 +372,7 @@ describe('sign-in codes: reserve before verifying (L105, from the independent re
   it('honest sign-ins never use the budget: ten successes, then six wrong codes still all get checked', async () => {
     vi.resetModules();
     const m = await import('../../src/lib/server/ratelimit');
+    storeAnswers(m);
     const key = 'mfa:' + randomBytes(4).toString('hex');
     for (let i = 0; i < 10; i++) expect((await m.guardedAttempt(key, 6, 5 * 60_000, async () => ({ ok: true as const }))).limited).toBe(false);
     const reached = { n: 0 };
@@ -452,6 +461,7 @@ describe('the per-process map has a hard cap and never evicts an open window (L1
     vi.resetModules();
     vi.doMock('$lib/server/private-env.js', () => ({ env: new Proxy({}, { get: (_t, k) => (k === 'RATE_LIMIT_MULTIPLIER' ? '1' : process.env[k as string]), has: (_t, k) => k in process.env || k === 'RATE_LIMIT_MULTIPLIER', ownKeys: () => [...new Set([...Object.keys(process.env), 'RATE_LIMIT_MULTIPLIER'])], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) }) }));
     const m = await import('../../src/lib/server/ratelimit');
+    storeAnswers(m);
     m._setLocalCap(20);
     for (let i = 0; i < 20; i++) await m.limited('recover:' + randomBytes(4).toString('hex'), 3, 60 * 60_000); // fill the class
     const key = 'recover:' + randomBytes(4).toString('hex');
@@ -524,6 +534,7 @@ describe('the overflow sketch is a fall-back figure only (L111, from the pre-com
   it('store UP, recovery class full and its sketch inflated by an outsider: an honest first recovery is decided by the store', async () => {
     vi.resetModules(); live();
     const m = await import('../../src/lib/server/ratelimit');
+    storeAnswers(m);
     m._setLocalCap(20); m._setSketchWidth(2);
     const tag = randomBytes(3).toString('hex');
     for (let i = 0; i < 20; i++) await m.limited(`recover:fill${tag}${i}`, 3, 60 * 60_000);

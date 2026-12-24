@@ -145,7 +145,9 @@ test('another man on this phone sees neither the waiting post nor the draft, and
   await home(page).locator('[data-action="goComposer"]').click();
   await expect(composer(page).getByRole('textbox')).toHaveValue('');
   expect(await landed(words)).toEqual([]);
-  expect(await later(page)).toBeNull();
+  // F89: the "something waits" mark is worked out again for the man now here when the phone next tries to send, which is behind the
+  // page. It shows him nothing and sends nothing (checked above); the test waits for it to go, it does not read it at once.
+  await expect.poll(() => later(page)).toBeNull();
 });
 
 test('the app is closed while it says Sending: the post is still on its way when he comes back; another post in the box is never lost to a take-back', async ({ page }) => {
@@ -244,12 +246,14 @@ test('refused while he writes the next one: both are kept, also after the app is
   test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
   const words = 'no to this ' + name(''), next = 'the next ' + name('');
   await signup(page, name('py_')); await toHome(page, true);
-  let answer = () => {};
-  await page.route('**/api/posts', async (r) => { await new Promise<void>((ok) => { answer = ok; }); await r.fulfill({ status: 403, json: { ok: false, reason: 'paused', message: 'Not posted: a moderator paused your posting in this room for now.' } }); });
+  // F89: the refusal is let go only once the post has reached the server's door. On a slow machine "answer" was called before the
+  // post had been sent, did nothing, and the post then waited for ever.
+  let answer = () => {}, atDoor = () => {}; const sent = new Promise<void>((ok) => { atDoor = ok; });
+  await page.route('**/api/posts', async (r) => { await new Promise<void>((ok) => { answer = ok; atDoor(); }); await r.fulfill({ status: 403, json: { ok: false, reason: 'paused', message: 'Not posted: a moderator paused your posting in this room for now.' } }); });
   await write(page, words);
   await composer(page).locator('[data-action="share"]').click();
   await write(page, next);
-  answer();
+  await sent; answer();
   await expect(page.locator('[data-host-screen="queued"]')).toContainText('a moderator paused your posting');
   await page.locator('[data-host-screen="queued"]').getByRole('button', { name: 'Sharp', exact: true }).click();
   await page.waitForTimeout(900);

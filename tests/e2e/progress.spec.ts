@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Browser } from '@playwright/test';
+import { pressInView } from './targets';
 import AxeBuilder from '@axe-core/playwright';
 import pg from 'pg';
 import presets from '../../config/avatar-presets.v0.json' with { type: 'json' };
@@ -29,7 +30,7 @@ async function planWithOneStep(page: Page) {
   await page.getByRole('button', { name: '15 minutes of phone-free time with my child' }).click();
   await page.getByLabel('When (a time or a place)').fill('after supper');
   await page.getByLabel('I will (one tiny step)').fill('put my phone in the kitchen');
-  await page.getByRole('button', { name: 'Save my goal' }).click();
+  await pressInView(page.getByRole('button', { name: 'Save my goal' }));
   await page.getByRole('button', { name: 'Done today' }).click();
   await expect(page.getByText('Today: done.')).toBeVisible();
 }

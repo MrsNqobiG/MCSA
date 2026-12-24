@@ -7424,3 +7424,10 @@ GUARD: `tests/e2e/post-offline.spec.ts`
 - **Change:** the journal marks, for tests only and not shown, whether the words in the box are on the phone yet (`data-draft`). The test waits for that before pressing "Leave now", so it proves what is promised: words on the phone survive the quick way out. No change to what a man sees or to the 200 ms.
 - Safari's engine: 22 of 22. Chromium with the accessibility run: 196 of 196. Types unchanged at 233.
 GUARD: `tests/e2e/journal.spec.ts`
+
+### F85 — The Goals tests no longer lose a press in Firefox (24 Dec 2026)
+- **Limitation first:** this covers only the presses in `goals.spec.ts` and the "Save my goal" press in four other test files. Every other test can still lose a press in Firefox the same way; a fix for all of them belongs in the test setup (`docs/plan/needs-ci.md`). `week-checkins.spec.ts:101` still failed once in 180 here, at a page load inside a poll (line 103), which is a different fault and stays open.
+- **Cause (measured, F79):** when the driver scrolls a button into view and presses in one step, Firefox can deliver the finger-up with no finger-down, and nothing is pressed. CI hit it again on the Goals form (`goals.spec.ts:109` on PR 43 `e9073c1`, `journeys.spec.ts:53` on PR 59).
+- **Fix (tests only):** a helper, `pressInView`, scrolls the button into view, lets two frames pass, then presses once. No retry and no longer timeout.
+- **Measured in Firefox, the same mix that failed 2 to 4 times in 180 before:** with only "Save my goal" covered, 1 in 180 (a different, uncovered press in the same file); with every press in the Goals file covered, 0 lost presses in 180.
+GUARD: `tests/e2e/targets.ts` (`pressInView`), `tests/e2e/goals.spec.ts`

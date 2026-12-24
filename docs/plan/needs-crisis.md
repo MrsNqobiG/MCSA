@@ -88,3 +88,8 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 ## A test of yours that can fail by chance (seen on CI, 24 Dec 2026)
 - `tests/tier1/ask-expert.test.ts:86` checks that the sealed bytes do not match `/synthetic|knee|gp/i`. Sealed bytes are random, and the two letters "gp" turn up in them now and then: on PR 43 (`131c190`) the bytes held "£GPrj" and the test failed. Nothing was leaked.
 - **Suggested:** check for the whole words that were typed (longer than two letters), or check the bytes are not the plain text. I have not changed your test.
+
+## A Help-screen test of yours failed once on CI (24 Dec 2026)
+- `tests/e2e/signed-out-help.spec.ts:82` ("no signal at start, then signal, the start-up answer landing first"), mobile Chrome, PR 57 commit `cc679cc`: waited 120 s for `[data-host="help-not-safe"] button` after `goto('/?screen=help')` with `/api/me` aborted. The button never appeared.
+- The page snapshot shows the help numbers were on screen. Only the "not safe" part was missing.
+- Seen once, not reproduced here, nothing of yours changed. That branch does not touch the Help screen or this test.

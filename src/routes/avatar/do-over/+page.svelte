@@ -57,7 +57,7 @@
       <button type="submit" class="lk-btn ghost wide" disabled={!ready}>Try the request (demo)</button>
       <p role="status">{tried ? 'Demo only: nothing was posted or kept. Your words are still in the box.' : ''}</p>
     </form>
-    <p>Not decided yet: how many brothers must say yes, how long they get, how often you can ask, and who checks a request.</p>
+    <p>When it works, five brothers must say yes within 7 days. Not decided yet: how often you can ask, and who checks a request.</p>
     <p><a class="back" href="/avatar/do-over/vote">See what the brothers would see</a></p>
     <p><a class="back" href="/avatar/do-over/result">See how the answer would look</a></p>
     <p><a class="back" href="/profile/avatar">Back to my avatar</a></p>

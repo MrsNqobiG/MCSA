@@ -102,7 +102,7 @@
       "status": "demo",
       "how": "set by hand",
       "evidence": "/welcome/invite — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "no code checker and entry not decided, so no code box; no partner named"
+      "note": "no code checker, so no code box; a link that fills a one-use code (operator, 24 Dec)"
     },
     {
       "code": "ON-04",
@@ -465,7 +465,7 @@
       "status": "demo",
       "how": "set by hand",
       "evidence": "/avatar/do-over — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16)",
-      "note": "no request can be posted; his own picture is real; vote rules undecided"
+      "note": "no request can be posted; his own picture is real; five yes votes in 7 days, no vote on the server"
     },
     {
       "code": "ON-22",
@@ -3479,7 +3479,7 @@
       "status": "demo",
       "how": "set by hand",
       "evidence": "/better-man/courses/awards — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "no vote on the server, so no ballot; eligibility and period are open"
+      "note": "no vote on the server, so no ballot; finishers vote once a year (operator, 24 Dec)"
     },
     {
       "code": "BM-28",

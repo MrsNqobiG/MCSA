@@ -26,7 +26,7 @@
     </section>
     <section class="panel" aria-labelledby="s-wait" data-screen-code="HP-25" data-not-built>
       <h2 id="s-wait">If the free sessions run out</h2>
-      <p>The plan is a set number of sessions a year, and a waitlist when they run out. The number isn't decided, and there's no waitlist to join yet.</p>
+      <p>The plan is three free sessions a year for each man, if sponsors fund them, and a waitlist when they run out. Nobody is counting yet, and there's no waitlist to join.</p>
       <p>Crisis help will never be limited.</p>
       <a class="back" href="/directory">Free services near you</a>
       <a class="back" href="/ask-expert">Ask an expert</a>

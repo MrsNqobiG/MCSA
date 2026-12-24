@@ -49,7 +49,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | A0 | Landing | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | ON-27 | 18+ confirmation | [D] NEW | partly works | set by hand | /welcome/age — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — 18+ gate page; help first, 320 px, axe |
 | ON-28 | Welcome story (skippable) | [D] NEW | partly works | set by hand | /welcome/story — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
-| ON-31 | Invite code entry (founding cohort) | [P] NEW | demo only | set by hand | /welcome/invite — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — no code checker and entry not decided, so no code box; no partner named |
+| ON-31 | Invite code entry (founding cohort) | [P] NEW | demo only | set by hand | /welcome/invite — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — no code checker, so no code box; a link that fills a one-use code (operator, 24 Dec) |
 | ON-04 | Choose your language | [-] MERGED into ST-04 | removed or merged | list disposition | MERGED into ST-04 |
 | ON-05 | What is MCSA? | [P] keep | partly works | set by hand | /welcome/about — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — no audio/video; read-aloud uses the phone voice |
 | N5 | Free webinars, no account | [D] changed | named in code and tests (unchecked) | text search | src/routes/webinars/+page.svelte, tests/e2e/onboarding-batch-03-part1.spec.ts |
@@ -82,7 +82,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-20 | Lock MCSA with a PIN? | [P] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part2.spec.ts |
 | N4 | PIN set / PIN unlock | [D] changed | skeleton only: hidden, not built (still to do) | set by hand | /lock/pin, /lock/unlock — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — PIN lock NOT switched on (operator item) |
 | N101 | First milestone | [D] changed | named in code, no test (unchecked) | text search | src/routes/milestones/[id]/+page.svelte |
-| ON-21 | Ask the brothers for a new avatar | [D] changed | demo only | set by hand | /avatar/do-over — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — no request can be posted; his own picture is real; vote rules undecided |
+| ON-21 | Ask the brothers for a new avatar | [D] changed | demo only | set by hand | /avatar/do-over — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — no request can be posted; his own picture is real; five yes votes in 7 days, no vote on the server |
 | ON-22 | Do-over vote card | [D] changed | demo only | set by hand | /avatar/do-over/vote — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — made-up man; a yes is never counted |
 | ON-23 | Do-over result | [P] keep | demo only | set by hand | /avatar/do-over/result — tests/e2e/recovered-batch-6.spec.ts (chromium pass 23 Dec 2026, Postgres 16) — both answers shown as examples; nobody can have one |
 | ON-24 | Welcome back | [D] keep | named in code and tests (unchecked) | text search | src/lib/onboarding-part2.js, tests/e2e/onboarding-batch-04-part3.spec.ts |
@@ -381,7 +381,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-23 | Deletion pending | [D] changed | not found in code | text search |  |
 | N104 | Goodbye | [D] changed | partly works | set by hand | /goodbye — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
 | BM-26 | Awards (in Profile) | [D] moved from §3; renamed | not found in code | text search |  |
-| BM-27 | Cast a vote | [P] moved from §3 | demo only | set by hand | /better-man/courses/awards — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — no vote on the server, so no ballot; eligibility and period are open |
+| BM-27 | Cast a vote | [P] moved from §3 | demo only | set by hand | /better-man/courses/awards — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — no vote on the server, so no ballot; finishers vote once a year (operator, 24 Dec) |
 | BM-28 | Vote saved and results | [P] moved from §3 | demo only | set by hand | /better-man/courses/awards — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16) — section of the course awards page; no winner shown, none exists |
 
 ## §7 Grootman (mentor) journey

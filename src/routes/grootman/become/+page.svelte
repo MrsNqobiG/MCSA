@@ -25,6 +25,7 @@
     <section class="panel" aria-labelledby="gm01-is">
       <h2 id="gm01-is">What it asks of you</h2>
       <ul>
+        <li>Three months as an active member, and one brother or staff member who vouches for you.</li>
         <li>Training before you're matched with anyone.</li>
         <li>An agreement on how you'll treat the men you walk with.</li>
         <li>Regular check-ins with the coordinator.</li>

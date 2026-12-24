@@ -15,6 +15,7 @@
     <p class="lede">When MCSA launches, the first men will join by invite. This is a test version, so you don't need one.</p>
     <section class="panel" aria-labelledby="on31-code" data-not-built>
       <h2 id="on31-code">If you were given a code</h2>
+      <p>Your invite will be a link that fills in the code for you, or you can type it. Each code will work once.</p>
       <p>The app can't check codes yet, so there is nowhere to type it. Keep it safe.</p>
     </section>
     <section class="panel" aria-labelledby="on31-none">

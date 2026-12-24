@@ -43,7 +43,7 @@
     </section>
     <section class="panel" aria-labelledby="n30-now">
       <h2 id="n30-now">What you can do now</h2>
-      <p>Message your professional in the app, from their profile, and ask how the session will happen.</p>
+      <p>For a call or video session, you and the professional agree how to talk. Message them in the app, from their profile.</p>
       <a class="ghost" href="/?screen=experts">Find their profile</a>
       <p>You never have to give a phone number here.</p>
     </section>

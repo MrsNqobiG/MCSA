@@ -16,6 +16,7 @@
     <section class="panel" aria-labelledby="bm27-vote" data-not-built>
       <h2 id="bm27-vote">How voting will work</h2>
       <p>You'll vote for a course that helped you. This vote is for courses only, never for brothers.</p>
+      <p>You can vote for a course once you've finished it. Voting opens once a year, before the yearly conference.</p>
       <p>Your vote will be secret.</p>
     </section>
     <section class="panel" aria-labelledby="bm28-results" data-screen-code="BM-28" data-not-built>

@@ -6442,3 +6442,17 @@ GUARD: `tests/tier1/expert-sessions.test.ts`, `tests/unit/recovered-batch-8.test
 - **Left for the Crisis builder:** GM-23 to GM-26, what to do when a man is in danger. These pages only link to /help.
 - **First visit:** the six pages took it to 132.058 of 132 kB. The build trim from PR 2 (G57: staff notes and translation sources stay out of the browser) is brought over unchanged. The limit is not raised.
 GUARD: `tests/unit/grootman-demo.test.ts`, `tests/e2e/grootman-demo.spec.ts`
+
+### G60 — eight operator decisions put into the pages (24 Dec 2026)
+- **Limits first:** words only. No limit, vote, code or application check exists on the server, and every page still says so.
+- **Decided by the operator in chat, 24 Dec 2026:**
+  1. Calls and video: keep the choices; the man and the professional agree how to talk. Compare providers; nothing is bought.
+  2. Course awards: only men who finished a course vote for it, once a year before the conference.
+  3. Avatar do-over: five yes votes within 7 days. How often he may ask is still open.
+  4. Free sessions: three a year for each man, if sponsors fund them.
+  5. Invites: a link that fills in the code; he can also type it; each code works once.
+  6. Grootman applicants: three months as an active member, with one brother or staff member vouching. A person decides.
+  7. Community partners: registered non-profits, clinics and faith or sports groups; two founders check each one and record it.
+  8. json-render: a small trial (three screens, three variations each) outside the app. OpenUI is not used: it needs an AI model running.
+- **Not yet in `operator/OPERATOR_DECISIONS_2026-10-19.md`:** that file is the record of note and was not edited here.
+GUARD: `tests/unit/operator-decisions-24-dec.test.ts`

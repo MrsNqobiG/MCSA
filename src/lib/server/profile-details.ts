@@ -12,13 +12,13 @@ const shape = (r?: Shown): Shown => ({ province: r?.province ?? null, languages:
 
 /** His own. Whether another man may open his profile at all is decided first, by profileRooms. */
 export async function detailsOf(accountId: string): Promise<Shown> {
-  return shape((await getPool('operational').query(`SELECT province, languages, scene FROM operational.profiles WHERE account_id = $1`, [accountId])).rows[0]);
+  return shape((await getPool('operational').query(`SELECT shown_province AS province, languages, scene FROM operational.profiles WHERE account_id = $1`, [accountId])).rows[0]);
 }
 
 export async function saveDetails(accountId: string, d: Details): Promise<void> {
   await getPool('operational').query(
-    `INSERT INTO operational.profiles (account_id, province, languages) VALUES ($1, $2, $3)
-     ON CONFLICT (account_id) DO UPDATE SET province = EXCLUDED.province, languages = EXCLUDED.languages, updated_at = now()`,
+    `INSERT INTO operational.profiles (account_id, shown_province, languages) VALUES ($1, $2, $3)
+     ON CONFLICT (account_id) DO UPDATE SET shown_province = EXCLUDED.shown_province, languages = EXCLUDED.languages, updated_at = now()`,
     [accountId, d.province, LANGUAGES.filter((l) => d.languages.includes(l))]);
 }
 

@@ -7845,3 +7845,9 @@ Limits first: no code changed here. The passphrase step was built by the Crisis 
 - Checks: `settings-batch-11-part1`, `passphrase-step` 12 of 12 and `leaving`, `privacy-checkin` 9 of 9, each on Chromium, mobile Safari and Firefox; `confirm-himself` and `goodbye` tier-1 14 of 14.
 - `docs/plan/needs-crisis.md`: that request is marked done.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
+### F111 — A message notice could be written just after he removed the conversation (24 Dec 2026)
+Limits first: the timing was not reproduced here; it showed once in CI. The fix closes it by rule, and the new test plays the late notice by hand.
+**DEFECT (CI, PR 68 `build-audit-test`, `tests/tier1/dm.test.ts` MS-25):** the notice for a new message is written after the message is saved and is not waited for. If he removed the conversation in that moment, the removal cleared his notices first and the late one landed after it: a notice for a conversation he had just removed. The same could happen when the message was deleted or he had already read it.
+- The notice is now written only while that brother still has an unread, undeleted message waiting for him in that conversation (`src/lib/server/notifications.ts`). Removing, reading and deleting all end that, so a late notice finds nothing to tell.
+- Checks: all tier-1 tests 842 passed; Chromium dm, messages, notifications 28 of 28.
+GUARD: `tests/tier1/dm.test.ts`

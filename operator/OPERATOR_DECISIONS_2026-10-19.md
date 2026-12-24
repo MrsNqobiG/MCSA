@@ -1049,3 +1049,9 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **Host:** Render, not Fly. The operator: "i don't wanna use flyy..... let's rather use render".
 - **Where:** told that Render has no South African region, and that keeping health data abroad is a cross-border transfer under POPIA s72, the operator chose "Render Frankfurt + lawyer".
 - **Until a lawyer signs off, only synthetic or demo data goes there.** Creating anything on Render still needs the operator's yes (CLAUDE.md §12.2).
+
+## 23 Dec — An early "I'm not safe" press may be kept for a few minutes (operator, in chat with the Crisis and security builder)
+- **Asked:** 'May the phone briefly keep an encrypted note that he pressed "I'm not safe" early, so the app can ask whether to send the request once it loads?' **Answer: "yes to both"** (the other question was merging PRs 49, 51, 52 and 53 in that order after 41, once their checks are green).
+- **"Early"** means before the app's code is running, when the button could only open the numbers. The numbers still open at once. Nothing is sent unless he says Yes when asked.
+- The supervisor session had recommended keeping nothing; the operator decided this directly.
+- **Open for the clinician:** how many minutes (10 is the build's proposal) and the words he reads.

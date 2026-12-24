@@ -7761,3 +7761,10 @@ Limits first: a test change only, in a test that came from main with the map cou
 - Each count is now followed to its end before the test looks (a spy around `countOnMap` that runs the real one); the 150 ms only lets a just-answered check-in start its count; a count that never ends is given up on after 5 s. The download test waits the same way.
 - Proof of the wait: with every count held back 600 ms and 1,500 ms (`MAP_COUNT_TEST_DELAY_MS`), 16 of 16 pass; before the change the same delay could not pass.
 GUARD: `tests/tier1/map-count.test.ts`
+
+### F114 — F113's wait started each count a moment late, and one test then saw a "yes" before the province (24 Dec 2026)
+Limits first: a test change only. It also shows a small gap in the product that is the Crisis builder's to close (noted in `docs/plan/needs-crisis.md`): saying yes to the map is saved in two steps, the yes and then the province. A count that runs between the two puts that man under no province for the day. No name, mood or time is involved; one man is in the wrong row.
+**DEFECT (mine, CI, PR 46 `build-audit-test`, `tests/tier1/map-count.test.ts` "several counted at the very same moment"):** F113 wrapped every count in a timer, even with no delay asked for. Counts from check-ins made before his yes were then still running while he said yes, and two of eight were counted under no province ("expected { none: 2, Gauteng: 6 }").
+- With no delay asked for, the real count now starts at once, as it does in the app. The test also waits for the before-yes counts to end before his yes, which is what it meant to test.
+- 16 of 16 three times in a row, and 16 of 16 with every count held back 600 ms.
+GUARD: `tests/tier1/map-count.test.ts`

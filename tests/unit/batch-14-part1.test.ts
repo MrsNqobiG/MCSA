@@ -15,7 +15,7 @@ describe('Man Power terms and the brother\'s fund copy', () => {
     const t = BETTER_MAN_MORE.manPowerTerms;
     expect(t.clauses.join(' ')).toMatch(/At most 25 a day/);
     expect(t.clauses.join(' ')).toMatch(/challenge score/);
-    expect(BETTER_MAN_MORE.manPowerTermsNote).toMatch(/LEGAL-UNSIGNED.*NEEDS-SOURCE/); // the marks are for us
+    expect((BETTER_MAN_MORE as { _refs: Record<string, string> })._refs.manPowerTermsNote).toMatch(/LEGAL-UNSIGNED.*NEEDS-SOURCE/); // the marks are for us
     expect(JSON.stringify(t)).not.toMatch(/⟦|UNSIGNED|NEEDS-SOURCE/); // and never on a man's screen
   });
   it('the fund says when it is empty, who sees a request, and what a named brother is told (F15)', () => {

@@ -1,4 +1,17 @@
 {
+  "_refs": {
+    "mj30.lossEncouragement": "Δ127",
+    "mj30.noNumbersNote": "Δ175",
+    "mj31.seasonLabel": "⟦OPEN-OPERATOR: season dates⟧",
+    "mj31.lead": "Δ125",
+    "mj31.breakMonthNote": "Δ137 · Δ145",
+    "n11.lead": "§12.3",
+    "n11.scheduleLabel": "⟦NEEDS-SOURCE: the ritual's day and time per Fireside⟧",
+    "mj06.defaultLengthOpen": "⟦OPEN-OPERATOR: default timeout length set by moderation lead⟧",
+    "mj09.autoReasons.link": "Δ045",
+    "mj09.autoReasons.new_account": "threshold OPEN",
+    "mj09.autoReasons.scam_word": "threshold OPEN"
+  },
   "version": "v0",
   "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Batch 06 (§2 Majita, part 2 of 3), reviewed 19 Dec: the MJ-07 heavy-words card copy was removed (crisis path, Crisis team). Zero helpline numbers and zero raw hex colours live here.",
   "mj06": {

@@ -7864,3 +7864,9 @@ Limits first: the fault this is aimed at has only ever happened on GitHub's Fire
 - `tests/e2e/goals.spec.ts`: the "browser never answers the open" test now puts a store there first, because a look no longer opens a missing one; both halves (asked once more; then told) still run.
 - Checks: Chromium dm/week-checkins/journal/messages/post-offline/log-out/goals/better-man/dead-zone/privacy 120 of 120; Firefox and mobile Safari dm/week-checkins/journal/post-offline/no-empty-stores 50 of 50 each, goals 8 of 8 each; full unit and tier-1 green; 27 of 27 audits.
 GUARD: `tests/e2e/no-empty-stores.spec.ts`
+
+### F117 — A privacy test read "deaf" in a crew's random room id (24 Dec 2026)
+Limits first: a test change only; nothing in the app was wrong and nothing leaked.
+**DEFECT (local full run, `tests/tier1/firesides.test.ts` "the audit log records that he joined a private Fireside, never which one"):** the test searches the whole audit log for a Fireside's id or name. Random ids in the long form were already taken out first (L746), but a crew's room id is "k-" and ten random hex letters, and one of them held "deaf". The row was a `crew.decided` event from another test, not a Fireside at all.
+- Any run of 8 or more hex letters is now taken out before the search as well. A real leak would be "fs-deaf" or the name "Deaf": neither is a long hex run, so both are still caught. The test passes on the very database that failed it.
+GUARD: `tests/tier1/firesides.test.ts`

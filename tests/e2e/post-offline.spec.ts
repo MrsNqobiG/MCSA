@@ -116,7 +116,7 @@ test('an unfinished post is in the box again after the app was closed, with its 
   await write(page, words);
   const room = (await composer(page).locator('[data-action="r.pick"][aria-pressed="true"]').innerText()).trim();
   await page.waitForTimeout(900);
-  expect(await page.evaluate(async () => { const d = await new Promise<IDBDatabase>((ok) => { const r = indexedDB.open('mcsa-messages'); r.onsuccess = () => ok(r.result); });
+  expect(await page.evaluate(async () => { const d = await new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open('mcsa-messages'); r.onupgradeneeded = () => r.transaction?.abort(); /* never make an empty store ourselves (F81) */ r.onerror = () => no(new Error('the app has not made this store')); r.onsuccess = () => ok(r.result); });
     const all: { ct: Uint8Array }[] = await new Promise((ok) => { const r = d.transaction('entries').objectStore('entries').getAll(); r.onsuccess = () => ok(r.result); }); d.close(); return all.map((x) => new TextDecoder('latin1').decode(x.ct)).join(''); })).not.toContain('half a post');
   await toHome(page);
   await home(page).locator('[data-action="goComposer"]').click();

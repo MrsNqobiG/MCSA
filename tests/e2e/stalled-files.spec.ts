@@ -24,6 +24,15 @@ test.describe('the plain message, with no worker (every browser)', () => {
       await expect(page.locator(NUMBERS).first()).toBeVisible();
     });
   }
+  test('calm screen: it still says so, with no animation at any moment', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mcsa.access.v1', JSON.stringify({ calm: true })));
+    await noCode(page);
+    await page.goto('/signin');
+    await expect(page.locator('html[data-access-calm]')).toBeAttached();
+    expect(await page.locator(NOTICE).evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+    await expect(page.locator(NOTICE)).toBeHidden();
+    await expect(page.locator(NOTICE)).toBeVisible({ timeout: 15_000 });
+  });
   test('a page whose code runs never says it, and neither does the help card', async ({ page }) => {
     await page.goto('/signin');
     await expect(page.locator('html[data-ready]')).toBeAttached();

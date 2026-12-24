@@ -6244,3 +6244,25 @@ GUARD: `tests/unit/load-failure-reporter.test.ts` (F66, failed first).
 - **DEFECT in the test:** it left the page before the phone had kept that he was signed in, so there was nothing to find. It now waits for that. For a man this can only happen if he closes the app straight after his first sign-in on that phone.
 - **`crisis-ticket.spec.ts`:** failed once in another builder's full run. Its presses could land before the app was running, which is F63's case and has its own tests. It now waits for the app; the sign-in answer is held until he has pressed, not for a guessed 1.5 seconds. That this was the cause is likely, not proven.
 GUARD: `tests/e2e/signed-out-help.spec.ts` (F67: two tests failed first; a third checks that a real "signed out" is never undone), `tests/e2e/crisis-ticket.spec.ts`.
+
+## L746 — three privacy checks could fail on a random id (23 Dec 2026)
+DEFECT: main's run 51372065031 went red on "the delay never reaches the audit log". The app was right: the check looks for "4321" anywhere in the audit rows, and that run's random ticket id was `8b78831c-2c43-4d6f-9674-774321dd1e7f`. The same mistake stood in two more checks: "1234" for a late help request, and "Deaf" (also valid hex) in a Fireside notification. All three now blank whole, well-formed ids first and still read every other key and value.
+Left as they are: the checks for a 7-digit registration number. Seven given digits turning up by chance in a random id is far too rare to matter.
+GUARD: `tests/unit/without-ids.test.ts` (that exact id passes; a real 4321 beside it, as a number, in words, as a key or joined to an id is still caught), used by `tests/tier1/offline-queue.test.ts`, `tests/tier1/f009-late-ticket.test.ts` and `tests/tier1/firesides.test.ts`.
+
+## L749 — a sign-in code test could fail on the half minute (23 Dec 2026)
+DEFECT: the replay check in `tests/tier1/mfa.test.ts` failed once in PR 2's CI: a code it expected to be refused opened a session. The fault was the test's. It enrolled with one code, made a second and took it to be the same; when a new 30-second step began in between, the second was a new code, rightly accepted. Reported by the supervisor session.
+- Confirmed by moving the clock to the next step between the two: the old test failed at that line every time. The used code itself was refused at every point tried: the same step, the next step (where a slightly late code is still allowed) and the one after.
+- The test now holds the clock still and reuses the enrolment code. `src/lib/server/mfa.ts` is not changed.
+- Two checks added: a used code across a step change, and one code sent twice at the same moment (made to overlap by holding the row).
+- Looked for the same pattern in the other tests that make codes. The browser tests reserve a step each (`tests/e2e/targets.ts`); the demo and evidence runs type a code once and check no replay.
+GUARD: `tests/tier1/mfa.test.ts`. Broken on purpose: with both replay guards taken out of mfa.ts three checks go red; with only the database one out, the same-moment check does. With only the first (`afterTimeStep`) out it stays green, because the database one still refuses every used code.
+
+## L750 — sign-in lockout tests could fail on a slow moment (23 Dec 2026)
+DEFECT: "five wrong passphrases lock the handle" in `tests/tier1/signin-step.test.ts` failed once in PR 41's CI: one of the five was answered "limited". Reported by the supervisor session, whose reading was right as far as it can be shown: when the shared count does not answer in 300 ms, the server counts alone at half the limit, two tries, on purpose (L98). The test assumed the shared count always answers in time.
+- Forced, by locking the limiter's table for one try: slow at try 3, 4 or 5 gives that early "limited"; slow at 1 or 2 changes nothing. The old test, slowed at try 3, fails at the same line with the same message. That run's log does not show the slow moment itself, so it is the likely cause there, not a proven one.
+- The lockout holds: with one slow answer at any try, never more than five wrong passphrases were checked. `ratelimit.ts` is not changed, nor its 300 ms.
+- `tests/helpers/store-answers.ts`: in tests about the shared count, only that 300 ms wait never runs out. Used in `signin-step`, `confirm-himself`, five tests of `shared-limits` and `mfa-limit`, all of which rested on the same assumption.
+- Two checks added: with no answer from the shared count, two wrong passphrases lock the handle and the right one is refused too; with one slow answer, at most five are checked.
+- With the table locked 400 ms in every 700: three of the old tests failed (two in `signin-step`, one in `shared-limits`); all pass now.
+GUARD: `tests/tier1/signin-step.test.ts` and `tests/tier1/shared-limits.test.ts`. Broken on purpose: a full limit while counting alone, and six tries for a member, each turn `signin-step` red.

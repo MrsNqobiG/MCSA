@@ -44,9 +44,11 @@
     try { entry = planJournal(a); } catch (err) { error = (err as Error).message; return; }
     saving = true;
     try {
+      const now = await loadPlans(); // G70: deleted in another tab: an entry would be kept where he can never see it
+      if (now.state === 'ready' && !now.rows.some((r) => r.id === id)) { error = 'This Plan was deleted on this phone. Nothing was saved; copy your words before you leave.'; return; }
       await addPlanJournal(id, entry);
       a = { wish: '', outcome: '', obstacle: '', ifPart: '', thenPart: '', did: '', happened: '', learned: '', next: '', gratitude: '' };
-      entries = await loadPlanJournals(id);
+      entries = [entry, ...entries]; // G70: no second read: if it failed, a saved entry would be called lost
       saved = 'Saved on this phone.';
     } catch {
       error = "This phone's private storage didn't save it. Your words are still in the boxes; try again.";

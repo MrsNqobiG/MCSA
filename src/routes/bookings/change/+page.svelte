@@ -38,7 +38,15 @@
   async function cancel() {
     if (!booking || busy) return;
     busy = true;
-    await done(await cancelMyBooking(fetch, booking.id), copy.cancelledHeadline);
+    const r = await cancelMyBooking(fetch, booking.id);
+    if (r.ok || r.reason !== 'network') { await done(r, copy.cancelledHeadline); return; }
+    // G70/F122: no clear answer, so it may have been cancelled. Ask what the server says now, and never guess.
+    const loaded = await one?.load();
+    const now_ = booking as Booking | null; // load() has just written it
+    if (loaded && now_?.status === 'cancelled') times = null;
+    busy = false;
+    await tick(); document.getElementById('one-h')?.focus();
+    await say(!loaded ? whyBooking('offline') : now_?.status === 'cancelled' ? copy.cancelledHeadline : copy.cancelStill);
   }
 </script>
 

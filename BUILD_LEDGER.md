@@ -7822,3 +7822,9 @@ Limits first: no screen uses the map count yet; A13 still shows demo numbers wit
 - Receipts: "Being counted on the Majita map" added to our receipt titles; our receipts page is kept.
 - Checks: full unit and tier-1 run 2,985 passed, 2 skipped, 1 todo; audits 27 of 27; Chromium profile, progress, a11y, crisis-path, privacy, map, after-checkin 274 of 274.
 GUARD: `tests/tier1/profile-and-map-province.test.ts`, `tests/tier1/map-count.test.ts`
+
+### F106 — The look test could read a screen before the app had started, then catch it easing in (24 Dec 2026)
+Limits first: a test change only. Not reproduced here; the cause is read from the code, and it is the same kind as F102. If the reading comes back, the failure line now says what was on screen (colours, any see-through layer, anything moving), so it can be settled from the log.
+**DEFECT (CI, PR 5 `bd2b21b`, mobile Safari; the fourth such contrast reading on Safari's engine):** `tests/e2e/look-modes.spec.ts:30` read one accent button on the composer as under 4.5:1. The test waited for the screen to stop moving, but before the app's code runs nothing moves, so that wait ended at once. The code then put the screen in with its 180 ms ease-in, and the scan read it part-faded.
+- The test now waits until the app's code is running (`html[data-ready]`), then for the screen to stop moving. No time limit was changed and nothing is retried.
+GUARD: `tests/e2e/look-modes.spec.ts`

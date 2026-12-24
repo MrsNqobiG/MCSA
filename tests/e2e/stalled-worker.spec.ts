@@ -49,6 +49,22 @@ test.describe('the worker\'s store or network never answers', () => {
     await expect(verify.getByRole('heading', { name: 'Verify experts' })).toBeVisible();
   });
 
+  test('the store is only slow and there is no signal: the full kept card and the working app still open', async ({ context }) => {
+    await withWorker(context);
+    await context.serviceWorkers()[0].evaluate(() => {
+      const real = CacheStorage.prototype.match;
+      CacheStorage.prototype.match = async function (...a) { await new Promise((r) => setTimeout(r, 2500)); return real.apply(this, a); };
+      globalThis.fetch = () => Promise.reject(new TypeError('no signal'));
+    });
+    const help = await open(context, '/help');
+    await expect(help.locator(NUMBERS).first()).toBeVisible({ timeout: 5000 });
+    expect(await help.evaluate(() => (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming).responseStatus)).toBe(200); // the card itself; the worker's own numbers answer 503
+    const home = await open(context, '/?screen=home');
+    await expect(home.locator('html[data-ready]')).toBeAttached({ timeout: 25_000 });
+    await home.locator('button.tab.help').click();
+    await expect(home.locator(NUMBERS).first()).toBeVisible();
+  });
+
   test('neither answers: /help and Home give the numbers to tap; a staff page says there is no connection', async ({ context }) => {
     await withWorker(context, true);
     await stop(context, { store: true, network: '.' });

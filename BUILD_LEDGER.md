@@ -7400,3 +7400,10 @@ GUARD: `tests/e2e/profile-scene.spec.ts`
 - **What happened:** the post was refused honestly ("Not posted. Your words are still here.") instead of kept, because the signal was cut before the server had told the phone who he is. No app change.
 - **Fix (tests only):** on a first Home after joining, `toHome` waits for that answer. A first try that waited on every Home broke eight tests, because later visits do not ask again; it was narrowed before anything was pushed. Firefox on two cores: 26 of 26. Chromium with the two sister files: 23 of 23.
 GUARD: `tests/e2e/post-offline.spec.ts`
+
+### F84 — "Leave now" in the journal can lose the last words on a slow phone; said plainly, and the test no longer asks for more than is promised (24 Dec 2026)
+- **Limitation first, and a decision for the operator:** "Leave now" is the quick way out of the journal. By design it waits at most 200 ms for his unsaved words to reach the phone, then leaves. Words typed more than about a third of a second before are already kept. Words typed in the last moment before the press can be lost on a slow phone, with no message, because he has already left. This was true before today; the test hid it by passing on fast machines. Waiting longer would keep the words and make the quick way out slower. Recommended: leave it as it is.
+- **What CI showed (mobile Safari, PR 47 `95df1f5`, `journal.spec.ts:214`):** the test typed and pressed "Leave now" in the same instant, and on that machine the encrypted write took longer than 200 ms, so the draft was not there on return.
+- **Change:** the journal marks, for tests only and not shown, whether the words in the box are on the phone yet (`data-draft`). The test waits for that before pressing "Leave now", so it proves what is promised: words on the phone survive the quick way out. No change to what a man sees or to the 200 ms.
+- Safari's engine: 22 of 22. Chromium with the accessibility run: 196 of 196. Types unchanged at 233.
+GUARD: `tests/e2e/journal.spec.ts`

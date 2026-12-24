@@ -125,3 +125,8 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 - `/worried` is a plain page that points to the help numbers and says nothing is sent. It stays a stub.
 - Why I have not built it: a worry about another man is a distress item about a third person. It belongs in the human review queue on your side, never in the rule-break queue (`src/lib/server/reports.ts`), and it needs a store, a reader and wording that a clinician and a lawyer sign.
 - Asked of you: one function to hand a worry to the review queue (who he is worried about, a short optional line, never shown to that man). I will build the screen on it the same way as Ask an expert.
+## Safari's engine draws no frame on the crisis screen while the app's code is still arriving (measured 24 Dec 2026)
+- How: `/?screen=crisis` opened cold in Playwright's WebKit with every `/_app/immutable/**/*.js` held back. `requestAnimationFrame` did not fire in 6 s. The same on `/?screen=settings`, `/?screen=home`, `/?screen=help` and `/` fired at once.
+- What differs: the crisis screen has 144 letters of text at that moment; the others 383 to 1,477. Safari's engine holds back its first paint of a page with little on it while more files are expected. I have not proved that this is the reason.
+- Not measured: whether a man on a real iPhone on a slow line sees a blank screen there. A screenshot could not be taken (it waits for the same frame). Worth one look on a real iPhone with the line throttled.
+- My test that tripped on it (`tests/e2e/early-tap-counts.spec.ts`, F93) now sends its press without waiting for a frame (F97). Nothing of yours changed.

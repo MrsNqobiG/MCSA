@@ -30,7 +30,7 @@
       <!-- F22, ON-27: the 18+ step is this one tap, on the landing itself, before any content -->
       <p class="age" id="age">MCSA is for men 18 and over.</p>
       <button class="lk-btn wide" data-action="goRole" onclick={v.goRole} aria-describedby="age">I'm 18 or older. {v.t.enter}</button>
-      <button class="help" data-action="goHelp" onclick={v.goHelp}>{v.t.need}</button>
+      <button class="help" data-action="goHelp" form="help-now" onclick={v.goHelp}>{v.t.need}</button>
       <a class="ease" href="/welcome/under-18">I'm under 18</a>
       <div class="lk-seg langs" role="group" aria-label="Language">{#each v.langs as l}<button data-action="l.pick" onclick={l.pick} aria-pressed={l.bg === 'var(--t-text)'}>{l.label}</button>{/each}</div>
       <a class="ease" href="/welcome/about">What is MCSA?</a>

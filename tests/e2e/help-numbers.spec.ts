@@ -32,7 +32,7 @@ test('N22: police and ambulance come before the guidance; GBV row shown; nothing
   await expect(first).toHaveAttribute('href', LINES.find((l) => /police/i.test(l.name))!.href);
   const gbv = LINES.find((l) => /\bgbv\b/i.test(l.name));
   if (gbv) await expect(page.locator(`main a[href="${gbv.href}"]`)).toHaveCount(1);
-  await expect(page.locator('main')).toContainText('CLINICIAN-UNSIGNED');
+  await expect(page.locator('main')).toContainText('What to say (draft guidance)'); // still says it is a draft; the sign-off mark stays in the config
   expect(sent).toEqual([]);
 });
 

@@ -66,3 +66,44 @@ describe('the in-app attempts: only our own server settles a help request', () =
   });
 });
 vi.restoreAllMocks();
+
+describe('F41: another man has signed in on this phone since the page was opened', () => {
+  async function shared(answers: (() => Response)[]) {
+    const states: string[] = [], bodies: { pageHandle?: string; clientRef: string }[] = [];
+    const r = createHelpRequester({
+      enqueue: async () => {}, removeQueued: async () => {}, setState: (s) => { states.push(s); }, pageHandle: () => 'first_man',
+      fetchImpl: (async (_u: string, o: { body: string }) => { bodies.push(JSON.parse(o.body)); return (answers.shift() ?? (() => html(502)))(); }) as unknown as typeof fetch
+    });
+    await r.start();
+    return { r, states, bodies };
+  }
+  it('says whose page it is, and says "without your name" only when the server did that', async () => {
+    const no = await shared([() => json(200, { ok: true, named: false, line: 'sentNoName' })]);
+    expect(no.bodies[0].pageHandle).toBe('first_man');
+    expect(no.states.at(-1)).toBe('sentNoName');
+    expect((await shared([() => json(200, { ok: true, ticketId: 'x' })])).states.at(-1)).toBe('sent');
+  });
+  it('the live request already went, then the kept copy is refused: nothing is sent again (F43)', async () => {
+    const { r, states, bodies } = await shared([() => json(200, { ok: true, named: false, line: 'sentNoReply' })]);
+    r.notHisSession(bodies[0].clientRef);
+    await new Promise((x) => setTimeout(x, 20));
+    expect(bodies).toHaveLength(1);
+    expect(states.at(-1)).toBe('sentNoReply');
+  });
+  it('his attempts are spent and the kept copy is refused as another man\'s: the live request goes once more, never silence', async () => {
+    vi.useFakeTimers();
+    try {
+      const { r, states, bodies } = await shared([]);
+      await vi.advanceTimersByTimeAsync(24 * 3600_000); // every scheduled attempt fails
+      const spent = bodies.length;
+      expect(states.at(-1)).toBe('queued');
+      r.notHisSession('another-ref');
+      expect(bodies.length).toBe(spent);
+      r.notHisSession(bodies[0].clientRef);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(bodies.length).toBe(spent + 1);
+      expect(states.at(-1), 'nothing is kept any more, and he is told so').toBe('notSaved');
+      r.cancel();
+    } finally { vi.useRealTimers(); }
+  });
+});

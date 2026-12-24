@@ -15,7 +15,9 @@
   let busy = $state(false), lost = $state(false);
   // his words, each form its own: kept through every answer but a yes to that form
   const back = (b: boolean) => untrack(() => (form && 'note' in form && form.forBrother === b ? String(form.note) : ''));
-  let mine = $state(back(false)), his = $state(back(true)), brother = $state('');
+  /** F72: what he picked or typed before this code arrived stays (Safari on CI: the list went back to "Pick a brother", and the form then refused to send without a word) */
+  const early = (id: string, was: string) => (typeof document === 'undefined' ? was : (document.getElementById(id) as HTMLSelectElement | HTMLTextAreaElement | null)?.value || was);
+  let mine = $state(early('fund-note', back(false))), his = $state(early('fund-why', back(true))), brother = $state(early('fund-who', ''));
   const waiting = $derived(data.asks.some((a) => a.open));
   const send: SubmitFunction = ({ cancel, action, formData }) => {
     if (busy) { cancel(); return; }

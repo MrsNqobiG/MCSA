@@ -120,3 +120,8 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 - Pages: `/ask-expert`, `/ask-expert/sent`, `/ask-expert/[id]`, `/ask-expert/mine`, `/expert/questions`, `/expert/questions/[id]`. `src/lib/server/ask-expert.ts` is unchanged.
 - The double send above: the ask page calls `askExpert` once more with the same input when it gets `one_open` and has a `clientRef`. If you fix line 77, that second call can go.
 - Asked of you, when it suits: (1) a link from `/expert` to `/expert/questions` (the notice a professional gets has no link either: `notify(pro.id, 'System', lines.questionAsked(), null)`); (2) a link in the answered notice to `/ask-expert/mine`.
+## Safari's engine draws no frame on the crisis screen while the app's code is still arriving (measured 24 Dec 2026)
+- How: `/?screen=crisis` opened cold in Playwright's WebKit with every `/_app/immutable/**/*.js` held back. `requestAnimationFrame` did not fire in 6 s. The same on `/?screen=settings`, `/?screen=home`, `/?screen=help` and `/` fired at once.
+- What differs: the crisis screen has 144 letters of text at that moment; the others 383 to 1,477. Safari's engine holds back its first paint of a page with little on it while more files are expected. I have not proved that this is the reason.
+- Not measured: whether a man on a real iPhone on a slow line sees a blank screen there. A screenshot could not be taken (it waits for the same frame). Worth one look on a real iPhone with the line throttled.
+- My test that tripped on it (`tests/e2e/early-tap-counts.spec.ts`, F93) now sends its press without waiting for a frame (F97). Nothing of yours changed.

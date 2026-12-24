@@ -98,3 +98,6 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 - Your 0055 uses `profiles.province` for the map count and erases it on a no. Our 0077 (F23, not on main yet) had used the same name for the province a man shows on his profile.
 - We renamed ours to `shown_province`; nothing of yours changed. Please keep `province` for the map only. `tests/tier1/profile-and-map-province.test.ts` holds the two apart.
 - The data download now gives both as `provinceOnProfile` and `provinceForTheMap` (`src/lib/server/rights.ts`). Your map test still passes.
+
+## A test of yours fails by chance (F112, 24 Dec)
+- `tests/tier1/ask-expert.test.ts`, "asks, opens, answers": it searched the sealed bytes for `/gp/i`. Random bytes hold those two letters about once in a hundred runs (seen in CI on PR 67). On the men's stack the sealed bytes are now searched for the words only, and the plain records still for "gp". Main still has the old line.

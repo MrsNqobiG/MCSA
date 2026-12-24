@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
-import { signInAsDemoModerator, signInAsSyntheticAdmin, signInAsSyntheticExpert } from './targets';
+import { signInAsDemoModerator, signInAsSyntheticAdmin, signInAsSyntheticExpert, pressInView } from './targets';
 import { NUMBERS } from './lines';
 
 /**
@@ -61,7 +61,7 @@ test('a man: Settings → Goals → sets a goal → back to the app', async ({ p
   await page.getByLabel('Your goal, in your own words').fill('Walk every morning');
   await page.getByLabel('When (a time or a place)').fill('before work');
   await page.getByLabel('I will (one tiny step)').fill('walk to the taxi rank');
-  await page.getByRole('button', { name: 'Save my goal' }).click();
+  await pressInView(page.getByRole('button', { name: 'Save my goal' }));
   await expect(page.getByRole('heading', { name: 'Walk every morning' })).toBeVisible();
   await page.getByRole('link', { name: 'Back to the app' }).click();
   await expect(page.locator('.phone')).toBeVisible();
@@ -86,7 +86,7 @@ test('a grootman: Settings → Your men → his man → co-signs the shared goal
     await man.getByLabel('Your goal, in your own words').fill('Stretch daily');
     await man.getByLabel('When (a time or a place)').fill('at sunrise');
     await man.getByLabel('I will (one tiny step)').fill('stretch for two minutes');
-    await man.getByRole('button', { name: 'Save my goal' }).click();
+    await pressInView(man.getByRole('button', { name: 'Save my goal' }));
     await man.locator('details.share summary').first().click();
     await man.locator('input[name="consented"]').check();
     await man.getByRole('button', { name: 'Share this goal' }).click();

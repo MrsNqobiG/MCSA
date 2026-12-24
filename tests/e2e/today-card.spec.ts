@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pressInView } from './targets';
 import AxeBuilder from '@axe-core/playwright';
 
 /** F31 (A4, C33): the Today card is the first thing on Home: what waits on him, each going once he has dealt with it. Needs the database. */
@@ -51,7 +52,7 @@ test('his next step comes from his phone only, never with his words, and goes wh
   await page.getByLabel('Body & fitness').check();
   await page.getByLabel('Your goal, in your own words').fill('zebra words of mine');
   await page.getByLabel('When (a time or a place)').fill('after supper'); await page.getByLabel('I will (one tiny step)').fill('walk to the gate');
-  await page.getByRole('button', { name: 'Save my goal' }).click();
+  await pressInView(page.getByRole('button', { name: 'Save my goal' }));
   await expect(page.getByRole('status')).toHaveText('Goal saved on this phone.');
   await page.goto('/?screen=home');
   const step = card(page).getByRole('link', { name: 'Your next step' });

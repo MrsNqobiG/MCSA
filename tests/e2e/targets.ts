@@ -454,6 +454,17 @@ export async function signInAsSyntheticAdmin(page: Page): Promise<string | false
 
 
 /**
+ * F85: press a button that may be off-screen. Measured in Firefox (24 Dec, ledger F79): when Playwright scrolls a button into view
+ * and presses in the same step, the page can get the finger-up with no finger-down, 25 to 80 ms after the scroll, and nothing is
+ * pressed. So the scroll is done first, two frames pass, and then the press. No retry: one press, as a man would.
+ */
+export async function pressInView(button: Locator): Promise<void> {
+  await button.scrollIntoViewIfNeeded();
+  await button.evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok()))));
+  await button.click();
+}
+
+/**
  * The screen as it stands: a screen eases in (opacity) and its rows arrive after it, and a lazy screen starts doing so only once
  * its code is there, so one look for running animations can come too early (mobile Safari in CI: half-faded text failed contrast
  * on a different screen each run). This waits until the page has no finite animation running on three looks in a row, 60 ms apart;

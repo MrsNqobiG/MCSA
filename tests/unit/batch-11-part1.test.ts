@@ -28,8 +28,9 @@ describe('kept settings pages (batches 10-11, reviewed)', () => {
   it('N41 invents no company facts and links only to screens that exist', () => {
     const text = JSON.stringify(cfg.n41);
     expect(text).not.toMatch(/\(Pty\) Ltd|NPC/); // no unsourced company form
-    expect(cfg.n41.companyStatus).toContain('⟦NEEDS-SOURCE');
-    expect(cfg.n41.infoOfficerStatus).toContain('⟦NEEDS-SOURCE');
+    expect(cfg._refs['n41.companyDetails']).toContain('⟦NEEDS-SOURCE');
+    expect(cfg._refs['n41.infoOfficerLine']).toContain('⟦NEEDS-SOURCE');
+    expect(cfg.n41.companyDetails).toContain('not here yet');
     expect(fs.readFileSync('docs/converted/MCSA-Business-Audit.md', 'utf8')).toContain('user data never sold');
     const page = fs.readFileSync('src/routes/settings/about/+page.svelte', 'utf8');
     for (const href of page.matchAll(/href="(\/[^"?]*)/g)) {

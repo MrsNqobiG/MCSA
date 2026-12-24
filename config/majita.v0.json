@@ -1,4 +1,8 @@
 {
+  "_refs": {
+    "mj23.lead": "Δ161",
+    "a13.hiddenExplain": "Δ076"
+  },
   "version": "v0",
   "status": "⟦COPY-UNREVIEWED⟧ Batch 05 (§2 Majita, part 1 of 3), reviewed 19 Dec: check-in screens (MJ-01, MJ-02, MJ-03, MJ-22) and their copy were removed from this file — they sit on the check-in/crisis path and belong to the Crisis team. Zero helpline numbers and zero raw hex colours live here.",
   "a16SearchScopeNote": "Search skips crews, messages and sensitive Firesides.",

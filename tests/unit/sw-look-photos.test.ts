@@ -20,13 +20,14 @@ describe('the worker and the photographs', () => {
     expect(sw).toMatch(/url\.pathname\.startsWith\('\/look\/'\)/);
     const block = lookBlock();
     expect(block.length).toBeGreaterThan(100);
-    expect(block).toContain('caches.match(event.request)');
-    expect(block).toContain('caches.open(ART)');
-    expect(block).not.toContain('caches.open(SHELL)');
+    expect(block).toContain('keptOr(event.request, 8000, download(event.request))'); // the kept one first: run for real in tests/tier1/sw-stall.test.ts
+    expect(sw.match(/const download = [^\n]*/)?.[0]).toContain('keep(ART, request, res)');
+    expect(block).not.toContain('SHELL');
   });
   it('a photograph request has an explicit timeout (CLAUDE.md §4: every network call)', () => {
-    expect(lookBlock()).toContain('setTimeout(() => ctrl.abort(), 8000)');
-    expect(lookBlock()).toContain('signal: ctrl.signal');
+    expect(lookBlock()).toContain('keptOr(event.request, 8000,');
+    expect(sw).toContain('const t = setTimeout(() => ctrl.abort(), ms);');
+    expect(sw.match(/const download = [^\n]*/)?.[0]).toContain('fetch(request, { signal })');
   });
   it('a failed photograph is an honest empty answer, never a stand-in picture and never a thrown error', () => {
     const block = lookBlock();

@@ -7453,3 +7453,11 @@ GUARD: `tests/e2e/targets.ts` (`pressInView`), `tests/e2e/goals.spec.ts`
 - **What failed:** `page.goto: <unknown error>` in Firefox. Until now every sighting was the first page opened after the sign-in form (seven times). This one was the first page opened after "Leave now", which also sends the browser to another page (`location.replace('/')`). So the common cause is wider than sign-in: Firefox refuses a goto that arrives while an earlier move to another page is still under way. The test had only checked that the address had changed, not that the page had arrived.
 - **Fix (test only):** wait for that page to load, then open the next. No retry, no longer timeout. The same reading is passed to the CI builder for the sign-in helper (`docs/plan/needs-ci.md`).
 GUARD: `tests/e2e/journal.spec.ts`
+
+### F87 — The "what you earned" line no longer disappears when a man taps through a lesson quickly (24 Dec 2026)
+- **Limitation first:** shown by a test that holds one answer back on purpose; the real-world case (a slow or uneven connection) was seen once on CI and not on a real phone. The points themselves were never lost: only the line that tells him.
+- **What failed on CI:** `challenges.spec.ts:88` (BM-25), mobile Chrome, PR 57 commit `7d1b730`: he finished a track and no "+5 Man Power for learning." line appeared.
+- **Cause (in the app, F9):** each lesson step sends its own save. The answer to every step but the last says "nothing earned". The page copied every answer into the line, so when the answer to step 3 arrived after the answer to the last step, it wiped the line he had just been shown.
+- **Fix:** an answer that earned nothing no longer touches the line (`src/lib/MockupApp.svelte`, `saveLessonProgress`).
+- **Test first:** a new test holds the answer to step 3 back until the line is on screen, then lets it through and checks the line is still there. It failed before the fix and passes after. Chromium `challenges learn a11y`: 194 of 194. Types unchanged at 233.
+GUARD: `tests/e2e/challenges.spec.ts` (F87)

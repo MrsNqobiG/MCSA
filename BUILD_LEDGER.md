@@ -7553,3 +7553,9 @@ Limits first: 40 files conflicted and were settled by hand, not by a tool. Check
 - **Test change, said plainly:** `tests/e2e/early-tap-held.spec.ts` named buttons of the sample pages. For the three real pages it now checks the rule itself: no button in the page can be pressed until the page works. Its "crew-card tick" test is removed because the real crew card has no tick box; the join button is not there until the crew has loaded, and the rule check covers that.
 - Checks: unit 2,138 passed, 2 skipped; audits 27 of 27; Chromium 417 of 417 (early-tap, wins, look-kit, settings, notifications, a11y); first visit 132.38 of 140 kB.
 GUARD: `tests/e2e/early-tap-held.spec.ts`, `tests/unit/no-builder-notes.test.ts`
+
+### F101 — The Goals fix for Firefox (F85) brought down to PR 5 (24 Dec 2026)
+Limits first: this is the same test change as F85 on PR 43, copied here; nothing in the app changed. It was on PR 43 only, so PR 5's own Firefox run still lost the press.
+**DEFECT (CI, PR 5 `1e3c15f`, Firefox):** `tests/e2e/goals.spec.ts:99` pressed "Save my goal" and no "saved" line came. Seen here too: 1 of 32 on Firefox before the change, in the same file.
+- The tests bring a button into view before pressing it (`pressInView` in `tests/e2e/targets.ts`), as F85 records. No wait was made longer and nothing is retried.
+GUARD: `tests/e2e/goals.spec.ts`

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pressInView } from './targets';
 
 /**
  * L431 — Better Man → My goals (N91/N92; Brotherhood Growth spec §3): set a goal with an if-then step, Done / Not today,
@@ -12,13 +13,13 @@ function writes(page: Page) {
 }
 
 async function setGoal(page: Page) {
-  await page.getByRole('button', { name: 'Set a goal' }).click();
+  await pressInView(page.getByRole('button', { name: 'Set a goal' }));
   await page.getByLabel('Fatherhood & relationships').check();
-  await page.getByRole('button', { name: '15 minutes of phone-free time with my child' }).click();
+  await pressInView(page.getByRole('button', { name: '15 minutes of phone-free time with my child' }));
   await expect(page.getByLabel('Your goal, in your own words')).toHaveValue('15 minutes of phone-free time with my child');
   await page.getByLabel('When (a time or a place)').fill('after supper');
   await page.getByLabel('I will (one tiny step)').fill('put my phone in the kitchen');
-  await page.getByRole('button', { name: 'Save my goal' }).click();
+  await pressInView(page.getByRole('button', { name: 'Save my goal' }));
   await expect(page.getByRole('status')).toHaveText('Goal saved on this phone.');
 }
 
@@ -37,10 +38,10 @@ test('help first; empty state; set a goal with an if-then step; it survives a re
 
 test('a missing step is refused with a plain line, and nothing is saved', async ({ page }) => {
   await page.goto('/goals');
-  await page.getByRole('button', { name: 'Set a goal' }).click();
+  await pressInView(page.getByRole('button', { name: 'Set a goal' }));
   await page.getByLabel('Body & fitness').check();
   await page.getByLabel('Your goal, in your own words').fill('Walk more');
-  await page.getByRole('button', { name: 'Save my goal' }).click();
+  await pressInView(page.getByRole('button', { name: 'Save my goal' }));
   await expect(page.locator('#goal-error')).toHaveText(/Say when/);
   await expect(page.locator('#goal-error')).toBeFocused();
   await page.reload();
@@ -50,10 +51,10 @@ test('a missing step is refused with a plain line, and nothing is saved', async 
 test('Done today counts a day; Not today loses nothing; the answer can change the same day', async ({ page }) => {
   await page.goto('/goals');
   await setGoal(page);
-  await page.getByRole('button', { name: 'Done today' }).click();
+  await pressInView(page.getByRole('button', { name: 'Done today' }));
   await expect(page.getByText('Today: done.')).toBeVisible();
   await expect(page.getByText(/1\s*day you showed up/)).toBeVisible();
-  await page.getByRole('button', { name: 'Not today' }).click();
+  await pressInView(page.getByRole('button', { name: 'Not today' }));
   await expect(page.getByRole('status')).toHaveText(/nothing is lost/);
   await expect(page.getByText('Today: not today.')).toBeVisible();
   await expect(page.getByText(/0\s*days you showed up/)).toBeVisible();
@@ -63,19 +64,19 @@ test('Done today counts a day; Not today loses nothing; the answer can change th
 test('change the step keeps the goal; pause hides the day buttons; pick it up again; delete asks first', async ({ page }) => {
   await page.goto('/goals');
   await setGoal(page);
-  await page.getByRole('button', { name: 'Change the step' }).click();
+  await pressInView(page.getByRole('button', { name: 'Change the step' }));
   await expect(page.locator('input[id^="edit-when-"]')).toBeFocused();
   await page.locator('input[id^="edit-will-"]').fill('read with him');
-  await page.getByRole('button', { name: 'Save the new step' }).click();
+  await pressInView(page.getByRole('button', { name: 'Save the new step' }));
   await expect(page.getByText('When after supper, I will read with him.')).toBeVisible();
-  await page.getByRole('button', { name: 'Pause this goal' }).click();
+  await pressInView(page.getByRole('button', { name: 'Pause this goal' }));
   await expect(page.getByRole('button', { name: 'Done today' })).toHaveCount(0);
   await expect(page.getByText(/paused/).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Pick it up again' }).click();
+  await pressInView(page.getByRole('button', { name: 'Pick it up again' }));
   await expect(page.getByRole('button', { name: 'Done today' })).toBeVisible();
-  await page.getByRole('button', { name: /Delete the goal/ }).click();
+  await pressInView(page.getByRole('button', { name: /Delete the goal/ }));
   await expect(page.locator('#confirm-q')).toBeFocused();
-  await page.getByRole('button', { name: 'Yes, delete this goal' }).click();
+  await pressInView(page.getByRole('button', { name: 'Yes, delete this goal' }));
   await expect(page.getByText(/No goals yet/)).toBeVisible();
 });
 
@@ -112,11 +113,11 @@ test('a change made in another tab is kept: a stale page adds to the goal as sto
   await setGoal(a);
   const b = await context.newPage();
   await b.goto('/goals');
-  await b.getByRole('button', { name: 'Change the step' }).click();
+  await pressInView(b.getByRole('button', { name: 'Change the step' }));
   await b.locator('input[id^="edit-will-"]').fill('read with him');
-  await b.getByRole('button', { name: 'Save the new step' }).click();
+  await pressInView(b.getByRole('button', { name: 'Save the new step' }));
   await expect(b.getByText('When after supper, I will read with him.')).toBeVisible();
-  await a.getByRole('button', { name: 'Done today' }).click(); // tab A still shows the old step
+  await pressInView(a.getByRole('button', { name: 'Done today' })); // tab A still shows the old step
   await expect(a.getByText('When after supper, I will read with him.')).toBeVisible();
   await expect(a.getByText('Today: done.')).toBeVisible();
 });

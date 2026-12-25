@@ -10,34 +10,33 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|
 | works (checked) | 154 |
 | partly works | 87 |
-| demo only | 219 |
+| demo only | 226 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 14 |
 | named in code, no test (unchecked) | 20 |
 | named in a test only | 7 |
 | not found in code | 58 |
 | skeleton only: hidden, not built (still to do) | 7 |
-| not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
 | removed or merged | 27 |
 | **all** | **612** |
 
 ## By journey
 
-| Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | not started (set by hand) | roadmap, not in scope now | removed or merged |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 13 | 16 | 5 | 0 | 3 | 2 | 4 | 0 | 1 | 0 | 0 | 5 |
-| §2 Majita: the brotherhood | 48 | 4 | 2 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 16 | 18 | 9 | 0 | 0 | 6 | 0 | 0 | 3 | 0 | 0 | 6 |
-| §4 Help: the human safety net | 8 | 5 | 4 | 0 | 8 | 3 | 1 | 24 | 0 | 0 | 0 | 2 |
-| §5 Messages and safety tools | 25 | 4 | 0 | 1 | 0 | 0 | 1 | 2 | 0 | 0 | 0 | 2 |
-| §6 Profile and Settings | 25 | 15 | 14 | 0 | 0 | 0 | 0 | 1 | 0 | 2 | 0 | 2 |
-| §7 Grootman (mentor) journey | 0 | 5 | 42 | 0 | 0 | 2 | 0 | 4 | 0 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 4 | 4 | 45 | 2 | 0 | 4 | 0 | 13 | 0 | 0 | 2 | 2 |
-| §9 Moderators | 2 | 2 | 31 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 2 | 1 | 41 | 0 | 1 | 1 | 1 | 3 | 0 | 4 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 11 | 13 | 16 | 4 | 0 | 1 | 0 | 2 | 2 | 1 | 0 | 1 |
-| §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 |
+| Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | roadmap, not in scope now | removed or merged |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| §1 A man's first visit: install, welcome and onboarding | 13 | 16 | 5 | 0 | 3 | 2 | 4 | 0 | 1 | 0 | 5 |
+| §2 Majita: the brotherhood | 48 | 4 | 2 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 1 |
+| §3 Better Man: growth, learning and Man Power | 16 | 18 | 9 | 0 | 0 | 6 | 0 | 0 | 3 | 0 | 6 |
+| §4 Help: the human safety net | 8 | 5 | 4 | 0 | 8 | 3 | 1 | 24 | 0 | 0 | 2 |
+| §5 Messages and safety tools | 25 | 4 | 0 | 1 | 0 | 0 | 1 | 2 | 0 | 0 | 2 |
+| §6 Profile and Settings | 25 | 15 | 16 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 2 |
+| §7 Grootman (mentor) journey | 0 | 5 | 42 | 0 | 0 | 2 | 0 | 4 | 0 | 1 | 0 |
+| §8 Professional (pro) journey | 4 | 4 | 45 | 2 | 0 | 4 | 0 | 13 | 0 | 2 | 2 |
+| §9 Moderators | 2 | 2 | 31 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 3 |
+| §10 Admin, partners, sponsors and research | 2 | 1 | 45 | 0 | 1 | 1 | 1 | 3 | 0 | 1 | 3 |
+| §11 Screens and states that cut across every journey | 11 | 13 | 17 | 4 | 0 | 1 | 0 | 2 | 2 | 0 | 1 |
+| §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
 
@@ -355,8 +354,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-09 | SMS reminders | [D] keep | not found in code | text search |  |
 | S2 | Privacy centre | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | ST-10 | Research: your say | [D] changed | demo only | set by hand | /demo/research — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
-| ST-11 | Join a study (Tier B) | [R] changed | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): men; research rules: no Man Power for taking part until ethics decides |
-| ST-12 | Interview or group consent (Tier C) | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): men; research rules: no Man Power for taking part until ethics decides |
+| ST-11 | Join a study (Tier B) | [R] changed | demo only | set by hand | /demo/research-join — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept; no consent is recorded, because no consent purpose for a study exists yet (docs/plan/needs-crisis.md). Back in the build by the operator, 23 Dec 2026 |
+| ST-12 | Interview or group consent (Tier C) | [R] keep | demo only | set by hand | /demo/research-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept; no consent is recorded, because no consent purpose for a talk exists yet (docs/plan/needs-crisis.md). Back in the build by the operator, 23 Dec 2026 |
 | ST-13 | Leave a study | [D] changed | demo only | set by hand | /demo/research-leave — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
 | ST-26 | Research prompt (micro-survey) | [D] NEW | demo only | set by hand | /demo/research-question — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
 | ST-14 | Your data helped | [P] keep | demo only | set by hand | /demo/research-helped — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
@@ -607,10 +606,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | AD-16 | Demo and hallway-test controls | [D] changed | demo only | set by hand | /admin/demo/demo-switch — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | CP-01 | Partner verification review [D role; R screen] | [-] keep | demo only | set by hand | /admin/demo/partner-check — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | CP-02 | Partner listing editor | [P] changed | demo only | set by hand | /admin/demo/partner-listing — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
-| N123 | Partner onboarding and verification | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research |
-| CP-03 | Partner agreement | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research |
+| N123 | Partner onboarding and verification | [R] keep | demo only | set by hand | /admin/demo/partner-join — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept; partners have no sign-in. Back in the build by the operator, 23 Dec 2026 |
+| CP-03 | Partner agreement | [R] keep | demo only | set by hand | /admin/demo/partner-agreement — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is signed; the lawyer has not written the agreement. Back in the build by the operator, 23 Dec 2026 |
 | CP-04 | Partner webinar submission | [D] keep | demo only | set by hand | /admin/demo/partner-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
-| CP-05 | Partner dashboard | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research |
+| CP-05 | Partner dashboard | [R] keep | demo only | set by hand | /admin/demo/partner-home — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16) — made-up content, behind the admin check; the "I'm worried about him" button is left out (Crisis builder). Back in the build by the operator, 23 Dec 2026 |
 | SP-01 | Sponsor sign-in | [P] keep | demo only | set by hand | /admin/demo/sponsor-signin — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | SP-02 | Sponsor contract and pool setup | [P] keep | demo only | set by hand | /admin/demo/sponsor-setup — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | N75 | Sponsor dashboard (Tier 1) | [D] changed | demo only | set by hand | /admin/demo/sponsor-home — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
@@ -631,7 +630,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | RS-05 | Consent tiers overview | [P] keep | demo only | set by hand | /admin/demo/who-said-yes — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | RS-06 | Research ID custodian [D separation; P screen] | [-] keep | not found in code | text search |  |
 | RS-07 | R9 sub-study governance | [D] changed | demo only | set by hand | /admin/demo/health-study — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
-| N76 | Research request (Tier 2) | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research; never an export of rows |
+| N76 | Research request (Tier 2) | [R] keep | demo only | set by hand | /admin/demo/outside-request — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16) — made-up content, behind the admin check; no rows ever leave; no file can be added. Back in the build by the operator, 23 Dec 2026 |
 
 ## §11 Screens and states that cut across every journey
 
@@ -652,7 +651,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N81 | Busy page (server under strain) | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | N82 | Update available | [P] keep | works (checked) | set by hand | every page, /system/update-available — tests/e2e/app-notice.spec.ts (22 Dec 2026) — F24: the bar shows only on a page older than the version the phone holds. No separate refresh-failed message: with no signal the kept copy opens |
 | N83 | Storage cleared by the phone | [P] keep | works (checked) | set by hand | every page, /system/storage-cleared — tests/e2e/app-notice.spec.ts (22 Dec 2026) — F24: help is saved again first. Lost unsent items are described, not listed one by one; a phone that clears everything at once cannot be told |
-| X-11 | Edited on two phones | [R] keep | not started (set by hand) | set by hand | back in the build by the operator, 23 Dec 2026 (was roadmap): shared state; no new library |
+| X-11 | Edited on two phones | [R] keep | demo only | set by hand | /demo/two-phones — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16) — made-up content, open page; nothing is matched up between phones. Back in the build by the operator, 23 Dec 2026 |
 | X-32 | Install to home screen | [-] MERGED into ON-01 | removed or merged | list disposition | MERGED into ON-01 |
 | N6 | Session expired or signed out elsewhere | [P] changed | partly works | set by hand | /session-expired — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — nothing links to it yet |
 | X-12 | Staff idle sign-out | [D] keep | demo only | set by hand | /moderate/demo/still-there — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |

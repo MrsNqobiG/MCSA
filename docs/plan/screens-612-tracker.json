@@ -3,14 +3,14 @@
   "totals": {
     "works": 154,
     "partly": 87,
-    "demo": 219,
+    "demo": 226,
     "listed-built": 8,
     "code+test": 14,
     "code-only": 20,
     "test-only": 7,
     "not-found": 58,
     "stub": 7,
-    "not-started": 7,
+    "not-started": 0,
     "blocked": 0,
     "roadmap": 4,
     "closed": 27
@@ -3179,10 +3179,10 @@
       "tag": "R",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "not-started",
+      "status": "demo",
       "how": "set by hand",
-      "evidence": "",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): men; research rules: no Man Power for taking part until ethics decides"
+      "evidence": "/demo/research-join — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept; no consent is recorded, because no consent purpose for a study exists yet (docs/plan/needs-crisis.md). Back in the build by the operator, 23 Dec 2026"
     },
     {
       "code": "ST-12",
@@ -3190,10 +3190,10 @@
       "tag": "R",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-started",
+      "status": "demo",
       "how": "set by hand",
-      "evidence": "",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): men; research rules: no Man Power for taking part until ethics decides"
+      "evidence": "/demo/research-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept; no consent is recorded, because no consent purpose for a talk exists yet (docs/plan/needs-crisis.md). Back in the build by the operator, 23 Dec 2026"
     },
     {
       "code": "ST-13",
@@ -5731,10 +5731,10 @@
       "tag": "R",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-started",
+      "status": "demo",
       "how": "set by hand",
-      "evidence": "",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
+      "evidence": "/admin/demo/partner-join — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept; partners have no sign-in. Back in the build by the operator, 23 Dec 2026"
     },
     {
       "code": "CP-03",
@@ -5742,10 +5742,10 @@
       "tag": "R",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-started",
+      "status": "demo",
       "how": "set by hand",
-      "evidence": "",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
+      "evidence": "/admin/demo/partner-agreement — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is signed; the lawyer has not written the agreement. Back in the build by the operator, 23 Dec 2026"
     },
     {
       "code": "CP-04",
@@ -5764,10 +5764,10 @@
       "tag": "R",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-started",
+      "status": "demo",
       "how": "set by hand",
-      "evidence": "",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
+      "evidence": "/admin/demo/partner-home — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; the \"I'm worried about him\" button is left out (Crisis builder). Back in the build by the operator, 23 Dec 2026"
     },
     {
       "code": "SP-01",
@@ -5995,10 +5995,10 @@
       "tag": "R",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-started",
+      "status": "demo",
       "how": "set by hand",
-      "evidence": "",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research; never an export of rows"
+      "evidence": "/admin/demo/outside-request — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; no rows ever leave; no file can be added. Back in the build by the operator, 23 Dec 2026"
     },
     {
       "code": "X-01",
@@ -6171,10 +6171,10 @@
       "tag": "R",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-started",
+      "status": "demo",
       "how": "set by hand",
-      "evidence": "",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): shared state; no new library"
+      "evidence": "/demo/two-phones — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is matched up between phones. Back in the build by the operator, 23 Dec 2026"
     },
     {
       "code": "X-32",

@@ -2,32 +2,39 @@
   "_note": "Hand-set rows for tools/screens-612.mjs. Set 19 Dec 2026 by the screens builder (gemini/screens-build): only screens with a route AND a spec of their own that passed on chromium against the production build. Screens covered only by the a11y/early-tap sweeps are NOT set here. \"works\" only where the behaviour itself is tested.",
   "entries": {
     "ST-11": {
-      "status": "not-started",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): men; research rules: no Man Power for taking part until ethics decides"
+      "status": "demo",
+      "evidence": "/demo/research-join — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept; no consent is recorded, because no consent purpose for a study exists yet (docs/plan/needs-crisis.md). Back in the build by the operator, 23 Dec 2026"
     },
     "ST-12": {
-      "status": "not-started",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): men; research rules: no Man Power for taking part until ethics decides"
+      "status": "demo",
+      "evidence": "/demo/research-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept; no consent is recorded, because no consent purpose for a talk exists yet (docs/plan/needs-crisis.md). Back in the build by the operator, 23 Dec 2026"
     },
     "N123": {
-      "status": "not-started",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
+      "status": "demo",
+      "evidence": "/admin/demo/partner-join — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is sent or kept; partners have no sign-in. Back in the build by the operator, 23 Dec 2026"
     },
     "CP-03": {
-      "status": "not-started",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
+      "status": "demo",
+      "evidence": "/admin/demo/partner-agreement — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; nothing is signed; the lawyer has not written the agreement. Back in the build by the operator, 23 Dec 2026"
     },
     "CP-05": {
-      "status": "not-started",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research"
+      "status": "demo",
+      "evidence": "/admin/demo/partner-home — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; the \"I'm worried about him\" button is left out (Crisis builder). Back in the build by the operator, 23 Dec 2026"
     },
     "N76": {
-      "status": "not-started",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): admin, partners, research; never an export of rows"
+      "status": "demo",
+      "evidence": "/admin/demo/outside-request — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the admin check; no rows ever leave; no file can be added. Back in the build by the operator, 23 Dec 2026"
     },
     "X-11": {
-      "status": "not-started",
-      "note": "back in the build by the operator, 23 Dec 2026 (was roadmap): shared state; no new library"
+      "status": "demo",
+      "evidence": "/demo/two-phones — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is matched up between phones. Back in the build by the operator, 23 Dec 2026"
     },
     "ON-27": {
       "status": "works",

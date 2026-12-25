@@ -704,6 +704,169 @@
         "What the partner fills in"
       ]
     },
+    "partner-join": {
+      "code": "N123",
+      "group": "Content and partners",
+      "title": "A partner signs up",
+      "lede": "What a group would fill in after an admin invites it. Only admins would see it. Made up.",
+      "blocks": [
+        {
+          "h": "Where they are",
+          "rows": [
+            [
+              "Who they are",
+              "Done"
+            ],
+            [
+              "Their papers",
+              "To do"
+            ],
+            [
+              "The agreement",
+              "To do"
+            ],
+            [
+              "Training",
+              "To do"
+            ]
+          ]
+        },
+        {
+          "h": "The group",
+          "field": "Name of the group"
+        },
+        {
+          "h": "What it costs a man",
+          "choices": [
+            "Free",
+            "He pays something"
+          ]
+        },
+        {
+          "h": "Papers",
+          "text": [
+            "Only where a recognised body gives them. Which body, for which kind of group, isn’t decided yet."
+          ],
+          "choices": [
+            "We have papers",
+            "We don’t need any"
+          ]
+        },
+        {
+          "h": "Training",
+          "text": [
+            "What to do when a man’s health worries you: send him to a professional. A partner never handles a crisis."
+          ],
+          "ticks": [
+            "We’ll do the training"
+          ]
+        }
+      ],
+      "act": "Try sending it",
+      "after": "This is a demo, so nothing was sent.",
+      "notes": [
+        "Files can’t be added here.",
+        "Two founders check a group before any man sees it."
+      ],
+      "link": [
+        "partner-agreement",
+        "The agreement"
+      ]
+    },
+    "partner-agreement": {
+      "code": "CP-03",
+      "group": "Content and partners",
+      "title": "The partner agreement",
+      "lede": "What a partner would promise. A lawyer hasn’t written or checked these words. Made up.",
+      "blocks": [
+        {
+          "h": "A partner promises to",
+          "list": [
+            "Say plainly that it isn’t a health professional",
+            "Send a man to a professional when his health worries them",
+            "Keep what a man tells them private",
+            "Never charge a man more than the listing says"
+          ]
+        },
+        {
+          "h": "What gets a partner taken off",
+          "list": [
+            "Telling a man to stop his medicine",
+            "Promising to cure him",
+            "Trying to handle a crisis alone",
+            "Selling to men in their messages"
+          ]
+        },
+        {
+          "h": "Your promise",
+          "ticks": [
+            "I’ve read it",
+            "I may sign for the group"
+          ]
+        }
+      ],
+      "act": "Try signing",
+      "after": "This is a demo, so nothing was signed.",
+      "notes": [
+        "The group would get a copy to keep."
+      ],
+      "link": [
+        "partner-home",
+        "What the partner sees next"
+      ]
+    },
+    "partner-home": {
+      "code": "CP-05",
+      "group": "Content and partners",
+      "title": "A partner’s own page",
+      "lede": "What a partner would see after signing in. Partners can’t sign in yet. Made up.",
+      "blocks": [
+        {
+          "h": "The listing",
+          "rows": [
+            [
+              "Example Sports Club",
+              "Shown to men"
+            ]
+          ]
+        },
+        {
+          "h": "Talks",
+          "rows": [
+            [
+              "Training when you’re tired",
+              "Waiting for a check"
+            ]
+          ]
+        },
+        {
+          "h": "This month",
+          "rows": [
+            [
+              "Men who opened the listing",
+              "40"
+            ],
+            [
+              "Men who came to a talk",
+              "Hidden: fewer than 10"
+            ]
+          ],
+          "text": [
+            "Group totals only, rounded to the nearest 5. Never a name."
+          ]
+        },
+        {
+          "h": "Bookings",
+          "text": [
+            "Not planned yet."
+          ]
+        }
+      ],
+      "link": [
+        "partner-talk",
+        "Offer a talk"
+      ]
+    },
     "partner-listing": {
       "code": "CP-02",
       "group": "Content and partners",
@@ -1524,6 +1687,55 @@
             "Two results can’t be put together to find one man"
           ]
         }
+      ]
+    },
+    "outside-request": {
+      "code": "N76",
+      "group": "Research and numbers",
+      "title": "An outside researcher asks",
+      "lede": "He sends his sums. Only checked answers come back, never a list of men. Nobody can ask yet. Made up.",
+      "blocks": [
+        {
+          "h": "This request",
+          "quote": "Do men who join a crew check in more often?",
+          "rows": [
+            [
+              "From",
+              "Example University"
+            ],
+            [
+              "Ethics committee",
+              "Letter to be checked"
+            ]
+          ]
+        },
+        {
+          "h": "How it goes",
+          "list": [
+            "We check the ethics letter",
+            "He writes his sums on made-up data",
+            "We run them here",
+            "A person checks the answer before it leaves"
+          ]
+        },
+        {
+          "h": "Where it is now",
+          "choices": [
+            "Sent in",
+            "Running",
+            "Checked and sent back"
+          ]
+        }
+      ],
+      "act": "Try moving it on",
+      "after": "This is a demo, so nothing was run or sent.",
+      "notes": [
+        "Rows about single men never leave MCSA.",
+        "Files can’t be added here."
+      ],
+      "link": [
+        "check-output",
+        "Before a number leaves"
       ]
     },
     "releases": {

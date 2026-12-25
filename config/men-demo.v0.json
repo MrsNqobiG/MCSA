@@ -293,6 +293,47 @@
         }
       ]
     },
+    "two-phones": {
+      "code": "X-11",
+      "group": "You and your phone",
+      "title": "Changed on two phones",
+      "lede": "What you’d see if you changed the same goal on two phones. Made up: MCSA doesn’t match up two phones yet.",
+      "blocks": [
+        {
+          "h": "Put together for you",
+          "quote": "We kept the changes from both phones.",
+          "text": [
+            "You added a step on one and ticked a step on the other, so both are there."
+          ]
+        },
+        {
+          "h": "This one needs you",
+          "rows": [
+            [
+              "On this phone",
+              "Walk on Mondays"
+            ],
+            [
+              "On your other phone",
+              "Walk on Tuesdays"
+            ]
+          ]
+        },
+        {
+          "h": "Which one do you want?",
+          "choices": [
+            "The one on this phone",
+            "The one on my other phone",
+            "Keep both"
+          ]
+        }
+      ],
+      "act": "Keep this one",
+      "after": "This is a demo, so nothing changed on this phone.",
+      "notes": [
+        "Nothing you wrote would be thrown away before you choose."
+      ]
+    },
     "no-picture": {
       "code": "X-33",
       "group": "You and your phone",
@@ -434,6 +475,121 @@
       "link": [
         "research-leave",
         "Leaving a study"
+      ]
+    },
+    "research-join": {
+      "code": "ST-11",
+      "group": "Research",
+      "title": "Join a study?",
+      "lede": "What an invitation would look like. There is no study to join yet. Made up.",
+      "blocks": [
+        {
+          "h": "The study",
+          "quote": "Do men who join a crew speak to a friend more often?",
+          "rows": [
+            [
+              "Run by",
+              "Example University"
+            ],
+            [
+              "Ethics committee",
+              "Would have to say yes first"
+            ]
+          ]
+        },
+        {
+          "h": "What it asks of you",
+          "list": [
+            "Short questions for seven days",
+            "At most three a day, and never in your quiet hours",
+            "One tap to skip any of them"
+          ]
+        },
+        {
+          "h": "Who sees your answers",
+          "text": [
+            "The study’s team, under a code and not your name. Someone else keeps the list that says whose code it is."
+          ]
+        },
+        {
+          "h": "Leaving",
+          "text": [
+            "Any time, with no reason. Group totals that are already out can’t be taken back."
+          ]
+        },
+        {
+          "h": "Do you want to join?",
+          "choices": [
+            "Yes, I’ll join",
+            "No thanks"
+          ]
+        }
+      ],
+      "act": "Send my answer",
+      "after": "This is a demo, so you haven’t joined anything.",
+      "notes": [
+        "Say no and we’d never ask you about this study again.",
+        "You don’t earn Man Power for joining, and saying no changes nothing else."
+      ],
+      "link": [
+        "research-leave",
+        "Leaving a study"
+      ]
+    },
+    "research-talk": {
+      "code": "ST-12",
+      "group": "Research",
+      "title": "Talk to a researcher?",
+      "lede": "One talk, with its own yes. There is no talk to join yet. Made up.",
+      "blocks": [
+        {
+          "h": "The talk",
+          "rows": [
+            [
+              "When",
+              "Thursday, 18:00"
+            ],
+            [
+              "How",
+              "A group of six men, online"
+            ],
+            [
+              "How long",
+              "One hour"
+            ]
+          ]
+        },
+        {
+          "h": "What is kept",
+          "list": [
+            "What is said, written down",
+            "Names and places are taken out",
+            "It stays in South Africa"
+          ]
+        },
+        {
+          "h": "Before any talk",
+          "text": [
+            "An ethics committee would have to say yes first."
+          ]
+        },
+        {
+          "h": "Do you want to take part?",
+          "choices": [
+            "Yes, for this talk only",
+            "No thanks"
+          ]
+        }
+      ],
+      "act": "Send my answer",
+      "after": "This is a demo, so there is no talk to join.",
+      "notes": [
+        "Another talk would need another yes from you.",
+        "Once the talk is over, this page would close."
+      ],
+      "link": [
+        "research",
+        "Research: your say"
       ]
     },
     "research-question": {

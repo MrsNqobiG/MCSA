@@ -7998,3 +7998,10 @@ GUARD: `tests/e2e/empty-store.spec.ts`
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)
 GUARD: `tests/e2e/profile-details.spec.ts`
+
+### F150 — "Leave now" hides the journal at once, and no longer loses his words (25 Dec 2026)
+- **Limits first:** if the phone needs more than 2 seconds to save, he still leaves and the last words can still be lost. The address stays /journal until he has left. The 2 seconds is a stand-in for the operator. Tested with slowed saves, not on a real slow phone.
+- **The fault (on main; found by the Screens builder on PR 91, reproduced here first):** the button waited at most 200 ms for the save, then left and stopped it. If the typing timer's save was already running it did not wait at all. **Worse, found while testing: pressing Save and then "Leave now" lost the entry itself.**
+- **The fix:** the page is hidden the moment he presses (words, title and keyboard; the help route stays). Only then does it wait, for the entry and for his unsaved words, 2 seconds at most.
+- This replaces F84, which left the limit alone because waiting meant showing his words for longer. Hiding first removes that choice. F84's test had been told to let the words land first; that is taken out again.
+GUARD: `tests/e2e/journal.spec.ts`

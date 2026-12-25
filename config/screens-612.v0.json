@@ -958,6 +958,11 @@
       "status": "works",
       "evidence": "the low-battery bar — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026)",
       "note": "the same offer as ST-03"
+    },
+    "X-17": {
+      "status": "partly",
+      "evidence": "src/lib/ReadAloud.svelte on 11 pages — tests/e2e/read-aloud.spec.ts, tests/unit/read-aloud-one-control.test.ts (chromium pass 25 Dec 2026)",
+      "note": "G85: read, pause, carry on, stop and speed, with the voice and speed he picked. English only, as the words are. A tool's steps and the \"Is this normal?\" cards still only read and stop. No real phone used"
     }
   }
 }

@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 150,
-    "partly": 63,
+    "partly": 64,
     "demo": 7,
     "listed-built": 8,
     "code+test": 15,
     "code-only": 23,
     "test-only": 11,
-    "not-found": 292,
+    "not-found": 291,
     "stub": 5,
     "not-started": 7,
     "blocked": 0,
@@ -2202,7 +2202,7 @@
       "section": "§4 Help: the human safety net",
       "status": "code+test",
       "how": "text search",
-      "evidence": "src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/unit/batch-02-part1.test.ts",
+      "evidence": "src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/e2e/honest-pages.spec.ts",
       "note": ""
     },
     {
@@ -6292,10 +6292,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "src/lib/ReadAloud.svelte on 11 pages — tests/e2e/read-aloud.spec.ts, tests/unit/read-aloud-one-control.test.ts (chromium pass 25 Dec 2026)",
+      "note": "G85: read, pause, carry on, stop and speed, with the voice and speed he picked. English only, as the words are. A tool's steps and the \"Is this normal?\" cards still only read and stop. No real phone used"
     },
     {
       "code": "X-18",

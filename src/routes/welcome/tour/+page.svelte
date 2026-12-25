@@ -3,12 +3,12 @@
      stop. Not offered to moderators, or after a heavy check-in, on the help path or in a care thread. ?role= only picks
      which words show: it is not access control. Nothing stored. -->
 <script lang="ts">
-  import { onDestroy, tick } from 'svelte';
+  import { tick } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import Icon from '$lib/look/Icon.svelte';
+  import ReadAloud from '$lib/ReadAloud.svelte';
   import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
   import { canOfferTour, resolveTourStopIndex } from '$lib/welcome-flow.js';
 
@@ -25,35 +25,14 @@
   const mode = $derived(at === null ? 'offer' : 'running');
   const stopIdx = $derived(at ?? 0);
   let head = $state<HTMLElement>();
-  async function step(to: number) { stopReading(); await goto(`/welcome/tour?at=${to + 1}`, { replace: true, reset: false }); await tick(); head?.focus(); }
-  let reading = $state(false);
+  async function step(to: number) { await goto(`/welcome/tour?at=${to + 1}`, { replace: true, reset: false }); await tick(); head?.focus(); }
 
   const effectiveMode = $derived(singleStopIdx !== null ? 'running' : mode);
   const currentIdx = $derived(singleStopIdx !== null ? singleStopIdx : stopIdx);
   const currentStop = $derived(stops[currentIdx] ?? stops[0]);
   const isLast = $derived(singleStopIdx !== null || currentIdx >= stops.length - 1);
-
-  function readStop() {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-      return;
-    }
-    window.speechSynthesis.cancel();
-    reading = true;
-    const u = new SpeechSynthesisUtterance(`${currentStop.screen}. ${currentStop.heading}. ${currentStop.line}`);
-    u.onend = () => { reading = false; };
-    window.speechSynthesis.speak(u);
-  }
-
-  onDestroy(() => stopReading()); // F22: the voice never follows him to the next page
-  function stopReading() {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-    reading = false;
-  }
 </script>
 
-<svelte:window onpagehide={stopReading} />
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
@@ -123,27 +102,10 @@
           </button>
         {/if}
 
-        <div class="row">
-          {#if singleStopIdx === null && currentIdx > 0}
-            <button
-              type="button"
-              class="lk-btn ghost"
-              data-action="on30.back"
-              onclick={() => step(stopIdx - 1)}
-            >
-              {copy.backLabel}
-            </button>
-          {/if}
-          {#if reading}
-            <button type="button" class="lk-btn ghost" onclick={stopReading}>
-              <Icon name="volume-x" size={18}/> <span>Stop</span>
-            </button>
-          {:else}
-            <button type="button" class="lk-btn ghost" onclick={readStop}>
-              <Icon name="volume-2" size={18}/> <span>Read aloud</span>
-            </button>
-          {/if}
-        </div>
+        {#if singleStopIdx === null && currentIdx > 0}
+          <button type="button" class="lk-btn ghost wide" data-action="on30.back" onclick={() => step(stopIdx - 1)}>{copy.backLabel}</button>
+        {/if}
+        {#key currentIdx}<ReadAloud lines={[currentStop.screen, currentStop.heading, currentStop.line]} label="Read aloud"/>{/key}
       </div>
     {/if}
   </main>
@@ -158,6 +120,4 @@
   .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.55; color: var(--t-text); }
   .open-real { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; font-size: calc(14.5px * var(--lk-a)); text-decoration: underline; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; }
-  .row button { flex: 1 1 120px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 </style>

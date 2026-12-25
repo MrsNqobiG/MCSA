@@ -1,46 +1,19 @@
 <!-- ON-02 Add to home screen on iPhone (Gemini batch 03, reviewed 19 Dec 2026). Three steps; read-aloud uses the
      phone's own voice. Nothing stored. -->
 <script lang="ts">
-  import { onDestroy } from 'svelte';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import ReadAloud from '$lib/ReadAloud.svelte';
   import Icon from '$lib/look/Icon.svelte';
   import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
 
   const copy = ONBOARDING_CONFIG.on02;
   const alreadyInstalled = $derived(page.url.searchParams.get('state') === 'installed');
 
-  let reading = $state(false);
-  let voiceNote = $state('');
-
-  function readAloud() {
-    voiceNote = '';
-    if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-      voiceNote = 'This phone has no voice ready for read-aloud right now.';
-      return;
-    }
-    window.speechSynthesis.cancel();
-    reading = true;
-    const utterances = [
-      ...copy.steps.map((s) => new SpeechSynthesisUtterance(`Step ${s.number}: ${s.title}. ${s.detail}`)),
-      new SpeechSynthesisUtterance(copy.whyLine)
-    ];
-    const last = utterances[utterances.length - 1];
-    if (last) last.onend = () => { reading = false; };
-    for (const u of utterances) window.speechSynthesis.speak(u);
-  }
-
-  onDestroy(() => stopReading()); // F22: the voice never follows him to the next page
-  function stopReading() {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-    reading = false;
-  }
+  const lines = [...copy.steps.map((s) => `Step ${s.number}: ${s.title}. ${s.detail}`), copy.whyLine];
 </script>
 
-<svelte:window onpagehide={stopReading} />
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
@@ -72,18 +45,7 @@
       <p class="why">{copy.whyLine}</p>
 
       <div class="acts">
-        {#if reading}
-          <button type="button" class="lk-btn ghost wide" onclick={stopReading}>
-            <Icon name="volume-x" size={18}/> <span>Stop reading</span>
-          </button>
-        {:else}
-          <button type="button" class="lk-btn ghost wide" data-action="on02.readAloud" onclick={readAloud}>
-            <Icon name="volume-2" size={18}/> <span>Read steps aloud</span>
-          </button>
-        {/if}
-        {#if voiceNote}
-          <p class="meta" role="status">{voiceNote}</p>
-        {/if}
+        <ReadAloud {lines} label="Read steps aloud" action="on02.readAloud"/>
         <a class="lk-btn wide" href="/" data-sveltekit-reload>{copy.gotItLabel}</a>
       </div>
     {/if}
@@ -101,5 +63,4 @@
   .why { margin: 0; padding: 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
-  .acts button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 </style>

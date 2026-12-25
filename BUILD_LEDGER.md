@@ -7943,3 +7943,13 @@ Limits first: a change to a test, not to the app. Main's first own full run (`b4
 - The page asks who he is as it opens. The test cleared his session before that answer had come, so the page rightly took him for a visitor and had no sign-out to tell him about. Shown by slowing that answer by 1.5 s: the old test failed in the same place with the same message, the new one passed.
 - The test now waits until his own picture shows, then signs him out. Nothing it checks was taken away.
 GUARD: `tests/e2e/profile-scene.spec.ts`
+
+### G85 — X-17: one read-aloud control, with pause, stop and speed (25 Dec 2026)
+- **Limits first:** tested in Chromium with a stand-in voice; no real phone was used, and phones differ here more than anywhere. English only, because the words are. The words on the buttons are not reviewed.
+- **The fault:** five pages (`/welcome/about`, `/welcome/install/iphone`, `/welcome/story`, `/welcome/tour`, `/webinars`) each had their own copy of the read-aloud code. They ignored the voice and speed a man picked in Accessibility. Six more pages used his settings but had no pause or speed. On most of them the button he pressed vanished, so a man using a screen reader lost his place.
+- **Now:** `src/lib/ReadAloud.svelte` on all eleven. Read, Pause, Carry on, Stop, and Speed, which is the same setting as in Accessibility. The button stays where it is and changes its words.
+- **One sentence at a time:** Android ignores a real pause, so Pause ends the sentence and Carry on says it again from its start. A new speed also starts from that sentence.
+- **Also:** voices that load late are waited for (a second at most), and the button cannot be pressed before it works.
+- **Not touched:** `/help/numbers` (Crisis builder), the journal (F100, `build/men-journal-aloud`), a tool's steps (they run with a timer).
+- `src/lib/access-prefs.js` and its test are the ones on `build/men-review` (F100, F154), unchanged, so the two branches merge without a clash there.
+GUARD: `tests/e2e/read-aloud.spec.ts`, `tests/unit/read-aloud-one-control.test.ts`

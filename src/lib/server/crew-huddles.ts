@@ -4,12 +4,13 @@ import { getPool } from './db';
 import { auditEvent } from './audit';
 import { earn, type Earned } from './man-power';
 import { notBlocked } from './post-access';
+import { STANDS } from './crew-standing';
 import { APART, CARD, FITS, addMan, card, isCrewId, isIn, removeMan, type CrewCard, type CrewMessage, chatRows } from './crews';
 
 /**
  * F8 — the crew's weekly huddle (N90), monthly awards (MJ-34, MJ-35) and the merge offer (MJ-20). OPERATIONAL store.
- *  - who opens is known in advance: the men take turns; one who can't says so and the next man opens (Δ086). A grootman backup
- *    joins this when the grootman design is approved;
+ *  - who opens is known in advance: the men take turns; one who can't says so, and the crew's grootman backup opens (F201), or the
+ *    next man when there is no backup or he can't either (Δ086);
  *  - what he says is a crew message, so every rule of the chat holds; who was there is shown to nobody;
  *  - awards: opt-in, private suggestions, everyone who opted in gets exactly one, no counts, and only names a person approved;
  *  - merging: nobody is moved without his own yes, and two small crews never swap men past each other.
@@ -29,7 +30,8 @@ export function huddleAt(s: Slot, now: Date): { day: string; start: Date; end: D
 
 export interface Huddle {
   crew: { id: string; name: string }; state: 'upcoming' | 'live' | 'ended'; day: string; startsAt: string; endsAt: string;
-  opener: { handle: string | null; me: boolean } | null; mayClose: boolean; messages: CrewMessage[];
+  opener: { handle: string | null; me: boolean } | null;
+  /** F201: the grootman who opens when he can't */ backup: { handle: string | null; me: boolean } | null; mayClose: boolean; messages: CrewMessage[];
 }
 async function theHuddle(accountId: string, id: string, now: Date) {
   if (!isCrewId(id) || !(await isIn(accountId, id))) return null;
@@ -42,13 +44,15 @@ async function theHuddle(accountId: string, id: string, now: Date) {
   // his turn comes round by when he joined. A man who hid his row, or a block between two men, reads the same: a turn with no name
   const men = (await op.query(
     `SELECT m.account_id AS id, a.handle, EXISTS (SELECT 1 FROM operational.crew_huddle_passes p WHERE p.crew_id = m.crew_id AND p.day = $3 AND p.account_id = m.account_id) AS out,
-            (NOT m.hide_row AND ${notBlocked('$1', 'm.account_id')}) AS seen
+            (NOT m.hide_row AND ${notBlocked('$1', 'm.account_id')}) AS seen, (m.backup_since IS NOT NULL AND ${STANDS('m.account_id')}) AS backup
        FROM operational.crew_members m JOIN operational.accounts a ON a.id = m.account_id AND a.deletion_requested_at IS NULL
-      WHERE m.crew_id = $2 ORDER BY m.agreed_at, m.account_id`, [accountId, id, at.day])).rows as { id: string; handle: string; out: boolean; seen: boolean }[];
-  const turn = men.length ? Math.floor(Date.parse(at.day) / (7 * DAY)) % men.length : 0;
+      WHERE m.crew_id = $2 ORDER BY m.agreed_at, m.account_id`, [accountId, id, at.day])).rows as { id: string; handle: string; out: boolean; seen: boolean; backup: boolean }[];
+  const backup = men.find((m) => m.backup) ?? null, rota = men.filter((m) => !m.backup); // he stands by, he takes no turn
+  const turn = rota.length ? Math.floor(Date.parse(at.day) / (7 * DAY)) % rota.length : 0;
   let opener = men.find((m) => m.id === saved?.opener_id && !m.out) ?? null;
   if (!opener && state !== 'ended') {
-    const next = [...men.slice(turn), ...men.slice(0, turn)].find((m) => !m.out);
+    const line = [...rota.slice(turn), ...rota.slice(0, turn)];
+    const next = [...line.slice(0, 1), ...(backup ? [backup] : []), ...line.slice(1)].find((m) => !m.out);
     if (next) { // kept; when two men look at once, the first choice stands for both
       await op.query(`INSERT INTO operational.crew_huddles (crew_id, day, opener_id) VALUES ($1, $2, $3)
          ON CONFLICT (crew_id, day) DO UPDATE SET opener_id = EXCLUDED.opener_id WHERE crew_huddles.opener_id IS NOT DISTINCT FROM $4`, [id, at.day, next.id, saved?.opener_id ?? null]);
@@ -56,7 +60,7 @@ async function theHuddle(accountId: string, id: string, now: Date) {
       opener = men.find((m) => m.id === kept?.opener_id) ?? next;
     }
   }
-  return { name: w.name as string, ...at, end, state, opener };
+  return { name: w.name as string, ...at, end, state, opener, backup };
 }
 export async function huddle(accountId: string, id: string, now = new Date()): Promise<Huddle | null> {
   const h = await theHuddle(accountId, id, now);
@@ -65,7 +69,7 @@ export async function huddle(accountId: string, id: string, now = new Date()): P
   const me = h.opener?.id === accountId;
   return {
     crew: { id, name: h.name }, state: h.state, day: h.day, startsAt: h.start.toISOString(), endsAt: h.end.toISOString(),
-    opener: h.opener && { handle: h.opener.seen ? h.opener.handle : null, me }, mayClose: h.state === 'live' && (me || !h.opener), messages
+    opener: h.opener && { handle: h.opener.seen ? h.opener.handle : null, me }, backup: h.backup && { handle: h.backup.seen ? h.backup.handle : null, me: h.backup.id === accountId }, mayClose: h.state === 'live' && (me || !h.opener), messages
   };
 }
 /** Δ086: he can't open this one; the next man does. Only the man whose turn it is, and only before it ends. */

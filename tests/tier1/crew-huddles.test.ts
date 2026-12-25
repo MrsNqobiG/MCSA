@@ -61,6 +61,26 @@ describe.skipIf(!HAVE_DB)('huddles, awards and merging (Tier 1)', () => {
     for (const m of men.slice(1)) expect(await crews.joinCrew(m.accountId, crewId)).toEqual({ ok: true });
     return crewId;
   }
+  it('F201 (GM-15): the crew\'s grootman backup takes no turn, opens when the man whose turn it is can\'t, and stands down when he may not stand by', async () => {
+    const back = await import('../../src/lib/server/crew-backup'), men = [await man(), await man(), await man(), await man()], [groot, second] = men, crewId = await crewOf(men), other = await man();
+    const s = at('2027-03-07T16:00:00'), h = async (m: Man, w = 0) => (await hud.huddle(m.accountId, crewId, min(s, -60 + w * 7 * 1440)))!;
+    expect(await back.setBackup(groot.accountId, crewId, true)).toEqual({ ok: false, reason: 'not_grootman' });
+    for (const g of [groot, second, other]) await owner.query(`INSERT INTO operational.mentorship (member_id, grootman_id, source) VALUES ($1, $2, 'test')`, [(await man()).accountId, g.accountId]);
+    expect(await back.setBackup(other.accountId, crewId, true)).toEqual({ ok: false, reason: 'not_found' }); // not in the crew
+    expect(await back.setBackup(groot.accountId, crewId, true)).toEqual({ ok: true });
+    expect(await back.setBackup(second.accountId, crewId, true)).toEqual({ ok: false, reason: 'taken' });
+    for (let w = 0; w < 6; w++) expect((await h(men[2], w)).opener!.handle).not.toBe(groot.handle);
+    expect((await h(men[2])).backup).toEqual({ handle: groot.handle, me: false }); expect((await h(groot)).backup).toEqual({ handle: groot.handle, me: true });
+    const mine = await back.crewsIGuide(groot.accountId); expect(mine).toMatchObject([{ id: crewId, backup: 'me' }]); expect((await back.crewsIGuide(second.accountId))[0].backup).toBe('other');
+    expect(JSON.stringify(mine)).not.toContain('body'); // no man's words on that page
+    const opener = async (w = 0) => (await h(men[2], w)).opener!.handle, who = async (w = 0) => men[(await Promise.all(men.map(async (m) => (await h(m, w)).opener!.me))).indexOf(true)];
+    const one = await who(); expect(await hud.cantOpen(one.accountId, crewId, min(s, -30))).toBe(true); expect(await opener()).toBe(groot.handle);
+    expect(await hud.cantOpen(groot.accountId, crewId, min(s, -20))).toBe(true); const next = await opener(); expect([groot.handle, one.handle]).not.toContain(next); // he can't either: the next man
+    const wk = await who(1); await owner.query(`INSERT INTO operational.grootman_breaks (grootman_id) VALUES ($1)`, [groot.accountId]);
+    expect((await h(men[2], 1)).backup).toBeNull(); await hud.cantOpen(wk.accountId, crewId, min(s, 7 * 1440 - 30)); expect(await opener(1)).toBe(men[(men.indexOf(wk) + 1) % 4].handle); // on a break he is a man like the others: the turn simply goes on
+    expect(await back.setBackup(groot.accountId, crewId, false)).toEqual({ ok: true }); expect(await back.setBackup(second.accountId, crewId, true)).toEqual({ ok: true });
+    await crews.leaveCrew(second.accountId, crewId); expect((await h(men[2], 2)).backup).toBeNull();
+  });
   const start = at('2027-03-07T16:00:00'); // a Sunday
   /** four men who have taken part since January 2027 */
   const inAwards = async (over = {}, n = 4) => { const men: Man[] = []; for (let i = 0; i < n; i++) men.push(await man()); const crewId = await crewOf(men, over); for (const m of men) await hud.awardsSwitch(m.accountId, crewId, true, at('2027-01-10T12:00:00')); return { men, crewId }; };

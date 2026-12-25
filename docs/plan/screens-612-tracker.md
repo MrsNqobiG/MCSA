@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 181 |
-| partly works | 118 |
+| works (checked) | 182 |
+| partly works | 119 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 221 |
+| not found in code | 219 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -32,7 +32,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §4 Help: the human safety net | 16 | 3 | 0 | 0 | 4 | 3 | 1 | 26 | 0 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
-| §7 Grootman (mentor) journey | 10 | 16 | 0 | 0 | 0 | 1 | 0 | 26 | 0 | 0 | 1 | 0 |
+| §7 Grootman (mentor) journey | 11 | 17 | 0 | 0 | 0 | 1 | 0 | 24 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 6 | 13 | 0 | 2 | 0 | 5 | 0 | 46 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 19 | 0 | 0 | 0 | 1 | 0 | 15 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 1 | 7 | 0 | 0 | 1 | 1 | 0 | 40 | 0 | 4 | 1 | 3 |
@@ -400,7 +400,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | GM-07 | Training module | [P] keep | not found in code | text search |  |
 | GM-08 | Training check | [P] keep | not found in code | text search |  |
 | GM-09 | You're a grootman | [P] keep | not found in code | text search |  |
-| N52 | Grootman home | [P] changed | partly works | set by hand | /grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts — F148: his standing, his men, co-sign requests and the break; check-ins, matches, tasks, crews he guides and rally words are not built |
+| N52 | Grootman home | [P] changed | partly works | set by hand | /grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts — F148: his standing, his men, co-sign requests and the break; check-ins, matches, tasks, rally words are not built |
 | GM-10 | Match suggestion | [D] changed | works (checked) | set by hand | /grootman/match — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts — F149: yes or no; the pairing starts only when both say yes |
 | GM-11 | My men | [P] changed | partly works | set by hand | /grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts, tests/e2e/grootman-man.spec.ts, tests/tier1/grootman-man.test.ts — F148, F153, F159: handle, together since, when they last wrote, tasks he is busy with, the next time to talk (first in the list), goals; no weekly check-in ask from a course yet |
 | N53 | Mentee view (limited) | [P] changed | partly works | set by hand | /grootman/[id] — tests/e2e/grootman.spec.ts, tests/e2e/grootman-check-in.spec.ts, tests/tier1/grootman-check-in.test.ts, tests/e2e/grootman-man.spec.ts, tests/tier1/grootman-man.test.ts — L433, F153, F157, F159: goals he shared, his province, languages and newest wins, plan a time to talk, set him a task, message him; the worried button is the help options (the Crisis builder has that screen); his mood colour is not shown |
@@ -408,8 +408,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | GM-13 | Plan a check-in | [P] keep | partly works | set by hand | /grootman/check-in/[id] — tests/e2e/grootman-check-in.spec.ts, tests/tier1/grootman-check-in.test.ts — F153: suggest, yes, another time, call off, opt-in reminder in the app; needs signal (no offline queue yet) |
 | GM-47 | Set a task (grootman) | [D] NEW | partly works | set by hand | /grootman/task/[id] — tests/e2e/grootman-task.spec.ts, tests/tier1/grootman-task.test.ts — F157: set, take back, his answer, confirm; needs signal (the list wants it queued), and the fixed list of tasks is a stand-in for the operator |
 | GM-14 | Voice call | [R] keep | roadmap, not in scope now | list tag [R] |  |
-| GM-15 | Crews I guide | [D] keep | not found in code | text search |  |
-| GM-16 | Crew huddle: guide view | [D] changed | not found in code | text search |  |
+| GM-15 | Crews I guide | [D] keep | works (checked) | set by hand | /grootman/crews — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts — F201: the crews he is in, the next huddle and who opens it; he offers to be a crew's backup, and stops |
+| GM-16 | Crew huddle: guide view | [D] changed | partly works | set by hand | /crews/[id]/huddle — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts — F201: he opens and closes the crew's huddle as its backup; a low turnout line and reports he sees as a guide are not built |
 | GM-17 | Crew reports (guide view) | [P] changed | not found in code | text search |  |
 | GM-18 | Rally words waiting (grootman on duty) | [D] keep | not found in code | text search |  |
 | GM-19 | Co-sign requests | [P] keep | works (checked) | set by hand | /grootman/requests — tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts, tests/tier1/today.test.ts — F144 |

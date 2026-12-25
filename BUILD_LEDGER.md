@@ -8735,3 +8735,10 @@ Limits first. **The reasons and the length are the moderation lead's and still o
 - A banned grootman is paused, the same way as one with a report open about him.
 GUARD: `tests/tier1/bans.test.ts`
 GUARD: `tests/e2e/ban.spec.ts`
+
+### F201 — Crews I guide: a grootman can be his crew's backup (GM-15, part of GM-16; 25 Dec 2026)
+- **Limits first:** he can guide only a crew he is in himself. If a guide who is not in the crew is wanted, that is a new decision: he would read the messages of men who never let him in. The guide's own view of a huddle (GM-16) still lacks a low turnout line and the reports. The words are unreviewed.
+- **Built:** `/grootman/crews`: his crews, the next huddle, who opens it, and one button to be the backup or stop. One backup a crew; the database keeps it to one (migration 0116). As the backup he takes no turn. When the man whose turn it is can't, he opens, before the next man (Δ086). The crew sees who he is before the huddle, unless he hid his row.
+- **He sees nothing more than any man in the crew.** Being the backup counts only while he walks with a man, is on no break and is not paused. It ends when he leaves the crew. It is in the copy of his data and in his own record.
+- **Test note:** my first version of the test said a man on a break never opens. That was wrong: on a break he is an ordinary man in the crew, so the turn can come to him.
+GUARD: `tests/tier1/crew-huddles.test.ts`, `tests/e2e/crew-huddles.spec.ts`

@@ -1,5 +1,5 @@
 <!-- N90 Crew huddle. F8 (22 Dec 2026): real, /api/crews/[id]/huddle. The men take turns to open; what is said is a crew message.
-     No polling (his data): he taps to see new messages. A grootman backup waits for the grootman approval (section 12.6). -->
+     No polling (his data): he taps to see new messages. F201: a grootman in the crew can stand by as its backup. -->
 <script lang="ts">
   import ShareCard from '$lib/look/ShareCard.svelte';
   import { onMount } from 'svelte';
@@ -84,6 +84,7 @@
       <section class="panel" aria-labelledby="n90-o">
         <h2 id="n90-o">{h.state === 'ended' ? 'Whose turn it was' : 'Who opens'}</h2>
         <p data-opener>{!h.opener ? 'Nobody yet. Whoever is there first can start.' : h.opener.me ? (h.state === 'ended' ? 'Yours.' : 'You open this one. Start with one of the questions below.') : h.opener.handle ?? 'One of the men in your crew. A man can choose not to be named.'}</p>
+        {#if h.backup && !(h.backup.me ? h.opener?.me : h.opener?.handle && h.opener.handle === h.backup.handle) && h.state !== 'ended'}<p data-backup>{h.backup.me ? 'You are the backup. If he can\'t, you open it.' : `${h.opener?.me ? "If you can't" : "If he can't"}, ${h.backup.handle ?? 'the crew\'s grootman'} opens it. He is a grootman in this crew.`}</p>{/if}
         {#if h.opener?.me && h.state !== 'ended'}<button type="button" class="lk-btn ghost wide" data-action="n90.pass" disabled={busy === 'cant_open'} onclick={() => act('cant_open')}>I can't open this one</button>{/if}
         {#if h.state === 'upcoming'}
           <button type="button" class="lk-btn ghost wide" data-action="n90.calendar" onclick={calendar}>Add to my calendar</button>

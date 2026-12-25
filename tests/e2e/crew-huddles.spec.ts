@@ -40,6 +40,38 @@ test.describe('with the database', () => {
   test.beforeAll(async () => { db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); });
   test.afterAll(async () => { await db?.end(); });
 
+  test('F201: a grootman offers to be the backup on his page; the crew sees it, and he opens when the man whose turn it is can\'t', async ({ page: a, browser, baseURL }) => {
+    test.setTimeout(120_000);
+    test.skip(new Date(Date.now() + 2 * 3_600_000).getUTCHours() === 23 && new Date().getUTCMinutes() > 56, 'NOT RUN: the day changes in South Africa during this test');
+    const [m, g, w] = ['cm_' + rnd(), 'cg_' + rnd(), 'cw_' + rnd()], ctx = await browser.newContext({ baseURL, viewport: { width: 320, height: 640 } }), groot = await ctx.newPage();
+    try {
+      await signup(a, w); await a.context().clearCookies(); await signup(a, m); await signup(groot, g);
+      await groot.goto('/grootman/crews'); await expect(groot.getByRole('status')).toContainText('This page is for grootmen');
+      await db.query(`INSERT INTO operational.mentorship (member_id, grootman_id, source) SELECT x.id, y.id, 'e2e' FROM operational.accounts x, operational.accounts y WHERE x.handle = $1 AND y.handle = $2`, [w, g]);
+      await groot.reload(); await expect(groot.getByRole('status')).toContainText('You are not in a crew yet');
+      const crew = await openCrew(db, [m, g]);
+      await groot.goto('/grootman'); await groot.getByRole('link', { name: 'Crews I guide' }).click();
+      const row = groot.locator(`[data-crew="${crew.id}"]`);
+      await expect(row).toContainText('This crew has no backup.');
+      await row.getByRole('button', { name: `Be the backup: ${crew.name}` }).click();
+      await expect(groot.getByText('You are the backup now. The crew can see it.')).toBeVisible();
+      await groot.reload(); await expect(row).toContainText('You are the backup.');
+      for (const theme of ['light', 'dark']) { await groot.evaluate((x) => document.documentElement.setAttribute('data-theme', x), theme); await clean(groot); }
+      // which of the two was given the turn before he offered is not the point here: start this week afresh
+      await db.query('DELETE FROM operational.crew_huddles WHERE crew_id = $1', [crew.id]);
+      await a.goto(`/crews/${crew.id}/huddle`);
+      await expect(a.locator('[data-opener]')).toContainText('You open this one');
+      await expect(a.locator('[data-backup]')).toContainText(`If you can't, ${g} opens it.`);
+      await a.locator('[data-action="n90.pass"]').click();
+      await expect(a.locator('[data-opener]')).toContainText(g); await clean(a);
+      await row.getByRole('link', { name: `Open the huddle of ${crew.name}` }).click();
+      await expect(groot.locator('[data-opener]')).toContainText('You open this one');
+      await groot.goto('/grootman/crews'); await row.getByRole('button', { name: `Stop being the backup: ${crew.name}` }).click();
+      await expect(groot.getByText('You are not the backup any more.')).toBeVisible();
+      expect((await db.query('SELECT 1 FROM operational.crew_members WHERE crew_id = $1 AND backup_since IS NOT NULL', [crew.id])).rowCount).toBe(0);
+    } finally { await ctx.close(); }
+  });
+
   test('the huddle: the turn passes, both talk, the man who opens closes it, and it stays closed', async ({ page: a, browser, baseURL }) => {
     test.setTimeout(90_000);
     test.skip(new Date(Date.now() + 2 * 3_600_000).getUTCHours() === 23 && new Date().getUTCMinutes() > 56, 'NOT RUN: the day changes in South Africa during this test');

@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 181,
-    "partly": 118,
+    "works": 182,
+    "partly": 119,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 221,
+    "not-found": 219,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -3622,7 +3622,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts",
-      "note": "F148: his standing, his men, co-sign requests and the break; check-ins, matches, tasks, crews he guides and rally words are not built"
+      "note": "F148: his standing, his men, co-sign requests and the break; check-ins, matches, tasks, rally words are not built"
     },
     {
       "code": "GM-10",
@@ -3707,10 +3707,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/grootman/crews — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts",
+      "note": "F201: the crews he is in, the next huddle and who opens it; he offers to be a crew's backup, and stops"
     },
     {
       "code": "GM-16",
@@ -3718,10 +3718,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/crews/[id]/huddle — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts",
+      "note": "F201: he opens and closes the crew's huddle as its backup; a low turnout line and reports he sees as a guide are not built"
     },
     {
       "code": "GM-17",

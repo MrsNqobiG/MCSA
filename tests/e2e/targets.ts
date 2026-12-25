@@ -159,6 +159,7 @@ export const TARGETS: Target[] = [
   { name: '/grootman/rules', url: '/grootman/rules', group: 'native' }, // F158: GM-27
   { name: '/grootman/record', url: '/grootman/record', group: 'native' }, // F158: GM-31
   { name: '/grootman/step-back', url: '/grootman/step-back', group: 'native' }, // F151: GM-35
+  { name: '/grootman/crews', url: '/grootman/crews', group: 'native' }, // F201: GM-15
   { name: '/grootman/break', url: '/grootman/break', group: 'native' }, // F148: GM-34
   { name: '/cosign', url: '/cosign', group: 'native' }, // F12: Plans to back (N117)
   { name: '/shoutouts', url: '/shoutouts', group: 'native' }, // Gemini screens review 19 Dec (route with no id)

@@ -58,6 +58,7 @@ export const lines = {
   grootAway: (handle: string) => `${handle} is on a break. Your goals carry on.`,
   grootBack: (handle: string) => `${handle} is back.`,
   grootEnded: (handle: string) => `You and ${handle} no longer walk together. It happens. Nothing is held against you.`,
+  grootStepped: (handle: string) => `${handle} has stepped back as a grootman. It is not about you. You can ask for another.`,
   grootOffer: () => 'We may have a grootman for you. Say yes or no.',
   grootOfferHis: () => 'A man asked for a grootman. Could you walk with him?',
   grootPaired: (handle: string) => `${handle} is your grootman now. You both said yes.`,
@@ -143,7 +144,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'shoutout': return '/shoutouts';
     case 'backAsked': return '/cosign';
     case 'grootAway': case 'grootBack': case 'grootPaired': return '/?screen=bigbro';
-    case 'grootOffer': case 'grootStillLooking': return '/grootman/ask';
+    case 'grootOffer': case 'grootStillLooking': case 'grootStepped': return '/grootman/ask';
     case 'grootOfferHis': return '/grootman/match';
     case 'grootEnded': case 'grootPairedHis': case 'grootNoMatch': return '/grootman';
     case 'grootAsked': return '/grootman/requests';

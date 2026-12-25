@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 176,
-    "partly": 63,
+    "works": 177,
+    "partly": 64,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 20,
     "test-only": 11,
-    "not-found": 275,
+    "not-found": 273,
     "stub": 5,
     "not-started": 7,
     "blocked": 0,
@@ -3916,10 +3916,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "the notice and /grootman — tests/e2e/grootman-step-back.spec.ts, tests/tier1/grootman-step-back.test.ts, tests/tier1/grootman-match.test.ts",
+      "note": "F149, F151: a neutral notice, no reason; their messages stay open as between any two men; no page of its own"
     },
     {
       "code": "GM-33",
@@ -3949,10 +3949,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/grootman/step-back — tests/e2e/grootman-step-back.spec.ts, tests/tier1/grootman-step-back.test.ts",
+      "note": "F151: one tap, 24 hours to undo (a stand-in); the team sees his men first; each man is told and can ask for another"
     },
     {
       "code": "N106",
@@ -4073,7 +4073,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/admin/grootmen — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts",
-      "note": "F148, F149: the breaks list, and his men can ask for another; stepping back for good is not built"
+      "note": "F148, F149, F151: who is on a break or stepping back, and the men that leaves; each man asks for another himself"
     },
     {
       "code": "GM-46",

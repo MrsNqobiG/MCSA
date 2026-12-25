@@ -4,7 +4,7 @@
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { FMT_DAY, dayOf } from '$lib/sa-time';
+  import { FMT_DAY, WHEN, dayOf } from '$lib/sa-time';
   let { data } = $props();
   const waiting = $derived(data.men.reduce((n, m) => n + m.toCosign, 0));
 </script>
@@ -15,6 +15,13 @@
 <LookPage>
 <main class="home" data-screen-code="N52" data-break={data.away ? 'on' : 'off'}>
   <h1>Your men</h1>
+  {#if data.back}
+    <section class="lk-card lk-pad" aria-labelledby="gm-s">
+      <h2 id="gm-s">{data.back.done ? 'You stepped back' : 'You are stepping back'}</h2>
+      <p>{data.back.done ? 'Thank you for every man you walked with.' : `On ${WHEN.format(new Date(data.back.on))}. Until then nothing changes for your men.`}</p>
+      <a class="lk-btn wide" href="/grootman/step-back">{data.back.done ? 'Walk with men again' : 'Undo it'}</a>
+    </section>
+  {/if}
   {#if data.offers}
     <section class="lk-card lk-pad" aria-labelledby="gm-m">
       <h2 id="gm-m">Could you walk with {data.offers === 1 ? 'a man' : 'these men'}?</h2>
@@ -22,8 +29,9 @@
       <a class="lk-btn wide" href="/grootman/match">{data.unanswered ? 'See who asked' : 'See where it stands'}</a>
     </section>
   {/if}
-  {#if !data.men.length && data.offers}
+  {#if !data.men.length && data.walked}
     <p role="status">You walk with nobody right now.</p>
+    {#if !data.back}<p>When the team thinks of a man for you, he shows here. If you would rather not be asked, you can <a class="back" href="/grootman/step-back">step back</a>.</p>{/if}
   {:else if !data.men.length}
     <p role="status">You're not set up as a grootman yet. A grootman mentors a small circle of men; the team sets that up. When you are, your men show here.</p>
   {:else}
@@ -46,7 +54,8 @@
       {/each}
     </ul>
     <a class="lk-btn wide ghost" href="/grootman/requests">Co-sign requests{waiting ? ` (${waiting} waiting)` : ''}</a>
-    {#if !data.away}<a class="lk-btn wide ghost" href="/grootman/break">Take a break</a>{/if}
+    {#if !data.away && !data.back}<a class="lk-btn wide ghost" href="/grootman/break">Take a break</a>{/if}
+    {#if !data.back}<p><a class="back" href="/grootman/step-back">Step back for good</a></p>{/if}
   {/if}
 
   <section class="lk-card lk-pad" aria-labelledby="gm-o">

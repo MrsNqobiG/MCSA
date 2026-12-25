@@ -1062,7 +1062,7 @@
     "GM-45": {
       "status": "partly",
       "evidence": "/admin/grootmen — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts",
-      "note": "F148, F149: the breaks list, and his men can ask for another; stepping back for good is not built"
+      "note": "F148, F149, F151: who is on a break or stepping back, and the men that leaves; each man asks for another himself"
     },
     "GM-10": {
       "status": "works",
@@ -1083,6 +1083,16 @@
       "status": "works",
       "evidence": "/grootman/ask, /admin/grootmen — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts",
       "note": "F149: asking for another ends the pairing at once; no reason is asked of anyone"
+    },
+    "GM-35": {
+      "status": "works",
+      "evidence": "/grootman/step-back — tests/e2e/grootman-step-back.spec.ts, tests/tier1/grootman-step-back.test.ts",
+      "note": "F151: one tap, 24 hours to undo (a stand-in); the team sees his men first; each man is told and can ask for another"
+    },
+    "GM-32": {
+      "status": "partly",
+      "evidence": "the notice and /grootman — tests/e2e/grootman-step-back.spec.ts, tests/tier1/grootman-step-back.test.ts, tests/tier1/grootman-match.test.ts",
+      "note": "F149, F151: a neutral notice, no reason; their messages stay open as between any two men; no page of its own"
     }
   }
 }

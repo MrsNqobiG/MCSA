@@ -7,6 +7,7 @@
     "yes": "Share this goal with my grootman"
   },
   "startsWithAtMost": 3,
+  "stepBackUndoHours": 24,
   "notBuilt": [
     "Making a new grootman: references, checks and training (an operations task; the demo seeds the first pairs synthetically). Asking, suggesting and pairing are built (F149).",
     "Alerting the on-call team about another man (new crisis behaviour, no consent basis): the 'worried he's not safe' button opens the help options instead."

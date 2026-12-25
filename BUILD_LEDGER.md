@@ -8320,3 +8320,12 @@ GUARD: `tests/unit/batch-08-part3.test.ts`
 - **The fix:** the page is hidden the moment he presses (words, title and keyboard; the help route stays). Only then does it wait, for the entry and for his unsaved words, 2 seconds at most.
 - This replaces F84, which left the limit alone because waiting meant showing his words for longer. Hiding first removes that choice. F84's test had been told to let the words land first; that is taken out again.
 GUARD: `tests/e2e/journal.spec.ts`
+
+### F151 — A grootman can step back for good, and his men are looked after (25 Dec 2026)
+Limits first: the undo window, 24 hours, is a stand-in for the operator. The app shows the team who is going and which men that leaves; speaking to them first is done by a person, and nothing checks that it was. Two men who messaged each other can still do so: only the pairing ends. The wording is not reviewed; how long the record is kept is OPEN (lawyer).
+- **`/grootman/step-back` (GM-35):** what happens to his men comes first, then one tap. No reason is asked. He can undo it until the window ends, and later he can say he is open to walking with men again (he starts with nobody).
+- **At once:** the team sees it; nobody new is suggested to him; a man he was only asked about goes back in the line.
+- **When the window ends** (a timed job, once however many servers run it): the pairings end, and each man is told it is not about him and how to ask for another (GM-32).
+- Migration `0088_grootman_step_back.sql`, operational store. In his copy of his data; gone with his account; staff reads are in both men's logs.
+GUARD: `tests/tier1/grootman-step-back.test.ts`
+GUARD: `tests/e2e/grootman-step-back.spec.ts`

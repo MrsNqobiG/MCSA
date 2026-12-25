@@ -3,6 +3,7 @@ import cfg from '../../../config/grootman.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { onBreak } from './grootman-break';
+import { stepsBack } from './grootman-step-back';
 import { lines, notify, type Why } from './notifications';
 import { recordStaffRead } from './staff-read';
 
@@ -113,7 +114,7 @@ export async function answerMatch(who: { member: string } | { grootman: string; 
 export interface Waiting { askId: string; handle: string; at: string; language: string | null; province: string | null; offer: { handle: string; at: string } | null; free: { handle: string; places: string; languages: string[]; speaksIt: boolean; province: string | null }[] }
 const FREE = `SELECT g.id, g.handle, ${PLACES('g.id')} AS taken, p.shown_province AS province, coalesce(p.languages, '{}') AS languages
    FROM operational.accounts g LEFT JOIN operational.profiles p ON p.account_id = g.id
-  WHERE g.role = 'member' AND g.deletion_requested_at IS NULL AND NOT ${onBreak('g.id')}
+  WHERE g.role = 'member' AND g.deletion_requested_at IS NULL AND NOT ${onBreak('g.id')} AND NOT ${stepsBack('g.id')}
     AND EXISTS (SELECT 1 FROM operational.mentorship h WHERE h.grootman_id = g.id)`;
 /** may this grootman be suggested to this man? Not himself, no block either way, not one he has had or been offered before */
 const FITS = `g.id <> k.member_id AND ${NO_BLOCK('g.id')}

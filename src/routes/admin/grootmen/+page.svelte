@@ -44,6 +44,18 @@
     {/each}</ul>
   {:else}<p role="status">Nobody is waiting.</p>{/if}
 
+  <h2>Stepping back</h2>
+  {#if data.leaving.length}
+    <p>Speak to these men before the day. After it, they are told and can ask for another grootman.</p>
+    <ul>{#each data.leaving as g (g.grootman)}
+      <li class="lk-card lk-pad" data-leaving={g.grootman}>
+        <h3>{g.grootman}</h3>
+        <p>Steps back on {FMT_DAY.format(new Date(g.on))}.</p>
+        <p>Walks with: {g.men.join(', ')}</p>
+      </li>
+    {/each}</ul>
+  {:else}<p role="status">Nobody is stepping back.</p>{/if}
+
   <h2>On a break</h2>
   {#if data.resting.length}
     <p>These men have nobody walking with them for now. They can ask for another grootman themselves.</p>

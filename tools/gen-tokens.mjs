@@ -37,7 +37,10 @@ function themeCss() {
   // R2: the photo zone (the website's .dark-zone) — type on a photograph is light on a dark scrim in BOTH themes, so
   // these take the website's dark column and never change with the switch.
   const zone = ['ink', 'ink-2', 'paper', 'sand', 'glow', 'ember-text'].map((n) => `  --z-${n}: ${theme.website[n].dark};`).join('\n');
-  return `${f.faces}.phone {\n${vars('light')}\n${web('light')}\n${zone}\n${old}\n${f.body}\n  color-scheme: light;\n}\n[data-theme="dark"] .phone {\n${vars('dark')}\n${web('dark')}\n  color-scheme: dark;\n}\n${f.themed}.phone[data-screen="crisis"], .phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n.phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n[data-plain]:not(.phone [data-plain]) {\n${plainVars}\n${plainFont}\n  background: var(--t-surface);\n  color: var(--t-text);\n}\n`;
+  // F186: the plain server-drawn pages (plain-page.css) have no .phone round them, so they follow the switch here. A care
+  // conversation (data-care) is a crisis surface: it keeps its plain light look in both.
+  const plainDark = `[data-theme="dark"]:has(.plain-page:not([data-care])) {\n${Object.entries({ ink: 'text', white: 'surface', paper: 'page', muted: 'muted', line: 'line', accent: 'accent', tint: 'tint', wash: 'wash' }).map(([v, n]) => `  --${v}: ${theme.map.find((m) => m.name === n).dark};`).join('\n')}\n  color-scheme: dark;\n}\n`;
+  return `${f.faces}.phone {\n${vars('light')}\n${web('light')}\n${zone}\n${old}\n${f.body}\n  color-scheme: light;\n}\n[data-theme="dark"] .phone {\n${vars('dark')}\n${web('dark')}\n  color-scheme: dark;\n}\n${f.themed}.phone[data-screen="crisis"], .phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n.phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n[data-plain]:not(.phone [data-plain]) {\n${plainVars}\n${plainFont}\n  background: var(--t-surface);\n  color: var(--t-text);\n}\n${plainDark}`;
   // ^ session B (11 Nov): [data-plain] on native pages (the /journal heavy-day card) takes the same plain palette as A7/A8,
   //   never theme-switched (emitted last, after the dark block).
 }

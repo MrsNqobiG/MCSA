@@ -1,0 +1,28 @@
+import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { signInAsSyntheticAdmin, signInAsSyntheticExpert } from './targets';
+
+/** F186 — the plain pages follow the light or dark he chose, with contrast that passes; a care conversation stays as it is. */
+const ADMIN = ['/admin/access', '/admin/log?why=look', '/admin/events', '/admin/grootmen/support', '/staff/shift', '/staff/notice', '/staff/watch', '/staff/record', '/staff/guide', '/staff/practice', '/staff/ended', '/profile/aims'];
+const EXPERT = ['/expert/bookings', '/expert/handover', '/expert/welcome', '/expert/pause', '/expert/profile', '/expert/questions'];
+const page$ = (p: Page) => p.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+async function sweep(p: Page, urls: string[]) {
+  await p.goto('/help'); const wrong: string[] = [];
+  for (const theme of ['light', 'dark']) {
+    await p.evaluate((t) => localStorage.setItem('mcsa.theme.v1', t), theme);
+    for (const u of urls) {
+      expect((await p.goto(u))?.status(), u).toBe(200); const [r] = (await page$(p)).match(/\d+/g)!.map(Number);
+      if (theme === 'dark' ? r > 60 : r < 200) wrong.push(`${u} is not ${theme}`);
+      for (const v of (await new AxeBuilder({ page: p }).withRules(['color-contrast']).analyze()).violations) wrong.push(`${theme} ${u}: ${v.nodes.map((n) => n.target).join(' ')}`);
+    }
+  }
+  expect(wrong).toEqual([]);
+}
+test('an admin\'s pages and "What are you working towards?"', async ({ page }) => {
+  test.setTimeout(150_000); test.skip(!(await signInAsSyntheticAdmin(page)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+  await sweep(page, ADMIN);
+});
+test("a professional's pages; his care page keeps its own plain look", async ({ page }) => {
+  test.setTimeout(150_000); test.skip(!(await signInAsSyntheticExpert(page)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+  await sweep(page, EXPERT); await page.goto('/care'); expect(Number((await page$(page)).match(/\d+/)![0])).toBeGreaterThan(200);
+});

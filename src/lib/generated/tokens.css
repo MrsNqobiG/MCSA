@@ -172,3 +172,14 @@
   background: var(--t-surface);
   color: var(--t-text);
 }
+[data-theme="dark"]:has(.plain-page:not([data-care])) {
+  --ink: #f3eadf;
+  --white: #140e0a;
+  --paper: #0c0806;
+  --muted: #a8988a;
+  --line: #a8988a;
+  --accent: #cf9c74;
+  --tint: #66412a;
+  --wash: #1d1510;
+  color-scheme: dark;
+}

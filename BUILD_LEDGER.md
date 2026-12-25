@@ -8620,3 +8620,8 @@ Limits first. Found by the first browser run of F175's page; the page had not be
 - "Write down a talk, or plan one" was read out as something else by a screen reader, so a man who steers by voice could not have opened it by its words. It now starts with the words on the screen.
 - One line in the log's list of what happened did not read as English.
 GUARD: `tests/e2e/grootman-support.spec.ts`
+
+### F186 — Dark works on the plain pages too (25 Dec 2026)
+Limits first. Phones with a browser older than 2023 (no `:has()` in CSS) still show these pages light. The care conversation stays light on purpose: it is a crisis surface with its own plain look. The new test was written with the fix and had not run in a browser when this was committed; pictures of eight pages were looked at by hand.
+- 23 plain pages, two of them for men ("What are you working towards?" and an event), stayed light when a man had chosen dark. They now follow his choice, with colours from the tokens file.
+GUARD: `tests/e2e/plain-dark.spec.ts`

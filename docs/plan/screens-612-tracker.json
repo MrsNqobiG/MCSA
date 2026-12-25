@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 190,
-    "partly": 132,
+    "partly": 133,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 198,
+    "not-found": 197,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -4939,10 +4939,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/staff/join/[code], /admin/invites — tests/tier1/staff-invites.test.ts, tests/e2e/staff-invites.spec.ts",
+      "note": "F219: works once, for 7 days (stand-in); a second admin still agrees. Not built: two kinds of moderator (staff and room), the app has one"
     },
     {
       "code": "MD-01",
@@ -5382,7 +5382,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/admin/access — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts",
-      "note": "F183: the staff list and taking a role away. A role is given on /admin/approvals by two admins (F188). Inviting a new person by link is not built"
+      "note": "F183: the staff list and taking a role away. A role is given on /admin/approvals by two admins (F188). F219: a moderator is invited by link; other roles are not"
     },
     {
       "code": "AD-01",

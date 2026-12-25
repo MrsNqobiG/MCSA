@@ -74,6 +74,7 @@ export const lines = {
   lookAsked: () => 'Somebody asks for a second look at a role that was taken away.',
   lookAnswered: () => 'Your second look has an answer. Open this to read it.',
   approvalAsked: () => 'Another admin asks for something that needs two people. Look at it.',
+  inviteWrong: () => 'Somebody opened a link to join as a moderator and said it was not for them. The link is closed.',
   approvalDone: () => 'Another admin has decided what you asked for.',
   eventOff: (title: string) => `${title} is called off. Open it to see why.`,
   grootOver: (handle: string) => `You and ${handle} no longer walk together. It is not about you. You can ask for another grootman.`,
@@ -203,6 +204,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'staffThanks': return '/staff/goodbye';
     case 'roleTaken': case 'staffLeaving': case 'lookAsked': return '/admin/access';
     case 'roleGiven': return '/staff/notice';
+    case 'inviteWrong': return '/admin/invites';
     case 'approvalAsked': case 'approvalDone': return '/admin/approvals';
     case 'eventOff': return ref ? `/events/on/${ref}` : '/events';
     case 'fund': return '/better-man/brothers-fund';

@@ -9,7 +9,7 @@ import { deserialize, enhance as kit, type SubmitFunction } from '$app/forms';
  *   `result.type === 'error'` and does not call `update`) keeps doing so.
  * Nobody knows if it went through, so the line never says "not sent": the server must take the same press twice.
  */
-export const WAIT = 15_000;
+const WAIT = 15_000;
 export const NO_ANSWER = "MCSA didn't answer, so we don't know if it went through. What you filled in is still here. Press it again when you have signal.";
 
 type Over = Parameters<Exclude<Awaited<ReturnType<SubmitFunction>>, void>>[0];

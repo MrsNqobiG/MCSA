@@ -62,6 +62,7 @@
       {#if r.name}<p class="box">It is <b>{r.name}</b>. Only you see this, for {data.hours} hours after the yes.</p>{/if}
     </li>{/each}</ul>{:else}<p>Nothing yet.</p>{/if}
   {/if}
+  <a class="back" href="/admin/invites">Links to join as a moderator</a>
   <a class="back" href="/admin/access">Who has access</a>
   <a class="back" href="/admin">Back to the admin page</a>
 </main>

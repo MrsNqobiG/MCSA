@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 190 |
-| partly works | 132 |
+| partly works | 133 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 198 |
+| not found in code | 197 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -34,7 +34,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 11 | 19 | 0 | 0 | 0 | 1 | 0 | 22 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 6 | 16 | 0 | 2 | 0 | 5 | 0 | 43 | 0 | 0 | 2 | 2 |
-| §9 Moderators | 4 | 20 | 0 | 0 | 0 | 1 | 0 | 12 | 0 | 0 | 0 | 3 |
+| §9 Moderators | 4 | 21 | 0 | 0 | 0 | 1 | 0 | 11 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 3 | 9 | 0 | 0 | 1 | 1 | 0 | 36 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 13 | 9 | 0 | 4 | 0 | 1 | 0 | 22 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
@@ -530,7 +530,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
 | N61 | Moderator onboarding and training [D/P] | [-] changed | not found in code | text search |  |
-| MD-26 | Join by invite link | [D] NEW | not found in code | text search |  |
+| MD-26 | Join by invite link | [D] NEW | partly works | set by hand | /staff/join/[code], /admin/invites — tests/tier1/staff-invites.test.ts, tests/e2e/staff-invites.spec.ts — F219: works once, for 7 days (stand-in); a second admin still agrees. Not built: two kinds of moderator (staff and room), the app has one |
 | MD-01 | Staff notice (read and acknowledge) | [P] changed | partly works | set by hand | /staff/notice — tests/e2e/staff-notice.spec.ts, tests/tier1/staff-notice.test.ts — F180: read once and again when the words change, with the hash of the words; never a yes and closes nothing. It is a link on the shift page and in My record; the invite path that would open it by itself (MD-26) is not built. Wording for the lawyer; how long things are kept is open |
 | MD-02 | Optional staff consents | [P] changed | not found in code | text search |  |
 | MD-03 | Shift hub (Today) | [P] changed | partly works | set by hand | /staff/shift — tests/e2e/staff-shift.spec.ts, tests/tier1/shifts.test.ts — F168: counts, who is on, is a professional on call, start and end, earlier notes. Not built: exposure budget (N58), appeals count, next-shift words, support line (operator), weekly thank-you |
@@ -575,7 +575,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
 | N62 | Admin cockpit | [D] changed | not found in code | text search |  |
-| N72 | Staff and roles | [P] keep | partly works | set by hand | /admin/access — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts — F183: the staff list and taking a role away. A role is given on /admin/approvals by two admins (F188). Inviting a new person by link is not built |
+| N72 | Staff and roles | [P] keep | partly works | set by hand | /admin/access — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts — F183: the staff list and taking a role away. A role is given on /admin/approvals by two admins (F188). F219: a moderator is invited by link; other roles are not |
 | AD-01 | Role permissions matrix | [P] changed | partly works | set by hand | /admin/roles — tests/e2e/admin-roles.spec.ts, tests/tier1/staff-doors.test.ts — F187: what each role can see, held to the app by a test that opens every staff page as every role. Read only: changing who may open what is a change to the app. No cached copy with no signal |
 | AD-02 | Two-person approvals | [P] keep | partly works | set by hand | /admin/approvals — tests/tier1/approvals.test.ts, tests/e2e/admin-approvals.spec.ts — F188: a moderator or admin role, and the name behind a mark in the log, need a yes from a different admin; the database refuses the asker's own yes. Bulk exports and key operations still need one admin |
 | AD-03 | Access review (join, move, leave) | [P] keep | partly works | set by hand | /admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts — F171: every staff role, last use, second step, and a line when a role is not used. F183: one admin can take a role away, with a reason |

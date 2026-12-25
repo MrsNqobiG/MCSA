@@ -51,6 +51,7 @@
       "breakGlass": "You see this because you are an admin.",
       "lookAsked": "You see this because you are an admin.",
       "lookAnswered": "You see this because you asked for a second look.",
+      "inviteWrong": "You see this because you are an admin.",
       "approvalAsked": "You see this because you are an admin.",
       "approvalDone": "You see this because you asked for it.",
       "eventOff": "You see this because you said you were coming to this event.",

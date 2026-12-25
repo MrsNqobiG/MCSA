@@ -34,7 +34,7 @@ export function take(t) {
   if (was instanceof HTMLElement && was.isConnected) was.focus({ preventScroll: true });
   t.action?.run();
 }
-/** @param {number} id */
+/** @public part of the kit's toast API (index.js) @param {number} id */
 export function dismiss(id) {
   hold(id); clocks.delete(id); back.delete(id);
   const i = toasts.findIndex((t) => t.id === id);

@@ -30,7 +30,7 @@ async function asAdmin<T>(me: Me, run: (q: Ask) => Promise<T | No>): Promise<T |
     await c.query('COMMIT'); return out;
   } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
 }
-const tellAdmins = async (but: string) => { for (const r of (await getPool('operational').query(`SELECT id FROM operational.accounts WHERE role = 'admin' AND id <> $1 AND deletion_requested_at IS NULL`, [but])).rows) void notify(r.id, 'System', lines.approvalAsked(), null, 'approvalAsked').catch(() => {}); };
+export const tellAdmins = async (but: string) => { for (const r of (await getPool('operational').query(`SELECT id FROM operational.accounts WHERE role = 'admin' AND id <> $1 AND deletion_requested_at IS NULL`, [but])).rows) void notify(r.id, 'System', lines.approvalAsked(), null, 'approvalAsked').catch(() => {}); };
 
 async function ask(me: Me, kind: 'give_role' | 'name_mark', subject: string, role: GivenRole | null, mark: string | null, reason: string): Promise<Answer> {
   const got = await asAdmin(me, async (q) => {

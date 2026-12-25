@@ -8838,3 +8838,9 @@ GUARD: `tests/e2e/toast-undo.spec.ts`
 - **DEFECT:** a man could not report a professional: "Report" was on men's pages only. It is on his booking, on "How was it?" and on an answer he got. GUARD: `tests/e2e/report-account.spec.ts`
 - **Open question for the operator:** does his verified mark stay up while a report is open?
 GUARD: `tests/tier1/report-account.test.ts`, `tests/e2e/report-account.spec.ts`
+
+### F219 — MD-26 "Join by invite link": a new moderator opens the link an admin made (25 Dec 2026)
+- **Limits first:** the admin sends the link himself, outside the app; MCSA holds no email or number. Seven days and twenty open links are stand-ins. The app has one kind of moderator, not the list's two (staff and room). After signing in or making an account the man must open the link again: sign-in belongs to the Crisis builder's session. The words are not reviewed.
+- **BUILT:** an admin makes a link that is shown once, works once and can be closed. The man says yes under his own account. That only asks for the role: a different admin must agree, as with every staff role (F188). "This isn't me" closes the link and tells the admins, with no account needed. Opening a link changes nothing, because messaging apps open links too. Only a keyed hash of a link is kept, and the log never holds the link. A link stops working when the admin who made it is no longer one. Migration 0141.
+- **DEFECT:** two parts of F215 and F217 were exported and used nowhere; the wide check caught them. GUARD: `scripts/audit/dead-code.mjs`
+GUARD: `tests/tier1/staff-invites.test.ts`, `tests/e2e/staff-invites.spec.ts`

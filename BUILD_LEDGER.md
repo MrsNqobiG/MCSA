@@ -6323,7 +6323,7 @@ DEFECT: on PR 33 (run 51369041975, first try) the WebKit install stopped answeri
 - Limits: `--with-deps` runs apt through sudo, and this cannot stop a root process; the step still ends, but red. Not yet run in CI, and no real hang has been through it.
 GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, two failures, and nothing left running) and `scripts/audit/ci-pins.mjs` (fails on a browser install without the limit).
 
-## L756 — a hung browser install could not be retried in CI, because apt kept its lock (25 Dec 2026)
+## L757 — a hung browser install could not be retried in CI, because apt kept its lock (25 Dec 2026)
 **Limits first:** why apt hangs is not known; this makes the second try able to work. The install log of the three failed jobs could not be read from here, so that apt is what hung in them is worked out from the times, not seen.
 - **What was seen:** three browser jobs (159787720030, 159788071053, 159788331517; WebKit and Firefox) failed in the install step after 5 minutes and a few seconds: the first try ran out its 5 minutes, the second failed at once. No test ran.
 - **DEFECT:** L748 stopped the hung try by its process group. apt runs as root through sudo, in a group of its own, so it lived on and kept its lock. L748 named this as its limit.

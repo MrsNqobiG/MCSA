@@ -4,7 +4,7 @@
  * stopped answering and held its job for 23 minutes, until a person cancelled it. Here each try has a limit; a try that
  * runs out or fails is stopped with everything it started, and tried once more. Two bad tries fail the step.
  * Only the download is ever tried twice, never a test.
- * L756: `--with-deps` runs apt through sudo, as root and outside our process group. Stopping only the group left it holding
+ * L757: `--with-deps` runs apt through sudo, as root and outside our process group. Stopping only the group left it holding
  * apt's lock, so the second try failed at once. Now everything the try started is stopped, through sudo where it is
  * root's, and dpkg finishes what it was in the middle of before the second try.
  * Usage: node tools/install-browser.mjs <engine> [--with-deps]

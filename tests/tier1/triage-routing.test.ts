@@ -60,4 +60,12 @@ describe.skipIf(!HAVE_DB)('a new ticket carries the level of its route (L756, Ti
     expect(await triage.recordProgress(t.ticketId, EXPERT, 'contact')).toEqual({ ok: true });
     expect(await audits(t.ticketId)).toContain('ticket.progress');
   });
+
+  it('a sweep counts the claims it returns, whether or not other tickets timed out', async () => {
+    const t = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' });
+    expect(await triage.claimTicket(t.ticketId, EXPERT)).toBe(true);
+    await triage.sweepTimeouts(); // clears what earlier tests left behind
+    await cl.query(`UPDATE clinical.crisis_tickets SET lease_until = now() - interval '1 second' WHERE id = $1`, [t.ticketId]);
+    expect(await triage.sweepTimeouts()).toBeGreaterThan(0);
+  });
 });

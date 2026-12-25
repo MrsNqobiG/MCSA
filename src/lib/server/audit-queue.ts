@@ -78,8 +78,10 @@ export async function drainAuditQueue(): Promise<{ replayed: number; failed: num
         break;
       }
     }
-    if (replayed) writeAll(events.slice(replayed));
-    return { replayed, failed, remaining: events.length - replayed };
+    // L764: read the file again, because an event may have been added while the store was answering. Only the replayed ones,
+    // always the oldest, are taken off. Nothing can be added between this read and the write: both are synchronous.
+    if (replayed) writeAll(readAll().slice(replayed));
+    return { replayed, failed, remaining: queueStats().depth };
   } finally {
     draining = false;
   }

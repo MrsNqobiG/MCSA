@@ -8589,3 +8589,8 @@ Limits first. The wording waits for a lawyer, and how long each thing is kept is
 - "I have read this" is written down with the hash of the exact words. When the words change he sees what changed and is asked again; words that changed while his page was open are not taken as read. In his data copy. Migration 0104.
 GUARD: `tests/tier1/staff-notice.test.ts`
 GUARD: `tests/e2e/staff-notice.spec.ts`
+
+### F181 — A test that read four things one by one while the page moved on (25 Dec 2026)
+Limits first. This changes a test, not the app. On Firefox and Chromium the list's code can already be on the phone, so there the words "Plan deleted" may show for a moment only; Safari's engine is where the wait is really made to happen, and there the words are still required.
+- On Firefox the list opened between the check for the heading and the check for the link. The heading, the focus, the words and the link are now read in one look.
+GUARD: `tests/e2e/plans-batch-12-part2.spec.ts`

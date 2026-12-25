@@ -113,18 +113,17 @@ test('F68: the list page\'s code is slow to come: he is told the Plan is deleted
   await page.getByRole('button', { name: 'Delete' }).click();
   await expect.poll(() => asked.length).toBeGreaterThan(0); // fetched while he reads the question, not after his answer
   await page.getByRole('button', { name: 'Yes, delete it' }).click();
-  const told = page.getByRole('heading', { name: 'Plan deleted' });
   // Chromium already holds the list's code by now (measured: it moves at once), so there the wait cannot be made to happen this way.
   // Wherever the move does wait, he must have been told; Safari's engine, where CI saw the fault, must be one of those.
-  const first = await Promise.race([told.waitFor({ timeout: 1500 }).then(() => 'told', () => 'neither'), page.waitForURL(/\/better-man\/plans$/, { timeout: 1500 }).then(() => 'moved', () => 'neither')]);
+  // F181: all of it in one look. Firefox sometimes holds the code too, and then the words are gone again between two checks (25 Dec).
+  const told = () => {
+    const h = [...document.querySelectorAll('h1, h2')].map((x) => x.textContent?.trim());
+    return document.activeElement?.textContent?.trim() === 'Plan deleted' && !h.includes('Slow signal') && !!document.body.textContent?.includes('It is off this phone.')
+      && [...document.querySelectorAll('a')].some((l) => l.textContent?.trim() === 'Go to my Plans' && l.getAttribute('href') === '/better-man/plans');
+  };
+  const first = await Promise.race([page.waitForFunction(told, undefined, { timeout: 1500 }).then(() => 'told', () => 'neither'), page.waitForURL(/\/better-man\/plans$/, { timeout: 1500 }).then(() => 'moved', () => 'neither')]);
   expect(first).not.toBe('neither');
   if (browserName === 'webkit') expect(first).toBe('told');
-  if (first === 'told') {
-    await expect(told).toBeFocused();
-    await expect(page.getByText('It is off this phone.')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Slow signal' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Go to my Plans' })).toHaveAttribute('href', '/better-man/plans');
-  }
   arrive();
   await expect(page).toHaveURL(/\/better-man\/plans$/, { timeout: 8000 });
   await expect(page.getByText('No Plans yet. Want a small one?')).toBeVisible();

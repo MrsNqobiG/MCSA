@@ -7948,6 +7948,7 @@ Limits first: nobody has seen this happen by itself; the empty store is made by 
 
 **DEFECT:** `mcsa-queue` at version 1 with no tables could keep nothing: not his request, a consent change or a check-in, nor the hint of who is here. With no signal he was told "this phone could not keep it. Please use a number above now", and nothing went later.
 **FIX (`src/lib/offline-queue.js`):** a write that finds tables missing opens the next version, which adds them in one step. It never deletes, unlike F133: a delete could take a request that another tab had just kept. A look treats an empty store as none, so "Nothing is waiting" shows instead of an error. `static/early-help.js` closes an empty store at once, so it can't hold up the mend. A whole queue opens as before, with no added wait; the numbers never wait for any of it.
+**CHECKS:** its 4 tests in all 5 browser projects; 237 neighbouring offline, help, log-out and early-press tests in Chromium and WebKit, 0 failed; 2,208 unit tests; 27 of 27 audits; sizes pass. The full Chromium set and Tier 1 were not run for this change (nothing on the server changed).
 GUARD: `tests/e2e/queue-repair.spec.ts` (on main's code 3 of its 4 fail; the fourth holds the mend's own time limit)
 
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)

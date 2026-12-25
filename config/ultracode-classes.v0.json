@@ -5,7 +5,7 @@
   "A": {
     "crisis path": [
       "static/help-card.html", "src/routes/help/**", "src/routes/api/crisis/**", "src/routes/api/checkin/**", "src/routes/review/**", "src/routes/expert/**",
-      "src/service-worker.ts", "src/lib/HelpLink.svelte", "src/lib/help-request.js", "src/lib/crisis-merge.js", "src/lib/offline-fallback.ts", "src/lib/offline-queue.js", "src/lib/client-ref.js", "src/lib/lexicon.js", "src/lib/clinical-signature.js",
+      "src/service-worker.ts", "src/lib/HelpLink.svelte", "src/lib/help-request.js", "src/lib/crisis-merge.js", "src/lib/offline-fallback.ts", "src/lib/offline-queue.js", "src/lib/client-ref.js", "src/lib/lexicon.js", "src/lib/heavy-words.js", "src/lib/look/HeavyOffer.svelte", "src/lib/clinical-signature.js",
       "src/lib/MockupApp.svelte", "src/lib/mockup-runtime/**",
       "src/lib/server/triage.ts", "src/lib/server/alert-outbox.ts", "src/lib/server/flood.ts", "src/lib/server/crisis-consent.ts", "src/lib/server/checkin.ts", "src/lib/server/notifications.ts", "src/lib/server/posts.ts", "src/lib/server/load-shed.js", "src/lib/server/run-once.ts", "src/lib/server/monitor.ts", "src/lib/server/monitor-core.js",
       "src/lib/generated/crisis-lines.ts", "src/lib/generated/crisis-card.html", "tools/gen-crisis-card.mjs", "docs/extracted/crisis-lines.json", "docs/extracted/overrides/crisis-lines.override.json",

@@ -42,6 +42,7 @@
         <h2 id="mj20-c">Their charter</h2>
         <ul class="rules">{#each CREWS_COMMUNITY.crews.charterRules as r (r)}<li>{r}</li>{/each}{#if offer.extraLine}<li>{offer.extraLine}</li>{/if}</ul>
         <p>If you say yes, you leave your crew and join this one. The other men decide for themselves, and nobody is told what you chose.</p>
+        <p>Your awards, goal ticks and huddle days in your old crew are deleted. What you wrote stays in its chat, which you can no longer open: delete those messages first if you don't want that.</p>
       </section>
       {#if error}<p class="err" role="alert">{error}</p>{/if}
       <button type="button" class="lk-btn wide" data-action="mj20.join" disabled={busy} onclick={() => answer(true)}>I agree, join them</button>

@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 183 |
-| partly works | 125 |
+| works (checked) | 184 |
+| partly works | 126 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 212 |
+| not found in code | 210 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -36,7 +36,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §8 Professional (pro) journey | 6 | 15 | 0 | 2 | 0 | 5 | 0 | 44 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 3 | 20 | 0 | 0 | 0 | 1 | 0 | 13 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 1 | 7 | 0 | 0 | 1 | 1 | 0 | 40 | 0 | 4 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 9 | 5 | 0 | 4 | 0 | 1 | 0 | 30 | 0 | 1 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 10 | 6 | 0 | 4 | 0 | 1 | 0 | 28 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -669,7 +669,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-33 | Offline placeholder art | [D] keep | not found in code | text search |  |
 | X-20 | Notification badge (batched) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | X-21 | Toasts and confirmations | [D] changed | not found in code | text search |  |
-| X-22 | "Did that help?" sheet | [D] changed | not found in code | text search |  |
+| X-22 | "Did that help?" sheet | [D] changed | partly works | set by hand | after a tool, a course, a Fireside and a crew huddle — tests/e2e/tools.spec.ts, tests/e2e/courses.spec.ts, tests/e2e/fireside-weekly.spec.ts, tests/e2e/crew-huddles.spec.ts — one answer set everywhere. The answers after a tool and a course are kept, on his phone only; nothing is counted together yet (the research switch), and the day-after question for a Net call is not built |
 | X-25 | Consent receipt | [P] keep | not found in code | text search |  |
 | X-36 | Role consents (staff) | [D] NEW | not found in code | text search |  |
 | X-37 | Make it work for me (staff customisation) | [D] NEW | not found in code | text search |  |
@@ -679,7 +679,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-41 | Flexes (team board, opt-in) | [D] NEW | not found in code | text search |  |
 | X-42 | Cross-role huddle | [D] NEW | partly works | set by hand | /staff/huddle — tests/e2e/staff-huddle.spec.ts, tests/tier1/staff-huddle.test.ts — F203: one huddle for all three; the outside line is not set up and it says so; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes) |
 | X-26 | "Not an emergency service" notice [P app; D website] | [-] changed | not found in code | text search |  |
-| X-27 | Who runs this app [D fix] | [-] keep | not found in code | text search |  |
+| X-27 | Who runs this app [D fix] | [-] keep | works (checked) | set by hand | /settings/about — tests/e2e/who-runs-it.spec.ts — F210: a (Pty) Ltd, name and number left out until known, "NPC" nowhere |
 | X-28 | DEMO DATA badge and synthetic-data banner | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | X-29 | Demo crisis ticket label | [D] keep | not found in code | text search |  |
 | X-30 | Practice marker (staff) | [P] keep | not found in code | text search |  |

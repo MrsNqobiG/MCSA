@@ -1413,6 +1413,16 @@
       "status": "partly",
       "evidence": "/expert/breaks — tests/tier1/expert-breaks.test.ts, tests/e2e/expert-breaks.spec.ts",
       "note": "F209: his own day, on call since, and a break that keeps him on call. The number at which a break is offered is not set (clinical lead)"
+    },
+    "X-27": {
+      "status": "works",
+      "evidence": "/settings/about — tests/e2e/who-runs-it.spec.ts",
+      "note": "F210: a (Pty) Ltd, name and number left out until known, \"NPC\" nowhere"
+    },
+    "X-22": {
+      "status": "partly",
+      "evidence": "after a tool, a course, a Fireside and a crew huddle — tests/e2e/tools.spec.ts, tests/e2e/courses.spec.ts, tests/e2e/fireside-weekly.spec.ts, tests/e2e/crew-huddles.spec.ts",
+      "note": "one answer set everywhere. The answers after a tool and a course are kept, on his phone only; nothing is counted together yet (the research switch), and the day-after question for a Net call is not built"
     }
   }
 }

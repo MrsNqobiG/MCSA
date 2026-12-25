@@ -8779,3 +8779,8 @@ GUARD: `scripts/audit/type-ratchet.mjs`
 - He sees posts reviewed, help requests opened, tickets taken and questions answered today, counted from his own record as he opens the page. Nothing new is stored, and there is no page where anybody else sees it.
 - A break never takes him off call and never touches a ticket he holds. The page says so before he presses it.
 GUARD: `tests/tier1/expert-breaks.test.ts`, `tests/e2e/expert-breaks.spec.ts`
+
+### F210 — The About page says what kind of company runs MCSA (X-27) (25 Dec 2026)
+- **Limits first:** the registered name and number are still unknown and are not made up. The privacy notice says "company registration in progress", as it did.
+- **DEFECT:** the operator decided the company is a (Pty) Ltd, and that the "NPC" line is wrong. The wrong line had been replaced where men read it, but the About page never said (Pty) Ltd. It does now, and a test opens seven pages and looks for "NPC" on each.
+GUARD: `tests/e2e/who-runs-it.spec.ts` (failed before)

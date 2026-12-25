@@ -9,7 +9,7 @@
   $effect(() => { if (!half) void goes(who).then((r) => { g = r; }); });
   $effect(() => { void half; head?.focus(); });
   const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
-  const mine = $derived(g ? [g.journal && n(g.journal, 'journal entry', 'journal entries'), g.goals && n(g.goals, 'goal', 'goals')].filter(Boolean).join(' and ') : '');
+  const mine = $derived(g ? [g.journal && n(g.journal, 'journal entry', 'journal entries'), g.goals && n(g.goals, 'goal', 'goals'), g.plan && 'a safety plan'].filter(Boolean).join(' and ') : '');
   async function go() {
     if (busy) return;
     busy = true;
@@ -31,8 +31,8 @@
       <h1 tabindex="-1" bind:this={head}>Log out of this phone?</h1>
       <div role="status">
         {#if g === undefined}<p>Looking at what is kept here…</p>
-        {:else if g === null}<p class="only">Your journal and goals are only on this phone. If you have any, logging out deletes them for good.</p>
-        {:else if mine}<p class="only">You have {mine} on this phone and nowhere else. Logging out deletes {g.journal + g.goals === 1 ? 'it' : 'them'} for good.</p>{/if}
+        {:else if g === null}<p class="only">Your journal, goals and safety plan are only on this phone. If you have any, logging out deletes them for good.</p>
+        {:else if mine}<p class="only">You have {mine} on this phone and nowhere else. Logging out deletes {g.journal + g.goals + Number(g.plan) === 1 ? 'it' : 'them'} for good.</p>{/if}
         {#if g?.asked}<p class="only">Your request for a person has not gone yet. Nobody has seen it. Please use a number now.</p>{/if}
         {#if g?.unsent}<p class="only">{n(g.unsent, "thing hasn't", "things haven't")} been sent yet. Logging out deletes {g.unsent === 1 ? 'it' : 'them'}. Wait for signal if you can.</p>{/if}
       </div>

@@ -1,0 +1,37 @@
+{
+  "version": "0.1.0",
+  "source": "N24 and HP-19 (MCSA_Screens_List_v1.md); order of the steps: MCSA_AI_Placement_and_Net_v1.md, 'we design our own'. Our own wording: nothing is copied from the Stanley-Brown template, and the page never uses that name.",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ every title and prompt. ⟦COPY-UNREVIEWED⟧",
+  "steps": [
+    {
+      "key": "signs",
+      "title": "How I know it's getting heavy",
+      "prompt": "What do you notice first? In your body, in your thoughts, or in what you do."
+    },
+    {
+      "key": "alone",
+      "title": "What I can do on my own",
+      "prompt": "Small things that helped you get through an hour before."
+    },
+    {
+      "key": "away",
+      "title": "People and places that take my mind off it",
+      "prompt": "Somewhere with people around, or somebody easy to be with. You don't have to tell them anything."
+    },
+    {
+      "key": "ask",
+      "title": "People I can ask for help",
+      "prompt": "Who would come, or pick up? A name is enough. Their numbers are in your phone already."
+    },
+    {
+      "key": "pros",
+      "title": "Professionals and help lines",
+      "prompt": "A clinic, a doctor or somebody you have talked to before. The help lines are always on this step."
+    },
+    {
+      "key": "space",
+      "title": "Making my space safer",
+      "prompt": "What could somebody you trust keep for you, or what could you put out of reach, until it passes?"
+    }
+  ]
+}

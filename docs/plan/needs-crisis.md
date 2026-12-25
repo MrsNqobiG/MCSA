@@ -173,3 +173,7 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 
 ## Ask an expert: a new yes does not reopen old questions (F139, 25 Dec 2026)
 Done on `build/men-ask-expert`, for you to know: `src/lib/server/ask-expert.ts` `stillAgreed` now also asks when the question was asked. One he asked before he last took his `ask_expert` yes back stays closed to that professional, although he may have agreed again since. He can still read it himself. Still open, for a clinician: what happens when a question shows danger (`config/prelaunch-gates.v0.json`, `ask-expert-danger`).
+
+## A link to "My safety plan" from the help side (F152, 25 Dec 2026)
+- `/safety-plan` works on `build/men-safety-plan`. HP-01's design lists it from Help. I did not touch `/help`: it is yours and must stay plain and small. If you want the link, one plain line is enough: it opens with no signal once the app is installed, and carries the help lines itself.
+- For the clinician: the six titles and prompts in `config/safety-plan.v0.json`.

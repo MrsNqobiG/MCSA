@@ -243,6 +243,7 @@
       <!-- BM-12 (F98): the numbers are on the card itself, from the list kept with the app, so they show with no signal -->
       <PlainNumbersBlock heading="Call or message now" showCopy={false} />
       <a href={card.href} data-sveltekit-reload>{card.helpLabel}</a>
+      <a class="plan" href="/safety-plan">My safety plan</a>
       <button type="button" class="not-now" onclick={notNow}>Not now</button>
     </aside>
   {/if}
@@ -315,6 +316,7 @@
   .card { border: 2px solid var(--t-text); border-radius: 3px; padding: 12px 14px; background: var(--t-surface); color: var(--t-text); font-family: system-ui, sans-serif; } /* a help card: plain */
   .card p { margin: 0 0 6px; }
   .card-title { font-weight: 700; }
+  .card .plan { margin-left: 16px; }
   .card a { display: inline-flex; align-items: center; min-height: 48px; font-weight: 700; }
   .not-now { display: block; min-height: 48px; margin-top: 4px; padding: 0 14px; border: 1.5px solid var(--t-text); border-radius: 3px; background: var(--t-surface); color: var(--t-text); font: 700 calc(15px * var(--access-text, 1)) / 1.2 system-ui, sans-serif; cursor: pointer; }
   ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }

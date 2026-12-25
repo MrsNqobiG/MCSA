@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 177 |
+| works (checked) | 179 |
 | partly works | 64 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 20 |
 | named in a test only | 11 |
-| not found in code | 273 |
+| not found in code | 271 |
 | skeleton only: hidden, not built (still to do) | 5 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -29,7 +29,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §1 A man's first visit: install, welcome and onboarding | 15 | 11 | 0 | 0 | 4 | 2 | 8 | 3 | 1 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 49 | 4 | 1 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 17 | 18 | 4 | 0 | 0 | 6 | 0 | 4 | 3 | 0 | 0 | 6 |
-| §4 Help: the human safety net | 13 | 3 | 0 | 0 | 4 | 3 | 1 | 29 | 0 | 0 | 0 | 2 |
+| §4 Help: the human safety net | 15 | 3 | 0 | 0 | 4 | 3 | 1 | 27 | 0 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 13 | 0 | 0 | 0 | 1 | 0 | 10 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 9 | 6 | 0 | 0 | 0 | 1 | 0 | 37 | 0 | 0 | 1 | 0 |
@@ -254,8 +254,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | HP-17 | Net call: sent / not sent yet | [D] changed | not found in code | text search |  |
 | N18 | Incoming Net call (member side) | [D] changed | not found in code | text search |  |
 | HP-18 | Remove from Net / leave a Net | [D] keep | not found in code | text search |  |
-| N24 | My safety plan (view) | [D] keep | not found in code | text search |  |
-| HP-19 | Safety plan: create or edit a step | [D] keep | not found in code | text search |  |
+| N24 | My safety plan (view) | [D] keep | works (checked) | set by hand | /safety-plan — tests/e2e/safety-plan.spec.ts — F152: six steps in our own words, unsigned by a clinician; encrypted on his phone only; no file copy; the "people I can ask" step is his own words, not a contact list (N15 not built) |
+| HP-19 | Safety plan: create or edit a step | [D] keep | works (checked) | set by hand | /safety-plan — tests/e2e/safety-plan.spec.ts — F152: one step at a time, unsaved words kept, works with no signal; no voice input (operator has not decided) |
 | HP-20 | Ask an expert: write a question | [D] changed | works (checked) | set by hand | /ask-expert — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026) — F95: he picks one verified professional (one of the four kinds) and gives his yes on the form; no 'first available' and no 'prefer a man' (the store has neither); with no signal nothing is queued, his words stay in the box |
 | HP-21 | Question sent | [D] keep | works (checked) | set by hand | /ask-expert/sent — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026) — F95: says sent only for a question the store holds; no waiting time is promised (not decided) |
 | HP-22 | The expert's answer | [D] changed | works (checked) | set by hand | /ask-expert/[id] — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026) — F95: one question, one answer; he can take back one with no answer yet; an answer withdrawn by staff is not built (the store has none) |

@@ -575,7 +575,7 @@
     // F42 (N38): he reads what goes from this phone first. The page that says so may not come (no signal): then the browser asks
     logOut: async () => {
       const m = await import('./log-out').catch(() => null);
-      if (m) { Out = m.Panel; del = 'logout'; } else if (confirm('Log out? Your journal and goals are only on this phone, and this deletes them for good.')) await logOut();
+      if (m) { Out = m.Panel; del = 'logout'; } else if (confirm('Log out? Your journal, goals and safety plan are only on this phone, and this deletes them for good.')) await logOut();
     }
   });
   // svelte-ignore state_referenced_locally

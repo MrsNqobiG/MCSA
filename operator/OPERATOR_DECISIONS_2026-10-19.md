@@ -1100,3 +1100,9 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **The risk the operator was told:** if his sign-in ends and the phone has had no signal since, the next person on that phone could still see those words.
 - **Never kept:** a question to a professional, because it is health information.
 - Anything else kept on the phone needs its own yes.
+
+## 25 Dec — His safety plan is kept on his phone (operator, in chat with the full-build session)
+- **Asked:** "Should the app keep a man's safety plan on his phone, encrypted?" **Answer: "YEP".**
+- **What it covers, and nothing more:** the words he writes in the six steps of his own safety plan, saved or not saved yet. Encrypted, on his phone only, never sent to MCSA, until he clears a step, deletes the plan or logs out.
+- **The wording stays ⟦CLINICIAN-UNSIGNED⟧:** a clinician approves it before real men use it.
+- Anything else kept on the phone needs its own yes.

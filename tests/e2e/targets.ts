@@ -149,6 +149,7 @@ export const TARGETS: Target[] = [
   { name: '/settings/language', url: '/settings/language', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/settings/phone-mode', url: '/settings/phone-mode', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/grootman/requests', url: '/grootman/requests', group: 'native' }, // F144: GM-19
+  { name: '/safety-plan', url: '/safety-plan', group: 'native' }, // F152: N24, HP-19
   { name: '/grootman/ask', url: '/grootman/ask', group: 'native' }, // F149: A25, asking
   { name: '/grootman/match', url: '/grootman/match', group: 'native' }, // F149: GM-10
   { name: '/grootman/step-back', url: '/grootman/step-back', group: 'native' }, // F151: GM-35

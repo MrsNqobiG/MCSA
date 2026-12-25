@@ -16,7 +16,7 @@
     <div>
       <h1 tabindex="-1" bind:this={head}>Delete your data</h1>
       <p>Gone in 30 days. Help page still works after.</p>
-      <p>You will be signed out now. Your handle, posts, check-ins and consent history are removed after the 30 days. What is only on this phone, like your journal and goals, goes now for good. Sign in again before then and you can cancel. After that it cannot be undone.</p>
+      <p>You will be signed out now. Your handle, posts, check-ins and consent history are removed after the 30 days. What is only on this phone, like your journal, goals and safety plan, goes now for good. Sign in again before then and you can cancel. After that it cannot be undone.</p>
       <label for="leave-pass">Your passphrase, so we know it's you</label>
       <input id="leave-pass" name="passphrase" type="password" autocomplete="current-password" maxlength="200" required bind:value={his} bind:this={field} aria-invalid={line ? 'true' : undefined} aria-describedby={line ? 'leave-line' : undefined} />
       {#if others}<p data-others><strong>Another man has signed in on this phone too. Any journal, goals and Plans he keeps here are deleted for good as well. His account is safe.</strong></p>{/if}

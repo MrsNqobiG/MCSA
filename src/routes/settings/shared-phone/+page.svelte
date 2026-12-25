@@ -19,7 +19,7 @@
   });
 
   const rows = $derived([
-    { id: 'logout', title: 'Log out when you are done', now: 'It removes your journal, goals, unsent words and settings from this phone. The help numbers stay.', href: '/?screen=settings' },
+    { id: 'logout', title: 'Log out when you are done', now: 'It removes your journal, goals, safety plan, unsent words and settings from this phone. The help numbers stay.', href: '/?screen=settings' },
     // F147: what box-drafts.js keeps, and the risk the operator accepted on 25 Dec 2026
     { id: 'unsent', title: 'Words you have not sent, and unsaved profile picks', now: 'Kept on this phone, encrypted, until you send or save them, clear them or log out. If your sign-in ends by itself and there is no signal, the next person could still see them. A question to a professional is never kept.', href: '/?screen=settings' },
     { id: 'sound', title: 'Sounds', now: soundOn && look.mode === 'best' ? 'On. Someone near you could hear the app.' : 'Off.', href: '/?screen=settings' },

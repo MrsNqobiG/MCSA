@@ -12,6 +12,7 @@ type Who = { role: string; expertStatus: string };
 const MAN: Door[] = [
   { href: '/tools', title: 'Tools', what: 'Short exercises you can do on your own.' },
   { href: '/journal', title: 'Journal', what: 'Private. Kept on this phone only.' },
+  { href: '/safety-plan', title: 'My safety plan', what: 'For a hard day. Private, on this phone only.' },
   { href: '/goals', title: 'Goals', what: 'One small step a day. Private unless you share one.' },
   { href: '/firesides', title: 'Firesides', what: 'Smaller private rooms you choose to join.' },
   { href: '/welcome/tour', title: 'Show me around', what: 'Five short stops, at your own pace.' }, // F22, ON-30

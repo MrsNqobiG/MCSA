@@ -7,6 +7,7 @@ export const PARTS = [
   { path: '/', label: 'The app' },
   { path: '/tools', label: 'Tools' },
   { path: '/journal', label: 'Your journal page' },
+  { path: '/safety-plan', label: 'Your safety plan page' },
   { path: '/goals', label: 'Your goals page' },
   { path: '/better-man', label: 'Better Man' },
   { path: '/better-man/lookback', label: 'The weekly look-back' },

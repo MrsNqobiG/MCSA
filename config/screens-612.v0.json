@@ -1093,6 +1093,16 @@
       "status": "partly",
       "evidence": "the notice and /grootman — tests/e2e/grootman-step-back.spec.ts, tests/tier1/grootman-step-back.test.ts, tests/tier1/grootman-match.test.ts",
       "note": "F149, F151: a neutral notice, no reason; their messages stay open as between any two men; no page of its own"
+    },
+    "N24": {
+      "status": "works",
+      "evidence": "/safety-plan — tests/e2e/safety-plan.spec.ts",
+      "note": "F152: six steps in our own words, unsigned by a clinician; encrypted on his phone only; no file copy; the \"people I can ask\" step is his own words, not a contact list (N15 not built)"
+    },
+    "HP-19": {
+      "status": "works",
+      "evidence": "/safety-plan — tests/e2e/safety-plan.spec.ts",
+      "note": "F152: one step at a time, unsaved words kept, works with no signal; no voice input (operator has not decided)"
     }
   }
 }

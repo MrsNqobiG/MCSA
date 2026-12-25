@@ -1,6 +1,6 @@
 // Deleting the private stores (private-store.js), on its own so the home page, which only wipes at log-out, stays small.
 /** every private store on this phone, for wipeAllPrivate */
-export const PRIVATE_DBS = Object.freeze(['mcsa-journal', 'mcsa-goals', 'mcsa-courses', 'mcsa-growth', 'mcsa-messages', 'mcsa-week', 'mcsa-drafts']);
+export const PRIVATE_DBS = Object.freeze(['mcsa-journal', 'mcsa-goals', 'mcsa-courses', 'mcsa-growth', 'mcsa-messages', 'mcsa-week', 'mcsa-drafts', 'mcsa-safety-plan']);
 
 /** F37: up to this many men can sign in on one phone and each keep his own stores; `slot` 0 has the plain name */
 export const SLOTS = 5;

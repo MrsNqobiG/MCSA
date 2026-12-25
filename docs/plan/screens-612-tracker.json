@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 177,
+    "works": 179,
     "partly": 64,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 20,
     "test-only": 11,
-    "not-found": 273,
+    "not-found": 271,
     "stub": 5,
     "not-started": 7,
     "blocked": 0,
@@ -2178,10 +2178,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/safety-plan — tests/e2e/safety-plan.spec.ts",
+      "note": "F152: six steps in our own words, unsigned by a clinician; encrypted on his phone only; no file copy; the \"people I can ask\" step is his own words, not a contact list (N15 not built)"
     },
     {
       "code": "HP-19",
@@ -2189,10 +2189,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§4 Help: the human safety net",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/safety-plan — tests/e2e/safety-plan.spec.ts",
+      "note": "F152: one step at a time, unsaved words kept, works with no signal; no voice input (operator has not decided)"
     },
     {
       "code": "HP-20",

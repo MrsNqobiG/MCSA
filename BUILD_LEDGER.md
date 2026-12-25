@@ -6353,6 +6353,15 @@ GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, t
 - **Fix:** before the second try, `tools/install-browser.mjs` changes that address to Ubuntu's own server in the job's apt settings. Playwright refreshes the package lists on every try, so it takes effect. Only the install is ever tried twice, never a test.
 - **GUARD:** `tests/unit/install-browser.test.ts` (the second try's server; it failed first).
 
+## L763 — a man could still be told about a message in a conversation he had just removed (25 Dec 2026)
+**Limits first:** the order was forced by hand in the tests; in CI it showed once (job 160104353760 on main, `tests/tier1/dm.test.ts` MS-25), and once in 400 tries in a load test here with the old query. Only message notices are covered. Other notices are also written after the act and not waited for; they were not checked for the same gap.
+- **DEFECT:** F111 made a late notice check that an unread message still waits for him. That check held nothing. If he removed the conversation, read it, or the message was deleted while the notice was being saved, his notices were cleared first and this one landed after: an unread notice for something already gone. All three were shown.
+- **Fix:** `notifyMessage` in `src/lib/server/notifications.ts` holds the message it is about until the notice is saved. Those three acts change the message first and clear the notice after, so they now wait for it and then clear it. No table changed.
+- **Can it lock anyone out?** Two earlier versions could, and were changed: one took the message before his account, which the deletion job takes the other way round (shown by a test); one could hold several messages at once (shown under load). It now takes his account (the weakest lock, which saving a notice always took), then one message, then the notice. Everything else takes them in that order.
+- **Under load,** one conversation, 12 s each: with removals and deletes, 8,590 notices, no deadlock, longest lock wait 7.7 ms; with reads and deletes, 14,870 notices, no deadlock, longest 5.4 ms. On one machine, not a capacity claim.
+- **Still open, older than this and not fixed here:** opening a conversation and removing it at the same moment can lock each other out, because both change several messages, each in its own order. The database ends it after a second and one of the two gets an error. Seen about 10 times in 12 s of hammering, with the old query and the new.
+- **GUARD:** `tests/tier1/dm.test.ts`
+
 ## L757 — a hung browser install could not be retried in CI, because apt kept its lock (25 Dec 2026)
 **Limits first:** why apt hangs is not known; this makes the second try able to work. The install log of the three failed jobs could not be read from here, so that apt is what hung in them is worked out from the times, not seen.
 - **What was seen:** three browser jobs (159787720030, 159788071053, 159788331517; WebKit and Firefox) failed in the install step after 5 minutes and a few seconds: the first try ran out its 5 minutes, the second failed at once. No test ran.
@@ -6367,6 +6376,12 @@ GUARD: `tests/unit/install-browser.test.ts` (failed first; in CI it uses a real 
 - **DEFECT:** the page read `form.renew` from answers that do not all have it.
 - **Fix:** it asks whether the answer has `renew` first.
 GUARD: `scripts/audit/type-ratchet.mjs` (fails on PR 2 merged with main without this line, passes with it).
+
+## L764 — an audit entry saved while the backup queue was being replayed was lost, uncounted (25 Dec 2026)
+**Limits first:** found by reading the code and shown by a test, not seen in use; how often it happened, if ever, is not known. Lost entries cannot be recovered. A server that stops part-way through a replay can still write an entry twice (as before): twice, never lost.
+- **DEFECT:** when the audit store cannot be written, entries wait in a file and are replayed every 30 seconds. The replay read the file, waited for the store, then wrote the file back from its old copy, so an entry added during that wait was wiped. It needs a store that fails on and off, which is when the queue matters. The entry was not counted as lost, so no alert would show it.
+- **Fix:** the file is read again just before it is written, and only the replayed entries, always the oldest, are taken off. `remaining` now counts what is really in the file.
+GUARD: `tests/tier1/audit-queue.test.ts` (the replay test failed first).
 
 ## L762 — a check-in could go missing from the audit trail with the tests still green (25 Dec 2026)
 **Limits first:** the app's code was right and is unchanged; only the test was missing. The score below was measured before the new test, so the baseline is 86.4, not a guess at the higher one.

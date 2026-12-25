@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import pg from 'pg';
 import fs from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import cfg from '../../config/monitor.v0.json';
@@ -79,6 +80,21 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('audit writes are buffered, not dropped (
     expect((await au.query('SELECT audit.verify_chain() AS broken')).rows[0].broken).toBeNull();
     const after = metrics.snapshotAndReset().auditQueue;
     expect(after.lost).toBe(0);
+  });
+
+  it('an event buffered while the queue is being replayed is kept, and replayed next, in order (L764)', async () => {
+    const actor = 'race_' + randomBytes(4).toString('hex');
+    const trail = async () => (await owner.query(`SELECT event_type FROM audit.log WHERE actor = $1 ORDER BY id`, [actor])).rows.map((r) => r.event_type);
+    await queue.drainAuditQueue();
+    queue.enqueueAuditEvent(actor, 'test.first', {});
+    const draining = queue.drainAuditQueue(); // it has read the file and now waits on the store
+    queue.enqueueAuditEvent(actor, 'test.second', {});
+    expect(await draining).toEqual({ replayed: 1, failed: 0, remaining: 1 });
+    expect(queue.queueStats().depth).toBe(1);
+    expect(await trail()).toEqual(['test.first']);
+    expect(await queue.drainAuditQueue()).toEqual({ replayed: 1, failed: 0, remaining: 0 });
+    expect(await trail()).toEqual(['test.first', 'test.second']);
+    expect(fs.existsSync(QUEUE)).toBe(false);
   });
 
   it('the queue file holds only what the audit log may hold: actor, event type, ids/reasons, time — never content', async () => {

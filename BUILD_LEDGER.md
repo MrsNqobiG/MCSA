@@ -8088,3 +8088,13 @@ GUARD: `tests/e2e/passphrase-step.spec.ts`
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
+
+## L782 — CI's `report` job still looked for Chromium under its old, single part (25 Dec 2026)
+**Limits first:** GitHub's stored results can't be downloaded from here, so the script was run on made-up results, not on pull request 100's own.
+- DEFECT: L764 cut Chromium in two, but one line of `report` still read the latency numbers from `ci-chromium-1-of-1`. That job runs last and only once every other job has ended, so it first showed on pull request 100: all 14 other jobs green, `report` red.
+GUARD: `tests/unit/ci-report-step.test.ts` runs the script from `.github/workflows/ci.yml` itself, on results for every part in the matrix, with the latency file in either Chromium part. It failed with the old line put back.
+
+## L783 — a check that a note is unreadable was tripped by chance (25 Dec 2026)
+**Limits first:** a test change only; the note on the phone was encrypted, as it should be.
+- DEFECT: the test looks for readable words in the encrypted note, "tag" among them with no quotes. Three letters in any case turn up in scrambled bytes now and then, and did on pull request 101 (mobile-safari 2/3). It now looks for `"tag"`, as the word would stand if the note were readable.
+GUARD: `tests/e2e/early-not-safe.spec.ts`

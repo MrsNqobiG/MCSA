@@ -6323,6 +6323,13 @@ GUARD: `tests/tier1/mfa.test.ts`. Broken on purpose: with both replay guards tak
 - **What it cannot see:** frames from other sites. The app has none.
 - **GUARD:** `tests/e2e/axe-in-page.spec.ts` (no second tab, and a planted fault is still found; it failed without the change) and `tests/unit/no-frames.test.ts` (fails if the app gets a frame).
 
+## L769 — Firesides and My goals no longer log an error for a man who is not signed in (25 Dec 2026)
+**Limits first:** no man could see this fault; only a browser's own log and Lighthouse showed it. Other addresses still refuse a signed-out man with a 401, as they should: only the two that a public page asks by itself changed.
+- DEFECT: both pages ask the server for something of his as they open (`/api/firesides`, `/api/cosign`). Signed out, the answer was a 401, which browsers log as an error, so Lighthouse gave both pages 96 for best practices.
+- Fix: those two reads now answer "signed out" plainly, as `/api/me` does. Neither gives anything else, and a change (share, join, leave, take back) is still refused. The Firesides page also shows its "can't load" line when the server fails; before, that answer was taken for a list.
+- Not done on purpose: the page's own HTML does not say whether he is signed in. The phone keeps the goals page for no signal, so that word would go stale.
+GUARD: `tests/e2e/signed-out-quiet.spec.ts` (every public page Lighthouse opens, signed out: nothing refused) and `tests/unit/shares-client.test.ts`.
+
 ## L750 — sign-in lockout tests could fail on a slow moment (23 Dec 2026)
 DEFECT: "five wrong passphrases lock the handle" in `tests/tier1/signin-step.test.ts` failed once in PR 41's CI: one of the five was answered "limited". Reported by the supervisor session, whose reading was right as far as it can be shown: when the shared count does not answer in 300 ms, the server counts alone at half the limit, two tries, on purpose (L98). The test assumed the shared count always answers in time.
 - Forced, by locking the limiter's table for one try: slow at try 3, 4 or 5 gives that early "limited"; slow at 1 or 2 changes nothing. The old test, slowed at try 3, fails at the same line with the same message. That run's log does not show the slow moment itself, so it is the likely cause there, not a proven one.
@@ -6373,13 +6380,6 @@ GUARD: `scripts/audit/type-ratchet.mjs` (fails on PR 2 merged with main without 
 - **DEFECT:** when the audit store cannot be written, entries wait in a file and are replayed every 30 seconds. The replay read the file, waited for the store, then wrote the file back from its old copy, so an entry added during that wait was wiped. It needs a store that fails on and off, which is when the queue matters. The entry was not counted as lost, so no alert would show it.
 - **Fix:** the file is read again just before it is written, and only the replayed entries, always the oldest, are taken off. `remaining` now counts what is really in the file.
 GUARD: `tests/tier1/audit-queue.test.ts` (the replay test failed first).
-
-## L769 — Firesides and My goals no longer log an error for a man who is not signed in (25 Dec 2026)
-**Limits first:** no man could see this fault; only a browser's own log and Lighthouse showed it. Other addresses still refuse a signed-out man with a 401, as they should: only the two that a public page asks by itself changed.
-- DEFECT: both pages ask the server for something of his as they open (`/api/firesides`, `/api/cosign`). Signed out, the answer was a 401, which browsers log as an error, so Lighthouse gave both pages 96 for best practices.
-- Fix: those two reads now answer "signed out" plainly, as `/api/me` does. Neither gives anything else, and a change (share, join, leave, take back) is still refused. The Firesides page also shows its "can't load" line when the server fails; before, that answer was taken for a list.
-- Not done on purpose: the page's own HTML does not say whether he is signed in. The phone keeps the goals page for no signal, so that word would go stale.
-GUARD: `tests/e2e/signed-out-quiet.spec.ts` (every public page Lighthouse opens, signed out: nothing refused) and `tests/unit/shares-client.test.ts`.
 
 ## L762 — a check-in could go missing from the audit trail with the tests still green (25 Dec 2026)
 **Limits first:** the app's code was right and is unchanged; only the test was missing. The score below was measured before the new test, so the baseline is 86.4, not a guess at the higher one.

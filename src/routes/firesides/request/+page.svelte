@@ -39,7 +39,7 @@
     offline = navigator.onLine === false;
   });
 
-  const statusWords = (s: string) => (s === 'requested' ? 'Waiting for an answer' : s === 'approved' ? 'Approved: it is open' : s === 'declined' ? 'Not opened this time' : s);
+  const statusWords = (s: string) => (s === 'requested' ? 'Waiting for an answer' : s === 'approved' ? 'Approved: it is open' : s === 'changes' ? 'Change something first' : s === 'declined' ? 'Not opened this time' : s);
 </script>
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
@@ -47,8 +47,9 @@
 <HelpLink/>
 <LookPage>
   <main class="req" data-screen-code="N7">
-    <h1>{copy.title}</h1>
-    <p class="lede">{copy.lead}</p>
+    <h1>{data.change ? 'Change your request' : copy.title}</h1>
+    {#if data.change}<p class="notice" role="note">The team wrote: {data.change.asked}</p>{:else}<p class="lede">{copy.lead}</p>{/if}
+    {#if data.gone && !sent}<p class="notice" role="status">That request is not waiting for changes. You can start a new one here.</p>{/if}
 
     <p class="notice" role="note">
       <span class="ni" aria-hidden="true"><Icon name="info" size={18}/></span>
@@ -80,7 +81,7 @@
 
         <Picker bind:value={$form.language} error={errs.language?.[0]} items={languageItems} label={copy.languageLabel} name="language" required={true}/>
 
-        <SubmitButton done="Sent" label={copy.submitLabel} state={btnState} waiting={copy.submittingLabel}/>
+        <SubmitButton done="Sent" label={data.change ? 'Send it again' : copy.submitLabel} state={btnState} waiting={copy.submittingLabel}/>
       </form>
     {/if}
 
@@ -92,6 +93,7 @@
             <li data-request-id={r.id}>
               {#if r.status === 'approved' && r.roomId}<a href="/?screen=room&room={r.roomId}">{r.name}</a>{:else}<strong>{r.name}</strong>{/if} · {statusWords(r.status)}
               {#if r.status === 'declined' && r.reason}<span class="meta"> · Reason: {r.reason}</span>{/if}
+              {#if r.status === 'changes'}<span class="meta"> · The team wrote: {r.reason}</span><br /><a href="/firesides/request?change={r.id}" data-sveltekit-reload>Change {r.name}</a>{/if}
             </li>
           {/each}
         </ul>

@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page, type Browser } from '@playwright/test';
 import { BASE } from './base';
 
@@ -77,5 +78,33 @@ test('L621: a moderator approves a request on /moderate: the queue stays open, t
   const anon = await browser.newContext({ baseURL: BASE, ignoreHTTPSErrors: true });
   expect((await anon.request.get('/api/rooms/community')).status()).toBe(401);
   await anon.close();
+  await mctx.close(); await m.ctx.close();
+});
+
+test('N60: a moderator asks for changes; the man reads why, changes it on a small dark screen, and it is back in the queue once', async ({ browser }) => {
+  const { signInAsDemoModerator } = await import('./targets');
+  const m = await newMan(browser), tag = Math.random().toString(36).slice(2, 5), name = 'Night Dads ' + tag;
+  expect((await call(m.page, '/api/firesides/requests', { name, purpose: 'For some of the men.', language: 'English' })).status).toBe(200);
+  const mctx = await browser.newContext({ baseURL: BASE, ignoreHTTPSErrors: true }), mod = await mctx.newPage();
+  test.skip(!(await signInAsDemoModerator(mod)), 'NO SEED_MOD_PASSPHRASE — this leg DID NOT RUN');
+  await mod.goto('/moderate?why=e2e%20fireside%20changes');
+  const item = mod.locator('article.item').filter({ hasText: name });
+  await item.locator('input[name="note"]').fill('Which men is it for?'); await item.getByRole('button', { name: 'Ask for changes to ' + name }).click();
+  await expect(mod.getByRole('status').first()).toContainText('Changes asked for'); await expect(item).toHaveCount(0);
+
+  await m.page.evaluate(() => localStorage.setItem('mcsa.theme.v1', 'dark')); await m.page.setViewportSize({ width: 320, height: 640 }); await m.page.goto('/firesides/request');
+  const row = m.page.getByRole('listitem').filter({ hasText: name });
+  await expect(row).toContainText('Change something first'); await expect(row).toContainText('Which men is it for?');
+  await row.getByRole('link', { name: 'Change ' + name }).click();
+  await expect(m.page.getByRole('heading', { level: 1, name: 'Change your request' })).toBeVisible(); await expect(m.page.getByRole('note').filter({ hasText: 'Which men is it for?' })).toBeVisible();
+  await expect(m.page.getByLabel('Fireside name')).toHaveValue(name); await m.page.getByLabel('What is this Fireside for?').fill('For new dads who work nights.');
+  expect(await m.page.evaluate(() => getComputedStyle(document.querySelector('main h1')!).color.match(/\d+/g)!.slice(0, 3).every((n) => Number(n) > 150))).toBe(true); // light words: it really is the dark one
+  expect((await new AxeBuilder({ page: m.page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  expect(await m.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await m.page.getByRole('button', { name: 'Send it again' }).click(); await expect(m.page.locator('[data-request-status="pending"]')).toBeVisible();
+  await m.page.goto('/firesides/request'); await expect(row).toHaveCount(1); await expect(row).toContainText('Waiting for an answer');
+  await mod.goto('/moderate?why=e2e%20fireside%20changes'); await expect(item).toContainText('For new dads who work nights.'); await expect(item).toContainText('You asked for: Which men is it for?');
+  // an address that is not a request of his to change says so, and gives him the ordinary form
+  await m.page.goto('/firesides/request?change=00000000-0000-4000-8000-000000000000'); await expect(m.page.getByRole('status').filter({ hasText: 'not waiting for changes' })).toBeVisible();
   await mctx.close(); await m.ctx.close();
 });

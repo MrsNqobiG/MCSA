@@ -1465,9 +1465,9 @@
       "note": "an admin presses Check the chain: intact or broken, how many entries, when; anyone else is refused by the server"
     },
     "N60": {
-      "status": "partly",
+      "status": "works",
       "evidence": "/moderate (Fireside requests) — tests/tier1/firesides-community.test.ts, tests/e2e/screens-firesides.spec.ts",
-      "note": "approve with a named moderator, or decline with a note he reads. No \"Ask for changes\" yet"
+      "note": "F216: approve with a named moderator, ask for changes, or decline, always with a note he reads. With no moderator free it stays in the queue"
     },
     "X-16": {
       "status": "works",

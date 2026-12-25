@@ -83,7 +83,7 @@ export const actions: Actions = {
     const me = requireStaff(locals, MODS, 'moderator role');
     const f = await request.formData();
     const decision = String(f.get('decision') ?? '');
-    if (decision !== 'approved' && decision !== 'declined') return fail(400, { message: 'Approve or decline — nothing else exists here.' });
+    if (decision !== 'approved' && decision !== 'declined' && decision !== 'changes') return fail(400, { message: 'Approve, ask for changes or decline. Nothing else exists here.' });
     const res = await decideRequest({ accountId: me.accountId, role: me.role }, String(f.get('id') ?? ''), { decision, note: String(f.get('note') ?? ''), moderatorHandle: String(f.get('moderator') ?? ''), description: String(f.get('description') ?? '') });
     if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'note_required' ? 'A decision needs a note he can read (up to 300 characters).' : res.reason === 'not_a_moderator' ? 'Name a moderator to hold it (his handle).' : res.reason === 'description_required' ? 'Write the line men will see under the room\'s name (his note stays private).' : 'That request is no longer open.' });
     return { fireside: decision };

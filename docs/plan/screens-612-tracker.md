@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 189 |
-| partly works | 131 |
+| works (checked) | 190 |
+| partly works | 130 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
@@ -34,7 +34,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 11 | 19 | 0 | 0 | 0 | 1 | 0 | 22 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 6 | 15 | 0 | 2 | 0 | 5 | 0 | 44 | 0 | 0 | 2 | 2 |
-| §9 Moderators | 3 | 21 | 0 | 0 | 0 | 1 | 0 | 12 | 0 | 0 | 0 | 3 |
+| §9 Moderators | 4 | 20 | 0 | 0 | 0 | 1 | 0 | 12 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 3 | 9 | 0 | 0 | 1 | 1 | 0 | 36 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 13 | 8 | 0 | 4 | 0 | 1 | 0 | 23 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
@@ -540,7 +540,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-06 | Room auto-rules | [-] MERGED into MD-04 | removed or merged | list disposition | MERGED into MD-04 |
 | MD-07 | Held posts (approve or remove) | [D] changed | partly works | set by hand | /moderate/held — tests/tier1/held-posts.test.ts, tests/e2e/held-posts.spec.ts — F196: let it through or remove it with a rule, a notice and a second look. No anger or harm-at-home queue, no lock while another moderator reads |
 | MD-27 | Spam burst: hold all | [D] NEW | works (checked) | set by hand | /moderate/burst — tests/tier1/spam-burst.test.ts, tests/e2e/spam-burst.spec.ts — F207: found by a fixed count, held with one press, removed with one rule. The numbers are stand-ins; the moderation lead sets them |
-| N60 | Room requests approval | [P] changed | partly works | set by hand | /moderate (Fireside requests) — tests/tier1/firesides-community.test.ts, tests/e2e/screens-firesides.spec.ts — approve with a named moderator, or decline with a note he reads. No "Ask for changes" yet |
+| N60 | Room requests approval | [P] changed | works (checked) | set by hand | /moderate (Fireside requests) — tests/tier1/firesides-community.test.ts, tests/e2e/screens-firesides.spec.ts — F216: approve with a named moderator, ask for changes, or decline, always with a note he reads. With no moderator free it stays in the queue |
 | D2 | Moderator queue (mock-up) | [-] MERGED into /moderate | removed or merged | list disposition | MERGED into /moderate |
 | /moderate | Reports queue | [B] changed | named in code, no test (unchecked) | route exists | src/routes/moderate/+page.svelte |
 | MD-08 | Report detail | [D] changed | partly works | set by hand | /moderate/report/[id] — tests/e2e/report-detail.spec.ts, tests/tier1/report-detail.test.ts — F169: the post in its thread, the room's rules, earlier decisions. He decides on the reports page. Not built: member actions (MD-10), claiming a report |

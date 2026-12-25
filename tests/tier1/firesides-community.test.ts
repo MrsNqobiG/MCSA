@@ -63,6 +63,29 @@ describe.skipIf(!HAVE_DB)('Firesides: request, rules and pins, weekly banner, si
     expect((await fc.communityRooms()).some((x) => x.id.startsWith('fs-') || x.id === 'bmj')).toBe(false); // never a Fireside or the sensitive room
   });
 
+  it('N60: staff ask for changes; it leaves the queue, he reads what to change and sends the same request again; only his own, only once asked, never a second one', async () => {
+    const a = await join(), other = await join(), mod = await moderator(), staff = { accountId: mod.accountId, role: 'moderator' };
+    const tag = randomBytes(2).toString('hex'), first = { name: 'Dads ' + tag, purpose: 'For dads who are new to this.', language: 'English' };
+    const r = await fc.requestFireside(a.accountId, first); if (!r.ok) throw new Error(r.reason);
+    const better = { name: 'New Dads ' + tag, purpose: 'For men with a baby under one.', language: 'isiZulu' };
+    expect(await fc.changeRequest(a.accountId, r.id, better)).toEqual({ ok: false, reason: 'not_found' }); // nobody asked: he can't swap the words while somebody reads them
+    expect(await fc.decideRequest(staff, r.id, { decision: 'changes', note: ' ' })).toEqual({ ok: false, reason: 'note_required' });
+    expect(await fc.decideRequest({ accountId: other.accountId, role: 'member' }, r.id, { decision: 'changes', note: 'x' })).toEqual({ ok: false, reason: 'forbidden' });
+    expect(await fc.decideRequest(staff, r.id, { decision: 'changes', note: 'Say how old the babies are.' })).toEqual({ ok: true });
+    expect((await fc.myRequests(a.accountId))[0]).toMatchObject({ id: r.id, status: 'changes', reason: 'Say how old the babies are.' });
+    expect((await fc.openRequests(staff)).some((x) => x.id === r.id)).toBe(false);
+    expect(await fc.decideRequest(staff, r.id, { decision: 'declined', note: 'no' })).toEqual({ ok: false, reason: 'not_found' }); // it is with him now
+    expect(await fc.changeRequest(other.accountId, r.id, better)).toEqual({ ok: false, reason: 'not_found' });
+    expect(await fc.changeRequest(a.accountId, r.id, { ...better, name: '<b>' })).toEqual({ ok: false, reason: 'bad_name' });
+    expect(await Promise.all([fc.changeRequest(a.accountId, r.id, better), fc.changeRequest(a.accountId, r.id, better)])).toEqual([{ ok: true, id: r.id }, { ok: true, id: r.id }]); // pressed twice: once
+    expect(await fc.myRequests(a.accountId)).toEqual([expect.objectContaining({ id: r.id, ...better, status: 'requested' })]);
+    expect((await fc.openRequests(staff)).find((x) => x.id === r.id)).toMatchObject({ ...better, asked: 'Say how old the babies are.' });
+    expect((await owner.query(`SELECT text FROM operational.notifications WHERE account_id = $1 AND why = 'fireside_request'`, [a.accountId])).rows).toEqual([{ text: 'The team asks you to change something in your Fireside request. Their note is on it.' }]);
+    const events = (await owner.query(`SELECT event_type, meta FROM audit.log WHERE meta->>'requestId' = $1 ORDER BY id`, [r.id])).rows;
+    expect(events.map((e) => e.event_type)).toEqual(['fireside.requested', 'fireside.request_decided', 'fireside.request_changed']);
+    expect(JSON.stringify(events)).not.toMatch(/babies|baby/); // ids only
+  });
+
   it('N7: declined with a reason he can read; a member can never decide; approval needs a real moderator to hold it', async () => {
     const a = await join(), b = await join(), mod = await moderator();
     const r = await fc.requestFireside(a.accountId, { name: 'After the Loss ' + randomBytes(2).toString('hex'), purpose: 'For men grieving.', language: 'isiZulu' });

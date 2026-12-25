@@ -8816,3 +8816,9 @@ GUARD: `tests/e2e/empty-states.spec.ts`
 GUARD: `tests/e2e/needs-signal.spec.ts` (the first four failed before), `tests/unit/form-sends.test.ts`, `tests/tier1/firesides-community.test.ts`
 - **Also:** in the inbox, "Remove" on words that could not be sent took them away for good on one press. It asks first now. GUARD: `tests/e2e/dm.spec.ts`
 - **MY MISS (F156):** the older messages test still expected half-typed words to stay after a log-out in another tab, which F156 changed on purpose. It failed 5 of 5; nobody had run it since. The app was right. The test now checks both: the page that hears of it goes blank, the page that has not heard keeps every check it had. GUARD: `tests/e2e/dm.spec.ts`
+
+### F216 — "Ask for changes" on a Fireside request (N60, N7) (25 Dec 2026)
+- **Limits first:** when no moderator is free the request simply stays in the queue; nothing chases it. The words on the screens are not reviewed. A request sent back waits for the man with no end date.
+- **BUILT:** staff can send a request back with a note. The man reads the note, changes his own words and sends the same request again; it goes back to the queue with the note, so the next reader knows what was asked. While staff are reading it he can't change it. Two presses, or a lost answer, send it once. The log keeps ids only.
+- **DEFECT:** the notice "Your Fireside request was approved" (or not) opened nothing when he tapped it. It opens his requests now. GUARD: `tests/unit/notification-lines.test.ts`
+GUARD: `tests/tier1/firesides-community.test.ts`, `tests/e2e/screens-firesides.spec.ts`

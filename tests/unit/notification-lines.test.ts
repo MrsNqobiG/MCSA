@@ -4,7 +4,7 @@ import alerting from '../../config/alerting.v0.json';
 import gbv from '../../config/gbv.v0.json';
 import notifCfg from '../../config/notifications.v0.json';
 import { ROOMS } from '../../src/lib/mockup/logic.js';
-import { lines, roomForLine, LOCK_SCREEN_LINE } from '../../src/lib/server/notifications';
+import { hrefFor, lines, roomForLine, LOCK_SCREEN_LINE } from '../../src/lib/server/notifications';
 
 /**
  * L143 — worklist #29 (A2-P1-15, WP-6, S-051, S-103). Nothing that could reach a lock screen may say a man asked for
@@ -136,4 +136,8 @@ describe('what may reach a lock screen', () => {
     expect(LOCK_SCREEN_LINE).toBe(notifCfg.lockScreenLine);
     for (const r of allRooms) expect(LOCK_SCREEN_LINE.toLowerCase()).not.toContain(r.name.toLowerCase());
   });
+});
+
+it('F216: a notice about his Fireside request opens his requests, and carries no id in the address', () => {
+  expect(hrefFor('fireside_request', 'b0c1d2e3-0000-4000-8000-000000000000')).toBe('/firesides/request');
 });

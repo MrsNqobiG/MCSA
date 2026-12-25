@@ -43,7 +43,7 @@
   {#if form?.rally}<p class="ok" role="status">Rally {form.rally === 'opened' ? 'opened — words are open on that post' : 'kept to stickers'}.</p>{/if}
   {#if form?.word}<p class="ok" role="status">Word shown.</p>{/if}
   {#if form?.crew}<p class="ok" role="status">{form.crew === 'yes' ? 'The crew is open and you hold it.' : form.crew === 'held' ? 'You hold that crew now.' : form.crew === 'offered' ? 'Offered. He decides.' : form.crew === 'name_yes' ? 'Crews can use that name.' : form.crew === 'name_no' ? 'That name is out. Any man who has it now gets another one.' : 'Declined. He can read your reason.'}</p>{/if}
-  {#if form?.fireside}<p class="ok" role="status">Fireside request {form.fireside === 'approved' ? 'approved: the room is open, held by the moderator you named' : 'declined: he can read your note'}.</p>{/if}
+  {#if form?.fireside}<p class="ok" role="status">{form.fireside === 'changes' ? 'Changes asked for: he can read your note, and it comes back here when he sends it again' : form.fireside === 'approved' ? 'Fireside request approved: the room is open, held by the moderator you named' : 'Fireside request declined: he can read your note'}.</p>{/if}
   {#if form?.autoRules}<p class="ok" role="status">Saved. It holds from the next post on. {form.autoRules}</p>{/if}
   {#if form?.rules}<p class="ok" role="status">Rules saved.</p>{/if}
   {#if form?.pinned}<p class="ok" role="status">Pinned.</p>{/if}
@@ -119,7 +119,8 @@
       <article class="item">
         <h3>{fr.name} · asked by {fr.handle} · {fr.language}</h3>
         <p class="body">{fr.purpose}</p>
-        <p class="demo">Life-and-interest words, never a diagnosis. If the name needs work, decline with a note that says so.</p>
+        <p class="demo">Life-and-interest words, never a diagnosis. If the name or the words need work, ask for changes and say what in the note. No moderator free to hold it? Leave it here until there is one.</p>
+        {#if fr.asked}<p>You asked for: {fr.asked}</p>{/if}
         <form method="POST" action={act('fireside')} class="decide">
           <input type="hidden" name="id" value={fr.id} />
           <label>Moderator who will hold it (handle) <input name="moderator" maxlength="24" autocomplete="off" /></label>
@@ -127,6 +128,7 @@
           <label>If approved: the line men will see under the room's name (his purpose above stays private) <input name="description" maxlength="300" /></label>
           <div class="row">
             <button name="decision" value="approved">Approve and open {fr.name}</button>
+            <button name="decision" value="changes" class="ghost">Ask for changes to {fr.name}</button>
             <button name="decision" value="declined" class="ghost">Decline {fr.name}</button>
           </div>
         </form>

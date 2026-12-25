@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 189,
-    "partly": 131,
+    "works": 190,
+    "partly": 130,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
@@ -5049,10 +5049,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
       "evidence": "/moderate (Fireside requests) — tests/tier1/firesides-community.test.ts, tests/e2e/screens-firesides.spec.ts",
-      "note": "approve with a named moderator, or decline with a note he reads. No \"Ask for changes\" yet"
+      "note": "F216: approve with a named moderator, ask for changes, or decline, always with a note he reads. With no moderator free it stays in the queue"
     },
     {
       "code": "D2",

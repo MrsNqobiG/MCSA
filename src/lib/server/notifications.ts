@@ -189,6 +189,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'talk_ask': return ref ? `/messages/requests/${ref}` : '/messages';
     case 'talk_yes': case 'message': return ref ? `/messages/${ref}` : '/messages';
     case 'contact': return '/settings/contact';
+    case 'fireside_request': return '/firesides/request';
     case 'ban': return '/banned';
     case 'banAsked': case 'banLook': case 'banDecided': return '/moderate/bans';
     case 'roleEnded': case 'lookAnswered': return '/staff/ended';

@@ -84,6 +84,17 @@ test('sharing outside MCSA copies the words with no handle and no link', async (
   await a.page.locator('[data-action="n101.outside"]').click();
   await expect(a.page.locator('[data-kit="toaster"]')).toContainText('Copied');
   expect(await a.page.evaluate(() => document.documentElement.dataset.copied)).toBe("10 days showing up — Men's Conference SA.");
+  // F130 (the Screens builder's G71 check, on the real page): each ending says only what really happened
+  const said = a.page.locator('[data-kit="toaster"]');
+  const phone = (share: 'ok' | 'closed' | 'broken' | 'none', copy = true) => a.page.evaluate(([sh, cp]) => {
+    Object.defineProperty(navigator, 'share', { configurable: true, value: sh === 'none' ? undefined : async () => { if (sh === 'closed') throw new DOMException('closed', 'AbortError'); if (sh === 'broken') throw new Error('no list'); } });
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { if (!cp) throw new Error('refused'); } } });
+  }, [share, copy] as const);
+  for (const [share, copy, line] of [['closed', true, 'Nothing was shared.'], ['ok', true, 'Shared from your phone. MCSA posted nothing.'], ['broken', true, "couldn't open its share list. Nothing was shared."], ['none', false, "didn't allow copying. Nothing was shared."]] as const) {
+    await phone(share, copy);
+    await a.page.locator('[data-action="n101.outside"]').click();
+    await expect(said, share).toContainText(line);
+  }
   await a.ctx.close();
 });
 

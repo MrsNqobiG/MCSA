@@ -1,9 +1,14 @@
 /** GM-25, GM-26 — a grootman hands over, he does not carry it. This card records nothing about the man; no AI, no word list. */
 import { randomUUID } from 'node:crypto';
 import cfg from '../../../config/grootman-handoff.v0.json';
+import numbers from '../../../config/number-checks.v0.json';
+import { crisisLines } from '$lib/generated/crisis-lines';
 import { sendNote } from './contact';
 import { openThread, send } from './dm';
 import { myMen } from './grootman';
+
+/** GM-26: who he can talk to outside MCSA. Every line on the help card but the two for danger (operator, 25 Dec). */
+export const supportLines = crisisLines.filter((l) => !numbers.officialSource.includes(l.name));
 
 export type HandoffResult = { ok: true } | { ok: false; reason: 'off' | 'not_his' | 'not_sent' };
 /** The one pre-filled message, to one of his own men, only while it is signed and switched on. */

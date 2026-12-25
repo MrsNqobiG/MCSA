@@ -20,6 +20,9 @@ test('signed out: the numbers and the next step are there, with nothing to send'
   await fits(page, 'GM-25');
   await page.goto('/grootman/handoff/after');
   await expect(page.getByRole('link', { name: 'Sign in to ask' })).toBeVisible();
+  await expect(page.locator('main').getByText('Or talk to someone outside MCSA')).toBeVisible();
+  await expect(page.locator('main a[href^="tel:"]').first()).toBeVisible();
+  await fits(page, 'GM-26 signed out');
   await expect(page.locator('main form')).toHaveCount(0);
 });
 

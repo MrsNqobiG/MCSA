@@ -6351,7 +6351,7 @@ GUARD: `tests/tier1/number-checks.test.ts`, `tests/tier1/practice-log.test.ts`, 
 **Limits first.**
 - **The ready-made message is switched OFF** (`config/grootman-handoff.v0.json` messageOn) until a clinician signs it (operator, 25 Oct). Until then the page tells him what to say.
 - When it is on, it goes only where the two can already write to each other. A grootman who has not earned messages reads that it was not sent.
-- **No outside support line:** ⟦NEEDS-SOURCE: an outside confidential support line⟧.
+- **Outside lines** (operator, 25 Dec: "all the lines applicable"): GM-26 shows every support line on the help card, from there, each with its own "not yet checked" note. Police and ambulance stay on GM-25. None of these lines is for grootmen only, and the page does not say so.
 - "The coordinator" is the MCSA team's inbox, because the founders coordinate for now (operator, 19 Oct). Nobody is alerted at once, and the page does not say so.
 - The page needs signal; the help card does not. The link is on the grootman's worry page only: the full-features build is changing the grootman pages, so the link there is theirs to add.
 - All wording is ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧.

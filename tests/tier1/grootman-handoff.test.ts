@@ -25,8 +25,13 @@ describe.skipIf(!HAVE_DB)('a grootman hands over', () => {
   beforeEach(() => { c.messageOn = true; });
   afterAll(async () => { c.messageOn = false; await Promise.all([op, au].map((p) => p?.end())); });
 
-  it('ships switched off, with no outside line made up, and then sends nothing', async () => {
-    expect(JSON.parse(fs.readFileSync('config/grootman-handoff.v0.json', 'utf8'))).toMatchObject({ messageOn: false, outsideLine: null });
+  it('offers every support line on the help card, exactly as it stands there, and not the two for danger', async () => {
+    const { crisisLines } = await import('../../src/lib/generated/crisis-lines');
+    expect(h.supportLines).toEqual(crisisLines.filter((l) => l.name !== 'Police' && l.name !== 'Ambulance'));
+    expect(crisisLines.length - h.supportLines.length).toBe(2);
+  });
+  it('ships switched off, and then sends nothing', async () => {
+    expect(JSON.parse(fs.readFileSync('config/grootman-handoff.v0.json', 'utf8'))).toMatchObject({ messageOn: false });
     c.messageOn = false;
     const { g, pairing } = await pair();
     expect(await h.sendHandoff(g, pairing, randomUUID())).toEqual({ ok: false, reason: 'off' });

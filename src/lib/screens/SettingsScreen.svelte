@@ -1,5 +1,5 @@
 <!-- R6: S1 Settings in the approved look, with the one thing it lacked: the phone-mode switch (operator 19 Oct: "his
-     choice, with the trade-off shown on every switch. Help always works, in every mode."). Today's list, words, order,
+     choice, with the trade-off shown on every switch. F44: the switch happens on the sheet that says it, ST-01. Help always works, in every mode."). Today's list, words, order,
      links and handlers are kept as they were. Each mode shows its trade-off in full, never cut off (7 Nov). Switching
      says what happened, in words, and is announced; it never asks him to confirm. -->
 <script>
@@ -7,7 +7,8 @@
   import Icon from '$lib/look/Icon.svelte';
   import Photo from '$lib/look/Photo.svelte';
   import { MODES } from '$lib/phone-mode.js';
-  import { look, chooseMode } from '$lib/look/mode.svelte.js';
+  import { look, mixed, parts } from '$lib/look/mode.svelte.js';
+
   import { sound, setSound } from '$lib/look/sound.svelte.js';
   import copy from '../../../config/copy-overrides.v0.json';
   const C = copy.additions;
@@ -15,7 +16,16 @@
   let said = $state('');
   const ICON = { best: 'spark', offline: 'cloud', saver: 'battery' };
   /** @param {'best' | 'offline' | 'saver'} id */
-  function pick(id) { if (look.mode !== id) said = chooseMode(id); }
+  function pick(id) { said = ''; sheet = import('$lib/look/ModeSheet.svelte'); to = look.mode !== id || mixed() ? id : null; }
+  /** @type {import('$lib/phone-mode.js').ModeId | null} */
+  let to = $state(null);
+  let sheet = $state.raw(/** @type {Promise<typeof import('$lib/look/ModeSheet.svelte')> | null} */ (null)); // asked for at each tap, so "Try again" can work
+  /** @param {string} words @param {boolean} [moved] */
+  function done(words, moved = false) {
+    const id = words ? look.mode : to;
+    to = null; said = words;
+    if (!moved) setTimeout(() => /** @type {HTMLElement | null} */ (document.querySelector(`[data-mode-pick="${id}"]`))?.focus()); // the button he pressed is gone
+  }
   function flipSound() { const on = !sound.on; const kept = setSound(on); said = `Sounds ${on ? 'on' : 'off'}. ${kept ? 'Saved on this phone.' : "This phone won't keep it after you close the app."}`; }
   /** J1: only plain same-site paths become links, whatever arrives */
   const doors = $derived((v.doors ?? []).filter((/** @type {{ href: string }} */ d) => /^\/[a-z][a-z/-]*$/.test(String(d?.href ?? ''))));
@@ -30,7 +40,7 @@
     <div class="lk-sec"><h2 id="phone-mode">Phone mode</h2></div>
     <div class="modes" role="radiogroup" aria-labelledby="phone-mode">
       {#each MODES as m}
-        <button class="mode" role="radio" aria-checked={look.mode === m.id} data-mode-pick={m.id} onclick={() => pick(m.id)}>
+        <button class="mode" role="radio" aria-checked={look.mode === m.id && !mixed()} data-mode-pick={m.id} onclick={() => pick(m.id)}>
           <span class="th">{#if m.id === 'best'}<Photo slot="mode-best" w={56} h={56} />{/if}<span class="lk-on-photo"><Icon name={ICON[m.id]} /></span></span>
           <span class="what"><b>{m.name}</b><span class="gets">{m.gets}</span></span>
           <span class="radio" aria-hidden="true"></span>
@@ -39,8 +49,10 @@
         </button>
       {/each}
     </div>
+    {#if to}{#await sheet then M}{#if M}<M.default {to} {done} />{/if}{:catch}<p class="said" role="alert">That didn't load, so nothing changed. Try again, or <a href="/settings/phone-mode" data-sveltekit-reload>open Phone mode</a>.</p>{/await}{/if}
+    <a class="lk-card finetune" href="/settings/phone-mode/mix"><b>Fine-tune my mode</b><small>{mixed() ? 'Your mix is on' : 'Pictures, motion, sound and saving'}</small></a>
     <p class="promise"><Icon name="buoy" />Help always works, in every mode.</p>
-    {#if look.mode === 'best'}
+    {#if parts().sound}
       <!-- U7: opt-in sounds, Best experience only, off by default, kept on this phone. Never on help or crisis. -->
       <button class="lk-card sounds" role="switch" aria-checked={sound.on} data-sound-switch aria-labelledby="sounds-name" aria-describedby="sounds-what" onclick={flipSound}>
         <span class="lead"><Icon name="spark" /></span>
@@ -53,9 +65,12 @@
     <div class="lk-card lk-rows">
       <div class="lk-row soon" data-soon="account"><span class="lead"><Icon name="user" /></span><span class="tx"><b>Account</b><small>Handle, avatar, grootman</small></span><span class="soon-tag">Coming soon</span></div>
       <button class="lk-row" data-action="goPrivacy" onclick={v.goPrivacy}><span class="lead"><Icon name="shield" /></span><span class="tx"><b>Privacy &amp; data</b><small>Your data. Your call.</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
+      <a class="lk-row" href="/settings/messages"><span class="lead"><Icon name="user" /></span><span class="tx"><b>Messages &amp; privacy</b><small>Read receipts, counts, muted and blocked</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
       <a class="lk-row" href="/settings/notifications" data-notifications-link><span class="lead"><Icon name="bell" /></span><span class="tx"><b>Notifications</b><small>Which rooms can reach you</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
       <a class="lk-row" href="/welcome/ready" data-ready-link><span class="lead"><Icon name="cloud" /></span><span class="tx"><b>Ready without signal</b><small>What is saved on this phone</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
       <a class="lk-row" href="/settings/shared-phone" data-shared-link><span class="lead"><Icon name="users" /></span><span class="tx"><b>Shared phone check-up</b><small>If someone else uses this phone</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
+      <a class="lk-row" href="/settings/waiting"><span class="lead"><Icon name="cloud" /></span><span class="tx"><b>Not sent yet</b><small>What still waits on this phone</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
+      <a class="lk-row" href="/settings/devices"><span class="lead"><Icon name="shield" /></span><span class="tx"><b>Where you are signed in</b><small>Sign out a phone you lost</small></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
       <button class="lk-row" data-action="goHelp" form="help-now" onclick={v.goHelp}><span class="lead"><Icon name="buoy" /></span><span class="tx"><b>Help &amp; safety</b><small>Crisis numbers, guidelines</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
     </div>
     <!-- J1: the pages this account can open, listed by the server (/api/me doors). Links only: each page checks the
@@ -104,6 +119,8 @@
   .said:empty { margin: 0; }
   .tick { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--t-text); color: var(--t-surface); }
   .lk-card.lk-rows { margin-top: 16px; }
+  .finetune { min-height: 48px; box-sizing: border-box; padding: 14px 16px; margin-top: 12px; display: flex; flex-direction: column; gap: 2px; color: var(--t-text); text-decoration: none; }
+  .finetune small { color: var(--t-muted); font-size: calc(13px * var(--lk-a)); }
   .wrap { flex-wrap: wrap; }
   .langs { flex-basis: 100%; padding-left: calc(22px + var(--rel-md)); }
   /* operator, 11 Nov: what is not built is shown, marked, never presented as working. Not a control: nothing to tap. */

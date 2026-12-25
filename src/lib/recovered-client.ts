@@ -1,7 +1,7 @@
 // G34 (MS-05, N32, N14): reads and one switch for recovered pages. A failure is an 'error' state, never an empty
 // answer, and a switch counts as saved only when the server sends the saved value back.
 const TIMEOUT_MS = 12_000;
-type Failed = { state: 'signed_out' } | { state: 'not_found' } | { state: 'error' };
+export type Failed = { state: 'signed_out' } | { state: 'not_found' } | { state: 'error' };
 
 export async function read(fetchFn: typeof fetch, url: string): Promise<{ state: 'ok'; body: Record<string, unknown> } | Failed> {
   try {
@@ -32,7 +32,7 @@ export async function send(fetchFn: typeof fetch, method: 'POST' | 'PATCH' | 'DE
   }
 }
 
-export type ThreadInfo = { state: 'ok'; handle: string; met: string; blockedByMe: boolean } | Failed;
+export type ThreadInfo = { state: 'ok'; handle: string; met: string | null; blockedByMe: boolean } | Failed;
 export async function loadThreadInfo(fetchFn: typeof fetch, id: string): Promise<ThreadInfo> {
   const r = await read(fetchFn, `/api/dm/${encodeURIComponent(id)}/info`);
   if (r.state !== 'ok') return r;

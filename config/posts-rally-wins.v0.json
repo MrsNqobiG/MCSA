@@ -4,70 +4,41 @@
   },
   "version": "v0",
   "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Batch 06 part 2 (N8, MJ-10, MJ-11, MJ-12, MJ-13, N9, MJ-14, MJ-15, MJ-16, N96). Reviewed 19 Dec: report wording now says only that a report was received (as /api/reports does). Zero helpline numbers and zero raw hex colours live here.",
-  "maxPostLength": 1500,
+  "maxPostLength": 5000,
   "maxNoteLength": 200,
   "n8": {
     "title": "Post",
-    "repliesClosedNote": "Replies are closed on this post to keep things safe. Brothers can send gentle stickers, Solidarity, or ask for a rally.",
+    "repliesClosedNote": "Replies are closed on this post. You can still show him Respect or Solidarity, or ask for a rally.",
     "replyLabel": "Write a reply",
-    "replyHint": "Speak for yourself — no preaching or diagnosing. Typing always works without voice input.",
+    "replyHint": "Speak for yourself. No preaching, no diagnosing.",
     "replySendLabel": "Post reply",
     "saveLabel": "Save",
     "savedLabel": "Saved",
     "respectLabel": "Respect",
     "solidarityLabel": "Solidarity",
     "rallyLabel": "Ask for a rally",
-    "moreLabel": "More options",
-    "demoPosts": [
-      {
-        "id": "demo-1",
-        "handle": "Member001_demo",
-        "role": "Member",
-        "room": "Fatherhood",
-        "at": "2 hours ago",
-        "body": "Walked outside for five minutes before answering my son today instead of shouting. Small thing, felt huge.",
-        "edited": false,
-        "repliesLocked": false,
-        "replies": [
-          {
-            "id": "rep-1",
-            "handle": "Member004_demo",
-            "at": "1 hour ago",
-            "body": "That five-minute pause changes the whole evening, mfethu. Respect."
-          }
-        ]
-      },
-      {
-        "id": "demo-heavy",
-        "handle": "Member002_demo",
-        "role": "Member",
-        "room": "Better Man Journey",
-        "at": "4 hours ago",
-        "body": "Carrying a lot this week and finding it hard to switch my head off at night.",
-        "edited": false,
-        "repliesLocked": true,
-        "replies": []
-      }
-    ]
+    "savedLine": "Only you can see what you saved.",
+    "ownCounts": "Only you see these numbers.",
+    "noReplies": "No replies yet.",
+    "replySent": "Your reply is posted."
   },
   "mj12": {
     "title": "Edit your post",
-    "lead": "Updated posts carry a small 'Edited' mark so conversations stay honest.",
+    "lead": "It will show a small “Edited” mark, so conversations stay honest.",
     "fieldLabel": "Post text",
     "saveLabel": "Save changes",
     "cancelLabel": "Cancel",
-    "heavyNotice": "Those words sound heavy. Your edit is not blocked — and real human help is one tap away right now.",
     "savedToast": "Changes saved (marked Edited)."
   },
   "mj13": {
     "title": "Delete this post?",
-    "lead": "Deleting removes your post from the Majita feed and its Fireside.",
-    "safetyNote": "If a safety report is already open on this post, staff may keep a locked copy only for that review.",
+    "lead": "Deleting takes it off the feed and out of the room for everyone, at once.",
+    "safetyNote": "If a report or a safety check on it is already open, staff keep a locked copy for that review only. After that the words are wiped.",
     "confirmTitle": "Delete your post?",
-    "confirmDesc": "This cannot be undone. Your post will be removed from public feeds and Firesides.",
+    "confirmDesc": "This cannot be undone.",
     "deleteLabel": "Delete post",
     "keepLabel": "Keep my post",
-    "deletedHeadline": "Post deleted.",
+    "deletedHeadline": "Deleted. Nobody can see it any more.",
     "offlineNote": "Deleting needs signal. Try again once you are back online."
   },
   "n9": {
@@ -100,75 +71,33 @@
     ],
     "noteLabel": "Optional brief note for moderators",
     "submitLabel": "Send report",
-    "submittedNotice": "Report received. Nobody is told who reported.",
-    "offlineNote": "No signal: the report was not sent. Try again when you have signal."
+    "submittedNotice": "Report received. Nobody is told who reported."
   },
   "mj15": {
     "title": "Ask for a rally",
-    "lead": "A rally invites brothers to back a man quietly with encouraging words and gentle stickers — only if he says yes first.",
-    "consentRule": "Nothing opens until @{handle} taps 'Yes, open this rally'. If he taps 'Not now', nobody is notified.",
-    "previewHeading": "What @{handle} will see",
-    "previewLine": "A brother would like to open a quiet rally around your post so the majita can back you. Open to it?",
-    "noteLabel": "Optional opening line for the rally",
-    "sendLabel": "Ask @{handle}",
-    "sentNotice": "Request sent to @{handle}. The rally opens only if he says yes."
+    "lead": "In a rally, majita back one man with a few words under his post. A moderator decides whether to open it. Words from other men show as In review until a moderator has read them.",
+    "consentRule": "He'll be asked first. Nothing goes public without his yes.",
+    "ownRule": "Asking for it is your yes. You can take it back until a moderator opens it.",
+    "privacy": "He won't see who asked.",
+    "sendLabel": "Send request",
+    "sent": "Your request is with a moderator.",
+    "sentHim": "He is asked privately. We don't tell you what he answers."
   },
   "mj16": {
-    "consentTitle": "Open a rally around your post?",
-    "consentLead": "A brother asked to open a quiet rally so the majita can back you. Only you decide.",
-    "yesLabel": "Yes, open this rally",
-    "noLabel": "Not now (quietly)",
-    "declinedNotice": "Declined quietly. Nothing was opened and nobody was told.",
-    "liveTitle": "Brotherhood rally",
-    "liveLead": "Quiet backing for @{handle}. No public count pressure — just brothers showing up.",
-    "backingOptions": [
-      "Standing with you, mfethu",
-      "Proud of how you handled this",
-      "Here if you need a brother"
-    ],
-    "closeLabel": "Close this rally",
-    "closedNotice": "Rally closed by the author. Thank you to everyone who showed up."
+    "title": "Brothers want to back you. Open a rally?",
+    "lead": "A brother asked us for a rally on this post, so more majita can back you with a few words. Only you decide.",
+    "yesLabel": "Yes",
+    "noLabel": "Not now",
+    "saidYes": "You said yes. A moderator decides now. If he opens it, you get a notification.",
+    "saidNo": "You said not now. Nothing happens and nobody is told.",
+    "change": "You can change your answer until a moderator has decided."
   },
   "n96": {
     "title": "Wins wall",
-    "lead": "Real wins shared strictly by choice. Never ranked, never earns extra Man Power, and reaction counts stay hidden by default.",
-    "topics": [
-      "All",
-      "Fatherhood",
-      "Money & hustle",
-      "Steady habits",
-      "Brotherhood"
-    ],
+    "lead": "Real steps, shared by choice. Newest first. Nobody is ranked.",
     "shareWinCta": "Share a win",
-    "clearFiltersLabel": "Clear filters",
-    "emptyText": "No wins under that topic yet.",
-    "respectLabel": "Respect",
-    "awehLabel": "Aweh",
-    "demoWins": [
-      {
-        "id": "w-1",
-        "handle": "Member001_demo",
-        "topic": "Fatherhood",
-        "at": "Today",
-        "text": "Put my phone in another room for 30 minutes and helped my daughter with her maths.",
-        "sharedByAuthor": true
-      },
-      {
-        "id": "w-2",
-        "handle": "Member005_demo",
-        "topic": "Money & hustle",
-        "at": "Yesterday",
-        "text": "Wrote down every debit order on one sheet instead of avoiding the bank SMS.",
-        "sharedByAuthor": true
-      },
-      {
-        "id": "w-3",
-        "handle": "Member008_demo",
-        "topic": "Steady habits",
-        "at": "2 days ago",
-        "text": "Three 15-minute walks this week even when my head felt heavy.",
-        "sharedByAuthor": true
-      }
-    ]
+    "clearFiltersLabel": "Show all wins",
+    "emptyText": "No wins about that yet.",
+    "respectLabel": "Respect"
   }
 }

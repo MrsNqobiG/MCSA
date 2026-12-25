@@ -1,0 +1,14 @@
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ F5 (22 Dec 2026). The moderator picks a rule and its words go to the man (operator, 25 Oct: picking the rule drafts the notice). The rules restate the house rules for the moderation lead to confirm. OPEN-OPERATOR: the timeout lengths are stand-ins.",
+  "rules": [
+    { "id": "personal_details", "label": "Shares personal details", "words": "It shared details that could show who you or another man is." },
+    { "id": "shaming", "label": "Insults or shames a man", "words": "It insulted or shamed another man." },
+    { "id": "hate", "label": "Attacks men for who they are", "words": "It attacked people for who they are." },
+    { "id": "selling", "label": "Selling, or a scam", "words": "It was selling something, or looked like a scam." },
+    { "id": "wrong_room", "label": "Not what this room is for", "words": "It did not fit what this room is for." },
+    { "id": "other", "label": "Another rule (write it to him)", "words": "It broke a house rule." }
+  ],
+  "timeoutHours": [24, 72, 168],
+  "secondLookAnswers": ["My words were misunderstood", "The rule doesn't match what I wrote", "I fixed or removed the part that crossed the line"]
+}

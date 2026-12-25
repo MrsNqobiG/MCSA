@@ -1,5 +1,6 @@
 {
   "_refs": {
+    "on01.offerAgainNote": "⟦OPERATOR TO CONFIRM⟧ the list leaves how long OPEN; 30 days is a stand-in",
     "on30.stops.2.line": "⟦CLINICIAN-UNSIGNED⟧",
     "on07.youthStatus": "⟦NEEDS-SOURCE: a South African youth helpline, re-dialled by a human (§12.4) before it is listed⟧",
     "n5.saslNote": "⟦NEEDS-SOURCE: SASL interpretation provider⟧"
@@ -16,7 +17,8 @@
     "iosNotice": "On iPhone, add MCSA from Safari's Share menu instead.",
     "iosGuideLabel": "See the 3 iPhone steps",
     "manualNotice": "Your browser did not show an automatic install prompt. Open your browser menu and choose 'Add to home screen' or 'Install app'.",
-    "dismissedNotice": "No problem. Carry on in the browser."
+    "dismissedNotice": "No problem. Carry on in the browser. You can find this in Settings any time.",
+    "offerAgainDays": 30
   },
   "on02": {
     "title": "Add to home screen on iPhone",
@@ -131,7 +133,7 @@
   "on07": {
     "title": "Help for you right now",
     "kindLine": "MCSA is built for men 18 and over, so you can't create an account here. You are still welcome to the help numbers, right now, any age.",
-    "youthStatus": "Lines made for people under 18 are not listed yet.",
+    "youthStatus": "Lines made for people under 18 are not listed yet. The help numbers are for any age.",
     "zeroStorageNote": "Nothing was saved about your visit, not even your age answer.",
     "backLabel": "Back to start"
   },

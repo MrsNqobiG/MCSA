@@ -64,6 +64,10 @@
       <span class="tx"><b>Ask for a rally on this</b><span class="lk-meta">A moderator opens words under your post. Experts and grootmen answer first; the rest is read before it lands.</span></span>
       <span class="sw" class:onsw={v.reqBorder === 'var(--t-text)'} aria-hidden="true"><i></i></span>
     </button>
+    <button class="lk-card rallyask" role="switch" aria-checked={v.noReplies} data-action="toggleNoReplies" onclick={v.toggleNoReplies}>
+      <span class="tx"><b>No replies on this post</b><span class="lk-meta">Majita can still back you with Respect, Solidarity and stickers. You can change this later.</span></span>
+      <span class="sw" class:onsw={v.noReplies} aria-hidden="true"><i></i></span>
+    </button>
     <p class="lk-note">The majita answer with Respect, Solidarity and stickers. Words open up if it's a hard one.</p>
   </div>
 </div>

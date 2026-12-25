@@ -1,11 +1,26 @@
 <!-- N83 Storage cleared by the phone (Gemini batch 20, reviewed 19 Dec 2026). Says plainly what may be lost: what lived
-     only on this phone cannot come back. Not wired yet: nothing detects the clearing and sends him here. -->
+     only on this phone cannot come back. F24: the bar that
+     notices the clearing leads here, and the page says whether the help numbers are saved again. -->
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { checkThisPhone } from '$lib/offline-ready';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { SYSTEM_RESILIENCE } from '$lib/system-resilience.js';
 
   const copy = SYSTEM_RESILIENCE.n83;
+  let help = $state<'looking' | 'saved' | 'not_saved'>('looking');
+  onMount(() => {
+    let left = 15, t = 0;
+    const look = async () => {
+      const { state } = await checkThisPhone();
+      if (state === 'ready' || state === 'partly') help = 'saved';
+      else if (state === 'unsupported' || --left <= 0) help = 'not_saved';
+      else t = window.setTimeout(look, 1000);
+    };
+    void look();
+    return () => clearTimeout(t);
+  });
 </script>
 
 <svelte:head><title>Saved files cleared · Men's Conference SA</title></svelte:head>
@@ -21,7 +36,7 @@
         {#each copy.gone as line (line)}<li>{line}</li>{/each}
       </ul>
     </section>
-    <p>{copy.saveAgain}</p>
+    <p role="status" data-help={help}>{help === 'saved' ? copy.savedAgain : help === 'looking' ? copy.looking : copy.saveAgain}</p>
     <p class="help-out"><a href="/help" data-sveltekit-reload>Open the help numbers</a></p>
     <div class="acts">
       <a class="lk-btn ghost wide" href="/journal">Open my journal</a>

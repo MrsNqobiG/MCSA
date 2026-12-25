@@ -2,15 +2,14 @@
      Optional depth for strategists; joining stays one tap with nothing to learn first (Δ175). -->
 <script lang="ts">
   import { Sheet } from '$lib/look/kit/index.js';
-  import { FIRESIDES_CHALLENGES_CONFIG } from '$lib/firesides-challenges.js';
+  import { MAN_POWER } from '$lib/challenges-client';
 
   let { open = $bindable(false) }: { open?: boolean } = $props();
-  const ch = FIRESIDES_CHALLENGES_CONFIG.challenges;
 </script>
 
-<Sheet bind:open description="Optional detail — joining any challenge is still one tap." title={ch.scoringTitle}>
-  <p class="rule" data-screen-code="MJ-29">{ch.scoringRule}</p>
-  <a class="lk-btn wide" href="/challenges/scoring">{ch.walkthroughLabel}</a>
+<Sheet bind:open description="You never need this to join in." title="How scoring works">
+  <p class="rule" data-screen-code="MJ-29">{MAN_POWER.challenge.scoring}</p>
+  <a class="lk-btn wide" href="/challenges/walkthrough">Walk me through it</a>
   <button type="button" class="lk-btn ghost wide" onclick={() => (open = false)}>Close</button>
 </Sheet>
 

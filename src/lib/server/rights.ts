@@ -1,3 +1,12 @@
+import { createHash } from 'node:crypto';
+import { accessLogFor } from './access-log';
+import { countsDefault, mutedMen } from './mutes';
+import { askedExport, bookingsExport, forgetBookingNotices } from './booking-followups';
+import { backersExport } from './plan-backers';
+import { talkExport } from './talk';
+import { listBlocked, receiptsOn } from './dm';
+import { myNotes } from './contact';
+import { fundExport, keepYesesOf } from './brothers-fund';
 import type pg from 'pg';
 import { runOnce } from './run-once';
 import retention from '../../../config/retention.v0.json';
@@ -24,7 +33,7 @@ export async function exportData(accountId: string) {
 
   const account = (await op.query(
     `SELECT handle, role, expert_status, created_at, deletion_requested_at FROM operational.accounts WHERE id = $1`, [accountId])).rows[0];
-  const profile = (await op.query(`SELECT avatar_recipe, province, updated_at FROM operational.profiles WHERE account_id = $1`, [accountId])).rows[0] ?? null;
+  const profile = (await op.query(`SELECT avatar_recipe, scene, shown_province AS "provinceOnProfile", province AS "provinceForTheMap", languages, updated_at FROM operational.profiles WHERE account_id = $1`, [accountId])).rows[0] ?? null;
   const consentHistory = (await op.query(
     // L133: a once-only Yes is labelled as such (one request, asked in the moment), never read as a standing consent
     `SELECT r.purpose, r.granted, r.at, r.captured_at AS said_at, CASE WHEN r.purpose = 'crisis_request_once' THEN 'asked in the moment, for one help request; not a setting' ELSE NULL END AS note, w.wording FROM operational.consent_records r
@@ -44,8 +53,75 @@ export async function exportData(accountId: string) {
   const roomSettings = (await op.query(
     `SELECT room_id AS "roomId", notify, mood_ring AS "moodRing", show_on_profile AS "showOnProfile", updated_at AS "updatedAt" FROM operational.room_prefs WHERE account_id = $1 ORDER BY room_id`, [accountId])).rows;
   const posts = (await op.query(
-    `SELECT id, room_id, body, created_at, deleted_at FROM operational.posts WHERE account_id = $1 ORDER BY created_at`, [accountId])).rows;
+    `SELECT id, room_id, body, created_at, edited_at, replies_closed, show_counts, rally_answer, rally_answered_at, deleted_at, wiped_at FROM operational.posts WHERE account_id = $1 ORDER BY created_at`, [accountId])).rows;
 
+  // F1: his own earlier words, kept when he edited a post (shown to nobody but him and a staff moderator)
+  const postEdits = (await op.query(
+    `SELECT post_id AS "postId", old_body AS before, edited_at AS at FROM operational.post_edits WHERE account_id = $1 ORDER BY edited_at`, [accountId])).rows;
+
+  // F2: what he posted on the walls beyond the post itself, and his shoutouts both ways (his words, and words written to him)
+  const daysShowedUp = (await op.query(`SELECT day::text FROM operational.show_up_days WHERE account_id = $1 ORDER BY day`, [accountId])).rows.map((r) => r.day as string); // F3
+  // F5: what moderators decided about him and what he asked back; who decided is never named, as on his own screens
+  const staffNotices = (await op.query(
+    `SELECT n.kind, n.target_kind AS "about", n.room_id AS "roomId", n.reason, n.note, n.until_at AS "until", n.created_at AS at, n.undone_at AS "undoneAt",
+            l.created_at AS "secondLookAskedAt", l.answers, l.note AS "yourNote", l.outcome, l.outcome_reason AS "outcomeReason", l.decided_at AS "answeredAt"
+       FROM operational.staff_notices n LEFT JOIN operational.second_looks l ON l.notice_id = n.id WHERE n.account_id = $1 ORDER BY n.created_at`, [accountId])).rows;
+  // F7: his crews, in his own choices; never the other men in them
+  const rowsOf = async (sql: string) => (await op.query(sql, [accountId])).rows;
+  const crews = {
+    joined: await rowsOf(`SELECT w.name, m.crew_id AS "crewId", m.agreed_at AS "agreedAt", m.charter_version AS "charterVersion", m.hide_row AS "hideRow", m.mute_nudges AS "muteNudges", m.awards_since AS "awardsOnSince", m.stay_until::text AS "stayAsWeAreUntil", m.wants_move_at AS "askedToMoveAt" FROM operational.crew_members m JOIN operational.crews w ON w.id = m.crew_id WHERE m.account_id = $1 ORDER BY m.agreed_at`),
+    asked: await rowsOf(`SELECT name, theme, language, huddle_time AS "huddleTime", province, extra_line AS "extraLine", status, reason, captured_at AS at FROM operational.crews WHERE requested_by = $1 ORDER BY captured_at`),
+    waiting: await rowsOf(`SELECT theme, language, huddle_time AS "huddleTime", province, captured_at AS at FROM operational.crew_waits WHERE account_id = $1`),
+    goalsPicked: await rowsOf(`SELECT crew_id AS "crewId", week::text, goal FROM operational.crew_goals WHERE set_by = $1 ORDER BY week`),
+    goalsDone: await rowsOf(`SELECT crew_id AS "crewId", week::text FROM operational.crew_goal_ticks WHERE account_id = $1 ORDER BY week`),
+    huddles: await rowsOf(`SELECT crew_id AS "crewId", day::text, first_at AS "from", last_at AS "to" FROM operational.crew_huddle_presence WHERE account_id = $1 ORDER BY day`),
+    huddlesNotOpened: await rowsOf(`SELECT crew_id AS "crewId", day::text FROM operational.crew_huddle_passes WHERE account_id = $1 ORDER BY day`),
+    huddlesOpenedOrClosed: await rowsOf(`SELECT crew_id AS "crewId", day::text, opener_id = $1 AS "yourTurn", CASE WHEN closed_by = $1 THEN closed_at END AS "closedAt" FROM operational.crew_huddles WHERE $1 IN (opener_id, closed_by) ORDER BY day`),
+    awards: await rowsOf(`SELECT crew_id AS "crewId", month::text, name FROM operational.crew_awards WHERE account_id = $1 ORDER BY month`),
+    awardsSuggested: await rowsOf(`SELECT crew_id AS "crewId", month::text, name FROM operational.crew_award_picks WHERE from_id = $1 ORDER BY month`),
+    missedYouSent: await rowsOf(`SELECT crew_id AS "crewId", week::text FROM operational.crew_nudges WHERE from_id = $1 ORDER BY week`)
+  };
+  const manPower = {
+    switch: (await rowsOf(`SELECT is_on AS "on", changed_at AS "changedAt" FROM operational.man_power WHERE account_id = $1`))[0] ?? null,
+    earned: await rowsOf(`SELECT day::text, kind, points, earned_at AS at FROM operational.man_power_earned WHERE account_id = $1 ORDER BY day, kind`)
+  };
+  const challenges = {
+    parts: await rowsOf(`SELECT challenge_id AS "challengeId", part, CASE p.side WHEN 'from' THEN c.from_room ELSE c.to_room END AS "roomId", p.captured_at AS at FROM operational.challenge_parts p JOIN operational.fireside_challenges c ON c.id = p.challenge_id WHERE p.account_id = $1 ORDER BY p.captured_at`),
+    sent: await rowsOf(`SELECT id AS "challengeId", from_room AS "fromRoomId", to_room AS "toRoomId", theme, sent_at AS at FROM operational.fireside_challenges WHERE sent_by = $1 ORDER BY sent_at`),
+    accepted: await rowsOf(`SELECT id AS "challengeId", starts_at AS at FROM operational.fireside_challenges WHERE accepted_by = $1 ORDER BY starts_at`),
+    letGo: await rowsOf(`SELECT challenge_id AS "challengeId", captured_at AS at FROM operational.challenge_hidden WHERE account_id = $1 ORDER BY captured_at`)
+  };
+  const milestones = (await op.query(`SELECT kind, reached_on::text AS "reachedOn" FROM operational.milestones WHERE account_id = $1 ORDER BY reached_on`, [accountId])).rows;
+  const wins = (await op.query(
+    `SELECT w.post_id AS "postId", w.theme, w.others_can_try AS "othersCanTry" FROM operational.post_wins w JOIN operational.posts p ON p.id = w.post_id WHERE p.account_id = $1 ORDER BY p.created_at`, [accountId])).rows;
+  const winsTried = (await op.query(`SELECT post_id AS "postId", captured_at AS at FROM operational.win_tries WHERE account_id = $1 ORDER BY captured_at`, [accountId])).rows;
+  const answersMarkedHelpful = (await op.query(`SELECT answer_id AS "postId", captured_at AS at FROM operational.helpful_marks WHERE marked_by = $1 ORDER BY captured_at`, [accountId])).rows;
+  const shoutouts = (await op.query(
+    `SELECT CASE WHEN s.from_id = $1 THEN 'sent' ELSE 'received' END AS direction, a.handle AS "otherMan", s.line, s.reason, s.shown_on AS "shownOn", s.created_at AS at
+       FROM operational.shoutouts s JOIN operational.accounts a ON a.id = CASE WHEN s.from_id = $1 THEN s.to_id ELSE s.from_id END
+      WHERE $1 IN (s.from_id, s.to_id) ORDER BY s.created_at`, [accountId])).rows;
+
+  const welcomeCard = (await op.query(`SELECT show_rooms, shared_at, taken_back_at FROM operational.welcome_cards WHERE account_id = $1`, [accountId])).rows[0] ?? null; // F11
+  const welcomes = (await op.query(
+    `SELECT CASE WHEN s.from_id = $1 THEN 'sent' ELSE 'received' END AS direction, a.handle, s.said_at AS at FROM operational.welcome_says s
+       JOIN operational.accounts a ON a.id = CASE WHEN s.from_id = $1 THEN s.to_id ELSE s.from_id END WHERE $1 IN (s.from_id, s.to_id) ORDER BY s.said_at`, [accountId])).rows;
+  const planCosigns = await backersExport(accountId); // F12
+  const whatYouWroteToTheTeam = await myNotes(accountId, null); // F38
+  const brothersFund = await fundExport(accountId); // F15
+  const talkRequests = await talkExport(accountId); // F17
+  const bookings = await bookingsExport(accountId); // F21: these were missing from a copy that says it is everything
+  const messagesYouWrote = (await op.query( // F17: his own words; what other men wrote to him is theirs, and stays in his inbox
+    `SELECT m.id, a.handle AS "to", m.body, m.created_at AS at, m.edited_at AS "editedAt" FROM operational.dm_messages m JOIN operational.dm_threads t ON t.id = m.thread_id
+       JOIN operational.accounts a ON a.id = CASE WHEN t.a_id = $1 THEN t.b_id ELSE t.a_id END WHERE m.sender_id = $1 AND m.deleted_at IS NULL ORDER BY m.created_at`, [accountId])).rows;
+  const messagesBeforeEdits = (await op.query(`SELECT message_id AS "messageId", old_body AS before, edited_at AS at FROM operational.dm_edits WHERE account_id = $1 ORDER BY edited_at`, [accountId])).rows; // F18
+  const messagesYouDeleted = (await op.query(`SELECT id, created_at AS at, deleted_at AS "deletedAt" FROM operational.dm_messages WHERE sender_id = $1 AND deleted_at IS NOT NULL ORDER BY deleted_at`, [accountId])).rows;
+  const conversationsRemoved = (await op.query(
+    `SELECT a.handle AS "with", d.removed_at AS "upTo" FROM operational.dm_removed d JOIN operational.dm_threads t ON t.id = d.thread_id
+       JOIN operational.accounts a ON a.id = CASE WHEN t.a_id = $1 THEN t.b_id ELSE t.a_id END WHERE d.account_id = $1 ORDER BY d.removed_at`, [accountId])).rows;
+  const readReceipts = await receiptsOn(accountId);
+  const menYouMuted = await mutedMen(accountId); // F19
+  const countsShownOnNewPosts = await countsDefault(accountId);
+  const menYouBlocked = await listBlocked(accountId);
   const expertProfile = (await op.query(`SELECT profession, years_band, languages, registration_number_enc, submitted_at FROM operational.expert_profiles WHERE account_id = $1`, [accountId])).rows[0] ?? null;
   const expertFile = expertProfile ? {
     profession: expertProfile.profession, years: expertProfile.years_band, languages: expertProfile.languages,
@@ -80,7 +156,9 @@ export async function exportData(accountId: string) {
   const reviewed = (await cl.query(
     `SELECT post_ref, created_at, categories, status FROM clinical.review_items WHERE account_ref = $1 ORDER BY created_at`, [accountId])).rows;
 
-  // "Every access to your data is logged and you can read that log" (the design's S2 copy)
+  // F35: the same list as "Who has seen your record" (N33), so the file and the page can't differ: role, why and when, never a name
+  const whoHasSeenYourRecord = (await accessLogFor(accountId)).map(({ at, who, purpose }) => ({ at, line: `${who} ${purpose}.` }));
+  // what the audit log holds that he did himself, or that happened to his help requests
   const refs = [accountId, ...ticketRows.map((t) => t.id)];
   const accessLog = (await getPool('audit').query(
     `SELECT at, event_type, (actor = $1) AS by_you FROM audit.log
@@ -92,26 +170,50 @@ export async function exportData(accountId: string) {
   await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length, expertQuestions: expertQuestions.length, worriesYouSent: worriesYouSent.length });
   return {
     generatedAt: new Date().toISOString(),
-    notice: 'This is what Men’s Conference SA holds about this handle, except what notListed describes. Analytics are de-identified when captured, so there is nothing of yours to list there.',
-    account, profile, consentHistory, rooms, roomSettings, posts, reactions, stickers, saved, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions, worriesYouSent,
+    notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.',
+    account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions, worriesYouSent,
+    questionsAskedOnce: await askedExport(accountId),
     // the same words for every man, so they say nothing about him: naming a worry here could show him who sent it ⟦LAWYER-UNSIGNED: s23⟧ ⟦COPY-UNREVIEWED⟧
     notListed: 'If someone told our on-call team he was worried about you, that is not listed here, to protect the man who told us. This note is the same for everyone.',
     postsShownToAReviewer: reviewed, grootman, expertFile, staffAlerts,
-    accessLog
+    whoHasSeenYourRecord, accessLog
   };
 }
 
-/** s24 step 1 — the request: recorded, every session revoked at once. */
-export async function requestDeletion(accountId: string): Promise<void> {
-  const op = getPool('operational');
-  await op.query(`UPDATE operational.accounts SET deletion_requested_at = now() WHERE id = $1`, [accountId]);
-  await op.query(`DELETE FROM operational.sessions WHERE account_id = $1`, [accountId]);
+/** s24 step 1 — the request: recorded, every session revoked at once. Asking again keeps his first date (F34). */
+export async function requestDeletion(accountId: string, ref?: string): Promise<void> {
+  const client = await getPool('operational').connect();
+  try {
+    await client.query('BEGIN'); // F36: the deletion, his phone's code and the end of his sessions are one change
+    await client.query(`UPDATE operational.accounts SET deletion_requested_at = COALESCE(deletion_requested_at, now()), deletion_ref_hash = COALESCE($2, deletion_ref_hash) WHERE id = $1`, [accountId, ref ? refHash(ref) : null]);
+    await client.query(`DELETE FROM operational.sessions WHERE account_id = $1`, [accountId]);
+    await client.query('COMMIT');
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally { client.release(); }
   await auditEvent(accountId, 'subject.deletion_requested', { graceDays: retention.deletionGraceDays });
 }
 
-export async function cancelDeletion(accountId: string): Promise<void> {
-  await getPool('operational').query(`UPDATE operational.accounts SET deletion_requested_at = NULL WHERE id = $1`, [accountId]);
+const refHash = (ref: string) => createHash('sha256').update(ref).digest('hex');
+/** F36 (ST-23): is a deletion made with this phone's code planned right now? Says nothing about whose. */
+export async function deletionPlanned(ref: string): Promise<boolean> {
+  return (await getPool('operational').query(`SELECT 1 FROM operational.accounts WHERE deletion_ref_hash = $1 AND deletion_requested_at IS NOT NULL`, [refHash(ref)])).rowCount === 1;
+}
+
+/** F34: when a deletion he asked for becomes final (null: none) */
+export async function deletesOn(accountId: string): Promise<string | null> {
+  const r = (await getPool('operational').query(
+    `SELECT (deletion_requested_at + make_interval(days => $2))::text AS at FROM operational.accounts WHERE id = $1`, [accountId, retention.deletionGraceDays])).rows[0];
+  return r?.at ?? null;
+}
+
+/** false: too late, the purge got there first (it holds the row's lock while it works, so this waits for it and then finds no row) */
+export async function cancelDeletion(accountId: string): Promise<boolean> {
+  const r = await getPool('operational').query(`UPDATE operational.accounts SET deletion_requested_at = NULL, deletion_ref_hash = NULL WHERE id = $1`, [accountId]);
+  if (!r.rowCount) return false;
   await auditEvent(accountId, 'subject.deletion_cancelled', {});
+  return true;
 }
 
 /**
@@ -138,7 +240,7 @@ async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string
   const cl = getPool('clinical');
   const cutoff = new Date(now.getTime() - retention.deletionGraceDays * 24 * 60 * 60 * 1000);
   const due = (await op.query(
-    `SELECT id FROM operational.accounts WHERE deletion_requested_at IS NOT NULL AND deletion_requested_at <= $1`, [cutoff])).rows;
+    `SELECT id FROM operational.accounts WHERE deletion_requested_at IS NOT NULL AND deletion_requested_at <= $1 FOR UPDATE`, [cutoff])).rows;
   const purged: string[] = [], held: string[] = [];
   for (const { id } of due) {
     if (retention.holds.openCrisisTicket) {
@@ -154,6 +256,11 @@ async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string
     await cl.query(`DELETE FROM clinical.worry_reports WHERE raised_by = $1`, [id]); // his words go; a worry he sent about another man stays open
     await cl.query(`DELETE FROM clinical.worries WHERE about_ref = $1`, [id]); // its reports cascade
     await cl.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [id]); // ticket_events cascade
+    // F7: a crew he asked for that never opened goes with him; an open one carries on without the line he wrote
+    await op.query(`DELETE FROM operational.crews WHERE requested_by = $1 AND status IN ('requested', 'declined')`, [id]);
+    await op.query(`UPDATE operational.crews SET extra_line = NULL WHERE requested_by = $1`, [id]);
+    await keepYesesOf(op, id); // F15
+    await forgetBookingNotices(op, id); // F21
     await op.query(`DELETE FROM operational.accounts WHERE id = $1`, [id]);
     purged.push(id);
   }

@@ -1,5 +1,5 @@
 import { getPool } from './db';
-import { trustedSees } from './post-access';
+import { POST_FROM as FROM, POST_VISIBLE as VISIBLE } from './post-access';
 
 /**
  * U9 — A17 Saved. A man keeps a post to read again; only he ever sees the list ("Only you can see this. Nobody is told
@@ -8,14 +8,6 @@ import { trustedSees } from './post-access';
  * moderator, deleted by its author, from a man being deleted, or from a sensitive room he has left drops out).
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** the same wall reactions and stickers apply, for the viewer $1 over a post aliased p */
-const VISIBLE = `NOT p.hidden AND p.deleted_at IS NULL AND NOT p.is_demo AND a.deletion_requested_at IS NULL
-  AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $1) AND ${trustedSees('$1')}`;
-const FROM = `FROM operational.posts p
-  JOIN operational.accounts a ON a.id = p.account_id
-  JOIN operational.rooms r ON r.id = p.room_id
-  LEFT JOIN operational.room_members m ON m.room_id = p.room_id AND m.account_id = $1`;
 
 export async function setSaved(accountId: string, postId: string, on: boolean): Promise<{ ok: true } | { ok: false; reason: 'not_found' }> {
   if (!UUID.test(postId)) return { ok: false, reason: 'not_found' };

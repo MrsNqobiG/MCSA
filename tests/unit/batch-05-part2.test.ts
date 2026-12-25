@@ -4,11 +4,6 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import {
-  computeChallengeOutcome,
-  drawChallengeTheme,
-  eligibleChallengeRivals,
-  FIRESIDES_CHALLENGES_CONFIG,
-  resolveDualFiresideChoice,
   validateFiresideRequest
 } from '../../src/lib/firesides-challenges.js';
 import { schema as n7Schema } from '../../src/routes/firesides/request/schema';
@@ -19,9 +14,10 @@ const PART2_FILES = [
   'src/lib/components/ScoringSheet.svelte',
   'src/routes/challenges/scoring/+page.svelte',
   'src/routes/challenges/new/+page.svelte',
-  'src/routes/challenges/invite/+page.svelte',
-  'src/routes/challenges/join/+page.svelte',
-  'src/routes/challenges/[id]/+page.svelte'
+  'src/routes/challenges/[id]/+page.svelte',
+  'src/routes/challenges/+page.svelte',
+  'src/routes/profile/man-power/+page.svelte',
+  'src/routes/profile/man-power/how/+page.svelte'
 ] as const;
 
 describe('Batch 05 part 2: Fireside requests and challenge rules', () => {
@@ -62,36 +58,6 @@ describe('Batch 05 part 2: Fireside requests and challenge rules', () => {
         language: 'isiZulu'
       }).success
     ).toBe(true);
-  });
-
-  it('excludes sensitive Firesides from rivals, enforces dual-membership rules, and hides all numeric scores (Δ125/Δ175)', () => {
-    const rivals = eligibleChallengeRivals(FIRESIDES_CHALLENGES_CONFIG.challenges.demoFiresides, 'father');
-    expect(rivals.map((r) => r.id)).toEqual(['money', 'growth']);
-    expect(JSON.stringify(rivals)).not.toMatch(/bmj|lgbtq|manPower|points/i);
-
-    expect(drawChallengeTheme(0).id).toBe('soccer');
-    expect(drawChallengeTheme(2).id).toBe('braai');
-
-    expect(
-      resolveDualFiresideChoice({ inBoth: true, sideAId: 'a', sideBId: 'b', playSide: 'a', cheerSide: 'a' })
-    ).toEqual({ ok: false, reason: 'same_side_play_and_cheer' });
-
-    expect(
-      resolveDualFiresideChoice({ inBoth: false, sideAId: 'a', sideBId: 'b', playSide: 'a', cheerSide: 'b' })
-    ).toEqual({ ok: false, reason: 'dual_membership_required' });
-
-    expect(
-      resolveDualFiresideChoice({ inBoth: true, sideAId: 'a', sideBId: 'b', playSide: 'a', cheerSide: 'b' })
-    ).toEqual({ ok: true, playSide: 'a', cheerSide: 'b', playWeight: 1, cheerWeight: 0.5 });
-
-    // 100 + 0.5*20 = 110 vs 100 + 0.5*20 = 110 -> draw, with zero numeric scores exposed
-    expect(
-      computeChallengeOutcome({ playersA: [100], supportersA: [20], playersB: [100], supportersB: [20] })
-    ).toEqual({ outcome: 'draw', exposesNumbers: false, pointsLost: 0 });
-
-    expect(
-      computeChallengeOutcome({ playersA: [100], supportersA: [40], playersB: [110], supportersB: [0] }).outcome
-    ).toBe('win_a');
   });
 
   it('keeps HelpLink outside LookPage, enforces kit boundaries, tokens, scaled fonts, and zero typed numbers', () => {

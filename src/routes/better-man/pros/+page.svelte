@@ -19,7 +19,6 @@
     <a class="lk-btn wide" href="/?screen=experts">Find a pro</a>
     <a class="lk-btn ghost wide" href="/?screen=book">Book a session</a>
   </div>
-  <p class="meta">Not built here yet: asking an expert a question, and a list of your own pros and bookings.</p>
   <p class="links"><a href="/better-man">Better Man</a></p>
 </main>
 </LookPage>

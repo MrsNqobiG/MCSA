@@ -1,173 +1,148 @@
-<!-- Batch 07 · N90 Crew huddle [D].
-     Built with LookPage and the kit (Field, SubmitButton, Toaster, toast).
-     Shows who opens in advance (Δ086), three opening questions, crew-goal check-in, text thread,
-     privacy-safe .ics calendar download (Δ147), guide's close -> C24 Did-that-help, 15-min Man Power note (Δ145).
-     Reviewed 19 Dec: demo only — answers stay on this page and say they were not sent; no fake "saved ahead" claim. 
-     The .ics download was removed: the shared helper needs a real start time and these demo items have none, so a
-     file could only carry an invented time. -->
+<!-- N90 Crew huddle. F8 (22 Dec 2026): real, /api/crews/[id]/huddle. The men take turns to open; what is said is a crew message.
+     No polling (his data): he taps to see new messages. A grootman backup waits for the grootman approval (section 12.6). -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import PageState from '$lib/look/PageState.svelte';
+  import { page } from '$app/state';
+  import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import { Field, Toaster, toast } from '$lib/look/kit/index.js';
-  import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
-  import { HUDDLE_OPENING_QUESTIONS, resolveHuddleOpener } from '$lib/crews-live.js';
+  import { goto } from '$app/navigation';
+  import { earnedLine } from '$lib/challenges-client';
+  import { CREWS_COMMUNITY } from '$lib/crews-community.js';
+  import { buildCalendarIcs } from '$lib/bookings-flow.js';
+  import { refForContent } from '$lib/client-ref.js';
+  import { ago } from '$lib/post-client';
+  import { crewWhyNot, huddleAct, loadHuddle, say, whenSA } from '$lib/crews-client';
 
-  type HuddleMsg = { id: string; handle: string; at: string; body: string };
-
-  let { data } = $props();
-  const crew = $derived(data.crew);
-  const absentParam = $derived(page.url.searchParams.get('absent') ?? '');
-  const rawState = $derived(page.url.searchParams.get('state') ?? 'live');
-
-  const opener = $derived(
-    resolveHuddleOpener({
-      guideHandle: 'Member003_demo',
-      backupHandle: 'GrootmanSipho_demo',
-      nextRotaHandle: 'Member005_demo',
-      guideAbsent: absentParam === 'guide' || absentParam === 'both',
-      backupAbsent: absentParam === 'both'
-    })
-  );
-
-  let closedLocal = $state(false);
-  let helpedAnswer = $state('');
-  let value = $state('');
-  let messages: HuddleMsg[] = $state([
-    { id: 'hd-1', handle: 'Member003_demo', at: '19:01', body: 'Welcome brothers. Take two minutes and answer whichever question fits your week.' }
-  ]);
-
-  const effectiveState = $derived(closedLocal ? 'ended' : rawState);
-  // his words leave the box when he sends, but the way to help stays on the page
-  let heavySent = $state(false);
-  const heavyDraft = $derived(heavySent || hasHeavyWordsInText(value));
-  const fieldProps = {
-    name: 'huddleAnswer',
-    label: 'Share with tonight’s huddle',
-    hint: 'Nobody gets messages here yet: this huddle is only an example. The guide is a peer or grootman, never a counsellor.',
-    multiline: true,
-    maxlength: 800
-  };
-  const c24Options = ['Yes', 'A bit', 'Not really'];
-
-
-  function postAnswer(event: SubmitEvent) {
-    event.preventDefault();
-    const clean = value.trim();
-    if (!clean) return;
-    messages = [...messages, { id: `hd-local-${messages.length + 1}`, handle: 'You', at: 'Demo, not sent', body: clean }];
-    heavySent ||= hasHeavyWordsInText(clean);
-    value = '';
-    toast('Demo only: shown on this page, not sent to the huddle.', { kind: 'info' });
+  const H = CREWS_COMMUNITY.crews.huddle;
+  const id = $derived(page.params.id ?? '');
+  let got = $state<Awaited<ReturnType<typeof loadHuddle>> | null>(null);
+  const h = $derived(got?.state === 'ok' ? got.huddle : null);
+  let value = $state(''), error = $state(''), busy = $state(''), counted = $state(false), helped = $state('');
+  const refFor = refForContent();
+  let timer: ReturnType<typeof setTimeout> | undefined, gone = false;
+  const left = () => (h ? Date.parse(h.endsAt) - Date.now() : 0);
+  const wait = (ms: number, then: () => void) => { clearTimeout(timer); if (!gone) timer = setTimeout(then, ms); };
+  async function arrive() {
+    const r = await huddleAct(fetch, id, 'here');
+    if (r.ok) { counted = r.body.counted === true; const line = earnedLine(r.body.manPower); if (line && !gone) toast(line, { kind: 'done', action: { label: 'See it', run: () => void goto('/profile/man-power') } }); }
+    if (gone || counted) return;
+    if (r.ok) wait(H.presentMinutes * 60_000 + 5_000, arrive);
+    else if (r.reason === 'not_live') await refresh();
+    else if (left() > 60_000) wait(60_000, arrive); // no signal: try again in a minute
   }
-
-  // Early-tap guard (review 19 Dec): before this code runs, a tap on Send is the browser's own form send — it reloads
-  // the page and his words are lost. So the send button stays disabled until mounted (tests/e2e/early-tap.spec.ts).
-  let mounted = $state(false);
-  onMount(() => { mounted = true; });
+  /** on: say he is here. Not yet: open it by itself when it starts. */
+  function watch() {
+    if (h?.state === 'live') void arrive();
+    else if (h?.state === 'upcoming') wait(Math.min(Math.max(Date.parse(h.startsAt) - Date.now(), 0) + 1_000, 86_400_000), async () => { await refresh(); watch(); });
+  }
+  async function load() { got = null; got = await loadHuddle(fetch, id); watch(); }
+  onMount(() => { void load(); return () => { gone = true; clearTimeout(timer); }; });
+  async function refresh() {
+    busy = 'new';
+    const r = await loadHuddle(fetch, id);
+    if (r.state === 'ok') got = r; else toast("Couldn't get new messages. Try again.", { kind: 'error' });
+    busy = '';
+  }
+  async function send(e: SubmitEvent) {
+    e.preventDefault();
+    const body = value.trim();
+    if (busy) return;
+    if (!body) { error = 'Write something first.'; return; }
+    busy = 'send'; error = '';
+    const r = await say(fetch, id, body, refFor(body));
+    if (r.ok) { if (value.trim() === body) value = ''; await refresh(); if (h?.state === 'ended') toast('The huddle had ended. Your message is in the crew chat.', { kind: 'info' }); } else error = crewWhyNot('Your message was not sent. It is still here.', r.reason);
+    busy = '';
+  }
+  async function act(what: 'cant_open' | 'close') {
+    if (busy) return;
+    busy = what;
+    const r = await huddleAct(fetch, id, what);
+    if (r.ok) await refresh(); else toast(crewWhyNot('Not saved.', r.reason), { kind: 'error' });
+    busy = '';
+  }
+  function calendar() {
+    const ics = h && buildCalendarIcs({ uid: `${id}-${h.day}`, start: h.startsAt });
+    if (!ics) return;
+    const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'mcsa.ics'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  }
 </script>
 
-<svelte:head><title>Weekly huddle · {crew.name}</title></svelte:head>
+<svelte:head><title>Crew huddle · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
 <LookPage>
-  <main class="huddle" data-screen-code="N90" data-huddle-state={effectiveState}>
-    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
-    <h1>Weekly huddle</h1>
-    <p class="lede">{crew.name} · {crew.time}</p>
-
-    <section class="panel" aria-label="Who opens today">
-      <p class="lk-label">Opening today</p><!-- Δ086 -->
-      <p class="body" data-opener="true">
-        <strong>@{opener.openerHandle}</strong> · {opener.openerRole}
-      </p>
-      <p class="meta">
-        Showing up counts toward Man Power after {opener.countsForManPowerAfterMinutes} minutes present (if you have Man Power on).<!-- Δ145 -->
-      </p>
-    </section>
-
-    <section class="panel" aria-labelledby="n90-qs-h">
-      <h2 id="n90-qs-h">Three opening questions</h2>
-      <ol class="qs">
-        {#each HUDDLE_OPENING_QUESTIONS as q (q)}
-          <li>{q}</li>
-        {/each}
-      </ol>
-      <a class="inline-link" href="/crews/{crew.id}/goal">Check in on this week's crew goal</a>
-    </section>
-
-    {#if effectiveState === 'upcoming'}
-      <section class="panel" role="status">
-        <p class="body">Huddle starts at {crew.time}.</p>
+  <main class="huddle" data-screen-code="N90" data-state={got?.state ?? 'loading'} data-huddle={h?.state}>
+    <h1>Crew huddle</h1>
+    {#if h}
+      <p class="lede">{h.crew.name} · {whenSA(h.startsAt)}</p>
+      <section class="panel" aria-labelledby="n90-o">
+        <h2 id="n90-o">{h.state === 'ended' ? 'Whose turn it was' : 'Who opens'}</h2>
+        <p data-opener>{!h.opener ? 'Nobody yet. Whoever is there first can start.' : h.opener.me ? (h.state === 'ended' ? 'Yours.' : 'You open this one. Start with one of the questions below.') : h.opener.handle ?? 'One of the men in your crew. A man can choose not to be named.'}</p>
+        {#if h.opener?.me && h.state !== 'ended'}<button type="button" class="lk-btn ghost wide" data-action="n90.pass" disabled={busy === 'cant_open'} onclick={() => act('cant_open')}>I can't open this one</button>{/if}
+        {#if h.state === 'upcoming'}
+          <button type="button" class="lk-btn ghost wide" data-action="n90.calendar" onclick={calendar}>Add to my calendar</button>
+          <p class="small">The calendar entry says only "MCSA appointment".</p>
+        {/if}
       </section>
-    {:else if effectiveState === 'ended'}
-      <section class="panel" role="status" aria-live="polite">
-        <p class="body"><strong>Huddle closed.</strong> Thanks for showing up for the brothers tonight.</p>
-        <div class="c24" data-c24="true">
-          <p class="c24-h">Did that help? (optional)</p>
-          {#if helpedAnswer}
-            <p class="meta">Thanks for letting us know.</p>
-          {:else}
-            <div class="row">
-              {#each c24Options as opt (opt)}
-                <button type="button" class="lk-btn sm ghost" onclick={() => (helpedAnswer = opt)}>{opt}</button>
-              {/each}
-            </div>
+      {#if h.state !== 'ended'}
+        <section class="panel" aria-labelledby="n90-q">
+          <h2 id="n90-q">Three opening questions</h2>
+          <ol class="rules">{#each H.questions as q (q)}<li>{q}</li>{/each}</ol>
+          <a class="lk-btn ghost wide" href="/crews/{id}/goal">This week's goal</a>
+        </section>
+      {/if}
+      {#if h.state !== 'upcoming'}
+        <section class="panel" aria-labelledby="n90-t">
+          <h2 id="n90-t">{h.state === 'live' ? 'The huddle is on' : 'What was said'}</h2>
+          <ol class="chat">
+            {#each h.messages as m (m.id)}<li class:me={m.mine}><p class="by">{m.mine ? 'You' : m.handle} · {ago(m.at)}</p><p class="words">{m.body}</p><a href="/posts/{m.id}" aria-label="{m.mine ? 'Change or delete your message' : `Open or report the message from ${m.handle}`}: {m.body.slice(0, 40)}">{m.mine ? 'Change or delete' : 'Open or report'}</a></li>
+            {:else}<li>{h.state === 'live' ? 'Nobody has said anything yet.' : 'Nobody wrote anything this time.'}</li>{/each}
+          </ol>
+          {#if h.state === 'live'}
+            <button type="button" class="lk-btn ghost wide" disabled={busy === 'new'} onclick={refresh}>{busy === 'new' ? 'Getting them…' : 'See new messages'}</button>
+            <form class="lk-form" onsubmit={send} novalidate>
+              <Field name="huddleMessage" label="Say something" hint="It also shows in your crew chat." multiline maxlength={1000} error={error || undefined} bind:value/>
+              <button type="submit" class="lk-btn wide" disabled={busy === 'send'}>{busy === 'send' ? 'Sending…' : 'Send to the huddle'}</button>
+            </form>
+            <p class="small" role="status">{counted ? 'You showed up today. It counts.' : left() > H.presentMinutes * 60_000 ? `Being here for ${H.presentMinutes} minutes counts as a day you showed up.` : ''}</p>
+            {#if h.mayClose}<button type="button" class="lk-btn ghost wide" data-action="n90.close" disabled={busy === 'close'} onclick={() => act('close')}>Close the huddle</button>{/if}
           {/if}
-        </div>
-        <a class="lk-btn ghost wide" href="/crews/{crew.id}/awards">Monthly huddle awards</a>
-      </section>
-    {:else}
-      <section class="panel" aria-label="Huddle text thread">
-        <ol class="thread">
-          {#each messages as m (m.id)}
-            <li class="msg">
-              <p class="who">@{m.handle} · {m.at}</p>
-              <p class="body">{m.body}</p>
-            </li>
-          {/each}
-        </ol>
-
-        <form class="lk-form" onsubmit={postAnswer} novalidate>
-          <Field bind:value {...fieldProps}/>
-          {#if heavyDraft}
-            <aside class="heavy-offer" data-plain="" aria-label="Help is available">
-              <p>Those words sound heavy. Real human help is one tap away right now.</p>
-              <a class="help-now" href="/help" data-sveltekit-reload>Open the offline help card</a>
-            </aside>
-          {/if}
-          <button type="submit" class="lk-btn wide" disabled={!mounted}>Post to huddle (demo)</button>
-        </form>
-
-        <button type="button" class="lk-btn ghost wide" data-action="n90.close" onclick={() => (closedLocal = true)}>
-          Guide's close
-        </button>
-      </section>
-    {/if}
-
-    <p class="small"><a href="/crews/{crew.id}">Back to {crew.name}</a></p>
+          <!-- F131: outside the "live" block, so the offer does not vanish if the huddle ends as he sends -->
+          <HeavyOffer text={value}/>
+        </section>
+      {/if}
+      {#if h.state === 'ended'}
+        <section class="panel" aria-labelledby="n90-h">
+          <h2 id="n90-h">Did that help?</h2>
+          <div role="status">{#if helped}<p>{helped === 'Not really' ? 'Thanks for saying so. If something is still on your mind, a person can listen.' : 'Good. See you next week.'}</p>{/if}</div>
+          {#if !helped}<div class="row">{#each ['Yes', 'A bit', 'Not really'] as o (o)}<button type="button" class="lk-btn sm ghost" onclick={() => (helped = o)}>{o}</button>{/each}</div><p class="small">Only you see this. We don't keep it.</p>
+          {:else if helped === 'Not really'}<a class="lk-btn wide" href="/help" data-sveltekit-reload>Help</a>{/if}
+        </section>
+      {/if}
+      <a class="lk-btn ghost wide" href="/crews/{id}/awards">Monthly awards</a>
+    {:else}<PageState state={got?.state ?? 'loading'} what="the huddle" retry={load} gone="You are not in this crew."/>{/if}
+    <p class="small"><a href="/crews/{id}">Back to the crew</a></p>
   </main>
 </LookPage>
 <Toaster/>
 
 <style>
   .huddle { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
-  .panel button.lk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-  .qs { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
-  .inline-link { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; font-size: calc(14.5px * var(--lk-a)); }
-  .thread { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .msg { padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; flex-direction: column; gap: 4px; }
-  .who { margin: 0; font-size: calc(13px * var(--lk-a)); font-weight: 700; color: var(--t-muted); }
-  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
-  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
-  .c24 { display: flex; flex-direction: column; gap: 8px; }
-  .c24-h { margin: 0; font-weight: 700; font-size: calc(15px * var(--lk-a)); }
+  .panel { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
+  .rules { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; }
-  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
-  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
-  .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
+  .chat { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .chat li { padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .chat li.me { box-shadow: inset 0 0 0 1.5px var(--t-line); }
+  .chat .by { font-size: calc(13px * var(--lk-a)); font-weight: 700; }
+  .chat .words { white-space: pre-wrap; }
+  .chat a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); font-size: calc(13.5px * var(--lk-a)); }
 </style>

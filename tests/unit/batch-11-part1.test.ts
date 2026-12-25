@@ -18,7 +18,8 @@ describe('kept settings pages (batches 10-11, reviewed)', () => {
     expect(route).toMatch(/limited\(`export:\$\{locals\.session\.accountId\}`, 5, 60 \* 60 \* 1000\)/);
     expect(cfg.n35.limit).toContain('5 times an hour');
     const page = fs.readFileSync('src/routes/settings/download-data/+page.svelte', 'utf8');
-    expect(page).toContain("fetch('/api/me/export'");
+    expect(page).toContain("fetch('/api/me/export', { ...init, method: 'POST'"); // SG3: with his passphrase, never in the address
+    expect(page).not.toMatch(/(local|session)Storage/);
     expect(page).toMatch(/new AbortController\(\)[\s\S]*setTimeout\(\(\) => ctrl\.abort\(\)/);
     expect(page).not.toMatch(/passkeyConfirmed|re-confirm with passkey/i);
     expect(page).toMatch(/disabled=\{!mounted/); // early-tap guard

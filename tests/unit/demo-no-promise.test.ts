@@ -12,7 +12,10 @@ describe('G46: demo pages promise nobody who is not there', () => {
     expect(files.filter((f) => PROMISE.test(fs.readFileSync(f, 'utf8')))).toEqual([]);
   });
 
-  it('a demo page that offers help for heavy words keeps the offer after he sends', () => {
-    for (const f of ['crews/[id]', 'crews/[id]/huddle', 'posts/[id]', 'pass-it-down', 'wins']) expect(fs.readFileSync(`src/routes/${f}/+page.svelte`, 'utf8'), f).toContain('heavySent ||= hasHeavyWordsInText(');
+  it('a page that offers help for heavy words keeps the offer after he sends', () => {
+    // on this branch those pages really send, and one part holds the rule: HeavyOffer.svelte (proved in tests/e2e/demo-heavy-words.spec.ts)
+    expect(fs.readFileSync('src/lib/look/HeavyOffer.svelte', 'utf8')).toContain('{#if heavy || stays}');
+    for (const f of ['crews/[id]', 'crews/[id]/huddle', 'posts/[id]', 'pass-it-down', 'wins', 'wins/new', 'shoutouts', 'shoutouts/new', 'firesides/ritual']) expect(fs.readFileSync(`src/routes/${f}/+page.svelte`, 'utf8'), f).toMatch(/<HeavyOffer[ /]/);
+    expect(fs.readFileSync('src/routes/messages/[id]/+page.svelte', 'utf8')).toContain('|| heavySent === id');
   });
 });

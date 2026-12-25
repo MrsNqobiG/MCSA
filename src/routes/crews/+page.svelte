@@ -1,75 +1,75 @@
-<!-- Batch 07 · N86 Crews home [D].
-     Built with LookPage and the kit (Icon).
-     Shows his active crew and next huddle time (or join prompt when ?crew=0), Join/Start links,
-     and one plain line per brotherhood circle (Firesides / Crew / Net / Grootman [P]). -->
+<!-- N86 Crews home. F7 (22 Dec 2026): real, GET /api/crews. His crews, what he asked for, the wait list; no numbers. -->
 <script lang="ts">
-  import { page } from '$app/state';
+  import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import Icon from '$lib/look/Icon.svelte';
-  import { CREWS_COMMUNITY, DEMO_CREWS } from '$lib/crews-community.js';
+  import PageState from '$lib/look/PageState.svelte';
+  import CrewCard from '$lib/look/CrewCard.svelte';
+  import { CREWS_COMMUNITY } from '$lib/crews-community.js';
+  import { crewWhyNot, loadMine, stopWaiting } from '$lib/crews-client';
 
-  const hasCrew = $derived(page.url.searchParams.get('crew') !== '0');
-  const myCrew = DEMO_CREWS[0];
-  const arrowProps = { name: 'arrow-right', size: 18 };
+  let got = $state<Awaited<ReturnType<typeof loadMine>> | null>(null);
+  let error = $state(''), busy = $state(false);
+  async function load() { got = null; got = await loadMine(fetch); }
+  onMount(() => { void load(); });
+  async function stop() {
+    if (got?.state !== 'ok' || busy) return;
+    busy = true; error = '';
+    const r = await stopWaiting(fetch);
+    if (r.ok) got = { ...got, waiting: null };
+    else error = crewWhyNot('You are still on the wait list.', r.reason);
+    busy = false;
+  }
 </script>
 
-<svelte:head><title>Crews · Men's Conference SA</title></svelte:head>
+<svelte:head><title>My crew · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
 <LookPage>
-  <main class="crews-home" data-screen-code="N86">
-    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+  <main class="crews-home" data-screen-code="N86" data-state={got?.state ?? 'loading'}>
     <h1>My crew</h1>
-    <p class="lede">5 to 8 brothers on one theme with a weekly huddle. Growth and peer support — never therapy.</p>
-
-    {#if hasCrew}
-      <section class="panel" aria-labelledby="n86-my-h">
-        <p class="lk-label">Your active crew</p>
-        <h2 id="n86-my-h">{myCrew.name}</h2>
-        <p class="meta">{myCrew.themeLabel} · {myCrew.language} · Next huddle: {myCrew.time}</p>
-        <a class="lk-btn wide" href="/crews/{myCrew.id}">
-          <span>Open crew page</span> <Icon {...arrowProps}/>
-        </a>
-      </section>
-    {:else}
-      <section class="panel" role="status">
-        <p class="body"><strong>You are not in a crew yet.</strong> Match with 5 to 8 brothers on your theme, browse open crews, or start one.</p>
-      </section>
-    {/if}
-
-    <nav class="acts" aria-label="Crew actions">
-      <a class="lk-btn wide" href="/crews/join">Join a crew</a>
-      <a class="lk-btn ghost wide" href="/crews/browse">Browse open crews or use a code</a>
-      <a class="lk-btn ghost wide" href="/crews/start">Start a crew</a>
-    </nav>
-
-    <section class="panel" aria-labelledby="n86-circles-h">
-      <h2 id="n86-circles-h">How the four circles fit together</h2>
-      <dl class="circles">
-        {#each CREWS_COMMUNITY.crews.circles as c (c.name)}
-          <div class="circle">
-            <dt>{c.name}</dt>
-            <dd>{c.line}</dd>
-          </div>
-        {/each}
-      </dl>
+    <p class="lede">5 to 8 brothers on one theme, with a huddle every week. Growth and peer support, never therapy.</p>
+    {#if got?.state === 'ok'}
+      {#each got.crews as c (c.id)}<CrewCard crew={c}><a class="lk-btn wide" href="/crews/{c.id}">Open crew</a></CrewCard>
+      {:else}<p class="panel" role="status">{got.membersOnly ? 'Crews are for members. Staff work with them from the moderators\' page.' : 'You are not in a crew yet.'}{#if !got.membersOnly}{' '}<a href="/crews/first">What a crew is</a>{/if}</p>{/each}
+      {#if got.waiting}
+        <section class="panel" data-waiting>
+          <h2>You are on the wait list</h2>
+          <p>{got.waiting.theme} · {got.waiting.language} · {got.waiting.time}</p>
+          <p>We'll let you know when a crew like this opens.</p>
+          {#if error}<p class="err" role="alert">{error}</p>{/if}
+          <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={stop}>Stop waiting</button>
+        </section>
+      {/if}
+      {#each got.requests as q, i (i)}
+        <section class="panel" data-request={q.status}>
+          <h2>{q.name}</h2>
+          <p>{q.status === 'requested' ? 'You asked to start this crew. It is waiting for a moderator.' : 'A moderator did not open this crew.'}</p>
+          {#if q.reason}<p>The reason: {q.reason}</p>{/if}
+        </section>
+      {/each}
+      {#if !got.membersOnly}<nav class="acts" aria-label="Crew actions">
+        <a class="lk-btn wide" href="/crews/join">Join a crew</a>
+        <a class="lk-btn ghost wide" href="/crews/browse">See open crews or use a code</a>
+        <a class="lk-btn ghost wide" href="/crews/start">Start a crew</a>
+      </nav>{/if}
+    {:else}<PageState state={got?.state ?? 'loading'} what="your crews" retry={load}/>{/if}
+    <section class="panel" aria-labelledby="n86-c">
+      <h2 id="n86-c">How the circles fit together</h2>
+      <dl>{#each CREWS_COMMUNITY.crews.circles as c (c.name)}<div><dt>{c.name}</dt><dd>{c.line}</dd></div>{/each}</dl>
     </section>
-
     <p class="small"><a href="/?screen=home">Back to Majita</a></p>
   </main>
 </LookPage>
 
 <style>
   .crews-home { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .panel h2 { margin: 0; font: 500 calc(21px * var(--lk-a)) / 1.15 var(--lk-display); }
-  .panel a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
-  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .panel { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
-  .circles { margin: 0; display: flex; flex-direction: column; gap: 10px; }
-  .circle dt { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
-  .circle dd { margin: 2px 0 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  dl { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+  dt { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  dd { margin: 2px 0 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
 </style>

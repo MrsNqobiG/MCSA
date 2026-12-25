@@ -1011,6 +1011,23 @@ The operator asked to be covered for letting applicants read the public wall. **
 - **Open, not yet decided:** how many times one man may press it in a day, and the button's wording (clinician). The limit will ship as a setting marked unsigned, and must never hide the help numbers.
 - **Staff alerts:** build real push alerts for on-call staff, with the libraries already approved. Build the SMS step too, but leave it switched off. Nothing paid, no sign-ups, no deployment.
 
+## 23 Dec — What the app saves on a man's phone (operator, in chat with the full-build session)
+- **"Save only those pages."** At install his phone saves the scripts and styles of Home and of the pages that work with no signal, not of every page. This replaces "the service worker saves every built file" (22 Dec, "Keep both limits") and narrows 17 Oct ("the app should be fully operational offline") to those pages.
+- **The two total limits stay at 520 kB of scripts and 96 kB of styles, and now count what is saved.** Unchanged: 132 and 18 kB for the first visit to "/", 300 kB for any page's first load, 50 kB for the help card.
+- **What it costs, as told to the operator:** a page he has never opened won't open without signal.
+- The list is `config/saved-pages.v0.json`.
+
+## 23 Dec — Seven roadmap screens are back in the build (operator, in chat with the full-build session)
+- **Back in:** ST-11 and ST-12 (with the men's screens); N123, CP-03, CP-05 and N76 (with admin, partners and research); X-11 (a shared state). Asked "the supervisor says you put seven roadmap screens back in the build … Is that right?", the operator answered: "yep... just make sure all the screens are up to par".
+- **The count:** 581 entries in scope, 4 roadmap, 27 removed or merged. Reports still say "N of 612".
+- **Rules that came with it, as relayed by the supervisor session and not in the operator's own words here:** no Man Power for taking part in research until ethics decides; micro-surveys at most 3 a day, with quiet hours and a one-tap skip; N76 never exports rows; X-11 uses no new library.
+
+## 23 Dec — The first-visit limit is 140 kB (operator, in chat with the full-build session)
+- **"Raise to 140 kB."** The scripts a man downloads on his first visit to "/" may now weigh up to 140 kB (gzip), up from 132 kB. Asked: "Should I raise the first-visit limit from 132 kB to 140 kB so new pages fit?"
+- **Why it was asked:** every page address adds about 40 bytes to that first visit, and the build stood at 131,992 of 132,000, so no new page fitted.
+- **What it costs, as told to the operator:** up to 8 kB more on a man's first visit. Unchanged: 18 kB of styles on the first visit, 520 and 96 kB saved on his phone, 300 kB for any page's first load, 50 kB for the help card.
+- The limit is in `.size-limit.cjs`. This replaces "132" in the 23 Dec section "What the app saves on a man's phone".
+
 ## 23 Dec — "I'm not safe" when he has been signed out (operator, relayed by the supervisor session)
 - **"Yes, send it."** When nobody is signed in and a man presses "I'm not safe", the request goes at once: top tier, without his name, never refused, and one request however often the phone sends it again. Nothing is recorded as his consent, and nothing links it to his account, the audit log included.
 - **What this changes in L93:** L93 refused such a request (401) so that it could never go as his, and the phone kept it until he signed in. Kept until then, no person was told. It still never goes as his; it is now sent without a name instead of being refused. A failed session check is still "try again", never "signed out".

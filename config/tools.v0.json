@@ -86,9 +86,12 @@
       "A bit",
       "Not really"
     ],
-    "kept": false,
-    "keptNote": "Your answer stays on this screen only. The app doesn't keep it yet.",
-    "keptNoteStatus": "Keeping answers on the phone waits for the operator's decision on what the phone may store (worklist #51, DSP-07)."
+    "kept": true,
+    "keptNote": "Kept on this phone only, for you.",
+    "keptNoteStatus": "F16: the operator's 25 Oct decision says the answers feed his own on-phone insights. How he feels and his note are not kept until the device storage policy is changed (worklist #51, DSP-07).",
+    "notKeptNote": "Your phone wouldn't keep that answer. Nothing was sent.",
+    "skippedNote": "Only that you used it is kept, on this phone.",
+    "heavyNote": "Nothing you answered is kept."
   },
   "copy": {
     "done": "Done. Well done for taking the time.",

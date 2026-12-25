@@ -1,7 +1,5 @@
-<!-- Batch 12 part 2 · BM-07 Co-sign request sent (his waiting view) [P]. Built by the Screens builder, 19 Dec 2026.
-     "Sent to your grootman. Your Plan has already started." → Waiting → Cancel request (the existing stop-sharing; the
-     server copy is deleted and the withdrawal recorded). "Seen" and "Change co-signer" are not built (only a grootman
-     can co-sign today). Once answered, the page sends him on to BM-08. -->
+<!-- BM-07 Co-sign request sent (his waiting view): waiting or seen → change co-signer, or cancel (the copy the other man has is
+     deleted). Once answered, the page sends him on to BM-08. "Seen" is known only for a brother (F12), not for a grootman. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { page } from '$app/state';
@@ -46,16 +44,20 @@
     <p>There's no co-sign request for this Plan.</p>
     <a class="lk-btn wide" href="/better-man/plans/cosign/choose?plan={row.id}">Ask someone to co-sign</a>
   {:else if cs.state === 'waiting'}
-    <p class="lede">Sent to your grootman{data.grootman ? `, @${data.grootman}` : ''}. Your Plan has already started.</p>
-    <p class="status">Status: waiting</p>
+    <p class="lede">Sent to {cs.share.by ?? 'your grootman'}. Your Plan has already started.</p>
+    <p class="status">Status: {cs.share.seen ? 'he has seen it' : 'waiting'}</p>
     <p class="meta">Plan: {row.goal.title}</p>
+    <form method="POST" action="?/cancel&plan={row.id}&then=choose">
+      <input type="hidden" name="shareId" value={cs.share.shareId} />
+      <button type="submit" class="lk-btn ghost wide">Change co-signer</button>
+    </form>
     <form method="POST" action="?/cancel&plan={row.id}">
       <input type="hidden" name="shareId" value={cs.share.shareId} />
       <button type="submit" class="lk-btn ghost wide">Cancel request</button>
     </form>
-    <p class="meta">Cancelling deletes the copy your grootman has. Your Plan carries on. Seeing whether he has opened it, and changing your co-signer, are not built yet.</p>
+    <p class="meta">Both delete the copy he has. Your Plan carries on.</p>
   {:else}
-    <p>Your grootman has answered.</p>
+    <p>There is an answer.</p>
     <a class="lk-btn wide" href="/better-man/plans/cosign/answer?plan={row.id}">See the answer</a>
   {/if}
   <a class="lk-btn ghost wide" href={id === null ? '/better-man/plans' : `/better-man/plans/${id}`}>Back to the Plan</a>

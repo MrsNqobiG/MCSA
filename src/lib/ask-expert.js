@@ -2,7 +2,7 @@
 // Up to config.maxOpenQuestions open at once, each to a different type of professional; an optional "prefer a man"
 // filter; a council-named badge. Both rules are ⟦NEEDS-SOURCE⟧ (config status). No AI reads or sorts a question.
 // NOT CONNECTED: there is no server route for questions yet, so the screens run on the synthetic DEMO_* data only.
-import cfg from '../../config/ask-expert-pages.v0.json';
+import cfg from '../../config/ask-expert-screens.v0.json';
 
 /**
  * @typedef {'GP' | 'Psychologist' | 'Psychiatrist' | 'Social worker'} ProType

@@ -25,6 +25,8 @@ for (const [url, code] of ROUTES) {
 
     // G30: N10's button fades in as the page starts; measure the colours he reads, not a half-faded frame
     if (code === 'N10') await expect(page.locator('[data-action="n10.block"]')).toBeEnabled();
+    // F127: the same on ON-32. Its Share button is off until the page's code runs, then fades in; Safari on a phone was read mid-fade (CI, 25 Dec).
+    if (code === 'ON-32') await expect(page.locator('[data-action="on32.share"]')).toBeEnabled();
     await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
     const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
@@ -49,7 +51,7 @@ test('N10 says "blocked" only when the server answers ok, and sends the real blo
   expect(sent).toEqual({ block: 'Member003_demo', on: true });
 });
 
-test('N10 signed out, server error and no answer each say nothing changed', async ({ page }) => {
+test('N10 signed out, server error and no answer each say what is known, never "blocked"', async ({ page }) => {
   await page.route('**/api/dm', (route) => route.fulfill({ status: 401, contentType: 'application/json', body: '{"ok":false,"reason":"signed_out"}' }));
   await page.goto('/safety/block?handle=Member003_demo');
   await confirmBlock(page);
@@ -65,7 +67,7 @@ test('N10 signed out, server error and no answer each say nothing changed', asyn
   await page.route('**/api/dm', (route) => route.abort('internetdisconnected'));
   await confirmBlock(page);
   await expect(page.locator('main')).toHaveAttribute('data-block-state', 'failed');
-  await expect(page.getByRole('alert')).toContainText('nothing was changed');
+  await expect(page.getByRole('alert')).toContainText("can't say if he is blocked"); // F30: nobody is signed in, so nothing can be kept
 });
 
 test('N10 with no usable handle asks nothing and sends nothing', async ({ page }) => {

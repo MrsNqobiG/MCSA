@@ -1,56 +1,47 @@
+<!-- F35 (N34): every consent he gave or took back, with the date. Plain words: a proof screen. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
-  // GH1 — N34 / ST-19. Plain words, no kasi voice: this is a proof screen about his data. ⟦COPY-UNREVIEWED⟧
+  import LookPage from '$lib/look/LookPage.svelte';
+  import EmptyState from '$lib/look/EmptyState.svelte';
+  import { saveFile, asText } from '$lib/receipt-file';
+  import ConsentWaits from '$lib/ConsentWaits.svelte';
   let { data } = $props();
+  let said = $state('');
+  function download() {
+    saveFile('mcsa-my-receipts.txt', data.list.map(asText).join('\n\n----\n\n'));
+    said = 'Your file should download now: mcsa-my-receipts.txt.';
+  }
 </script>
 
-<svelte:head><title>Your consent receipts</title></svelte:head>
+<svelte:head><title>Your receipts · Privacy</title></svelte:head>
 
 <HelpLink />
-
-<main class="native">
-  <h1>Your consent receipts</h1>
-  <p class="lead">Every time you said yes or no to something, we kept a record: what it was for, your answer, when, and the exact words you saw. A change never rubs out an earlier answer; it is added on top.</p>
-
-  {#if !data.signedIn}
-    <p class="empty">Sign in to see your consent receipts. <a href="/signin">Sign in</a></p>
-  {:else if data.badCursor}
-    <p class="empty" role="alert">That page of receipts could not be found. <a href="/privacy/receipts">Start from your newest receipt</a></p>
-  {:else if data.items.length === 0}
-    <p class="empty">You have no consent receipts.</p>
-  {:else}
-    <ol class="lines">
-      {#each data.items as r, i (i)}
-        <li class="line" data-purpose={r.purpose}>
-          <time datetime={r.at}>{r.when}</time>
-          <p><strong>{r.label}</strong>: {r.granted ? 'Yes' : 'No'}{r.oneOff ? ' (this one time)' : ''}</p>
-          <details>
-            <summary>The words you saw</summary>
-            <p class="words">{r.words}</p>
-            <p class="ver">Wording version {r.wordingVersion}</p>
-          </details>
-        </li>
-      {/each}
-    </ol>
-    {#if data.next}
-      <p><a class="more" href={`/privacy/receipts?before=${data.next}`}>Older receipts</a></p>
+<LookPage>
+  <main class="receipts" data-screen-code="N34" data-state={data.signedIn ? 'ok' : 'signed_out'}>
+    <h1>Your receipts</h1>
+    <p class="lede">Each time you say yes or no to how we use your data, we keep a receipt.</p>
+    {#if !data.signedIn}
+      <p>Sign in to see your receipts. Help never needs an account.</p><a class="lk-btn wide" href="/signin">Sign in</a>
+    {:else if !data.list.length}<ConsentWaits /><EmptyState icon="book" text="No receipts yet." />
+    {:else}
+      <ConsentWaits />
+      <ul class="lk-card lk-rows" aria-label="Your receipts">
+        {#each data.list as r (r.n)}
+          <li><a class="lk-row" href="/privacy/receipts/{r.n}"><span class="tx"><b>{r.listTitle}: {r.granted ? 'yes' : 'no'}</b><small><time datetime={r.at}>{r.when}</time></small></span></a></li>
+        {/each}
+      </ul>
+      <p class="lk-note">A file you download stays on this phone after you log out. Anyone using the phone can open it.</p>
+      <button class="lk-btn ghost wide" onclick={download}>Download all receipts</button>
+      <p role="status">{said}</p>
     {/if}
-    {#if data.paged}
-      <p><a class="more" href="/privacy/receipts">Back to your newest receipts</a></p>
-    {/if}
-  {/if}
-
-  <p class="note" role="note">Saying no never stops the help numbers. <a href="/privacy/access">Who has seen your record</a></p>
-</main>
+    <p><a class="back" href="/?screen=privacy" data-sveltekit-reload>Back to the privacy centre</a></p>
+  </main>
+</LookPage>
 
 <style>
-  .lines { list-style: none; padding: 0; margin: 16px 0; }
-  .line { padding: 12px 0; border-bottom: 1px solid var(--line); }
-  .line time { display: block; font-size: 14px; color: var(--muted); }
-  .line p { margin: 4px 0 0; }
-  summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; }
-  .words { white-space: pre-line; }
-  .ver { font-size: 14px; color: var(--muted); }
-  .more { min-height: 48px; display: inline-flex; align-items: center; }
-  .empty, .note { margin: 16px 0; }
+  .receipts { display: flex; flex-direction: column; gap: var(--rel-md); }
+  p { margin: 0; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .lk-row { min-height: 56px; }
+  .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); text-decoration: underline; }
 </style>

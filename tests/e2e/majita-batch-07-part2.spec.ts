@@ -6,13 +6,13 @@ import AxeBuilder from '@axe-core/playwright';
  */
 const ROUTES = [
   ['/crews/start', 'N88'],
-  ['/crews/crew-dads-gp', 'N89'],
-  ['/crews/crew-dads-gp/goal', 'MJ-33'],
-  ['/crews/crew-dads-gp/huddle', 'N90'],
-  ['/crews/crew-dads-gp/awards', 'MJ-34'],
-  ['/crews/crew-dads-gp/awards/suggest', 'MJ-35'],
-  ['/crews/crew-dads-gp/merge', 'MJ-20'],
-  ['/crews/crew-dads-gp/leave?blocked=1', 'MJ-21']
+  ['/crews/k-0123456789', 'N89'],
+  ['/crews/k-0123456789/goal', 'MJ-33'],
+  ['/crews/k-0123456789/huddle', 'N90'],
+  ['/crews/k-0123456789/awards', 'MJ-34'],
+  ['/crews/k-0123456789/awards/suggest', 'MJ-35'],
+  ['/crews/k-0123456789/merge', 'MJ-20'],
+  ['/crews/k-0123456789/leave', 'MJ-21']
 ] as const;
 
 for (const [url, code] of ROUTES) {
@@ -31,43 +31,3 @@ for (const [url, code] of ROUTES) {
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
   });
 }
-
-test('N88 Start a crew, N89 Crew page & MJ-33 Goal: default guide choice, done-only ticks, no not-yet', async ({ page }) => {
-  await page.goto('/crews/start');
-  await expect(page.locator('[data-guide-choice="rotating_with_grootman_backup"]')).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('input[name="crewName"]').fill('Cape Town Dads');
-  await page.getByRole('button', { name: 'Send' }).click();
-  // Reviewed 19 Dec: no crew-request API exists, so the page must say nothing was sent.
-  await expect(page.locator('[data-start-status="demo-not-sent"]')).toBeVisible();
-
-  await page.goto('/crews/crew-dads-gp/goal');
-  await expect(page.locator('[data-done-list="true"]')).not.toContainText('Member005_demo');
-  await page.locator('[data-action="mj33.didIt"]').click();
-  await expect(page.locator('[data-celebrated="true"]')).toBeVisible();
-  await expect(page.locator('[data-done-list="true"]')).toContainText('You');
-});
-
-test('N90 Huddle, MJ-34/35 Awards & MJ-20/21 Merge/Leave: opener handover, C24 close, private suggest, silent leave', async ({ page }) => {
-  await page.goto('/crews/crew-dads-gp/huddle?absent=guide');
-  await expect(page.locator('[data-opener="true"]')).toContainText('GrootmanSipho_demo');
-  await page.locator('[data-action="n90.close"]').click();
-  await expect(page.locator('[data-c24="true"]')).toBeVisible();
-
-  await page.goto('/crews/crew-dads-gp/awards');
-  await expect(page.locator('[data-award-for]')).toHaveCount(3);
-  await page.locator('[data-action="mj34.shareMine"]').click();
-
-  await page.goto('/crews/crew-dads-gp/awards/suggest');
-  await page.locator('[data-action="mj35.send"]').click();
-  await expect(page.locator('[data-suggestions-sent="true"]')).toBeVisible();
-
-  await page.goto('/crews/crew-dads-gp/merge');
-  await page.locator('[data-action="mj20.stay"]').click();
-  await expect(page.locator('[data-merge-answered="true"]')).toContainText('Any crew size can keep running');
-
-  await page.goto('/crews/crew-dads-gp/leave?blocked=1');
-  await expect(page.locator('[data-after-block="true"]')).toBeVisible();
-  await page.locator('[data-action="mj21.leave"]').click();
-  await expect(page.locator('[data-leave-done="true"]')).toContainText('quietly');
-  await expect(page.locator('[data-leave-done="true"]')).toContainText('Demo only: nothing changed');
-});

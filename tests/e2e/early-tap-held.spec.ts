@@ -8,11 +8,13 @@ async function held(page: Page, url: string) {
   await page.goto(url, { waitUntil: 'commit' });
   return release;
 }
+// On PR 5 the crew card, a new win and deleting a post are real pages (F99): what they show comes from the server, so the
+// names differ from the sample pages this test was written for, and two of them show no button at all until they have loaded.
 const PAGES: { url: string; names: (string | RegExp)[] }[] = [
   { url: '/lock/unlock', names: ['1', '0', 'Delete'] },
-  { url: '/crews/charter', names: ['I agree, join'] },
-  { url: '/wins/new', names: ['Voice input note', 'Money & hustle', 'Wins wall', 'Respect'] },
-  { url: '/posts/demo-1/delete', names: ['Delete post'] },
+  { url: '/crews/charter', names: [] },
+  { url: '/wins/new', names: ['Money & hustle', 'Post'] },
+  { url: '/posts/demo-1/delete', names: [] },
   { url: '/better-man/tools/grounding', names: ['1 min', /^Start/, "I've done it", 'Read the steps aloud'] }
 ];
 for (const p of PAGES) {
@@ -20,6 +22,8 @@ for (const p of PAGES) {
     const release = await held(page, p.url);
     const all = p.names.map((name) => page.locator('main').getByRole('button', { name, exact: typeof name === 'string' }).first());
     for (const b of all) await expect(b, 'the page has not started yet').toBeDisabled();
+    await expect(page.locator('main h1').first()).toBeVisible();
+    expect(await page.locator('main button:enabled').count(), 'no button in the page can be pressed yet').toBe(0);
     await expect(page.getByRole('link', { name: 'I need help now' }), 'help is a real link and works').toHaveAttribute('href', '/help');
     release();
     if (p.url === '/lock/unlock') { await expect(page.getByRole('link', { name: 'Set a PIN' }).first()).toBeVisible(); return; } // no PIN on this phone: the keypad gives way
@@ -35,13 +39,7 @@ test('a win typed early is kept, and heavy words still bring the help card', asy
   await expect(page.getByRole('textbox').first()).toHaveValue("I'm tired of everything");
 });
 
-test('a crew-card tick made early is kept', async ({ page }) => {
-  const release = await held(page, '/crews/charter');
-  await page.getByRole('checkbox').check();
-  release();
-  await expect(page.getByRole('button', { name: 'I agree, join' })).toBeEnabled();
-  await expect(page.getByRole('checkbox')).toBeChecked();
-});
+// The real crew card has no tick box: pressing "I agree, join" is the yes, and that button is not there until the crew has loaded.
 
 test('the tool still starts, and Stop ends it', async ({ page }) => {
   const release = await held(page, '/better-man/tools/grounding');
@@ -52,13 +50,6 @@ test('the tool still starts, and Stop ends it', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Start/ })).toBeVisible();
 });
 
-test('editing a post: his post is in the box before the page starts, and what he changed early is kept', async ({ page }) => {
-  const release = await held(page, '/posts/demo-1/edit');
-  const box = page.locator('textarea[name="postBody"]');
-  await expect(box, 'his post, not an empty box').not.toHaveValue('');
-  await box.fill('Honestly I feel alone tonight');
-  release();
-  await expect(page.getByRole('button', { name: 'Save' })).toBeEnabled();
-  await expect(box).toHaveValue('Honestly I feel alone tonight');
-  await expect(page.locator('.heavy-offer')).toBeVisible();
-});
+// F122: G64's test for "Edit post" is not here. On this branch the page is real: his post is fetched first and the box is only
+// put on the page with his words already in it (src/routes/posts/[id]/edit/+page.svelte), so there is no box to type in early.
+

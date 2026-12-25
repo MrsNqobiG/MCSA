@@ -1,89 +1,89 @@
-<!-- Batch 09 · PF-01 How others see me [P] (reviewed 19 Dec 2026). Switch between "Anyone" and "A crew mate"; each
-     visible item says why it shows. Plans, bookings, check-ins and the journal never appear. DEMO ONLY: the profile
-     shown is synthetic, not his own (no profile-edit store exists yet). Review: links to the dropped edit page and to a
-     settings route outside this group were removed. -->
+<!-- PF-01 How others see me. F3 (22 Dec 2026): his real profile, from the same readers another man's phone uses. Each part says
+     where to change it. F23: the crew-mate view, and his province and languages. -->
 <script lang="ts">
+  import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { buildPublicProfilePreview, PROFILE_SETTINGS, type PreviewAudience } from '$lib/profile-settings.js';
+  import PageState from '$lib/look/PageState.svelte';
+  import { PROFILE_SETTINGS } from '$lib/profile-settings.js';
+  import { presetSrc, stockAvatar } from '$lib/avatar-describe.js';
+  import { loadPublicFace } from '$lib/progress-client';
 
   const copy = PROFILE_SETTINGS.pf01;
-  let audience: PreviewAudience = $state('anyone');
-
-  const preview = $derived(
-    buildPublicProfilePreview({
-      audience,
-      handle: 'Member001_demo',
-      bio: 'Father of two in Cape Town. Taking things one steady week at a time.',
-      province: 'Western Cape',
-      languages: ['English', 'isiXhosa'],
-      showFiresides: true,
-      openFiresides: ['Fatherhood', 'Money & Hustle'],
-      strivingVisibility: 'crews',
-      strivingPicks: ['Being a more present father', 'Sorting out debt and money']
-    })
-  );
+  let as = $state<'anyone' | 'crew'>('anyone');
+  let got = $state<Awaited<ReturnType<typeof loadPublicFace>> | null>(null);
+  async function load() { got = null; got = await loadPublicFace(fetch); }
+  onMount(() => { void load(); });
 </script>
 
-<svelte:head><title>{copy.title} · Profile</title></svelte:head>
+<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
 <LookPage>
-  <main class="prof-prev" data-screen-code="PF-01" data-audience={audience}>
-    <p class="lk-label demo-chip" role="note">DEMO DATA</p>
+  <main data-screen-code="PF-01" data-state={got?.state ?? 'loading'}>
     <h1>{copy.title}</h1>
-    <p class="lede">{copy.lead}</p>
-
-    <div class="switch-row" role="group" aria-label="Preview audience">
-      <button
-        type="button"
-        class="chip"
-        data-pick-aud="anyone"
-        aria-pressed={audience === 'anyone'}
-        onclick={() => (audience = 'anyone')}
-      >
-        Anyone
-      </button>
-      <button
-        type="button"
-        class="chip"
-        data-pick-aud="crew_mate"
-        aria-pressed={audience === 'crew_mate'}
-        onclick={() => (audience = 'crew_mate')}
-      >
-        A crew mate
-      </button>
-    </div>
-
-    <ul class="list" aria-label="Items visible to this audience">
-      {#each preview.visibleItems as item (item.label)}
-        <li class="panel">
-          <p class="lk-label">{item.label}</p>
-          <p class="val">{item.value}</p>
-          <p class="meta">{item.why}</p>
-        </li>
-      {/each}
-    </ul>
-
-    <section class="panel" role="note">
-      <p class="meta"><strong>Always hidden:</strong> {copy.neverShownNote}</p>
-    </section>
-
-    <div class="acts">
-      <a class="lk-btn ghost wide" href="/?screen=profile">Back to my profile</a>
-    </div>
+    <p class="lede">{as === 'crew' ? copy.leadCrew : copy.lead}</p>
+    {#if got?.state === 'ok'}
+      {@const f = got.face}
+      <section class="panel who">
+        <span class={[f.scene && 'lk-scene']} data-backdrop={f.scene}><img src={stockAvatar(f.handle)} alt="" width="96" height="96"/></span>
+        <p class="name">{f.handle}</p>
+        {#if presetSrc(f.avatarRecipe)}<p class="meta" data-not-yet>Other men see this picture. The one you picked shows on your own screens only.</p>{/if}
+      </section>
+      <fieldset class="panel who-as">
+        <legend>Seen by</legend>
+        <label><input type="radio" name="as" value="anyone" bind:group={as}/> Any man on MCSA</label>
+        <label><input type="radio" name="as" value="crew" bind:group={as}/> A man in your crew</label>
+      </fieldset>
+        {#if as === 'crew'}
+          <section class="panel" data-part="crew">
+            <h2>Your crew</h2>
+            {#each f.crews as c (c.id)}<p><a href="/crews/{c.id}">{c.name}</a> <span class="meta">{c.hidden ? 'Your name is off the list, the goal and the huddle. It still shows on your messages.' : 'They see your name, your messages, when you finish the week’s goal, when it is your turn to open the huddle, and your award if you turned awards on.'}</span></p>{:else}<p>You are not in a crew.</p>{/each}
+            <p class="meta">Everything below looks the same to them. {f.crews.length ? 'You hide or show your row on the crew’s own page.' : ''}</p>
+          </section>
+        {/if}
+      <section class="panel" data-part="about">
+        <h2>Province and languages</h2>
+        <p>{f.province ?? 'Province not shown.'}</p>
+        <p>{f.languages.length ? 'Speaks ' + f.languages.join(', ') : 'Languages not shown.'}</p>
+        <a class="quiet" href="/profile/edit">Change these</a>
+      </section>
+      <section class="panel" data-part="rooms">
+        <h2>Rooms</h2>
+        <p>{f.rooms.length ? f.rooms.join(', ') : 'None shown.'}</p>
+        <a class="quiet" href="/profile/edit">Choose which rooms show</a>
+      </section>
+      <section class="panel" data-part="shoutouts">
+        <h2>Shoutouts</h2>
+        {#each f.shoutouts as s, i (i)}<p>“{s.line}” <span class="meta">{s.from}</span></p>{:else}<p>None shown.</p>{/each}
+        <a class="quiet" href="/shoutouts">Choose which ones show</a>
+      </section>
+      <section class="panel" data-part="posts">
+        <h2>Recent posts</h2>
+        {#each f.posts as p (p.id)}<p><a href="/posts/{p.id}">{p.body.length > 120 ? p.body.slice(0, 120) + '…' : p.body}</a> <span class="meta">{p.room}</span></p>{:else}<p>None shown.</p>{/each}
+        <p class="meta">Only posts you made for everyone. You can edit or delete a post on its own page.</p>
+      </section>
+      <p class="meta">{copy.neverShownNote}</p>
+    {:else}
+      <PageState state={got?.state ?? 'loading'} what="your profile" retry={load}/>
+    {/if}
+    <a class="quiet" href="/?screen=profile">Back to my profile</a>
   </main>
 </LookPage>
 
 <style>
-  .prof-prev { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
-  .switch-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .chip { min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); cursor: pointer; }
-  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
-  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 6px; }
-  .val { margin: 0; font-size: calc(15.5px * var(--lk-a)); font-weight: 600; line-height: 1.45; }
-  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
-  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  main { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; overflow-wrap: anywhere; }
+  .quiet { min-height: 48px; display: inline-flex; align-items: center; align-self: flex-start; color: var(--t-text); font: 700 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: underline; }
+  .who-as { border: 0; margin: 0; min-width: 0; }
+  .who-as legend { padding: 0; float: left; font-weight: 700; }
+  .who-as label { clear: both; min-height: 48px; display: flex; align-items: center; gap: 12px; }
+  .who-as input { width: 24px; height: 24px; margin: 0; flex: none; accent-color: var(--t-accent); }
+  .who { align-items: center; text-align: center; }
+  img { border-radius: 50%; }
+  .name { font: 500 calc(24px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .panel p { margin: 0; overflow-wrap: anywhere; line-height: 1.5; }
+  .panel p a { color: var(--t-text); }
+  h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
 </style>

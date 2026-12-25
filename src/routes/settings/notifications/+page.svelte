@@ -25,7 +25,7 @@
     </section>
 
     <section class="panel pad" aria-labelledby="n32-later" data-not-built>
-      <h2 id="n32-later">Not built yet</h2>
+      <h2 id="n32-later">Not available yet</h2>
       <ul>
         <li>Quiet hours. The plan is 22:00 to 07:00, and you will be able to change it.</li>
         <li>Notifications on your phone when the app is closed.</li>

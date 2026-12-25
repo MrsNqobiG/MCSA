@@ -1,17 +1,28 @@
 // better-man-more.js (BM-24, BM-45 copy; the synthetic events and link-ups the Events screens read). Reviewed 19 Dec 2026.
 import { describe, it, expect } from 'vitest';
+import manPower from '../../config/man-power.v0.json';
+import seed from '../../docs/extracted/seed-data.json';
 import { BETTER_MAN_MORE, filterEventsCatalogue, validateLinkupProposal } from '../../src/lib/better-man-more.js';
+
+describe('Man Power config', () => {
+  it('knows how many steps each Learn track has (a finished track earns, a step does not)', () => {
+    expect(manPower.learnTracks).toEqual(Object.fromEntries(seed.TRACKS.map((t) => [t.id, t.steps.length])));
+  });
+});
 
 describe('Man Power terms and the brother\'s fund copy', () => {
   it('keeps the decided Man Power rules and leaves the legal and company facts open', () => {
     const t = BETTER_MAN_MORE.manPowerTerms;
     expect(t.clauses.join(' ')).toMatch(/At most 25 a day/);
     expect(t.clauses.join(' ')).toMatch(/challenge score/);
-    expect(t.legalStatus).toMatch(/A lawyer has not checked/);
-    expect(t.runBy).toMatch(/will be named here/);
+    expect((BETTER_MAN_MORE as { _refs: Record<string, string> })._refs.manPowerTermsNote).toMatch(/LEGAL-UNSIGNED.*NEEDS-SOURCE/); // the marks are for us
+    expect(JSON.stringify(t)).not.toMatch(/⟦|UNSIGNED|NEEDS-SOURCE/); // and never on a man's screen
   });
-  it('says plainly that asking the fund is not connected', () => {
-    expect(BETTER_MAN_MORE.brothersFund.notConnected).toMatch(/nothing was sent/);
+  it('the fund says when it is empty, who sees a request, and what a named brother is told (F15)', () => {
+    const f = BETTER_MAN_MORE.brothersFund;
+    expect(f.empty).toMatch(/asking is closed/);
+    expect(f.privacyNote).toBe('Only staff see who asked.');
+    expect(f.named).toMatch(/hears only of a yes, and we never tell him who named him/);
   });
   it('carries no invented resources, demo pros or real-organisation links', () => {
     const all = JSON.stringify(BETTER_MAN_MORE);

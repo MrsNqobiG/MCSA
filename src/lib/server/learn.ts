@@ -6,9 +6,11 @@ export async function lessonProgress(accountId: string): Promise<Record<string, 
   return Object.fromEntries(rows.map((r) => [r.track_id, r.done]));
 }
 
-export async function saveLessonProgress(accountId: string, trackId: string, done: number): Promise<void> {
-  await getPool('operational').query(
+/** true when he got further than he ever had */
+export async function saveLessonProgress(accountId: string, trackId: string, done: number): Promise<boolean> {
+  const r = await getPool('operational').query(
     `INSERT INTO operational.lesson_progress (account_id, track_id, done) VALUES ($1, $2, $3)
-     ON CONFLICT (account_id, track_id) DO UPDATE SET done = GREATEST(operational.lesson_progress.done, EXCLUDED.done), updated_at = now()`,
+     ON CONFLICT (account_id, track_id) DO UPDATE SET done = EXCLUDED.done, updated_at = now() WHERE operational.lesson_progress.done < EXCLUDED.done RETURNING done`,
     [accountId, trackId.slice(0, 24), Math.max(0, Math.min(50, Math.floor(done)))]);
+  return (r.rows[0]?.done ?? 0) > 0;
 }

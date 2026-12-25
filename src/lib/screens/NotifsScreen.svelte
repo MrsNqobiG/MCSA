@@ -31,7 +31,8 @@
           <i class="dot" style:background={n.dot} aria-hidden="true"></i>
           {#if n.hasAv}<img class="lk-av" src={n.av} alt="" width="40" height="40" />{/if}
           {#if n.isSystem}<span class="sys"><Icon name="shield" size={20} /></span>{/if}
-          <span class="tx"><span class="t">{n.text}</span></span>
+          <span class="tx">{#if n.href}<a class="t" href={n.href} data-notif-open>{n.text}</a>{:else}<span class="t">{n.text}</span>{/if}
+            {#if n.id}<a class="why" href="/messages/why?n={n.id}">Why am I seeing this?</a>{/if}</span>
           <span class="lk-meta time">{n.time}</span>
         </div>
       {/each}
@@ -52,6 +53,8 @@
   .dot { width: 8px; height: 8px; flex: none; border-radius: 50%; }
   .sys { width: 40px; height: 40px; flex: none; display: grid; place-items: center; color: var(--w-ember-text); }
   .t { font-size: calc(15px * var(--lk-a)); line-height: 1.4; }
+  a.t { display: flex; align-items: center; min-height: 48px; color: inherit; }
+  .why { display: inline-flex; align-items: center; min-height: 48px; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); text-decoration: underline; }
   .unread .t { font-weight: 600; }
   .time { white-space: nowrap; }
 </style>

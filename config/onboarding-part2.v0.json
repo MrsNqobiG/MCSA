@@ -29,46 +29,41 @@
     "subLine": "You showed up. That is already the hardest part.",
     "skipLabel": "Skip",
     "firstStepLabel": "Your first tiny step",
-    "fromHelpNotice": "You came here from Help — no fanfare right now. Your entrance waits until you are ready, and the help card stays one tap away.",
-    "cheerLineNoHandle": "Make some noise for the new brother!"
+    "fromHelpNotice": "You came here from Help — no fanfare right now. Your entrance waits until you are ready, and the help card stays one tap away."
   },
   "n100": {
     "title": "Your welcome card",
-    "lead": "See your card first. Nothing posts in your name.",
+    "lead": "You see it first. Nobody else does until you share it.",
     "cardTitle": "New Bruuuuu!! 🔥🔥🔥",
     "spokenCardTitle": "New brother welcome card",
-    "shareOutsideLabel": "Share privacy-safe card outside MCSA",
-    "notConnectedNote": "Posting this card to the New majita strip is not connected yet, so nothing was posted. You can share a card outside MCSA below: it carries no handle and no tracking.",
+    "shareOutsideLabel": "Share outside the app",
     "outsideText": "I joined Men's Conference SA: a pseudonymous brotherhood for South African men.",
     "outsideDoneNotice": "Shared. The card carried no handle and no tracking.",
     "outsideCopiedNotice": "Share text copied. It carries no handle and no tracking.",
     "outsideFailedNotice": "This phone could not open sharing. Nothing was shared.",
-    "demoHandleNote": "Demo handle: the real card shows the handle you picked."
+    "sharedNote": "The other majita can see your card for two weeks. When one of them welcomes you, it shows in Notifications.",
+    "notSharedNote": "Nobody can see this card. It is your call.",
+    "limits": {
+      "offerDays": 30,
+      "stripDays": 14,
+      "stripMax": 30,
+      "status": "OPERATOR to confirm: how long a man counts as new, and how long his card shows"
+    },
+    "cannotShare": {
+      "ran": "Your card has had its two weeks. Nobody can see it now.",
+      "late": "Welcome cards are for a man's first month. Nobody can see this one.",
+      "leaving": "You asked us to delete your account, so nobody can see your card."
+    },
+    "unsureNote": "We can't tell yet if that went through.",
+    "notSavedNote": "Not saved yet. The other majita still see your card as it was.",
+    "outsideClosedNotice": "Nothing was shared."
   },
   "n101": {
     "title": "Milestone reached",
-    "noManPowerNote": "Milestones mark real moments only and award no extra Man Power of their own.",
+    "noManPowerNote": "This is yours. It is private unless you share it.",
     "shareHeading": "Share this milestone (optional)",
-    "shareLead": "Only shared if you tap Share. Outside cards leave out your handle and carry no tracking.",
-    "shareDestinations": [
-      {
-        "value": "crew",
-        "label": "My crew"
-      },
-      {
-        "value": "wins",
-        "label": "Wins wall"
-      },
-      {
-        "value": "outside",
-        "label": "Share card outside MCSA (no handle)"
-      }
-    ],
-    "shareLabel": "Share milestone",
+    "shareLead": "Nobody sees it unless you share it. Outside MCSA it goes without your handle.",
     "closeLabel": "Close",
-    "sharedToast": "Milestone shared by your tap.",
-    "offlineNote": "Saved on this phone — will share when you have signal.",
-    "blockedFromHelpNote": "Milestones are never shown right after crisis help.",
     "milestones": [
       {
         "id": "first-crew",
@@ -78,7 +73,7 @@
       {
         "id": "first-plan-step",
         "title": "First Plan step done",
-        "line": "One concrete step taken in real life — at your own pace."
+        "line": "One real step, at your own pace."
       },
       {
         "id": "first-fireside",
@@ -88,12 +83,37 @@
       {
         "id": "ten-days",
         "title": "10 days showing up",
-        "line": "Ten days on your no-loss total. Nothing ever resets what you did."
+        "line": "Ten days. Nothing takes them away."
+      },
+      {
+        "id": "thirty-days",
+        "title": "30 days showing up",
+        "line": "Thirty days. Nothing takes them away."
+      },
+      {
+        "id": "hundred-days",
+        "title": "100 days showing up",
+        "line": "A hundred days. Nothing takes them away."
+      },
+      {
+        "id": "one-year",
+        "title": "One year in MCSA",
+        "line": "A year since you joined."
+      },
+      {
+        "id": "first-pass-it-down",
+        "title": "First answer passed down",
+        "line": "You told another man what worked for you."
+      },
+      {
+        "id": "first-shoutout",
+        "title": "First shoutout",
+        "line": "A man took the time to thank you."
       },
       {
         "id": "helped-brother",
-        "title": "Backed a brother",
-        "line": "You showed up for another man when it mattered."
+        "title": "Helped a brother",
+        "line": "A man said your answer helped him."
       }
     ]
   },

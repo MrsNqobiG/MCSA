@@ -36,7 +36,7 @@ describe('the scaffolder refuses what must stay hand-built', () => {
     expect(check('HP-03', '/no-counsellor', none)).toMatch(/stay plain/);
     expect(check('ON-05', '/help/about', none)).toMatch(/stay plain/);
   });
-  it("the mock-up's own screens", () => expect(check('A4', '/feed', none)).toMatch(/mock-up/));
+  it("the mock-up's own screens", () => expect(check('A16', '/feed', none)).toMatch(/mock-up/));
   it('codes not on the list, odd routes, existing routes', () => {
     expect(check('ZZ-9', '/x', none)).toMatch(/not on the 612 list/);
     expect(check('ON-05', '/../etc', none)).toMatch(/plain-lower-case/);

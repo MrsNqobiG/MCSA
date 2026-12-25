@@ -1,6 +1,4 @@
 import { test, expect, type Page } from '@playwright/test';
-import pg from 'pg';
-import { randomBytes } from 'node:crypto';
 
 /**
  * G70, the full review of 24 Dec 2026. A page never says something happened when it did not, never loses his words, and
@@ -39,71 +37,9 @@ async function startPlan(page: Page, title: string) {
   return Number(/plans\/(\d+)/.exec(page.url())![1]);
 }
 
-test('a deleted Plan or goal takes the grootman\'s copy too; one that is left is said and can be deleted', async ({ page, browser, baseURL }) => {
-  test.skip(!process.env.PG_URL_OPERATIONAL, 'needs the database');
-  const origin = baseURL!, op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
-  const grootCtx = await browser.newContext();
-  try {
-    const join = async (req: typeof page.request) => {
-      const handle = 'H_' + randomBytes(4).toString('hex');
-      const r = await req.post(origin + '/api/auth/signup', { headers: { origin }, data: { handle, passphrase: 'correct horse battery staple', role: 'member', acks: [true, true, true], consents: [true, false, false, false] } });
-      expect(r.ok()).toBeTruthy();
-      return (await op.query(`SELECT id FROM operational.accounts WHERE handle = $1`, [handle])).rows[0].id as string;
-    };
-    const me = await join(page.request), groot = await join(grootCtx.request);
-    await op.query(`INSERT INTO operational.mentorship (member_id, grootman_id, source) VALUES ($1, $2, 'e2e')`, [me, groot]);
-    const copies = async () => (await op.query(`SELECT count(*)::int AS n FROM operational.goal_shares WHERE member_id = $1`, [me])).rows[0].n as number;
-    const share = async (title: string) => {
-      const id = await startPlan(page, title);
-      await page.goto(`/better-man/plans/cosign/choose?plan=${id}`);
-      await page.locator('input[name="consented"]').check();
-      await page.getByRole('button', { name: 'Send' }).click();
-      await expect(page).toHaveURL(/cosign\/sent/);
-      await page.goto(`/better-man/plans/${id}`);
-    };
-    const del = async () => {
-      await page.getByRole('button', { name: 'Delete', exact: true }).click();
-      await expect(page.getByText('The copy your grootman has goes too.')).toBeVisible();
-      await page.getByRole('button', { name: 'Yes, delete it' }).click();
-    };
-
-    await share('Call my father');
-    expect(await copies()).toBe(1);
-    await del();
-    await expect(page).toHaveURL(/\/better-man\/plans$/);
-    expect(await copies()).toBe(0);
-
-    // the server can't be reached for the copy: said plainly, and he can finish it from My plans
-    await share('Save R50');
-    await page.route('**/api/cosign/*', (r) => r.fulfill({ status: 500, json: { ok: false } }));
-    await del();
-    await expect(page.getByText('your grootman may still have a copy', { exact: false })).toBeVisible();
-    const again = page.getByRole('button', { name: 'Delete his copy of Save R50' });
-    await again.click();
-    await expect(page.getByText("That copy isn't deleted yet.", { exact: false })).toBeVisible();
-    expect(await copies()).toBe(1);
-    await page.unroute('**/api/cosign/*');
-    await again.click();
-    await expect(page.getByText('Your grootman no longer has that copy.')).toBeVisible();
-    await expect(again).toHaveCount(0);
-    expect(await copies()).toBe(0);
-
-    // the same from Goals
-    await share('Sunday lunch');
-    await page.goto('/goals');
-    await page.getByRole('button', { name: 'Delete the goal: Sunday lunch' }).click();
-    await page.getByRole('button', { name: 'Yes, delete this goal', exact: true }).click();
-    await expect(page.getByText('Goal deleted from this phone.')).toBeVisible();
-    await expect.poll(copies).toBe(0);
-
-    // another man can never take a copy back
-    await share('Mine only');
-    const sid = (await op.query(`SELECT id FROM operational.goal_shares WHERE member_id = $1`, [me])).rows[0].id;
-    expect((await grootCtx.request.delete(`${origin}/api/cosign/${sid}`, { headers: { origin } })).status()).toBe(404);
-    expect((await (await browser.newContext()).request.delete(`${origin}/api/cosign/${sid}`, { headers: { origin } })).status()).toBe(401);
-    expect(await copies()).toBe(1);
-  } finally { await grootCtx.close(); await op.end(); }
-});
+// F122: on this branch a deleted Plan or goal takes back every copy he shared (F12, F13: his grootman's and his crew backers'),
+// and one that is left is finished from /cosign. Those words and that page are this branch's own, proved in
+// tests/e2e/cosign-brother.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts and tests/tier1/grootman.test.ts.
 
 test('BM-30: no form for a Plan that is gone; every answer comes back; a saved entry is never called lost', async ({ page }) => {
   await breakable(page);
@@ -163,59 +99,12 @@ test('weekly look-back: half saved is said, and trying again never writes the fi
 });
 
 /** the phone's share sheet and clipboard, both refusing until told otherwise */
-async function noShare(page: Page) {
-  await page.addInitScript(() => {
-    const w = window as any;
-    w.share = 'cancel'; w.copy = false;
-    Object.defineProperty(navigator, 'share', { configurable: true, get: () => (w.share === 'none' ? undefined : async () => { if (w.share === 'cancel') throw new Error('closed'); }) });
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, get: () => ({ writeText: async () => { if (!w.copy) throw new Error('refused'); } }) });
-  });
-}
-
-test('a crew award and a post link: "shared" and "copied" only when it happened', async ({ page }) => {
-  await noShare(page);
-  await page.goto('/crews/crew-dads-gp/awards');
-  const mine = page.getByRole('button', { name: /Share mine/ }).first();
-  await expect(async () => { await mine.click(); await expect(page.getByText('Nothing was shared.').first()).toBeVisible({ timeout: 700 }); }).toPass({ timeout: 10_000 });
-  await expect(page.getByRole('button', { name: /Share card ready/ })).toHaveCount(0);
-  await page.evaluate(() => { (window as any).share = 'none'; (window as any).copy = true; });
-  await mine.click();
-  await expect(page.getByText('Text copied. MCSA posted nothing.').first()).toBeVisible();
-
-  await page.goto('/posts/demo-1');
-  await expect(async () => {
-    await page.locator('[data-action="n8.more"]').click({ timeout: 700 });
-    await expect(page.locator('[data-screen-code="MJ-10"]')).toBeVisible({ timeout: 700 });
-  }).toPass({ timeout: 10_000 });
-  await page.locator('[data-screen-code="MJ-10"]').getByText('Copy link').click();
-  await expect(page.getByText("Your phone didn't allow copying.", { exact: false }).first()).toBeVisible();
-  await expect(page.getByText('Link copied.')).toHaveCount(0);
-});
-
-test('two comments with the same words do not break the awards page', async ({ page }) => {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/crews/crew-dads-gp/awards');
-  const post = page.getByRole('button', { name: /^Post/ }).first();
-  const box = page.locator('main input[type="text"], main input:not([type]), main textarea').first();
-  await expect(box).toBeVisible();
-  for (let i = 1; i <= 2; i++) {
-    await expect(async () => { await box.fill('Respect bra'); await expect(post).toBeEnabled({ timeout: 300 }); }).toPass();
-    await post.click();
-    await expect(page.locator('main').getByText('Respect bra')).toHaveCount(i);
-  }
-  expect(errors).toEqual([]);
-});
-
-test('milestones: every one in the list opens, and says it is a sample', async ({ page }) => {
-  await page.goto('/profile/milestones');
-  const links = await page.locator('main a[href^="/milestones/"]').evaluateAll((a) => a.map((x) => x.getAttribute('href')!));
-  expect(links.length).toBeGreaterThan(0);
-  for (const href of links) {
-    expect((await page.goto(href))?.status(), href).toBe(200);
-    await expect(page.locator('main .demo-chip')).toBeVisible();
-  }
-});
+// F122: three G70 tests are not here, because the pages they press are real on this branch, not samples:
+//  - crew awards (F-series crew huddles): sharing and the words said are in tests/e2e/crew-huddles.spec.ts; a comment goes to the
+//    crew chat, so there is no list on the page that two equal comments could break;
+//  - milestones (F3): only the ones he reached, each with its card, in tests/e2e/progress.spec.ts and tests/unit/honest-pages.test.ts;
+//  - the post link: the page says "Link copied" only after the copy worked, and what to do when the phone refuses
+//    (src/routes/posts/[id]/+page.svelte copyLink). NOT covered by a browser test on this branch yet.
 
 test('HP-20: the first question he writes gets the honest "not connected", not "you already have one"', async ({ page }) => {
   await page.goto('/ask-expert');
@@ -242,13 +131,13 @@ test('HP-28: no answer to a cancel is never called "nothing changed"; the list i
     now = after;
     await page.getByRole('dialog').or(page.getByRole('alertdialog')).getByRole('button', { name: 'Cancel session' }).click();
   };
-  const status = page.locator('main .status');
+  const status = page.locator('main .said'); // F122: this branch's page says it in the line every booking page shares
   await cancel('cancelled'); // it did reach the server; only the answer was lost
   await expect(status).toHaveText('Session cancelled. No penalty.');
   await cancel('confirmed');
   await expect(status).toContainText('it was still booked. Try again.');
   await cancel(null);
-  await expect(status).toContainText("we don't know if it was cancelled");
+  await expect(status).toContainText("we can't say if that was saved"); // this branch's words for "no answer at all"
 });
 
 test('what is planned, sample or unsigned says so', async ({ page }) => {

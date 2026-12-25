@@ -40,7 +40,7 @@
       </div>
     </aside>
 
-    <p class="small"><a href="/">Back to start</a></p>
+    <p class="small"><a href="/" data-sveltekit-reload>Back to start</a></p>
   </main>
 </LookPage>
 

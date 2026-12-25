@@ -8,7 +8,28 @@ export const PARTS = [
   { path: '/tools', label: 'Tools' },
   { path: '/journal', label: 'Your journal page' },
   { path: '/goals', label: 'Your goals page' },
-  { path: '/access', label: 'Accessibility settings' }
+  { path: '/better-man', label: 'Better Man' },
+  { path: '/better-man/lookback', label: 'The weekly look-back' },
+  { path: '/better-man/challenges', label: 'The solo challenges list' },
+  { path: '/better-man/tools', label: 'The tools list' },
+  { path: '/messages', label: 'Your inbox page' },
+  { path: '/safety/block', label: 'Blocking a man' },
+  { path: '/safety/mute', label: 'Muting a man' },
+  { path: '/settings/blocked', label: 'Your blocked list page' },
+  { path: '/settings/blocked/unblock', label: 'Unblocking a man' },
+  { path: '/posts/report', label: 'Reporting a post' },
+  { path: '/settings/contact', label: 'Writing to the team' },
+  { path: '/settings/waiting', label: 'What is not sent yet' },
+  { path: '/settings/phone-mode', label: 'Phone mode' },
+  { path: '/settings/phone-mode/mix', label: 'Fine-tuning your mode' },
+  { path: '/settings/low-battery', label: 'Battery saver' },
+  { path: '/majita/week/check-ins', label: 'Your week in check-ins' },
+  { path: '/settings/download-data', label: 'Download my data' },
+  { path: '/access', label: 'Accessibility settings' },
+  { path: '/welcome/story', label: 'The short story' },
+  { path: '/welcome/about', label: 'What MCSA is' },
+  { path: '/welcome/someone-else', label: 'Here for someone else' },
+  { path: '/welcome/under-18', label: 'If you are under 18' }
 ] as const;
 
 type Part = { path: string; label: string; saved: boolean };

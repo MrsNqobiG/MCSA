@@ -47,6 +47,9 @@
     if (!brokenNums.includes(n)) brokenNums = [...brokenNums, n];
   }
 
+  // F26: came from My avatar or his profile: the scene step takes him back there
+  let back = $state('');
+  $effect(() => { const f = /[?&]from=(avatar|profile)(&|$)/.exec(location.search)?.[1]; back = f ? `&from=${f}` : ''; });
   let saving = $state(false);
   let outcome = $state<'' | 'signed_out' | 'failed'>('');
 
@@ -57,7 +60,7 @@
     const result = await saveAvatarChoice(selectedNum);
     saving = false;
     if (result === 'saved') {
-      await goto(`/avatar/scene?avatar=${selectedNum}&saved=1`);
+      await goto(`/avatar/scene?avatar=${selectedNum}&saved=1${back}`);
       return;
     }
     outcome = result;
@@ -142,7 +145,7 @@
       {#if outcome === 'signed_out'}{copy.signedOutNote}{:else if outcome === 'failed'}{copy.failedNote}{/if}
     </p>
     {#if outcome === 'signed_out'}
-      <p class="small"><a href="/signin">Sign in</a> · <a href="/avatar/scene?avatar={selectedNum}">Carry on without saving</a></p>
+      <p class="small"><a href="/signin">Sign in</a> · <a href="/avatar/scene?avatar={selectedNum}{back}">Carry on without saving</a></p>
     {/if}
 
     <p class="meta">{copy.tonesNote}</p>

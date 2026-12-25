@@ -15,6 +15,7 @@ test('a man can join: consent is recorded as chosen, codes shown once, avatar sa
   await page.goto('/');
   await page.locator('[data-action="goRole"]').click();
   await page.locator('[data-action="goPopiaMember"]').click();
+  await page.locator('[data-action="on28.skip"]').click(); // F22: the short story comes before the notice
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'popia');
 
   // the CTA does nothing until all three acknowledgements are ticked — AND it must LOOK inactive while so
@@ -59,7 +60,7 @@ test('a man can join: consent is recorded as chosen, codes shown once, avatar sa
   await page.locator('[data-host-screen="codes"] input[type="checkbox"]').check();
   await cta.click();
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'avatar');
-  await page.locator('[data-action="goHome"]').first().click();
+  await page.locator('[data-action="goHome"]:visible').first().click();
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'home');
 
   // what did the SERVER save? Asked from inside the page, so the real browser cookie is used.

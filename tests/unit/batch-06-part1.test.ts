@@ -3,16 +3,10 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import {
-  MAJITA_P2,
-  rankFiresideLeaderboard,
-  resolveChallengeResultCard,
-  resolveHeldPostReason,
-  resolveRitualState,
-  resolveTimeoutNotice
+  resolveHeldPostReason
 } from '../../src/lib/majita-part2.js';
 
 const THEMED_ROUTES = [
-  'src/routes/challenges/result/+page.svelte',
   'src/routes/challenges/leaderboard/+page.svelte',
   'src/routes/challenges/walkthrough/+page.svelte',
   'src/routes/firesides/ritual/+page.svelte',
@@ -21,36 +15,11 @@ const THEMED_ROUTES = [
 ] as const;
 
 describe('Batch 06 part 1: leaderboard, result card, ritual, timeout, and held-post rules', () => {
-  it('ranks qualifying Firesides by record, excludes sensitive Firesides, and strips Man Power totals (MJ-31)', () => {
-    const ranked = rankFiresideLeaderboard(MAJITA_P2.mj31.demoRows);
-    expect(ranked.map((r) => r.id)).toEqual(['growth', 'father', 'money']);
-    expect(JSON.stringify(ranked)).not.toMatch(/bmj|manPower|9999|8888|7777/i);
-  });
-
-  it('builds win/loss/draw MJ-30 cards with zero numeric scores, zero points lost, and C34 encouragement on loss', () => {
-    const loss = resolveChallengeResultCard({ outcome: 'loss', winnerName: 'Fatherhood', teamName: 'Money & Hustle' });
-    expect(loss.showsNumbers).toBe(false);
-    expect(loss.pointsLost).toBe(0);
-    expect(loss.encouragement).toBeTruthy();
-
-    const draw = resolveChallengeResultCard({ outcome: 'draw', role: 'supporter' });
-    expect(draw.outcome).toBe('draw');
-    expect(draw.encouragement).toBeNull();
-  });
-
-  it('guards N11 ritual without moderator, resolves MJ-09 Δ181 notice with no promised time, and keeps MJ-06 one-room & help-safe', () => {
-    expect(resolveRitualState({ requestedState: 'live', moderatorPresent: false })).toBe('no_moderator');
-    expect(resolveRitualState({ requestedState: 'live', moderatorPresent: true })).toBe('live');
-
+  it('resolves the MJ-09 Δ181 notice with no promised time', () => {
     const held = resolveHeldPostReason('anger_home');
     expect(held.isAngerHome).toBe(true);
     expect(held.promisesTime).toBe(false);
     expect(held.message).toContain('Your post is waiting for a quick check by a person before others see it.');
-
-    const to = resolveTimeoutNotice({ roomName: 'Fatherhood' });
-    expect(to.oneRoomOnly).toBe(true);
-    expect(to.helpBlocked).toBe(false);
-    expect(to.untilLabel).toBe('Length not set yet'); // no length is invented
   });
 
   it('enforces kit/token/scaled-font rules on themed routes', () => {

@@ -2,6 +2,7 @@ import { finishing } from './shutdown';
 import { getPool } from './db';
 import { log } from './log';
 import notifCfg from '../../../config/notifications.v0.json';
+import whyCfg from '../../../config/messages-safety.v0.json';
 import { notifyAllowed } from './room-prefs';
 
 /**
@@ -11,13 +12,19 @@ import { notifyAllowed } from './room-prefs';
  * and never blocks the action that caused it (a reaction, a reply, a decision).
  */
 export type Kind = 'Rooms' | 'Mentions' | 'System';
+/** F19, MS-12: he has not muted the man who caused it (`from`: null for the app itself and for staff decisions) */
+const HEARS = (to: string, from: string) => `NOT EXISTS (SELECT 1 FROM operational.mutes u WHERE u.muter_id = ${to} AND u.muted_id = ${from})`;
 
-export const notify = (accountId: string, kind: Kind, text: string, ref: string | null = null): Promise<void> => finishing(writeLine(accountId, kind, text, ref)); // F42: callers do not wait for it, a stop does
-async function writeLine(accountId: string, kind: Kind, text: string, ref: string | null): Promise<void> {
+/** MS-24: which of his own actions or choices brought the line; the words are in config/messages-safety.v0.json */
+export type Why = keyof typeof whyCfg.ms24.sources;
+
+// F42: callers do not wait for it, a stop does
+export const notify = (accountId: string, kind: Kind, text: string, ref: string | null = null, why: Why | null = null, from: string | null = null): Promise<void> => finishing(writeLine(accountId, kind, text, ref, why, from));
+async function writeLine(accountId: string, kind: Kind, text: string, ref: string | null, why: Why | null, from: string | null): Promise<void> {
   try {
     await getPool('operational').query(
-      `INSERT INTO operational.notifications (account_id, kind, text, ref) VALUES ($1, $2, $3, $4)`,
-      [accountId, kind, text.slice(0, 200), ref]);
+      `INSERT INTO operational.notifications (account_id, kind, text, ref, why) SELECT $1::uuid, $2::text, $3::text, $4::text, $5::text WHERE ${HEARS('$1::uuid', '$6::uuid')}`,
+      [accountId, kind, text.slice(0, 200), ref, why, from]);
   } catch {
     log.error('notify_failed', {}); // never the text
   }
@@ -40,11 +47,36 @@ export const LOCK_SCREEN_LINE: string = notifCfg.lockScreenLine;
 export const lines = {
   respect: (n: number, room: string | null) => (room ? `${n} majita have your back on your ${room} post.` : `${n} majita have your back on your post.`),
   reply: (handle: string, room: string | null) => (room ? `${handle} answered your post in ${room}.` : `${handle} answered your post.`),
+  helpful: () => 'The man who asked says your answer helped him.',
+  shoutout: (handle: string) => `${handle} sent you a shoutout. Only you can see it.`,
+  welcome: (handle: string) => `${handle} says: Aweh, welcome.`,
+  talkAsked: (handle: string) => `${handle} asked if you can talk.`,
+  talkYes: (handle: string) => `${handle} said yes. Your conversation is open.`,
+  message: (handle: string) => `${handle} sent you a message.`,
+  contact: () => 'MCSA answered what you wrote to us.',
+  fund: () => `The brother's fund has news for you.`,
+  backAsked: (handle: string) => `${handle} asked you to back a Plan.`,
+  backed: (handle: string) => `${handle} co-signed your Plan.`,
+  backTweak: (handle: string) => `${handle} suggested a small change to your Plan.`,
+  backPassed: (handle: string) => `${handle} can't co-sign this one. Your Plan carries on.`,
+  crewOpen: () => 'Your crew is open. A moderator holds it, and you are in.',
+  crewDeclined: () => 'A moderator did not open the crew you asked for. The reason is under My crew.',
+  crewFound: () => 'A crew with the theme, language and time you picked is open.',
+  crewOffer: () => 'A moderator found another crew you could move to. Read its charter first, then decide.',
+  missedYou: () => 'A brother in your crew missed you this week. Come by when it suits you.',
+  challengeInvite: () => 'Another Fireside has challenged one of yours. Say yes, or let it go.',
+  challengeStarted: () => 'A Fireside challenge has started. Play, cheer or leave it.',
+  challengeDone: () => 'A Fireside challenge you were in has finished. See how it went.',
+  rallyAsk: () => 'Brothers want to back you on something you posted. Nothing happens unless you say yes.',
   rallyOpened: () => 'A moderator opened a rally on your post. Words open there.',
+  staffNotice: () => 'A moderator made a decision about something you posted. The reason is in Staff notices.',
+  secondLook: () => 'A second moderator has looked again. The answer is in Staff notices.',
   bookingConfirmed: (expert: string, day: string, time: string) => `${expert} confirmed ${day}, ${time}.`,
   bookingDeclined: (expert: string) => `${expert} could not make that time. Pick another.`,
   bookingRequested: (member: string, day: string, time: string) => `${member} asked for a session: ${day}, ${time}.`,
+  bookingMoved: (member: string, day: string, time: string) => `${member} moved his session. New time to answer: ${day}, ${time}.`,
   bookingCancelled: (member: string, day: string, time: string) => `${member} cancelled: ${day}, ${time}.`,
+  bookingSoon: () => 'You have something booked soon. Open it for the time.',
   questionAsked: () => 'A new question is waiting for you.',
   questionAnswered: () => 'There is an answer waiting for you.',
   worryWaiting: () => 'Something new is waiting for the on-call team.',
@@ -52,26 +84,72 @@ export const lines = {
   declined: () => 'A person looked at your file and could not confirm it. Fix the documents and submit again.'
 };
 
+/** F9: one line to every man in these Firesides who left "Notify me" on, except the man who did it. */
+export async function notifyRoom(roomIds: string[], text: string, ref: string, why: Why, except: string): Promise<void> {
+  try {
+    await getPool('operational').query(
+      `INSERT INTO operational.notifications (account_id, kind, text, ref, why)
+       SELECT DISTINCT m.account_id, 'Rooms', $2::text, $3::text, $4::text FROM operational.room_members m JOIN operational.accounts a ON a.id = m.account_id AND a.deletion_requested_at IS NULL AND a.role = 'member'
+         LEFT JOIN operational.room_prefs s ON s.account_id = m.account_id AND s.room_id = m.room_id
+        WHERE m.room_id = ANY($1) AND m.account_id <> $5::uuid AND COALESCE(s.notify, true) AND ${HEARS('m.account_id', '$5::uuid')}`, [roomIds, text.slice(0, 200), ref, why, except]);
+  } catch { log.error('notify_failed', {}); }
+}
+
 /** Rooms-kind notifications for a reaction are ONE line per post that updates its count, not one per tap. */
-export const notifyReaction = (postId: string): Promise<void> => finishing(writeReaction(postId));
-async function writeReaction(postId: string): Promise<void> {
+export const notifyReaction = (postId: string, from: string): Promise<void> => finishing(writeReaction(postId, from));
+async function writeReaction(postId: string, from: string): Promise<void> {
   try {
     const op = getPool('operational');
     const { rows } = await op.query(
       `SELECT p.account_id, r.id AS room_id, r.name AS room, r.sensitive, (SELECT count(DISTINCT account_id)::int FROM operational.reactions x WHERE x.post_id = p.id) AS n
-         FROM operational.posts p JOIN operational.rooms r ON r.id = p.room_id WHERE p.id = $1`, [postId]);
+         FROM operational.posts p JOIN operational.rooms r ON r.id = p.room_id WHERE p.id = $1 AND ${HEARS('p.account_id', '$2')}`, [postId, from]);
     if (!rows.length || rows[0].n === 0) return;
     if (!(await notifyAllowed(rows[0].account_id, rows[0].room_id))) return; // L607: his "Notify me" for this room is off
     const text = lines.respect(rows[0].n, roomForLine({ id: rows[0].room_id, name: rows[0].room, sensitive: rows[0].sensitive }));
     const upd = await op.query(`UPDATE operational.notifications SET text = $2, created_at = now(), read_at = NULL WHERE account_id = $1 AND kind = 'Rooms' AND ref = $3 RETURNING id`, [rows[0].account_id, text, postId]);
-    if (!upd.rowCount) await notify(rows[0].account_id, 'Rooms', text, postId);
+    if (!upd.rowCount) await notify(rows[0].account_id, 'Rooms', text, postId, 'your_post');
   } catch { log.error('notify_failed', {}); }
+}
+
+/** F17: ONE line per conversation, made new again by the next message; never a word of the message. */
+export async function notifyMessage(accountId: string, threadId: string, from: { id: string; handle: string }): Promise<void> {
+  try {
+    await getPool('operational').query(
+      `INSERT INTO operational.notifications (account_id, kind, text, ref, why) SELECT $1::uuid, 'Mentions', $2::text, $3::text, 'message' WHERE ${HEARS('$1::uuid', '$4::uuid')}
+         -- F111: this runs after the message is saved and is not waited for. If he has read, removed or lost the message by then, there is nothing to tell him
+         AND EXISTS (SELECT 1 FROM operational.dm_messages m WHERE m.thread_id::text = $3::text AND m.sender_id = $4::uuid AND m.read_at IS NULL AND m.deleted_at IS NULL)
+       ON CONFLICT (account_id, ref) WHERE why = 'message' DO UPDATE SET created_at = now(), read_at = NULL`, [accountId, lines.message(from.handle), threadId, from.id]);
+  } catch { log.error('notify_failed', {}); }
+}
+
+/** F5 (A26): where a line leads, from what brought it; null when there is no page for it. A post opens as its own page (N8). */
+export function hrefFor(why: Why | null, ref: string | null): string | null {
+  switch (why) {
+    case 'your_post': case 'your_answer': case 'your_rally': return ref ? `/posts/${ref}` : null;
+    case 'rally_ask': return ref ? `/rally/confirm?post=${ref}` : null;
+    case 'crew_yours': case 'crew_nudge': return ref ? `/crews/${ref}` : null;
+    case 'crew_wait': case 'crew_move': return ref ? `/crews/charter?crew=${ref}` : null;
+    case 'crew_asked': return '/crews';
+    case 'challenge': case 'challenge_part': return ref ? `/challenges/${ref}` : null;
+    case 'staff_notice': case 'second_look': return '/messages/notices';
+    case 'shoutout': return '/shoutouts';
+    case 'backAsked': return '/cosign';
+    case 'talk_ask': return ref ? `/messages/requests/${ref}` : '/messages';
+    case 'talk_yes': case 'message': return ref ? `/messages/${ref}` : '/messages';
+    case 'contact': return '/settings/contact';
+    case 'fund': return '/better-man/brothers-fund';
+    case 'backAnswer': return '/better-man/plans';
+    case 'welcome': return '/majita/new-brothers';
+    case 'booking': return '/profile/pros';
+    case 'booking_reminder': return ref ? `/bookings/confirmation?id=${ref}` : '/bookings';
+    default: return null;
+  }
 }
 
 export async function listNotifications(accountId: string) {
   const { rows } = await getPool('operational').query(
-    `SELECT id, kind, text, created_at AS "createdAt", read_at IS NULL AS unread FROM operational.notifications WHERE account_id = $1 ORDER BY created_at DESC LIMIT 50`, [accountId]);
-  return rows;
+    `SELECT id, kind, text, ref, why, created_at AS "createdAt", read_at IS NULL AS unread FROM operational.notifications WHERE account_id = $1 ORDER BY created_at DESC LIMIT 50`, [accountId]);
+  return rows.map(({ ref, ...n }) => ({ ...n, href: hrefFor(n.why, ref) })); // the ref stays here: for a notice it is the report's id
 }
 
 export async function markAllRead(accountId: string): Promise<number> {

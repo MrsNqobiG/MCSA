@@ -1,5 +1,6 @@
 import type { PageServerLoad } from './$types';
 import { INDEX } from '$lib/mockup/logic.js';
+import { HANDLE_RE } from '$lib/server/handle';
 import rallyCfg from '../../config/rally.v0.json';
 
 /**
@@ -13,7 +14,9 @@ const OVERLAYS = new Set(['checkin', 'sticker']);
 export const load: PageServerLoad = ({ url }) => {
   const s = url.searchParams.get('screen') ?? '';
   const o = url.searchParams.get('overlay') ?? '';
+  const man = url.searchParams.get('man') ?? '';
   return {
+    startMan: s === 'member' && HANDLE_RE.test(man) ? man : '',
     startScreen: SCREEN_IDS.has(s) && !OVERLAYS.has(s) ? s : 'landing',
     startOverlay: OVERLAYS.has(o) ? o : '',
     dmUnlocked: url.searchParams.get('dm') !== 'locked',

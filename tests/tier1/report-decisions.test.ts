@@ -62,7 +62,7 @@ describe.skipIf(!HAVE_DB)('moderator decision log (Tier 1)', () => {
     const a = await fileOn(reporter, 'first');
     const b = await fileOn(reporter, 'second');
     expect(await reports.decideReport(mod, a, 'kept', 'GH2 note a')).toEqual({ ok: true });
-    expect(await reports.decideReport(mod, b, 'removed', 'GH2 note b')).toEqual({ ok: true });
+    expect(await reports.decideReport(mod, b, 'removed', 'GH2 note b', { rule: 'selling' })).toEqual({ ok: true });
     const { items } = await reports.decidedReports(mod, { limit: 200 });
     const ids = items.map((i) => i.id);
     expect(ids).not.toContain(open);

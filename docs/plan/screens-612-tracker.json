@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 180,
-    "partly": 70,
+    "partly": 72,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 20,
     "test-only": 11,
-    "not-found": 266,
+    "not-found": 264,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -3643,8 +3643,8 @@
       "section": "§7 Grootman (mentor) journey",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts",
-      "note": "F148, F153: handle, together since, goals, what waits and the next time to talk; no last message time or tasks yet"
+      "evidence": "/grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts, tests/e2e/grootman-man.spec.ts, tests/tier1/grootman-man.test.ts",
+      "note": "F148, F153, F159: handle, together since, when they last wrote, tasks he is busy with, the next time to talk (first in the list), goals; no weekly check-in ask from a course yet"
     },
     {
       "code": "N53",
@@ -3654,8 +3654,8 @@
       "section": "§7 Grootman (mentor) journey",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/grootman/[id] — tests/e2e/grootman.spec.ts, tests/e2e/grootman-check-in.spec.ts, tests/tier1/grootman-check-in.test.ts",
-      "note": "L433, F153: goals he shared, plan a time to talk; F157: set him a task; no languages or province, wins or worried button yet"
+      "evidence": "/grootman/[id] — tests/e2e/grootman.spec.ts, tests/e2e/grootman-check-in.spec.ts, tests/tier1/grootman-check-in.test.ts, tests/e2e/grootman-man.spec.ts, tests/tier1/grootman-man.test.ts",
+      "note": "L433, F153, F157, F159: goals he shared, his province, languages and newest wins, plan a time to talk, set him a task, message him; the worried button is the help options (the Crisis builder has that screen); his mood colour is not shown"
     },
     {
       "code": "GM-12",
@@ -3850,10 +3850,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/grootman/rules — tests/e2e/grootman-rules.spec.ts, tests/tier1/grootman-rules.test.ts, tests/unit/grootman-rules.test.ts",
+      "note": "F158: the decided rules, what is not settled, and a versioned \"I've read them\"; the rest of the rules is OPEN for the operator; needs signal"
     },
     {
       "code": "GM-28",
@@ -3905,10 +3905,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/grootman/record — tests/e2e/grootman-rules.spec.ts, tests/tier1/grootman-rules.test.ts",
+      "note": "F158: what is kept, who can see it, his own log; no team board (Flexes) part; whether MD-21 is the same page is OPEN; needs signal"
     },
     {
       "code": "GM-32",

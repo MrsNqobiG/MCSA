@@ -1,17 +1,24 @@
-<!-- L433 · one of his men: the goals he chose to share, and where each stands. It is answered on the goal's own page (N117). -->
+<!-- N53 · one of his men (L433, F159): what he shows on his profile and the Wins wall, and the goals he chose to share with this grootman.
+     A goal is answered on its own page (N117). -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { page } from '$app/state';
+  import { FMT_DAY, WHEN } from '$lib/sa-time';
   let { data } = $props();
+  const about = $derived([data.him.languages.length ? `Speaks ${data.him.languages.join(', ')}` : '', data.him.province ?? ''].filter(Boolean).join(' · '));
 </script>
 
-<svelte:head><title>{data.handle} · co-sign · Men's Conference SA</title></svelte:head>
+<svelte:head><title>{data.handle} · Men's Conference SA</title></svelte:head>
 
 <HelpLink />
 <LookPage>
-<main class="man">
+<main class="man" data-screen-code="N53">
   <h1>{data.handle}</h1>
+  <p class="meta">Together since {FMT_DAY.format(new Date(data.him.since))}{about ? ` · ${about}` : ''}</p>
+  {#if data.plan}<p class="stand">{data.plan.accepted ? 'You talk' : data.plan.mine ? 'You suggested' : 'He suggested'} {WHEN.format(new Date(data.plan.at))}</p>{/if}
+  {#if data.tasks}<p class="stand">{data.tasks === 1 ? 'He is busy with 1 task from you' : `He is busy with ${data.tasks} tasks from you`}</p>{/if}
+  <h2 class="part">His goals</h2>
   <p>The goals he chose to share with you. You can co-sign one, suggest a line, or step aside. You can't change or stop his goal: it's his.</p>
   {#if data.shares.length === 0}
     <p role="status">Nothing to co-sign. When he shares a goal, it shows here.</p>
@@ -29,6 +36,14 @@
   {/if}
   <a class="lk-btn wide ghost" href="/grootman/check-in/{page.params.id}" data-sveltekit-preload-data="off">Plan a time to talk</a>
   <a class="lk-btn wide ghost" href="/grootman/task/{page.params.id}" data-sveltekit-preload-data="off">Set him a task</a>
+  {#if data.him.canWrite}<a class="lk-btn wide ghost" href="/messages/ask?handle={encodeURIComponent(data.handle ?? '')}" data-sveltekit-reload>Message him</a>{/if}
+  {#if data.him.wins.length}
+    <h2 class="part">His wins</h2>
+    <p>The newest he put on the Wins wall.</p>
+    <ul>{#each data.him.wins as w (w.id)}<li class="lk-card lk-pad" data-win><p>{w.body}</p><p class="meta">{FMT_DAY.format(new Date(w.at))}</p></li>{/each}</ul>
+    <p class="back"><a href="/wins">The Wins wall</a></p>
+  {/if}
+  <p>You see only what he shows. If you're worried he is not safe, <a class="line" href="/help" data-sveltekit-reload>open the help options</a></p>
   <p class="back"><a href="/grootman">Your men</a></p>
 </main>
 </LookPage>
@@ -43,5 +58,6 @@
   h2 a { display: flex; align-items: center; min-height: 48px; color: var(--t-ink); }
   .meta { color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }
   .stand { font-weight: 700; }
+  .line { display: flex; align-items: center; min-height: 48px; }
   .back a { display: inline-flex; align-items: center; min-height: 48px; }
 </style>

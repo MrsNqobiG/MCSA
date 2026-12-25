@@ -3,7 +3,9 @@ import type { PageServerLoad } from './$types';
 import { breakNow } from '$lib/server/grootman-break';
 import { myOffers } from '$lib/server/grootman-match';
 import { steppingBack, wasGrootman } from '$lib/server/grootman-step-back';
+import { menNow } from '$lib/server/grootman-man';
 import { plansOf } from '$lib/server/grootman-check-in';
+import { isGrootman, RULES, rulesRead } from '$lib/server/grootman-rules';
 import { myMen } from '$lib/server/grootman';
 import grootman from '../../../config/grootman.v0.json';
 
@@ -15,6 +17,8 @@ import grootman from '../../../config/grootman.v0.json';
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   if (!locals.session) throw redirect(303, '/signin');
   setHeaders({ 'cache-control': 'no-store' });
-  const me = locals.session.accountId, [men, away, offers, back, walked, plans] = await Promise.all([myMen(me), breakNow(me), myOffers(me), steppingBack(me), wasGrootman(me), plansOf(me)]);
-  return { men: men.map((m) => ({ ...m, plan: plans[m.mentorshipId] ?? null })), away, back, walked, offers: offers.length, unanswered: offers.filter((o) => !o.said).length, most: grootman.startsWithAtMost, onCall: grootman.onCallCard };
+  const me = locals.session.accountId, [men, away, offers, back, walked, plans, his, read, now] = await Promise.all([myMen(me), breakNow(me), myOffers(me), steppingBack(me), wasGrootman(me), plansOf(me), isGrootman(me), rulesRead(me), menNow(me)]);
+  return { his, rules: !read ? 'new' as const : read.version === RULES.version ? 'read' as const : 'changed' as const, men: men.map((m) => ({ ...m, plan: plans[m.mentorshipId] ?? null, wroteAt: now[m.mentorshipId]?.wroteAt ?? null, tasks: now[m.mentorshipId]?.tasks ?? 0 }))
+    .sort((a, b) => (a.plan?.at ?? '9').localeCompare(b.plan?.at ?? '9')), // the next talk first, then by name; never by how active a man is
+    away, back, walked, offers: offers.length, unanswered: offers.filter((o) => !o.said).length, most: grootman.startsWithAtMost, onCall: grootman.onCallCard };
 };

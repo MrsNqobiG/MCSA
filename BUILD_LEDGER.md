@@ -8413,3 +8413,23 @@ Limits first. It needs signal: setting and answering don't wait on the phone. Th
 - Tasks shown before F157 were a labelled made-up one; a signed-out demo build still shows that.
 GUARD: `tests/tier1/grootman-task.test.ts`
 GUARD: `tests/e2e/grootman-task.spec.ts`
+
+### F158 — Grootman rules, and what is recorded about him (GM-27, GM-31) (25 Dec 2026)
+Limits first. The words are ours: no clinician, lawyer or copy reviewer has read them. Reading the rules is asked for, not forced: he can walk with his men without it, and whether it should block is the operator's call. Pay, background checks, training, writing hours and the task list are listed as not settled. The rule that a report pauses his role is decided but not in the app, so the page does not claim it. Both pages need signal. There is no team board part. A yes or no to a pairing uses one line in the log for both sides, so a man who also has a grootman sees that line for either.
+- **`/grootman/rules`:** only what is decided and true in the app today. "I've read the rules" keeps the version and the date. When the version goes up he is asked again and told what changed; a test holds the words to their version.
+- An old page can't say yes to new rules: it sends the version that was on his screen.
+- **`/grootman/record`:** what is kept, who can see it, and what he did and when, 50 at a time, from the tamper-proof log. No man is named in it and nothing a man wrote.
+- **Red first, a real fault:** the log was sorted by its number as text, so "Earlier" repeated lines once a man had more than 50. The paging test caught it before it was committed.
+- In his copy of his data; gone with his account. Migration `0092_grootman_rules_read.sql`.
+GUARD: `tests/tier1/grootman-rules.test.ts`
+GUARD: `tests/unit/grootman-rules.test.ts`
+GUARD: `tests/e2e/grootman-rules.spec.ts`
+
+### F159 — A grootman sees his man, as that man shows himself (N53, GM-11) (25 Dec 2026)
+Limits first. Both pages need signal. His mood colour is not shown: that needs his Net and its own yes. "I'm worried about him" is the help options here; the screen for it belongs to the Crisis builder. The list does not show a weekly check-in a man asked for when he started a course.
+- **One man (N53):** together since, the province and languages on his profile, his three newest wins from the Wins wall, the next time to talk, tasks he is busy with, and "Message him" only when their messages are open.
+- Nothing here is new to see: the profile and the wall already show it. No check-in, mood, journal line or Fireside post, and nothing about how active he is.
+- A block either way leaves the handle and what is between them. When the pair ends the page is gone.
+- **His list (GM-11):** when the two last wrote (not who, not what) and the tasks. The next talk comes first. A task the man finished without telling him still counts as busy, so the count gives nothing away.
+GUARD: `tests/tier1/grootman-man.test.ts`
+GUARD: `tests/e2e/grootman-man.spec.ts`

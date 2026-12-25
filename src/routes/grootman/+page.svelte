@@ -50,6 +50,8 @@
           <b>{m.handle}</b>
           <span>Together since {FMT_DAY.format(new Date(m.since))}</span>
           <span>{m.sharedGoals === 0 ? 'No goals shared yet' : `${m.sharedGoals} goal${m.sharedGoals === 1 ? '' : 's'} shared`}{m.toCosign ? ` · ${m.toCosign} to co-sign` : ''}</span>
+          {#if m.wroteAt}<span>You last wrote to each other {FMT_DAY.format(new Date(m.wroteAt))}</span>{/if}
+          {#if m.tasks}<span>{m.tasks === 1 ? '1 task he is busy with' : `${m.tasks} tasks he is busy with`}</span>{/if}
           {#if m.plan}<span>{m.plan.accepted ? `You talk ${WHEN.format(new Date(m.plan.at))}` : m.plan.mine ? `You suggested ${WHEN.format(new Date(m.plan.at))}` : `He suggested ${WHEN.format(new Date(m.plan.at))}. Say yes, or pick another.`}</span>{/if}
         </a></li>
       {/each}
@@ -58,6 +60,8 @@
     {#if !data.away && !data.back}<a class="lk-btn wide ghost" href="/grootman/break">Take a break</a>{/if}
     {#if !data.back}<p><a class="back" href="/grootman/step-back">Step back for good</a></p>{/if}
   {/if}
+  {#if data.his}<p><a class="back" href="/grootman/rules">{data.rules === 'read' ? 'Grootman rules' : data.rules === 'changed' ? 'The grootman rules changed: please read them' : 'Please read the grootman rules'}</a></p>
+  <p><a class="back" href="/grootman/record">What's recorded about you</a></p>{/if}
 
   <section class="lk-card lk-pad" aria-labelledby="gm-o">
     <h2 id="gm-o">{data.onCall.title}</h2>

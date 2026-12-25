@@ -1051,8 +1051,8 @@
     },
     "GM-11": {
       "status": "partly",
-      "evidence": "/grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts",
-      "note": "F148, F153: handle, together since, goals, what waits and the next time to talk; no last message time or tasks yet"
+      "evidence": "/grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts, tests/e2e/grootman-man.spec.ts, tests/tier1/grootman-man.test.ts",
+      "note": "F148, F153, F159: handle, together since, when they last wrote, tasks he is busy with, the next time to talk (first in the list), goals; no weekly check-in ask from a course yet"
     },
     "GM-34": {
       "status": "works",
@@ -1111,8 +1111,8 @@
     },
     "N53": {
       "status": "partly",
-      "evidence": "/grootman/[id] — tests/e2e/grootman.spec.ts, tests/e2e/grootman-check-in.spec.ts, tests/tier1/grootman-check-in.test.ts",
-      "note": "L433, F153: goals he shared, plan a time to talk; F157: set him a task; no languages or province, wins or worried button yet"
+      "evidence": "/grootman/[id] — tests/e2e/grootman.spec.ts, tests/e2e/grootman-check-in.spec.ts, tests/tier1/grootman-check-in.test.ts, tests/e2e/grootman-man.spec.ts, tests/tier1/grootman-man.test.ts",
+      "note": "L433, F153, F157, F159: goals he shared, his province, languages and newest wins, plan a time to talk, set him a task, message him; the worried button is the help options (the Crisis builder has that screen); his mood colour is not shown"
     },
     "N28": {
       "status": "works",
@@ -1128,6 +1128,16 @@
       "status": "partly",
       "evidence": "/grootman/task/[id] — tests/e2e/grootman-task.spec.ts, tests/tier1/grootman-task.test.ts",
       "note": "F157: set, take back, his answer, confirm; needs signal (the list wants it queued), and the fixed list of tasks is a stand-in for the operator"
+    },
+    "GM-27": {
+      "status": "partly",
+      "evidence": "/grootman/rules — tests/e2e/grootman-rules.spec.ts, tests/tier1/grootman-rules.test.ts, tests/unit/grootman-rules.test.ts",
+      "note": "F158: the decided rules, what is not settled, and a versioned \"I've read them\"; the rest of the rules is OPEN for the operator; needs signal"
+    },
+    "GM-31": {
+      "status": "partly",
+      "evidence": "/grootman/record — tests/e2e/grootman-rules.spec.ts, tests/tier1/grootman-rules.test.ts",
+      "note": "F158: what is kept, who can see it, his own log; no team board (Flexes) part; whether MD-21 is the same page is OPEN; needs signal"
     }
   }
 }

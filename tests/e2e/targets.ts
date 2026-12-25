@@ -154,6 +154,8 @@ export const TARGETS: Target[] = [
   { name: '/safety-plan', url: '/safety-plan', group: 'native' }, // F152: N24, HP-19
   { name: '/grootman/ask', url: '/grootman/ask', group: 'native' }, // F149: A25, asking
   { name: '/grootman/match', url: '/grootman/match', group: 'native' }, // F149: GM-10
+  { name: '/grootman/rules', url: '/grootman/rules', group: 'native' }, // F158: GM-27
+  { name: '/grootman/record', url: '/grootman/record', group: 'native' }, // F158: GM-31
   { name: '/grootman/step-back', url: '/grootman/step-back', group: 'native' }, // F151: GM-35
   { name: '/grootman/break', url: '/grootman/break', group: 'native' }, // F148: GM-34
   { name: '/cosign', url: '/cosign', group: 'native' }, // F12: Plans to back (N117)

@@ -12,11 +12,12 @@
   // or what he types. The app page clears the phone; it and this share one request.
   if (typeof window !== 'undefined' && !/^\/(signin|recover|mfa)/.test(location.pathname)) {
     const app = location.pathname === '/';
-    if (!app && owes('w')) location.replace('/');
+    const help = /^\/help(\/|$)/.test(location.pathname); // F131: nothing takes a man off a help page; the log-out is still finished, quietly
+    if (!app && !help && owes('w')) location.replace('/');
     else if (owes('o')) {
       let typed = false;
       addEventListener('input', () => { typed = true; }, { once: true });
-      void settleOut().then(() => { if (!app && !typed && !owes('o')) location.reload(); }); // this page may have asked before he was out
+      void settleOut().then(() => { if (!app && !help && !typed && !owes('o')) location.reload(); }); // this page may have asked before he was out
     }
   }
 

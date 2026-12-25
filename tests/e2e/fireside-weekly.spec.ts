@@ -111,7 +111,7 @@ test.describe('with the database', () => {
     await expect(b.getByRole('link', { name: 'The weekly Fireside is on now' })).toBeVisible();
 
     // F131: his last words sound heavy, and the hour ends as he sends: the help offer shows, and stays after the box is gone
-    const STILL = `I was still writing. ${JSON.parse(fs.readFileSync('config/lexicon.v1.json', 'utf8')).categories.distress.en[0]}`;
+    const STILL = `I was still writing. ${JSON.parse(fs.readFileSync('config/lexicon.v2.json', 'utf8')).categories.distress.en[0]}`;
     await a.getByLabel('Your answer').fill(STILL);
     await expect(a.locator('main .heavy-offer a[href="/help"]')).toBeVisible();
     await item().getByRole('button', { name: `Close it in ${name}` }).click();

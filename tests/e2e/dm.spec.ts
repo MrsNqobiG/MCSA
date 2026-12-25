@@ -4,7 +4,7 @@ import { openGate } from './gate';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
 
-const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v1.json', import.meta.url), 'utf8'));
+const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v2.json', import.meta.url), 'utf8'));
 
 /**
  * M5.4, F17 (A19, A20, A21, MS-01..MS-04) through the real screens: a locked inbox for a new man; after two posts it opens;

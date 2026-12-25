@@ -6323,6 +6323,13 @@ GUARD: `tests/tier1/mfa.test.ts`. Broken on purpose: with both replay guards tak
 - **What it cannot see:** frames from other sites. The app has none.
 - **GUARD:** `tests/e2e/axe-in-page.spec.ts` (no second tab, and a planted fault is still found; it failed without the change) and `tests/unit/no-frames.test.ts` (fails if the app gets a frame).
 
+## L769 — Firesides and My goals no longer log an error for a man who is not signed in (25 Dec 2026)
+**Limits first:** no man could see this fault; only a browser's own log and Lighthouse showed it. Other addresses still refuse a signed-out man with a 401, as they should: only the two that a public page asks by itself changed.
+- DEFECT: both pages ask the server for something of his as they open (`/api/firesides`, `/api/cosign`). Signed out, the answer was a 401, which browsers log as an error, so Lighthouse gave both pages 96 for best practices.
+- Fix: those two reads now answer "signed out" plainly, as `/api/me` does. Neither gives anything else, and a change (share, join, leave, take back) is still refused. The Firesides page also shows its "can't load" line when the server fails; before, that answer was taken for a list.
+- Not done on purpose: the page's own HTML does not say whether he is signed in. The phone keeps the goals page for no signal, so that word would go stale.
+GUARD: `tests/e2e/signed-out-quiet.spec.ts` (every public page Lighthouse opens, signed out: nothing refused) and `tests/unit/shares-client.test.ts`.
+
 ## L750 — sign-in lockout tests could fail on a slow moment (23 Dec 2026)
 DEFECT: "five wrong passphrases lock the handle" in `tests/tier1/signin-step.test.ts` failed once in PR 41's CI: one of the five was answered "limited". Reported by the supervisor session, whose reading was right as far as it can be shown: when the shared count does not answer in 300 ms, the server counts alone at half the limit, two tries, on purpose (L98). The test assumed the shared count always answers in time.
 - Forced, by locking the limiter's table for one try: slow at try 3, 4 or 5 gives that early "limited"; slow at 1 or 2 changes nothing. The old test, slowed at try 3, fails at the same line with the same message. That run's log does not show the slow moment itself, so it is the likely cause there, not a proven one.
@@ -6391,6 +6398,14 @@ GUARD: `tests/unit/install-browser.test.ts` (failed first; in CI it uses a real 
 - **How:** `tools/e2e-part.mjs` gives each file, longest first, to the part with the least work so far (`config/e2e-times.v0.json`). A file is never cut in two. Workers, retries and time limits are unchanged; no new action or dependency.
 - **Nothing lost:** Playwright's own list for all 12 parts was compared with its full list for each browser: 1338, 1316, 1307, 1316 and 1307 tests, each in exactly one part. `scripts/audit/e2e-parts.mjs` makes the same comparison on what really ran, in the required `report` check; it failed when one file, and when one part, was left out.
 - **GUARD:** `tests/unit/e2e-part.test.ts` and `scripts/audit/e2e-parts.mjs`
+## L778 — first mutation scores for the audit log, consent, care messages and reports, and tests for what got through (25 Dec 2026)
+**Limits first:** the app's code was right and is unchanged; only tests were missing. The scores were taken before the new tests, so each baseline is the measured number. `reports` was measured in four line ranges: in one piece it was cut off at a two-hour limit. There each run stopped at the first failing test, which cannot change a score. These six are not in the weekly CI job; `reports` in one piece, one bug at a time, would pass its four-hour limit.
+- **Scores:** `audit` **61.1%** (11 of 18), `chain-check` **83.9%** (52 of 62), `consent-wording` **62.5%** (30 of 48), `crisis-consent` **75%** (36 of 48), `care` **82.1%** (211 of 257), `reports` **98.4%** (305 of 310).
+- **DEFECT (tests):** bugs like these passed every test: an audit entry lost without a word or a count; "Check the chain" counting entries it never looked at, or running with no time limit; "I'm not safe" answered wrongly when the consent store fails; the words of four consents saved empty, or under the wrong purpose if a screen changed; a care reply saved after the claim went to someone else; two copies of one reply arriving together; a report about a broken address ending in a fault.
+- **Fix:** four new test files. The 98 bugs that got through were planted again: the new tests catch 88 (`audit` 7 of 7, `chain-check` 10 of 10, `crisis-consent` 12 of 12, `consent-wording` 16 of 18, `care` 39 of 46, `reports` 4 of 5).
+- **Still not caught:** the other 10 look harmless on reading: a default that is refused anyway, a ref written in capitals before it is scrambled, an extra look that finds nothing.
+- **OPEN:** `audit-queue` has no score yet; it is being rewritten elsewhere.
+GUARD: `tests/tier1/audit-unwritten.test.ts`, `tests/unit/consent-said-exactly.test.ts`, `tests/tier1/care-edges.test.ts`, `tests/tier1/reports-edges.test.ts`
 
 ## L755 — the recovery page's type error, before main's limit on them drops (24 Dec 2026)
 **Limits first:** one line; what he sees is the same. The page's other type error (`handle`) is older and is left.
@@ -8015,6 +8030,25 @@ Limits first: this removes the harm and the leftover; what makes the empty store
 **CHECKS:** `empty-store.spec.ts` failed 2 of 2 before, passes on Chromium, Firefox and the Safari engine; with dm, week-checkins, log-out and protect-offline 41 of 41 on Firefox and on the Safari engine; Chromium 287 of 287 across those, cosign, sync states, a11y and crisis-path, plus courses, goals and journal.
 GUARD: `tests/e2e/empty-store.spec.ts`
 
+### F163 — The help queue mends an empty leftover store, so "I'm not safe" is kept (25 Dec 2026; found by the Integration/CI builder)
+Limits first: nobody has seen this happen by itself; the empty store is made by hand here too, and what would make one is not shown. Where another tab holds the empty store open, the mend gives up after 1 second and his request goes live only, not kept, as before. The app version before this one cannot open a mended queue, so a rollback would bring the fault back on such a phone. A look (Waiting, log-out) does not mend; only a write does.
+
+**DEFECT:** `mcsa-queue` at version 1 with no tables could keep nothing: not his request, a consent change or a check-in, nor the hint of who is here. With no signal he was told "this phone could not keep it. Please use a number above now", and nothing went later.
+**FIX (`src/lib/offline-queue.js`):** a write that finds tables missing opens the next version, which adds them in one step. It never deletes, unlike F133: a delete could take a request that another tab had just kept. A look treats an empty store as none, so "Nothing is waiting" shows instead of an error. `static/early-help.js` closes an empty store at once, so it can't hold up the mend. A whole queue opens as before, with no added wait; the numbers never wait for any of it.
+**CHECKS:** its 4 tests in all 5 browser projects; 237 neighbouring offline, help, log-out and early-press tests in Chromium and WebKit, 0 failed; 2,208 unit tests; 27 of 27 audits; sizes pass. The full Chromium set and Tier 1 were not run for this change (nothing on the server changed).
+GUARD: `tests/e2e/queue-repair.spec.ts` (on main's code 3 of its 4 fail; the fourth holds the mend's own time limit)
+
+### F164 — The word list knows direct suicide and self-harm wording, and both help cards use it (25 Dec 2026; found by the full build, asked for by the MCSA supervisor)
+Limits first: every new term is ⟦CLINICIAN-UNSIGNED⟧. A list will always miss some wording: spellings and text-speak it does not hold, a double space or line break inside a phrase, hints ("the kids would be better off without me"), and every language but English (isiXhosa and isiZulu stay ⟦NEEDS-SOURCE⟧, Setswana and Afrikaans have no list). The Help button and the report control stay the safety net. A post reaches the queue only with his crisis-features consent, as before. Room and rally replies still show no card, though they do reach the queue. The card still says "Heavy day?", which is the design's wording, not a clinician's.
+
+**DEFECT 1:** the "distress" list held only the design's nine phrases, so "I want to kill myself" matched nothing: no card, no person.
+**DEFECT 2:** the cards in the composer and the design's message screen did not use the config list at all, but the design's own copy of the nine phrases (`src/lib/mockup/logic.js`), so new words alone would have shown no card there.
+**FIX:** `config/lexicon.v2.json`, 47 new English terms after the nine; the last version is kept as `config/lexicon.v1.superseded.json`. Every reader uses version 2, and `src/lib/mockup-runtime/wire.js` decides both cards by it. The matching itself is unchanged.
+**A match does more than ask for a glance:** by the operator's F1 decision it also closes replies on that post, so a false alarm does too.
+**False alarms accepted, for a clinician to read** (all in `tests/fixtures/presort/direct.v2.json`): "kill myself laughing", "wanted to die" from embarrassment, "don't want to die", running "suicides" in training, "Suicide Squad", "take my life seriously", "shoot myself in the foot", "overdose on the pap". Not a false alarm, but the same effect: a man who lost someone to suicide has replies to his post closed. The questions for the clinician are in `docs/quality/signoff/clinician-crisis-path.md`.
+**Left out on purpose, for a clinician to decide:** "kms" and "kys" (here "kms" is kilometres), "cut myself" and "hurt myself" alone (shaving, sport), "don't want to live" alone ("in the city"), "unalive", "don't want to be here anymore", and a man writing about someone else ("he wants to die").
+GUARD: `tests/unit/lexicon-v2.test.ts`, `tests/tier1/lexicon-v2.test.ts`, `tests/e2e/direct-words.spec.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)
@@ -8049,3 +8083,8 @@ GUARD: `tests/unit/safety-kept-early.test.ts` (10 of 14 failed before), `tests/e
 Limits first: a test change only; the half-faded button itself was not reproduced here. At rest the button is 5.71:1 in light mode and 4.88:1 in dark (4.5:1 is the floor). Seen once: PR 84, firefox 3/3, `passphrase-step.spec.ts:32`, contrast on the panel's button.
 The panel's code is fetched when he presses Delete. The test's first look ("no alert") is also true with no panel at all, and `settled()` then found nothing moving. Shown with that code 0.4 s late: no panel on the page when the contrast check starts, so it can meet the button half-way through its fade. The test now waits for the passphrase box first. Nothing it checks was taken away, no time limit changed.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
+
+## L775 — fifteen public pages now say in one line what they are (25 Dec 2026)
+**Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
+- DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
+GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.

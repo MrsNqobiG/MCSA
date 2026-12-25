@@ -62,7 +62,8 @@ for (const crisisOn of [true, false]) {
     await pressEarly(page);
     const kept = await stored(page);
     expect(kept.names).toContain('n');
-    expect(kept.text).not.toMatch(new RegExp(`${handle}|safe|crisis|tag|"at"|\\d{13}`, 'i'));
+    // L783: "tag" with its quotes, as it would stand if readable; three bare letters turn up in the scrambled bytes by chance
+    expect(kept.text).not.toMatch(new RegExp(`${handle}|safe|crisis|"tag"|"at"|\\d{13}`, 'i'));
     await settle(page, '/');
     await expect(ask(page)).toContainText('Nobody has been told');
     await expect(page.locator(NUMBERS).first()).toBeVisible();

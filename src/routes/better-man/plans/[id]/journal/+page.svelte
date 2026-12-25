@@ -8,6 +8,7 @@
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import { journalCheck } from '$lib/journal.js';
   import { MAX_WORDS } from '$lib/goals.js';
   import { addPlanJournal, loadPlanJournals } from '$lib/goals-store.js';
   import { planJournal, planIdOf, PLANS_COPY } from '$lib/plans.js';
@@ -23,6 +24,7 @@
   let error = $state('');
   let saved = $state('');
   let saving = $state(false);
+  let card = $state<ReturnType<typeof journalCheck>['card']>(null);
 
   async function load() {
     if (id === null) { view = 'missing'; return; }
@@ -47,9 +49,10 @@
       const now = await loadPlans(); // G70: deleted in another tab: an entry would be kept where he can never see it
       if (now.state === 'ready' && !now.rows.some((r) => r.id === id)) { error = 'This Plan was deleted on this phone. Nothing was saved; copy your words before you leave.'; return; }
       await addPlanJournal(id, entry);
+      card = journalCheck(Object.values(a).join('\n')).card; // F237, as the journal: on this phone only; never stored with the entry
       a = { wish: '', outcome: '', obstacle: '', ifPart: '', thenPart: '', did: '', happened: '', learned: '', next: '', gratitude: '' };
       entries = [entry, ...entries]; // G70: no second read: if it failed, a saved entry would be called lost
-      saved = 'Saved on this phone.';
+      saved = card ? 'Saved on this phone. A help card is below.' : 'Saved on this phone.';
     } catch {
       error = "This phone's private storage didn't save it. Your words are still in the boxes; try again.";
     } finally { saving = false; }
@@ -103,6 +106,13 @@
     <p role="status" class="ok">{saved}</p>
     <button type="submit" class="lk-btn wide" disabled={!mounted || saving}>{saving ? 'Saving…' : 'Save'}</button>
   </form>
+  {#if card}
+    <aside class="card" data-plain="" aria-labelledby="heavy-title">
+      <p id="heavy-title" class="card-title">{card.title}</p>
+      <p>{card.note}</p>
+      <a href={card.href} data-sveltekit-reload>{card.helpLabel}</a>
+    </aside>
+  {/if}
   {/if}
 
   {#if view === 'ready' && entries.length}
@@ -142,6 +152,10 @@
   fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
   legend { font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); margin-bottom: 4px; }
   label, .lbl { font-weight: 700; font-size: calc(15px * var(--lk-a)); margin: 0; }
+  .card { border: 2px solid var(--t-text); border-radius: var(--lk-radius-btn); padding: 12px 14px; font-family: system-ui, sans-serif; }
+  .card p { margin: 0 0 6px; }
+  .card-title { font-weight: 700; }
+  .card a { display: inline-flex; align-items: center; min-height: 48px; font-weight: 700; color: var(--t-text); }
   input, textarea { min-height: 48px; padding: 10px 12px; border: 1.5px solid var(--t-line); border-radius: var(--lk-radius-btn); background: var(--t-surface); color: var(--t-text); font: inherit; width: 100%; box-sizing: border-box; }
   .err { margin: 0; font-weight: 700; }
   .ok { margin: 0; font-weight: 700; }

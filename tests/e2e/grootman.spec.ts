@@ -59,8 +59,9 @@ test('share a goal → grootman co-signs → the man sees it → he stops sharin
     await groot.getByRole('link', { name: new RegExp(manHandle) }).click();
     await expect(groot.getByRole('heading', { name: 'Walk every morning' })).toBeVisible();
     await expect(groot.getByText('When before work, I will walk to the taxi rank.')).toBeVisible();
-    await groot.getByRole('button', { name: 'Co-sign this goal' }).click();
-    await expect(groot.getByText('Co-signed.')).toBeVisible();
+    await groot.getByRole('link', { name: 'Walk every morning' }).click(); // answered on the goal's own page (F144)
+    await groot.getByRole('button', { name: 'Co-sign', exact: true }).click();
+    await expect(groot.getByText('Co-signed. He will see it.')).toBeVisible();
 
     // the man reloads and sees the co-sign, then stops sharing
     await man.reload();
@@ -68,7 +69,9 @@ test('share a goal → grootman co-signs → the man sees it → he stops sharin
     await man.getByRole('button', { name: 'Stop sharing' }).click();
     await expect(man.getByText(/Stopped sharing/)).toBeVisible();
     // the grootman no longer sees the goal
-    await groot.reload();
+    expect((await groot.reload())?.status()).toBe(404);
+    await groot.goto(origin + '/grootman/requests');
+    await expect(groot.locator('main[data-screen-code="GM-19"]')).toHaveAttribute('data-state', 'ok');
     await expect(groot.getByText('Walk every morning')).toHaveCount(0);
 
     await manCtx.close();

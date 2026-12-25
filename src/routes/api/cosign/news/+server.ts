@@ -19,7 +19,7 @@ export const GET: RequestHandler = async ({ locals }) => {
     const [groot, shares, backers, brothers] = await Promise.all([myGrootman(me), mySharedGoals(me), myBackers(me), whoCanBack(me)]);
     return json({
       signedIn: true, sharesFailed: false, grootman: groot ? groot.handle : null, brothers,
-      shares: [...shares.map(({ shareId, title, cosignedAt, tweak }) => ({ shareId, title, cosignedAt, tweak, brother: false, by: groot?.handle ?? null, seen: false, declined: false })), ...backers.map((b) => ({ ...b, brother: true }))]
+      shares: [...shares.map(({ shareId, title, cosignedAt, declinedAt, tweak, by }) => ({ shareId, title, cosignedAt, tweak, brother: false, by, seen: false, declined: !!declinedAt })), ...backers.map((b) => ({ ...b, brother: true }))]
     }, { headers });
   } catch {
     return json({ signedIn: true, sharesFailed: true, ...NONE }, { headers }); // said as such, never shown as "nothing shared"

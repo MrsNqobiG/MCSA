@@ -2,19 +2,22 @@
  * L433 — Grootman (mentorship) and goal co-signing. A grootman is authorised by a mentorship row (there is no
  * 'grootman' role). A goal is shared only with the man's explicit consent, which the database enforces (0045 trigger);
  * the words are field-encrypted. The grootman sees ONLY the goals his men chose to share, never a journal, a check-in,
- * or anything else. He can co-sign or suggest one line; he can never edit or block a goal (spec §3.2).
+ * or anything else. He can co-sign, suggest one line or step aside; he can never edit or block a goal (spec §3.2).
  */
 import { getPool } from './db';
 import { encryptField, decryptField } from './crypto';
 import { auditEvent } from './audit';
 import { wordings } from './consent-wording';
+import { lines, notify } from './notifications';
 
 export interface Mentee { mentorshipId: string; handle: string; sharedGoals: number; toCosign: number; lastSharedAt: string | null }
 export interface SharedGoal {
-  shareId: string; memberHandle: string; title: string; step: string; daysShowedUp: number;
-  createdAt: string; cosignedAt: string | null; tweak: string | null;
+  shareId: string; mentorshipId: string; memberHandle: string; title: string; step: string; daysShowedUp: number;
+  createdAt: string; cosignedAt: string | null; declinedAt: string | null; tweak: string | null;
+  /** the grootman who has it, or null once they are no longer paired */
+  by: string | null;
 }
-export type ShareResult = { ok: true; shareId: string } | { ok: false; reason: 'no_grootman' | 'consent' | 'empty' };
+export type ShareResult = { ok: true; shareId: string } | { ok: false; reason: 'no_grootman' | 'consent' | 'empty' | 'passed' };
 
 /** His grootman's handle and the day they were paired, if he has an active one. */
 export async function myGrootman(memberId: string): Promise<{ handle: string; since: string } | null> {
@@ -29,11 +32,11 @@ export async function myMen(grootmanId: string): Promise<Mentee[]> {
   const r = await getPool('operational').query(
     `SELECT m.id AS mentorship_id, a.handle,
             count(s.id)::int AS shared,
-            count(s.id) FILTER (WHERE s.cosigned_at IS NULL)::int AS to_cosign,
+            count(s.id) FILTER (WHERE s.answered_at IS NULL)::int AS to_cosign,
             max(s.created) AS last_shared
        FROM operational.mentorship m
        JOIN operational.accounts a ON a.id = m.member_id
-       LEFT JOIN operational.goal_shares s ON s.mentorship_id = m.id
+       LEFT JOIN operational.goal_shares s ON s.mentorship_id = m.id AND s.declined_at IS NULL
       WHERE m.grootman_id = $1 AND m.status = 'active'
       GROUP BY m.id, a.handle ORDER BY a.handle`, [grootmanId]);
   return r.rows.map((x: { mentorship_id: string; handle: string; shared: number; to_cosign: number; last_shared: Date | null }) => ({
@@ -42,20 +45,25 @@ export async function myMen(grootmanId: string): Promise<Mentee[]> {
   }));
 }
 
-/** Every goal his men have shared with him, decrypted. Authorised by the mentorship: only HIS men's shares. */
-export async function sharedForGrootman(grootmanId: string): Promise<SharedGoal[]> {
-  const r = await getPool('operational').query(
-    `SELECT s.id, a.handle, s.title_enc, s.step_enc, s.days_showed_up, s.created, s.cosigned_at, s.tweak_enc
+type Row = { id: string; mentorship_id: string; handle: string; by: string | null; title_enc: Buffer; step_enc: Buffer; days_showed_up: number; created: Date; cosigned_at: Date | null; declined_at: Date | null; tweak_enc: Buffer | null };
+const SHARES = `SELECT s.id, s.mentorship_id, a.handle, CASE WHEN m.status = 'active' THEN g.handle END AS by, s.title_enc, s.step_enc, s.days_showed_up, s.created, s.cosigned_at, s.declined_at, s.tweak_enc
        FROM operational.goal_shares s
        JOIN operational.mentorship m ON m.id = s.mentorship_id
        JOIN operational.accounts a ON a.id = s.member_id
-      WHERE m.grootman_id = $1 AND m.status = 'active'
-      ORDER BY s.cosigned_at IS NOT NULL, s.created DESC`, [grootmanId]);
-  return r.rows.map((x: { id: string; handle: string; title_enc: Buffer; step_enc: Buffer; days_showed_up: number; created: Date; cosigned_at: Date | null; tweak_enc: Buffer | null }) => ({
-    shareId: x.id, memberHandle: x.handle, title: decryptField(x.title_enc), step: decryptField(x.step_enc),
-    daysShowedUp: x.days_showed_up, createdAt: x.created.toISOString(),
-    cosignedAt: x.cosigned_at ? x.cosigned_at.toISOString() : null, tweak: x.tweak_enc ? decryptField(x.tweak_enc) : null
-  }));
+       JOIN operational.accounts g ON g.id = m.grootman_id`;
+const shareOf = (x: Row): SharedGoal => ({
+  shareId: x.id, mentorshipId: x.mentorship_id, memberHandle: x.handle, title: decryptField(x.title_enc), step: decryptField(x.step_enc),
+  daysShowedUp: x.days_showed_up, createdAt: x.created.toISOString(), cosignedAt: x.cosigned_at?.toISOString() ?? null,
+  declinedAt: x.declined_at?.toISOString() ?? null, tweak: x.tweak_enc ? decryptField(x.tweak_enc) : null, by: x.by
+});
+
+/** GM-19: every goal his men have shared with him, the unanswered first. Authorised by the mentorship: only HIS men's shares.
+ *  One he passed on is gone from his lists. */
+export async function sharedForGrootman(grootmanId: string): Promise<SharedGoal[]> {
+  const r = await getPool('operational').query<Row>(
+    `${SHARES} WHERE m.grootman_id = $1 AND m.status = 'active' AND s.declined_at IS NULL
+      ORDER BY s.cosigned_at IS NOT NULL, s.tweak_enc IS NOT NULL, s.created DESC LIMIT 100`, [grootmanId]);
+  return r.rows.map(shareOf);
 }
 
 /** One mentee's shared goals, for the grootman's co-sign screen. Authorised: the mentorship must be his. */
@@ -64,46 +72,35 @@ export async function menteeShares(grootmanId: string, mentorshipId: string): Pr
     `SELECT a.handle FROM operational.mentorship m JOIN operational.accounts a ON a.id = m.member_id
       WHERE m.id = $1 AND m.grootman_id = $2 AND m.status = 'active'`, [mentorshipId, grootmanId])).rows[0];
   if (!m) return null;
-  const r = await getPool('operational').query(
-    `SELECT s.id, a.handle, s.title_enc, s.step_enc, s.days_showed_up, s.created, s.cosigned_at, s.tweak_enc
-       FROM operational.goal_shares s JOIN operational.accounts a ON a.id = s.member_id
-      WHERE s.mentorship_id = $1 ORDER BY s.cosigned_at IS NOT NULL, s.created DESC`, [mentorshipId]);
-  return {
-    handle: m.handle,
-    shares: r.rows.map((x: { id: string; handle: string; title_enc: Buffer; step_enc: Buffer; days_showed_up: number; created: Date; cosigned_at: Date | null; tweak_enc: Buffer | null }) => ({
-      shareId: x.id, memberHandle: x.handle, title: decryptField(x.title_enc), step: decryptField(x.step_enc),
-      daysShowedUp: x.days_showed_up, createdAt: x.created.toISOString(),
-      cosignedAt: x.cosigned_at ? x.cosigned_at.toISOString() : null, tweak: x.tweak_enc ? decryptField(x.tweak_enc) : null
-    }))
-  };
+  const r = await getPool('operational').query<Row>(`${SHARES} WHERE s.mentorship_id = $1 ORDER BY s.cosigned_at IS NOT NULL, s.created DESC`, [mentorshipId]);
+  return { handle: m.handle, shares: r.rows.map(shareOf) };
 }
 
-/** The man's own view: what he has shared, and whether his grootman co-signed or suggested a tweak. */
+/** The man's own view: what he has shared, with whom, and the answer. */
 export async function mySharedGoals(memberId: string): Promise<SharedGoal[]> {
-  const r = await getPool('operational').query(
-    `SELECT s.id, a.handle, s.title_enc, s.step_enc, s.days_showed_up, s.created, s.cosigned_at, s.tweak_enc
-       FROM operational.goal_shares s JOIN operational.accounts a ON a.id = s.member_id
-      WHERE s.member_id = $1 ORDER BY s.created DESC`, [memberId]);
-  return r.rows.map((x: { id: string; handle: string; title_enc: Buffer; step_enc: Buffer; days_showed_up: number; created: Date; cosigned_at: Date | null; tweak_enc: Buffer | null }) => ({
-    shareId: x.id, memberHandle: x.handle, title: decryptField(x.title_enc), step: decryptField(x.step_enc),
-    daysShowedUp: x.days_showed_up, createdAt: x.created.toISOString(),
-    cosignedAt: x.cosigned_at ? x.cosigned_at.toISOString() : null, tweak: x.tweak_enc ? decryptField(x.tweak_enc) : null
-  }));
+  const r = await getPool('operational').query<Row>(`${SHARES} WHERE s.member_id = $1 ORDER BY s.created DESC`, [memberId]);
+  return r.rows.map(shareOf);
 }
 
 /** His own grootman data for a POPIA s23 access export: who mentors him, who he mentors, and the goals he has shared
  *  (his own words, decrypted). rights.ts folds this into the full export. */
-export async function grootmanExport(accountId: string): Promise<{ grootman: string | null; mentees: { handle: string; status: string }[]; sharedGoals: Omit<SharedGoal, 'memberHandle' | 'shareId'>[] }> {
+export async function grootmanExport(accountId: string): Promise<{ grootman: string | null; mentees: { handle: string; status: string }[]; sharedGoals: Omit<SharedGoal, 'memberHandle' | 'shareId' | 'mentorshipId' | 'by'>[]; answersGiven: { to: string; answer: 'cosigned' | 'declined' | null; answeredAt: string; suggestion: string | null }[] }> {
   const op = getPool('operational');
   const g = (await op.query(
     `SELECT a.handle FROM operational.mentorship m JOIN operational.accounts a ON a.id = m.grootman_id WHERE m.member_id = $1 AND m.status = 'active' LIMIT 1`, [accountId])).rows[0];
   const mentees = (await op.query(
     `SELECT a.handle, m.status FROM operational.mentorship m JOIN operational.accounts a ON a.id = m.member_id WHERE m.grootman_id = $1 ORDER BY a.handle`, [accountId])).rows;
   const shares = await mySharedGoals(accountId);
+  // what he answered his men, in his own words; their goals are theirs and are not in his copy
+  const given = (await op.query<Row & { answered_at: Date }>(
+    `SELECT a.handle, s.cosigned_at, s.declined_at, s.answered_at, s.tweak_enc FROM operational.goal_shares s
+       JOIN operational.mentorship m ON m.id = s.mentorship_id JOIN operational.accounts a ON a.id = s.member_id
+      WHERE m.grootman_id = $1 AND s.answered_at IS NOT NULL ORDER BY s.answered_at`, [accountId])).rows;
   return {
     grootman: g ? g.handle : null,
     mentees: mentees.map((x: { handle: string; status: string }) => ({ handle: x.handle, status: x.status })),
-    sharedGoals: shares.map(({ title, step, daysShowedUp, createdAt, cosignedAt, tweak }) => ({ title, step, daysShowedUp, createdAt, cosignedAt, tweak }))
+    sharedGoals: shares.map(({ title, step, daysShowedUp, createdAt, cosignedAt, declinedAt, tweak }) => ({ title, step, daysShowedUp, createdAt, cosignedAt, declinedAt, tweak })),
+    answersGiven: given.map((x) => ({ to: x.handle, answer: x.cosigned_at ? 'cosigned' : x.declined_at ? 'declined' : null, answeredAt: x.answered_at.toISOString(), suggestion: x.tweak_enc ? decryptField(x.tweak_enc) : null }))
   };
 }
 
@@ -120,13 +117,17 @@ export async function shareGoal(memberId: string, g: { title: string; step: stri
     await client.query('BEGIN');
     await client.query(`SELECT pg_advisory_xact_lock(hashtext('grootman:' || $1::text))`, [memberId]);
     const men = await client.query(
-      `SELECT id FROM operational.mentorship WHERE member_id = $1 AND status = 'active' ORDER BY created LIMIT 1`, [memberId]);
+      `SELECT id, grootman_id, (SELECT handle FROM operational.accounts WHERE id = $1) AS me FROM operational.mentorship WHERE member_id = $1 AND status = 'active' ORDER BY created LIMIT 1`, [memberId]);
     if (!men.rowCount) { await client.query('ROLLBACK'); return { ok: false, reason: 'no_grootman' }; }
     // idempotent: the same goal (by title) is not shared twice — return the share he already has (title_enc has a random
     // IV, so a decrypt-compare, not a ciphertext match)
-    const existing = await client.query(`SELECT id, title_enc FROM operational.goal_shares WHERE member_id = $1`, [memberId]);
-    const dupe = existing.rows.find((x: { id: string; title_enc: Buffer }) => decryptField(x.title_enc) === title) as { id: string } | undefined;
-    if (dupe) { await client.query('COMMIT'); return { ok: true, shareId: dupe.id }; }
+    const existing = await client.query(`SELECT id, mentorship_id, declined_at, title_enc FROM operational.goal_shares WHERE member_id = $1`, [memberId]);
+    const dupe = existing.rows.find((x: { title_enc: Buffer }) => decryptField(x.title_enc) === title) as { id: string; mentorship_id: string; declined_at: Date | null } | undefined;
+    if (dupe && dupe.mentorship_id === men.rows[0].id) {
+      await client.query('ROLLBACK'); // nothing was written
+      return dupe.declined_at ? { ok: false, reason: 'passed' } : { ok: true, shareId: dupe.id };
+    }
+    if (dupe) await client.query(`DELETE FROM operational.goal_shares WHERE id = $1`, [dupe.id]); // a grootman he no longer has: this one takes its place
     await client.query(`INSERT INTO operational.consent_wordings (version, purpose, wording) VALUES ($1, $2, $3) ON CONFLICT (version) DO NOTHING`, [word.version, word.purpose, word.wording]);
     const c = await client.query(`INSERT INTO operational.consent_records (account_id, purpose, granted, wording_version) VALUES ($1, 'grootman_share', true, $2) RETURNING id`, [memberId, word.version]);
     const s = await client.query(
@@ -135,6 +136,7 @@ export async function shareGoal(memberId: string, g: { title: string; step: stri
       [men.rows[0].id, memberId, c.rows[0].id, encryptField(title), encryptField(step), Math.max(0, Math.floor(g.daysShowedUp))]);
     shareId = s.rows[0].id;
     await client.query('COMMIT');
+    void notify(men.rows[0].grootman_id, 'Mentions', lines.backAsked(men.rows[0].me), null, 'grootAsked', memberId).catch(() => {});
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {});
     throw e;
@@ -164,25 +166,28 @@ export async function stopSharing(memberId: string, shareId: string): Promise<bo
   return true;
 }
 
-/** The grootman co-signs a shared goal. Only a goal one of his men shared with him. */
-export async function coSign(grootmanId: string, shareId: string): Promise<boolean> {
-  const r = await getPool('operational').query(
-    `UPDATE operational.goal_shares s SET cosigned_at = now()
-      FROM operational.mentorship m
-     WHERE s.id = $1 AND s.mentorship_id = m.id AND m.grootman_id = $2 AND m.status = 'active' AND s.cosigned_at IS NULL`,
-    [shareId, grootmanId]);
-  if (r.rowCount) await auditEvent(grootmanId, 'goal.cosigned', {}); // a state change, no content
-  return !!r.rowCount;
-}
+export type ShareAnswer = { as: 'cosigned' } | { as: 'declined' } | { as: 'tweak'; line: string };
 
-/** The grootman suggests one line. He can never edit or block the goal. */
-export async function suggestTweak(grootmanId: string, shareId: string, tweak: string): Promise<boolean> {
-  const line = tweak.trim();
-  if (!line) return false;
-  const r = await getPool('operational').query(
-    `UPDATE operational.goal_shares s SET tweak_enc = $3
-      FROM operational.mentorship m
-     WHERE s.id = $1 AND s.mentorship_id = m.id AND m.grootman_id = $2 AND m.status = 'active'`,
-    [shareId, grootmanId, encryptField(line.slice(0, 300))]);
-  return !!r.rowCount;
+/** N117, GM-20, GM-21: the grootman's one answer to a goal one of HIS men shared. He co-signs, suggests one line (he may still
+ *  co-sign after it), or steps aside. A co-sign or a pass is final. He can never edit or stop the goal. The man is told. */
+export async function answerShare(grootmanId: string, shareId: string, a: ShareAnswer): Promise<{ ok: true } | { ok: false; reason: 'empty' | 'not_found' | 'answered' }> {
+  const line = a.as === 'tweak' ? a.line.replace(/\s+/g, ' ').trim().slice(0, 300) : null;
+  if (line === '') return { ok: false, reason: 'empty' };
+  const op = getPool('operational');
+  const r = await op.query(
+    `UPDATE operational.goal_shares s SET answered_at = now(), cosigned_at = CASE WHEN $3 = 'cosigned' THEN now() ELSE s.cosigned_at END,
+            declined_at = CASE WHEN $3 = 'declined' THEN now() END, tweak_enc = coalesce($4, s.tweak_enc)
+       FROM operational.mentorship m
+      WHERE s.id = $1 AND s.mentorship_id = m.id AND m.grootman_id = $2 AND m.status = 'active'
+        AND s.declined_at IS NULL AND ($3 = 'tweak' OR s.cosigned_at IS NULL) AND ($3 = 'cosigned' OR s.tweak_enc IS NULL)
+      RETURNING s.member_id, (SELECT handle FROM operational.accounts WHERE id = $2) AS handle`,
+    [shareId, grootmanId, a.as, line ? encryptField(line) : null]);
+  if (!r.rowCount) {
+    const his = await op.query(`SELECT 1 FROM operational.goal_shares s, operational.mentorship m WHERE s.id = $1 AND s.mentorship_id = m.id AND m.grootman_id = $2 AND m.status = 'active'`, [shareId, grootmanId]);
+    return { ok: false, reason: his.rowCount ? 'answered' : 'not_found' };
+  }
+  await auditEvent(grootmanId, a.as === 'cosigned' ? 'goal.cosigned' : 'goal.answered', {}); // a state change, no content
+  const { member_id, handle } = r.rows[0];
+  void notify(member_id, 'Mentions', a.as === 'cosigned' ? lines.backed(handle) : a.as === 'tweak' ? lines.backTweak(handle) : lines.backPassed(handle), null, 'backAnswer').catch(() => {});
+  return { ok: true };
 }

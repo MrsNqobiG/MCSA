@@ -133,6 +133,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'staff_notice': case 'second_look': return '/messages/notices';
     case 'shoutout': return '/shoutouts';
     case 'backAsked': return '/cosign';
+    case 'grootAsked': return '/grootman/requests';
     case 'talk_ask': return ref ? `/messages/requests/${ref}` : '/messages';
     case 'talk_yes': case 'message': return ref ? `/messages/${ref}` : '/messages';
     case 'contact': return '/settings/contact';

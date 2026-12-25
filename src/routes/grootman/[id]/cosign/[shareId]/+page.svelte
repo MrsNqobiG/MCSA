@@ -1,63 +1,70 @@
-<!-- Batch 12 part 2 · N117 Co-sign request (co-signer's view) [D]. Built by the Screens builder, 19 Dec 2026. "@handle asked
-     you to back a goal." → the Plan and only what he shared → "You can't change or stop his goal." → Co-sign → Suggest a
-     tweak (one line) → "I'm worried about him" goes to the help numbers (a grootman never handles a crisis alone: NODE
-     A14 → A7; the grootman worry card is the Crisis team's). "Not me this time" is not built: the server has no decline.
-     Both forms post to the server, so they work with JavaScript off. -->
+<!-- N117 Co-sign request, a grootman's view (GM-20 one line, GM-21 "Not me this time", GM-22 the goal he co-signed). The goal's
+     name, its next step and the days, and nothing else of his. "Worried about him?" opens the help numbers: a grootman never
+     handles a crisis alone (NODE A14). Forms post to the server, so they work with JavaScript off. -->
 <script lang="ts">
+  import { tick } from 'svelte';
   import { enhance } from '$app/forms';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import ReportSheet from '$lib/components/ReportSheet.svelte';
+  import type { SubmitFunction } from './$types';
 
   let { data, form } = $props();
+  const a = $derived(data.share), him = $derived(data.handle ?? '');
+  $effect.pre(() => { if (form?.line) line = form.line; });
+  let busy = $state(false), line = $state(''), lost = $state(false), report = $state(false);
+  // an answer that never arrived keeps the page, and his words, as they are
+  const once: SubmitFunction = () => { busy = true; lost = false; return async ({ result, update }) => {
+    if (result.type === 'error') lost = true; else await update({ reset: false });
+    busy = false; await tick(); document.getElementById('n117-said')?.focus();
+  }; };
 </script>
 
 <svelte:head><title>Co-sign request · Men's Conference SA</title></svelte:head>
 
 <HelpLink />
 <LookPage>
-<main class="cs" data-screen-code="N117">
-  <h1>@{data.handle} asked you to back a goal</h1>
+<main class="ask" data-screen-code="N117" data-answer={a.answer ?? 'none'}>
+  <h1>{him} asked you to co-sign a goal</h1>
   <section class="lk-card lk-pad" aria-labelledby="n117-plan">
-    <h2 id="n117-plan">{data.share.title}</h2>
-    <p>{data.share.step}</p>
-    <p class="meta">Days he showed up: {data.share.daysShowedUp}</p>
+    <h2 id="n117-plan">{a.title}</h2>
+    <p>{a.step}</p>
+    <p class="meta">Days he showed up when he shared it: {a.days}</p>
   </section>
   <p class="meta">This is all he chose to share. You can't change or stop his goal.</p>
-  {#if form?.message}<p class="said" role="status">{form.message}</p>{/if}
+  {#if lost}<p id="n117-said" class="said" role="alert" tabindex="-1">MCSA didn't answer, so we can't say if that went through. Check your signal, then load this page again.</p>
+  {:else if form?.message}<p id="n117-said" class="said" role={form.bad ? 'alert' : 'status'} tabindex="-1">{form.message}</p>{/if}
 
-  {#if data.share.cosignedAt}
-    <p class="said">You co-signed this Plan.</p>
+  {#if a.answer === 'cosigned'}{#if lost || !form?.message}<p class="said">You co-signed this goal. Respect.</p>{/if}<p class="meta">The days don't move here. How he is doing since is his to tell you.</p>{#if a.tweak}<p class="meta">You suggested: {a.tweak}</p>{/if}
+  {:else if a.answer === 'declined'}{#if lost || !form?.message}<p class="said">You passed on this one. His goal carries on.</p>{/if}
   {:else}
-    <form method="POST" action="?/cosign" use:enhance>
-      <button type="submit" class="lk-btn wide">Co-sign</button>
-    </form>
+    <form method="POST" action="?/cosign" use:enhance={once}><button type="submit" class="lk-btn wide" disabled={busy}>Co-sign</button></form>
+    {#if a.answer === null}
+      <form method="POST" action="?/tweak" use:enhance={once} class="tweak">
+        <label for="n117-line">Suggest a tweak (one line)</label>
+        <input id="n117-line" name="line" maxlength="300" required autocomplete="off" bind:value={line} />
+        <button type="submit" class="lk-btn ghost wide" disabled={busy}>Send the suggestion</button>
+      </form>
+      <form method="POST" action="?/pass" use:enhance={once}><button type="submit" class="lk-btn ghost wide" disabled={busy}>Not me this time</button></form>
+    {:else}<p class="meta">You suggested: {a.tweak}</p>{/if}
   {/if}
-
-  {#if data.share.tweak}
-    <p class="meta">You suggested: {data.share.tweak}</p>
-  {:else}
-    <form method="POST" action="?/tweak" use:enhance class="tweak">
-      <label for="n117-line">Suggest a tweak (one line)</label>
-      <input id="n117-line" name="line" maxlength="300" required autocomplete="off" />
-      <button type="submit" class="lk-btn ghost wide">Send the suggestion</button>
-    </form>
-  {/if}
-
-  <p class="worry"><a href="/help" data-sveltekit-reload>I'm worried about him: open the help numbers</a></p>
-  <p><a href="/grootman">Back to your men</a></p>
+  <button type="button" class="lk-btn ghost sm" onclick={() => (report = true)}>Report {him}</button>
+  <p class="links"><a href="/help" data-sveltekit-reload>Worried about him? Open the help numbers</a> <a href="/grootman/requests">All requests</a></p>
 </main>
 </LookPage>
+<ReportSheet bind:open={report} kind="member" ref={him} targetHandle={him} />
 
 <style>
-  .cs { display: flex; flex-direction: column; gap: var(--rel-md); padding: 16px 0 32px; }
-  .cs > :not(.lk-card) { margin-left: 16px; margin-right: 16px; }
-  h1 { font: 500 calc(28px * var(--lk-a)) / 1.1 var(--lk-display); margin: 0; overflow-wrap: anywhere; }
-  h2 { font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); margin: 0 0 8px; overflow-wrap: anywhere; letter-spacing: 0; text-transform: none; color: var(--t-ink); }
-  .cs p { overflow-wrap: anywhere; }
-  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
-  .said { margin: 0; font-weight: 700; }
+  .ask { display: flex; flex-direction: column; gap: 14px; }
+  h1 { overflow-wrap: anywhere; }
+  section { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+  h2 { margin: 0; font: 500 calc(24px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); overflow-wrap: anywhere; }
+  p { margin: 0; font-size: calc(16px * var(--lk-a)); overflow-wrap: anywhere; }
+  .meta { color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }
+  .said { font-weight: 700; }
   .tweak { display: flex; flex-direction: column; gap: 8px; }
-  .tweak label { font-weight: 700; }
-  .tweak input { min-height: 48px; padding: 0 12px; border: 1.5px solid var(--t-line); border-radius: var(--lk-radius-btn); background: var(--t-surface); color: var(--t-text); font: inherit; }
-  .worry a { display: flex; align-items: center; min-height: 48px; font-weight: 700; color: var(--t-text); }
+  label { font-weight: 700; font-size: calc(15px * var(--lk-a)); }
+  input { min-height: 48px; padding: 0 12px; font: inherit; font-size: calc(16px * var(--lk-a)); color: var(--t-ink); background: var(--t-surface); border: 1px solid var(--t-muted); border-radius: var(--lk-radius-card); width: 100%; box-sizing: border-box; }
+  .links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+  .links a { display: inline-flex; align-items: center; min-height: 48px; }
 </style>

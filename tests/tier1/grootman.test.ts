@@ -70,10 +70,10 @@ describe.skipIf(!HAVE_DB)('grootman mentorship and goal co-signing', () => {
     const con = (await op.query(`SELECT granted FROM operational.consent_records WHERE account_id = $1 AND purpose = 'grootman_share' ORDER BY id`, [man.id])).rows;
     expect(con.at(-1)?.granted).toBe(true);
     // co-sign
-    expect(await gm.coSign(groot.id, (r as { shareId: string }).shareId)).toBe(true);
+    expect(await gm.answerShare(groot.id, (r as { shareId: string }).shareId, { as: 'cosigned' })).toEqual({ ok: true });
     expect((await gm.sharedForGrootman(groot.id))[0].cosignedAt).not.toBeNull();
     // suggest one line, encrypted
-    expect(await gm.suggestTweak(groot.id, (r as { shareId: string }).shareId, 'Try the weekend too')).toBe(true);
+    expect(await gm.answerShare(groot.id, (r as { shareId: string }).shareId, { as: 'tweak', line: 'Try the weekend too' })).toEqual({ ok: true });
     expect((await gm.mySharedGoals(man.id))[0].tweak).toBe('Try the weekend too');
   });
 
@@ -84,8 +84,8 @@ describe.skipIf(!HAVE_DB)('grootman mentorship and goal co-signing', () => {
     expect((await gm.sharedForGrootman(stranger.id)).length).toBe(0);
     // the stranger cannot co-sign another grootman's man's goal
     const share = (await gm.sharedForGrootman(groot.id))[0];
-    expect(await gm.coSign(stranger.id, share.shareId)).toBe(false);
-    expect(await gm.suggestTweak(stranger.id, share.shareId, 'nope')).toBe(false);
+    expect(await gm.answerShare(stranger.id, share.shareId, { as: 'cosigned' })).toEqual({ ok: false, reason: 'not_found' });
+    expect(await gm.answerShare(stranger.id, share.shareId, { as: 'tweak', line: 'nope' })).toEqual({ ok: false, reason: 'not_found' });
   });
 
   it('stop sharing deletes the server copy and records the withdrawal; only his own', async () => {
@@ -126,5 +126,88 @@ describe.skipIf(!HAVE_DB)('grootman mentorship and goal co-signing', () => {
       const cols = (await op.query(`SELECT column_name FROM information_schema.columns WHERE table_schema = 'operational' AND table_name = $1`, [t])).rows.map((r: { column_name: string }) => r.column_name);
       for (const p of ['source', 'captured_at', 'derived_from', 'pipeline_version']) expect(cols, `${t}.${p}`).toContain(p);
     }
+  });
+
+  // F144 (GM-19 to GM-22, N117): a grootman can step aside, and the man is told whatever the answer is
+  const news = async (who: string) => (await op.query(`SELECT text, why FROM operational.notifications WHERE account_id = $1 ORDER BY created_at, id`, [who])).rows as { text: string; why: string }[];
+  const share = async (man: string, title: string) => {
+    const r = await gm.shareGoal(man, { title, step: 'When Sunday comes, I will call.', daysShowedUp: 2, consented: true });
+    if (!r.ok) throw new Error(r.reason);
+    return r.shareId;
+  };
+
+  it('he can pass: his alone, once, never after a co-sign or a suggestion; nothing about it can change after', async () => {
+    const man = await join(), groot = await join(), stranger = await join();
+    await mentor(man.id, groot.id); await mentor((await join()).id, stranger.id);
+    const id1 = await share(man.id, 'Call my father');
+    expect(await gm.answerShare(stranger.id, id1, { as: 'declined' })).toEqual({ ok: false, reason: 'not_found' });
+    expect(await gm.answerShare(man.id, id1, { as: 'declined' })).toEqual({ ok: false, reason: 'not_found' });
+    expect(await gm.answerShare(groot.id, id1, { as: 'declined' })).toEqual({ ok: true });
+    for (const a of [{ as: 'declined' }, { as: 'cosigned' }, { as: 'tweak', line: 'Try Saturday' }] as const)
+      expect(await gm.answerShare(groot.id, id1, a)).toEqual({ ok: false, reason: 'answered' });
+    expect((await gm.mySharedGoals(man.id))[0]).toMatchObject({ cosignedAt: null, tweak: null, by: groot.handle });
+    expect((await gm.mySharedGoals(man.id))[0].declinedAt).not.toBeNull();
+
+    const id2 = await share(man.id, 'Save a little'), id3 = await share(man.id, 'Read more');
+    expect(await gm.answerShare(groot.id, id2, { as: 'cosigned' })).toEqual({ ok: true });
+    expect(await gm.answerShare(groot.id, id2, { as: 'declined' })).toEqual({ ok: false, reason: 'answered' });
+    expect(await gm.answerShare(groot.id, id3, { as: 'tweak', line: '  ' })).toEqual({ ok: false, reason: 'empty' });
+    expect(await gm.answerShare(groot.id, id3, { as: 'tweak', line: 'Ten pages' })).toEqual({ ok: true });
+    expect(await gm.answerShare(groot.id, id3, { as: 'tweak', line: 'Twenty pages' })).toEqual({ ok: false, reason: 'answered' });
+    expect(await gm.answerShare(groot.id, id3, { as: 'declined' })).toEqual({ ok: false, reason: 'answered' });
+    expect((await gm.mySharedGoals(man.id)).find((s) => s.title === 'Read more')?.tweak).toBe('Ten pages');
+    // the database keeps it too: never both
+    await expect(op.query(`UPDATE operational.goal_shares SET declined_at = now() WHERE id = $1`, [id2])).rejects.toThrow(/goal_shares_one_answer/);
+  });
+
+  it('one he passed on no longer waits for him, on his list or his count', async () => {
+    const man = await join(), groot = await join();
+    await mentor(man.id, groot.id);
+    const a = await share(man.id, 'Fix the gate'); await share(man.id, 'Paint the wall');
+    expect((await gm.myMen(groot.id))[0]).toMatchObject({ sharedGoals: 2, toCosign: 2 });
+    expect((await gm.sharedForGrootman(groot.id)).map((s) => s.title).sort()).toEqual(['Fix the gate', 'Paint the wall']);
+    await gm.answerShare(groot.id, a, { as: 'declined' });
+    expect((await gm.myMen(groot.id))[0]).toMatchObject({ sharedGoals: 1, toCosign: 1 });
+    expect((await gm.sharedForGrootman(groot.id)).map((s) => s.title)).toEqual(['Paint the wall']);
+  });
+
+  it('both men are told, by handle only, never a word of the goal or the suggestion', async () => {
+    const man = await join(), groot = await join();
+    await mentor(man.id, groot.id);
+    const a = await share(man.id, 'SECRETGOAL one'), b = await share(man.id, 'SECRETGOAL two'), c = await share(man.id, 'SECRETGOAL three');
+    await share(man.id, 'SECRETGOAL one'); // sent twice: the same share, told once
+    await expect.poll(async () => (await news(groot.id)).filter((n) => n.why === 'grootAsked').length).toBe(3);
+    await gm.answerShare(groot.id, a, { as: 'cosigned' }); await gm.answerShare(groot.id, b, { as: 'tweak', line: 'SECRETLINE' }); await gm.answerShare(groot.id, c, { as: 'declined' });
+    await expect.poll(async () => (await news(man.id)).filter((n) => n.why === 'backAnswer').map((n) => n.text).sort()).toEqual([
+      `${groot.handle} can't co-sign this one. Your Plan carries on.`, `${groot.handle} co-signed your Plan.`, `${groot.handle} suggested a small change to your Plan.`].sort());
+    expect(JSON.stringify([await news(man.id), await news(groot.id)])).not.toMatch(/SECRET/);
+  });
+
+  it('after a pass the same grootman is not asked again about that goal, until the man takes it back; a new grootman can be', async () => {
+    const man = await join(), first = await join(), second = await join();
+    const m1 = await mentor(man.id, first.id);
+    const id1 = await share(man.id, 'Learn to weld');
+    await gm.answerShare(first.id, id1, { as: 'declined' });
+    expect(await gm.shareGoal(man.id, { title: 'Learn to weld', step: 'x', daysShowedUp: 0, consented: true })).toEqual({ ok: false, reason: 'passed' });
+    // the pairing ends (an operations task today) and he is paired with another man: the old copy goes, the new man is asked
+    await op.query(`UPDATE operational.mentorship SET status = 'ended' WHERE id = $1`, [m1]);
+    expect((await gm.mySharedGoals(man.id))[0].by).toBeNull(); // never the new man's name on the old man's answer
+    await mentor(man.id, second.id);
+    expect((await gm.mySharedGoals(man.id))[0].by).toBeNull();
+    await share(man.id, 'Learn to weld');
+    expect(await gm.mySharedGoals(man.id)).toMatchObject([{ by: second.handle, declinedAt: null }]);
+    expect((await gm.sharedForGrootman(second.id)).length).toBe(1);
+  });
+
+  it('s23: his pass is in the man\'s copy; the lines the grootman wrote are in the grootman\'s, without the goal', async () => {
+    const man = await join(), groot = await join();
+    await mentor(man.id, groot.id);
+    const a = await share(man.id, 'SECRETGOAL a'), b = await share(man.id, 'SECRETGOAL b');
+    await gm.answerShare(groot.id, a, { as: 'declined' }); await gm.answerShare(groot.id, b, { as: 'tweak', line: 'Start smaller' });
+    expect((await rights.exportData(man.id)).grootman.sharedGoals.find((s) => s.title === 'SECRETGOAL a')?.declinedAt).not.toBeNull();
+    const his = (await rights.exportData(groot.id)).grootman;
+    expect(his.answersGiven).toHaveLength(2);
+    expect(his.answersGiven.map((x) => x.suggestion)).toContain('Start smaller');
+    expect(JSON.stringify(his)).not.toContain('SECRETGOAL');
   });
 });

@@ -24,7 +24,9 @@
   const live = $derived(!!row && stillAsked(cosignState(row.goal, data.shares)));
   const GROOTMAN = ' grootman'; // a leading space: never a handle
   let picked = $state<string | null>(null), busy = $state(false);
-  const to = $derived(picked ?? (data.grootman ? GROOTMAN : ''));
+  // a grootman who passed on this one is not asked again (the server refuses it too)
+  const groot = $derived(row && data.shares.some((s) => !s.brother && s.declined && s.title === row!.goal.title) ? null : data.grootman);
+  const to = $derived(picked ?? (groot ? GROOTMAN : ''));
 
   onMount(async () => {
     if (id === null) { view = 'missing'; return; }
@@ -66,11 +68,11 @@
     <a class="lk-btn wide" href="/better-man/plans/cosign/{already === 'waiting' ? 'sent' : 'answer'}?plan={row.id}">See where it stands</a>
   {:else}
     <p class="lede">Plan: <strong>{row.goal.title}</strong>. It has already started; a co-signer is a bonus, never a gate.</p>
-    {#if data.grootman || data.brothers.length}
+    {#if groot || data.brothers.length}
       <form method="POST" action="?/{to === GROOTMAN ? 'share' : 'brother'}&plan={row.id}" class="send" use:enhance={() => { busy = true; return async ({ update }) => { await update({ reset: false }); busy = false; }; }}>
         <fieldset class="who">
           <legend>Co-signer</legend>
-          {#if data.grootman}<label class="pick"><input type="radio" name="who" checked={to === GROOTMAN} onchange={() => (picked = GROOTMAN)} /> <span>Your grootman, <strong>{data.grootman}</strong></span></label>{/if}
+          {#if groot}<label class="pick"><input type="radio" name="who" checked={to === GROOTMAN} onchange={() => (picked = GROOTMAN)} /> <span>Your grootman, <strong>{groot}</strong></span></label>{/if}
           {#each data.brothers as b (b)}<label class="pick"><input type="radio" name="who" checked={to === b} onchange={() => (picked = b)} /> <span>{b}<small>From your crew</small></span></label>{/each}
         </fieldset>
         <p class="meta">{PLANS_COPY.cosign.whatTheySee} {PLANS_COPY.cosign.brother.note}</p>

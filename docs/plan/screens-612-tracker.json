@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 167,
-    "partly": 58,
+    "works": 172,
+    "partly": 57,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 20,
     "test-only": 11,
-    "not-found": 289,
+    "not-found": 285,
     "stub": 5,
     "not-started": 7,
     "blocked": 0,
@@ -1353,10 +1353,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/cosign, /cosign/[id] — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts",
-      "note": "F12: a brother's view works. The grootman's own view has no \"not me this time\" (grootman design)"
+      "evidence": "/cosign, /cosign/[id], /grootman/[id]/cosign/[shareId] — tests/e2e/cosign-brother.spec.ts, tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts, tests/tier1/cosign.test.ts",
+      "note": "F12 a brother's view, F144 a grootman's"
     },
     {
       "code": "BM-08",
@@ -3751,10 +3751,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/grootman/requests — tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts, tests/tier1/today.test.ts",
+      "note": "F144"
     },
     {
       "code": "N117",
@@ -3762,10 +3762,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/cosign, /cosign/[id] — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts",
-      "note": "F12: a brother's view works. The grootman's own view has no \"not me this time\" (grootman design)"
+      "evidence": "/cosign, /cosign/[id], /grootman/[id]/cosign/[shareId] — tests/e2e/cosign-brother.spec.ts, tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts, tests/tier1/cosign.test.ts",
+      "note": "F12 a brother's view, F144 a grootman's"
     },
     {
       "code": "GM-20",
@@ -3773,10 +3773,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/grootman/[id]/cosign/[shareId] — tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts",
+      "note": "F144: one line, once; a lost answer keeps it"
     },
     {
       "code": "GM-21",
@@ -3784,10 +3784,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/grootman/[id]/cosign/[shareId] — tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts",
+      "note": "F144"
     },
     {
       "code": "GM-22",
@@ -3795,10 +3795,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/grootman/[id]/cosign/[shareId] — tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts",
+      "note": "F144: the co-signed goal shows, but the days are the ones from when he shared it; newer days need his own yes"
     },
     {
       "code": "GM-23",

@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 167 |
-| partly works | 58 |
+| works (checked) | 172 |
+| partly works | 57 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 20 |
 | named in a test only | 11 |
-| not found in code | 289 |
+| not found in code | 285 |
 | skeleton only: hidden, not built (still to do) | 5 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -28,11 +28,11 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | §1 A man's first visit: install, welcome and onboarding | 15 | 11 | 0 | 0 | 4 | 2 | 8 | 3 | 1 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 49 | 4 | 1 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 16 | 18 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 0 | 6 |
+| §3 Better Man: growth, learning and Man Power | 17 | 17 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 0 | 6 |
 | §4 Help: the human safety net | 13 | 3 | 0 | 0 | 4 | 3 | 1 | 29 | 0 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 13 | 0 | 0 | 0 | 1 | 0 | 10 | 0 | 2 | 0 | 2 |
-| §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 51 | 0 | 0 | 1 | 0 |
+| §7 Grootman (mentor) journey | 4 | 1 | 0 | 0 | 0 | 1 | 0 | 47 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 6 | 1 | 0 | 2 | 0 | 4 | 0 | 59 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 1 | 0 | 0 | 0 | 1 | 1 | 1 | 46 | 0 | 4 | 1 | 3 |
@@ -174,7 +174,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N115 | Start a Plan from a lesson | [D] renamed | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
 | N116 | Choose a co-signer | [D] changed | partly works | set by hand | /better-man/plans/cosign/choose — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts — F12: a crew brother or his grootman. A moderator, his Net and "myself" are not offered; nothing is queued offline (it says so) |
 | BM-07 | Co-sign request sent (his waiting view) | [P] changed | works (checked) | set by hand | /better-man/plans/cosign/sent — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts — F12. "Seen" is known for a brother, not for a grootman |
-| N117 | Co-sign request (co-signer's view) | [D] changed | partly works | set by hand | /cosign, /cosign/[id] — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts — F12: a brother's view works. The grootman's own view has no "not me this time" (grootman design) |
+| N117 | Co-sign request (co-signer's view) | [D] changed | works (checked) | set by hand | /cosign, /cosign/[id], /grootman/[id]/cosign/[shareId] — tests/e2e/cosign-brother.spec.ts, tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts, tests/tier1/cosign.test.ts — F12 a brother's view, F144 a grootman's |
 | BM-08 | Co-sign answer (his view) | [P] keep | works (checked) | set by hand | /better-man/plans/cosign/answer — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts — F12 |
 | N91 | My plans | [D] renamed | works (checked) | set by hand | /better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/e2e/plans-offline.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026) — F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages |
 | N92 | Start a Plan (goal + if-then step) | [D] renamed | works (checked) | set by hand | /better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/e2e/plans-offline.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026) — F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages |
@@ -412,11 +412,11 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | GM-16 | Crew huddle: guide view | [D] changed | not found in code | text search |  |
 | GM-17 | Crew reports (guide view) | [P] changed | not found in code | text search |  |
 | GM-18 | Rally words waiting (grootman on duty) | [D] keep | not found in code | text search |  |
-| GM-19 | Co-sign requests | [P] keep | not found in code | text search |  |
-| N117 | Co-sign request (co-signer's view) | [D] changed | partly works | set by hand | /cosign, /cosign/[id] — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts — F12: a brother's view works. The grootman's own view has no "not me this time" (grootman design) |
-| GM-20 | Suggest a tweak | [D] keep | not found in code | text search |  |
-| GM-21 | I can't co-sign this one | [P] keep | not found in code | text search |  |
-| GM-22 | Co-signed goal progress | [P] keep | not found in code | text search |  |
+| GM-19 | Co-sign requests | [P] keep | works (checked) | set by hand | /grootman/requests — tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts, tests/tier1/today.test.ts — F144 |
+| N117 | Co-sign request (co-signer's view) | [D] changed | works (checked) | set by hand | /cosign, /cosign/[id], /grootman/[id]/cosign/[shareId] — tests/e2e/cosign-brother.spec.ts, tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts, tests/tier1/cosign.test.ts — F12 a brother's view, F144 a grootman's |
+| GM-20 | Suggest a tweak | [D] keep | works (checked) | set by hand | /grootman/[id]/cosign/[shareId] — tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts — F144: one line, once; a lost answer keeps it |
+| GM-21 | I can't co-sign this one | [P] keep | works (checked) | set by hand | /grootman/[id]/cosign/[shareId] — tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts — F144 |
+| GM-22 | Co-signed goal progress | [P] keep | partly works | set by hand | /grootman/[id]/cosign/[shareId] — tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts — F144: the co-signed goal shows, but the days are the ones from when he shared it; newer days need his own yes |
 | GM-23 | "I'm worried about him" (grootman) | [D] keep | not found in code | text search |  |
 | GM-24 | Worried flag sent | [D] keep | not found in code | text search |  |
 | GM-25 | If he's in danger: hand-off card | [P] changed | not found in code | text search |  |

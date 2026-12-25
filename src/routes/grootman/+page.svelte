@@ -4,6 +4,7 @@
   // (that would be new crisis behaviour with no consent basis; config.notBuilt lists it).
   import HelpLink from '$lib/HelpLink.svelte';
   let { data } = $props();
+  const waiting = $derived(data.men.reduce((n, m) => n + m.toCosign, 0));
 </script>
 
 <svelte:head><title>Your men · Men's Conference SA</title></svelte:head>
@@ -19,6 +20,7 @@
   {#if data.men.length === 0}
     <p class="gm-empty">You're not set up as a grootman yet. A grootman mentors a small circle of men; the team sets that up. When you are, your men show here.</p>
   {:else}
+    <p class="gm-links"><a href="/grootman/requests">Co-sign requests{waiting ? ` (${waiting} waiting)` : ''}</a></p>
     <ul class="gm-rows">
       {#each data.men as m (m.mentorshipId)}
         <li><a class="gm-row" href="/grootman/{m.mentorshipId}" data-sveltekit-reload>

@@ -49,6 +49,7 @@ export const actions: Actions = {
       return fail(503, { message: 'No connection to the server, so nothing was sent. Your Plan carries on.' });
     }
     if (r.ok) throw redirect(303, `/better-man/plans/cosign/sent?plan=${plan}`);
+    if (r.reason === 'passed') return fail(409, { message: 'Your grootman passed on this goal. Nothing was sent. Pick someone else.' });
     if (r.reason === 'no_grootman') return fail(409, { message: "You don't have a grootman yet. Nothing was sent." });
     return fail(400, { message: 'Could not send that. Nothing was sent.' });
   }

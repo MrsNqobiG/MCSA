@@ -19,6 +19,7 @@ export const actions: Actions = {
     if (!parsed.success) return fail(400, { message: 'Tick the box to share, and keep the goal under 300 characters.' });
     const r = await shareGoal(locals.session.accountId, { title: parsed.data.title, step: parsed.data.step, daysShowedUp: parsed.data.days, consented: true });
     if (r.ok) return { message: 'Shared with your grootman. He can co-sign it.' };
+    if (r.reason === 'passed') return fail(409, { message: "Your grootman can't co-sign this one. Nothing was sent. Your goal carries on." });
     if (r.reason === 'no_grootman') return fail(409, { message: "You don't have a grootman set up yet. Nothing was shared." });
     return fail(400, { message: 'Could not share that. Nothing was sent.' });
   },

@@ -228,7 +228,7 @@
               {#if sharedByTitle.has(r.goal.title)}
                 {@const sh = sharedByTitle.get(r.goal.title)!}
                 <div class="shared-note">
-                  <p>Shared with your grootman.{#if sh.cosignedAt} He co-signed it.{/if}</p>
+                  <p>Shared with your grootman.{#if sh.cosignedAt} He co-signed it.{:else if sh.declinedAt} He can't co-sign this one. Your goal carries on.{/if}</p>
                   {#if sh.tweak}<p class="share-tweak">He suggested: {sh.tweak}</p>{/if}
                   <form method="POST" action="?/stopShare" use:enhance={sendShare}>
                     <input type="hidden" name="shareId" value={sh.shareId} />

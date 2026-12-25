@@ -8252,3 +8252,14 @@ Limits first: picks with no answer are not sent from any other page, so a provin
 - When he came back, a later signal sent the old picks without his tap, although the page said "tap Save". Now only picks he tapped Save on in this visit go by themselves, and never a change made after that tap.
 - The kept picks follow F141: shown and kept only for the man who is here.
 GUARD: `tests/e2e/profile-picks-kept.spec.ts`
+
+### F144 — A grootman can say "Not me this time" (25 Dec 2026)
+Limits first: who is a grootman, and for whom, is still set outside the app, so only made-up pairs exist. The days on a goal he co-signed are the ones from the day it was shared; newer days would need the man's own yes, so GM-22 stays "partly". Goals are matched by name: a new goal with the same name as one he passed on is refused too, until the man takes the old one back. The wording is not reviewed. Not tried on a real phone or with TalkBack.
+- **Before:** a grootman could co-sign or suggest, never step aside, so a man could wait for ever; and the man was told nothing in his notifications, though the page said "He will see it".
+- **Now (GM-19 to GM-22, N117):** `/grootman/requests` lists every goal his men shared, the unanswered first. On the goal's own page he co-signs, suggests one line or passes. A co-sign or a pass is final; the database refuses both on one goal (migration 0085). Each man is told by handle only, never a word of the goal. The request also waits on the grootman's Today card, unless he muted that man.
+- **The man's side:** "He can't co-sign this one. Your Plan carries on", and the same grootman is not offered again for it. If the pairing ends, the old answer never carries the new grootman's name, and the new one can be asked.
+- **One place to answer:** the older forms on `/grootman/[id]` had no word for a lost answer and are gone; that page now lists the goals and opens each one. A lost answer says so and keeps his line.
+- His copy of his data (s23) now holds the pass, and the grootman's holds the answers he gave, without the goal.
+GUARD: `tests/tier1/grootman.test.ts`
+GUARD: `tests/tier1/today.test.ts`
+GUARD: `tests/e2e/grootman-requests.spec.ts`

@@ -570,9 +570,9 @@
       "note": "F12"
     },
     "N117": {
-      "status": "partly",
-      "evidence": "/cosign, /cosign/[id] — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts",
-      "note": "F12: a brother's view works. The grootman's own view has no \"not me this time\" (grootman design)"
+      "status": "works",
+      "evidence": "/cosign, /cosign/[id], /grootman/[id]/cosign/[shareId] — tests/e2e/cosign-brother.spec.ts, tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts, tests/tier1/cosign.test.ts",
+      "note": "F12 a brother's view, F144 a grootman's"
     },
     "BM-31": {
       "status": "stub",
@@ -1013,6 +1013,26 @@
       "status": "works",
       "evidence": "/?screen=bigbro — tests/e2e/my-grootman.spec.ts (chromium, firefox, mobile Safari, 24 Dec 2026)",
       "note": "F96: his own grootman, the day they were paired and what he shares, or plainly none. He can't ask for a grootman or change one in the app (who mentors whom is set outside it). Message him needs the earned inbox (LOCKED rule)"
+    },
+    "GM-19": {
+      "status": "works",
+      "evidence": "/grootman/requests — tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts, tests/tier1/today.test.ts",
+      "note": "F144"
+    },
+    "GM-20": {
+      "status": "works",
+      "evidence": "/grootman/[id]/cosign/[shareId] — tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts",
+      "note": "F144: one line, once; a lost answer keeps it"
+    },
+    "GM-21": {
+      "status": "works",
+      "evidence": "/grootman/[id]/cosign/[shareId] — tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts",
+      "note": "F144"
+    },
+    "GM-22": {
+      "status": "partly",
+      "evidence": "/grootman/[id]/cosign/[shareId] — tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts",
+      "note": "F144: the co-signed goal shows, but the days are the ones from when he shared it; newer days need his own yes"
     }
   }
 }

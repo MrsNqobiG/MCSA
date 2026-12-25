@@ -106,4 +106,18 @@ describe.skipIf(!HAVE_DB)('the Today card (Tier 1)', () => {
     expect(got.find((i) => i.kind === 'cosign')).toMatchObject({ text: 'A brother asks you to back his Plan', href: '/cosign' });
     expect(JSON.stringify(got)).not.toContain('private words');
   });
+
+  it('a goal one of his men shared with him as his grootman, until he answers it; not one from a man he muted', async () => {
+    const groot = await man(), a = await man();
+    await owner.query(`INSERT INTO operational.mentorship (member_id, grootman_id) VALUES ($1, $2)`, [a.id, groot.id]);
+    const gm = await import('../../src/lib/server/grootman');
+    const r = await gm.shareGoal(a.id, { title: 'private words', step: 'When x, I will y.', daysShowedUp: 1, consented: true });
+    const seen = async () => (await t.today(groot.id, 'member')).filter((i) => i.kind === 'cosign');
+    expect(await seen()).toEqual([{ kind: 'cosign', text: 'One of your men asks you to co-sign a goal', at: null, href: '/grootman/requests' }]);
+    await m.setMute(groot.id, a.handle, true);
+    expect(await seen()).toEqual([]);
+    await m.setMute(groot.id, a.handle, false);
+    if (r.ok) await gm.answerShare(groot.id, r.shareId, { as: 'declined' });
+    expect(await seen()).toEqual([]);
+  });
 });

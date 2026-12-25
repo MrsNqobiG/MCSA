@@ -17,7 +17,7 @@ const SOON_MS = 48 * 60 * 60_000;
 
 export async function today(accountId: string, role: string, now = new Date()): Promise<Waiting[]> {
   const op = getPool('operational');
-  // two rounds of four, so one man opening Home never holds every connection
+  // two rounds of four or five, so one man opening Home never holds every connection
   const [sessions, crews, notices, asks] = await Promise.all([
     op.query(`SELECT id, starts_at FROM operational.bookings WHERE member_account_id = $1 AND status = 'confirmed' AND starts_at > $2::timestamptz - interval '1 hour' AND starts_at < $3 ORDER BY starts_at LIMIT 2`,
       [accountId, now, new Date(now.getTime() + SOON_MS)]),
@@ -28,13 +28,15 @@ export async function today(accountId: string, role: string, now = new Date()): 
     op.query(`SELECT count(*)::int AS n FROM operational.staff_notices WHERE account_id = $1 AND read_at IS NULL`, [accountId]),
     requests(accountId)
   ]);
-  const [rallies, plans, card, muted] = await Promise.all([
+  const [rallies, plans, card, muted, goals] = await Promise.all([
     op.query(`SELECT p.id FROM operational.posts p WHERE p.account_id = $1 AND p.deleted_at IS NULL AND NOT p.hidden AND p.rally_asked_at IS NOT NULL AND p.rally_answer IS NULL AND p.rally_opened_at IS NULL AND p.rally_declined_at IS NULL
                  AND EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id <> $1 AND ${notBlocked('$1', 'q.account_id')} AND ${notMuted('$1', 'q.account_id')}) -- one who took it back, or whom he blocked or muted since, asks nothing
                ORDER BY p.rally_asked_at LIMIT 3`, [accountId]),
     askedOfMe(accountId),
     role === 'member' ? myCard(accountId) : null,
-    mutedMen(accountId)
+    mutedMen(accountId),
+    // GM-19: goals his men shared with him as their grootman, still with no answer. Handles only: no goal is read here
+    op.query(`SELECT a.handle FROM operational.goal_shares s JOIN operational.mentorship m ON m.id = s.mentorship_id AND m.status = 'active' JOIN operational.accounts a ON a.id = s.member_id WHERE m.grootman_id = $1 AND s.answered_at IS NULL`, [accountId])
   ]);
   const quiet = new Set(muted); // MS-12: nothing a muted man causes is pushed at him; it still waits in his inbox
   const list: Waiting[] = [];
@@ -53,6 +55,8 @@ export async function today(accountId: string, role: string, now = new Date()): 
   for (const p of rallies.rows) list.push({ kind: 'rally', text: 'Brothers want to rally on your post. Your yes or not now', at: null, href: `/rally/confirm?post=${p.id}` });
   const plan = plans.filter((p) => p.answer === null && !quiet.has(p.handle)).length;
   if (plan) list.push({ kind: 'cosign', text: plan === 1 ? 'A brother asks you to back his Plan' : `${plan} brothers ask you to back their Plans`, at: null, href: '/cosign' });
+  const shared = goals.rows.filter((g: { handle: string }) => !quiet.has(g.handle)).length;
+  if (shared) list.push({ kind: 'cosign', text: shared === 1 ? 'One of your men asks you to co-sign a goal' : `Your men ask you to co-sign ${shared} goals`, at: null, href: '/grootman/requests' });
   if (card?.standing === 'open' && !card.shared) list.push({ kind: 'card', text: 'Your welcome card is ready. Share it, or not', at: null, href: '/welcome/card' });
   return list;
 }

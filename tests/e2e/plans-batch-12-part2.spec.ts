@@ -200,11 +200,11 @@ test('N116 send → BM-07 waiting → N117 tweak + co-sign → BM-08 Use it; the
     await groot.goto(`${origin}/grootman/${mentorship}`);
     await groot.getByRole('link', { name: 'Call my father' }).click();
     await expect(groot.locator('main[data-screen-code="N117"]')).toBeVisible();
-    await expect(groot.getByRole('heading', { name: `@${manHandle} asked you to back a goal` })).toBeVisible();
+    await expect(groot.getByRole('heading', { name: `${manHandle} asked you to co-sign a goal` })).toBeVisible();
     await expect(groot.getByText("You can't change or stop his goal.", { exact: false })).toBeVisible();
     await groot.getByLabel('Suggest a tweak (one line)').fill('call him on Sunday afternoon');
     await groot.getByRole('button', { name: 'Send the suggestion' }).click();
-    await expect(groot.getByText('Your suggestion is saved. He decides.')).toBeVisible();
+    await expect(groot.getByText('Sent. He decides whether to use it.')).toBeVisible();
 
     await man.goto(`${origin}/better-man/plans/cosign/answer?plan=${id}`);
     await expect(man.getByText('call him on Sunday afternoon')).toBeVisible();
@@ -213,7 +213,7 @@ test('N116 send → BM-07 waiting → N117 tweak + co-sign → BM-08 Use it; the
     await expect(man.getByText('When before work, I will call him on Sunday afternoon.')).toBeVisible();
 
     await groot.reload();
-    await groot.getByRole('button', { name: 'Co-sign' }).click();
+    await groot.getByRole('button', { name: 'Co-sign', exact: true }).click();
     await expect(groot.getByText('Co-signed. He will see it.')).toBeVisible();
     await man.goto(`${origin}/better-man/plans/cosign/answer?plan=${id}`);
     await expect(man.getByText(`Co-signed by ${grootHandle}. Respect.`)).toBeVisible();

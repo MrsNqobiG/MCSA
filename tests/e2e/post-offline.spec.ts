@@ -283,3 +283,18 @@ test('F44: in Battery saver a waiting post does not go the moment signal is back
   await page.reload();
   await expect.poll(async () => (await landed(words)).length).toBe(1);
 });
+
+test('G81: posted with no signal while a slow phone is still finding out whose it is: it is kept, and goes', async ({ page }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  const words = 'early ' + name('');
+  await signup(page, name('pv_'));
+  await page.addInitScript(() => { const real = crypto.subtle.digest.bind(crypto.subtle); crypto.subtle.digest = async (...a: Parameters<typeof real>) => { await new Promise((ok) => setTimeout(ok, 2500)); return real(...a); }; });
+  await toHome(page);
+  await page.route('**/api/**', (r) => r.abort());
+  await write(page, words); await share(page);
+  await expect(home(page).locator('.post', { hasText: words })).toContainText('MCSA has not answered yet.');
+  expect(await landed(words)).toEqual([]);
+  await page.unroute('**/api/**');
+  await page.evaluate(() => dispatchEvent(new Event('online')));
+  await expect.poll(async () => (await landed(words)).length, { timeout: 15_000 }).toBe(1);
+});

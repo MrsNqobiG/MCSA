@@ -151,6 +151,27 @@ test('the first time on this phone, he reports a post from Home with no signal: 
   await expect.poll(async () => (await reports(me)).map((r) => r.target_ref)).toEqual([id]);
 });
 
+test('G81: the same on a slow phone that is still finding out whose it is: it is kept, and goes', async ({ page, browser }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  const me = name('pf_'), bro = name('pg_'), words = 'to report ' + name('');
+  const c = await browser.newContext(); const b = await c.newPage(); await signup(b, bro);
+  const id = (await send(b, '/api/posts', { roomId: 'father', body: words })).body.postId as string; await c.close();
+  await signup(page, me);
+  await page.addInitScript(() => { const real = crypto.subtle.digest.bind(crypto.subtle); crypto.subtle.digest = async (...a: Parameters<typeof real>) => { await new Promise((ok) => setTimeout(ok, 1500)); return real(...a); }; });
+  await page.goto('/?screen=home');
+  const post = page.locator('[data-screen-label="A4 Home feed"] .post', { hasText: words });
+  await expect(post).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await page.route('**/api/**', (r) => r.abort());
+  await post.getByRole('button', { name: 'Report', exact: true }).click();
+  await page.getByRole('button', { name: 'Send report' }).click();
+  await expect(page.locator('[data-host-screen="report"]')).toContainText('Kept on this phone.');
+  expect(await reports(me)).toHaveLength(0);
+  await page.unroute('**/api/**');
+  await page.goto('/goals');
+  await expect.poll(async () => (await reports(me)).map((r) => r.target_ref)).toEqual([id]);
+});
+
 test('the block can not go yet but messages can: what he wrote to that man never goes, not even after he unblocks him; his last choice is the one that counts', async ({ page, browser }) => {
   test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
   test.setTimeout(90_000);

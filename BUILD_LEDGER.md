@@ -6287,6 +6287,8 @@ GUARD: `tests/tier1/reports.test.ts` (the F71 test failed first).
 - **N23:** `/help/write` has no scripts and opens with no signal. ⟦NEEDS-SOURCE: a listed line that takes SMS⟧: no source names one, so the SMS goes to someone he picks and the page says why.
 - **HP-14:** three short lines, each beginning "If", because the word list can be wrong about him. "Not now" did nothing on this card or on the ordinary heavy one until today; it now closes them.
 - **X-29:** shown with every request where the site runs on demo rules and sends no real alerts.
+- **DEFECT (mine, found by `tests/e2e/one-request-per-action.spec.ts` in the full run):** after "I'm not safe" the phone asked the server where the request was in a loop, 138 times in 2 seconds: each answer redrew the page, and each redraw asked again. My tests checked the timer list, not the page. It now looks once per visit, and the checker itself refuses a look within 4 seconds unless he taps "Check again". Both new tests failed first.
+- **DEFECT (mine, found by the slow-network tests):** the demo label used the word "alerted", which no line may hold while nothing is confirmed. Reworded; the rule was not changed.
 - **DEFECT (mine, found on review):** "I'm not him" with no signal, then the button again: the screen said the waiting request carried the name. It did not. Fixed; the test failed first.
 GUARD: `tests/tier1/request-status.test.ts`, `tests/unit/request-watch.test.ts`, `tests/unit/showcase.test.ts`, `tests/e2e/help-card.spec.ts`.
 

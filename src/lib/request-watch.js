@@ -10,13 +10,15 @@ const STATES = ['waiting', 'alerted', 'taken', 'nobody_yet', 'closed'];
  */
 export function createRequestWatch(deps) {
   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
-  /** @type {{ ref: string, busy: boolean, timers: ReturnType<typeof setTimeout>[] } | null} */
+  /** @type {{ ref: string, busy: boolean, last: number, timers: ReturnType<typeof setTimeout>[] } | null} */
   let cur = null;
 
-  async function look() {
+  /** @param {boolean} [asked] he tapped "Check again". Anything else waits 4 s after the last look, however often the page asks (F82 DEFECT) */
+  async function look(asked = false) {
     const run = cur;
-    if (!run || run.busy || !deps.up()) return;
+    if (!run || run.busy || !deps.up() || (!asked && Date.now() - run.last < 4000)) return;
     run.busy = true;
+    run.last = Date.now();
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 12000);
     try {
@@ -35,7 +37,7 @@ export function createRequestWatch(deps) {
     start(ref) {
       if (ref && cur?.ref === ref) return;
       stop();
-      if (ref) cur = { ref, busy: false, timers: deps.atSeconds.map((s) => setTimeout(look, s * 1000)) };
+      if (ref) cur = { ref, busy: false, last: 0, timers: deps.atSeconds.map((s) => setTimeout(() => void look(), s * 1000)) };
     }
   };
 }

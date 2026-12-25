@@ -99,6 +99,20 @@ test.describe('N21: where his request is', () => {
     await expect(status(page)).toContainText('Sent to the on-call team');
     await expect(more(page)).not.toContainText('Checked at');
   });
+  test('F82 DEFECT: his data: two looks at most in the first 12 seconds, also after leaving Help and coming back', async ({ page }) => {
+    await join(page, true);
+    await open(page, '/?screen=crisis');
+    let looks = 0;
+    page.on('request', (r) => { if (r.url().endsWith('/api/crisis/tickets/status')) looks++; });
+    await page.locator('[data-action="crisisNotSafe"]').click();
+    await expect(status(page)).toContainText('Sent to the on-call team');
+    await page.waitForTimeout(6000);
+    await page.locator('[data-action="back"]').first().click();
+    await page.locator('[data-action="goHelp"]').first().click();
+    await page.waitForTimeout(5000);
+    expect(looks).toBeGreaterThan(0);
+    expect(looks).toBeLessThanOrEqual(2);
+  });
   test('the real server: a request nobody was alerted to says sent, and no more', async ({ page }) => {
     await join(page, true);
     await open(page, '/?screen=crisis');
@@ -116,7 +130,7 @@ test('X-29: in a demo the request says so, under the numbers', async ({ page }) 
   await expect(page.locator('[data-host="demo-request"]')).toHaveCount(0);
   await page.locator('[data-action="crisisNotSafe"]').click();
   const demo = page.locator('[data-host="demo-request"]');
-  await expect(demo).toContainText('no professional is being alerted');
+  await expect(demo).toContainText('it does not reach a professional');
   await numbersFirst(page, demo);
 });
 

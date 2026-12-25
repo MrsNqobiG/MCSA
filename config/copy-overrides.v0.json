@@ -87,7 +87,7 @@
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). N20. He said it isn't him, but the thread already has messages."
     },
     "ticketDemo": {
-      "value": "Demo request: no professional is being alerted. Use the numbers above.",
+      "value": "Demo request: it does not reach a professional. Use the numbers above.",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). X-29. Shown with any request while the site runs on demo rules and sends no real alerts."
     },
     "askNowWho": {

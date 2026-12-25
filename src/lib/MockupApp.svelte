@@ -240,7 +240,8 @@ import { createRequestWatch } from './request-watch.js';
     up: () => Boolean(v.is?.help) && document.visibilityState === 'visible',
     set: (where) => logic.setState({ x_where: where })
   });
-  $effect(() => { if (v.is?.help) untrack(() => void watch.look()); });
+  const helpUp = $derived(Boolean(v.is?.help)); // once per visit: `v` is rebuilt at every change, its answer included
+  $effect(() => { if (helpUp) untrack(() => void watch.look()); });
 
   const helpRequester = createHelpRequester({
     enqueue: (path, body) => enqueue(path, body, myHandle, { hinted: !signedIn && hinted }), // L94: kept as HIS request (L309: under the hint's tag)
@@ -547,7 +548,7 @@ import { createRequestWatch } from './request-watch.js';
     // A7: a Tier-1 ticket alongside the numbers (never instead of them); best-effort, timed out, silent on failure
     // L93 (F-009 A+B): the numbers are already on screen; the request is kept encrypted on the phone and retried on a
     // bounded schedule with one ref, and the line under the numbers says where it is. Only "not_safe" reaches here.
-    raiseTicket: (_hint, opts) => { helpRequester.start(opts); }, requestOpen: () => helpRequester.open(), handle: () => myHandle, notHim: () => { void helpRequester.notHim(); }, lookAgain: () => { void watch.look(); }, // L133: opts.askedNow — he said Yes in the moment
+    raiseTicket: (_hint, opts) => { helpRequester.start(opts); }, requestOpen: () => helpRequester.open(), handle: () => myHandle, notHim: () => { void helpRequester.notHim(); }, lookAgain: () => { void watch.look(true); }, // L133: opts.askedNow — he said Yes in the moment
     openRoom: (roomId) => { if (roomId.startsWith('c-') && logic.state.x_rooms !== 'ok') void loadCommunity(); loadRoom(roomId); loadAbout(roomId); },
     openPost: (postId) => { location.assign('/posts/' + encodeURIComponent(postId)); },
     // U9 (A17 Saved): his list and one post in or out of it. The button changes only once the server said yes.

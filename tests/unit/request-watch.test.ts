@@ -46,6 +46,14 @@ describe('where his request is (N21)', () => {
     await t.w.look();
     expect(t.calls()).toBe(1);
   });
+  it('F82 DEFECT: a page that asks for a look at every redraw still sends one, not a stream; his own tap always looks', async () => {
+    const t = watch([() => json(200, { ok: true, state: 'waiting' })]);
+    t.w.start('r');
+    for (let i = 0; i < 200; i++) { await t.w.look(); await vi.advanceTimersByTimeAsync(10); }
+    expect(t.calls()).toBe(1);
+    await t.w.look(true);
+    expect(t.calls()).toBe(2);
+  });
   it('two looks at once are one request; after stop or a newer request an old answer is dropped', async () => {
     let answer!: (r: Response) => void;
     const t = watch([() => new Promise<Response>((r) => { answer = r; })]);

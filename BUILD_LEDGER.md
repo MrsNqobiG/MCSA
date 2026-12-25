@@ -6334,6 +6334,19 @@ GUARD: `tests/tier1/reports.test.ts` (the F71 test failed first).
 - **PR-16, HP-11:** one gentle message for each silence, whoever holds him, never after he closed, never while he waits for an answer; then "We're here when you're ready."
 GUARD: `tests/tier1/follow-up.test.ts`, `tests/e2e/follow-up.spec.ts`, `tests/unit/notification-lines.test.ts`.
 
+### F160 — FEAT: who checked which number, and a practice shift (25 Dec; operator: "Build pieces 3 to 9", piece 5)
+**Limits first.**
+- **Recording a check is switched OFF** (`config/number-checks.v0.json` recordBy is empty): who may do it is the operator's to say. No check is on file, so every line shows "Not yet checked".
+- **No "Publish" button.** A check recorded here changes no number, no label and no help card. That stays a change by hand in the build, with its source (§12.4). A failed check tells the admin to tell the operator; the line stays until it is withdrawn there.
+- The card's own line about a check on 4 September is not touched here. Nothing on file proves that check.
+- A check is not kept on the phone when there is no signal. AD-19 (blind re-dial sample) is not built.
+- The practice shift keeps no practice log: a record of how a professional did in training is new personal information, so it waits for the operator. Its wording is ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧.
+
+**What it does**
+- **AD-08, AD-09:** police and ambulance only against an official source with its name and date; every other line only by a person who called or messaged it. The app can add a check, never change or remove one. A check belongs to the number it was made on, so a changed number starts at "Not yet checked".
+- **PR-19:** links from one made-up page to the next. It has no form that posts, no store and no log to reach the real queue with.
+GUARD: `tests/tier1/number-checks.test.ts`, `tests/unit/practice-shift.test.ts`, `tests/e2e/number-checks.spec.ts`.
+
 ### F158 — FEAT: the desk and the messages: hand over, close, decide, and what he sees (25 Dec; operator: "Build pieces 3 to 9", piece 3)
 **Limits first.**
 - Closing a request is built and switched OFF (`config/crisis-desk.v0.json` closeOn): what "finished" means is a clinician's decision. The outcomes are the build's proposal. "Invite him to talk" is off with the ask-first question. "Refer to a service" shows only once a service is listed; none is.

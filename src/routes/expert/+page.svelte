@@ -80,6 +80,7 @@
     <p class="ok" role="status">{data.returnedLine} ({data.returned.length === 1 ? 'one ticket' : `${data.returned.length} tickets`} today, most recently at {new Date(data.returned[0].at).toLocaleTimeString()}.)</p>
   {/if}
 
+  <p class="alerts-link"><a href="/expert/practice" data-sveltekit-reload>Practice shift: made-up requests</a></p>
   <!-- PR-17 -->
   <p class="alerts-link"><a href="/expert/follow-ups" data-sveltekit-reload>From last night: {data.lastNight ?? 'could not be counted, open the list'}</a></p>
 

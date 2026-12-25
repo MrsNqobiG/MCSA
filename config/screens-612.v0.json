@@ -1125,8 +1125,9 @@
       "note": "not built"
     },
     "PR-19": {
-      "status": "not-started",
-      "note": "not built"
+      "status": "partly",
+      "evidence": "tests/unit/practice-shift.test.ts, tests/e2e/number-checks.spec.ts",
+      "note": "/expert/practice: seven made-up steps, nothing sent or kept; no practice log"
     },
     "X-29": {
       "status": "works",
@@ -1151,12 +1152,14 @@
       "note": "/review: a professional, waiting, and no action work; inviting is off (askOn), and referring waits for a first listed service"
     },
     "AD-08": {
-      "status": "not-started",
-      "note": "no staff page; men see every number, labelled where it is not checked"
+      "status": "partly",
+      "evidence": "tests/tier1/number-checks.test.ts, tests/e2e/number-checks.spec.ts",
+      "note": "/admin/numbers: every line, how and when it was checked, by whom, and the log as CSV; no Publish: the card changes only in the build"
     },
     "AD-09": {
-      "status": "not-started",
-      "note": "not built"
+      "status": "partly",
+      "evidence": "tests/tier1/number-checks.test.ts, tests/e2e/number-checks.spec.ts",
+      "note": "/admin/numbers/check: built, switched off until the operator says who may record; not kept offline"
     },
     "CH-W3": {
       "status": "not-started",

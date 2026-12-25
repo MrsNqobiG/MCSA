@@ -9,6 +9,7 @@
   const safety = $derived([
     { href: '/admin/chain', title: 'Audit chain', what: 'Walk the whole hash-chained log and show intact or broken.' },
     { href: '/admin/decrypt', title: 'Decryption monitor', what: data.holds ? `${data.holds} read${data.holds === 1 ? '' : 's'} held for review. ${data.readsToday} today.` : `${data.readsToday} read${data.readsToday === 1 ? '' : 's'} of a record today. None held.`, live: true },
+    { href: '/admin/numbers', title: 'Help numbers', what: 'Every line on the help card, and the last time a person checked it.' },
     { href: '/admin/security', title: 'Security console', what: 'Fixed rules act, AI only flags. Help is never touched, even in a lockdown.' }
   ]);
   // J1 (review): sign-in lands here, so the desk leads on to the queues and back to the app. Links only: each page checks the role.

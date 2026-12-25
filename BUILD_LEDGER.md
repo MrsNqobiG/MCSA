@@ -7784,3 +7784,13 @@ GUARD: `tests/e2e/messages-batch-08-part2.spec.ts`
 - **Seen failing on the old build:** the parts of G70's tests that sat behind an earlier failure were run alone on `9839cfcb`, and each failed there.
 - **Corrected:** G70 named the milestone share test as a guard, but on `3c559631` only the page fix was there. The test is added here.
 GUARD: `scripts/audit/type-ratchet.mjs`, `tests/e2e/honest-pages.spec.ts`, `tests/e2e/onboarding-batch-04-part2.spec.ts` ("N101: the milestone share says only what really happened")
+
+### F130 — The Screens branch's newest commit (G71, main's PR 76) merged in; two fixes carried down to the base (25 Dec 2026)
+Limits first: Chromium only for the browser tests below. The merge brings the Crisis builder's change to `/recover` (new recovery codes ask for the passphrase): none of it is mine, and I changed none of it.
+
+**MERGE:** conflicts in three files, each kept on both sides. `tests/tier1/confirm-himself.test.ts`: my "another man's open page" test and their two new-codes tests. `tests/tier1/firesides.test.ts`: their helper that blanks whole random ids, plus my blanking of any long hex run (F117). `tools/convert-mockup.mjs`: their stricter "a dropped link is named whole" rule for the consent screen, my `later` flags and my dropped `href`/`placeholder` forms; the converter's own drift check passes.
+**CARRIED DOWN:** F125 (Firefox's empty store after log-out) and F127 (the For family scan waits for its button) now sit on the base, so every pull request above gets them.
+**CHECKS:** unit and Tier-1 2,999 passed; 27 of 27 audits; first load 132.38 kB of 140.
+GUARD: `tests/tier1/confirm-himself.test.ts`
+GUARD: `tests/tier1/firesides.test.ts`
+GUARD: `tests/unit/convert-mockup.test.ts`

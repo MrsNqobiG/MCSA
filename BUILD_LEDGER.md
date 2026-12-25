@@ -8012,6 +8012,7 @@ Limits first: the two new lines are ⟦COPY-UNREVIEWED⟧. A man who already set
 
 **DEFECT (left open in F69):** `/recover` took a new passphrase of any length, but every check that asks for it again stops at 200 characters. Such a man could sign in, and could never take a copy of his data, delete his account or get new codes (s23/s24). At sign-up a longer one was refused with "That did not work", and no reason.
 **FIX:** one limit (`MAX_PASSPHRASE`, `src/lib/server/auth.ts`) for setting and for checking. `/recover` says what is wrong before his code is used, so the code still works; sign-up gives the reason.
+- Sign-up's own schema has no longest length now, so it was tried on the built server: with the image's limit (1 MB, `BODY_SIZE_LIMIT` in `Dockerfile`) and with the server's own default, a 2,000,000-character passphrase is refused as a bad request, and 201 to 900,000 characters are refused before any hashing, in under 0.2 seconds.
 GUARD: `tests/tier1/confirm-himself.test.ts` (201 refused at sign-up and recovery, the same code then works with 200, and that one opens his copy; failed first).
 
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)

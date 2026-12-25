@@ -8138,6 +8138,22 @@ Limits first: a test change only; the half-faded button itself was not reproduce
 The panel's code is fetched when he presses Delete. The test's first look ("no alert") is also true with no panel at all, and `settled()` then found nothing moving. Shown with that code 0.4 s late: no panel on the page when the contrast check starts, so it can meet the button half-way through its fade. The test now waits for the passphrase box first. Nothing it checks was taken away, no time limit changed.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
 
+### F135 — On a shared phone, log-out clears only the leaving man's records (25 Dec 2026)
+Operator, 25 Dec 2026, asked whether log-out should clear only the leaving man's journal and goals instead of every man's: "Clear only his".
+Limits first: account deletion still clears the whole phone and still says so (not asked). Settings kept outside his encrypted records (dark mode, sounds, language) start again for everyone, and the panel says it. Things waiting to be sent still go for the whole phone, as before. Where the phone cannot tell who is leaving, everything is cleared, as before. If a delete takes longer than 3 s he is told he is out while the encrypted records are still on the disk; they are deleted before anything in that place is opened or given to a man.
+- Log-out writes down who is leaving before anything else, so closing the app half-way clears the right man's records later. His name comes off the phone's list; his place is marked until its delete has finished.
+- Found reading the change again, before any push: a first version trusted a man's name on a place. After a whole-phone clear that had not finished, the next man was shown the last man's words (`leftovers of a whole-phone clear` failed). A kept set is now proved by the marker it was made under, written down at the log-out; anything else is deleted.
+- The log-out panel no longer says that the other man's records go. "Delete your data" still does.
+GUARD: `tests/e2e/shared-phone.spec.ts`
+GUARD: `tests/e2e/log-out.spec.ts`
+
+### F206 — A delete still waiting when he logs out is not forgotten; what F132 really was (25 Dec 2026)
+- **Limits first:** the CI failure was not caught in the act. Its exact message was made on purpose, in Firefox and Chromium. Why a delete took over 5 seconds on that CI machine is not known. If a new man signs up on the open page before the next open, the note is dropped as before; the old store then goes when the messages are next opened, before anything in it is read.
+- **F132 answered:** a browser lists a store until its delete has finished. The test's own look waited for that delete, then made a new empty store: "version 1, no stores". So his messages were already deleted when it looked. The test now asks the open itself: it had to make the store (gone), or it found one (left behind: that fails, empty or not). It no longer fails only because a delete is slow.
+- **DEFECT (on main):** log-out waits 3 seconds for the deletes, then leaves the page. It crossed off "this phone still needs clearing" either way. A waiting delete does finish after the page has left, but not if the browser is closed first: then his messages stayed on the phone (1 of 1 in Firefox and in Chromium), encrypted, their key beside them, until somebody opened the messages page.
+- **FIX (`src/lib/MockupApp.svelte`):** when the deletes are not done in time the note stays until they are, on this page or at the next open of the app. The same for deleting an account. My first version kept the note until the next open even when the delete ended a moment later; that failed `log-out.spec.ts:90` once in 11 runs in Firefox on a busy machine.
+GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
+
 ## L775 — fifteen public pages now say in one line what they are (25 Dec 2026)
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).

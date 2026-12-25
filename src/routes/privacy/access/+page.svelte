@@ -5,7 +5,7 @@
   let { data } = $props();
 </script>
 
-<svelte:head><title>Who has seen your record</title></svelte:head>
+<svelte:head><title>Who has seen your record</title><meta name="description" content="See which staff roles have opened something of yours on Men's Conference SA, why, and when." /></svelte:head>
 
 <HelpLink />
 

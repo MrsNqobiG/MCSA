@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
-import lexicon from '../../config/lexicon.v1.json';
+import lexicon from '../../config/lexicon.v2.json';
 import gbv from '../../config/gbv.v0.json';
 
 /**

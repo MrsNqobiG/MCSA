@@ -61,7 +61,7 @@ import { LOCALES, STRINGS, INCOMPLETE, INCOMPLETE_SUFFIX, A11Y_KEYS } from '../g
 import copyDefaults from '../mockup/copy-defaults.json';
 import gbv from '../../../config/gbv.v0.json';
 import copyOverrides from '../../../config/copy-overrides.v0.json';
-import lexicon from '../../../config/lexicon.v1.json';
+import lexicon from '../../../config/lexicon.v2.json';
 import triage from '../../../config/triage.v0.json';
 import { presortWith } from '../lexicon.js';
 import { extraCrisisLines, labelOverrides, withdrawnLines } from '../generated/crisis-lines';
@@ -408,7 +408,9 @@ export function wire(logic, host) {
     }
     v.routeBody = gbvHit ? gbv.routingCard.body : copyDefaults.routeBody;
     v.routeNote = gbvHit ? gbv.routingCard.note : (copyOverrides.overrides.routeNote?.value ?? copyDefaults.routeNote);
-    if (gbvHit) v.distress = true;
+    // F164: both help cards go by the app's one word list. The design's own copy of nine phrases showed no card for "kill myself"
+    v.distress = hit.categories.length > 0;
+    v.dmDistress = presortWith(lexicon, s.dmText ?? '').categories.length > 0;
 
     // A8: operator-approved extra rows, same shape the mock-up gives its own
     if (Array.isArray(v.lines)) {

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { revealRegistration } from '$lib/server/experts';
-import { REASON_MOST, rolesTaken, takeRoleAway } from '$lib/server/role-removal';
+import { REASON_MOST, answerLook, rolesTaken, takeRoleAway } from '$lib/server/role-removal';
 import { QUIET_DAYS, RECHECK_MONTHS, recordRecheck, staffWithAccess } from '$lib/server/staff-access';
 
 // plain page: the app's own code is not loaded here
@@ -13,7 +13,7 @@ export const csr = false;
 const admin = (locals: App.Locals) => requireStaff(locals, ['admin'], 'admin role');
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
-  const me = admin(locals), base = { months: RECHECK_MONTHS, quietDays: QUIET_DAYS, saved: url.searchParams.has('saved'), removed: url.searchParams.has('removed'), me: me.accountId, most: REASON_MOST };
+  const me = admin(locals), base = { months: RECHECK_MONTHS, quietDays: QUIET_DAYS, saved: url.searchParams.has('saved'), removed: url.searchParams.has('removed'), looked: url.searchParams.get('looked'), me: me.accountId, most: REASON_MOST };
   try { return { ...base, down: false, staff: await staffWithAccess(me), taken: await rolesTaken(me) }; } catch { return { ...base, down: true, staff: [], taken: [] }; }
 };
 const Show = z.object({ id: z.uuid(), why: z.string().trim().min(1).max(200) });
@@ -25,7 +25,16 @@ const SAY = {
 };
 const Remove = z.object({ id: z.uuid(), was: z.enum(['admin', 'moderator', 'expert']), reason: z.string().trim().min(1).max(REASON_MOST) });
 const NOT_TAKEN = { forbidden: 'You are not an admin any more, so nothing changed.', bad_reason: 'Write why first. Nothing changed.', own_role: 'You can\'t take your own role away. Ask another admin. Nothing changed.', changed: 'This person\'s role changed since you opened the page. Nothing changed now. Look again below.' };
+const Answer = z.object({ id: z.uuid(), outcome: z.enum(['stays', 'changes']), reason: z.string().trim().min(1).max(REASON_MOST) });
+const NOT_ANSWERED = { forbidden: NOT_TAKEN.forbidden, bad_reason: 'Pick what you decide, and write why. Nothing changed.', own: 'You took this role away, so a different admin must answer. Nothing changed.', gone: 'This one has an answer already. Nothing changed.' };
 export const actions: Actions = {
+  look: async ({ locals, request }) => {
+    const me = admin(locals), p = Answer.safeParse(Object.fromEntries(await request.formData()));
+    if (!p.success) return fail(400, { message: NOT_ANSWERED.bad_reason });
+    let r; try { r = await answerLook(me, p.data.id, p.data.outcome, p.data.reason); } catch { return fail(503, { message: 'MCSA could not save that. Look at the list below to see if it went through.' }); }
+    if (!r.ok) return fail(409, { message: NOT_ANSWERED[r.reason] });
+    throw redirect(303, `/admin/access?looked=${r.next}`);
+  },
   remove: async ({ locals, request }) => {
     const me = admin(locals), p = Remove.safeParse(Object.fromEntries(await request.formData()));
     if (!p.success) return fail(400, { message: NOT_TAKEN.bad_reason });

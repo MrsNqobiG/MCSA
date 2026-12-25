@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 181,
-    "partly": 105,
+    "partly": 106,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 232,
+    "not-found": 231,
     "stub": 3,
     "not-started": 8,
     "blocked": 0,
@@ -4906,10 +4906,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/staff/ended — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts",
+      "note": "F183, F189: removed, why, what it changes, and a second look by an admin who did not decide it. Suspended, lapsed and below a rating threshold are not built: nobody has decided what happens then"
     },
     {
       "code": "PR-54",
@@ -5382,7 +5382,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/admin/access — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts",
-      "note": "F183: the staff list and taking a role away. Inviting staff and giving a role are not built: a new role waits for a second admin (AD-02)"
+      "note": "F183: the staff list and taking a role away. A role is given on /admin/approvals by two admins (F188). Inviting a new person by link is not built"
     },
     {
       "code": "AD-01",

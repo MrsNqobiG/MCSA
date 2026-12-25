@@ -29,7 +29,7 @@
     { href: '/admin/events', title: 'Events', what: 'Post an event, call one off, and see how many are coming.', live: false },
     { href: '/admin/log', title: 'The log', what: 'What staff and the system did, newest first. No names.', live: false },
     { href: '/admin/approvals', title: 'Things that need two admins', what: data.approvals ? `${data.approvals} waiting for a yes or a no.` : 'Nothing is waiting.', live: data.approvals > 0 },
-    { href: '/admin/access', title: 'Who has access', what: 'Every staff role, when it was last used, and registrations to look up again.', live: false },
+    { href: '/admin/access', title: 'Who has access', what: data.looksWaiting ? `${data.looksWaiting} asking for a second look at a role that was taken away.` : 'Every staff role, when it was last used, and registrations to look up again.', live: data.looksWaiting > 0 },
     { href: '/staff/shift', title: 'Your shift', what: 'Start and end a shift, what is waiting, and notes from earlier shifts.', live: false },
     { href: '/staff/record', title: 'My record', what: 'What is written down about your own work.', live: false },
     { href: '/expert/alerts', title: 'Phone alerts', what: 'Your own phones, and who on call has none set up.', live: false }

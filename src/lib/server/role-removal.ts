@@ -1,5 +1,7 @@
 import { getPool } from './db';
+import { askRole } from './approvals';
 import { auditEvent } from './audit';
+import { decryptField, encryptField } from './crypto';
 import { lines, notify } from './notifications';
 
 /**
@@ -47,14 +49,59 @@ export async function takeRoleAway(admin: { accountId: string; role: string }, i
   for (const m of men) void notify(m.member, 'Mentions', m.confirmed ? lines.bookingCalledOff(handle, m.day, m.time) : lines.bookingDeclined(handle), null, 'booking').catch(() => {});
   return { ok: true };
 }
-export interface Taken { handle: string; was: string; by: string | null; at: string; reason: string }
-export async function rolesTaken(admin: { role: string }): Promise<Taken[]> {
+/** what he wrote when he asked for a second look; null when it can't be read just now */
+const said = (b: Buffer | null) => { try { return b ? decryptField(b) : null; } catch { return null; } };
+export interface Taken { id: string; handle: string; was: string; by: string | null; at: string; reason: string; look: { words: string | null; at: string; mine: boolean; outcome: Look | null; answer: string | null; answeredBy: string | null } | null }
+export type Look = 'stays' | 'changes';
+export async function rolesTaken(admin: { accountId: string; role: string }): Promise<Taken[]> {
   if (admin.role !== 'admin') throw new Error('forbidden');
   return (await getPool('operational').query(
-    `SELECT a.handle, r.was, b.handle AS by, r.removed_at, r.reason FROM operational.role_removals r JOIN operational.accounts a ON a.id = r.account_id LEFT JOIN operational.accounts b ON b.id = r.removed_by ORDER BY r.removed_at DESC LIMIT 50`)).rows
-    .map((r) => ({ handle: r.handle, was: WAS[r.was], by: r.by, at: r.removed_at.toISOString(), reason: r.reason }));
+    `SELECT r.*, a.handle, b.handle AS by, l.handle AS answered_by FROM operational.role_removals r JOIN operational.accounts a ON a.id = r.account_id LEFT JOIN operational.accounts b ON b.id = r.removed_by LEFT JOIN operational.accounts l ON l.id = r.look_by
+      ORDER BY (r.look_at IS NOT NULL AND r.look_outcome IS NULL) DESC, r.removed_at DESC LIMIT 50`)).rows
+    .map((r) => ({ id: r.id, handle: r.handle, was: WAS[r.was], by: r.by, at: r.removed_at.toISOString(), reason: r.reason,
+      look: r.look_at ? { words: said(r.look_enc), at: r.look_at.toISOString(), mine: r.removed_by === admin.accountId, outcome: r.look_outcome, answer: r.look_reason, answeredBy: r.answered_by } : null }));
 }
-/** MD-25 and his data copy: his own only. Who did it is not said: he can write to the team. */
-export async function myRoleEnded(me: string): Promise<{ was: string; at: string; reason: string }[]> {
-  return (await getPool('operational').query('SELECT was, removed_at, reason FROM operational.role_removals WHERE account_id = $1 ORDER BY removed_at DESC', [me])).rows.map((r) => ({ was: WAS[r.was], at: r.removed_at.toISOString(), reason: r.reason }));
+export interface Ended { id: string; was: string; at: string; reason: string; asked: { words: string | null; at: string } | null; answer: { outcome: Look; reason: string; at: string } | null }
+/** PR-47, MD-25 and his data copy: his own only. Who did it is not said: he can write to the team. */
+export async function myRoleEnded(me: string): Promise<Ended[]> {
+  return (await getPool('operational').query('SELECT * FROM operational.role_removals WHERE account_id = $1 ORDER BY removed_at DESC', [me])).rows.map((r) => ({
+    id: r.id, was: WAS[r.was], at: r.removed_at.toISOString(), reason: r.reason, asked: r.look_at ? { words: said(r.look_enc), at: r.look_at.toISOString() } : null,
+    answer: r.look_outcome ? { outcome: r.look_outcome, reason: r.look_reason, at: r.look_decided_at.toISOString() } : null }));
 }
+
+/** F189 (PR-47). Once for each removal, and never by anybody but him. */
+export const LOOK_MOST = 600;
+export async function askLook(me: string, id: string, words: string): Promise<boolean> {
+  const text = words.trim(); if (!text || text.length > LOOK_MOST) return false;
+  const op = getPool('operational');
+  if (!(await op.query('UPDATE operational.role_removals SET look_enc = $3, look_at = now() WHERE id = $1 AND account_id = $2 AND look_at IS NULL', [id, me, encryptField(text)])).rowCount) return false;
+  await auditEvent(me, 'role.look_asked', { removal: id });
+  for (const a of (await op.query(`SELECT a.id FROM operational.accounts a WHERE a.role = 'admin' AND a.deletion_requested_at IS NULL AND a.id IS DISTINCT FROM (SELECT removed_by FROM operational.role_removals WHERE id = $1)`, [id])).rows) void notify(a.id, 'System', lines.lookAsked(), null, 'lookAsked').catch(() => {});
+  return true;
+}
+/**
+ * An admin who did not take the role away answers. "Changes" gives nothing back by itself: a moderator or admin role is asked for and needs
+ * yet another admin (AD-02); a professional goes back to the list where a person checks his papers, and opens nothing until then.
+ */
+export async function answerLook(admin: { accountId: string; role: string }, id: string, outcome: Look, reason: string): Promise<{ ok: true; next: 'none' | 'approval' | 'check' } | { ok: false; reason: 'forbidden' | 'bad_reason' | 'own' | 'gone' }> {
+  if (admin.role !== 'admin') return { ok: false, reason: 'forbidden' };
+  const why = reason.trim(); if (!why || why.length > REASON_MOST) return { ok: false, reason: 'bad_reason' };
+  const c = await getPool('operational').connect(); let r;
+  try {
+    await c.query('BEGIN'); await c.query(`SELECT pg_advisory_xact_lock(hashtext('staff-roles'))`);
+    const still = (await c.query(`SELECT 1 FROM operational.accounts WHERE id = $1 AND role = 'admin' AND deletion_requested_at IS NULL`, [admin.accountId])).rowCount;
+    r = still ? (await c.query('SELECT r.account_id, r.was, r.removed_by, a.handle, a.role FROM operational.role_removals r JOIN operational.accounts a ON a.id = r.account_id WHERE r.id = $1 AND r.look_at IS NOT NULL AND r.look_outcome IS NULL FOR UPDATE OF r', [id])).rows[0] : null;
+    const no = !still ? 'forbidden' : !r ? 'gone' : r.removed_by === admin.accountId ? 'own' : null;
+    if (no) { await c.query('ROLLBACK'); return { ok: false, reason: no }; }
+    await c.query('UPDATE operational.role_removals SET look_outcome = $2, look_reason = $3, look_by = $4, look_decided_at = now() WHERE id = $1', [id, outcome, why, admin.accountId]);
+    if (outcome === 'changes' && r.was === 'expert') await c.query(`UPDATE operational.accounts SET role = 'expert', expert_status = 'pending' WHERE id = $1 AND role = 'member' AND deletion_requested_at IS NULL`, [r.account_id]);
+    await c.query('COMMIT');
+  } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+  await auditEvent(admin.accountId, 'role.look_answered', { removal: id, outcome, reason: why.slice(0, 200) });
+  void notify(r.account_id, 'System', lines.lookAnswered(), null, 'lookAnswered').catch(() => {});
+  if (outcome !== 'changes') return { ok: true, next: 'none' };
+  if (r.was === 'expert') return { ok: true, next: 'check' };
+  await askRole(admin, r.handle, r.was, `After a second look: ${why}`.slice(0, REASON_MOST));
+  return { ok: true, next: 'approval' };
+}
+export async function looksWaiting(): Promise<number> { return (await getPool('operational').query('SELECT count(*)::int AS n FROM operational.role_removals WHERE look_at IS NOT NULL AND look_outcome IS NULL')).rows[0].n; }

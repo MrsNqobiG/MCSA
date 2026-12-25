@@ -18,6 +18,7 @@
   {#if form && 'message' in form && form.message}<p class="box" role="alert">{form.message}</p>{/if}
   {#if data.saved}<p class="box" role="status">Saved. His next check is due in {data.months} months.</p>{/if}
   {#if data.removed}<p class="box" role="status">Done. The role is taken away, and the other admins are told.</p>{/if}
+  {#if data.looked}<p class="box" role="status">Answered, and he is told.{data.looked === 'approval' ? ' Another admin must now agree to give the role back.' : data.looked === 'check' ? ' He is on the list of professionals whose papers a person checks.' : ''}</p>{/if}
   {#if data.down}
     <p class="box" role="alert">The list could not be loaded. Open this page again in a moment.</p>
   {:else}
@@ -55,7 +56,13 @@
     {/each}
     <a class="back" href="/admin/approvals">Give somebody a staff role</a>
     <h2>Roles taken away</h2>
-    {#if data.taken.length}<ul class="rows">{#each data.taken as t (t.at + t.handle)}<li><b>{t.handle}</b><span>Was {t.was}. {day(t.at)}, by {t.by ?? 'an admin whose account is gone'}.</span><span>Reason: {t.reason}</span></li>{/each}</ul>{:else}<p>None.</p>{/if}
+    {#if data.taken.length}<ul class="rows">{#each data.taken as t (t.id)}<li><b>{t.handle}</b><span>Was {t.was}. {day(t.at)}, by {t.by ?? 'an admin whose account is gone'}.</span><span>Reason: {t.reason}</span>{#if t.look}<div class="look"><b>He asks for a second look. {day(t.look.at)}.</b><span class="said">{t.look.words ?? 'His words could not be read.'}</span>
+        {#if t.look.outcome}<span><b>{t.look.outcome === 'stays' ? 'The decision stays.' : 'The decision changes.'}</b> {t.look.answer}{t.look.answeredBy ? ` (${t.look.answeredBy})` : ''}</span>
+        {:else if t.look.mine}<span>You took this role away, so a different admin answers.</span>
+        {:else}<form method="POST" action="?/look" class="fields"><input type="hidden" name="id" value={t.id} />
+          <fieldset><legend>What do you decide about {t.handle}?</legend><label class="tick"><input type="radio" name="outcome" value="stays" required /> It stays</label><label class="tick"><input type="radio" name="outcome" value="changes" required /> It changes</label></fieldset>
+          <p>{t.was === 'professional' ? 'If it changes, a person checks the papers again before anything opens.' : 'If it changes, yet another admin must agree to give the role back.'}</p>
+          <label>Why (he reads this)<input name="reason" required maxlength={data.most} /></label><button aria-label="Send the answer to {t.handle}">Send the answer</button></form>{/if}</div>{/if}</li>{/each}</ul>{:else}<p>None.</p>{/if}
   {/if}
   <a class="back" href="/admin/roles">What each role can see</a>
   <a class="back" href="/admin">Back to the admin page</a>
@@ -69,4 +76,6 @@
   legend { font-weight: 700; padding: 0; }
   .plain-page .tick { flex-direction: row; align-items: center; min-height: 48px; }
   .plain-page .tick input { width: 24px; height: 24px; min-height: 0; flex: none; accent-color: var(--ink); }
+  .look { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+  .said { white-space: pre-line; }
 </style>

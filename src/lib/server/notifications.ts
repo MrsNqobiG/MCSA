@@ -62,6 +62,8 @@ export const lines = {
   roleEnded: () => 'Your staff role has ended. Open this to see why.',
   roleTaken: () => 'Another admin took a staff role away. Look at it under Who has access.',
   roleGiven: () => 'You have a staff role now. Read what is written down about you first.',
+  lookAsked: () => 'Somebody asks for a second look at a role that was taken away.',
+  lookAnswered: () => 'Your second look has an answer. Open this to read it.',
   approvalAsked: () => 'Another admin asks for something that needs two people. Look at it.',
   approvalDone: () => 'Another admin has decided what you asked for.',
   eventOff: (title: string) => `${title} is called off. Open it to see why.`,
@@ -174,8 +176,8 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'talk_ask': return ref ? `/messages/requests/${ref}` : '/messages';
     case 'talk_yes': case 'message': return ref ? `/messages/${ref}` : '/messages';
     case 'contact': return '/settings/contact';
-    case 'roleEnded': return '/staff/ended';
-    case 'roleTaken': return '/admin/access';
+    case 'roleEnded': case 'lookAnswered': return '/staff/ended';
+    case 'roleTaken': case 'lookAsked': return '/admin/access';
     case 'roleGiven': return '/staff/notice';
     case 'approvalAsked': case 'approvalDone': return '/admin/approvals';
     case 'eventOff': return ref ? `/events/on/${ref}` : '/events';

@@ -39,7 +39,7 @@ describe.skipIf(!HAVE_DB)('taking a staff role away', () => {
     for (const m of [a, b]) { expect((await bk.myBookings(m.id))[0].status).toBe('declined'); await expect.poll(async () => (await n.listNotifications(m.id))[0]?.why).toBe('booking'); }
     await expect.poll(async () => (await n.listNotifications(other.id)).map((x) => x.why)).toContain('roleTaken'); expect((await n.listNotifications(admin.id)).map((x) => x.why)).not.toContain('roleTaken');
     await expect.poll(async () => (await n.listNotifications(pro.id)).map((x) => x.why)).toContain('roleEnded');
-    const mine = await r.myRoleEnded(pro.id); expect(mine).toEqual([{ was: 'professional', at: expect.any(String), reason: why }]); expect(await r.myRoleEnded(a.id)).toEqual([]);
+    const mine = await r.myRoleEnded(pro.id); expect(mine).toEqual([{ id: expect.any(String), asked: null, answer: null, was: 'professional', at: expect.any(String), reason: why }]); expect(await r.myRoleEnded(a.id)).toEqual([]);
     expect((await (await import('../../src/lib/server/rights')).exportData(pro.id)).staffRoleEnded).toEqual(mine);
     expect((await r.rolesTaken(admin))[0]).toMatchObject({ handle: pro.handle, was: 'professional', by: admin.handle, reason: why }); await expect(r.rolesTaken({ role: 'moderator' })).rejects.toThrow('forbidden');
     expect((await owner.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'role.taken_away'`, [admin.id])).rows).toEqual([{ meta: { accountId: pro.id, was: 'expert', reason: why } }]);
@@ -56,5 +56,27 @@ describe.skipIf(!HAVE_DB)('taking a staff role away', () => {
       const [x, y] = [await one('admin'), await one('admin')], done = await Promise.all([r.takeRoleAway(x, y.id, 'admin', 'x'), r.takeRoleAway(y, x.id, 'admin', 'y')]);
       expect(done.filter((d) => d.ok)).toHaveLength(1); expect([(await role(x.id)).role, (await role(y.id)).role].sort()).toEqual(['admin', 'member']);
     }
+  });
+
+  it('F189 (PR-47): he asks once; the admin who took it away cannot answer; "stays" gives him the reason', async () => {
+    const [admin, other, mod, man] = [await one('admin'), await one('admin'), await one('moderator'), await one('member')]; await r.takeRoleAway(admin, mod.id, 'moderator', 'synthetic'); const id = (await r.myRoleEnded(mod.id))[0].id;
+    expect(await r.askLook(man.id, id, 'mine')).toBe(false); for (const w of ['  ', 'x'.repeat(601)]) expect(await r.askLook(mod.id, id, w)).toBe(false);
+    expect(await r.answerLook(other, id, 'stays', 'x')).toEqual({ ok: false, reason: 'gone' }); // nobody asked
+    const words = 'I was in hospital that week ' + randomBytes(3).toString('hex'); expect(await r.askLook(mod.id, id, words)).toBe(true); expect(await r.askLook(mod.id, id, 'again')).toBe(false);
+    expect((await owner.query('SELECT look_enc FROM operational.role_removals WHERE id = $1', [id])).rows[0].look_enc.toString('latin1')).not.toContain('hospital');
+    await expect.poll(async () => (await n.listNotifications(other.id)).map((x) => x.why)).toContain('lookAsked'); expect((await n.listNotifications(admin.id)).map((x) => x.why)).not.toContain('lookAsked');
+    expect((await r.rolesTaken(other)).find((t) => t.id === id)?.look).toMatchObject({ words, mine: false, outcome: null }); expect((await r.rolesTaken(admin)).find((t) => t.id === id)?.look?.mine).toBe(true);
+    expect(await r.answerLook(admin, id, 'changes', 'x')).toEqual({ ok: false, reason: 'own' }); expect(await r.answerLook({ ...man, role: 'admin' }, id, 'stays', 'x')).toEqual({ ok: false, reason: 'forbidden' }); expect(await r.answerLook(other, id, 'stays', ' ')).toEqual({ ok: false, reason: 'bad_reason' });
+    await expect(owner.query(`UPDATE operational.role_removals SET look_outcome = 'stays', look_reason = 'x', look_decided_at = now(), look_by = removed_by WHERE id = $1`, [id])).rejects.toThrow(/look_by_another/);
+    expect(await r.answerLook(other, id, 'stays', 'Two people read it')).toEqual({ ok: true, next: 'none' }); expect(await r.answerLook(other, id, 'changes', 'x')).toEqual({ ok: false, reason: 'gone' });
+    expect((await role(mod.id)).role).toBe('member'); expect((await r.myRoleEnded(mod.id))[0]).toMatchObject({ asked: { words }, answer: { outcome: 'stays', reason: 'Two people read it' } });
+    expect(JSON.stringify((await owner.query(`SELECT meta FROM audit.log WHERE meta->>'removal' = $1`, [id])).rows)).not.toContain('hospital');
+  });
+
+  it('F189: "changes" gives nothing back by itself: a moderator needs two admins, a professional a check by a person', async () => {
+    const [admin, other, mod, pro] = [await one('admin'), await one('admin'), await one('moderator'), await one('expert', 'verified')];
+    for (const [p, was, next] of [[mod, 'moderator', 'approval'], [pro, 'expert', 'check']] as const) { await r.takeRoleAway(admin, p.id, was, 'synthetic'); const id = (await r.myRoleEnded(p.id))[0].id; await r.askLook(p.id, id, 'please look'); expect(await r.answerLook(other, id, 'changes', 'It was a mistake')).toEqual({ ok: true, next }); }
+    expect((await role(mod.id)).role).toBe('member'); expect((await owner.query(`SELECT role, asked_by FROM operational.approvals WHERE subject_id = $1 AND outcome IS NULL`, [mod.id])).rows).toEqual([{ role: 'moderator', asked_by: other.id }]);
+    expect(await role(pro.id)).toEqual({ role: 'expert', expert_status: 'pending' });
   });
 });

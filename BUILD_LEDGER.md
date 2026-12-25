@@ -8644,3 +8644,11 @@ Limits first. AD-02 counts as partly: the evidence file (a bulk export) and key 
 - The operator's decision of 25 Dec covers only taking a role away (one admin). Giving a role stays with two, as the 612 list says.
 GUARD: `tests/tier1/approvals.test.ts`
 GUARD: `tests/e2e/admin-approvals.spec.ts`
+
+### F189 — A second look at a role that was taken away (25 Dec 2026)
+Limits first. PR-47 counts as partly: only "removed" exists. Suspended, a lapsed registration and a rating threshold wait for decisions. With only one admin nobody can answer, and the page does not say so. He can ask once, at any time: no limit in days is decided. There is no promise of when he hears. The words are a draft.
+- `/staff/ended`: he writes what they should know, once. His words are encrypted, are in his copy of his data, and go with his account. They are never in the log.
+- `/admin/access`: an admin who did not take the role away reads them and answers with a reason he can read. The database refuses the first admin too.
+- "It changes" gives nothing back by itself. A moderator or admin role becomes a request that yet another admin must agree to. A professional goes back to the list where a person checks his papers, and opens nothing until then.
+GUARD: `tests/tier1/role-removal.test.ts`
+GUARD: `tests/e2e/role-removal.spec.ts`

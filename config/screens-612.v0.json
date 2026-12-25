@@ -916,7 +916,7 @@
     },
     "N31": {
       "status": "partly",
-      "evidence": "/access — tests/e2e/access-settings.spec.ts (chromium, 22 Dec 2026)",
+      "evidence": "/access — tests/e2e/access-settings.spec.ts (chromium, 22 Dec 2026), tests/e2e/access-no-code.spec.ts",
       "note": "size, contrast, calm screen and read-aloud work; focus mode, captions, SASL and voice input are not there"
     },
     "N2": {
@@ -1518,6 +1518,11 @@
       "status": "partly",
       "evidence": "/staff/choices, /admin/pilot — tests/tier1/staff-choices.test.ts, tests/unit/staff-choices.test.ts, tests/e2e/staff-choices.spec.ts",
       "note": "F223: the same page for professionals, moderators and admins. Not for grootmen yet, and not forced as a step after screening"
+    },
+    "X-37": {
+      "status": "partly",
+      "evidence": "/staff/comfort — tests/e2e/access-no-code.spec.ts",
+      "note": "F224: reading and hearing settings, phone alerts, his desk. Language: staff pages are in English only. Not for grootmen yet"
     }
   }
 }

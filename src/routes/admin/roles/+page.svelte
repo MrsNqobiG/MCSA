@@ -29,8 +29,8 @@
 <style>
   section { display: flex; flex-direction: column; gap: 6px; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
   dl { margin: 0; display: flex; flex-direction: column; gap: 6px; }
-  dl div { display: flex; gap: 10px; }
+  dl div { display: flex; flex-wrap: wrap; gap: 2px 10px; }
   dt { flex: 0 0 7.5em; }
-  dd { margin: 0; min-width: 0; }
+  dd { margin: 0; flex: 1 1 8em; min-width: 0; }
   .strong { font-weight: 700; }
 </style>

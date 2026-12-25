@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 191 |
-| partly works | 138 |
+| partly works | 139 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 191 |
+| not found in code | 190 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -36,7 +36,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §8 Professional (pro) journey | 7 | 18 | 0 | 2 | 0 | 5 | 0 | 40 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 4 | 22 | 0 | 0 | 0 | 1 | 0 | 10 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 3 | 9 | 0 | 0 | 1 | 1 | 0 | 36 | 0 | 4 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 13 | 11 | 0 | 4 | 0 | 1 | 0 | 20 | 0 | 1 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 13 | 12 | 0 | 4 | 0 | 1 | 0 | 19 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -346,7 +346,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-03 | Low battery: switch to saver? | [P] keep | works (checked) | set by hand | /settings/low-battery and the offer over any page but help — tests/e2e/phone-mode.spec.ts, tests/e2e/recovered-batch-3.spec.ts (chromium, 22 Dec 2026) — F44: once a visit; only where the browser shares the battery level, which iPhones and Firefox do not |
 | ST-04 | Language | [D] changed | partly works | set by hand | /settings/language — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — translations unreviewed; Setswana/Afrikaans show English |
 | ST-25 | Pick your area ("Near you") | [D] NEW | partly works | set by hand | /settings/area — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16) — province only, kept on the phone; only /events reads it |
-| N31 | Accessibility and read-aloud | [D] changed | partly works | set by hand | /access — tests/e2e/access-settings.spec.ts (chromium, 22 Dec 2026) — size, contrast, calm screen and read-aloud work; focus mode, captions, SASL and voice input are not there |
+| N31 | Accessibility and read-aloud | [D] changed | partly works | set by hand | /access — tests/e2e/access-settings.spec.ts (chromium, 22 Dec 2026), tests/e2e/access-no-code.spec.ts — size, contrast, calm screen and read-aloud work; focus mode, captions, SASL and voice input are not there |
 | ST-05 | Voice input: first-time notice | [-] MERGED into X-18 | removed or merged | list disposition | MERGED into X-18 |
 | ST-06 | Messages and privacy | [D] changed | works (checked) | set by hand | /settings/messages — tests/tier1/mutes.test.ts, tests/e2e/mutes.spec.ts (22 Dec 2026) — F19: counts on new posts, read receipts, who can ask to talk, men he muted and blocked. The mood ring (ST-08) is not built |
 | ST-07 | Turn off read receipts? | [D] keep | works (checked) | set by hand | /messages/receipts — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F18: asked on the read receipts page; the privacy page ST-06 is F19 |
@@ -672,7 +672,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-22 | "Did that help?" sheet | [D] changed | partly works | set by hand | after a tool, a course, a Fireside and a crew huddle — tests/e2e/tools.spec.ts, tests/e2e/courses.spec.ts, tests/e2e/fireside-weekly.spec.ts, tests/e2e/crew-huddles.spec.ts — one answer set everywhere. The answers after a tool and a course are kept, on his phone only; nothing is counted together yet (the research switch), and the day-after question for a Net call is not built |
 | X-25 | Consent receipt | [P] keep | not found in code | text search |  |
 | X-36 | Role consents (staff) | [D] NEW | partly works | set by hand | /staff/choices, /admin/pilot — tests/tier1/staff-choices.test.ts, tests/unit/staff-choices.test.ts, tests/e2e/staff-choices.spec.ts — F223: the same page for professionals, moderators and admins. Not for grootmen yet, and not forced as a step after screening |
-| X-37 | Make it work for me (staff customisation) | [D] NEW | not found in code | text search |  |
+| X-37 | Make it work for me (staff customisation) | [D] NEW | partly works | set by hand | /staff/comfort — tests/e2e/access-no-code.spec.ts — F224: reading and hearing settings, phone alerts, his desk. Language: staff pages are in English only. Not for grootmen yet |
 | X-38 | Applicant waiting room | [D] NEW | not found in code | text search |  |
 | X-39 | Demo tour (applicants) | [D] NEW | not found in code | text search |  |
 | X-40 | Public Majita wall (read-only, applicants) | [D] NEW | not found in code | text search |  |

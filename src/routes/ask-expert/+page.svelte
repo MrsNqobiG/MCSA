@@ -101,7 +101,7 @@
   legend { padding: 0 0 6px; font-weight: 700; }
   .pick { display: flex; gap: 12px; align-items: flex-start; min-height: 48px; padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); cursor: pointer; }
   .pick input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--t-text); }
-  .pick span { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .pick span { min-width: 0; display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; }
   .pick small, .small { color: var(--t-muted); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; overflow-wrap: anywhere; }
   .pick:has(input:focus-visible) { outline: 2px solid var(--t-text); outline-offset: 2px; }
   .words { white-space: pre-wrap; padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }

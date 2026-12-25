@@ -196,3 +196,5 @@ Done on `build/men-ask-expert`, for you to know: `src/lib/server/ask-expert.ts` 
 
 ## The status line on the on-call desk (F220, 25 Dec 2026)
 `/expert` is yours, so the staff status line is not on it. To add it: in the load, `status: await statusLine()` from `$lib/server/staff-status`; on the page, `<StatusLine status={data.status} />` from `$lib/StatusLine.svelte`, below the heading. It is one sentence with a link to `/staff/status`; it never fails and never waits more than two seconds.
+
+- **F224, for your information (25 Dec):** `src/app.css` has one new rule for `.plain-numbers .pn-num`, only when a man has bigger text on: at double size the number was wider than a 320 px screen, so it may now break between its groups of digits. `PlainNumbersBlock.svelte` itself is not changed. If you would rather have it in the component, move it there and take the rule out.

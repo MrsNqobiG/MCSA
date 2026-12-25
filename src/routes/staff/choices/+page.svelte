@@ -25,6 +25,7 @@
       <button>Save</button>
     </form>
   {:else}<p class="box" role="alert">Your choices could not be loaded. Open this page again in a moment.</p>{/if}
+  <a class="back" href="/staff/comfort">Make it work for you</a>
   <a class="back" href="/staff/notice">What is written down about you</a>
   <a class="back" href={data.desk}>Back to your desk</a>
 </main>

@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 191,
-    "partly": 138,
+    "partly": 139,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 191,
+    "not-found": 190,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -3082,7 +3082,7 @@
       "section": "§6 Profile and Settings",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/access — tests/e2e/access-settings.spec.ts (chromium, 22 Dec 2026)",
+      "evidence": "/access — tests/e2e/access-settings.spec.ts (chromium, 22 Dec 2026), tests/e2e/access-no-code.spec.ts",
       "note": "size, contrast, calm screen and read-aloud work; focus mode, captions, SASL and voice input are not there"
     },
     {
@@ -6391,10 +6391,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/staff/comfort — tests/e2e/access-no-code.spec.ts",
+      "note": "F224: reading and hearing settings, phone alerts, his desk. Language: staff pages are in English only. Not for grootmen yet"
     },
     {
       "code": "X-38",

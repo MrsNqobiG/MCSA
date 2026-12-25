@@ -47,6 +47,8 @@ html[data-access-text='2'] body:not(:has(.phone)) { zoom: 2; }
 html[data-access-text] body:not(:has(.phone)) {
   --access-text: 1;
 }
+/* F224: at double size a help number is wider than a small phone. It may then break between its groups of digits, so that no digit is cut off. */
+html[data-access-text] .plain-numbers .pn-num { flex: 0 1 auto; white-space: normal; }
 /* calm screen: no animation or movement (the reduced-motion rule above, on his say-so) */
 html[data-access-calm] *,
 html[data-access-calm] *::before,

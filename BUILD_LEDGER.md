@@ -8870,3 +8870,10 @@ GUARD: `tests/tier1/referrals.test.ts`
 - **Refusing changes nothing about his work:** no other server file can read the choices (a test holds that), and the browser test opens five staff pages after a no.
 - **Also:** the staff notice has a new line for this, so it is version 2 and every staff member is asked to read it again.
 GUARD: `tests/unit/staff-choices.test.ts`
+
+### F224 — Bigger words now work on every page, and "Make it work for you" for staff (X-37, N31) (25 Dec 2026)
+- **Limits first:** measured with double text, wide spacing, high contrast and the phone's font at 320 px in Chromium, Firefox and WebKit. No real phone and no screen reader. Staff pages with an id in the address were not in the sweep. Language: staff pages are in English only. Grootmen do not have this page.
+- **DEFECT:** the 45 pages that load no app code (the care page, asking a professional, passing on, "What are you working towards?" and nearly every staff page) ignored his bigger text, contrast, spacing and font. Only "calm screen" worked there. `static/theme-boot.js` now applies all of them before the first paint. GUARD: `tests/unit/access-boot.test.ts`
+- **DEFECT:** at double size, four pages were wider than a 320 px screen: the help numbers on the care page and on asking a professional, "What are you working towards?", the table of roles, and long names in the list of professionals. A help number may now break between its groups of digits when he has bigger text on; no digit is cut off. GUARD: `tests/e2e/access-no-code.spec.ts`
+- **BUILT:** `/staff/comfort`, linked from Your choices and My record: how it looks and reads, phone alerts for people on call, and his desk. Nothing is asked or written down.
+GUARD: `tests/e2e/access-no-code.spec.ts`

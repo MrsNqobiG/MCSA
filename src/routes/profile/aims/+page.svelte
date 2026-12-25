@@ -39,7 +39,7 @@
 </main>
 
 <style>
-  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 18px; }
   fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   legend { font-weight: 700; padding: 0; }
   .plain-page .tick { flex-direction: row; align-items: center; min-height: 48px; }

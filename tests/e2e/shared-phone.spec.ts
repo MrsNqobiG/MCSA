@@ -8,6 +8,17 @@ const join = async (page: Page, handle: string) => {
   await page.goto('/help');
   expect(await page.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] }) })).status, handle)).toBe(200);
 };
+const signIn = async (page: Page, handle: string) => {
+  await page.goto('/signin');
+  await page.fill('input[name="handle"]', handle);
+  await page.fill('input[name="passphrase"]', 'correct horse battery');
+  await submitForm(page, page.locator('form button'));
+};
+const signOutClean = async (page: Page) => {
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
+  await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
+  await page.waitForURL((u) => u.pathname === '/' && !u.search);
+};
 const whose = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('mcsa.whose.v1') ?? '{"men":[]}') as { now: number; men: string[] });
 const home = async (page: Page, men: number, now: number) => { await page.goto('/?screen=home'); await expect.poll(async () => { const w = await whose(page); return [w.men.length, w.now]; }).toEqual([men, now]); };
 const write = async (page: Page, words: string) => {
@@ -17,7 +28,7 @@ const write = async (page: Page, words: string) => {
   await expect(page.getByRole('status')).toHaveText('Saved on this phone.');
 };
 
-test('the next man starts with an empty journal; the first finds his own again; log-out clears both', async ({ page }) => {
+test('the next man starts with an empty journal; the first finds his own again; his log-out clears only his', async ({ page }) => {
   test.setTimeout(90_000);
   const a = name(), b = name();
   await write(page, 'Written before anyone signed in');
@@ -48,7 +59,42 @@ test('the next man starts with an empty journal; the first finds his own again; 
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
   await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
-  await expect.poll(() => page.evaluate(async () => ((await indexedDB.databases()) ?? []).map((d) => d.name).filter((n) => n?.startsWith('mcsa-journal')))).toEqual([]);
+  // F135 (operator, 25 Dec): his log-out clears his own records, and the other man's stay his
+  await expect.poll(() => page.evaluate(async () => ((await indexedDB.databases()) ?? []).map((d) => d.name).filter((n) => n?.startsWith('mcsa-journal')))).toEqual(['mcsa-journal~1']);
+  expect(JSON.stringify(await whose(page))).not.toContain(a);
+  await page.goto('/journal'); // nobody is signed in: neither man's words are shown
+  await expect(page.locator('main')).not.toContainText('Words of the');
+  await signIn(page, b); await home(page, 2, 1);
+  await page.goto('/journal');
+  await expect(page.locator('main')).toContainText('Words of the second man');
+  await expect(page.locator('main')).not.toContainText('Words of the first man');
+  await signOutClean(page);
+  await signIn(page, a); await home(page, 1, 0); // the first man is back on a phone nobody keeps anything on now
+  await page.goto('/journal');
+  await expect(page.getByLabel('Write what you want')).toBeEnabled();
+  await expect(page.locator('main')).not.toContainText('Words of the');
+  await expect(page.locator('main')).not.toContainText('Written before anyone signed in');
+});
+
+// F135: the phone was too slow to delete his records before he was told he is out (log-out stops waiting after 3 s).
+// They are then deleted before anything in that place is opened again, whoever opens it.
+test('records a log-out could not delete in time are deleted before the next man can be given them', async ({ page }) => {
+  test.setTimeout(90_000);
+  const a = name(), b = name(), c = name();
+  await join(page, a); await home(page, 1, 0);
+  await write(page, 'Words of the first man');
+  await page.context().clearCookies();
+  await join(page, b); await home(page, 2, 1);
+  await write(page, 'Words of the second man');
+  // what a log-out leaves when the delete did not finish: his place is nobody's, marked as still to be cleared, his records still there
+  await page.context().clearCookies();
+  await page.evaluate(() => { const w = JSON.parse(localStorage.getItem('mcsa.whose.v1')!); w.men[1] = ''; w.gone = [1]; localStorage.setItem('mcsa.whose.v1', JSON.stringify(w)); });
+  await join(page, c); await home(page, 2, 1); // the new man is given the place that was left
+  await page.goto('/journal');
+  await expect(page.getByLabel('Write what you want')).toBeEnabled();
+  await expect(page.locator('main')).not.toContainText('Words of the second man');
+  await write(page, 'Words of the third man');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('mcsa.whose.v1')!).gone)).toEqual([]);
 });
 
 test('the first man asked to delete everything and the reply was lost; when the next man signs in, only the first man\'s journal goes', async ({ page }) => {

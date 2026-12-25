@@ -6361,6 +6361,14 @@ GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, t
 - **Fix:** everything the try started is stopped, through sudo where it is root's, and `dpkg --configure -a` runs before the second try. If the step still fails, the job's own log now shows the last lines of the install.
 GUARD: `tests/unit/install-browser.test.ts` (failed first; in CI it uses a real root process).
 
+## L764 — the browser tests are shared out by how long they take, not by how many there are (25 Dec 2026, operator: "Yes, split them")
+**Limits first:** the plan uses times from one CI run (51785189555, main 27ff9d76). The new times below are worked out from it, not yet measured in CI. Two parts of the same length by plan can still differ by a few minutes on GitHub's machines. The times go stale slowly: a new test file counts as a middling one until someone measures again.
+- **Before:** 9 jobs, and a run waited for the longest: chromium 26 min, mobile-safari 26 and 13, mobile-chrome 21, webkit 19 and 12, firefox 17, 14 and 15.
+- **Now:** 12 jobs. Chromium 2 parts, mobile-chrome 2, mobile-safari 3, webkit 2, firefox 3. By plan: 12 to 16 minutes each, setup included.
+- **How:** `tools/e2e-part.mjs` gives each file, longest first, to the part with the least work so far (`config/e2e-times.v0.json`). A file is never cut in two. Workers, retries and time limits are unchanged; no new action or dependency.
+- **Nothing lost:** Playwright's own list for all 12 parts was compared with its full list for each browser: 1338, 1316, 1307, 1316 and 1307 tests, each in exactly one part. `scripts/audit/e2e-parts.mjs` makes the same comparison on what really ran, in the required `report` check; it failed when one file, and when one part, was left out.
+- **GUARD:** `tests/unit/e2e-part.test.ts` and `scripts/audit/e2e-parts.mjs`
+
 ## L755 — the recovery page's type error, before main's limit on them drops (24 Dec 2026)
 **Limits first:** one line; what he sees is the same. The page's other type error (`handle`) is older and is left.
 - **What was seen:** PR 72 added one type error in `src/routes/recover/+page.svelte` (`renew`). Main's limit had room, so its own check passed. PR 2 lowers the limit to the count it reached, so the two together fail `type-ratchet` (207 → 208), although each is green alone.

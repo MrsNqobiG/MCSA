@@ -193,3 +193,6 @@ Done on `build/men-ask-expert`, for you to know: `src/lib/server/ask-expert.ts` 
 ## Your forms with no signal (F215, 25 Dec 2026)
 - `/signin`, `/recover`, `/mfa`, `/mfa/enrol`, `/review`, `/care`, `/expert`, `/expert/care/[id]` and `/expert/alerts` send their forms the browser's own way. With no signal the page is swapped for the browser's error page, and what was typed (a reply to a man, a reason) can be gone.
 - Every other form is done. The same guard is one line for a page: `<PlainForms />` (`src/lib/PlainForms.svelte`), or `use:enhance` from `$lib/enhance`. I did not add it to yours: it asks `/api/health` for up to 8 seconds before it sends, and whether a reply to a man in distress may wait that long is for you to decide. `tests/unit/form-sends.test.ts` lists your nine; take a page off that list when it has a guard.
+
+## The status line on the on-call desk (F220, 25 Dec 2026)
+`/expert` is yours, so the staff status line is not on it. To add it: in the load, `status: await statusLine()` from `$lib/server/staff-status`; on the page, `<StatusLine status={data.status} />` from `$lib/StatusLine.svelte`, below the heading. It is one sentence with a link to `/staff/status`; it never fails and never waits more than two seconds.

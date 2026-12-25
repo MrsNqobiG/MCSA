@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 190 |
-| partly works | 133 |
+| partly works | 135 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 197 |
+| not found in code | 195 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -33,10 +33,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 11 | 19 | 0 | 0 | 0 | 1 | 0 | 22 | 0 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 6 | 16 | 0 | 2 | 0 | 5 | 0 | 43 | 0 | 0 | 2 | 2 |
+| §8 Professional (pro) journey | 6 | 17 | 0 | 2 | 0 | 5 | 0 | 42 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 4 | 21 | 0 | 0 | 0 | 1 | 0 | 11 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 3 | 9 | 0 | 0 | 1 | 1 | 0 | 36 | 0 | 4 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 13 | 9 | 0 | 4 | 0 | 1 | 0 | 22 | 0 | 1 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 13 | 10 | 0 | 4 | 0 | 1 | 0 | 21 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -465,7 +465,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N51 | My pay | [D] changed | not found in code | text search |  |
 | E4 | Today (expert dashboard) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | PR-05 | Registration re-check | [D] keep | named in code, no test (unchecked) | text search | src/lib/server/staff-access.ts |
-| PR-06 | Status strip and status page | [D] keep | not found in code | text search |  |
+| PR-06 | Status strip and status page | [D] keep | partly works | set by hand | /staff/status — tests/unit/staff-status.test.ts, tests/tier1/staff-status.test.ts, tests/e2e/staff-status.spec.ts — F220: who is on call, alerts, urgent requests, posts, the log, the app's own checks. The line that leads to it is not on the on-call desk (the Crisis builder's page). A change is seen when a page is opened, not while it is open |
 | PR-07 | Incoming on-call alert | [D] changed | not found in code | text search |  |
 | /expert | On-call queue | [B] changed | named in code, no test (unchecked) | route exists | src/routes/expert/+page.svelte |
 | PR-08 | Why are you opening this? | [B] changed | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
@@ -684,7 +684,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-29 | Demo crisis ticket label | [D] keep | not found in code | text search |  |
 | X-30 | Practice marker (staff) | [P] keep | not found in code | text search |  |
 | X-23 | Unsigned clinical rules banner (staff) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
-| X-24 | Staff status strip | [P] keep | not found in code | text search |  |
+| X-24 | Staff status strip | [P] keep | partly works | set by hand | src/lib/StatusLine.svelte — tests/e2e/staff-status.spec.ts — F220: on the shift page and the admin page; not on every staff page |
 | X-31 | PIN lock and quick exit | [D] keep | not found in code | text search |  |
 | X-34 | No-JavaScript route to help | [B] keep | works (checked) | set by hand | /help — tests/e2e/crisis-path.spec.ts (chromium, 22 Dec 2026) — both JavaScript-off tests |
 | X-35 | Known defect: the false "numbers re-checked" notification [B · defect, to remove] | [-] changed | not found in code | text search |  |

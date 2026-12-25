@@ -10,6 +10,7 @@ import { breakGlassWaiting } from '$lib/server/break-glass';
 import { bansWaiting } from '$lib/server/bans';
 import { approvalsWaiting } from '$lib/server/approvals';
 import { looksWaiting } from '$lib/server/role-removal';
+import { statusLine } from '$lib/server/staff-status';
 import { getPool } from '$lib/server/db';
 import { decryptMonitor } from '$lib/server/decrypt-guard';
 
@@ -28,7 +29,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   const monitor = await decryptMonitor();
 
   return {
-    pendingExperts,
+    pendingExperts, status: await statusLine(),
     approvals: await approvalsWaiting(), bans: await bansWaiting(), breakGlass: await breakGlassWaiting(),
     looksWaiting: await looksWaiting(),
     fundWaiting: await fundWaiting(),

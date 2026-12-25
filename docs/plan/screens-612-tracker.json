@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 190,
-    "partly": 133,
+    "partly": 135,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 197,
+    "not-found": 195,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -4279,10 +4279,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/staff/status — tests/unit/staff-status.test.ts, tests/tier1/staff-status.test.ts, tests/e2e/staff-status.spec.ts",
+      "note": "F220: who is on call, alerts, urgent requests, posts, the log, the app's own checks. The line that leads to it is not on the on-call desk (the Crisis builder's page). A change is seen when a page is opened, not while it is open"
     },
     {
       "code": "PR-07",
@@ -6523,10 +6523,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "src/lib/StatusLine.svelte — tests/e2e/staff-status.spec.ts",
+      "note": "F220: on the shift page and the admin page; not on every staff page"
     },
     {
       "code": "X-31",

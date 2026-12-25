@@ -29,6 +29,8 @@ const auditQueue = { buffered: 0, replayed: 0, lost: 0 };
 let auditQueueGauge: () => { depth: number; oldestAgeSeconds: number } = () => ({ depth: 0, oldestAgeSeconds: 0 });
 export function auditQueueCount(kind: 'buffered' | 'replayed' | 'lost'): void { auditQueue[kind]++; }
 export function setAuditQueueGauge(fn: typeof auditQueueGauge): void { auditQueueGauge = fn; }
+/** F220: for the staff status page; reading it resets nothing. */
+export const auditQueueNow = () => ({ waiting: auditQueueGauge().depth, lost: auditQueue.lost });
 
 /** Called from hooks.server.ts for POST /api/crisis/tickets only. 5xx counts as an error. */
 export function recordTicketEndpoint(status: number): void {

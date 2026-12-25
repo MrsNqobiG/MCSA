@@ -1,6 +1,7 @@
 <script lang="ts">
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
+  import StatusLine from '$lib/StatusLine.svelte';
   import PlainForms from '$lib/PlainForms.svelte';
   import { WHEN } from '$lib/sa-time';
   let { data, form } = $props();
@@ -17,6 +18,7 @@
 <PlainForms />
 <main class="plain-page" data-screen-code="MD-03" data-on={s?.since ? 'yes' : 'no'}>
   <h1>Your shift</h1>
+  <StatusLine status={data.status} />
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}
   {#if data.ended && !s?.since}<p class="box" role="status">Your shift has ended. Thank you. Now go and rest.</p>{/if}
   {#if !s}

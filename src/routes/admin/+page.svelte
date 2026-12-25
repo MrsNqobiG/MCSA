@@ -7,6 +7,7 @@
   let { data } = $props();
 
   const safety = $derived([
+    { href: '/staff/status', title: 'How MCSA is doing', what: data.status.text, live: !data.status.well },
     { href: '/admin/chain', title: 'Audit chain', what: 'Walk the whole hash-chained log and show intact or broken.' },
     { href: '/admin/decrypt', title: 'Decryption monitor', what: data.holds ? `${data.holds} read${data.holds === 1 ? '' : 's'} held for review. ${data.readsToday} today.` : `${data.readsToday} read${data.readsToday === 1 ? '' : 's'} of a record today. None held.`, live: true },
     { href: '/admin/security', title: 'Security console', what: 'Fixed rules act, AI only flags. Help is never touched, even in a lockdown.' }

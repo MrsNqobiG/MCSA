@@ -264,7 +264,8 @@
     "admin/grootmen/settings",
     "admin/sponsors",
     "staff/guide",
-    "staff/practice"
+    "staff/practice",
+    "staff/status"
   ],
   "ownAccount": [
     "expert/alerts",

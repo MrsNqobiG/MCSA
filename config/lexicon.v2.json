@@ -1,0 +1,113 @@
+{
+  "version": "v2",
+  "status": "CLINICIAN-UNSIGNED",
+  "note": "Pre-sorts ONLY: never blocks a post, never makes the safety decision, never reports to anyone outside the platform (CLAUDE.md sec 2; operator GBV addendum G1). Every term below is an unsigned seed awaiting a clinician AND a GBV-sector reviewer. Matching is plain lower-case substring.",
+  "categories": {
+    "distress": {
+      "source": "the first nine: mock-up LEX, extracted verbatim (docs/extracted/lexicon.json). Every term after them: plain English seeds for direct suicide and self-harm wording, written by the build on 25 Dec 2026 ⟦CLINICIAN-UNSIGNED⟧",
+      "en": [
+        "give up",
+        "tired of",
+        "alone",
+        "no point",
+        "end it",
+        "can’t do this",
+        "can't do this",
+        "hurting",
+        "done with",
+        "kill myself",
+        "kill my self",
+        "kil myself",
+        "killing myself",
+        "killing my self",
+        "want to die",
+        "want 2 die",
+        "wanna die",
+        "wana die",
+        "wanted to die",
+        "wish i was dead",
+        "wish i were dead",
+        "better off dead",
+        "rather be dead",
+        "suicide",
+        "suicidal",
+        "sucide",
+        "suiside",
+        "sucidal",
+        "end my life",
+        "ending my life",
+        "end my own life",
+        "take my own life",
+        "taking my own life",
+        "take my life",
+        "taking my life",
+        "don't want to live anymore",
+        "dont want to live anymore",
+        "don't want to live any more",
+        "dont want to live any more",
+        "don't want to be alive",
+        "dont want to be alive",
+        "no reason to live",
+        "hang myself",
+        "hanging myself",
+        "shoot myself",
+        "overdose",
+        "slit my wrists",
+        "cut my wrists",
+        "cutting myself",
+        "want to cut myself",
+        "self harm",
+        "self-harm",
+        "selfharm",
+        "harm myself",
+        "harming myself",
+        "want to hurt myself"
+      ],
+      "xh": "⟦NEEDS-SOURCE⟧",
+      "zu": "⟦NEEDS-SOURCE⟧"
+    },
+    "gbv_experiencing": {
+      "source": "operator GBV addendum G1 — plain, minimal English seeds ⟦CLINICIAN-UNSIGNED⟧",
+      "meaning": "he is being harmed",
+      "en": [
+        "hits me",
+        "beats me",
+        "abuses me",
+        "being abused",
+        "afraid of my partner",
+        "scared to go home"
+      ],
+      "xh": "⟦NEEDS-SOURCE⟧",
+      "zu": "⟦NEEDS-SOURCE⟧"
+    },
+    "gbv_witness": {
+      "source": "operator GBV addendum G1 — plain, minimal English seeds ⟦CLINICIAN-UNSIGNED⟧",
+      "meaning": "someone close to him is being harmed",
+      "en": [
+        "hits her",
+        "beats her",
+        "hits my mother",
+        "hits my sister",
+        "hits my daughter",
+        "she is being abused"
+      ],
+      "xh": "⟦NEEDS-SOURCE⟧",
+      "zu": "⟦NEEDS-SOURCE⟧"
+    },
+    "gbv_own_behaviour": {
+      "source": "operator GBV addendum G1 — plain, minimal English seeds ⟦CLINICIAN-UNSIGNED⟧",
+      "meaning": "he is worried about harming someone",
+      "legalOpen": true,
+      "en": [
+        "i hit her",
+        "i hurt her",
+        "scared i will hurt",
+        "afraid i will hurt",
+        "scared of my anger",
+        "scared of how angry i get"
+      ],
+      "xh": "⟦NEEDS-SOURCE⟧",
+      "zu": "⟦NEEDS-SOURCE⟧"
+    }
+  }
+}

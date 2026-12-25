@@ -2,8 +2,8 @@
   "version": "v0",
   "status": "COPY-UNREVIEWED",
   "note": "AD-08, AD-09. A record of who checked which line, how and when. It never changes a number, a label or the help card: that stays a reviewed change to the build.",
-  "recordBy": [],
-  "recordByStatus": "OPEN-OPERATOR: which staff roles may record a check. Empty = nobody can, and the page says so.",
+  "recordBy": ["admin"],
+  "recordByStatus": "Operator, 25 Dec 2026: \"The system logs all occurrences\". Read as: whoever records a check is logged by the system, with the time. Admins only, because only they can open the page. A person still makes the check (§12.4).",
   "officialSource": ["Police", "Ambulance"],
   "officialSourceStatus": "Operator, 31 Oct (written §12.5 decision): these two are checked against their official published source, never dialled as a test. Every other line is dialled by a person."
 }

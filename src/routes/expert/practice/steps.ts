@@ -1,4 +1,4 @@
-/** PR-19 ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧: made-up requests and what a professional does with them. Nothing is sent or kept. */
+/** PR-19 ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧: made-up requests and what a professional does with them. What he types is not sent or kept. */
 export type Step = { id: string; title: string; shown: string[]; does: string | null; next: string | null; tries?: string };
 export const STEPS: Step[] = [
   { id: 'start', title: 'Two requests are waiting', shown: ['Tier 1, waiting 1 minute. Asked for help himself.', 'Tier 2, waiting 9 minutes. After a check-in.'], does: 'Tier 1 comes first. Claiming tells the others that you have him.', next: 'claimed', tries: 'Claim the Tier 1 request' },

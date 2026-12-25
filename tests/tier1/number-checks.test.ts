@@ -27,10 +27,10 @@ describe.skipIf(!HAVE_DB)('checking the numbers', () => {
     await op.query(`UPDATE operational.accounts SET role = 'admin' WHERE id = $1`, [admin]);
   });
   beforeEach(async () => { c.recordBy = ['admin']; await owner.query('DELETE FROM operational.line_checks'); });
-  afterAll(async () => { c.recordBy = []; await owner.query('DELETE FROM operational.line_checks'); await Promise.all([op, owner].map((p) => p?.end())); });
+  afterAll(async () => { c.recordBy = ['admin']; await owner.query('DELETE FROM operational.line_checks'); await Promise.all([op, owner].map((p) => p?.end())); });
 
-  it('ships with nobody allowed to record, and then nothing is written', async () => {
-    expect(JSON.parse(fs.readFileSync('config/number-checks.v0.json', 'utf8')).recordBy).toEqual([]);
+  it('ships with admins only (operator, 25 Dec); with nobody named, nothing is written', async () => {
+    expect(JSON.parse(fs.readFileSync('config/number-checks.v0.json', 'utf8')).recordBy).toEqual(['admin']);
     c.recordBy = [];
     expect(await nc.recordCheck(dial())).toEqual({ ok: false, reason: 'off' });
     c.recordBy = ['admin'];

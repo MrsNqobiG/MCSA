@@ -1127,8 +1127,8 @@
     },
     "PR-19": {
       "status": "partly",
-      "evidence": "tests/unit/practice-shift.test.ts, tests/e2e/number-checks.spec.ts",
-      "note": "/expert/practice: seven made-up steps, nothing sent or kept; no practice log"
+      "evidence": "tests/unit/practice-shift.test.ts, tests/tier1/practice-log.test.ts, tests/e2e/number-checks.spec.ts",
+      "note": "/expert/practice: seven made-up steps; kept: when and how far he got, never what he typed; he and the admins see it"
     },
     "X-29": {
       "status": "works",
@@ -1161,7 +1161,7 @@
     "AD-09": {
       "status": "partly",
       "evidence": "tests/tier1/number-checks.test.ts, tests/e2e/number-checks.spec.ts",
-      "note": "/admin/numbers/check: built, switched off until the operator says who may record; not kept offline"
+      "note": "/admin/numbers/check: admins record a check, logged with who and when (operator, 25 Dec); not kept offline"
     },
     "CH-W3": {
       "status": "not-started",

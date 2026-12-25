@@ -6454,6 +6454,13 @@ GUARD: `tests/unit/triage-routing.test.ts`, `tests/tier1/triage-routing.test.ts`
 - **Checked:** held back 1.5 seconds, the old report test fails with CI's own message and the new one passes. With the app's G81 fix taken out, both tests still fail.
 - **GUARD:** `tests/e2e/protect-offline.spec.ts`, `tests/e2e/post-offline.spec.ts`
 
+## L778 — every colour scan waits for the screen to stop moving (25 Dec 2026)
+**Limits first:** run here in Chromium only; Firefox and Safari are left to CI. Text that is too faint only during a fade is no longer found by a lucky scan (L758 was found that way; `tests/unit/no-loading-fade.test.ts` keeps that one).
+- **DEFECT:** 55 browser test files scanned colours without waiting for a fade to end. A scan that landed in the 180 ms ease-in failed with nothing wrong in the app: F79, F94, F106, F118, F134, and main's run 51837220833 (L777). Each was mended in its own file.
+- **Fix, tests only:** the wait (`tests/e2e/settled.ts`, moved out of `targets.ts` unchanged) is now in the one file every scan goes through, `tests/e2e/axe-in-page.ts`. After 6 s it scans anyway.
+- **Shown:** a scan asked for in the middle of a 1.2 s fade failed before and passes now; words that are really too faint are still found. All 70 files that scan: 573 passed, 0 failed.
+- **GUARD:** `tests/e2e/axe-waits.spec.ts` (failed first)
+
 ## L777 — tests that raced the app: the fixes from the build/men branches, for main (25 Dec 2026)
 **Limits first:** run here in Chromium only. The failures these fixes answer were seen in CI's Firefox and Safari, and are the men's builder's findings (F79 to F94), not re-measured here. The rest of the suite was not searched for the same fault. The "Check again" part of F81 is in PR 99 (L767).
 - **DEFECT:** tests in eleven files looked at the app before it was ready, so one failed by chance now and then with nothing wrong in the app.

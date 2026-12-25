@@ -38,7 +38,7 @@ const WHY: Record<string, string> = {
   empty: 'Not sent: write your question first.',
   too_long: `Not sent: that is over ${cfg.maxLetters} letters. Make it shorter and send it again.`,
   consent: 'Not sent: tick the box that says yes first. Without your yes, nobody may open your question.',
-  not_available: 'Not sent: that professional can\'t be asked now. Pick another one.',
+  not_available: 'Not sent: that professional can\'t be asked now.',
   one_open: 'Not sent: you already have a question waiting with this kind of professional. Wait for that answer, take that question back, or pick another kind.',
   three_open: 'Not sent: you already have 3 questions waiting, the most at once. Wait for an answer or take one back.',
   withdrawn: 'Not sent: you took this question back. To ask it again, open this page again and send it as a new question.'
@@ -47,7 +47,8 @@ const WHY: Record<string, string> = {
 export const actions: Actions = {
   default: async ({ locals, request }) => {
     const { to, text, yes, ref } = Form.parse(Object.fromEntries(await request.formData()));
-    const back = { to, text }; // his words always come back to him when they were not sent
+    // his words always come back when they were not sent, and with the same reference, so sending them again counts once
+    const back = { to, text, ref };
     if (!locals.session) return fail(401, { ...back, message: 'Not sent: you are signed out. Sign in, then send it again.' });
     if (!to) return fail(400, { ...back, message: 'Not sent: pick who should answer first.' });
     let id = '';
@@ -58,10 +59,10 @@ export const actions: Actions = {
       // two sends of the same form at the same moment (a double tap, a poor line): the second can be told "one waiting"
       // about its own first. The same send again finds the first by its ref (docs/plan/needs-crisis.md, 24 Dec).
       if (!r.ok && r.reason === 'one_open' && ref) r = await askExpert(input);
-      if (!r.ok) return fail(400, { ...back, message: WHY[r.reason] ?? 'Not sent. Please try again.' });
+      if (!r.ok) return fail(400, { ...back, ...(r.reason === 'withdrawn' && { ref: '' }), message: WHY[r.reason] ?? 'Not sent. Please try again.' });
       id = r.id;
     } catch {
-      return fail(503, { ...back, message: 'Not sent: MCSA didn\'t answer. Your words are still in the box. Try again.' });
+      return fail(503, { ...back, message: 'MCSA didn\'t answer, so we can\'t say if it was sent. Your words are still in the box. Send it again: it counts once.' });
     }
     throw redirect(303, `/ask-expert/sent?id=${id}`); // HP-21
   }

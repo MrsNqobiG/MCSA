@@ -158,3 +158,6 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 
 ## Crew chat: nobody is alerted when a man without the crisis consent writes heavy words (review of PR 5, F131, 25 Dec)
 - `presortForReview` returns early without `crisis_features` consent. That is the rule (consent gates data use), and I did not widen it. The crew chat's own line now says so for that man ("Nobody at MCSA is alerted by what you write here: if you need a person now, open Help") and the help offer still shows on the phone. Named so you know the line exists and reads the consent through `hasConsent` (read only).
+
+## Ask an expert: a new yes does not reopen old questions (F139, 25 Dec 2026)
+Done on `build/men-ask-expert`, for you to know: `src/lib/server/ask-expert.ts` `stillAgreed` now also asks when the question was asked. One he asked before he last took his `ask_expert` yes back stays closed to that professional, although he may have agreed again since. He can still read it himself. Still open, for a clinician: what happens when a question shows danger (`config/prelaunch-gates.v0.json`, `ask-expert-danger`).

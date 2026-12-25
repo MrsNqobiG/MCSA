@@ -16,10 +16,11 @@ const GROOT = (id: string) => `(EXISTS (SELECT 1 FROM operational.mentorship g W
 /** the group he serves in, or null. A break does not shut him out: the huddle may be what he needs. */
 export async function servesAs(s: Who): Promise<Exclude<HuddleName, 'all'> | null> {
   if (!s || needsMfaEnrolment(s)) return null;
+  const { role, accountId } = s; // read before the staff checks narrow it
   if (isStaff(s, ['moderator'])) return 'moderators';
   if (isStaff(s, ['expert'])) return 'pros';
-  if (s.role !== 'member') return null;
-  return (await getPool('operational').query(`SELECT ${GROOT('$1::uuid')} AS yes`, [s.accountId])).rows[0].yes ? 'grootmen' : null;
+  if (role !== 'member') return null;
+  return (await getPool('operational').query(`SELECT ${GROOT('$1::uuid')} AS yes`, [accountId])).rows[0].yes ? 'grootmen' : null;
 }
 export const mayEnter = async (s: Who, h: HuddleName): Promise<boolean> => { const g = await servesAs(s); return g !== null && (h === 'all' || g === h); };
 

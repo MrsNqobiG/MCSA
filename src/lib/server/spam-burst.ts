@@ -93,7 +93,7 @@ export async function heldBursts(me: Staff): Promise<HeldBurst[]> {
       WHERE h.state = 'waiting' AND p.deleted_at IS NULL AND a.deletion_requested_at IS NULL ORDER BY b.held_at, b.id, p.created_at, p.id LIMIT 1000`, [burst.flagAfterHours]);
   const all = new Map<string, HeldBurst>();
   for (const r of rows) {
-    const b = all.get(r.burst) ?? { id: r.burst, at: r.held_at.toISOString(), late: r.late, own: 0, posts: [] };
+    const b: HeldBurst = all.get(r.burst) ?? { id: r.burst, at: r.held_at.toISOString(), late: r.late, own: 0, posts: [] };
     all.set(r.burst, b);
     if (r.account_id === me.accountId) b.own++; else b.posts.push({ ...shape(r), holdId: r.hold, seen: r.seen });
   }

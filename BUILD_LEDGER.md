@@ -8769,3 +8769,7 @@ GUARD: `tests/e2e/ban.spec.ts`, `tests/tier1/staff-doors.test.ts`, `scripts/audi
 - Then a person lets one through, or removes the rest with one rule, one line and a tick. Every removed post keeps its own notice and its own second look. Words changed since he read them are left waiting. Nobody holds or removes his own.
 - The distress check has already run on each post as it came in. Holding does not take a post off `/review`.
 GUARD: `tests/tier1/spam-burst.test.ts`, `tests/unit/spam-burst.test.ts`, `tests/e2e/spam-burst.spec.ts`
+
+### F208 — Seven type errors in the huddles (25 Dec 2026)
+Limits first: nothing broke on screen; the type check caught them, not a man. The huddle page took a type from the wrong package (five errors), and a check of who he is read his role after the staff checks had ruled every role out (two). Both are put right with no change in what the page does.
+GUARD: `scripts/audit/type-ratchet.mjs`

@@ -1278,6 +1278,11 @@
       "status": "partly",
       "evidence": "/moderate/decisions — tests/e2e/moderate-decisions.spec.ts, tests/tier1/gh-harvest-adversarial.test.ts",
       "note": "every decided report: what, who, when and the note. Not in it: pauses and second looks, and it can't be read one room at a time"
+    },
+    "GM-36": {
+      "status": "partly",
+      "evidence": "/admin/grootmen — tests/e2e/grootman-pause.spec.ts, tests/e2e/grootman-support.spec.ts",
+      "note": "reports about grootmen first, then men waiting, stepping back, on a break, and the support talks. Not built: applications (GM-37), training (GM-39) and settings (GM-46), which wait on who may apply (GM-01)"
     }
   }
 }

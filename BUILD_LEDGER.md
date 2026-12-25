@@ -8570,3 +8570,8 @@ Limits first. It shows staff and system entries only. A man's own entries are le
 - A reason typed to open a man's own words is not shown here: it can be about his health. Nothing can be changed from the page; "Check the log" is one press away.
 GUARD: `tests/tier1/log-viewer.test.ts`
 GUARD: `tests/e2e/admin-log.spec.ts`
+
+### F178 — A map test that could fail on a busy machine (25 Dec 2026)
+Limits first. This changes a test, not the app. "The first check-in of the day is the counted one" is what usually happens; if two are stored at the same moment, either can be the one that counts, never both.
+- The test stored two check-ins back to back, and each is counted in the background. In a full run the second count was over first, so the test saw the second one as counted. Shown by making the first count slow: the old test fails the same way, and it passes when the first count is waited for.
+GUARD: `tests/tier1/map-count.test.ts`

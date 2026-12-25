@@ -8047,3 +8047,9 @@ Limits first: using a sponsor's sessions for a booking is still not built; no bo
 Open, for the operator: (1) one code per employee would let an employer's list and our database together name a man (`sponsor_members.code_id`); the desk now asks for one code per group, but nothing enforces it. (2) Codes are keyed with `SESSION_SECRET`: changing that secret silently ends every code not used yet; new ones must then be issued. The words are ours and not reviewed.
 GUARD: `tests/tier1/sponsor-codes.test.ts`
 GUARD: `tests/e2e/sponsor-code.spec.ts`
+
+### F137 — My pros and bookings no longer counts free sessions (25 Dec 2026)
+Limits first: "free sessions left" is not built. It needs a booking to record that a sponsor covers it, and the professional to be told. Found by the supervisor's review of PR 58; the same fault as F136.
+The page told a man with earlier bookings of his own "You have used the sessions [sponsor] covers this year", and others "4 of 6 free sessions left this year, paid by [sponsor]". Neither was true. It now shows whose code is on, what that sponsor offers, and that a booking made now is not paid for by them. The old test asserted the first line from a booking no sponsor covered; it now has six such bookings and an empty pool, and the page must not change.
+GUARD: `tests/unit/sponsor-sessions.test.ts`
+GUARD: `tests/e2e/pros-free-sessions.spec.ts`

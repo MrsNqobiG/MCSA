@@ -1,0 +1,10 @@
+{
+  "version": "v0",
+  "status": "COPY-UNREVIEWED ⟦CLINICIAN-UNSIGNED⟧",
+  "messageOn": false,
+  "messageStatus": "OFF until a clinician signs the message (operator, 25 Oct: the hand-off starts with a pre-filled, clinician-signed message).",
+  "message": "I'm thinking of you. If you don't feel safe, tap Help in MCSA, then I'm not safe. A real person can answer you there.",
+  "outsideLine": null,
+  "outsideLineStatus": "⟦NEEDS-SOURCE: an outside confidential support line for grootmen⟧ null = not shown.",
+  "ask": "I handed a man over to the on-call team and would like to talk it through."
+}

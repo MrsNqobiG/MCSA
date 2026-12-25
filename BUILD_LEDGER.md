@@ -6347,6 +6347,20 @@ GUARD: `tests/tier1/follow-up.test.ts`, `tests/e2e/follow-up.spec.ts`, `tests/un
 - **PR-19:** links from one made-up page to the next. It has no form that posts, no store and no log to reach the real queue with.
 GUARD: `tests/tier1/number-checks.test.ts`, `tests/unit/practice-shift.test.ts`, `tests/e2e/number-checks.spec.ts`.
 
+### F161 — FEAT: a grootman hands over, and the offer afterwards (25 Dec; operator: "Build pieces 3 to 9", piece 7)
+**Limits first.**
+- **The ready-made message is switched OFF** (`config/grootman-handoff.v0.json` messageOn) until a clinician signs it (operator, 25 Oct). Until then the page tells him what to say.
+- When it is on, it goes only where the two can already write to each other. A grootman who has not earned messages reads that it was not sent.
+- **No outside support line:** ⟦NEEDS-SOURCE: an outside confidential support line⟧.
+- "The coordinator" is the MCSA team's inbox, because the founders coordinate for now (operator, 19 Oct). Nobody is alerted at once, and the page does not say so.
+- The page needs signal; the help card does not. The link is on the grootman's worry page only: the full-features build is changing the grootman pages, so the link there is theirs to add.
+- All wording is ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧.
+
+**What it does**
+- **GM-25:** the numbers, then the message, then "I'm worried about him". The card writes nothing about the man anywhere.
+- **GM-26:** one note, always the same words, naming no man. "Not now" is a link; nothing is noted.
+GUARD: `tests/tier1/grootman-handoff.test.ts`, `tests/e2e/grootman-handoff.spec.ts`.
+
 ### F158 — FEAT: the desk and the messages: hand over, close, decide, and what he sees (25 Dec; operator: "Build pieces 3 to 9", piece 3)
 **Limits first.**
 - Closing a request is built and switched OFF (`config/crisis-desk.v0.json` closeOn): what "finished" means is a clinician's decision. The outcomes are the build's proposal. "Invite him to talk" is off with the ask-first question. "Refer to a service" shows only once a service is listed; none is.

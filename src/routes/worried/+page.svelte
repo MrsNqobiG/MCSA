@@ -47,11 +47,12 @@
     <a class="back" href="#tell">Go to the message</a>
   {/if}
   <a class="back danger" href="/help/someone-else">{copy.danger}</a>
+  {#if from === 'grootman'}<a class="back" href="/grootman/handoff" data-sveltekit-reload>What to do if he is in danger</a>{/if}
   <PlainNumbersBlock heading={copy.numbers} />
 
   <div id="tell"></div>
   {#if form?.sent}
-    {#if from === 'grootman'}<p>{copy.lookAfterYourself}</p>{/if}
+    {#if from === 'grootman'}<p>{copy.lookAfterYourself}</p><a class="back" href="/grootman/handoff/after" data-sveltekit-reload>Something for you</a>{/if}
   {:else}
     {#if lost || form?.message}<p class="box" role="alert">{lost || form?.message}</p>{/if}
     <form method="POST" action="?/send{from === 'brother' ? '' : `&from=${from}`}#tell" class="fields" use:enhance={send}>

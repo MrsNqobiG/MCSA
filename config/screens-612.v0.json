@@ -1121,8 +1121,9 @@
       "note": "not built"
     },
     "GM-26": {
-      "status": "not-started",
-      "note": "not built"
+      "status": "partly",
+      "evidence": "tests/tier1/grootman-handoff.test.ts, tests/e2e/grootman-handoff.spec.ts",
+      "note": "/grootman/handoff/after: a note to the team, the coordinator for now; no outside line until one has a source"
     },
     "PR-19": {
       "status": "partly",
@@ -1143,8 +1144,9 @@
       "note": "not built; see N24"
     },
     "GM-25": {
-      "status": "not-started",
-      "note": "not built; the grootman page only points to the help options"
+      "status": "partly",
+      "evidence": "tests/tier1/grootman-handoff.test.ts, tests/e2e/grootman-handoff.spec.ts",
+      "note": "/grootman/handoff: numbers, the ready-made message (off until a clinician signs it), then the worry page; not kept offline"
     },
     "PR-10": {
       "status": "partly",

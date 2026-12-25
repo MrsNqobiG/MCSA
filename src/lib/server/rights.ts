@@ -17,6 +17,7 @@ import { auditEvent } from './audit';
 import { log } from './log';
 import { grootmanExport } from './grootman';
 import { myQuestions } from './ask-expert';
+import { forgetPapers } from './experts';
 
 /**
  * Data-subject rights (POPIA s23 access, s24 deletion; NODE C3). A reasoned engineering
@@ -246,6 +247,8 @@ async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string
         continue;
       }
     }
+    // F231: his papers first. If the disk refuses, nothing of his is deleted yet and the next run tries again: his row is the only thing that knows where they are
+    try { forgetPapers(id); } catch { log.error('papers_not_deleted', { count: 1 }); continue; }
     await cl.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
     await cl.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);
     await cl.query(`DELETE FROM clinical.expert_questions WHERE asked_by = $1`, [id]);

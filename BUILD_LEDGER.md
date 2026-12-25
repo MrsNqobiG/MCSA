@@ -8265,3 +8265,23 @@ GUARD: `tests/e2e/recovered-batch-3.spec.ts`
 - **The fix:** the page is hidden the moment he presses (words, title and keyboard; the help route stays). Only then does it wait, for the entry and for his unsaved words, 2 seconds at most.
 - This replaces F84, which left the limit alone because waiting meant showing his words for longer. Hiding first removes that choice. F84's test had been told to let the words land first; that is taken out again.
 GUARD: `tests/e2e/journal.spec.ts`
+### F154 — The smaller points from the review of the 18 pull requests (25 Dec 2026)
+Limits first. No code can prove a copied code is gone: many keyboards keep their own list, and the page says so. A phone whose request simply never comes back is still noted as no signal: a slow server and a lost signal look the same from the phone. The courses are still demo courses, now labelled. No wording here is reviewed. Found by the supervisor's review; each new test failed on the old code first.
+- **71, consent:** "Save my province" sent his yes again. If he had stopped being counted on another page or phone, the old page switched it back on. A new province is now its own request and is never read as a yes; when his yes no longer stands, nothing is kept and he is told. His no and an old page's province are decided in order, under one lock.
+- **46:** the vote page and its admin desk now say the courses are demo courses. The audit log no longer says that he voted: staff read that log by name. He can take his vote back until voting closes, and the row is deleted.
+- **57:** an error from MCSA itself (a busy server) was noted as a lost signal. It is an answer now. A gateway's error is noted as nothing.
+- **65:** James carries "Demo data. James is not a real man." on the screen itself: the shell's label was missing when a man's sign-in ended while the app was open. My grootman counts only the goals this grootman has, not an earlier one's. Found on the way: sharing the same goal again with a new grootman said it was shared, but the new one never got it.
+- **68, 75:** opening the help page (a full page load) could leave the voice reading his journal or his recovery codes. Any way out of a page now stops it, and Back does not say "Stop reading". The webinar page had the same fault.
+- **75:** after "Copy all" he is told that anybody using the phone can paste the codes, and "Clear the copy" clears them.
+- **80:** "Your sign-in on this phone has ended" was shown to whoever held the phone. The page now says the same to everybody, with one link, "Were you signed in here before?", to the reason, which says "if".
+- **60:** the operator approved the test-only sign-up limit on 24 Dec ("Raise test limit"): F90. The live limit is unchanged.
+GUARD: `tests/tier1/map-count.test.ts`
+GUARD: `tests/e2e/majita-map.spec.ts`
+GUARD: `tests/tier1/course-votes.test.ts`
+GUARD: `tests/e2e/course-votes.spec.ts`
+GUARD: `tests/unit/dead-zone-hook.test.ts`
+GUARD: `tests/tier1/grootman.test.ts`
+GUARD: `tests/e2e/my-grootman.spec.ts`
+GUARD: `tests/e2e/journal.spec.ts`
+GUARD: `tests/e2e/spare-keys.spec.ts`
+GUARD: `tests/e2e/signed-out.spec.ts`

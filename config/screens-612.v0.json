@@ -4,7 +4,7 @@
     "BM-27": {
       "status": "works",
       "evidence": "/profile/awards/vote, /admin/awards — tests/e2e/course-votes.spec.ts, tests/tier1/course-votes.test.ts (chromium, 23 Dec 2026)",
-      "note": "F55: one secret vote, changed until the close; no reason line yet (needs the post pre-sort); who may vote and the dates are open"
+      "note": "F55: one secret vote, changed or taken back until the close (F154); demo courses, labelled; no reason line yet (needs the post pre-sort); who may vote and the dates are open"
     },
     "BM-28": {
       "status": "works",
@@ -122,7 +122,7 @@
     "N6": {
       "status": "works",
       "evidence": "/session-expired — tests/e2e/signed-out.spec.ts (chromium, 25 Dec 2026), tests/e2e/onboarding-batch-04-part3.spec.ts",
-      "note": "F123: every page that finds him signed out, on a phone where he was signed in, says his sign-in ended and links here. It cannot tell a time-out from a sign-out elsewhere, so it names both. Sign-in does not take him back to the page he was on yet (needs-crisis); the home screen shows its usual sign-in, without these words"
+      "note": "F123, F154: every page that finds nobody signed in links here with the same words for everybody, and this page says \"if you were signed in\", so another man on the phone learns nothing. It cannot tell a time-out from a sign-out elsewhere, so it names both. Sign-in does not take him back to the page he was on yet (needs-crisis); the home screen shows its usual sign-in, without these words"
     },
     "ON-26": {
       "status": "partly",
@@ -927,7 +927,7 @@
     "N3": {
       "status": "works",
       "evidence": "the codes panel — tests/e2e/spare-keys.spec.ts, tests/unit/spare-keys.test.ts, tests/e2e/onboarding-batch-04-part1.spec.ts (Chromium, mobile Safari, Firefox, 24 Dec 2026)",
-      "note": "F115: five codes shown once; Copy all (one a line); Read them aloud with a voice on the phone only, a character at a time, Stop; he confirms he saved them. Not checked on a real phone or with TalkBack"
+      "note": "F115: five codes shown once; Copy all (one a line); Read them aloud with a voice on the phone only, a character at a time, Stop; he confirms he saved them. F154: Clear the copy. Not checked on a real phone or with TalkBack"
     },
     "X-02": {
       "status": "partly",

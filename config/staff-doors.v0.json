@@ -28,6 +28,7 @@
       "note": "With the replies around the post. Asks for rallies and Firesides wait here too.",
       "doors": [
         "moderate",
+        "moderate/bans",
         "moderate/decisions",
         "moderate/held",
         "moderate/report/[id]"

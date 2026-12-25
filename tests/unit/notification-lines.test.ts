@@ -40,6 +40,7 @@ const samples: Record<keyof typeof lines, () => string[]> = {
   checkInAsked: () => [lines.checkInAsked('Thabo_Rise')], checkInYes: () => [lines.checkInYes('Thabo_Rise')], checkInOff: () => [lines.checkInOff('Thabo_Rise')], checkInSoon: () => [lines.checkInSoon()],
   grootStepped: () => [lines.grootStepped('Thabo_Rise')],
   grootPaused: () => [lines.grootPaused()], grootOpenAgain: () => [lines.grootOpenAgain()],
+  banAsked: () => [lines.banAsked()], banLook: () => [lines.banLook()], banDecided: () => [lines.banDecided()], banned: () => [lines.banned()], banOver: () => [lines.banOver()], banLookAnswered: () => [lines.banLookAnswered()],
   grootRoleEnded: () => [lines.grootRoleEnded()], roleEnded: () => [lines.roleEnded()], roleTaken: () => [lines.roleTaken()], roleGiven: () => [lines.roleGiven()], staffLeaving: () => [lines.staffLeaving()], staffThanks: () => [lines.staffThanks()], breakGlass: () => [lines.breakGlass()], lookAsked: () => [lines.lookAsked()], lookAnswered: () => [lines.lookAnswered()], approvalAsked: () => [lines.approvalAsked()], approvalDone: () => [lines.approvalDone()], eventOff: () => [lines.eventOff('Braai at the park')], grootOver: () => [lines.grootOver('Thabo_Rise')],
   grootEnded: () => [lines.grootEnded('Thabo_Rise')], grootPaired: () => [lines.grootPaired('Thabo_Rise')], grootPairedHis: () => [lines.grootPairedHis('Thabo_Rise')],
   grootOffer: () => [lines.grootOffer()], grootOfferHis: () => [lines.grootOfferHis()], grootNoMatch: () => [lines.grootNoMatch()], grootStillLooking: () => [lines.grootStillLooking()],

@@ -8725,3 +8725,13 @@ Limits first. Asked for by the Crisis builder from reading the code: "the second
 - **FIX (`src/lib/private-store.js`):** one tab clears at a time, and each looks again when its turn comes; a store with tables is left alone. After the fix: 900 rounds, 2,400 saves, none lost, none refused, in all three.
 - Not the Crisis builder's way (adding the missing tables): that needs a new version number for eight stores, and a page still open from before the update could then not open them. Taking turns needs no new version.
 GUARD: `tests/e2e/empty-store.spec.ts`
+
+### F200 — A ban: a moderator asks, one admin agrees, and he gets a second look (MD-10) (25 Dec 2026)
+Operator, 25 Dec 2026: "one admin must agree" (his later answer; the first was two).
+Limits first. **The reasons and the length are the moderation lead's and still open:** the house rules' own words are used, and a ban has no end date until an admin ends it. What he wrote before stays up; a moderator removes a post on its own report. Men who write to him are not told that he can't read it. A man who deletes his account can join again under a new name: accounts are not tied to a phone or a person, by design. Only from an open report, not from a handle. A page already open in his app stays on the screen until its next request. With one admin only, a second look waits until there is another. The words are drafts.
+- Never by the one who asked, and the second look never by the one who asked or agreed: checked in the code and, for the yes and the look, by the database too.
+- Closed by default: a banned man reaches only what is named in `bans.ts`, so a new community page or endpoint is closed from its first day. **Help is decided before anything is looked up**, so a database fault can't close it.
+- He is signed out everywhere. He can sign in, and lands on `/banned`: the rule, the line to him, what stays open, and one second look (encrypted). Who asked, who agreed and the staff note are never sent to him, nor put in his data copy.
+- A banned grootman is paused, the same way as one with a report open about him.
+GUARD: `tests/tier1/bans.test.ts`
+GUARD: `tests/e2e/ban.spec.ts`

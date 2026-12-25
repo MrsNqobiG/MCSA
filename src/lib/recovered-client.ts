@@ -23,6 +23,7 @@ export async function read(fetchFn: typeof fetch, url: string): Promise<{ state:
     if (r.status === 401) return { state: 'signed_out' };
     if (r.status === 404) return { state: 'not_found' };
     const body = await r.json();
+    if (body?.reason === 'banned') location.assign('/banned'); // F200: he reads why, not "could not load"
     return r.ok && body?.ok === true ? { state: 'ok', body } : { state: 'error' };
   } catch {
     return { state: 'error' };

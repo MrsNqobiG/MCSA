@@ -5106,8 +5106,8 @@
       "section": "§9 Moderators",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/moderate/report/[id] — tests/tier1/notices.test.ts, tests/e2e/report-detail.spec.ts",
-      "note": "F194: what he was told before, warn, pause in this room, and remove on the reports page. No ban and no referral for one: who may ban a man, for what and for how long is not decided"
+      "evidence": "/moderate/report/[id], /moderate/bans, /banned — tests/tier1/notices.test.ts, tests/e2e/report-detail.spec.ts, tests/tier1/bans.test.ts, tests/e2e/ban.spec.ts",
+      "note": "F194: what he was told before, warn, pause in this room, and remove on the reports page. F200: a ban is asked for and one admin decides. Not here: opening it from a member's handle; reasons and length of a ban are the moderation lead's"
     },
     {
       "code": "MD-11",

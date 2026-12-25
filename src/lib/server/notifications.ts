@@ -59,6 +59,12 @@ export const lines = {
   grootPaused: () => 'Your grootman role is paused while a person looks at something. Open it to see what that means.',
   grootOpenAgain: () => 'Your grootman role is open again.',
   grootRoleEnded: () => 'Your grootman role has ended. Open it to see what that means.',
+  banAsked: () => 'A moderator asks for a ban. One admin must decide.',
+  banLook: () => 'A man asks for a second look at his ban.',
+  banDecided: () => 'An admin decided about the ban you asked for.',
+  banned: () => 'You can\'t take part in the community for now. Open this to see why, and to ask for a second look.',
+  banOver: () => 'You can take part in the community again.',
+  banLookAnswered: () => 'Your second look has an answer.',
   roleEnded: () => 'Your staff role has ended. Open this to see why.',
   roleTaken: () => 'Another admin took a staff role away. Look at it under Who has access.',
   roleGiven: () => 'You have a staff role now. Read what is written down about you first.',
@@ -183,6 +189,8 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'talk_ask': return ref ? `/messages/requests/${ref}` : '/messages';
     case 'talk_yes': case 'message': return ref ? `/messages/${ref}` : '/messages';
     case 'contact': return '/settings/contact';
+    case 'ban': return '/banned';
+    case 'banAsked': case 'banLook': case 'banDecided': return '/moderate/bans';
     case 'roleEnded': case 'lookAnswered': return '/staff/ended';
     case 'expert_file': return '/expert/check';
     case 'breakGlass': return '/admin/break-glass';

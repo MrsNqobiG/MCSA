@@ -23,9 +23,22 @@ export interface ReportDetail {
   told: { kind: Notice['kind']; room: string | null; at: string; reason: string; undone: boolean }[] | null;
   /** the one reading it is the one it is about: he does not decide it */
   mine: boolean;
+  /** F200: a ban can be asked for: 'yes', or why not. Null: no such man, or a demo */
+  canBan: 'yes' | 'asked' | 'banned' | 'staff' | null;
   /** he can be warned while it stays up: a post or shoutout that is still there. `room`: where he could be paused */
   canWarn: { what: 'post' | 'reply' | 'shoutout'; room: string | null } | null;
   earlier: { decision: Decision; at: string; by: string | null; note: string }[];
+}
+
+/** F200: the man an open report is about, found again when a ban is asked for: never an id from the form */
+export async function manOfReport(id: string): Promise<string | null> {
+  if (!UUID.test(id)) return null;
+  return (await getPool('operational').query(
+    `SELECT COALESCE(p.account_id, s.from_id, h.id) AS man FROM operational.reports r
+       LEFT JOIN operational.posts p ON r.target_kind = 'post' AND p.id::text = lower(r.target_ref) AND p.deleted_at IS NULL
+       LEFT JOIN operational.shoutouts s ON r.target_kind = 'shoutout' AND s.id::text = lower(r.target_ref) AND s.deleted_at IS NULL
+       LEFT JOIN operational.accounts h ON r.target_kind IN ('member', 'dm') AND lower(h.handle) = lower(r.target_ref) AND h.created_at <= r.created_at
+      WHERE r.id = $1 AND r.status = 'open' AND NOT r.is_demo_target`, [id])).rows[0]?.man ?? null;
 }
 
 /** `subjects` and `reporter` are for the men's own access logs; they never reach the page */
@@ -48,7 +61,9 @@ export async function reportDetail(me: { accountId: string; role: string }, id: 
   const subjects: string[] = man ? [man] : [];
   const told = man && (await op.query(`SELECT n.kind, n.created_at, n.reason, n.undone_at, o.name AS room FROM operational.staff_notices n LEFT JOIN operational.rooms o ON o.id = n.room_id WHERE n.account_id = $1 ORDER BY n.created_at DESC LIMIT 20`, [man])).rows
     .map((n) => ({ kind: n.kind, room: n.room, at: n.created_at.toISOString(), reason: n.reason, undone: !!n.undone_at }));
-  const base = { id: r.id, kind: r.target_kind, filedAt: r.created_at.toISOString(), reason: r.reason, isDemo: r.is_demo_target, others: others.rows[0].n, told: told || null, mine: man === me.accountId,
+  const b = man && man !== me.accountId && !r.is_demo_target ? (await op.query(`SELECT a.role, (SELECT b.outcome IS NULL FROM operational.bans b WHERE b.account_id = a.id AND (b.outcome IS NULL OR (b.outcome = 'agreed' AND b.lifted_at IS NULL AND (b.until_at IS NULL OR b.until_at > now()))) LIMIT 1) AS waits FROM operational.accounts a WHERE a.id = $1 AND a.deletion_requested_at IS NULL`, [man])).rows[0] : null;
+  const base = {
+    canBan: (!b ? null : b.role !== 'member' ? 'staff' : b.waits === null ? 'yes' : b.waits ? 'asked' : 'banned') as ReportDetail['canBan'], id: r.id, kind: r.target_kind, filedAt: r.created_at.toISOString(), reason: r.reason, isDemo: r.is_demo_target, others: others.rows[0].n, told: told || null, mine: man === me.accountId,
     canWarn: shout && !shout.removed ? { what: 'shoutout' as const, room: null } : null as ReportDetail['canWarn'],
     earlier: earlier.rows.map((e) => ({ decision: e.status, at: e.decided_at.toISOString(), by: e.handle, note: e.decision_note })) };
   if (!p) return { report: { ...base, post: null, gone: r.target_kind === 'post', answers: null, replies: [], more: false, room: null }, subjects, reporter: r.reporter };

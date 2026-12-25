@@ -1116,6 +1116,13 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **He can stop at any time:** the shared copy is deleted. What the professional has already read can't be undone, and the page says so.
 - **Before real men use it:** a lawyer must approve the consent wording and how long the details are kept.
 
+## 25 Dec — A ban: a moderator asks, one admin agrees (operator, in chat with the full-build session)
+- **Asked:** "Should I build bans that way?" (a moderator asks, two admins agree, the man gets a second look; the moderation lead sets the reasons and the length). **Answer: "yep"**, then the same day: **"one admin must agree"**. The later answer wins: one admin, not two.
+- **What it covers:** the ban of a member. Nobody who works here can be banned: his role is taken away first.
+- **The second look stays,** answered by an admin who neither asked for the ban nor agreed to it.
+- **Still open (moderation lead):** the reasons and how long a ban lasts. Until then the reasons are the house rules' own words, and a ban has no end date until an admin ends it. The man is told that.
+- **Added in the build, not the operator's words:** what stays open to a banned man: Help, his care, sessions with professionals, his own journal and data, and leaving.
+
 ## 25 Dec — One admin is enough to take a staff role away (operator, passed on by the MCSA supervisor)
 - **Asked:** "Must a second admin agree before a staff member's role is taken away?" **Answer: "One is enough".**
 - **What it covers, and nothing more:** taking a role away. Giving a role, and finding out who a mark in the log belongs to, stay as they are.

@@ -3,7 +3,8 @@ import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { MODERATORS, decideReport } from '$lib/server/reports';
-import { reportDetail } from '$lib/server/report-detail';
+import { askBan } from '$lib/server/bans';
+import { manOfReport, reportDetail } from '$lib/server/report-detail';
 import { recordStaffRead } from '$lib/server/staff-read';
 import { auditEvent } from '$lib/server/audit';
 
@@ -34,7 +35,20 @@ const SAY = {
 };
 const Step = z.object({ step: z.string().regex(/^(warn|[1-9]\d{0,3})$/), rule: z.string().min(1).max(40), toHim: z.string().max(300), note: z.string().trim().min(1).max(300) });
 /** MD-10, MD-11 (F194): it stays up, and he is warned or paused in this one room. The report is closed with it. */
+const Ban = z.object({ rule: z.string().min(1).max(40), toHim: z.string().max(300), note: z.string().trim().min(1).max(300) });
+const NO_BAN = {
+  forbidden: SAY.forbidden, own: SAY.own, bad_request: SAY.bad_request, staff: 'He works here. An admin takes his role away first. Nothing was asked.', already: 'Somebody has asked for this already, or he is banned now. Nothing was asked.',
+  not_found: 'This report was decided already, or his account is gone. Nothing was asked.', gone: SAY.not_found
+};
 export const actions: Actions = {
+  /** MD-10 (F200): asks one admin for a ban. The report stays open: keep or remove is a decision of its own. */
+  ban: async ({ locals, params, request }) => {
+    const me = requireStaff(locals, [...MODERATORS] as ('moderator' | 'admin')[], 'moderator role'), f = await request.formData(), s = (k: string) => String(f.get(k) ?? '').slice(0, 400);
+    const kept = { ban: 'on', rule: s('rule'), toHim: s('toHim'), note: s('note') }, p = Ban.safeParse(kept);
+    if (!p.success) return fail(400, { kept, message: SAY.bad_request });
+    let r; try { const man = await manOfReport(params.id); r = man ? await askBan(me, man, p.data, params.id) : { ok: false as const, reason: 'not_found' as const }; } catch { return fail(503, { kept, message: 'MCSA could not save that. Look at "Bans" to see if it went through.' }); }
+    return r.ok ? { asked: 'Asked. One admin decides. Nothing has changed for him yet, and this report is still open.' } : fail(r.reason === 'forbidden' ? 403 : 409, { kept, message: NO_BAN[r.reason] });
+  },
   step: async ({ locals, params, request }) => {
     const me = requireStaff(locals, [...MODERATORS] as ('moderator' | 'admin')[], 'moderator role'), f = await request.formData(), s = (k: string) => String(f.get(k) ?? '').slice(0, 400);
     const kept = { step: s('step'), rule: s('rule'), toHim: s('toHim'), note: s('note') }, p = Step.safeParse(kept);

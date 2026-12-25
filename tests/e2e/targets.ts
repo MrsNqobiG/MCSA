@@ -111,6 +111,7 @@ export const TARGETS: Target[] = [
   { name: '/pass-it-down', url: '/pass-it-down', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/posts/held', url: '/posts/held', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/posts/report', url: '/posts/report', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/banned', url: '/banned', group: 'native' }, // F200
   { name: '/profile/avatar', url: '/profile/avatar', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/profile/awards', url: '/profile/awards', group: 'native' }, // F47
   { name: '/profile/awards/vote', url: '/profile/awards/vote', group: 'native' }, // F55: BM-27 and BM-28
@@ -208,6 +209,7 @@ export const MODERATOR_TARGETS: Target[] = [
   { name: '/staff/shift (signed in)', url: '/staff/shift', group: 'staff' }, // F168, MD-03
   { name: '/moderate (asks why, signed in)', url: '/moderate', group: 'staff' },
   { name: '/moderate (queue, signed in)', url: '/moderate?why=accessibility%20audit', group: 'staff' },
+  { name: '/moderate/bans (signed in)', url: '/moderate/bans', group: 'staff' }, // F200, MD-10
   { name: '/moderate/held (signed in)', url: '/moderate/held?why=accessibility%20audit', group: 'staff' }, // F196, MD-07
   { name: '/moderate/decisions (asks why, signed in)', url: '/moderate/decisions', group: 'staff' }, // GH2
   { name: '/moderate/decisions (log, signed in)', url: '/moderate/decisions?why=accessibility%20audit', group: 'staff' }, // GH2

@@ -9,7 +9,8 @@ import { recordStaffRead } from './staff-read';
  * A report about one of his posts is about the post and pauses nothing.
  */
 const ABOUT = (id: string) => `SELECT r.created_at FROM operational.reports r JOIN operational.accounts h ON h.id = ${id}
-  WHERE r.status = 'open' AND r.target_kind IN ('member', 'dm') AND NOT r.is_demo_target AND lower(r.target_ref) = lower(h.handle) AND h.created_at <= r.created_at AND r.reporter_account_id <> h.id`;
+  WHERE r.status = 'open' AND r.target_kind IN ('member', 'dm') AND NOT r.is_demo_target AND lower(r.target_ref) = lower(h.handle) AND h.created_at <= r.created_at AND r.reporter_account_id <> h.id
+  UNION ALL SELECT b.decided_at FROM operational.bans b WHERE b.account_id = ${id} AND b.outcome = 'agreed' AND b.lifted_at IS NULL AND (b.until_at IS NULL OR b.until_at > now())`; // F200: a banned man walks with nobody
 /** SQL: this account's grootman role is paused @param id an SQL expression, never a value */
 export const paused = (id: string) => `EXISTS (${ABOUT(id)})`;
 

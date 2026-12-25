@@ -103,6 +103,7 @@
       <h3>Men waiting for a crew</h3>
       <ul>{#each data.waits as w (w.theme + w.language + w.time)}<li>{w.n} for {w.theme}, {w.language}, {w.time}</li>{/each}</ul>
     {/if}
+    <p><a href="/moderate/bans">Bans</a></p>
     <p><a href="/moderate/decisions">Decisions on reports (the log)</a></p>
     <p><a href="/staff/shift">Your shift: start, end, and what is waiting</a></p>
     <p><a href="/staff/record">My record: what is written down about your work</a></p>

@@ -9,7 +9,7 @@ import { chromium, type BrowserType, type Page, type Request } from '@playwright
  * Not known from here: which fetch the worker itself holds. An open request the server never got is the sign of it.
  * Loaded once by playwright.config.ts, which every worker reads.
  */
-export const sayAfter = { ms: [30_000, 90_000] };
+export const sayAfter = { ms: [6_000, 25_000] };
 
 const within = <T>(p: Promise<T>, ms: number): Promise<T | 'no answer'> => {
   let t: NodeJS.Timeout | undefined;
@@ -41,7 +41,7 @@ export async function whatIsOpen(page: Page): Promise<string[]> {
   }))).filter((x): x is string => !!x);
   const inside = await within(page.evaluate(async () => {
     const soon = <T>(p: Promise<T>) => Promise.race([p, new Promise<'no answer in 2 s'>((ok) => setTimeout(ok, 2000, 'no answer in 2 s'))]);
-    const out = [`page: ${document.readyState}`];
+    const res = performance.getEntriesByType('resource') as PerformanceResourceTiming[]; const out = [`page: ${document.readyState}, ${Math.round(performance.now())} ms old, ${res.length} files timed, ready mark: ${'ready' in document.documentElement.dataset}`, ...res.filter((r) => !r.responseEnd || r.duration > 1500).map((r) => `  slow or open: ${new URL(r.name).pathname} ${r.initiatorType} start ${Math.round(r.startTime)} worker ${Math.round(r.workerStart)} first ${Math.round(r.responseStart)} end ${Math.round(r.responseEnd)}`)];
     if (!navigator.serviceWorker) return [...out, 'service worker: not available here'];
     const reg = await soon(navigator.serviceWorker.getRegistration());
     out.push(typeof reg === 'string' ? `service worker: ${reg}` : !reg ? 'service worker: none registered'

@@ -1,0 +1,71 @@
+name: firefox-stall-probe
+# Throwaway: why /directory never goes quiet in Firefox (F66, L781). Runs only on this branch; never merged.
+on:
+  push:
+    branches: [gemini/ci-fx-stall]
+permissions:
+  contents: read
+concurrency:
+  group: fx-stall
+  cancel-in-progress: true
+env:
+  CI: 'true'
+  AGE_POLICY: 18_PLUS
+  CLINICAL_RULES_MODE: demo # ST3: the clinical rules are CLINICIAN-UNSIGNED; a production start would (rightly) refuse
+  AI_MODE: synthetic # L75: the moderator assistant on synthetic (is_demo) posts only — no real content without the legal sign-off
+  AI_PROVIDER: fake  # L75: a deterministic test stand-in, NOT a model: no key, no cost, no network in CI
+  SESSION_SECRET: ci-session-secret-32-chars-minimum-x
+  CLINICAL_FIELD_KEY: 6a09e667f3bcc908b2fb1366ea957d3e3adec17512775099da2f590b0667322a
+  PG_URL_OWNER: postgres://mcsa_owner:ci-owner-pass@localhost:5432/mcsa
+  PG_URL_OPERATIONAL: postgres://mcsa_op:ci-op-pass@localhost:5432/mcsa
+  PG_URL_CLINICAL: postgres://mcsa_cl:ci-cl-pass@localhost:5432/mcsa
+  PG_URL_ANALYTICS: postgres://mcsa_an:ci-an-pass@localhost:5432/mcsa
+  PG_URL_AUDIT: postgres://mcsa_au:ci-au-pass@localhost:5432/mcsa
+  PG_URL_CHANNEL: postgres://mcsa_ch:ci-ch-pass@localhost:5432/mcsa
+  PG_URL_MONITOR: postgres://mcsa_mon:ci-mon-pass@localhost:5432/mcsa
+  SEED_MOD_PASSPHRASE: ci-mod-${{ github.run_id }}-synthetic
+  SEED_MFA_SECRET: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP # synthetic base32 TEST secret for the demo staff (M3.4); e2e computes codes from it
+  ALERT_SENDER: fake # L101: the Tier-1 alert outbox delivers through the fake sender in CI (real Web Push/SMS senders are a §12.3 stop)
+  RATE_LIMIT_MULTIPLIER: '20' # L95: limits are shared across processes; one CI job's e2e + load + gameday count together. Test-only: production refuses it
+
+defaults:
+  run:
+    shell: bash # => bash -eo pipefail, so `cmd | tee log` still fails when cmd fails
+
+jobs:
+  probe:
+    name: stall (${{ matrix.order }} ${{ matrix.n }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        order: [first, seventh]
+        n: [1, 2]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: mcsa_owner
+          POSTGRES_PASSWORD: ci-owner-pass
+          POSTGRES_DB: mcsa
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - run: (npm install -g npm@11.21.3 && npm ci) > /dev/null 2>&1
+      - run: (npm run migrate && npm run provision:db && node tools/seed-demo.mjs && node tools/seed-gbv-demo.mjs && npm run build) > setup.log 2>&1 || { tail -30 setup.log; exit 1; }
+      - run: node tools/install-browser.mjs firefox --with-deps > /dev/null 2>&1
+      - name: probe
+        run: |
+          # each round is a fresh server and a fresh Firefox; the first round is cold, like a real job
+          [ "${{ matrix.order }}" = first ] && t="access-log.spec.ts access-settings.spec.ts:19 admin-decrypt.spec.ts" || t="a11y.spec.ts:38 access-log.spec.ts access-settings.spec.ts:19"
+          for i in $(seq 12); do
+            [ "${{ matrix.order }}" = seventh ] && [ $i -gt 4 ] && break
+            timeout 240 npx playwright test $t --project=firefox --trace off --timeout 45000 --max-failures 3 > out.log 2>&1 || true
+            echo "ROUND $i: $(grep -E '(✓|✘) +[0-9]+ .*access-settings' out.log | cut -c1-140)"
+            grep -A45 "NEVER QUIET" out.log | grep -vE "✓|WebServer" | cut -c1-260 | head -120 || true
+          done

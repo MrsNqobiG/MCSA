@@ -27,7 +27,7 @@
 <LookPage>
 <main class="desk" data-screen-code="AD-sponsors">
   <h1>Sponsors</h1>
-  <p class="lede">A sponsor pays for sessions. Its men type a code to use them. Nobody here or at the sponsor sees who joined.</p>
+  <p class="lede">A sponsor offers sessions. Its men type a code to join. Bookings don't use a sponsor's sessions yet. Nobody here or at the sponsor sees who joined.</p>
   {#if lost}<p id="desk-said" class="said" role="alert" tabindex="-1">{lost}</p>
   {:else if form?.message}<p id="desk-said" class="said" role={form.bad ? 'alert' : 'status'} tabindex="-1">{form.message}{#if form.code} <b class="code" data-new-code>{form.code}</b>{/if}</p>{/if}
 
@@ -56,6 +56,7 @@
           {/each}
         </ul>
       {:else}<p class="meta">No codes yet.</p>{/if}
+      <p class="meta">Issue one code for a whole group, never one for each man. A code only one man has can show who he is.</p>
       <form method="POST" action="?/code" use:enhance={send}>
         <input type="hidden" name="sponsorId" value={s.id} />
         <label for={'d-' + s.id}>Days a new code for {s.name} works (1 to {data.maxDays})</label>
@@ -69,7 +70,7 @@
 
   <h2 id="add-h">Add a sponsor</h2>
   <form method="POST" action="?/add" use:enhance={send} aria-labelledby="add-h">
-    <label for="a-name">Sponsor's name (men see it as "Paid by")</label>
+    <label for="a-name">Sponsor's name (men see it on their Sponsor code page)</label>
     <input id="a-name" name="name" maxlength="80" autocomplete="off" required />
     <label for="a-year">Sessions a man a year (1 to 52)</label>
     <input id="a-year" class="num" name="perYear" inputmode="numeric" autocomplete="off" required />

@@ -80,7 +80,7 @@
       const crew = k === 'crew', no = (reason: string) => crew ? crewWhyNot('Not shared.', reason) : whyNot('Not shared.', reason);
       const post = { roomId: p.id, body, visibility: k === 'wall' ? 'public' : 'room', clientRef: ref(k, p.id, body) ?? '', card };
       const seen = (id: string) => crew ? `/crews/${encodeURIComponent(p.id)}` : `/posts/${encodeURIComponent(id)}`;
-      const r = await keepAndPost(fetch, post, me, p.name, () => false);
+      const r = await keepAndPost(fetch, post, me, p.name, () => false, false);
       if (r.state === 'done') done = { href: seen(r.id), line: 'Shared.' };
       else if (r.state === 'waits' || r.state === 'held') done = { href: '/?screen=home', line: 'Not shared yet. It is kept on this phone and goes when you open MCSA with signal.' };
       else if (r.state === 'refused') line = !crew && r.message ? r.message : no(r.reason === 'bad_room' && crew ? 'not_found' : r.reason);

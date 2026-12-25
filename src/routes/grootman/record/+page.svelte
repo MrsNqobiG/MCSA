@@ -32,7 +32,7 @@
       <ul>
         <li>You.</li>
         <li>Each man sees what is between him and you.</li>
-        <li>The admins who match men see who you walk with, and that you are on a break or stepping back. Each time they open it, that is written down for you.</li>
+        <li>The admins who match men see who you walk with, and that you are on a break, paused or stepping back. Each time they open it, that is written down for you.</li>
         <li>If a man reports you, the moderators see his report.</li>
       </ul>
       <p><a href="/privacy/access">Who has seen your record</a></p>

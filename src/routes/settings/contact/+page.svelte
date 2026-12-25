@@ -15,6 +15,7 @@
   type Waits = Awaited<ReturnType<typeof notesWaiting>>[number];
   let view = $state<'loading' | 'ok' | 'signed_out' | 'error'>('loading');
   let notes = $state<Note[]>([]), waiting = $state<Waits[]>([]), who = '';
+  let asGroot = $state(false); // from the grootman pages (F161): that topic is there, and picked
   let old = $state(false); // no answer: what he sent before can't be shown, but he can still write
   let topic = $state<Topic | ''>(''), words = $state(''), sent = $state(''), ref = '', tried = '', busy = $state(false), said = $state(''), bad = $state(false), sure = $state<string | number>('');
   let line = $state<HTMLElement>(), mine = $state<HTMLElement>();
@@ -30,7 +31,7 @@
     waiting = await notesWaiting(who, old ? [] : notes.map((n) => n.ref)).catch(() => []);
     view = 'ok';
   }
-  onMount(load);
+  onMount(() => { if (new URLSearchParams(location.search).get('about') === 'grootman') asGroot = !!(topic = 'grootman'); void load(); });
   const tell = (what: string, wrong = false) => { said = what; bad = wrong; setTimeout(() => line?.focus()); };
 
   async function go(e: SubmitEvent) {
@@ -91,7 +92,7 @@
       <form onsubmit={go}>
         <fieldset>
           <legend>What is it about?</legend>
-          <div class="chips">{#each Object.entries(TOPICS) as [key, name] (key)}<label class="chip"><input type="radio" name="topic" value={key} bind:group={topic} /><span>{name}</span></label>{/each}</div>
+          <div class="chips">{#each Object.entries(TOPICS).filter(([k]) => k !== 'grootman' || asGroot) as [key, name] (key)}<label class="chip"><input type="radio" name="topic" value={key} bind:group={topic} /><span>{name}</span></label>{/each}</div>
         </fieldset>
         {#if topic === 'person'}<p class="small">To report a post or a man, use Report on his post or his page. A moderator sees that sooner.</p>{/if}
         <label for="contact-words">Tell us what happened</label>

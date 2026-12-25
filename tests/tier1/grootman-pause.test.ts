@@ -2,14 +2,14 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
 
-/** F160 (GM-33, GM-44, GM-45) — a report about a grootman pauses his whole role while it is open. Real database, synthetic men. */
+/** F160, F162 (GM-33, GM-44, GM-45) — a report about a grootman pauses his whole role while it is open, and a person may end it. Real database, synthetic men. */
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT && process.env.CLINICAL_FIELD_KEY);
 if (!HAVE_DB) console.error('TIER-1 grootman-pause SKIPPED: database not configured. Not closable on a skip.');
 
 describe.skipIf(!HAVE_DB)('a report about a grootman', () => {
   let id: typeof import('../../src/lib/server/identity'), p: typeof import('../../src/lib/server/grootman-pause'), rep: typeof import('../../src/lib/server/reports'), t: typeof import('../../src/lib/server/grootman-task');
   let gm: typeof import('../../src/lib/server/grootman'), b: typeof import('../../src/lib/server/grootman-break'), v: typeof import('../../src/lib/server/grootman-man'), m: typeof import('../../src/lib/server/grootman-match');
-  let ci: typeof import('../../src/lib/server/grootman-check-in'), n: typeof import('../../src/lib/server/notifications'), log: typeof import('../../src/lib/server/access-log'), op: pg.Pool;
+  let ci: typeof import('../../src/lib/server/grootman-check-in'), n: typeof import('../../src/lib/server/notifications'), sb: typeof import('../../src/lib/server/grootman-step-back'), rights: typeof import('../../src/lib/server/rights'), log: typeof import('../../src/lib/server/access-log'), op: pg.Pool;
   type Man = { id: string; handle: string };
   const join = async (): Promise<Man> => {
     const handle = 'P_' + randomBytes(5).toString('hex');
@@ -28,7 +28,7 @@ describe.skipIf(!HAVE_DB)('a report about a grootman', () => {
   const heard = async (who: Man) => (await n.listNotifications(who.id)).map((x) => x.why).filter((w) => w === 'grootPaused' || w === 'grootOpenAgain').sort();
   const task = { kind: 'fix', line: 'Fix the gate', day: null };
   beforeAll(async () => {
-    [id, p, rep, t, gm, b, v, m, ci, n, log] = await Promise.all([import('../../src/lib/server/identity'), import('../../src/lib/server/grootman-pause'), import('../../src/lib/server/reports'), import('../../src/lib/server/grootman-task'), import('../../src/lib/server/grootman'), import('../../src/lib/server/grootman-break'), import('../../src/lib/server/grootman-man'), import('../../src/lib/server/grootman-match'), import('../../src/lib/server/grootman-check-in'), import('../../src/lib/server/notifications'), import('../../src/lib/server/access-log')]);
+    [id, p, rep, t, gm, b, v, m, ci, n, log, sb, rights] = await Promise.all([import('../../src/lib/server/identity'), import('../../src/lib/server/grootman-pause'), import('../../src/lib/server/reports'), import('../../src/lib/server/grootman-task'), import('../../src/lib/server/grootman'), import('../../src/lib/server/grootman-break'), import('../../src/lib/server/grootman-man'), import('../../src/lib/server/grootman-match'), import('../../src/lib/server/grootman-check-in'), import('../../src/lib/server/notifications'), import('../../src/lib/server/access-log'), import('../../src/lib/server/grootman-step-back'), import('../../src/lib/server/rights')]);
     op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
     return async () => { await op.end(); };
   });
@@ -94,5 +94,36 @@ describe.skipIf(!HAVE_DB)('a report about a grootman', () => {
     for (const who of [man, g]) { const l = (await log.accessLogFor(who.id)).map((x) => x.purpose).join(' '); expect(l).toContain('is away for now'); expect(l).not.toMatch(/report|paused/); }
     const q = await rep.openReports(200), at = (h: string) => q.findIndex((x) => x.ref === h);
     expect(q[at(g.handle)].grootman).toBe(true); expect(q[at(man.handle)].grootman).toBe(false); expect(at(g.handle)).toBeLessThan(at(man.handle));
+  });
+
+  it('F162: an admin ends the role while a report is open: at once, with a note, and only an admin can give it back', async () => {
+    const { man, g, m: pr } = await pair(), admin = await staff('admin'), mod = await staff('moderator'), note = 'synthetic note ' + randomBytes(4).toString('hex');
+    expect(await sb.endRole(admin, g.handle, note)).toBe(false); // nobody reported him: this is no way to remove a man quietly
+    await rep.fileReport(man.id, { kind: 'member', ref: g.handle });
+    expect(await sb.endRole(admin, g.handle, '  ')).toBe(false); expect(await sb.endRole({ accountId: g.id }, g.handle, note)).toBe(false); // an admin who is the man it is about
+    expect((await Promise.all([1, 2, 3].map(() => sb.endRole(admin, g.handle, note)))).sort()).toEqual([false, false, true]);
+    expect(await gm.myMen(g.id)).toEqual([]); expect(await sb.steppingBack(g.id)).toMatchObject({ done: true, ended: true });
+    const why = async (who: Man) => (await n.listNotifications(who.id)).map((x) => x.why);
+    await expect.poll(() => why(g)).toEqual(expect.arrayContaining(['grootRoleEnded'])); await expect.poll(() => why(man)).toEqual(expect.arrayContaining(['grootOver']));
+    // the report is decided afterwards: nothing opens again, and he can't bring it back himself
+    await rep.decideReport(mod, await reportOf(man, g), 'kept', 'note'); await new Promise((r) => setTimeout(r, 200)); expect(await why(g)).not.toContain('grootOpenAgain');
+    expect(await sb.stepIn(g.id)).toBe(false); expect(await sb.stepBack(g.id)).toBe(false);
+    const other = await join(); await m.askForGrootman(other.id, null); const ask = (await m.waitingMen(admin)).find((x) => x.handle === other.handle)!;
+    expect(ask.free.map((f) => f.handle)).not.toContain(g.handle); expect(await m.suggest(admin.accountId, ask.askId, g.handle)).toBe(false);
+    // the note: encrypted, never in the audit log, in his own copy, read by admins only
+    const raw = (await op.query('SELECT ended_note_enc FROM operational.grootman_step_backs WHERE grootman_id = $1', [g.id])).rows[0].ended_note_enc as Buffer; expect(raw.toString('latin1')).not.toContain(note);
+    const chain = new pg.Pool({ connectionString: process.env.PG_URL_AUDIT }); const l = (await chain.query(`SELECT meta::text AS meta FROM audit.log WHERE actor = $1 AND event_type = 'grootman.role_ended'`, [admin.accountId])).rows; await chain.end();
+    expect(l).toHaveLength(1); expect(l[0].meta).not.toContain(note);
+    expect(JSON.stringify(await rights.exportData(g.id))).toContain(note); expect(JSON.stringify(await rights.exportData(man.id))).not.toContain(note);
+    expect((await sb.endedRoles(admin)).find((e) => e.grootman === g.handle)).toMatchObject({ note });
+    expect(await sb.giveRoleBack({ accountId: g.id }, g.handle)).toBe(false); expect(await sb.giveRoleBack(admin, man.handle)).toBe(false);
+    expect(await sb.giveRoleBack(admin, g.handle)).toBe(true); expect(await sb.steppingBack(g.id)).toBeNull(); expect(await gm.myMen(g.id)).toEqual([]);
+  });
+
+  it('F162: a man who had stepped back himself can have it ended too, and one who only stepped back is never listed', async () => {
+    const { man, g } = await pair(), admin = await staff('admin'); await sb.stepBack(g.id);
+    expect((await sb.endedRoles(admin)).map((e) => e.grootman)).not.toContain(g.handle); expect(await sb.giveRoleBack(admin, g.handle)).toBe(false);
+    await rep.fileReport(man.id, { kind: 'member', ref: g.handle }); expect(await sb.endRole(admin, g.handle, 'synthetic')).toBe(true);
+    expect(await sb.stepIn(g.id)).toBe(false); expect(await gm.myMen(g.id)).toEqual([]);
   });
 });

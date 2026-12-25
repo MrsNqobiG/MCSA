@@ -26,11 +26,11 @@
         <li>When it is done, you are told here. We can't say how long it takes.</li>
       </ul>
       <p>Please don't ask your men about it.</p>
-      <a class="lk-btn wide" href="/settings/contact">Write to the team</a>
+      <a class="lk-btn wide" href="/settings/contact?about=grootman">Write to the team</a>
       <p>This can sit heavy. You don't have to carry it alone.</p>
     </section>
   {/if}
-  {#if data.back}
+  {#if data.back && !data.back.ended}
     <section class="lk-card lk-pad" aria-labelledby="gm-s">
       <h2 id="gm-s">{data.back.done ? 'You stepped back' : 'You are stepping back'}</h2>
       <p>{data.back.done ? 'Thank you for every man you walked with.' : `On ${WHEN.format(new Date(data.back.on))}. Until then nothing changes for your men.`}</p>
@@ -44,7 +44,19 @@
       <a class="lk-btn wide" href="/grootman/match">{data.unanswered ? 'See who asked' : 'See where it stands'}</a>
     </section>
   {/if}
-  {#if data.paused}<!-- said above -->
+  {#if data.back?.ended}
+    <section class="lk-card lk-pad" aria-labelledby="gm-e" data-screen-part="GM-44">
+      <h2 id="gm-e">Your grootman role has ended</h2>
+      <p>A person at MCSA looked at something that was reported and decided this. No computer did.</p>
+      <ul class="plain">
+        <li>You no longer walk with men as their grootman. They are told only that it ended.</li>
+        <li>The rest of the app is yours as always.</li>
+        <li>If you think this is wrong, write to us and say so. What was written about it is in the copy of your data.</li>
+      </ul>
+      <a class="lk-btn wide" href="/settings/contact?about=grootman">Write to the team</a>
+      <p>This can sit heavy. You don't have to carry it alone.</p>
+    </section>
+  {:else if data.paused}<!-- said above -->
   {:else if !data.men.length && data.walked}
     <p role="status">You walk with nobody right now.</p>
     {#if !data.back}<p>When the team thinks of a man for you, he shows here. If you would rather not be asked, you can <a class="back" href="/grootman/step-back">step back</a>.</p>{/if}
@@ -77,6 +89,7 @@
     {#if !data.back}<p><a class="back" href="/grootman/step-back">Step back for good</a></p>{/if}
   {/if}
   {#if data.his}<p><a class="back" href="/grootman/rules">{data.rules === 'read' ? 'Grootman rules' : data.rules === 'changed' ? 'The grootman rules changed: please read them' : 'Please read the grootman rules'}</a></p>
+  <p><a class="back" href="/grootman/support">Support for you</a></p>
   <p><a class="back" href="/grootman/record">What's recorded about you</a></p>{/if}
 
   <section class="lk-card lk-pad" aria-labelledby="gm-o">

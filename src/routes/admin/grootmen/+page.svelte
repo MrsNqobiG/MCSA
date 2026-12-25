@@ -26,6 +26,27 @@
         <h3>{g.grootman}</h3>
         <p>Since {FMT_DAY.format(new Date(g.since))}. It opens again when the last open report about him is decided.</p>
         <p>Walks with: {g.men.join(', ')}</p>
+        <details>
+          <summary>End his grootman role</summary>
+          <form method="POST" action="?/end" use:enhance={send}>
+            <input type="hidden" name="grootman" value={g.grootman} />
+            <p>Do this before the report is decided. It happens at once: he no longer walks with these men, and he can't undo it. He is told that it ended; his men are told it is not about them. An admin can give it back.</p>
+            <label class="why">Why <textarea name="note" rows="3" maxlength="300" required></textarea></label>
+            <p>Admins read this, and he can ask for a copy. Don't name who reported him.</p>
+            <label class="pick"><input type="checkbox" name="sure" required /> <span>I am sure</span></label>
+            <button class="lk-btn wide" aria-label="End his role: {g.grootman}">End his role</button>
+          </form>
+        </details>
+      </li>
+    {/each}</ul>
+  {/if}
+  {#if data.ended.length}
+    <h2>Roles that were ended</h2>
+    <ul>{#each data.ended as e (e.grootman)}
+      <li class="lk-card lk-pad" data-ended={e.grootman}>
+        <h3>{e.grootman}</h3>
+        <p>Ended on {FMT_DAY.format(new Date(e.on))}{e.by ? ` by ${e.by}` : ''}. {e.note}</p>
+        <form method="POST" action="?/back" use:enhance={send}><input type="hidden" name="grootman" value={e.grootman} /><button class="lk-btn wide ghost" aria-label="Give it back: {e.grootman}">Give it back</button></form>
       </li>
     {/each}</ul>
   {/if}
@@ -93,6 +114,9 @@
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   fieldset { border: 0; margin: 0; padding: 0; }
   legend { font-weight: 700; padding: 0; font-size: calc(16px * var(--lk-a)); }
+  summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-size: calc(16px * var(--lk-a)); }
+  .why { display: flex; flex-direction: column; gap: 6px; font-size: calc(16px * var(--lk-a)); }
+  textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 10px; color: inherit; background: var(--t-surface); border: 1px solid var(--t-line); border-radius: 3px; }
   .pick { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: calc(16px * var(--lk-a)); }
   .pick input { accent-color: var(--t-accent); width: 24px; height: 24px; flex: none; margin: 0; }
   .pick span { overflow-wrap: anywhere; }

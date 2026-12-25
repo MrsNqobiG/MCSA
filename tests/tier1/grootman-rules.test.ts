@@ -28,6 +28,15 @@ describe.skipIf(!HAVE_DB)('grootman rules and his own record', () => {
     return async () => { await op.end(); await audit.end(); };
   });
 
+  it('F161 (N106): what he did is his own: his men past and present, the goals he co-signed, the tasks he stood by for', async () => {
+    const { man, g, m } = await pair(), other = await pair();
+    await op.query('UPDATE operational.mentorship SET status = $2 WHERE id = $1', [m, 'ended']);
+    const second = await join(); await op.query(`INSERT INTO operational.mentorship (member_id, grootman_id, source) VALUES ($1, $2, 'test')`, [second.id, g.id]);
+    for (const [who, what] of [[g.id, 'goal.cosigned'], [g.id, 'goal.cosigned'], [g.id, 'grootman.task_confirmed'], [g.id, 'grootman.task_set'], [other.g.id, 'goal.cosigned']]) await audit.query('INSERT INTO audit.log (actor, event_type) VALUES ($1, $2)', [who, what]);
+    expect(await r.whatHeDid(g.id)).toEqual({ men: 2, goals: 2, tasks: 1 });
+    expect(await r.whatHeDid(man.id)).toEqual({ men: 0, goals: 0, tasks: 0 });
+  });
+
   it('a grootman says once that he read this version; a man who is not one, or an old page, records nothing', async () => {
     const { man, g } = await pair(), v = r.RULES.version;
     expect(await r.readRules(man.id, v)).toBe('not_grootman'); expect(await r.rulesRead(man.id)).toBeNull();

@@ -41,9 +41,9 @@ export async function deleteNote(me: string, by: { id?: string; ref?: string }):
 
 const OPEN = `FROM operational.contact_notes c JOIN operational.accounts a ON a.id = c.account_id WHERE c.answered_at IS NULL AND a.deletion_requested_at IS NULL`;
 export const contactWaiting = async (): Promise<number> => (await getPool('operational').query(`SELECT count(*)::int AS n ${OPEN}`)).rows[0].n;
-/** the desk, oldest first. Each man sees in his own log that staff read it. */
+/** the desk: grootmen first, then the oldest. Each man sees in his own log that staff read it. */
 export async function contactDesk(admin: { accountId: string; role: string }): Promise<{ id: string; from: string; topic: Topic; words: string; at: string }[]> {
-  const { rows } = await getPool('operational').query(`SELECT c.id, c.account_id, a.handle, c.topic, c.body_enc, c.captured_at ${OPEN} ORDER BY c.captured_at LIMIT 50`);
+  const { rows } = await getPool('operational').query(`SELECT c.id, c.account_id, a.handle, c.topic, c.body_enc, c.captured_at ${OPEN} ORDER BY c.topic = 'grootman' DESC, c.captured_at LIMIT 50`); // a man who carries others is answered first (F161)
   await recordStaffRead(admin, rows.map((r) => r.account_id), 'contact_note');
   return rows.map((r) => ({ id: r.id, from: r.handle, topic: r.topic, words: decryptField(r.body_enc), at: r.captured_at.toISOString() }));
 }

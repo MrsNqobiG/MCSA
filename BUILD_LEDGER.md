@@ -8435,11 +8435,28 @@ GUARD: `tests/tier1/grootman-man.test.ts`
 GUARD: `tests/e2e/grootman-man.spec.ts`
 
 ### F160 — A report about a grootman pauses his role while a person looks at it (GM-33, GM-44) (25 Dec 2026)
-Limits first. This is the operator's decision (Q41), and the decision itself says that safeguarding practice still has to confirm it. Any member's report pauses him, so a false one does too, until a moderator decides. The role opens again by itself when the last open report is decided: a moderator can't yet keep it closed or end it, so the page tells them to speak to an admin first. With three men at most, he may guess who reported him; the page says nothing about who, and asks him not to ask. Messages between the two stay open, as between any two men; block still works. His men get no notice, only the words on their page.
+Limits first. This is the operator's decision (Q41), and the decision itself says that safeguarding practice still has to confirm it. Any member's report pauses him, so a false one does too, until a moderator decides. The role opens again by itself when the last open report is decided, unless an admin has ended it first (F162). With three men at most, he may guess who reported him; the page says nothing about who, and asks him not to ask. Messages between the two stay open, as between any two men; block still works. His men get no notice, only the words on their page.
 - **What stops:** his men's goals, answers to them, times to talk, tasks, new pairings and being suggested, all on the server. His men's own things stay theirs.
 - **Nothing is stored for it:** he is paused exactly while a report about him or his messages is open, so it can't be left on or off by mistake. A report about a post pauses nothing.
 - **He is told** when it starts and when it opens again. **His man** reads "He can't walk with you right now. It is not about you", and can ask for another.
 - **Staff:** reports about grootmen come first in the queue (operator, Q42). An admin sees who is paused and which men that leaves; the men's own log says only that he is "away for now".
 - **Found by the test:** "Who has seen my record" kept a hand-written list of kinds of read, and a kind not in it was left out in silence. It now shows every kind that has words.
+GUARD: `tests/tier1/grootman-pause.test.ts`
+GUARD: `tests/e2e/grootman-pause.spec.ts`
+
+### F161 — A grootman's goodbye and his own support page (N106, GM-30) (25 Dec 2026)
+Limits first. The outside support line is not chosen and the grootman huddle is not built; the page says both are not set up yet. Which hours he may write in waits on the operator. The words are not reviewed.
+- **Goodbye:** once he has stepped back, he reads how many men he walked with, goals he co-signed and tasks he stood by for. His own numbers, seen only by him, next to nobody else's. They are not shown while he is still deciding, so they can't hold him back. He may tell the team something, and the door stays open.
+- **Support for you:** write to the team, the help options, ask a professional, take a break. It opens while his role is paused too. His note is marked "Walking with a man" and an admin sees those first. Migration 0093 adds that topic; other men are not offered it.
+- **Tracker:** the list uses the code N106 twice (grootman and moderator). An entry can now be named with its screen, so one does not mark the other as done.
+GUARD: `tests/e2e/grootman-goodbye.spec.ts`
+GUARD: `tests/tier1/grootman-rules.test.ts`
+GUARD: `tests/tier1/contact.test.ts`
+
+### F162 — After a report, a person can end a grootman's role (GM-44) (25 Dec 2026)
+Limits first. Two steps by two people: an admin ends the role, a moderator decides the report; if the report is decided first, the role opens again and an admin can no longer end it. There is no "warn". Nobody reads the men's messages here: the design allows it for a report, but who may is OPEN. An appeal is a note to the team, not a promise that a different person looks. How long the note is kept is OPEN (lawyer).
+- **Ending it** is for an admin only, never the man it is about, only while a report about him is open, and only with a note. It happens at once: his pairings end, offers with him close, he is suggested to nobody, and he can't undo it. An admin can give it back.
+- **What each man reads:** he is told that a person decided it, with a way to write to the team and the help route on the page. His men read that they no longer walk together, that it is not about them, and that they can ask for another.
+- **The note** is encrypted, never in the log, and is in his own data copy. Migration 0094.
 GUARD: `tests/tier1/grootman-pause.test.ts`
 GUARD: `tests/e2e/grootman-pause.spec.ts`

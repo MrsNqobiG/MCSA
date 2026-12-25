@@ -38,6 +38,8 @@
       "grootBack": "You see this because you walk with him as your grootman, and his break is over.",
       "grootPaused": "You see this because you walk with men as their grootman, and that is paused for now.",
       "grootOpenAgain": "You see this because you walk with men as their grootman, and that was paused.",
+      "grootRoleEnded": "You see this because you walked with men as their grootman, and that has ended.",
+      "grootOver": "You see this because he walked with you as your grootman, and that has ended.",
       "grootEnded": "You see this because you walked with him as his grootman, and that has ended.",
       "grootStepped": "You see this because you walked with him as your grootman.",
       "taskSet": "You see this because he is your grootman, and he set you a task.",

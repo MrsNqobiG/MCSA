@@ -1,16 +1,16 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 180,
-    "partly": 74,
+    "works": 181,
+    "partly": 75,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 20,
     "test-only": 11,
-    "not-found": 262,
+    "not-found": 259,
     "stub": 3,
-    "not-started": 7,
+    "not-started": 8,
     "blocked": 0,
     "roadmap": 4,
     "closed": 27
@@ -3883,10 +3883,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/grootman/support — tests/e2e/grootman-goodbye.spec.ts",
+      "note": "F161: write to the team (seen first), help, a professional, a break; the outside line and the grootman huddle are not set up and the page says so; hours for messages wait on the operator"
     },
     {
       "code": "GM-48",
@@ -3930,7 +3930,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/grootman — tests/e2e/grootman-pause.spec.ts, tests/tier1/grootman-pause.test.ts",
-      "note": "F160: paused while a report about him is open, told both times, a way to write to the team; no \"second look\" (nothing is decided about him yet) and no way to end his role after a report"
+      "note": "F160: paused while a report about him is open, told both times, a way to write to the team; no \"second look\" (nothing is decided about him yet)"
     },
     {
       "code": "GM-34",
@@ -3960,10 +3960,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/grootman/step-back — tests/e2e/grootman-goodbye.spec.ts, tests/tier1/grootman-rules.test.ts",
+      "note": "F161: his own numbers, seen by him only, once he has stepped back; an optional word to the team; the door stays open. No huddles held yet, so none are counted"
     },
     {
       "code": "GM-36",
@@ -4062,7 +4062,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/moderate, /admin/grootmen — tests/e2e/grootman-pause.spec.ts, tests/tier1/grootman-pause.test.ts",
-      "note": "F160: reports about a grootman come first and say his role is paused; an admin sees who is paused and his men; no page of its own"
+      "note": "F160, F162: the pause, reports about grootmen first, and ending the role with a note (or giving it back). No \"warn\", and nobody reads their messages: who may read them is OPEN"
     },
     {
       "code": "GM-45",
@@ -5357,10 +5357,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
+      "status": "not-started",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "shares its code with the grootman's goodbye (F161), which is built; the moderator's is not"
     },
     {
       "code": "N62",

@@ -29,6 +29,13 @@ describe.skipIf(!process.env.PG_URL_OPERATIONAL || !process.env.PG_URL_OWNER)('C
     expect(JSON.stringify((await rights.exportData(a)).whatYouWroteToTheTeam)).toContain(n.words);
   });
 
+  it('F161: a note about walking with a man comes before older ones at the desk', async () => {
+    const a = await man(), g = await man(), staff = await man(), n = { ref: randomUUID(), topic: 'grootman' as const, words: 'synthetic ' + randomBytes(4).toString('hex') };
+    await c.sendNote(a, note()); await c.sendNote(g, n);
+    const desk = await c.contactDesk({ accountId: staff, role: 'admin' });
+    expect(desk.map((d) => d.words)).toContain(n.words); expect(desk.findIndex((d) => d.topic !== 'grootman')).toBeGreaterThan(desk.findIndex((d) => d.words === n.words));
+  });
+
   it('two sent at the same moment never pass five waiting', async () => {
     const a = await man();
     const all = await Promise.all(Array.from({ length: 8 }, () => c.sendNote(a, note())));

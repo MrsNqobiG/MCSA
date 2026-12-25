@@ -1142,12 +1142,27 @@
     "GM-33": {
       "status": "partly",
       "evidence": "/grootman — tests/e2e/grootman-pause.spec.ts, tests/tier1/grootman-pause.test.ts",
-      "note": "F160: paused while a report about him is open, told both times, a way to write to the team; no \"second look\" (nothing is decided about him yet) and no way to end his role after a report"
+      "note": "F160: paused while a report about him is open, told both times, a way to write to the team; no \"second look\" (nothing is decided about him yet)"
     },
     "GM-44": {
       "status": "partly",
       "evidence": "/moderate, /admin/grootmen — tests/e2e/grootman-pause.spec.ts, tests/tier1/grootman-pause.test.ts",
-      "note": "F160: reports about a grootman come first and say his role is paused; an admin sees who is paused and his men; no page of its own"
+      "note": "F160, F162: the pause, reports about grootmen first, and ending the role with a note (or giving it back). No \"warn\", and nobody reads their messages: who may read them is OPEN"
+    },
+    "N106 · Goodbye (grootman)": {
+      "status": "works",
+      "evidence": "/grootman/step-back — tests/e2e/grootman-goodbye.spec.ts, tests/tier1/grootman-rules.test.ts",
+      "note": "F161: his own numbers, seen by him only, once he has stepped back; an optional word to the team; the door stays open. No huddles held yet, so none are counted"
+    },
+    "GM-30": {
+      "status": "partly",
+      "evidence": "/grootman/support — tests/e2e/grootman-goodbye.spec.ts",
+      "note": "F161: write to the team (seen first), help, a professional, a break; the outside line and the grootman huddle are not set up and the page says so; hours for messages wait on the operator"
+    },
+    "N106 · Goodbye (moderator)": {
+      "status": "not-started",
+      "evidence": "",
+      "note": "shares its code with the grootman's goodbye (F161), which is built; the moderator's is not"
     }
   }
 }

@@ -63,3 +63,11 @@ export async function myRoleLog(me: string, before: string | null = null): Promi
   const lines = rows.slice(0, PAGE);
   return { lines: lines.map((r) => ({ at: r.at.toISOString(), did: DID[r.event_type] })), older: rows.length > PAGE ? lines[PAGE - 1].place : null };
 }
+
+/** N106 (F161): what he did, for his goodbye. His own numbers, shown to him only, next to nobody else's. */
+export async function whatHeDid(me: string): Promise<{ men: number; goals: number; tasks: number }> {
+  const [m, a] = await Promise.all([
+    getPool('operational').query('SELECT count(*)::int AS n FROM operational.mentorship WHERE grootman_id = $1', [me]),
+    getPool('audit').query(`SELECT count(*) FILTER (WHERE l.event_type = 'goal.cosigned')::int AS goals, count(*) FILTER (WHERE l.event_type = 'grootman.task_confirmed')::int AS tasks FROM audit.log l WHERE l.actor = $1 AND l.event_type IN ('goal.cosigned', 'grootman.task_confirmed')`, [me])]);
+  return { men: m.rows[0].n, goals: a.rows[0].goals, tasks: a.rows[0].tasks };
+}

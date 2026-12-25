@@ -232,7 +232,7 @@
           <p class="body muted">Target: {item.ref}</p>
           {#if item.kind === 'dm'}<p class="meta">You can't see private messages. Decide on what the reporter wrote.</p>{/if}
         {/if}
-        {#if item.grootman}<p class="meta" data-grootman><strong>He walks with men as their grootman. That role is paused until you decide, and opens again when you do.</strong> If it should not open again, speak to an admin before you decide.</p>{/if}
+        {#if item.grootman}<p class="meta" data-grootman><strong>He walks with men as their grootman. That role is paused until you decide, and opens again when you do.</strong> If it should not open again, an admin can end it on the Grootmen page. Speak to one before you decide.</p>{/if}
         {#if item.reason}<p class="reason">Reporter wrote: {item.reason}</p>{/if}
         {#if data.ai && item.kind === 'post'}
           {@const s = data.suggestions[item.id]}

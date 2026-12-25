@@ -7,6 +7,7 @@
   let { data, form } = $props();
   let busy = $state(false);
   const title = $derived(data.back?.done ? 'You stepped back' : data.back ? 'You are stepping back' : 'Step back');
+  const n = (x: number, one: string, more: string) => `${x} ${x === 1 ? one : more}`;
   const send = () => { busy = true; return async ({ update }: { update: () => Promise<void> }) => { await update(); busy = false; }; };
 </script>
 
@@ -19,7 +20,19 @@
   {#if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
   {#if data.back?.done}
     <p>Thank you for every man you walked with. The team doesn't ask you to walk with anyone.</p>
-    <p>If you want to walk with men again, say so here. You start with nobody, and nothing starts unless you say yes to a man.</p>
+    {#if data.did?.men}
+      <section class="lk-card lk-pad" aria-labelledby="gs-d" data-screen-code="N106">
+        <h2 id="gs-d">What you did</h2>
+        <ul>
+          <li>You walked with {n(data.did.men, 'man', 'men')}.</li>
+          {#if data.did.goals}<li>You co-signed {n(data.did.goals, 'goal', 'goals')}.</li>{/if}
+          {#if data.did.tasks}<li>You stood by for {n(data.did.tasks, 'task', 'tasks')} a man got done.</li>{/if}
+        </ul>
+        <p>Only you see this.</p>
+      </section>
+    {/if}
+    <p>Anything we could do better? <a class="line" href="/settings/contact?about=grootman">Tell us, if you want to</a></p>
+    <p>The door stays open. If you want to walk with men again, say so here. You start with nobody, and nothing starts unless you say yes to a man.</p>
     <form method="POST" action="?/undo" use:enhance={send}><button class="lk-btn wide" disabled={busy}>{busy ? 'One moment…' : 'I can walk with men again'}</button></form>
   {:else if data.back}
     <p>It happens on {WHEN.format(new Date(data.back.on))}. Until then nothing changes for your men, and you can undo it.</p>

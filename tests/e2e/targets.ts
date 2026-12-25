@@ -194,6 +194,7 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/expert/profile (signed in)', url: '/expert/profile', group: 'staff' }, // F167, N49
   { name: '/expert/handover (signed in)', url: '/expert/handover', group: 'staff' }, // F182, PR-46
   { name: '/expert/pause (signed in)', url: '/expert/pause', group: 'staff' }, // F166, PR-45
+  { name: '/expert/breaks (signed in)', url: '/expert/breaks', group: 'staff' }, // F209, PR-43
   { name: '/staff/watch (signed in)', url: '/staff/watch', group: 'staff' }, // F165, MD-21
   { name: '/staff/record (signed in)', url: '/staff/record', group: 'staff' }, // F164, PR-42 and MD-22
   { name: '/expert/bookings (signed in)', url: '/expert/bookings', group: 'staff' }, // F163, N46

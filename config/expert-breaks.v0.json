@@ -1,0 +1,5 @@
+{
+  "version": "v0",
+  "source": "PR-43: the operator and the clinical lead set when a break is offered (OPEN). null = no number set: nothing is offered, and the page says so.",
+  "offerAfter": { "hoursOnCall": null, "reviewedToday": null }
+}

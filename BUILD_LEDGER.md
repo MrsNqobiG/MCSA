@@ -8773,3 +8773,9 @@ GUARD: `tests/tier1/spam-burst.test.ts`, `tests/unit/spam-burst.test.ts`, `tests
 ### F208 — Seven type errors in the huddles (25 Dec 2026)
 Limits first: nothing broke on screen; the type check caught them, not a man. The huddle page took a type from the wrong package (five errors), and a check of who he is read his role after the staff checks had ruled every role out (two). Both are put right with no change in what the page does.
 GUARD: `scripts/audit/type-ratchet.mjs`
+
+### F209 — A professional's day, and a break (PR-43) (25 Dec 2026)
+- **Limits first:** no number is set for when MCSA offers a break, so it never offers one yet; the page says so. The clinical lead and the operator set `config/expert-breaks.v0.json`. "Today" starts at midnight, South African time. A break is the pause that was already there (PR-45): new men can't ask him for a session or a question. The `/review` queue is shared, so what he leaves there waits for any colleague; nothing is passed on by name. If going on call was never written down, the page says only that he is on call. The words are drafts.
+- He sees posts reviewed, help requests opened, tickets taken and questions answered today, counted from his own record as he opens the page. Nothing new is stored, and there is no page where anybody else sees it.
+- A break never takes him off call and never touches a ticket he holds. The page says so before he presses it.
+GUARD: `tests/tier1/expert-breaks.test.ts`, `tests/e2e/expert-breaks.spec.ts`

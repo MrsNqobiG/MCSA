@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 183,
-    "partly": 124,
+    "partly": 125,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 213,
+    "not-found": 212,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -4840,10 +4840,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/expert/breaks — tests/tier1/expert-breaks.test.ts, tests/e2e/expert-breaks.spec.ts",
+      "note": "F209: his own day, on call since, and a break that keeps him on call. The number at which a break is offered is not set (clinical lead)"
     },
     {
       "code": "PR-44",

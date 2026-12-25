@@ -1408,6 +1408,11 @@
       "status": "works",
       "evidence": "/moderate/burst — tests/tier1/spam-burst.test.ts, tests/e2e/spam-burst.spec.ts",
       "note": "F207: found by a fixed count, held with one press, removed with one rule. The numbers are stand-ins; the moderation lead sets them"
+    },
+    "PR-43": {
+      "status": "partly",
+      "evidence": "/expert/breaks — tests/tier1/expert-breaks.test.ts, tests/e2e/expert-breaks.spec.ts",
+      "note": "F209: his own day, on call since, and a break that keeps him on call. The number at which a break is offered is not set (clinical lead)"
     }
   }
 }

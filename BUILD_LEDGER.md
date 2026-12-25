@@ -8549,3 +8549,10 @@ Limits first. It needs signal; a code typed with no signal is not kept to send l
 - Whether he was there goes with his yes a week after the event. Migration 0101.
 GUARD: `tests/tier1/events.test.ts`
 GUARD: `tests/e2e/events.spec.ts`
+
+### F175 — The support log for grootmen (GM-43) (25 Dec 2026)
+Limits first. A grootman can't ask for support on this page yet, and nobody is reminded of a late talk: an admin has to open the page. How often to talk, how many grootmen one person can look after, and how long notes are kept are not decided. A grootman who walks with nobody any more is off the list; what was written about him stays in his data copy.
+- `/admin/grootmen/support`, admins only: each grootman who walks with a man, the last talk and its note, and the next day. Late first, then today, then nothing planned.
+- A note is encrypted, is about him and never his men, and he can ask for a copy. He sees in his own log that it was read. Migration 0102.
+GUARD: `tests/tier1/grootman-support.test.ts`
+GUARD: `tests/e2e/grootman-support.spec.ts`

@@ -5,7 +5,7 @@ import { auditEvent } from './audit';
  * the clinical store to find his help requests) so the enforcement queue (/moderate) can record a read without
  * importing anything that touches clinical data (two-queues boundary, M6).
  */
-export type ReadKind = 'distress_review' | 'report_review' | 'report_filed' | 'rally_review' | 'booking' | 'expert_file' | 'fireside_request' | 'second_look' | 'crew_request' | 'fund_request' | 'contact_note' | 'grootman_break' | 'grootman_away' | 'grootman_match' | 'grootman_leaving';
+export type ReadKind = 'distress_review' | 'report_review' | 'report_filed' | 'rally_review' | 'booking' | 'expert_file' | 'fireside_request' | 'second_look' | 'crew_request' | 'fund_request' | 'contact_note' | 'grootman_break' | 'grootman_support' | 'grootman_away' | 'grootman_match' | 'grootman_leaving';
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_SUBJECTS = 200; // one page of a staff queue; a longer list is split into several entries

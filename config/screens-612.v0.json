@@ -1258,6 +1258,11 @@
       "status": "partly",
       "evidence": "/events/on/[id] — tests/e2e/events.spec.ts, tests/tier1/events.test.ts",
       "note": "F174: the host's code works from 15 minutes after the start; once per event; counts as showing up if Man Power is on; no location. Needs signal: not kept to send later"
+    },
+    "GM-43": {
+      "status": "partly",
+      "evidence": "/admin/grootmen/support — tests/e2e/grootman-support.spec.ts, tests/tier1/grootman-support.test.ts",
+      "note": "F175: talks, notes about him, the next day, late ones first. A grootman can't ask for support here yet (GM-26, the Crisis builder's hand-off); breaks are on the Grootmen page; how many grootmen per coordinator is OPEN"
     }
   }
 }

@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 181,
-    "partly": 94,
+    "partly": 95,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 10,
-    "not-found": 242,
+    "not-found": 241,
     "stub": 3,
     "not-started": 8,
     "blocked": 0,
@@ -4048,10 +4048,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/admin/grootmen/support — tests/e2e/grootman-support.spec.ts, tests/tier1/grootman-support.test.ts",
+      "note": "F175: talks, notes about him, the next day, late ones first. A grootman can't ask for support here yet (GM-26, the Crisis builder's hand-off); breaks are on the Grootmen page; how many grootmen per coordinator is OPEN"
     },
     {
       "code": "GM-44",

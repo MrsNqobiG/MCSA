@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 181 |
-| partly works | 94 |
+| partly works | 95 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 10 |
-| not found in code | 242 |
+| not found in code | 241 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 8 |
 | roadmap, not in scope now | 4 |
@@ -32,7 +32,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §4 Help: the human safety net | 16 | 3 | 0 | 0 | 4 | 3 | 1 | 26 | 0 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
-| §7 Grootman (mentor) journey | 10 | 14 | 0 | 0 | 0 | 1 | 0 | 28 | 0 | 0 | 1 | 0 |
+| §7 Grootman (mentor) journey | 10 | 15 | 0 | 0 | 0 | 1 | 0 | 27 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 6 | 7 | 0 | 2 | 0 | 5 | 0 | 52 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 9 | 0 | 0 | 0 | 1 | 0 | 24 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 1 | 2 | 0 | 0 | 1 | 1 | 1 | 44 | 0 | 4 | 1 | 3 |
@@ -439,7 +439,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | GM-40 | Match a man with a grootman | [D] changed | works (checked) | set by hand | /admin/grootmen — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts — F149: an admin picks by hand; free places, language and province shown as facts, never a score; no match note yet |
 | GM-41 | Caseloads and waitlist | [D] changed | partly works | set by hand | /admin/grootmen — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts — F149: the men who wait and since when; places are a fixed 3, not changeable per grootman yet |
 | GM-42 | "Ask for another" requests | [D] keep | works (checked) | set by hand | /grootman/ask, /admin/grootmen — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts — F149: asking for another ends the pairing at once; no reason is asked of anyone |
-| GM-43 | Grootman support log | [P] keep | not found in code | text search |  |
+| GM-43 | Grootman support log | [P] keep | partly works | set by hand | /admin/grootmen/support — tests/e2e/grootman-support.spec.ts, tests/tier1/grootman-support.test.ts — F175: talks, notes about him, the next day, late ones first. A grootman can't ask for support here yet (GM-26, the Crisis builder's hand-off); breaks are on the Grootmen page; how many grootmen per coordinator is OPEN |
 | GM-44 | Reports about grootmen | [P] changed | partly works | set by hand | /moderate, /admin/grootmen — tests/e2e/grootman-pause.spec.ts, tests/tier1/grootman-pause.test.ts — F160, F162: the pause, reports about grootmen first, and ending the role with a note (or giving it back). No "warn", and nobody reads their messages: who may read them is OPEN |
 | GM-45 | Breaks and step-back handovers | [P] keep | partly works | set by hand | /admin/grootmen — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts — F148, F149, F151: who is on a break or stepping back, and the men that leaves; each man asks for another himself |
 | GM-46 | Grootman settings (open values) | [P] changed | not found in code | text search |  |

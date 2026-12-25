@@ -1065,3 +1065,8 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **This replaces, for these two lines only,** "copy from the mock-up's consent screen verbatim" in CLAUDE.md §5.
 - **Launch blocker:** Before any real man uses the app, it needs a privacy email and a notice page that the operator controls.
 - The new wording is COPY-UNREVIEWED and ⟦LAWYER-UNSIGNED⟧.
+
+## 25 Dec — Draft the missing words about suicide, and add a clinician consult to the list (operator, in chat with the men's screens builder)
+- **Asked:** who approves the words about suicide that the app's word list misses? The build offered to draft a list for a clinician to sign. **Answer: "draft it and add clinician consult to the list".**
+- **Done:** the draft is `docs/quality/signoff/clinician-suicide-words.md`. The consult is the launch gate `clinician-suicide-words` in `config/prelaunch-gates.v0.json`.
+- **Not changed:** the live list (`config/lexicon.v1.json`). No draft phrase goes into it before a clinician signs.

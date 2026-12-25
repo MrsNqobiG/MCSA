@@ -7992,3 +7992,10 @@ GUARD: `tests/unit/safety-kept-early.test.ts` (10 of 14 failed before), `tests/e
 Limits first: a test change only; the half-faded button itself was not reproduced here. At rest the button is 5.71:1 in light mode and 4.88:1 in dark (4.5:1 is the floor). Seen once: PR 84, firefox 3/3, `passphrase-step.spec.ts:32`, contrast on the panel's button.
 The panel's code is fetched when he presses Delete. The test's first look ("no alert") is also true with no panel at all, and `settled()` then found nothing moving. Shown with that code 0.4 s late: no panel on the page when the contrast check starts, so it can meet the button half-way through its fade. The test now waits for the passphrase box first. Nothing it checks was taken away, no time limit changed.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
+
+### F202 — A draft list of words about suicide for a clinician, and the consult on the launch list (25 Dec 2026)
+- **Limits first:** the app still misses these words. Nothing in the live list changed, and no clinician has read the draft. It is English only, not from a published clinical list, and holds no method words. The everyday sentences it was tried on are made up.
+- **Measured with the app's own matcher:** of 53 draft phrases today's list catches 2. The draft matched 14 of 20 everyday sentences, 16 of which were picked to fool it.
+- **Built:** `docs/quality/signoff/clinician-suicide-words.md`, a line in `clinician-crisis-path.md`, and the launch gate `clinician-suicide-words` (open; blocks production until a named person signs).
+- **Next, for the Crisis builder:** once signed, put the agreed phrases in the live list with a test that fails when one of them gives no match.
+GUARD: `scripts/audit/prelaunch-gates.mjs`

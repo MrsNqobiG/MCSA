@@ -1224,6 +1224,16 @@
       "evidence": "/moderate/report/[id] — tests/tier1/notices.test.ts, tests/e2e/report-detail.spec.ts",
       "note": "F194: what he was told before, warn, pause in this room, and remove on the reports page. No ban and no referral for one: who may ban a man, for what and for how long is not decided"
     },
+    "PR-03": {
+      "status": "partly",
+      "evidence": "/expert/check — tests/tier1/verification-answers.test.ts, tests/e2e/expert-check.spec.ts",
+      "note": "F195: a person writes what is missing, he reads it, adds it and sends his file again. No message to one checker: a question goes to the team"
+    },
+    "PR-04": {
+      "status": "partly",
+      "evidence": "/expert/check — tests/tier1/verification-answers.test.ts, tests/e2e/expert-check.spec.ts",
+      "note": "F195: the reason, one second look read by somebody else, send again, close his account"
+    },
     "PR-45": {
       "status": "partly",
       "evidence": "/expert/pause, /staff/goodbye — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts, tests/e2e/staff-goodbye.spec.ts",

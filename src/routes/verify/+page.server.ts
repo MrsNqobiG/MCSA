@@ -2,7 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
-import { pendingExperts, decideVerification, revealRegistration } from '$lib/server/experts';
+import { pendingExperts, decideVerification, revealRegistration, type VerifyDecision } from '$lib/server/experts';
 import { recordQueueView } from '$lib/server/verify-log';
 
 /**
@@ -19,7 +19,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const me = requireStaff(locals, STAFF, 'verification staff role');
   const why = (url.searchParams.get('why') ?? '').trim().slice(0, 200);
   if (!why) return { needsWhy: true, why: '', items: [] as Awaited<ReturnType<typeof pendingExperts>> };
-  const items = await pendingExperts();
+  const items = await pendingExperts(me.accountId);
   // L362 review, L363, L365 (security review F3): every render of the queue is a read of each expert on it, always
   // logged; the opening entry is skipped only after a successful reveal (marked server-side by the action) by a verifier
   // who opened the queue in the last ten minutes. Never decided by the address or the method.
@@ -54,9 +54,12 @@ export const actions: Actions = {
     const accountId = String(form.get('accountId') ?? '');
     const decision = String(form.get('decision') ?? '');
     const note = String(form.get('note') ?? '').trim();
-    if (!/^[0-9a-f-]{36}$/i.test(accountId) || !['verified', 'declined'].includes(decision)) return fail(400, { message: 'Bad request.' });
+    if (!/^[0-9a-f-]{36}$/i.test(accountId) || !['verified', 'declined', 'more_info'].includes(decision)) return fail(400, { message: 'Bad request.' });
     if (!note) return fail(400, { message: 'A note is required — it is logged with your decision.' });
-    const res = await decideVerification({ accountId: me.accountId, role: me.role }, accountId, decision as 'verified' | 'declined', note, String(form.get('seen') ?? ''));
+    const res = await decideVerification({ accountId: me.accountId, role: me.role }, accountId, decision as VerifyDecision, note, String(form.get('seen') ?? ''), String(form.get('toHim') ?? ''));
+    if (!res.ok && res.reason === 'words_required') return fail(400, { message: 'Write him what is missing, or why it is a no. He reads it. Nothing was decided.' });
+    if (!res.ok && res.reason === 'gone') return fail(409, { message: 'He is not waiting for an answer any more. Someone may have decided already. Nothing changed.' });
+    if (!res.ok && res.reason === 'own_decision') return fail(409, { message: 'You said no the first time, so somebody else answers his second look. Nothing changed.' });
     if (!res.ok && res.reason === 'changed') return fail(409, { message: 'He changed his details or a document after you opened this list. Nothing was decided. Check them again below, then decide.' });
     if (!res.ok) return fail(400, { message: res.reason === 'not_expert' ? 'That account is not an expert account.' : 'Could not record the decision.' });
     return { decided: decision };

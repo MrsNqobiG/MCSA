@@ -127,18 +127,52 @@ export async function myStatus(accountId: string) {
   return { status: acc.expert_status as 'none' | 'pending' | 'verified' | 'declined', hasProfile: !!prof, submittedAt: prof?.submitted_at ?? null, attached: docs, decidedAt: last?.decided_at ?? null };
 }
 
+const OPEN_LOOK = 'operational.verification_second_looks l JOIN operational.verification_decisions d ON d.id = l.decision_id';
+export const LOOK_WORDS = 400;
+export interface MyCheck { status: 'none' | 'pending' | 'verified' | 'declined'; sentAt: string | null; missing: CredentialKind[]; answer: { decision: VerifyDecision; toHim: string | null; at: string } | null; look: 'can_ask' | 'waiting' | 'used' | null }
+/** PR-03, PR-04 (F195): his own check, for himself. Never who decided, never the staff note. */
+export async function myCheck(accountId: string): Promise<MyCheck | null> {
+  const s = await myStatus(accountId); if (!s) return null;
+  const op = getPool('operational');
+  const d = (await op.query('SELECT id, decision, to_him, decided_at FROM operational.verification_decisions WHERE account_id = $1 ORDER BY decided_at DESC, id LIMIT 1', [accountId])).rows[0];
+  const l = (await op.query('SELECT closed_at FROM operational.verification_second_looks WHERE account_id = $1 ORDER BY asked_at DESC LIMIT 1', [accountId])).rows[0];
+  return { status: s.status, sentAt: s.submittedAt ? new Date(s.submittedAt).toISOString() : null, missing: CREDENTIAL_KINDS.filter((k) => !s.attached.includes(k)),
+    answer: d ? { decision: d.decision, toHim: d.to_him, at: d.decided_at.toISOString() } : null,
+    look: l && !l.closed_at ? 'waiting' : s.status !== 'declined' ? null : l ? 'used' : 'can_ask' };
+}
+/** One second look for each man, read by somebody who did not say no. After it he can still add papers and send his file in again. */
+export async function askVerificationLook(accountId: string, words: string): Promise<{ ok: true } | { ok: false; reason: 'too_long' | 'not_now' }> {
+  const w = words.trim() || null; if ((w?.length ?? 0) > LOOK_WORDS) return { ok: false, reason: 'too_long' };
+  const c = await getPool('operational').connect();
+  try {
+    await c.query('BEGIN');
+    const a = (await c.query(`SELECT 1 FROM operational.accounts WHERE id = $1 AND role = 'expert' AND expert_status = 'declined' FOR UPDATE`, [accountId])).rowCount;
+    const d = a && (await c.query(`SELECT id, decision FROM operational.verification_decisions WHERE account_id = $1 ORDER BY decided_at DESC, id LIMIT 1`, [accountId])).rows[0];
+    if (!d || d.decision !== 'declined' || (await c.query('SELECT 1 FROM operational.verification_second_looks WHERE account_id = $1', [accountId])).rowCount) { await c.query('ROLLBACK'); return { ok: false, reason: 'not_now' }; }
+    await c.query('INSERT INTO operational.verification_second_looks (decision_id, account_id, words) VALUES ($1, $2, $3)', [d.id, accountId, w]);
+    await c.query(`UPDATE operational.accounts SET expert_status = 'pending' WHERE id = $1`, [accountId]);
+    await c.query('UPDATE operational.expert_profiles SET submitted_at = now() WHERE account_id = $1', [accountId]);
+    await c.query('COMMIT');
+  } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+  await auditEvent(accountId, 'expert.second_look_asked', {}); // never his words
+  return { ok: true };
+}
+
 /** For the verification staff page: who is waiting, with a profile summary and the documents' metadata. Nothing is decrypted here (L362): the verifier reveals one registration number at a time with revealRegistration(). */
-export async function pendingExperts() {
+export async function pendingExperts(me: string | null = null) {
   const op = getPool('operational');
   const rows = (await op.query(
     `SELECT a.id, a.handle, a.expert_status, p.profession, p.years_band, p.languages, p.registration_number_enc, p.submitted_at, ${FILE_AS_OF} AS seen
        FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
-      WHERE a.role = 'expert' AND a.expert_status IN ('pending', 'declined') AND p.submitted_at IS NOT NULL
-      ORDER BY p.submitted_at LIMIT 50`)).rows;
+      WHERE a.role = 'expert' AND a.expert_status = 'pending' AND p.submitted_at IS NOT NULL
+      ORDER BY p.submitted_at LIMIT 50`)).rows; // F195: a man who was told no and sent nothing new does not wait for anybody
   const out = [];
   for (const r of rows) {
     const docs = (await op.query(`SELECT id, kind, mime, bytes, uploaded_at FROM operational.expert_credentials WHERE account_id = $1 ORDER BY kind`, [r.id])).rows;
-    out.push({ accountId: r.id, handle: r.handle, status: r.expert_status, profession: r.profession, years: r.years_band, languages: r.languages,
+    // what was said before, so the next one does not start from nothing; `look`: he asked for a second look, and `mine`: I am the one who said no
+    const before = (await op.query(`SELECT decision, note, to_him, decided_at, decided_by::text AS by FROM operational.verification_decisions WHERE account_id = $1 ORDER BY decided_at DESC LIMIT 5`, [r.id])).rows;
+    const look = (await op.query(`SELECT l.words, d.decided_by::text AS by FROM ${OPEN_LOOK} WHERE l.account_id = $1 AND l.closed_at IS NULL`, [r.id])).rows[0];
+    out.push({ accountId: r.id, before: before.map((b) => ({ decision: b.decision as VerifyDecision, note: b.note as string, toHim: b.to_him as string | null, at: b.decided_at.toISOString() as string })), look: look ? { words: look.words as string | null, mine: !!me && look.by === me } : null, handle: r.handle, status: r.expert_status, profession: r.profession, years: r.years_band, languages: r.languages,
       hasRegistration: r.registration_number_enc != null, submittedAt: r.submitted_at, seen: r.seen as string, documents: docs }); // L362: nothing decrypted here
   }
   return out;
@@ -174,21 +208,32 @@ export async function credentialFile(id: string): Promise<{ mime: string; bytes:
 }
 
 /** A PERSON's decision. Rotates every session of the account (privilege change); on 'verified' the expert gets an inactive on-call row. */
-export async function decideVerification(staff: { accountId: string; role: string }, accountId: string, decision: 'verified' | 'declined', note: string, seen: string)
+export type VerifyDecision = 'verified' | 'declined' | 'more_info';
+/** `toHim`: what he reads when more is needed or the answer is no (F195). The note is for the staff. */
+export async function decideVerification(staff: { accountId: string; role: string }, accountId: string, decision: VerifyDecision, note: string, seen: string, toHim = '')
   : Promise<{ ok: true } | { ok: false; reason: string }> {
   if (!['moderator', 'admin'].includes(staff.role)) return { ok: false, reason: 'forbidden' };
   if (!note.trim() || note.length > 300) return { ok: false, reason: 'note_required' };
+  const his = toHim.trim() || null;
+  if ((his?.length ?? 0) > 300 || (!his && decision !== 'verified')) return { ok: false, reason: 'words_required' };
   const op = getPool('operational');
   const client = await op.connect();
   try {
     await client.query('BEGIN');
     const acc = (await client.query(`SELECT role, expert_status FROM operational.accounts WHERE id = $1 FOR UPDATE`, [accountId])).rows[0];
     if (!acc || acc.role !== 'expert') { await client.query('ROLLBACK'); return { ok: false, reason: 'not_expert' }; }
+    // F195: only somebody who waits for an answer gets one. Taking the role from a verified professional is for an admin (PR-47)
+    if (acc.expert_status !== 'pending' || !(await client.query('SELECT 1 FROM operational.expert_profiles WHERE account_id = $1 AND submitted_at IS NOT NULL', [accountId])).rowCount) { await client.query('ROLLBACK'); return { ok: false, reason: 'gone' }; }
+    // PR-04: his second look is never answered by the one who said no
+    if ((await client.query(`SELECT 1 FROM ${OPEN_LOOK} WHERE l.account_id = $1 AND l.closed_at IS NULL AND d.decided_by = $2`, [accountId, staff.accountId])).rowCount) { await client.query('ROLLBACK'); return { ok: false, reason: 'own_decision' }; }
     // F167: only what the moderator read can be approved. If he changed a detail or a paper since, nobody has checked it
     if (decision === 'verified' && (await client.query(`SELECT ${FILE_AS_OF} AS seen FROM operational.expert_profiles p WHERE p.account_id = $1`, [accountId])).rows[0]?.seen !== seen) { await client.query('ROLLBACK'); return { ok: false, reason: 'changed' }; }
-    await client.query(`INSERT INTO operational.verification_decisions (account_id, decided_by, decision, note) VALUES ($1, $2, $3, $4)`, [accountId, staff.accountId, decision, note.trim()]);
-    await client.query(`UPDATE operational.accounts SET expert_status = $2 WHERE id = $1`, [accountId, decision]);
-    await client.query(`DELETE FROM operational.sessions WHERE account_id = $1`, [accountId]); // sessions rotate on any privilege change (§2)
+    await client.query(`INSERT INTO operational.verification_decisions (account_id, decided_by, decision, note, to_him) VALUES ($1, $2, $3, $4, $5)`, [accountId, staff.accountId, decision, note.trim(), his]);
+    await client.query('UPDATE operational.verification_second_looks SET closed_at = now() WHERE account_id = $1 AND closed_at IS NULL', [accountId]);
+    // more is needed: he still waits, and leaves the list until he sends it in again. Nothing he may open changes, so he stays signed in
+    if (decision === 'more_info') await client.query('UPDATE operational.expert_profiles SET submitted_at = NULL WHERE account_id = $1', [accountId]);
+    else await client.query(`UPDATE operational.accounts SET expert_status = $2 WHERE id = $1`, [accountId, decision]);
+    if (decision !== 'more_info') await client.query(`DELETE FROM operational.sessions WHERE account_id = $1`, [accountId]); // sessions rotate on any privilege change (§2)
     if (decision === 'verified') await client.query(`INSERT INTO operational.on_call (account_id, is_backup, active) VALUES ($1, false, false) ON CONFLICT (account_id) DO NOTHING`, [accountId]);
     await client.query('COMMIT');
   } catch (e) {
@@ -197,8 +242,8 @@ export async function decideVerification(staff: { accountId: string; role: strin
   } finally {
     client.release();
   }
-  await auditEvent(staff.accountId, decision === 'verified' ? 'expert.verified' : 'expert.declined', { accountId, reason: note.trim().slice(0, 200) });
-  void notify(accountId, 'System', decision === 'verified' ? lines.verified() : lines.declined(), null, 'expert_file');
+  await auditEvent(staff.accountId, decision === 'verified' ? 'expert.verified' : decision === 'declined' ? 'expert.declined' : 'expert.more_asked', { accountId, reason: note.trim().slice(0, 200) });
+  void notify(accountId, 'System', decision === 'verified' ? lines.verified() : decision === 'declined' ? lines.declined() : lines.moreAsked(), null, 'expert_file');
   return { ok: true };
 }
 

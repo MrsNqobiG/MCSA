@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 181 |
-| partly works | 113 |
+| partly works | 115 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 225 |
+| not found in code | 223 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -33,7 +33,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 10 | 16 | 0 | 0 | 0 | 1 | 0 | 26 | 0 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 6 | 11 | 0 | 2 | 0 | 5 | 0 | 48 | 0 | 0 | 2 | 2 |
+| §8 Professional (pro) journey | 6 | 13 | 0 | 2 | 0 | 5 | 0 | 46 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 17 | 0 | 0 | 0 | 1 | 0 | 17 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 1 | 7 | 0 | 0 | 1 | 1 | 0 | 40 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 9 | 4 | 0 | 4 | 0 | 1 | 0 | 31 | 0 | 1 | 0 | 1 |
@@ -456,8 +456,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | /mfa/enrol | Set up your second factor | [B] keep | named in code, no test (unchecked) | route exists | src/routes/mfa/enrol/+page.svelte |
 | /mfa | Second-factor sign-in | [B] changed | named in code, no test (unchecked) | route exists | src/routes/mfa/+page.svelte |
 | E3 | Verification status | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| PR-03 | More information needed | [P] keep | not found in code | text search |  |
-| PR-04 | Not verified, and appeal | [P] keep | not found in code | text search |  |
+| PR-03 | More information needed | [P] keep | partly works | set by hand | /expert/check — tests/tier1/verification-answers.test.ts, tests/e2e/expert-check.spec.ts — F195: a person writes what is missing, he reads it, adds it and sends his file again. No message to one checker: a question goes to the team |
+| PR-04 | Not verified, and appeal | [P] keep | partly works | set by hand | /expert/check — tests/tier1/verification-answers.test.ts, tests/e2e/expert-check.spec.ts — F195: the reason, one second look read by somebody else, send again, close his account |
 | N107 | Professional walk-out (verified welcome) | [P] changed | partly works | set by hand | /expert/welcome — tests/e2e/expert-welcome.spec.ts, tests/tier1/expert-welcome.test.ts — F176: his choice to be shown as new for 30 days (stand-in), then his profile. The "Working with men" module waits for the clinical lead; the page is not opened by itself, it is the first link on his page |
 | N49 | Professional profile editor | [P] changed | partly works | set by hand | /expert/profile — tests/e2e/expert-bookings.spec.ts, tests/tier1/experts.test.ts — F167: about, how he works, languages, session types and a preview. Not built: real name and council shown to men, focus areas, in-person area, gender (lawyer) |
 | N45 | Availability and on-call rota | [P] changed | not found in code | text search |  |

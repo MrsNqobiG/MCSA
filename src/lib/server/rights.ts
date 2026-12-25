@@ -147,7 +147,8 @@ export async function exportData(accountId: string) {
     profession: expertProfile.profession, years: expertProfile.years_band, languages: expertProfile.languages, aboutYou: expertProfile.bio, howYouWork: expertProfile.how, sessionsBy: expertProfile.session_modes, shownAsNew: expertProfile.announce, pausedSince: await pausedSince(accountId),
     registration: expertProfile.registration_number_enc ? decryptField(expertProfile.registration_number_enc) : null, submittedAt: expertProfile.submitted_at,
     credentials: (await op.query(`SELECT kind, mime, bytes, uploaded_at FROM operational.expert_credentials WHERE account_id = $1`, [accountId])).rows,
-    decisions: (await op.query(`SELECT decision, note, decided_at FROM operational.verification_decisions WHERE account_id = $1 ORDER BY decided_at`, [accountId])).rows
+    decisions: (await op.query(`SELECT decision, note, to_him AS "toYou", decided_at FROM operational.verification_decisions WHERE account_id = $1 ORDER BY decided_at`, [accountId])).rows,
+    secondLooks: (await op.query(`SELECT words, asked_at AS "askedAt", closed_at AS "closedAt" FROM operational.verification_second_looks WHERE account_id = $1 ORDER BY asked_at`, [accountId])).rows
   } : null;
   // SG4: phones he added for staff alerts (never the push address, which could be used to send to it)
   const staffAlerts = {

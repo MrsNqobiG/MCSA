@@ -70,7 +70,7 @@ const samples: Record<keyof typeof lines, () => string[]> = {
   questionAsked: () => [lines.questionAsked()],
   questionAnswered: () => [lines.questionAnswered()],
   verified: () => [lines.verified()],
-  declined: () => [lines.declined()]
+  declined: () => [lines.declined()], moreAsked: () => [lines.moreAsked()]
 };
 
 describe('roomForLine: a room is named only if naming it reveals nothing', () => {

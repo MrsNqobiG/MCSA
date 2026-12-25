@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 181,
-    "partly": 113,
+    "partly": 115,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 225,
+    "not-found": 223,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -4180,10 +4180,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/expert/check — tests/tier1/verification-answers.test.ts, tests/e2e/expert-check.spec.ts",
+      "note": "F195: a person writes what is missing, he reads it, adds it and sends his file again. No message to one checker: a question goes to the team"
     },
     {
       "code": "PR-04",
@@ -4191,10 +4191,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/expert/check — tests/tier1/verification-answers.test.ts, tests/e2e/expert-check.spec.ts",
+      "note": "F195: the reason, one second look read by somebody else, send again, close his account"
     },
     {
       "code": "N107",

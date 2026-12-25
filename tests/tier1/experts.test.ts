@@ -99,7 +99,7 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
     await ex.saveProfile(e.accountId, p('Social worker')); for (const k of ex.CREDENTIAL_KINDS) await ex.addCredential(e.accountId, k, `${k}.png`, PNG); await ex.submitForReview(e.accountId);
     const mod = { accountId: (await owner.query(`SELECT id FROM operational.accounts WHERE role = 'moderator' LIMIT 1`)).rows[0].id as string, role: 'moderator' };
     const seen = async () => (await ex.pendingExperts()).find((x) => x.accountId === e.accountId)!.seen;
-    const decide = (d: 'verified' | 'declined', at: string) => ex.decideVerification(mod, e.accountId, d, 'synthetic', at);
+    const decide = (d: 'verified' | 'declined', at: string) => ex.decideVerification(mod, e.accountId, d, 'synthetic', at, 'synthetic reason');
     const status = async () => (await owner.query(`SELECT expert_status FROM operational.accounts WHERE id = $1`, [e.accountId])).rows[0].expert_status;
     const first = await seen(); await ex.saveProfile(e.accountId, p('Psychologist'));
     expect(await decide('verified', first)).toEqual({ ok: false, reason: 'changed' });

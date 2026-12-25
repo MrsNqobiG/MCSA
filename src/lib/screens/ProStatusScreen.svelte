@@ -19,6 +19,7 @@
         </div>
       {/each}
     </div>
+    <p><a class="check" href="/expert/check">What the person checking you said, and what you can do</a></p>
     <p class="lk-meta note">Verified experts appear with an outlined badge, never a colour. Your name and registration stay off the profile.</p>
   </div>
   <div class="foot">
@@ -38,6 +39,7 @@
   .tx { padding-bottom: 16px; margin-top: -3px; }
   .t { font-weight: 600; font-size: calc(15px * var(--lk-a)); }
   .s { color: var(--t-muted); font-size: calc(13px * var(--lk-a)); }
+  .check { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); font-weight: 600; font-size: calc(15px * var(--lk-a)); }
   .note { line-height: 1.45; }
   .foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px 20px calc(24px + env(safe-area-inset-bottom, 0px)); background: var(--t-page); border-top: 1px solid var(--t-wash); }
   .ghost { min-height: 48px; border: 0; background: transparent; color: var(--t-muted); font-weight: 600; font-size: calc(15px * var(--lk-a)); }

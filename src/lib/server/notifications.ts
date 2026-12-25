@@ -115,7 +115,8 @@ export const lines = {
   questionAsked: () => 'A new question is waiting for you.',
   questionAnswered: () => 'There is an answer waiting for you.',
   verified: () => 'A person checked your file. You are verified — sign in again to open the expert view.',
-  declined: () => 'A person looked at your file and could not confirm it. Fix the documents and submit again.'
+  declined: () => 'A person looked at your file and could not confirm it. Sign in again and open this to read why.',
+  moreAsked: () => 'The person checking your file needs something more. Open this to read what.'
 };
 
 /** F9: one line to every man in these Firesides who left "Notify me" on, except the man who did it. */
@@ -180,6 +181,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'talk_yes': case 'message': return ref ? `/messages/${ref}` : '/messages';
     case 'contact': return '/settings/contact';
     case 'roleEnded': case 'lookAnswered': return '/staff/ended';
+    case 'expert_file': return '/expert/check';
     case 'breakGlass': return '/admin/break-glass';
     case 'staffThanks': return '/staff/goodbye';
     case 'roleTaken': case 'staffLeaving': case 'lookAsked': return '/admin/access';

@@ -229,6 +229,7 @@
   ],
   "ownAccount": [
     "expert/alerts",
+        "expert/check",
     "expert/pause",
     "expert/profile",
     "expert/welcome",

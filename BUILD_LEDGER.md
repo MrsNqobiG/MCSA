@@ -8693,3 +8693,13 @@ Limits first. MD-10 and MD-11 stay partly. There is no ban and no way to ask for
 - **A hole closed:** a moderator could decide a report about his own post, his own shoutout, or himself, and close it. Now the server refuses, and the queue says a different moderator decides.
 GUARD: `tests/tier1/notices.test.ts`
 GUARD: `tests/e2e/report-detail.spec.ts`
+
+### F195 — A professional is told why, and somebody else looks again (25 Dec 2026)
+Limits first. PR-03 and PR-04 count as partly: the wording is a draft, and a question goes to the team, not to the person checking him. He can ask for a second look once. The browser test has not run yet. The old wall in the app (E3) keeps its words and links to the new page.
+- `/expert/check`: what is missing, in the checker's own words to him; or why it was a no, with "Ask for a second look" and "Close my account". Never who decided, never the staff note.
+- On the checking page a third answer, "Ask for more". He stays signed in and leaves the list until he sends his file in again. A no and "more" both need words to him. The list shows what was decided before.
+- A second look is never answered by the person who said no; the server refuses it.
+- **Found and fixed:** a professional who was declined stayed in the list, marked "resubmitted after a decline", though he had sent nothing. He was also never told why.
+- **A hole closed:** a moderator could still send "decline" for a professional who was already verified, and so take his role away without an admin, a reason to him or a second look. Now only somebody who waits for an answer can get one; taking a role away is `/admin/access`.
+GUARD: `tests/tier1/verification-answers.test.ts`
+GUARD: `tests/e2e/expert-check.spec.ts`

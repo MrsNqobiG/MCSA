@@ -8087,3 +8087,9 @@ Limits first: what happens when a question shows danger is still undecided. Foun
 Needed before real men use Ask an expert: a clinician must decide what happens when a question shows danger.
 GUARD: `tests/unit/ask-expert-words.test.ts`
 GUARD: `tests/tier1/ask-expert.test.ts`
+### F150 — "Leave now" hides the journal at once, and no longer loses his words (25 Dec 2026)
+- **Limits first:** if the phone needs more than 2 seconds to save, he still leaves and the last words can still be lost. The address stays /journal until he has left. The 2 seconds is a stand-in for the operator. Tested with slowed saves, not on a real slow phone.
+- **The fault (on main; found by the Screens builder on PR 91, reproduced here first):** the button waited at most 200 ms for the save, then left and stopped it. If the typing timer's save was already running it did not wait at all. **Worse, found while testing: pressing Save and then "Leave now" lost the entry itself.**
+- **The fix:** the page is hidden the moment he presses (words, title and keyboard; the help route stays). Only then does it wait, for the entry and for his unsaved words, 2 seconds at most.
+- This replaces F84, which left the limit alone because waiting meant showing his words for longer. Hiding first removes that choice. F84's test had been told to let the words land first; that is taken out again.
+GUARD: `tests/e2e/journal.spec.ts`

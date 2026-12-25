@@ -10,8 +10,10 @@ test.use({ serviceWorkers: 'block' });
 async function drawnWithoutCode(page: Page, url: string): Promise<boolean> {
   await page.route(/\/_app\/immutable\/.*\.js/, () => { /* held: it never arrives */ });
   await page.goto(url, { waitUntil: 'commit' });
-  // the browser's own record that words or a picture reached the screen
-  return page.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length > 0, null, { timeout: 10_000, polling: 100 }).then(() => true, () => false);
+  // The browser's own record that the page was drawn. Any first paint counts: Safari's engine and Firefox record only the first
+  // words or picture ("first-contentful-paint"); Chrome also records "first-paint", and leaves the other out when the page's
+  // fonts arrive at that same moment, with the words plainly on screen (75 of 126 runs, each checked in a picture; F73).
+  return page.waitForFunction(() => performance.getEntriesByType('paint').length > 0, null, { timeout: 10_000, polling: 100 }).then(() => true, () => false);
 }
 
 test('the crisis screen is drawn before the app\'s code arrives, and its buttons are there', async ({ page }) => {

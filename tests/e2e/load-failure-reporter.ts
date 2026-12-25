@@ -29,7 +29,9 @@ export function sentOrStuck(text: string, end: number, lasted = 0): string[] {
   const lines = text.split('\n').filter((l) => timeOf(l) >= end - Math.max(BEFORE_MS, lasted + 1000) && timeOf(l) <= end); // F66: a stall can last the whole test
   const idOf = (l: string) => l.match(/ (#\d+) /)?.[1];
   const answered = new Set(lines.filter((l) => !l.endsWith(' arrived')).map(idOf));
-  return lines.filter((l) => / POST (?!\/api\/)/.test(l) || (l.endsWith(' arrived') && !answered.has(idOf(l)))).slice(-MOST).map(cut);
+  // L784: the unanswered ones first, with their own room. Sharing 60 lines with the forms, one from early in a two-minute stall was cut off
+  const open = (l: string) => l.endsWith(' arrived') && !answered.has(idOf(l));
+  return [...lines.filter(open).slice(0, MOST).map((l) => `NO ANSWER ${cut(l)}`), ...lines.filter((l) => / POST (?!\/api\/)/.test(l) && !open(l)).slice(-MOST).map(cut)];
 }
 
 export default class LoadFailureReporter implements Reporter {

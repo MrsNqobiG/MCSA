@@ -100,11 +100,4 @@ test('N3: the panel fits 320 px at double text, 48 px targets, axe clean, in lig
   }
 });
 
-test('N3 (Chromium): Copy all really puts the codes on the clipboard', async ({ page, context, browserName }) => {
-  test.skip(browserName !== 'chromium', 'only Chromium lets a test read the clipboard back');
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  const codes = await toCodes(page);
-  await page.locator('[data-action="n3.copy"]').click();
-  await expect(page.locator('[data-keys-said]')).toHaveText('Copied. Paste them somewhere only you can open.');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(codes.join('\n'));
-});
+// The real clipboard read-back is in spare-keys-clipboard.spec.ts: only Chromium lets a test read it, so it is listed for Chromium alone (never a skip).

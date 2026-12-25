@@ -1317,7 +1317,7 @@
     "GM-43": {
       "status": "partly",
       "evidence": "/admin/grootmen/support — tests/e2e/grootman-support.spec.ts, tests/tier1/grootman-support.test.ts",
-      "note": "F175: talks, notes about him, the next day, late ones first. A grootman can't ask for support here yet (GM-26, the Crisis builder's hand-off); breaks are on the Grootmen page; how many grootmen per coordinator is OPEN"
+      "note": "F175: talks, notes about him, the next day, late ones first. A grootman who asked to talk comes first (GM-26, F241); breaks are on the Grootmen page; how many grootmen per coordinator is OPEN"
     },
     "N107": {
       "status": "partly",
@@ -1603,6 +1603,11 @@
       "status": "partly",
       "evidence": "/admin/incidents/breach — tests/tier1/breach.test.ts, tests/e2e/incidents.spec.ts",
       "note": "F240: the time since we knew, what the monitor put aside, what was touched, a person's decision, two drafts to copy, when the Regulator and the men were told, or why not yet. It sends nothing. The procedure and every word wait for the lawyer, the men's words for a clinician too. Not built: closing the monitor's own pack from here"
+    },
+    "GM-26": {
+      "status": "partly",
+      "evidence": "/grootman/heavy — tests/tier1/grootman-heavy.test.ts, tests/e2e/grootman-heavy.spec.ts",
+      "note": "F241: an offer, one press asks the team, \"Not now\" the same size and never written down. He opens it himself from the man's page or his support page: the hand-off pages that should lead to it (GM-24, GM-25) are the Crisis builder's. The outside line is not set up, and it says so. Needs signal"
     }
   }
 }

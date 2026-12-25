@@ -24,6 +24,7 @@
     <section class="lk-card lk-pad" aria-labelledby="su-h">
       <h2 id="su-h">When it sits heavy on you</h2>
       <p>The help numbers are for you too, not only for your men.</p>
+      <a class="lk-btn wide ghost" href="/grootman/heavy">That was heavy: talk it through</a>
       <a class="lk-btn wide" href="/help" data-sveltekit-reload>Open the help options</a>
       <a class="lk-btn wide ghost" href="/ask-expert">Ask a professional</a>
     </section>

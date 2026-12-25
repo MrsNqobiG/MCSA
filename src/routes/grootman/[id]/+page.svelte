@@ -44,6 +44,7 @@
     <p class="back"><a href="/wins">The Wins wall</a></p>
   {/if}
   <p>You see only what he shows. If you're worried he is not safe, <a class="line" href="/help" data-sveltekit-reload>open the help options</a></p>
+  <p>Was it a hard one? <a class="line" href="/grootman/heavy">There is support for you too</a></p>
   <p class="back"><a href="/grootman">Your men</a></p>
 </main>
 </LookPage>

@@ -8969,3 +8969,8 @@ GUARD: `tests/tier1/rights-requests.test.ts`, `tests/e2e/rights-requests.spec.ts
 - **BUILT:** migration 0152, `/admin/incidents/breach`: what the monitor put aside, what was touched, a person's yes or no with why, a draft for the Regulator and one for the men, and when each was told or why not yet. Every step lands on the incident with a name and a time. A changed decision keeps the first one on record.
 - **STRICTER THAN F237:** an incident that may touch men's data can't close before somebody decides. If it was a breach, it can't close before the Regulator is told and the men are told or it says why not. Saying "not touched" does not get round it. The F237 tests were changed to the new rule.
 GUARD: `tests/tier1/breach.test.ts`, `tests/tier1/incidents.test.ts`, `tests/e2e/incidents.spec.ts`
+
+### F241 — After a hard moment: support for the grootman (GM-26, partly) (26 Dec 2026)
+- **Limits first:** the hand-off pages that should lead to it belong to the crisis builder and are not on this branch, so he opens it himself. There is no outside support line yet, and the page says so. Asking needs signal. No clinician has read the words. Nobody has promised how fast the team answers, so the page promises nothing.
+- **BUILT:** `/grootman/heavy`: "That was heavy. Want to talk it through?", "Talk to the team" and "Not now", the same size. "Not now" is never written down (Δ154: offered, never forced). One press sends the team a message in fixed words, so nothing about the man he walks with goes along. It uses the contact desk that exists: he reads the answer in the app and can take it back. A grootman who waits comes first on the support page.
+GUARD: `tests/tier1/grootman-heavy.test.ts`, `tests/e2e/grootman-heavy.spec.ts`

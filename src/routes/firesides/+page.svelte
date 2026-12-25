@@ -21,8 +21,9 @@
       const t = setTimeout(() => ctrl.abort(), 8000);
       const r = await fetch('/api/firesides', { signal: ctrl.signal });
       clearTimeout(t);
-      if (r.status === 401) { phase = 'signed_out'; return; }
       const j = await r.json();
+      if (j.reason === 'signed_out') { phase = 'signed_out'; return; } // an ordinary answer, not a refusal (L769)
+      if (!j.ok) throw new Error(String(r.status));
       list = j.firesides; mine = j.mine; phase = 'ready';
     } catch { phase = 'error'; }
   }

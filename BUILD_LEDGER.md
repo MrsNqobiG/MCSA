@@ -6338,6 +6338,14 @@ GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, t
 - **Fix:** it asks whether the answer has `renew` first.
 GUARD: `scripts/audit/type-ratchet.mjs` (fails on PR 2 merged with main without this line, passes with it).
 
+## L758 — a button that waits for the page to load was faded for a moment after it worked (25 Dec 2026)
+**Limits first:** shown in Chromium with the fade held, not in Safari, where CI met it. Two buttons faded in use, not while loading, are left as they are (`ReportSheet`, `MemberScreen`).
+- **What was seen:** main's run after PR 2 (job 159859632070, WebKit) and `build/men-dead-zone` (job 159788100477, Mobile Safari) each failed one contrast check on `/for-family`; the same check passed on other runs.
+- **DEFECT:** "Share MCSA with him" is off until the page's code runs, and was shown at 60% until then. When it came on, the look's 0.15 s opacity change was still running, so for that moment a working button had too little contrast. The check failed only when it landed in that moment.
+- **Shown here:** with the change held, the button is on, at 60%, and axe reads 2.55:1 (4.5:1 is needed). Without the fade the same check passes.
+- **Fix:** the fade is gone from `/for-family` and from the Block page, which had the same line. "Blocking…" still says when that one is busy.
+GUARD: `tests/unit/no-loading-fade.test.ts` (failed first).
+
 ## L751 — in Firefox, a page (once /help itself) stayed blank for a minute, then showed the browser's error page (24 Dec 2026)
 **Limits first:** the hang was forced here, not caught in the wild, so that this step is what stuck in CI is likely, not proven. 2,804 page moves in CI's Firefox build with nothing forced never gave the minute-long hang. Whether it has happened to a real man is not known.
 - **What was seen:** since 22 December, 9 failed Firefox jobs on 6 branches carry Firefox's code 0x804b0064 (NS_ERROR_INTERCEPTION_FAILED): the page he opened waited about a minute, then failed. Five were the expert queue; one was `/help` (PR 48, job 159416422905), which ended on "Corrupted Content Error" with no numbers. F64 and F66 may be the same fault.

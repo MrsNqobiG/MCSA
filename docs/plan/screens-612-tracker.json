@@ -2972,8 +2972,8 @@
       "section": "§6 Profile and Settings",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/profile/pros — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16)",
-      "note": "F21: bookings and How was it? are real; Ask an expert is demo; sponsor code and refer are not built"
+      "evidence": "/profile/pros — tests/e2e/recovered-batch-1.spec.ts, tests/e2e/pros-free-sessions.spec.ts (chromium, 23 Dec 2026)",
+      "note": "F21, F67: bookings, How was it? and free sessions left are real; Ask an expert is demo (waits for the Crisis builder's store); refer a brother is not built (lawyer)"
     },
     {
       "code": "A17",

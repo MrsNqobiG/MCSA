@@ -7908,3 +7908,10 @@ Limits first: a change to a test, not to the app. Main's first own full run (`b4
 - The page asks who he is as it opens. The test cleared his session before that answer had come, so the page rightly took him for a visitor and had no sign-out to tell him about. Shown by slowing that answer by 1.5 s: the old test failed in the same place with the same message, the new one passed.
 - The test now waits until his own picture shows, then signs him out. Nothing it checks was taken away.
 GUARD: `tests/e2e/profile-scene.spec.ts`
+
+### G80 — "Leave now" no longer cuts off the keeping of his journal words (25 Dec 2026)
+- **Limits first:** shown in Chromium by slowing the phone's encryption by 0.9 s, not on a real phone. A phone that needs more than two seconds still loses what was not yet written: getting him off the page wins over his words.
+- **DEFECT (on main):** "Leave now" waited 0.2 s for the encrypted write and then left the page, which stops a write that is still going. If the app was already keeping his words it did not wait at all. After Save and then "Leave now" the whole entry was lost, not only a draft. Found by a red Safari job on PR 91 (`journal.spec.ts:206`), a pull request that only changes colours.
+- **FIX (`src/routes/journal/+page.svelte`):** the press takes his words, the page and the word "Journal" in the tab's title off the screen at once; Help stays. Then the page waits for whatever is being written, up to two seconds, and leaves.
+- PRs 67 and 68 change the same page. In a merge keep `leaving`, `keeping` and the form's submit line from here, and `stopSpeaking()` (68) as the first line of `leave()`.
+GUARD: `tests/e2e/journal.spec.ts` (the three G80 tests; all failed before)

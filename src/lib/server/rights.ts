@@ -54,7 +54,7 @@ export async function exportData(accountId: string) {
   const roomSettings = (await op.query(
     `SELECT room_id AS "roomId", notify, mood_ring AS "moodRing", show_on_profile AS "showOnProfile", updated_at AS "updatedAt" FROM operational.room_prefs WHERE account_id = $1 ORDER BY room_id`, [accountId])).rows;
   const posts = (await op.query(
-    `SELECT id, room_id, body, created_at, edited_at, replies_closed, show_counts, rally_answer, rally_answered_at, deleted_at, wiped_at FROM operational.posts WHERE account_id = $1 ORDER BY created_at`, [accountId])).rows;
+    `SELECT id, room_id, body, card, created_at, edited_at, replies_closed, show_counts, rally_answer, rally_answered_at, deleted_at, wiped_at FROM operational.posts WHERE account_id = $1 ORDER BY created_at`, [accountId])).rows;
 
   // F1: his own earlier words, kept when he edited a post (shown to nobody but him and a staff moderator)
   const postEdits = (await op.query(
@@ -114,7 +114,7 @@ export async function exportData(accountId: string) {
   const talkRequests = await talkExport(accountId); // F17
   const bookings = await bookingsExport(accountId); // F21: these were missing from a copy that says it is everything
   const messagesYouWrote = (await op.query( // F17: his own words; what other men wrote to him is theirs, and stays in his inbox
-    `SELECT m.id, a.handle AS "to", m.body, m.created_at AS at, m.edited_at AS "editedAt" FROM operational.dm_messages m JOIN operational.dm_threads t ON t.id = m.thread_id
+    `SELECT m.id, a.handle AS "to", m.body, m.card, m.created_at AS at, m.edited_at AS "editedAt" FROM operational.dm_messages m JOIN operational.dm_threads t ON t.id = m.thread_id
        JOIN operational.accounts a ON a.id = CASE WHEN t.a_id = $1 THEN t.b_id ELSE t.a_id END WHERE m.sender_id = $1 AND m.deleted_at IS NULL ORDER BY m.created_at`, [accountId])).rows;
   const messagesBeforeEdits = (await op.query(`SELECT message_id AS "messageId", old_body AS before, edited_at AS at FROM operational.dm_edits WHERE account_id = $1 ORDER BY edited_at`, [accountId])).rows; // F18
   const messagesYouDeleted = (await op.query(`SELECT id, created_at AS at, deleted_at AS "deletedAt" FROM operational.dm_messages WHERE sender_id = $1 AND deleted_at IS NOT NULL ORDER BY deleted_at`, [accountId])).rows;

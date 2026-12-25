@@ -8158,3 +8158,11 @@ Limits first: what happens when a question shows danger is still undecided. Foun
 Needed before real men use Ask an expert: a clinician must decide what happens when a question shows danger.
 GUARD: `tests/unit/ask-expert-words.test.ts`
 GUARD: `tests/tier1/ask-expert.test.ts`
+
+### F140 — Sharing how it went leaves his unfinished post on Home alone (25 Dec 2026)
+Limits first: a post he takes back from Home's list still goes into the Home box, as before (only when that box is empty). Found by the supervisor's review of PR 73; the new test failed first.
+- He began a post on Home, went to "Share how it went" without a full page load, and shared: the one Home draft was deleted, whoever's share it was. A refused share wrote its own words over the draft. The draft now changes only when the post came from the Home box.
+- The link under words he shared (`card`: Help, or a tool) says he got help. It was missing from his data copy, and stayed in the row after he deleted the post or message. It is in the copy now, and goes with the words. A post under an open report keeps both until the review ends, as before.
+GUARD: `tests/e2e/bookings-native.spec.ts`
+GUARD: `tests/tier1/own-post.test.ts`
+GUARD: `tests/tier1/dm.test.ts`

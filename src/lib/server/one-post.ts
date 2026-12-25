@@ -167,7 +167,7 @@ export async function deletePostByRef(accountId: string, clientRef: string, room
 async function wipe(postId: string): Promise<boolean> {
   if (await safetyItem(postId, true)) return false;
   const r = await getPool('operational').query(
-    `WITH done AS (UPDATE operational.posts p SET body = $2, wiped_at = now() WHERE p.id = $1 AND p.deleted_at IS NOT NULL AND p.wiped_at IS NULL AND NOT p.presort_due AND NOT ${REPORT_OPEN} RETURNING p.id),
+    `WITH done AS (UPDATE operational.posts p SET body = $2, card = NULL, wiped_at = now() WHERE p.id = $1 AND p.deleted_at IS NOT NULL AND p.wiped_at IS NULL AND NOT p.presort_due AND NOT ${REPORT_OPEN} RETURNING p.id),
           gone AS (DELETE FROM operational.post_edits e USING done WHERE e.post_id = done.id)
      SELECT id FROM done`, [postId, WIPED]);
   return (r.rowCount ?? 0) > 0;

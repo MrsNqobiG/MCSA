@@ -8144,8 +8144,9 @@ GUARD: `tests/e2e/profile-scene.spec.ts`
 - **The accessibility check:** `main`'s `axe-in-page.ts` (L761) and this branch's `axe.ts` (G66, G76) now both run the check inside the page. `axe.ts` stays because it also waits for a button's fade to end.
 - **A clash no merge tool shows:** `main`'s `axe-in-page.ts` switched off the frame-by-frame check that this branch keeps for a page with a frame (G76), so a fault inside a frame was missed. `axe-in-page.ts` now asks whether the page has a frame. The app has none, so nothing changes for `main`'s own tests.
 - **Near-miss:** the first full run tested an old build of the app, because the run did not build after the merge. It was stopped and its browser results thrown away; the one after it builds first.
+- **A test that failed 2 times in 60 on a busy computer:** "a reaction the server refused makes no tone". At the moment the offline worker takes over, a request can go around the answer the test makes up, and the real server said yes; the tone was right. The test now runs without the worker, as `mutes.spec.ts` does: 70 of 70. What it checks is the same. About 30 other test files also make up answers with the worker on. None has failed this way, so they are left as they are.
 - **Not in here yet:** PRs 84 and 91, which go in first. `main` comes in once more after them.
-GUARD: `tests/unit/e2e-axe-waits.test.ts`, `tests/e2e/axe-in-page.spec.ts`, `tests/e2e/axe-tool.spec.ts` (the frame), `tests/e2e/demo-pages.spec.ts` (an old build shows the wrong number of pages)
+GUARD: `tests/unit/e2e-axe-waits.test.ts`, `tests/e2e/axe-in-page.spec.ts`, `tests/e2e/axe-tool.spec.ts` (the frame), `tests/e2e/demo-pages.spec.ts` (an old build shows the wrong number of pages), `tests/e2e/best-motion.spec.ts`
 
 ### G80 — "Leave now" no longer cuts off the keeping of his journal words (25 Dec 2026)
 - **Limits first:** shown in Chromium by slowing the phone's encryption by 0.9 s, not on a real phone. A phone that needs more than two seconds still loses what was not yet written: getting him off the page wins over his words.

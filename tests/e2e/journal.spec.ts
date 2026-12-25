@@ -2,7 +2,7 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { test as signalTest, openFresh } from './signal';
 import fs from 'node:fs';
 
-const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v1.json', import.meta.url), 'utf8'));
+const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v2.json', import.meta.url), 'utf8'));
 
 /**
  * L430 — Better Man → Journal (N119; Better Me Journal spec §4): private, encrypted on the phone, works offline, nothing
@@ -71,7 +71,7 @@ test('his words are stored encrypted: the plain text is nowhere in the phone\'s 
   await page.getByRole('button', { name: 'Save to this phone' }).click();
   await expect(page.getByRole('status')).toHaveText('Saved on this phone.');
   const raw = await page.evaluate(async () => {
-    const db: IDBDatabase = await new Promise((res, rej) => { const r = indexedDB.open('mcsa-journal'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const db: IDBDatabase = await new Promise((res, rej) => { const r = indexedDB.open('mcsa-journal'); r.onupgradeneeded = () => r.transaction?.abort(); /* never make an empty store ourselves (F81) */ r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     const rows: { iv: Uint8Array; ct: Uint8Array }[] = await new Promise((res) => { const q = db.transaction('entries').objectStore('entries').getAll(); q.onsuccess = () => res(q.result); });
     const k: CryptoKey = await new Promise((res) => { const q = db.transaction('keys').objectStore('keys').get('k'); q.onsuccess = () => res(q.result); });
     db.close();
@@ -187,7 +187,7 @@ test('F13: words he has not saved are kept, encrypted, until he saves or clears 
   await expect(page.getByLabel('One win today?')).toHaveValue('QUOLL half a line');
   await expect(page.getByText(/Nothing written yet/)).toBeVisible(); // a draft is not an entry
   const raw = await page.evaluate(async () => {
-    const db: IDBDatabase = await new Promise((ok) => { const r = indexedDB.open('mcsa-journal'); r.onsuccess = () => ok(r.result); });
+    const db: IDBDatabase = await new Promise((ok, no) => { const r = indexedDB.open('mcsa-journal'); r.onupgradeneeded = () => r.transaction?.abort(); /* never make an empty store ourselves (F81) */ r.onerror = () => no(new Error('the app has not made this store')); r.onsuccess = () => ok(r.result); });
     const rows: { ct: Uint8Array }[] = await new Promise((ok) => { const r = db.transaction('entries').objectStore('entries').getAll(); r.onsuccess = () => ok(r.result); });
     db.close();
     return { n: rows.length, text: rows.map((r) => new TextDecoder().decode(r.ct)).join() };
@@ -210,6 +210,7 @@ test('F13: clearing the box forgets the draft; "Leave now" keeps it; saving in o
   await box(page).fill('first try');
   await page.getByRole('button', { name: 'Leave now' }).click();
   await expect(page).not.toHaveURL(/journal/);
+  await page.waitForLoadState(); // F86: Firefox refuses a goto sent while the page it was just sent to is still arriving
   await page.goto('/journal'); await ready(page);
   await expect(box(page)).toHaveValue('first try');
   await box(page).fill('');

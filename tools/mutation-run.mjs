@@ -41,7 +41,14 @@ export const MODULES = {
   'moderation-assist': { file: 'src/lib/server/ai/moderation-assist.ts', tests: [T('ai-moderation'), T('ai-suggestion-record')] },
   dm: { file: 'src/lib/server/dm.ts', tests: [T('dm')] }, // F17, F18
   talk: { file: 'src/lib/server/talk.ts', tests: [T('dm')] },
-  mutes: { file: 'src/lib/server/mutes.ts', tests: [T('mutes')] } // F19
+  mutes: { file: 'src/lib/server/mutes.ts', tests: [T('mutes')] }, // F19
+  // L778
+  audit: { file: 'src/lib/server/audit.ts', tests: [T('audit-failopen'), T('audit-queue'), T('identity-consent'), T('access-log'), T('audit-unwritten')] },
+  'chain-check': { file: 'src/lib/server/chain-check.ts', tests: [T('chain-check'), T('audit-unwritten')] },
+  'consent-wording': { file: 'src/lib/server/consent-wording.ts', tests: [T('consent-integrity'), T('consent-receipts'), T('identity-consent'), T('crisis-ask-now'), T('receipts'), T('firesides'), U('consent-notice'), U('consent-said-exactly')] },
+  'crisis-consent': { file: 'src/lib/server/crisis-consent.ts', tests: [T('crisis-ask-now'), U('consent-said-exactly')] },
+  care: { file: 'src/lib/server/care.ts', tests: [T('care-conversation'), T('care-thread'), T('shared-phone-help'), T('rights-checkin'), T('care-edges')] },
+  reports: { file: 'src/lib/server/reports.ts', tests: [T('reports'), T('report-decisions'), T('ai-moderation'), T('notices'), T('gh-harvest-adversarial'), T('walls'), T('own-post'), T('access-log'), T('reports-edges')] }
 };
 
 const BASELINE = path.join(ROOT, 'config', 'mutation-baseline.v0.json');

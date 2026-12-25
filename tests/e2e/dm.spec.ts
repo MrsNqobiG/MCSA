@@ -1,9 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
+import { settled } from './targets';
 import { openGate } from './gate';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
 
-const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v1.json', import.meta.url), 'utf8'));
+const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v2.json', import.meta.url), 'utf8'));
 
 /**
  * M5.4, F17 (A19, A20, A21, MS-01..MS-04) through the real screens: a locked inbox for a new man; after two posts it opens;
@@ -154,7 +155,7 @@ test('Not now tells the man who asked nothing, and may become a yes; Withdraw ta
 });
 
 const clean = async (page: Page) => {
-  await page.waitForTimeout(400); // a sheet has finished coming in: axe reads its real colours
+  await settled(page); // F94: a sheet has finished coming in, however slow the machine: axe reads its real colours (a fixed 0.4 s was not always enough in CI)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
 };
@@ -336,7 +337,9 @@ test('MS-25: removing a conversation takes it out of his inbox only', async ({ p
 /** what is in the phone's message store, as stored (sealed), and how many */
 const kept = (p: Page) => p.evaluate(async () => {
   if (!(await indexedDB.databases()).some((d) => d.name === 'mcsa-messages')) return { n: 0, raw: '' };
-  const d: IDBDatabase = await new Promise((ok) => { const r = indexedDB.open('mcsa-messages'); r.onsuccess = () => ok(r.result); });
+  // F81: if the app's store vanished between the look above and this open, the open would MAKE an empty one; it is refused instead
+  const d: IDBDatabase | null = await new Promise((ok) => { const r = indexedDB.open('mcsa-messages'); r.onupgradeneeded = () => r.transaction?.abort(); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); });
+  if (!d) return { n: 0, raw: '' };
   const all: { iv: Uint8Array; ct: Uint8Array }[] = await new Promise((ok) => { const r = d.transaction('entries').objectStore('entries').getAll(); r.onsuccess = () => ok(r.result); });
   d.close(); return { n: all.length, raw: all.map((x) => JSON.stringify(x, (_, v) => (v instanceof Uint8Array ? new TextDecoder('latin1').decode(v) : v))).join('') };
 });

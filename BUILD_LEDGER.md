@@ -8093,3 +8093,10 @@ GUARD: `tests/e2e/fireside-weekly.spec.ts`
 GUARD: `tests/e2e/cosign-brother.spec.ts`
 GUARD: `tests/e2e/log-out.spec.ts`
 GUARD: `tests/tier1/crews.test.ts`
+
+### F132 — My new signed-out Plan test never ended on Firefox in CI; the Firefox log-out failure now says more (25 Dec 2026)
+Limits first: the Firefox log-out failure (`dm.spec.ts`, F20: the messages store still listed 5 s after log-out) is NOT fixed and its cause is not shown. It has shown three times in CI, always near the end of a long Firefox part, never here (12 of 12 alone, 15 of 15 for the file). Only its message changes: it lists the stores once more before opening one, so "gone by now, the delete was slow" can be told from "left empty". The check is not loosened.
+
+**MY FAULT:** `review-pr5-a.spec.ts` "deleting a Plan while signed out…" began waiting for `/api/me` after the page had opened. On Firefox in CI (PR 59) the answer had already come, so the wait never ended and the test ran out its 2 minutes. The wait now starts before the page is opened. Firefox 18 of 18 (the file, three times), Chromium 21 of 21 with `dm.spec.ts`, Safari engine once.
+GUARD: `tests/e2e/review-pr5-a.spec.ts`
+GUARD: `tests/e2e/dm.spec.ts`

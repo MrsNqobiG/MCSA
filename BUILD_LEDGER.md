@@ -6495,6 +6495,13 @@ GUARD: `tests/unit/triage-routing.test.ts`, `tests/tier1/triage-routing.test.ts`
 - **Checked:** held back 1.5 seconds, the old report test fails with CI's own message and the new one passes. With the app's G81 fix taken out, both tests still fail.
 - **GUARD:** `tests/e2e/protect-offline.spec.ts`, `tests/e2e/post-offline.spec.ts`
 
+## L781 — a page that never goes quiet says what it still has open (25 Dec 2026)
+**Limits first:** tried in Chromium only; the stall has only been seen in CI's Firefox, so whether this names its cause is not known until it happens again. It cannot see which fetch the service worker itself holds: an open request the server never got is the sign of it. The stall itself is NOT fixed.
+- **Seen again, twice, still OPEN (F66):** pull request 103, run 51847735908, and pull request 101, run 51847923076, both firefox 2/3, `tests/e2e/access-settings.spec.ts:19`. `/directory` was drawn and the network never went quiet in 120 s. Whether the server had answered everything is NOT known: the report cut its lines off (L784).
+- **Looked for, not found:** 154 tries in GitHub's Firefox (runs 51852038679 and 51856851379), most of them with this test among the first and 128 with the machine's memory cache cleared first: no stall. The test's place in its part (L764 moved it to the start) is not enough by itself: with the new order it stalled in 2 of 5 full jobs, with the old one in 0 of 4 that night.
+- **What it adds (tests only):** 30 s and 90 s into such a wait the job log says which requests the page still has open (no answer yet, or answer still arriving), whether the test server ever got each one, and the service worker's state (installing, waiting, active, in charge or not). It is said during the wait, because after a timeout the page is being closed. Paths only, never a query. No limit, retry or result changes.
+- **GUARD:** `tests/e2e/never-quiet.spec.ts`: an unanswered request and a half-sent answer are named; a quiet page shows nothing open. That last one caught a mistake in the first version, which called every finished file open.
+
 ## L780 — two app faults seen in pull request 113's checks, both still OPEN (25 Dec 2026)
 **Limits first:** nothing is fixed here. Neither fault is in 113's own files, and both jobs passed on 112 (run 51837281533), which contains 113.
 - **OPEN, the link that moves on Home.** Run 51837280983, mobile-safari 1/2, `tests/e2e/after-checkin.spec.ts:117`: he taps "My crew" and stays on Home. Measured in Chromium at 320 px: when "You're one of N majita who checked in today" fills in, the link moves down 36 px, and a tap that began before then opens nothing (`src/lib/look/AfterCheckin.svelte`). That this is what happened in the CI run fits its saved page but is not shown. The fix is in pull request 122 (F221), not merged yet.
@@ -8135,3 +8142,18 @@ GUARD: `tests/e2e/passphrase-step.spec.ts`
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
+
+## L782 — CI's `report` job still looked for Chromium under its old, single part (25 Dec 2026)
+**Limits first:** GitHub's stored results can't be downloaded from here, so the script was run on made-up results, not on pull request 100's own.
+- DEFECT: L764 cut Chromium in two, but one line of `report` still read the latency numbers from `ci-chromium-1-of-1`. That job runs last and only once every other job has ended, so it first showed on pull request 100: all 14 other jobs green, `report` red.
+GUARD: `tests/unit/ci-report-step.test.ts` runs the script from `.github/workflows/ci.yml` itself, on results for every part in the matrix, with the latency file in either Chromium part. It failed with the old line put back.
+
+## L783 — a check that a note is unreadable was tripped by chance (25 Dec 2026)
+**Limits first:** a test change only; the note on the phone was encrypted, as it should be.
+- DEFECT: the test looks for readable words in the encrypted note, "tag" among them with no quotes. Three letters in any case turn up in scrambled bytes now and then, and did on pull request 101 (mobile-safari 2/3). It now looks for `"tag"`, as the word would stand if the note were readable.
+GUARD: `tests/e2e/early-not-safe.spec.ts`
+
+## L784 — the page-load report could cut off the very request it was looking for (25 Dec 2026)
+**Limits first:** a report only; it changes no result, and it does not explain the Firefox stall (L781).
+- DEFECT: requests still unanswered shared 60 lines with every form sent by any test. In both `/directory` stalls of 25 Dec the forms filled all 60, so an unanswered request from the start of the two minutes would not have shown. Those two reports prove nothing either way about the server. Unanswered requests now come first, with their own 60 lines.
+GUARD: `tests/unit/load-failure-reporter.test.ts`

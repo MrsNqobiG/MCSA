@@ -6417,7 +6417,7 @@ GUARD: `tests/unit/install-browser.test.ts` (failed first; in CI it uses a real 
 - **GUARD:** `tests/unit/e2e-part.test.ts` and `scripts/audit/e2e-parts.mjs`
 ## L778 — first mutation scores for the audit log, consent, care messages and reports, and tests for what got through (25 Dec 2026)
 **Limits first:** the app's code was right and is unchanged; only tests were missing. The scores were taken before the new tests, so each baseline is the measured number. `reports` was measured in four line ranges: in one piece it was cut off at a two-hour limit. There each run stopped at the first failing test, which cannot change a score. These six are not in the weekly CI job; `reports` in one piece, one bug at a time, would pass its four-hour limit.
-- **Scores:** `audit` **61.1%** (11 of 18), `chain-check` **83.9%** (52 of 62), `consent-wording` **62.5%** (30 of 48), `crisis-consent` **75%** (36 of 48), `care` **82.1%** (211 of 257), `reports` **98.4%** (305 of 310).
+- **Scores:** `audit` **61.1%** (11 of 18), `chain-check` **83.9%** (52 of 62), `consent-wording` **62.5%** (30 of 48), `crisis-consent` **75%** (36 of 48), `care` **82.1%** (211 of 257), `reports` **98.4%** (305 of 310) (**not valid**, L789).
 - **DEFECT (tests):** bugs like these passed every test: an audit entry lost without a word or a count; "Check the chain" counting entries it never looked at, or running with no time limit; "I'm not safe" answered wrongly when the consent store fails; the words of four consents saved empty, or under the wrong purpose if a screen changed; a care reply saved after the claim went to someone else; two copies of one reply arriving together; a report about a broken address ending in a fault.
 - **Fix:** four new test files. The 98 bugs that got through were planted again: the new tests catch 88 (`audit` 7 of 7, `chain-check` 10 of 10, `crisis-consent` 12 of 12, `consent-wording` 16 of 18, `care` 39 of 46, `reports` 4 of 5).
 - **Still not caught:** the other 10 look harmless on reading: a default that is refused anyway, a ref written in capitals before it is scrambled, an extra look that finds nothing.
@@ -8182,8 +8182,16 @@ GUARD: `tests/unit/ci-report-step.test.ts` (the new case failed first)
 
 ## L787 — first mutation score for the audit queue, and tests for what got through (25 Dec 2026)
 **Limits first:** the app's code was right and is unchanged; only tests were missing. The queue was measured as rewritten in F156. It is not in the weekly CI job. The failures are made at the connection, not by stopping a real database.
-- **Score:** **73%** (119 of 163) with the tests that were there, **94.5%** (154 of 163) with the new ones. Both are measured; the second is the baseline. This closes the "OPEN" in L778.
+- **Score:** **73%** (119 of 163) with the tests that were there, **94.5%** (154 of 163) with the new ones (corrected in L789: **93.9%**, 153 of 163). This closes the "OPEN" in L778.
 - **DEFECT (tests):** bugs like these passed every test: a store that fails half-way through a replay, and every entry still waiting thrown away; a failure reported as fine; lost and replayed entries not counted, so no alert; a whole line that is not an entry taken for one; "saved" said when the disk had refused.
 - **Fix:** one new file, 12 tests, on the real database and real files.
 - **Still not caught:** 9. Eight look harmless on reading: the default file name, a last line break that reading ignores, and guards for cases that change nothing. One is a narrow race: the queue file taken by another server between two looks at it.
 GUARD: `tests/tier1/audit-queue-edges.test.ts`
+
+## L789 — every planted-bug run starts from a clean database; some scores were too high (25 Dec 2026)
+**Limits first:** the app is unchanged. Making the database anew costs about a second a run. The changed weekly job has not run on GitHub. Not all scores are measured again yet: the list below says which.
+- **DEFECT (tool):** `tools/mutation-run.mjs` used one database for a whole measurement, and the tests' own leftovers piled up in it. One round of the `reports` tests leaves 19 open reports and the list shows 50, so from about the fourth round a test failed by itself, and every bug after that counted as caught.
+- **Fix:** each run of the tests gets a new copy of the seeded database and an empty audit queue. If a copy cannot be made there is no score at all, instead of a "caught". `--lines` measures part of a long file. The weekly job uses a database named as a test one, because the tool now refuses any other.
+- **Measured again, clean:** `audit` **100%** (18 of 18) and `chain-check` **100%** (62 of 62), with the tests L778 added; `checkin` **93.2%** (55 of 59); `audit-queue` **93.9%** (153 of 163), not 94.5%: the tenth bug that gets through changes nothing on reading.
+- **Not valid until measured again:** `reports` 98.4%. **Not measured again yet:** `triage`, `crypto`, `auth`, `identity`, `moderation-assist`, `care`, `consent-wording`, `crisis-consent`. **No score yet:** `dm`, `talk`, `mutes`.
+GUARD: `tests/unit/mutation-worker.test.ts` (a run never sees what the one before left; no copy, no score; the weekly job names a test database)

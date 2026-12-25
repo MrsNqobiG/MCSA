@@ -8040,3 +8040,11 @@ Limits first: on the top branch only, like F125, so lower pull requests can stil
 **CAUSE:** the page's one button, "Share MCSA with him", is off until the page's code runs (the early-tap guard) and then fades to its real colours. The test waited for running animations to end and then scanned; when the code ran just after that wait, the scan read the button mid-fade. The same thing was found and fixed for N10 in this file (G30).
 **FIX:** the test waits for that button to be on, then for animations, then scans. Nothing is skipped and no limit changed: it now measures the colours a man reads.
 GUARD: `tests/e2e/messages-batch-08-part2.spec.ts`
+
+### F128 — N14: picks he could not save stay on his phone and go when the signal is back (25 Dec 2026)
+Limits first: N14 stays "partly". Only province and languages wait; the "Rooms on your profile" switches still need signal, on purpose (room names on the phone can say something about his health). Edit profile still cannot open for the first time with no signal: it needs the lists from the server. After he leaves and comes back, the picks are put back but he taps Save himself; they go by themselves only while the page stays open. This keeps one more thing on the phone (his unsaved province and languages, encrypted, in the same store as unfinished words, wiped at log-out): the operator has been told about that store and has not objected, but has not said yes either. Like the journal, it is not removed when a sign-in simply times out. Chromium only.
+
+**WHAT:** when MCSA gives no answer to Save, the picks are kept (`src/lib/box-drafts.js`, box "profile-picks") and the page says so; when the phone says the signal is back they are sent once; on a later visit they are put back with "Not saved yet: tap Save". A saved change, or picks put back to what MCSA holds, forgets them. A refusal from the server keeps nothing.
+**CHECKS:** red first: `tests/e2e/profile-picks-kept.spec.ts` 2 of 2 failed before the change, 2 of 2 pass after; the saved result is read straight from the database.
+GUARD: `tests/e2e/profile-picks-kept.spec.ts`
+GUARD: `tests/unit/box-drafts.test.ts`

@@ -1,4 +1,5 @@
 import type { PoolClient } from 'pg';
+import { RECHECK_DUE } from './staff-access';
 import { openToMen } from './expert-pause';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -148,16 +149,16 @@ export async function pendingExperts() {
  * L362 — the verifier reveals ONE expert's registration number (to phone the council), through the decryption guard:
  * logged before the answer with the queue's reason, counted in the same per-account rate as help-request reads (a hold
  * stops it), refused during a lockdown (no break-glass: this is not the care path). Only verification staff, only an
- * expert waiting for review.
+ * expert waiting for review; or, for an admin, one whose six-month check is due (F171, `recheck`).
  */
-export async function revealRegistration(staff: { accountId: string; role: string }, accountId: string, why: string): Promise<{ ok: true; registration: string } | { ok: false; reason: 'forbidden' | 'reason_required' | 'not_found' | 'held' | 'lockdown' | 'unavailable' }> {
-  if (staff.role !== 'moderator' && staff.role !== 'admin') return { ok: false, reason: 'forbidden' };
+export async function revealRegistration(staff: { accountId: string; role: string }, accountId: string, why: string, when: 'review' | 'recheck' = 'review'): Promise<{ ok: true; registration: string } | { ok: false; reason: 'forbidden' | 'reason_required' | 'not_found' | 'held' | 'lockdown' | 'unavailable' }> {
+  if (staff.role !== 'admin' && (staff.role !== 'moderator' || when === 'recheck')) return { ok: false, reason: 'forbidden' };
   const reason = (why ?? '').trim();
   if (!reason) return { ok: false, reason: 'reason_required' };
   if (!/^[0-9a-f-]{36}$/i.test(accountId)) return { ok: false, reason: 'not_found' };
   const row = (await getPool('operational').query(
     `SELECT p.registration_number_enc FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
-      WHERE a.id = $1 AND a.role = 'expert' AND a.expert_status IN ('pending', 'declined') AND p.submitted_at IS NOT NULL`, [accountId])).rows[0];
+      WHERE a.id = $1 AND ${when === 'recheck' ? RECHECK_DUE : `a.role = 'expert' AND a.expert_status IN ('pending', 'declined') AND p.submitted_at IS NOT NULL`}`, [accountId])).rows[0];
   if (!row?.registration_number_enc) return { ok: false, reason: 'not_found' };
   const guard = await beforeDecrypt(staff, { kind: 'registration', subject: accountId, reason: reason.slice(0, 200) });
   if (!guard.ok) return { ok: false, reason: guard.lockdown ? 'lockdown' : guard.held ? 'held' : 'unavailable' }; // L365: 'unavailable' = the guard cannot count

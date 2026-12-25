@@ -1233,6 +1233,16 @@
       "status": "partly",
       "evidence": "/staff/practice — tests/e2e/staff-shift.spec.ts, tests/unit/moderator-guide.test.ts",
       "note": "F170: six made-up reports, never stored. The spec asks for a practice log of its own: not built"
+    },
+    "AD-03": {
+      "status": "partly",
+      "evidence": "/admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts",
+      "note": "F171: every staff role, last use, second step, and a line when a role is not used. Taking a role away needs two admins (AD-02), not built"
+    },
+    "AD-05": {
+      "status": "partly",
+      "evidence": "/admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts",
+      "note": "F171: due every six months, the number shown with a logged reason, the result kept. What follows a bad result is the operator's to decide"
     }
   }
 }

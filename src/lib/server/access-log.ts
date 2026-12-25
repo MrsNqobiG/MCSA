@@ -32,7 +32,7 @@ const PURPOSE: Record<Kind, string> = {
   rally_review: CHECKING,
   report_filed: 'read a report you made, to decide on it',
   booking: 'saw your session request, to answer it',
-  expert_file: 'read your professional details, to verify you',
+  expert_file: 'read your professional details, to check them',
   crew_request: 'read what you asked for about a crew, to answer it', // F7 ⟦COPY-UNREVIEWED⟧
   fund_request: "read what you asked the brother's fund, to decide on it", // F15 ⟦COPY-UNREVIEWED⟧
   contact_note: 'read what you wrote to the team, to answer it', // F38 ⟦COPY-UNREVIEWED⟧

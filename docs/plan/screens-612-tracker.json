@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 181,
-    "partly": 89,
+    "partly": 91,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
-    "code-only": 20,
+    "code-only": 21,
     "test-only": 11,
-    "not-found": 245,
+    "not-found": 242,
     "stub": 3,
     "not-started": 8,
     "blocked": 0,
@@ -4268,9 +4268,9 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
+      "status": "code-only",
       "how": "text search",
-      "evidence": "",
+      "evidence": "src/lib/server/staff-access.ts",
       "note": ""
     },
     {
@@ -5412,10 +5412,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts",
+      "note": "F171: every staff role, last use, second step, and a line when a role is not used. Taking a role away needs two admins (AD-02), not built"
     },
     {
       "code": "AD-04",
@@ -5445,10 +5445,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts",
+      "note": "F171: due every six months, the number shown with a logged reason, the result kept. What follows a bad result is the operator's to decide"
     },
     {
       "code": "N112",

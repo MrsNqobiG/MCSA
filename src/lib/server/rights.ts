@@ -20,6 +20,7 @@ import { auditEvent } from './audit';
 import { log } from './log';
 import { grootmanExport } from './grootman';
 import { shiftsExport } from './shifts';
+import { recheckExport } from './staff-access';
 import { roleEndedExport, steppingBack } from './grootman-step-back';
 import { matchExport } from './grootman-match';
 import { checkInsExport } from './grootman-check-in';
@@ -183,7 +184,7 @@ export async function exportData(accountId: string) {
     generatedAt: new Date().toISOString(),
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.',
     nameAndAreaYouShared, account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, courseVotes, sponsorCode, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
-    questionsAskedOnce: await askedExport(accountId), staffShifts: await shiftsExport(accountId),
+    questionsAskedOnce: await askedExport(accountId), staffShifts: await shiftsExport(accountId), registrationChecks: await recheckExport(accountId),
     postsShownToAReviewer: reviewed, grootman, expertFile, staffAlerts,
     whoHasSeenYourRecord, accessLog
   };

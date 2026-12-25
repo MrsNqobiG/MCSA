@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 181 |
-| partly works | 89 |
+| partly works | 91 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
-| named in code, no test (unchecked) | 20 |
+| named in code, no test (unchecked) | 21 |
 | named in a test only | 11 |
-| not found in code | 245 |
+| not found in code | 242 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 8 |
 | roadmap, not in scope now | 4 |
@@ -33,9 +33,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 10 | 14 | 0 | 0 | 0 | 1 | 0 | 28 | 0 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 6 | 7 | 0 | 2 | 0 | 4 | 0 | 53 | 0 | 0 | 2 | 2 |
+| §8 Professional (pro) journey | 6 | 7 | 0 | 2 | 0 | 5 | 0 | 52 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 9 | 0 | 0 | 0 | 1 | 0 | 24 | 0 | 1 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 1 | 0 | 0 | 0 | 1 | 1 | 1 | 46 | 0 | 4 | 1 | 3 |
+| §10 Admin, partners, sponsors and research | 1 | 2 | 0 | 0 | 1 | 1 | 1 | 44 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 9 | 4 | 0 | 4 | 0 | 1 | 0 | 31 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
@@ -464,7 +464,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N44 | Alert settings | [D] changed | not found in code | text search |  |
 | N51 | My pay | [D] changed | not found in code | text search |  |
 | E4 | Today (expert dashboard) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| PR-05 | Registration re-check | [D] keep | not found in code | text search |  |
+| PR-05 | Registration re-check | [D] keep | named in code, no test (unchecked) | text search | src/lib/server/staff-access.ts |
 | PR-06 | Status strip and status page | [D] keep | not found in code | text search |  |
 | PR-07 | Incoming on-call alert | [D] changed | not found in code | text search |  |
 | /expert | On-call queue | [B] changed | named in code, no test (unchecked) | route exists | src/routes/expert/+page.svelte |
@@ -578,10 +578,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N72 | Staff and roles | [P] keep | not found in code | text search |  |
 | AD-01 | Role permissions matrix | [P] changed | not found in code | text search |  |
 | AD-02 | Two-person approvals | [P] keep | not found in code | text search |  |
-| AD-03 | Access review (join, move, leave) | [P] keep | not found in code | text search |  |
+| AD-03 | Access review (join, move, leave) | [P] keep | partly works | set by hand | /admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts — F171: every staff role, last use, second step, and a line when a role is not used. Taking a role away needs two admins (AD-02), not built |
 | AD-04 | Break-glass record | [P] changed | not found in code | text search |  |
 | /verify | Verify professionals | [B] changed | named in code, no test (unchecked) | route exists | src/routes/verify/+page.svelte |
-| AD-05 | Credential re-check queue | [P] keep | not found in code | text search |  |
+| AD-05 | Credential re-check queue | [P] keep | partly works | set by hand | /admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts — F171: due every six months, the number shown with a logged reason, the result kept. What follows a bad result is the operator's to decide |
 | N112 | Professional ratings oversight | [D] changed | not found in code | text search |  |
 | AD-06 | Grootman coordination | [-] MERGED into GM-36 | removed or merged | list disposition | MERGED into GM-36 |
 | AD-07 | Audit log viewer | [P] keep | named in a test only | text search | tests/unit/prelaunch-gates-audit.test.ts |

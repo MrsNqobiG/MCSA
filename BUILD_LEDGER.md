@@ -8520,3 +8520,10 @@ Limits first. All of it is a draft: the operator signs the guidance, the moderat
 - `/staff/practice`: six made-up reports in turn, each with what the guidance says and why. Nothing is stored and no real queue is read, so practice and real work can't mix.
 GUARD: `tests/unit/moderator-guide.test.ts`
 GUARD: `tests/e2e/staff-shift.spec.ts`
+
+### F171 — Who has access, and registrations looked up again (AD-03, AD-05) (25 Dec 2026)
+Limits first. A role can't be taken away here: that should need two admins (AD-02), which is not built. If a professional is no longer on the register, nothing happens by itself; what should happen is a question for the operator. "Not used in 90 days" is a stand-in number. No reminder is sent when a check falls due. The words are not reviewed.
+- `/admin/access`: every admin, moderator and checked professional, when each last did something, and whether the second step is on.
+- Six months after the last check a professional is due again. An admin shows his number with a reason (the same guard and log as the first check), looks him up on the council's register, and saves what it says. The result is in the professional's own data copy. Migration 0098.
+GUARD: `tests/tier1/staff-access.test.ts`
+GUARD: `tests/e2e/admin-access.spec.ts`

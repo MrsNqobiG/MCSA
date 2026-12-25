@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import pg from 'pg';
@@ -13,7 +14,7 @@ test('a room rule makes a link wait; the man is told and can mend it; the modera
   test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — this test DID NOT RUN');
   await page.setViewportSize({ width: 320, height: 640 });
   test.skip(!(await signInAsDemoModerator(page)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
-  const headers = { origin: baseURL! }, tag = Math.random().toString(36).slice(2, 10), room = `c-e2e${tag}`, name = `Synthetic ${tag}`;
+  const headers = { origin: baseURL! }, tag = Math.random().toString(36).slice(2, 10), room = 'c-' + randomBytes(5).toString('hex'), name = `Synthetic ${tag}`;
   const sql = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await sql.connect();
   const c = await browser.newContext({ ignoreHTTPSErrors: true, baseURL, serviceWorkers: 'block', viewport: { width: 320, height: 640 } });
   try {

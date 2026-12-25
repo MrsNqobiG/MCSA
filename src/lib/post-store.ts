@@ -29,7 +29,7 @@ const asDraft = async (who: string, p: Words) => { if (!restored) return; had = 
 const noDraft = async () => { for (const r of (await rows()).filter((x) => isDraft(x.value))) await mend(r.id, null); };
 
 /** how each one ended on this page, whichever run sent it */
-const ended = new Map<number, { ok: string } | { no: string; message?: string }>();
+const ended = new Map<number, { ok: string; message?: string } | { no: string; message?: string }>();
 /** true: something changed that Home shows */
 const run = (f: typeof fetch, who: string): Promise<boolean> => sending(async () => {
   let moved = false;

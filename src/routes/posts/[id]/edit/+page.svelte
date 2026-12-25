@@ -21,7 +21,7 @@
   let value = $state('');
   let errorText = $state('');
   let busy = $state(false);
-  let done = $state<'' | 'changed' | 'same'>('');
+  let done = $state<'' | 'changed' | 'same' | 'held'>('');
 
   async function load() {
     got = null;

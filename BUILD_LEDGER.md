@@ -8748,10 +8748,16 @@ GUARD: `tests/tier1/crew-huddles.test.ts`, `tests/e2e/crew-huddles.spec.ts`
 - **Built:** one shared page (`src/lib/look/StaffHuddle.svelte`) and one server file (`src/lib/server/staff-huddle.ts`), migration 0117. Who may enter is worked out on every read and write. A grootman on a break may enter; one whose role is paused may not. An admin is in none of them: the operator named three groups.
 - **No names that could point to a man:** anyone in the huddle can take words down. They are erased from the store; the log keeps only that it was done, and the writer is not told who did it.
 - **The monthly question:** optional. A skip is his own: no log, no count, nobody told (operator, 26 Oct).
-- **DEFECT (F200, on an unmerged branch):** the table of who can open what said the bans page asks for a reason first. It does not: a moderator sees only the bans he asked for, an admin sees all, and each opening is written down. The table now says that.
-GUARD: `tests/tier1/staff-huddle.test.ts`, `tests/e2e/staff-huddle.spec.ts`, `tests/tier1/staff-doors.test.ts`
+GUARD: `tests/tier1/staff-huddle.test.ts`, `tests/e2e/staff-huddle.spec.ts`
 
 ### F204 — Grootman settings: what is decided, a stand-in, or open (GM-46, partly; 25 Dec 2026)
 - **Limits first:** to read only. A number changes in the settings file when the operator decides it. Applications (GM-37) and training (GM-39) are not built: who may apply and what the training is are the operator's.
 - **Built:** `/admin/grootmen/settings`, admins only. One number is decided (3 men to start), six are stand-ins the build picked, four are OPEN and show no number. It reads the values from where the app reads them.
 GUARD: `tests/unit/grootman-settings.test.ts`, `tests/e2e/grootman-break.spec.ts`
+
+### F205 — What the browser tests found in the bans work (25 Dec 2026)
+- **DEFECT:** two buttons on the bans page were read out with other words than they show ("Yes, ban him", "End this ban"). They now start with the words on the button.
+- **DEFECT:** the table of who can open what said the bans page asks for a reason first. It does not: a moderator sees only the bans he asked for, an admin sees all, and each opening is written down. The table says that now.
+- **DEFECT:** four type errors since F196: the page where he edits a post, and the kept posts, did not name "held" as an answer. Nothing broke on screen.
+- **Tests only:** `held-posts.spec.ts` made up a room id in a shape the app never gives, so it passed only when something else had just loaded the rooms. It uses a real shape now. `report-detail.spec.ts` names which of two "The rule" lists it means, now that the ban form is there too.
+GUARD: `tests/e2e/ban.spec.ts`, `tests/tier1/staff-doors.test.ts`, `scripts/audit/type-ratchet.mjs`, `tests/e2e/held-posts.spec.ts`

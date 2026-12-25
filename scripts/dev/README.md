@@ -19,6 +19,7 @@ These helpers run the same audits and tests as CI, on a local PostgreSQL 16 with
 ## Things that have bitten
 - **The demo database is out of reach (L141).** These helpers drop and recreate the database they point at, so they refuse any name without `test` in it, including `mcsa` and `mcsa_demo`. The default is `mcsa_test`; choose another with `export DB=mcsa_something_test`. A test of this guard must never call the real `reset_db` (`tests/unit/dev-db-guard.test.ts` says why).
 - **Run one thing at a time.** Each script resets the same database; two overlapping runs terminate each other's connections (`57P01`). A run left over from an interrupted session counts.
+- **Two test runs at once are fine on two databases (L752).** Give each its own `DB`, and its own `AUDIT_QUEUE_PATH` (the default file is shared). Not these helpers side by side: each also builds and resets.
 - **Game day:** `export DB=mcsa_gameday_test` before sourcing `env.sh`, then `unset RATE_LIMIT_MULTIPLIER`. A production server refuses to start with that test setting, and the tool refuses a database whose name lacks `fault`, `disposable` or `test`.
 - **WebKit** completes no offline navigation under the test tool, so offline legs return early there: unproven, not passing.
 - On small machines the browser suite can time out under memory pressure (L109). Re-run the one spec alone before calling it a code fault.

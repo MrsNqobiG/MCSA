@@ -65,6 +65,7 @@ test('he asks, an admin suggests, both say yes; then he asks for another and it 
     await clean(groot);
     await groot.getByRole('link', { name: 'See who asked' }).click();
     await expect(groot.getByRole('heading', { name: hm })).toBeVisible();
+    await expect(groot.getByRole('heading', { name: hm })).toHaveCSS('text-transform', 'none'); // his name as he wrote it
     await expect(groot.locator('main')).toContainText('He would like to talk in isiZulu.');
     await clean(groot);
     await groot.getByRole('button', { name: `Yes, I'll walk with him: ${hm}` }).click();

@@ -48,5 +48,5 @@
   section, li.lk-card { margin: 0; display: flex; flex-direction: column; gap: 10px; }
   h2 { margin: 0; overflow-wrap: anywhere; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-  .who { font: 700 calc(19px * var(--lk-a)) / 1.3 var(--lk-body, inherit); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .page .who { font-family: inherit; font-size: calc(19px * var(--lk-a)); letter-spacing: 0; text-transform: none; color: var(--t-text); }
 </style>

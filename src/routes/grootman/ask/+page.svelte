@@ -82,5 +82,5 @@
   h2 { margin: 0; overflow-wrap: anywhere; }
   .pick { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: calc(16px * var(--lk-a)); }
   .pick select { min-height: 48px; width: 100%; font: inherit; }
-  .who { font: 700 calc(19px * var(--lk-a)) / 1.3 var(--lk-body, inherit); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .page .who { font-family: inherit; font-size: calc(19px * var(--lk-a)); letter-spacing: 0; text-transform: none; color: var(--t-text); }
 </style>

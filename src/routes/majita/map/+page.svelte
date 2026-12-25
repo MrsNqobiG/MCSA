@@ -42,15 +42,18 @@
   onMount(() => { mounted = true; void load(); });
 
   async function say(words: string) { said = ''; await tick(); said = words; }
-  /** Each send sets the whole setting: the province goes with every yes, or the server clears it. */
-  async function set(on: boolean) {
+  /** His yes goes with its province; his no; or, with 'move', only a new province, which the server never reads as a yes (F154:
+   *  he may have stopped it on another page since this one opened). */
+  async function set(want: boolean | 'move') {
     if (!map || busy) return;
     busy = true; failed = '';
-    const r = await send(fetch, 'POST', '/api/map', on ? { on: true, province: pick || null } : { on: false });
+    const r = await send(fetch, 'POST', '/api/map', want === 'move' ? { province: pick || null } : want ? { on: true, province: pick || null } : { on: false });
     busy = false;
     if (!r.ok) {
+      if (r.reason === 'stopped') { map = { ...map, on: false, province: null }; pick = ''; }
       failed = r.reason === 'offline' ? "No signal, so nothing changed. Try again when you have signal."
         : r.reason === 'rate_limited' ? 'Too many changes in a short time. Nothing changed. Try again in a few minutes.'
+        : r.reason === 'stopped' ? 'You stopped being counted after this page opened, so your province was not saved. You are still not counted.'
         : r.reason === 'signed_out' ? 'You are signed out, so nothing changed. Sign in and try again.'
         : "We couldn't save that. Nothing changed.";
       await tick(); document.getElementById('map-failed')?.focus();
@@ -120,7 +123,7 @@
           {#if !map.on}
             <button type="button" class="lk-btn wide" data-action="a13.yes" disabled={!mounted || busy} onclick={() => set(true)}>{busy ? 'Saving…' : map.yes}</button>
           {:else}
-            <button type="button" class="lk-btn wide" data-action="a13.province" disabled={!mounted || busy || pick === (map.province ?? '')} onclick={() => set(true)}>{busy ? 'Saving…' : 'Save my province'}</button>
+            <button type="button" class="lk-btn wide" data-action="a13.province" disabled={!mounted || busy || pick === (map.province ?? '')} onclick={() => set('move')}>{busy ? 'Saving…' : 'Save my province'}</button>
             <button type="button" class="lk-btn ghost wide" data-action="a13.stop" disabled={!mounted || busy} onclick={() => set(false)}>Stop counting me</button>
           {/if}
         </div>

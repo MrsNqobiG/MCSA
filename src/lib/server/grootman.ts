@@ -16,12 +16,12 @@ export interface SharedGoal {
 }
 export type ShareResult = { ok: true; shareId: string } | { ok: false; reason: 'no_grootman' | 'consent' | 'empty' };
 
-/** His grootman's handle, if he has an active one. */
-export async function myGrootman(memberId: string): Promise<{ handle: string } | null> {
+/** His grootman's handle and the day they were paired, if he has an active one. */
+export async function myGrootman(memberId: string): Promise<{ handle: string; since: string } | null> {
   const r = await getPool('operational').query(
-    `SELECT a.handle FROM operational.mentorship m JOIN operational.accounts a ON a.id = m.grootman_id
+    `SELECT a.handle, m.created FROM operational.mentorship m JOIN operational.accounts a ON a.id = m.grootman_id
       WHERE m.member_id = $1 AND m.status = 'active' ORDER BY m.created LIMIT 1`, [memberId]);
-  return r.rows[0] ? { handle: r.rows[0].handle } : null;
+  return r.rows[0] ? { handle: r.rows[0].handle, since: new Date(r.rows[0].created).toISOString() } : null;
 }
 
 /** The men this grootman walks beside, each with how many goals they've shared and how many still need co-signing. */

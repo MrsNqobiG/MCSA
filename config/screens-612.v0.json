@@ -1008,6 +1008,11 @@
       "status": "works",
       "evidence": "/expert/questions/[id] — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026)",
       "note": "F95: opened by his press (counted and logged by the store), answered once; what to do when a question shows danger is not decided (clinician)"
+    },
+    "A25": {
+      "status": "works",
+      "evidence": "/?screen=bigbro — tests/e2e/my-grootman.spec.ts (chromium, firefox, mobile Safari, 24 Dec 2026)",
+      "note": "F96: his own grootman, the day they were paired and what he shares, or plainly none. He can't ask for a grootman or change one in the app (who mentors whom is set outside it). Message him needs the earned inbox (LOCKED rule)"
     }
   }
 }

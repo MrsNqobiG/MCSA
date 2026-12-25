@@ -1,15 +1,85 @@
 <svelte:options css="injected" />
-<!-- R8: A25 My grootman in the approved look. Today's words (still the design's demo state; the grootman screens remain a
-     §12.6 design stop for anything new), the Reply handler and the call marks (v). Nothing added. -->
+<!-- A25 My grootman. F96 (24 Dec 2026): real for a signed-in man. The screen asks the server who his grootman is
+     (GET /api/cosign: the handle, the day they were paired, the goals he shares) and shows that, or says plainly that he
+     has none. Operator's three terms (approved "on terms"): the grootman sees nothing clinical, never handles a crisis
+     alone, and help is one press away here. Not built, and said on the screen: asking for a grootman, changing one. Messaging him still needs the earned inbox (a LOCKED rule): until then the screen says so and offers no Message button.
+     Signed out, the design's sample mentor still shows, under the shell's DEMO DATA label. ⟦COPY-UNREVIEWED⟧ -->
 <script>
+  import { onMount } from 'svelte';
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
   let { v } = $props();
+
+  /** @type {'loading' | 'demo' | 'error' | 'none' | 'has'} */
+  let view = $state('loading');
+  /** @type {{ handle: string, since: string } | null} */
+  let groot = $state(null);
+  let shared = $state(0), signed = $state(0);
+  let inboxOpen = $state(false);
+  let turn = 0;
+  const day = (/** @type {string} */ iso) => new Date(iso).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Johannesburg' });
+
+  async function load() {
+    const mine = ++turn;
+    view = 'loading';
+    /** @type {Response | null} */
+    const r = await fetch('/api/cosign', { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(12_000) }).catch(() => null);
+    if (mine !== turn) return;
+    if (r?.status === 401) { view = 'demo'; return; } // nobody is signed in: the design's sample, labelled as demo by the shell
+    const body = r?.ok ? await r.json().catch(() => null) : null;
+    if (mine !== turn) return;
+    if (!body?.ok) { view = 'error'; return; }
+    groot = body.grootman ?? null;
+    inboxOpen = body.inboxOpen === true;
+    shared = Array.isArray(body.shares) ? body.shares.length : 0;
+    signed = Array.isArray(body.shares) ? body.shares.filter((/** @type {{ cosignedAt: string | null }} */ x) => x.cosignedAt).length : 0;
+    view = groot ? 'has' : 'none';
+  }
+  onMount(load);
 </script>
 
-<div class="lk" data-screen-label="A25 My grootman" data-motion>
+<div class="lk" data-screen-label="A25 My grootman" data-motion data-grootman={view}>
   <div class="lk-bar back"><button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button></div>
   <div class="lk-scroll" tabindex="0">
+    {#if view === 'loading'}
+      <div class="me"><div class="lk-title" role="heading" aria-level="1">My grootman</div><p class="intro" role="status">Checking…</p></div>
+    {:else if view === 'error'}
+      <div class="me">
+        <div class="lk-title" role="heading" aria-level="1">My grootman</div>
+        <p class="intro" role="alert">We couldn't check right now. Nothing has changed.</p>
+        <button class="lk-btn" data-action="a25.retry" onclick={load}>Try again</button>
+      </div>
+    {:else if view === 'none'}
+      <div class="me">
+        <div class="lk-title" role="heading" aria-level="1">No grootman yet</div>
+        <p class="intro">A grootman is a man who has walked this road and walks beside you. He is not a counsellor.</p>
+      </div>
+      <div class="lk-card lk-pad last">
+        <p>You can't ask for a grootman in the app yet. When you have one, he shows here.</p>
+        <div class="btns"><a class="lk-btn sm" href="/crews" data-sveltekit-reload>My crew</a></div>
+      </div>
+      <p class="lk-note">Not for right now. If you are not safe, use Help.</p>
+      <div class="btns centre"><button class="lk-btn sm ghost" data-action="goHelp" form="help-now" onclick={v.goHelp}>Get help now</button></div>
+    {:else if view === 'has' && groot}
+      <div class="me">
+        <div class="lk-title" role="heading" aria-level="1">@{groot.handle}</div>
+        <p class="lk-meta">Your grootman since {day(groot.since)}</p>
+        <p class="intro">He has walked this road and walks beside you. He is not a counsellor.</p>
+      </div>
+      <div class="lk-card lk-pad last">
+        <span class="lk-meta">What he can see</span>
+        <p data-shared>{shared === 0 ? 'Nothing yet. He sees a goal only when you share it.' : `${shared} ${shared === 1 ? 'goal' : 'goals'} you shared. He has co-signed ${signed}.`}</p>
+        <p>Never your journal, your check-ins or your other messages.</p>
+        {#if !inboxOpen}<p>You can message him once your inbox opens. That takes a little time in the Firesides.</p>{/if}
+        <div class="btns">
+          {#if inboxOpen}<a class="lk-btn sm" href="/messages/ask?handle={encodeURIComponent(groot.handle)}" data-sveltekit-reload>Message @{groot.handle}</a>
+          {:else}<a class="lk-btn sm" href="/messages" data-sveltekit-reload data-inbox-closed>See when my inbox opens</a>{/if}
+          <a class="lk-btn sm ghost" href="/cosign" data-sveltekit-reload>Goals you share</a>
+        </div>
+      </div>
+      <p class="lk-note">He does not handle a crisis alone. If you are not safe, use Help. You can't change your grootman in the app yet.</p>
+      <div class="btns centre"><button class="lk-btn sm ghost" data-action="goHelp" form="help-now" onclick={v.goHelp}>Get help now</button></div>
+    {:else}
     <div class="me">
       <img class="big" src="/avatars/a9.png" alt="" width="104" height="104" />
       <div class="lk-title" role="heading" aria-level="1">James</div>
@@ -26,6 +96,7 @@
       <div><span class="lk-meta">Calls</span><span class="calls" aria-hidden="true">{#each v.callMarks as c}<i style:background={c.color}></i>{/each}</span></div>
     </div>
     <p class="lk-note">James is supervised by the mentor team. If it's ever not working, ask for someone else — no explanation needed.</p>
+    {/if}
   </div>
 </div>
 
@@ -36,6 +107,9 @@
   .last { display: flex; flex-direction: column; gap: var(--rel-xs); }
   .quote { font: 500 calc(21px * var(--lk-a)) / 1.3 var(--lk-display); text-wrap: pretty; }
   .btns { display: flex; flex-wrap: wrap; gap: var(--rel-xs); margin-top: 6px; }
+  .btns.centre { justify-content: center; padding: 0 24px 18px; }
+  .last p { font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
+  .me .lk-title { overflow-wrap: anywhere; }
   .facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--rel-md); margin-top: 12px; }
   .facts div { display: flex; flex-direction: column; gap: 4px; }
   .facts b { font: 500 calc(24px * var(--lk-a)) / 1 var(--lk-display); }

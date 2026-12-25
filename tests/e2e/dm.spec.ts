@@ -443,7 +443,10 @@ test('F20: a message that waits goes only as the man who wrote it, a refused one
   // an empty one made again by the signed-out page is not the same fault as his messages left behind.
   try { await expect.poll(async () => page.evaluate(async () => (await indexedDB.databases()).some((d) => d.name === 'mcsa-messages'))).toBe(false); }
   catch (e) {
-    const inside = await page.evaluate(() => new Promise<string>((done) => {
+    // F132: opening it to look would itself make an empty one, so "no stores" could not tell "gone by now" from "left empty".
+    // List once more first: if it is no longer listed, the delete was only slow, and the failure says so.
+    const inside = await page.evaluate(() => new Promise<string>(async (done) => {
+      if (!(await indexedDB.databases()).some((d) => d.name === 'mcsa-messages')) { done('no longer listed: the delete took more than 5 s'); return; }
       const r = indexedDB.open('mcsa-messages');
       r.onerror = () => done('could not be opened'); r.onblocked = () => done('blocked');
       r.onsuccess = () => {

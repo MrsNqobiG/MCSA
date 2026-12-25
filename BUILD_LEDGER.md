@@ -7916,9 +7916,14 @@ GUARD: `tests/e2e/profile-scene.spec.ts`
 - PRs 67 and 68 change the same page. In a merge keep `leaving`, `keeping` and the form's submit line from here, and `stopSpeaking()` (68) as the first line of `leave()`.
 GUARD: `tests/e2e/journal.spec.ts` (the three G80 tests; all failed before)
 
-### G81 — A report, block or mute made just after the app opens is kept (25 Dec 2026)
-- **Limits first:** shown in Chromium by slowing the step that works out whose phone it is by 1.5 s, not on a real phone. The report is tested in the browser; block and mute use the same function and are tested on it with a stand-in store. A post or a message made in those first moments can still be told "not sent" (his words stay in the box); that is not changed here.
-- **DEFECT (on main):** a page may keep nothing until the server's name for him has been sorted out on the phone (that rule stops one man's things landing in another's). A press before that was treated like a press after log-out: not kept. With no signal he read "MCSA didn't answer, so we can't say if it was sent". Found by a red Safari job on PR 91 (`protect-offline.spec.ts:134`).
-- **FIX (`src/lib/message-store.ts`):** `actSafe()` waits for the sorting that is already going on, up to 2.5 seconds. If it takes longer he gets the same honest line as before.
+### G81 — What he does just after the app opens is kept: report, block, mute, post, message (25 Dec 2026)
+- **Limits first:** shown in Chromium by slowing the step that works out whose phone it is by 1.5 s, not on a real phone. The report and the post are tested in the browser; block, mute and a message on the store's own functions with a stand-in store. A phone that needs longer than the wait still says it could not keep it.
+- **DEFECT (on main):** a page may keep nothing until the server's name for him has been sorted out on the phone (that rule stops one man's things landing in another's). A press before that was treated like a press after log-out: not kept. With no signal he read "MCSA didn't answer, so we can't say if it was sent". A post read "Not posted" and a message "not sent"; those words stayed in the box. Found by a red Safari job on PR 91 (`protect-offline.spec.ts:134`) and a red Firefox job on PR 84 (`post-offline.spec.ts:110`).
+- **FIX (`src/lib/message-store.ts`):** `actSafe()`, `act()` and `share()` (`post-store.ts`) wait for the sorting that is already going on, up to 2.5 seconds. If it takes longer he gets the same honest line as before.
 - **DEFECT (older, found by the new tests):** once the server had named another man, a page still open for the first could keep his report there. The server would have refused it. Now nothing is kept for a man who is not the one last named.
-GUARD: `tests/unit/safety-kept-early.test.ts` (9 of 11 failed before), `tests/e2e/protect-offline.spec.ts` (the G81 test failed before)
+GUARD: `tests/unit/safety-kept-early.test.ts` (10 of 14 failed before), `tests/e2e/protect-offline.spec.ts` and `tests/e2e/post-offline.spec.ts` (both G81 tests failed before)
+
+### G82 — The passphrase test waits for the panel before it reads its colours (25 Dec 2026)
+Limits first: a test change only; the half-faded button itself was not reproduced here. Seen once: PR 84, firefox 3/3, `passphrase-step.spec.ts:32`, contrast on the panel's button.
+The panel's code is fetched when he presses Delete. The test's first look ("no alert") is also true with no panel at all, and `settled()` then found nothing moving. Shown with that code 0.4 s late: no panel on the page when the contrast check starts, so it can meet the button half-way through its fade. The test now waits for the passphrase box first. Nothing it checks was taken away, no time limit changed.
+GUARD: `tests/e2e/passphrase-step.spec.ts`

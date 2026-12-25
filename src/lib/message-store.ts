@@ -78,7 +78,7 @@ export const onlyFor = (who: string | null, at?: string | null): Promise<void> =
 let his = '', naming: Promise<unknown> = Promise.resolve();
 /** Until that sorting is done this page may keep nothing (add). On a slow phone he can press before then: wait for it, but not
  *  for ever. If it takes longer, or another man is here now, nothing is kept and he is told what we know. */
-async function mayKeep(who: string) {
+export async function mayKeep(who: string) {
   if (life === null || life !== marked()) await Promise.race([naming, new Promise((ok) => setTimeout(ok, 2500))]);
   if (his && his !== low(who)) throw new Error('another man');
 }
@@ -304,7 +304,7 @@ export type Done = { state: 'done' | 'waits' | 'refused' | 'unkept'; reason: str
 export async function act(f: typeof fetch, w: Waiting): Promise<Done> {
   if (w.kind === 'receipts') setOff(!w.on);
   let id: number | undefined;
-  try { await change(() => put((v) => same(v, w), w)); id = (await waitingFor(w.who)).find((x) => same(x, w))?.id; } catch {
+  try { await mayKeep(w.who); await change(() => put((v) => same(v, w), w)); id = (await waitingFor(w.who)).find((x) => same(x, w))?.id; } catch {
     if (w.kind === 'receipts') setOff(false);
     const r = await once(f, w);
     return { state: r.ok ? 'done' : FINAL.has(r.reason) || r.reason === 'signed_out' || r.reason === 'other_man' ? 'refused' : 'unkept', reason: r.ok ? '' : r.reason };

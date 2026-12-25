@@ -94,4 +94,14 @@ describe('what keeps him safe, in the first moments', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect((await r).state).toBe('waits');
   });
+
+  for (const [what, name, ms, state, left] of [['kept once the phone knows whose it is', 'me', 1500, 'waits', 1], ['not kept when that takes too long', 'me', 9000, 'unkept', 0], ['never kept for him when the server names another man', 'other', 1500, 'unkept', 0]] as const) it(`a message: ${what}`, async () => {
+    const m = await import('../../src/lib/message-store');
+    naming = () => new Promise((ok) => { setTimeout(ok, ms); });
+    void m.onlyFor(name, m.mark());
+    let said = ''; void m.act(offline, { kind: 'send', who: 'me', thread: 't1', handle: 'bro', at: 1, ref: 'r1', body: 'words' }).then((r) => { said = r.state; });
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(said).toBe(state);
+    expect(kept.filter((r) => r.value.kind === 'send')).toHaveLength(left);
+  });
 });

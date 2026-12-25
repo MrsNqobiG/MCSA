@@ -55,6 +55,7 @@ test('ST-22: rows say what is true on this phone, and never that it is safe to s
   await page.locator('[data-shared-link]').click();
   await expect(page.locator('[data-row="sound"]')).toContainText('Off.');
   await expect(page.locator('[data-row="pin"]')).toContainText('Not set, and not working yet');
+  await expect(page.locator('[data-row="unsent"]')).toContainText('the next person could still see them'); // F147
   await page.evaluate(() => localStorage.setItem('mcsa.sound.v1', 'on'));
   await page.reload();
   await expect(page.locator('[data-row="sound"]')).toContainText('On.');

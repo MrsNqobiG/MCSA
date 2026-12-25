@@ -8263,3 +8263,10 @@ Limits first: who is a grootman, and for whom, is still set outside the app, so 
 GUARD: `tests/tier1/grootman.test.ts`
 GUARD: `tests/tier1/today.test.ts`
 GUARD: `tests/e2e/grootman-requests.spec.ts`
+### F147 — What his phone keeps of unsent words is approved, listed and said (25 Dec 2026)
+Limits first: the risk stays. If his sign-in ended and the phone has had no signal since, the next person on it could still see his unsent words. The page says so. Wording not reviewed.
+- The operator said yes on 25 Dec ("Keep them encrypted"). It is in the decisions file with that risk, and in the device storage policy, where this store was missing.
+- Settings → Shared phone check-up did not say it. It does now, and the log-out line there names unsent words.
+- A test holds the list of boxes that may keep words. A new one fails it until the operator has said yes to it.
+GUARD: `tests/unit/box-drafts.test.ts`
+GUARD: `tests/e2e/recovered-batch-3.spec.ts`

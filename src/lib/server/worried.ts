@@ -22,7 +22,7 @@ import cfg from '../../../config/worried.v0.json';
 import { getPool } from './db';
 import { seal, open } from './crypto';
 import { auditEvent } from './audit';
-import { beforeDecrypt } from './decrypt-guard';
+import { beforeDecrypt, worriesLocked } from './decrypt-guard';
 import { canonicalHandle } from './handle';
 import { repeatRef } from './care';
 import { lines, notify } from './notifications';
@@ -122,19 +122,21 @@ export async function myClaimedWorries(expertId: string): Promise<{ id: string; 
        FROM clinical.worries w WHERE w.closed_at IS NULL AND w.claimed_by = $1 AND w.claimed_until > now() ORDER BY w.claimed_at, w.id`, [expertId])).rows;
 }
 
-/** First to claim, as a help request. 'gone' = not waiting, or not his to claim. */
-export async function claimWorry(id: string, expertId: string): Promise<'won' | 'yours' | 'taken' | 'gone'> {
+/** First to claim, as a help request. 'gone' = not waiting, or not his to claim. 'lockdown': worries nobody holds stay closed until it ends (operator, 25 Dec). */
+export async function claimWorry(id: string, expertId: string): Promise<'won' | 'yours' | 'taken' | 'gone' | 'lockdown'> {
   if (!UUID.test(id) || !(await isOnCall(expertId))) return 'gone';
   const cl = getPool('clinical');
-  const { rowCount } = await cl.query(
+  const locked = await worriesLocked();
+  const { rowCount } = locked ? { rowCount: 0 } : await cl.query(
     `UPDATE clinical.worries SET claimed_by = $2, claimed_at = now(), claimed_until = now() + make_interval(hours => $3), read_at = NULL
       WHERE id = $1 AND about_ref <> $2 AND ${WAITING}`, [id, expertId, cfg.claimHours]);
   if (rowCount) {
     await auditEvent(expertId, 'worry.claimed', { worryId: id });
     return 'won';
   }
-  const by = (await cl.query(`SELECT claimed_by FROM clinical.worries WHERE id = $1 AND about_ref <> $2 AND closed_at IS NULL`, [id, expertId])).rows[0]?.claimed_by;
-  return !by ? 'gone' : by === expertId ? 'yours' : 'taken';
+  const now = (await cl.query(`SELECT claimed_by AS by, claimed_until > now() AS live FROM clinical.worries WHERE id = $1 AND about_ref <> $2 AND closed_at IS NULL`, [id, expertId])).rows[0];
+  if (locked && now && !now.live) return 'lockdown';
+  return !now?.by ? 'gone' : now.by === expertId ? 'yours' : 'taken';
 }
 
 export type OpenWorry = { ok: true; about: string | null; reports: { at: Date; from: SentAs; note: string | null }[] }
@@ -145,10 +147,11 @@ export async function openWorry(input: { id: string; expertId: string; reason: s
   const reason = String(input.reason ?? '').trim();
   if (!reason) return { ok: false, reason: 'reason_required' };
   const cl = getPool('clinical');
-  const his = async () => UUID.test(input.id) && (await isVerified(input.expertId))
-    && Boolean((await cl.query(`SELECT 1 FROM clinical.worries WHERE id = $1 AND ${HIS}`, [input.id, input.expertId])).rowCount);
-  if (!(await his())) return { ok: false, reason: 'not_yours' };
-  const d = await beforeDecrypt({ accountId: input.expertId, role: 'expert' }, { kind: 'worry', subject: input.id, reason: reason.slice(0, 200) });
+  const his = async (): Promise<Date | null> => UUID.test(input.id) && (await isVerified(input.expertId))
+    ? (await cl.query(`SELECT claimed_at FROM clinical.worries WHERE id = $1 AND ${HIS}`, [input.id, input.expertId])).rows[0]?.claimed_at ?? null : null;
+  const since = await his();
+  if (!since) return { ok: false, reason: 'not_yours' };
+  const d = await beforeDecrypt({ accountId: input.expertId, role: 'expert' }, { kind: 'worry', subject: input.id, reason: reason.slice(0, 200), claimed: true, claimedSince: since });
   if (!d.ok) return { ok: false, reason: d.held ? 'held' : d.lockdown ? 'lockdown' : d.paused ? 'paused' : 'try_later' };
   // marked read first: a report that arrives after this is newer than read_at, so it can't be closed unread
   const w = (await cl.query(`UPDATE clinical.worries SET read_at = clock_timestamp() WHERE id = $1 AND ${HIS} RETURNING about_ref`, [input.id, input.expertId])).rows[0];

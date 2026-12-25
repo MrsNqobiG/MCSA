@@ -6254,13 +6254,20 @@ GUARD: `tests/e2e/signed-out-help.spec.ts` (F67: two tests failed first; a third
 - **Launch blocker added:** `privacy-contact` in `config/prelaunch-gates.v0.json`.
 GUARD: `tests/unit/not-our-address.test.ts` (3 of its 4 tests failed first; the fourth reads the built files).
 
+### F80 — In a lockdown, a professional may re-read a worry he already claimed (25 Dec; operator, in chat)
+- **Limits first:** if his account is the one broken into, the worries he has claimed could be read (accepted by the operator; for the auditor). "Before the lockdown" compares times from two databases, so their clocks must agree, as for the 23 Dec rule.
+- **Built:** the 23 Dec rule for a conversation he already held, used for a worry; no second rule. Each read is logged with its reason, marked as made during the lockdown. Everywhere else an entry that can't be written is kept and written later; here the read is refused.
+- Nobody can claim a worry in a lockdown. A help request can still be claimed: only the worry code asks (source check).
+- **Checked:** the tests failed first; four deliberate breaks each failed them.
+GUARD: `tests/tier1/worried.test.ts`, `tests/tier1/lockdown.test.ts`, `tests/tier1/decrypt-guard.test.ts`.
+
 ### F74 — "I'm worried about him" reaches the on-call professionals: the store and the rules, no screens yet (25 Dec; operator 19 Oct, 25 Oct and 23 Dec; `needs-crisis.md`)
 - **Limits first:** nothing in the app sends one yet: `/worried` still says so, and the full build owns the screens (MJ-14, MS-16, MS-17, PR-11, MD-14). **The button must not be connected before the professional's page exists**, or a worry is stored where nobody looks. A professional can claim, read and record what he decided, but can't reach the man: the notice that asks him "Open to it?" (HP-06) is not built. There is one alert for a new case and no reminder while it waits. A worry sent while nobody is on call alerts nobody later; the sender's page is told nobody is on duty, and the case waits in the list.
 - **Unsigned:** 5 a day per man (`perDay`), 24 hours per claim (`claimHours`), all wording, and how urgent a worry is ⟦CLINICIAN-UNSIGNED⟧. ⟦LAWYER-UNSIGNED⟧: keeping a worry about a man without his knowledge, and leaving it out of his download.
 - **Built:** `clinical.worries` (one open case per man) and `clinical.worry_reports` (0056), `src/lib/server/worried.ts`, `config/worried.v0.json`. Only a verified professional on call sees that one waits, with no name. The one who claims it reads who it is about and the notes, with a typed reason, logged first. Who sent it is shown to nobody. A staff moderator learns only that one is open. Later worries join the open case, and a case with words its holder has not read can't be closed.
 - **Different from the drawings:** PR-11 shows the handle before the claim. Here it shows after, as with help requests, so fewer people learn it. A professional who knows the man can put it back.
 - **His download says it plainly:** one sentence, the same for every man, says that a worry someone sent about him is not listed. It adds to the general line PR 5 brought.
-- **Reads:** counted apart from help requests, as questions are (F59), so a flood of worries pauses worries and never holds an account. In a lockdown they wait. For the operator: whether a worry already claimed may be read in a lockdown, as a help request may.
+- **Reads:** counted apart from help requests, as questions are (F59), so a flood of worries pauses worries and never holds an account. In a lockdown: F80.
 - **Checked:** six deliberate breaks in the code (the limit's lock, unread words, a worry about the reader himself, a claim that ran out, the on-call check, a name in the audit log) each failed the tests.
 GUARD: `tests/tier1/worried.test.ts`, `tests/tier1/mcs2-format.test.ts`, `tests/unit/notification-lines.test.ts`.
 

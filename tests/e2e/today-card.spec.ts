@@ -99,8 +99,10 @@ test('no signal: Home shows the posts this phone last saw, says so, and lets him
   await expect(post.getByRole('button', { name: 'Report', exact: true })).toBeVisible();
   await expect(home.locator('.post', { hasText: hush })).toBeVisible();
   await page.waitForLoadState('networkidle');
+  // F88: wait for the app's own store, and never make an empty one here: the app could then save nothing in it
+  await expect.poll(() => page.evaluate(async () => (await indexedDB.databases()).some((d) => d.name === 'mcsa-messages'))).toBe(true);
   // the store is closed to anyone who looks at the phone
-  expect(await page.evaluate(async () => { const d = await new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open('mcsa-messages'); r.onsuccess = () => ok(r.result); r.onerror = no; });
+  expect(await page.evaluate(async () => { const d = await new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open('mcsa-messages'); r.onupgradeneeded = () => r.transaction?.abort(); r.onsuccess = () => ok(r.result); r.onerror = no; });
     let all = ''; for (const s of Array.from(d.objectStoreNames)) all += JSON.stringify(await new Promise((ok) => { const r = d.transaction(s).objectStore(s).getAll(); r.onsuccess = () => ok(r.result); }), (_k, v) => (v instanceof ArrayBuffer || ArrayBuffer.isView(v) ? new TextDecoder().decode(v as ArrayBuffer) : v)); d.close(); return all; })).not.toContain(words);
   await page.goto('/safety/mute?handle=' + loud);
   await page.getByRole('button', { name: /^Mute/ }).first().click();

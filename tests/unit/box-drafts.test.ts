@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { PRIVATE_DBS } from '../../src/lib/private-wipe.js';
 import { loadBox, keepBox } from '../../src/lib/box-drafts.js';
 
-const KEPT_BY = ['lib/look/KeptWords.svelte', 'routes/posts/[id]/+page.svelte', 'routes/posts/report/+page.svelte', 'routes/shoutouts/new/+page.svelte', 'routes/wins/new/+page.svelte'];
+const KEPT_BY = ['lib/components/ProfileDetails.svelte', 'lib/look/KeptWords.svelte', 'routes/posts/[id]/+page.svelte', 'routes/posts/report/+page.svelte', 'routes/shoutouts/new/+page.svelte', 'routes/wins/new/+page.svelte'];
 describe('box-drafts', () => {
   it('its store is on the list Log out and Delete my data wipe', () => {
     expect(PRIVATE_DBS).toContain('mcsa-drafts');

@@ -72,6 +72,18 @@ describe.skipIf(!HAVE_DB)('F5: staff notices, one-room pause, second look (Tier 
     expect(await mine(a)).toEqual([]);
   });
 
+  it('F179: the decision log says the room, the pause and what the second look said; never the words he sent with it', async () => {
+    const a = await join(), b = await join(), one = await mod(), two = await mod(), p = await post(a, 'father'), secret = 'synthetic plea ' + randomBytes(3).toString('hex');
+    expect(await remove(one, b, p, { timeoutHours: 24 })).toEqual({ ok: true });
+    const n = (await mine(a)).find((x) => x.kind === 'timeout')!; expect(await notices.askSecondLook(a.accountId, n.id, { answers: [], note: secret })).toEqual({ ok: true });
+    const log = async (room?: string) => (await reports.decidedReports(two, { limit: 200, room })).items.filter((i) => i.ref === p);
+    expect((await log())[0]).toMatchObject({ room: 'Fatherhood', pausedUntil: n.until, secondLooks: [] });
+    expect(await notices.decideSecondLook(two, n.id, 'changed', 'It was a joke between them.', 1)).toEqual({ ok: true });
+    const [after] = await log('father'); expect(after.secondLooks).toEqual([{ about: 'timeout', outcome: 'changed', at: expect.any(String), by: two.handle, reason: 'It was a joke between them.' }]);
+    expect(await log('money')).toEqual([]); expect((await reports.decidedRooms(two)).map((r) => r.id)).toContain('father'); expect(JSON.stringify(await reports.decidedReports(two, { limit: 200 }))).not.toContain(secret);
+    await expect(reports.decidedRooms({ role: 'member' })).rejects.toThrow('forbidden');
+  });
+
   it('the same post removed on two reports is one notice', async () => {
     const a = await join(), b = await join(), c = await join(), m = await mod();
     const p = await post(a), r1 = await report(b, p), r2 = await report(c, p);

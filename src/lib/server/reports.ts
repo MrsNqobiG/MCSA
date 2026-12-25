@@ -154,6 +154,9 @@ export async function restoreAfterSecondLook(client: PoolClient, kind: string, r
 export type DecidedReport = {
   id: string; filedAt: string; kind: TargetKind; ref: string; reason: string | null; isDemo: boolean;
   decision: Decision; decidedAt: string; decidedBy: string | null; note: string;
+  /** F179 (MD-23): the room it was in, if any; the pause that came with it; and what a second look said. Never the man's own words to it. */
+  room: string | null; pausedUntil: string | null;
+  secondLooks: { about: 'removal' | 'timeout'; outcome: 'kept' | 'changed'; at: string; by: string | null; reason: string }[];
 };
 const DECIDED_CURSOR = /^d([1-9]\d{0,17})\.([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 
@@ -164,7 +167,7 @@ const DECIDED_CURSOR = /^d([1-9]\d{0,17})\.([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-
  * (decided_at in microseconds + the report id); a cursor that does not parse is refused.
  */
 export async function decidedReports(
-  me: { accountId: string; role: string }, opts: { limit?: number; before?: string } = {}
+  me: { accountId: string; role: string }, opts: { limit?: number; before?: string; room?: string } = {}
 ): Promise<{ items: DecidedReport[]; next: string | null; subjects: string[] }> {
   if (!MODERATORS.has(me.role)) throw new Error('forbidden');
   let at: string | null = null, rid: string | null = null;
@@ -178,25 +181,40 @@ export async function decidedReports(
     `SELECT r.id, r.created_at, r.target_kind, r.target_ref, r.reason, r.is_demo_target, r.status, r.decided_at,
             r.decision_note, d.handle AS decided_by,
             (extract(epoch FROM r.decided_at) * 1000000)::bigint::text AS k,
-            COALESCE(p.account_id, m.id)::text AS subject
+            COALESCE(p.account_id::text, m.id::text, x.account_id) AS subject, o.name AS room, x.until_at,
+            COALESCE((SELECT json_agg(json_build_object('about', n.kind, 'outcome', l.outcome, 'at', l.decided_at, 'by', b.handle, 'reason', l.outcome_reason) ORDER BY l.decided_at)
+               FROM operational.staff_notices n JOIN operational.second_looks l ON l.notice_id = n.id LEFT JOIN operational.accounts b ON b.id = l.decided_by
+              WHERE n.derived_from = r.id::text AND l.outcome IS NOT NULL), '[]') AS looks
        FROM operational.reports r
        LEFT JOIN operational.accounts d ON d.id = r.decided_by
        LEFT JOIN operational.posts p ON r.target_kind = 'post' AND p.id::text = r.target_ref
        LEFT JOIN operational.accounts m ON r.target_kind = 'member' AND lower(m.handle) = lower(r.target_ref) AND m.created_at <= r.created_at
-      WHERE r.status <> 'open'
+       LEFT JOIN LATERAL (SELECT min(n.account_id::text) AS account_id, min(n.room_id) AS room_id, max(n.until_at) AS until_at FROM operational.staff_notices n WHERE n.derived_from = r.id::text) x ON true
+       LEFT JOIN operational.rooms o ON o.id = COALESCE(p.room_id, x.room_id)
+      WHERE r.status <> 'open' AND ($4::text IS NULL OR o.id = $4)
         AND ($1::bigint IS NULL OR ((extract(epoch FROM r.decided_at) * 1000000)::bigint, r.id) < ($1::bigint, $2::uuid))
       ORDER BY (extract(epoch FROM r.decided_at) * 1000000)::bigint DESC, r.id DESC
       LIMIT $3`,
-    [at, rid, limit + 1]
+    [at, rid, limit + 1, opts.room ?? null]
   );
   const page = rows.slice(0, limit);
   const items: DecidedReport[] = page.map((r: Record<string, any>) => ({
     id: r.id, filedAt: (r.created_at as Date).toISOString(), kind: r.target_kind, ref: r.target_ref, reason: r.reason,
     isDemo: r.is_demo_target, decision: r.status, decidedAt: (r.decided_at as Date).toISOString(),
-    decidedBy: r.decided_by ?? null, note: r.decision_note
+    decidedBy: r.decided_by ?? null, note: r.decision_note,
+    room: r.room ?? null, pausedUntil: r.until_at ? (r.until_at as Date).toISOString() : null,
+    secondLooks: (r.looks as DecidedReport['secondLooks']).map((l) => ({ ...l, at: new Date(l.at).toISOString() }))
   }));
   const last = page[page.length - 1] as Record<string, any> | undefined;
   const next = rows.length > limit && last ? `d${last.k}.${last.id}` : null;
   const subjects = page.map((r: Record<string, any>) => r.subject as string | null).filter((x): x is string => !!x);
   return { items, next, subjects };
+}
+
+/** F179: the rooms that have a decision in the log, to read one room at a time */
+export async function decidedRooms(me: { role: string }): Promise<{ id: string; name: string }[]> {
+  if (!MODERATORS.has(me.role)) throw new Error('forbidden');
+  return (await getPool('operational').query(
+    `SELECT o.id, o.name FROM operational.rooms o WHERE EXISTS (SELECT 1 FROM operational.reports r JOIN operational.posts p ON r.target_kind = 'post' AND p.id::text = r.target_ref WHERE r.status <> 'open' AND p.room_id = o.id)
+        OR EXISTS (SELECT 1 FROM operational.staff_notices n WHERE n.room_id = o.id AND n.derived_from IS NOT NULL) ORDER BY o.name`)).rows;
 }

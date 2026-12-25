@@ -8575,3 +8575,10 @@ GUARD: `tests/e2e/admin-log.spec.ts`
 Limits first. This changes a test, not the app. "The first check-in of the day is the counted one" is what usually happens; if two are stored at the same moment, either can be the one that counts, never both.
 - The test stored two check-ins back to back, and each is counted in the background. In a full run the second count was over first, so the test saw the second one as counted. Shown by making the first count slow: the old test fails the same way, and it passes when the first count is waited for.
 GUARD: `tests/tier1/map-count.test.ts`
+
+### F179 — The decision log says what happened after (MD-23) (25 Dec 2026)
+Limits first. It is read from the reports and notices, not from the hash-chained log, because that log never holds a moderator's note. A room whose post was deleted before the decision, with no notice, can't be named.
+- `/moderate/decisions` now shows the room, the pause that came with a removal, and how a second look ended: by whom, when and why. It can be read one room at a time. What the man wrote when he asked for the second look is not shown.
+- His access log now also shows this page was opened when his post is gone but the notice stands.
+GUARD: `tests/tier1/notices.test.ts`
+GUARD: `tests/e2e/moderate-decisions.spec.ts`

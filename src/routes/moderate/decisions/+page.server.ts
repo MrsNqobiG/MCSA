@@ -1,6 +1,6 @@
 import { requireStaff } from '$lib/server/authz';
 import type { PageServerLoad } from './$types';
-import { decidedReports, MODERATORS, type DecidedReport } from '$lib/server/reports';
+import { decidedReports, decidedRooms, MODERATORS, type DecidedReport } from '$lib/server/reports';
 import { recordStaffRead } from '$lib/server/staff-read';
 import { auditEvent } from '$lib/server/audit';
 
@@ -14,17 +14,18 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
   const me = requireStaff(locals, [...MODERATORS] as ('moderator' | 'admin')[], 'moderator role');
   const why = (url.searchParams.get('why') ?? '').trim();
-  const empty = { why, items: [] as DecidedReport[], next: null as string | null, paged: false, badCursor: false };
+  const room = (url.searchParams.get('room') ?? '').slice(0, 100);
+  const empty = { why, room, rooms: [] as { id: string; name: string }[], items: [] as DecidedReport[], next: null as string | null, paged: false, badCursor: false };
   if (!why) return { ...empty, needsWhy: true };
   const before = url.searchParams.get('before') ?? undefined;
   let page: Awaited<ReturnType<typeof decidedReports>>;
   try {
-    page = await decidedReports(me, { before });
+    page = await decidedReports(me, { before, room: room || undefined });
   } catch (e) {
     if (e instanceof Error && e.message === 'bad cursor') return { ...empty, needsWhy: false, badCursor: true };
     throw e;
   }
   await auditEvent(me.accountId, 'moderate.decisions_viewed', { reason: why.slice(0, 200) });
   await recordStaffRead(me, page.subjects, 'report_review');
-  return { why, items: page.items, next: page.next, paged: before !== undefined, badCursor: false, needsWhy: false };
+  return { why, room, rooms: await decidedRooms(me), items: page.items, next: page.next, paged: before !== undefined, badCursor: false, needsWhy: false };
 };

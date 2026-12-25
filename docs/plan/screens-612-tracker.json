@@ -5326,8 +5326,8 @@
       "section": "§9 Moderators",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/moderate/decisions — tests/e2e/moderate-decisions.spec.ts, tests/tier1/gh-harvest-adversarial.test.ts",
-      "note": "every decided report: what, who, when and the note. Not in it: pauses and second looks, and it can't be read one room at a time"
+      "evidence": "/moderate/decisions — tests/tier1/notices.test.ts, tests/e2e/moderate-decisions.spec.ts, tests/tier1/gh-harvest-adversarial.test.ts",
+      "note": "F179: every decided report by room: what, who, when, the note, the pause and the second look. Read from the reports themselves, not the hash-chained log the spec names, because that log never holds a note. Rally words have their own page"
     },
     {
       "code": "MD-24",

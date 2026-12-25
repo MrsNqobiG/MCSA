@@ -34,7 +34,7 @@ export const SLOTS = {
   'room-rel': ['flight-conversation-sm.webp', 340, 420],
   'room-growth': ['hardhat-thinking.webp', 340, 420],
   'room-money': ['hands-blueprint.webp', 340, 420],
-  'room-faith': ['sunrise.webp', 340, 420],
+  'room-faith': ['docs/design/fire-2026-12-25/img/r-faith.webp', 340, 420], // from this repository (a path, not a name): the warm sky (25 Dec)
   'room-bmj': ['open-hand.webp', 720, 360],
   'learn-head': ['mountain-dusk.webp', 720, 520],
   'profile-band': ['candle-table.webp', 720, 400],
@@ -44,7 +44,7 @@ export const SLOTS = {
 fs.mkdirSync(OUT, { recursive: true });
 const manifest = { generatedBy: 'tools/gen-look-images.mjs', source: 'Projects/mcsaworld/public/editorial/cut (the website\'s generated photographs; no real person)', formats: ['avif q45', 'webp q62'], slots: {} };
 for (const [slot, [file, w, h]] of Object.entries(SLOTS)) {
-  const base = sharp(path.join(SRC, file)).resize(w, h, { fit: 'cover', position: 'attention' });
+  const base = sharp(file.includes('/') ? path.join(ROOT, file) : path.join(SRC, file)).resize(w, h, { fit: 'cover', position: 'attention' });
   await base.clone().avif({ quality: 45, effort: 6 }).toFile(path.join(OUT, `${slot}.avif`));
   await base.clone().webp({ quality: 62 }).toFile(path.join(OUT, `${slot}.webp`));
   manifest.slots[slot] = { from: file, width: w, height: h, avifBytes: fs.statSync(path.join(OUT, `${slot}.avif`)).size, webpBytes: fs.statSync(path.join(OUT, `${slot}.webp`)).size };

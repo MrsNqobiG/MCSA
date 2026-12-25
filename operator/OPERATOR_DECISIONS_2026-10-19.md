@@ -1065,3 +1065,10 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **This replaces, for these two lines only,** "copy from the mock-up's consent screen verbatim" in CLAUDE.md §5.
 - **Launch blocker:** Before any real man uses the app, it needs a privacy email and a notice page that the operator controls.
 - The new wording is COPY-UNREVIEWED and ⟦LAWYER-UNSIGNED⟧.
+
+## 25 Dec — A brighter, warmer dark mode (operator, passed on by the MCSA supervisor)
+*Asked and answered in the supervisor's session. The builder writing this did not see the operator's message itself.*
+- **The operator:** "I want more contrast for the dark mode. Make it look prettier, the dark mode, please." Shown Home, Rooms and You before and after, and asked "Build this new dark mode into the app?": **"Yes, build it"**.
+- **Now:** the app has its own dark colours, brighter and warmer than the website's, a thin warm edge on each card and one warm light at the top of the screen. The values are in `docs/extracted/overrides/theme.website.json` (`darkDeparture`), next to the website's own dark column, which is kept.
+- **This replaces, for dark mode only,** the 10 Nov rule that every dark value is the website's own.
+- **Not changed:** light mode, type on photographs, and every plain help and crisis screen or card.

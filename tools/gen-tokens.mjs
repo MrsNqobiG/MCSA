@@ -23,7 +23,7 @@ function themeCss() {
   const theme = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'extracted', 'overrides', 'theme.website.json'), 'utf8'));
   const vars = (k) => theme.map.map((m) => `  --t-${m.name}: ${m[k]};`).join('\n');
   // v2 (10 Nov): every website token too, both modes, for the website's components (buttons, cards, tags)
-  const web = (k) => Object.entries(theme.website ?? {}).map(([n, v]) => `  --w-${n}: ${v[k]};`).join('\n') +
+  const web = (k) => Object.entries(theme.website ?? {}).map(([n, v]) => `  --w-${n}: ${theme[k + 'Departure']?.tokens?.[n] ?? v[k]};`).join('\n') + // the operator's own values where recorded (25 Dec)
     // L425: the website's golden-ratio spacing (DESIGN.md §4, in em so a gap grows with its text) and its house ease (§7)
     (k === 'light' ? '\n' + [['3xs', 0.146], ['2xs', 0.236], ['xs', 0.382], ['sm', 0.618], ['md', 1], ['lg', 1.618], ['xl', 2.618], ['2xl', 4.236], ['3xl', 6.854], ['4xl', 11.09]].map(([n, v]) => `  --rel-${n}: ${v}em;`).join('\n') + '\n  --w-ease-house: cubic-bezier(0.16, 1, 0.3, 1);' : '');
   const old = `  --ink: var(--t-text);\n  --white: var(--t-surface);\n  --paper: var(--t-page);\n  --muted: var(--t-muted);\n  --line: var(--t-line);\n  --accent: var(--t-accent);\n  --tint: var(--t-tint);\n  --wash: var(--t-wash);\n  background: var(--t-page);\n  color: var(--t-text);`;
@@ -35,9 +35,19 @@ function themeCss() {
   // R1 (operator, 11 Nov: "my light mode the default and have a clear ready dark mode"): light is the default block,
   // dark the [data-theme="dark"] option. Both are complete palettes; neither inherits from the other.
   // R2: the photo zone (the website's .dark-zone) — type on a photograph is light on a dark scrim in BOTH themes, so
-  // these take the website's dark column and never change with the switch.
-  const zone = ['ink', 'ink-2', 'paper', 'sand', 'glow', 'ember-text'].map((n) => `  --z-${n}: ${theme.website[n].dark};`).join('\n');
-  return `${f.faces}.phone {\n${vars('light')}\n${web('light')}\n${zone}\n${old}\n${f.body}\n  color-scheme: light;\n}\n[data-theme="dark"] .phone {\n${vars('dark')}\n${web('dark')}\n  color-scheme: dark;\n}\n${f.themed}.phone[data-screen="crisis"], .phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n.phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n[data-plain]:not(.phone [data-plain]) {\n${plainVars}\n${plainFont}\n  background: var(--t-surface);\n  color: var(--t-text);\n}\n`;
+  // these take the website's dark column (words: the 25 Dec cream and light copper) and never change with the switch.
+  const zone = ['ink', 'ink-2', 'paper', 'sand', 'glow', 'ember-text'].map((n) => `  --z-${n}: ${((n === 'paper' || n === 'ember-text') && theme.darkDeparture?.tokens?.[n]) || theme.website[n].dark};`).join('\n');
+  // operator, 25 Dec: the brighter dark mode never reaches a help surface. The help and crisis screens keep the accents they
+  // had, and a plain help card inside a dark screen (the heavy-day card) keeps the website's own dark values, all as before.
+  const gone = theme.darkDeparture?.tokens ?? {};
+  const was = Object.fromEntries(theme.map.map((m) => { const n = Object.keys(gone).find((k) => gone[k] === m.dark); return [m.name, n ? theme.website[n].dark : m.dark]; }));
+  const keepW = Object.keys(gone).map((n) => `  --w-${n}: ${theme.website[n].dark};`).join('\n');
+  const keepT = Object.entries(was).map(([n, v]) => `  --t-${n}: ${v};`).join('\n');
+  // the same in light: the one brown accent (25 Dec) stays off every help surface
+  const keepL = Object.keys(theme.lightDeparture?.tokens ?? {}).map((n) => `  --w-${n}: ${theme.website[n].light};`).join('\n');
+  const help = `.phone:is([data-screen="crisis"], [data-screen="help"]), .phone [data-plain] {\n${keepL}\n}\n[data-theme="dark"] .phone:is([data-screen="crisis"], [data-screen="help"]), [data-theme="dark"] .phone [data-plain] {\n${keepW}\n}\n` +
+    `[data-theme="dark"] .phone:not([data-screen="crisis"], [data-screen="help"]) [data-plain] {\n${keepT}\n${old.replace(/\n  background:[^\n]*/, '')}\n}\n`;
+  return `${f.faces}.phone {\n${vars('light')}\n${web('light')}\n${zone}\n${old}\n${f.body}\n  color-scheme: light;\n}\n[data-theme="dark"] .phone {\n${vars('dark')}\n${web('dark')}\n  color-scheme: dark;\n}\n${help}${f.themed}.phone[data-screen="crisis"], .phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n.phone[data-screen="help"] {\n${plainVars}\n${plainFont}\n}\n[data-plain]:not(.phone [data-plain]) {\n${plainVars}\n${plainFont}\n  background: var(--t-surface);\n  color: var(--t-text);\n}\n`;
   // ^ session B (11 Nov): [data-plain] on native pages (the /journal heavy-day card) takes the same plain palette as A7/A8,
   //   never theme-switched (emitted last, after the dark block).
 }

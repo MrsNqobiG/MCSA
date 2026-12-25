@@ -6280,6 +6280,11 @@ GUARD: `tests/tier1/map-count.test.ts` (checked by breaking it: counting without
 - **Now:** only a name nobody has is marked demo, the same rule as a report about a member. The line is the full build's own (its F17), so the branches agree.
 GUARD: `tests/tier1/reports.test.ts` (the F71 test failed first).
 
+### F79 — The 55 help screens checked against the code (25 Dec)
+- **Limits first:** nothing was built. No screen is marked "works": 13 partly work, one page is not connected, 35 are not built, 6 wait for the operator. Chrome only. The written tracker (`docs/plan/screens-612-tracker.md`) was already out of date and was not remade here.
+- Marks and tests: `config/screens-612.v0.json`. Plan and open decisions: `docs/plan/help-55-2026-12-25.md`.
+- **Checked:** the browser tests cited (45 passed) and the four Tier 1 files closest to them (50 passed).
+
 ### F69 — New recovery codes ask for his passphrase first (24 Dec)
 - **Limits first:** the words are ⟦COPY-UNREVIEWED⟧. If he mistyped his passphrase five times before using a recovery code, the 15-minute lock also covers this step: he is told to wait, and that the codes he has still work. A signed-in man has no page of his own for new codes; they are only offered after a recovery, as before. A passphrase over 200 characters, which `/recover` accepts, is refused here and by SG3's two checks; not changed.
 - **DEFECT:** with an open session and nothing else, `POST /recover?/regenerate` gave five new codes. Someone holding his unlocked phone could use one to set a new passphrase, which walks round SG3's check on downloading and deleting, and the codes he had saved stopped working. For staff a code alone opens the account (H5). SG3 missed it.

@@ -131,8 +131,8 @@ export function privateStore(name) {
     try { return await openOnce(make); }
     catch (e) { if (!(e instanceof Error) || e.message !== 'no answer') throw e; return openOnce(make); }
   };
-  /** @param {boolean} make @returns {Promise<IDBDatabase | null>} */
-  const openOnce = (make) => new Promise((resolve, reject) => {
+  /** @param {boolean} make @param {boolean} [again] an empty store was just cleared: once only @returns {Promise<IDBDatabase | null>} */
+  const openOnce = (make, again = false) => new Promise((resolve, reject) => {
     const req = indexedDB.open(here(name), 1);
     let late = false, none = false;
     const timer = setTimeout(() => { late = true; reject(new Error('no answer')); }, OPEN_MS);
@@ -144,6 +144,13 @@ export function privateStore(name) {
     req.onsuccess = () => {
       clearTimeout(timer);
       if (late) { req.result.close(); return; } // nobody is waiting for this one any more
+      // F133: a store with no tables is nobody's: a real one gets its tables in the step that makes it. Firefox has left such a
+      // one after log-out; kept, it could never be read or written again. It goes: a look then finds nothing, a keep makes a whole one.
+      if (!req.result.objectStoreNames.contains(RECORDS)) {
+        req.result.close();
+        void wipeDb(here(name)).then((gone) => { if (!make) resolve(null); else if (gone && !again) resolve(openOnce(true, true)); else reject(new Error('could not clear an empty store')); });
+        return;
+      }
       req.result.onversionchange = () => req.result.close(); // never block a wipe
       resolve(req.result);
     };
@@ -154,6 +161,18 @@ export function privateStore(name) {
    *  with no tables is nobody's (a real one gets its tables in the same step it is made), and it is deleted. One with tables
    *  was made by another tab meanwhile and is left alone. Never throws. @returns {Promise<void>} */
   const dropEmpty = () => new Promise((resolve) => {
+    try {
+      // F133: where the browser can list its stores, one that is not listed is not opened (the open would make it, and a page
+      // that is leaving, as at log-out, might never get to delete it again)
+      if (typeof indexedDB.databases === 'function') {
+        void indexedDB.databases().then((all) => { if (!all.some((d) => d.name === here(name))) resolve(); else void wipeIfEmpty().then(resolve); }, () => wipeIfEmpty().then(resolve));
+        return;
+      }
+      void wipeIfEmpty().then(resolve);
+    } catch { resolve(); }
+  });
+  /** @returns {Promise<void>} */
+  const wipeIfEmpty = () => new Promise((resolve) => {
     try {
       const r = indexedDB.open(here(name));
       const t = setTimeout(() => resolve(), OPEN_MS);

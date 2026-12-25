@@ -22,7 +22,7 @@
       <button type="button" class="lk-btn" disabled aria-describedby="not-connected">Confirm</button>
       <button type="button" class="lk-btn ghost" disabled aria-describedby="not-connected">Not yet</button>
     </div>
-    <p id="not-connected" class="notice">Confirming isn't connected yet, so these buttons do nothing.</p>
+    <p id="not-connected" class="notice">You can't confirm a task yet, so these buttons do nothing for now.</p>
   </section>
   <p class="meta">You only hear that a task is done if he chose to let you know. If nobody confirms, staff can confirm it after a wait.</p>
   <p class="links"><a href="/better-man">Better Man</a></p>

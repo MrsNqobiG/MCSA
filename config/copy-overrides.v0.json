@@ -102,26 +102,6 @@
       "value": "Unblock",
       "status": "COPY-UNREVIEWED — new"
     },
-    "dmLockedNotice": {
-      "value": "Your inbox opens once you've been in the rooms a bit — post in a room first.",
-      "status": "COPY-UNREVIEWED — new; mirrors the design's A21 line"
-    },
-    "dmNotMetNotice": {
-      "value": "You can only message majita you've already talked with in a room.",
-      "status": "COPY-UNREVIEWED — new; mirrors the design's A21 line"
-    },
-    "dmStaffNotice": {
-      "value": "An expert answers a thread a man opens; he doesn't open one.",
-      "status": "COPY-UNREVIEWED — new; the MDR leaves expert-initiated contact OPEN"
-    },
-    "dmUnavailableNotice": {
-      "value": "Not sent. You can't message this person now.",
-      "status": "COPY-UNREVIEWED — G35 (Screens and look, 22 Dec 2026): shown when the other man blocked him or is deleting his account; it never says which. Wording proposed by the build; the operator may change it."
-    },
-    "dmBlockedNotice": {
-      "value": "This thread is blocked. Nothing gets through either way.",
-      "status": "COPY-UNREVIEWED — new"
-    },
     "expertRealBio": {
       "value": "Verified by hand: a person checked this expert's registration with the council. What they help with and the languages they work in come from their own file.",
       "status": "COPY-UNREVIEWED — new; the design's expert bios are demo people. Shown for REAL verified experts on A23."
@@ -205,26 +185,6 @@
     "sessionNotYet": {
       "value": "{handle} has not written yet. Staff never message first: the thread opens when he does, and it shows in your inbox.",
       "status": "COPY-UNREVIEWED — L612 (session C): E4 \"Session\" before the member has opened a thread (MDR: staff never initiate)"
-    },
-    "fsReqLead": {
-      "value": "Ask for a new Fireside. A moderator reads it, and if it opens, one of them holds it. Name it for a part of life, never a diagnosis.",
-      "status": "COPY-UNREVIEWED — L613 (session C): N7 lead line"
-    },
-    "fsReqSent": {
-      "value": "Sent. A moderator decides; you will see the answer here and in your notifications.",
-      "status": "COPY-UNREVIEWED — L613 (session C): N7 after sending"
-    },
-    "fsReqBadName": {
-      "value": "Use 3 to 40 letters and spaces for the name.",
-      "status": "COPY-UNREVIEWED — L613 (session C): N7 name refused"
-    },
-    "fsReqTooMany": {
-      "value": "You have three requests waiting already. Give the moderators a little time.",
-      "status": "COPY-UNREVIEWED — L613 (session C): N7 three open"
-    },
-    "fsReqMembersOnly": {
-      "value": "Fireside requests come from members.",
-      "status": "COPY-UNREVIEWED — L613 (session C): N7 staff account"
     },
     "roomNoHolder": {
       "value": "No moderator yet",

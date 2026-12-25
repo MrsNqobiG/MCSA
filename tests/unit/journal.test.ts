@@ -55,7 +55,7 @@ describe('prompts and export', () => {
 
 describe('nothing leaves the phone (journal and goals, L430-L431; L433 one share exception)', () => {
   // the journal and every store/logic file make NO network call at all
-  const SILENT = ['src/lib/private-store.js', 'src/lib/journal-store.js', 'src/lib/journal.js', 'src/routes/journal/+page.svelte', 'src/lib/goals-store.js', 'src/lib/goals.js'];
+  const SILENT = ['src/lib/private-store.js', 'src/lib/private-wipe.js', 'src/lib/courses-store.js', 'src/lib/growth-store.js', 'src/lib/better-man-tools.js', 'src/lib/journal-store.js', 'src/lib/journal.js', 'src/routes/journal/+page.svelte', 'src/lib/goals-store.js', 'src/lib/goals.js'];
   const silent = SILENT.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
   const goalsPage = fs.readFileSync('src/routes/goals/+page.svelte', 'utf8');
   it('no network call in the journal, the stores, or the goals logic', () => {

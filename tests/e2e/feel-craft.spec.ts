@@ -26,6 +26,7 @@ test('no screen motion in Battery saver, with Calm screen, or with reduced motio
   expect(await anim(page)).toBe('none');
   await page.evaluate(() => { localStorage.removeItem('mcsa.mode.v1'); localStorage.setItem('mcsa.access.v1', JSON.stringify({ calm: true })); });
   await page.reload();
+  await expect(page.locator('html[data-access-calm]:not([data-mode])')).toHaveCount(1); // G30: his real saved setting
   expect(await anim(page)).toBe('none');
   const ctx = await browser.newContext({ reducedMotion: 'reduce', ignoreHTTPSErrors: true });
   const p2 = await ctx.newPage();

@@ -4,7 +4,7 @@
   // GH2: the decision log. Plain copy, no kasi voice. Enforcement queue only — distress is a
   // different queue this page cannot see.
   let { data } = $props();
-  const what = (k: string) => (k === 'post' ? 'A post' : k === 'member' ? 'A member profile' : 'A private message thread');
+  const what = (k: string) => (k === 'post' ? 'A post' : k === 'shoutout' ? 'A shoutout' : k === 'member' ? 'A member profile' : 'A private message thread');
   const when = (iso: string) => new Date(iso).toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short' });
   const q = (extra: string) => `?why=${encodeURIComponent(data.why)}${extra}`;
 </script>

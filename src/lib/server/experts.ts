@@ -176,7 +176,7 @@ export async function decideVerification(staff: { accountId: string; role: strin
     client.release();
   }
   await auditEvent(staff.accountId, decision === 'verified' ? 'expert.verified' : 'expert.declined', { accountId, reason: note.trim().slice(0, 200) });
-  void notify(accountId, 'System', decision === 'verified' ? lines.verified() : lines.declined(), null);
+  void notify(accountId, 'System', decision === 'verified' ? lines.verified() : lines.declined(), null, 'expert_file');
   return { ok: true };
 }
 

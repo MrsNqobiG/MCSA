@@ -1,0 +1,43 @@
+<!-- F38: what men wrote to the team, and the one place it is answered. Plain words. -->
+<script lang="ts">
+  import HelpLink from '$lib/HelpLink.svelte';
+  import LookPage from '$lib/look/LookPage.svelte';
+  import { TOPICS } from '$lib/contact-topics';
+  let { data, form } = $props();
+</script>
+
+<svelte:head><title>Messages to the team · Men's Conference SA</title></svelte:head>
+
+<HelpLink />
+<LookPage>
+<main class="desk" data-screen-code="AD-CONTACT">
+  <h1>Messages to the team</h1>
+  <p class="lede">Oldest first. One answer each, and he reads it in the app. Give no medical or legal advice. If a man sounds in danger, point him to the help page and tell the professional on call.</p>
+  {#if form?.message}<p role={form.bad ? 'alert' : 'status'}>{form.message}</p>{/if}
+  {#if data.notes.length}
+    <ul>{#each data.notes as n, i (n.id)}
+      <li>
+        <p class="lk-meta">{TOPICS[n.topic]} · {n.from} · {n.when}</p>
+        <p class="words">{n.words}</p>
+        <form method="POST" action="?/answer">
+          <input type="hidden" name="id" value={n.id}>
+          <label for="a-{i}">Your answer to {n.from}</label>
+          <textarea id="a-{i}" name="answer" rows="4" maxlength="1000" required defaultValue={form?.bad && form.id === n.id ? form.answer : ''}></textarea>
+          <button class="lk-btn">Send answer</button>
+        </form>
+      </li>
+    {/each}</ul>
+    {#if data.notes.length === 50}<p>These are the 50 oldest. Answer some to see the rest.</p>{/if}
+  {:else}<p>Nobody is waiting.</p>{/if}
+  <p><a class="back" href="/admin">Admin home</a></p>
+</main>
+</LookPage>
+
+<style>
+  p { margin: 0; overflow-wrap: anywhere; }
+  .words { white-space: pre-wrap; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  li, form { display: flex; flex-direction: column; gap: 10px; }
+  li { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); }
+  .back { display: inline-flex; align-items: center; min-height: 48px; }
+</style>

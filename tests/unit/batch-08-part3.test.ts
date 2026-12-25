@@ -3,6 +3,7 @@
 // rewritten elsewhere).
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
+import cfg from '../../config/messages-safety.v0.json';
 import { buildWhySeeingExplanation } from '../../src/lib/messages-notices.js';
 
 const PART3_ROUTES = [
@@ -13,9 +14,11 @@ const PART3_ROUTES = [
 
 describe('Batch 08 part 3: staff notices and why-seeing rules', () => {
   it('explains MS-24 strictly from his own actions, and says plainly when the source is unknown', () => {
-    const why = buildWhySeeingExplanation('booking');
-    expect(why).toMatchObject({ source: 'booking', guessesState: false });
-    expect(why.explanation).toMatch(/because you/i);
+    for (const source of Object.keys(cfg.ms24.sources)) {
+      const why = buildWhySeeingExplanation(source);
+      expect(why).toMatchObject({ source, guessesState: false });
+      expect(why.explanation, source).toMatch(/because you/i);
+    }
     const unknown = buildWhySeeingExplanation('net_alert');
     expect(unknown.source).toBe('unknown');
     expect(unknown.explanation).not.toMatch(/because you/i);
@@ -34,7 +37,7 @@ describe('Batch 08 part 3: staff notices and why-seeing rules', () => {
       expect(src, file).not.toMatch(/tel:\+?\d{5,}|wa\.me\/\d{8,}|\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/);
       expect(src, file).not.toMatch(/console\.(log|info|warn|error|debug)\(/);
       expect(src, file).not.toMatch(/:\s*any\b|\bas any\b/);
-      expect(src, file).toMatch(/DEMO DATA/); // no notice store exists yet: every one of these screens is demo-labelled
+      expect(src, file).not.toMatch(/DEMO DATA|OPEN-OPERATOR/); // F5: real now (tests/tier1/notices.test.ts, tests/e2e/notices.spec.ts)
 
       const style = src.slice(src.indexOf('<style>'), src.indexOf('</style>'));
       for (const m of style.matchAll(/font(?:-size)?\s*:\s*([^;}]*)/g)) {

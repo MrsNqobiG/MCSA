@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
-import { signInAsDemoModerator, signInAsSyntheticAdmin, signInAsSyntheticExpert } from './targets';
+import { signInAsDemoModerator, signInAsSyntheticAdmin, signInAsSyntheticExpert, pressInView } from './targets';
 import { NUMBERS } from './lines';
 
 /**
@@ -52,7 +52,7 @@ test('signed out: Settings shows no doors, and what is not built is marked, not 
 
 test('a man: Settings → Goals → sets a goal → back to the app', async ({ page, baseURL }) => {
   await signUp(page.context(), baseURL!);
-  expect(await places(page)).toEqual(['/tools', '/journal', '/goals', '/firesides', '/directory']);
+  expect(await places(page)).toEqual(['/welcome/card', '/tools', '/journal', '/goals', '/firesides', '/welcome/tour', '/welcome/install', '/directory']);
   await door(page, 'Goals').click();
   await expect(page).toHaveURL(/\/goals$/);
   await helpIsOneTap(page);
@@ -61,7 +61,7 @@ test('a man: Settings → Goals → sets a goal → back to the app', async ({ p
   await page.getByLabel('Your goal, in your own words').fill('Walk every morning');
   await page.getByLabel('When (a time or a place)').fill('before work');
   await page.getByLabel('I will (one tiny step)').fill('walk to the taxi rank');
-  await page.getByRole('button', { name: 'Save my goal' }).click();
+  await pressInView(page.getByRole('button', { name: 'Save my goal' }));
   await expect(page.getByRole('heading', { name: 'Walk every morning' })).toBeVisible();
   await page.getByRole('link', { name: 'Back to the app' }).click();
   await expect(page.locator('.phone')).toBeVisible();
@@ -86,7 +86,7 @@ test('a grootman: Settings → Your men → his man → co-signs the shared goal
     await man.getByLabel('Your goal, in your own words').fill('Stretch daily');
     await man.getByLabel('When (a time or a place)').fill('at sunrise');
     await man.getByLabel('I will (one tiny step)').fill('stretch for two minutes');
-    await man.getByRole('button', { name: 'Save my goal' }).click();
+    await pressInView(man.getByRole('button', { name: 'Save my goal' }));
     await man.locator('details.share summary').first().click();
     await man.locator('input[name="consented"]').check();
     await man.getByRole('button', { name: 'Share this goal' }).click();
@@ -162,6 +162,8 @@ test('a man who has JUST joined in the app sees his places without a reload', as
   await page.goto('/');
   await page.locator('[data-action="goRole"]').click();
   await page.locator('[data-action="goPopiaMember"]').click();
+  await page.locator('[data-action="on28.skip"]').click(); // F22: the short story comes before the notice
+  await expect(page.locator('[data-action="pc.toggle"]').first()).toBeVisible(); // all() does not wait for the notice
   for (const c of await page.locator('[data-action="pc.toggle"]').all()) await c.click();
   await page.locator('[data-action="popiaContinue"]').click();
   await page.locator('[data-action="goAvatar"]').click();
@@ -170,7 +172,8 @@ test('a man who has JUST joined in the app sees his places without a reload', as
   await page.locator('[data-host-screen="join"] button.primary').click();
   await page.locator('[data-host-screen="codes"] input[type="checkbox"]').check();
   await page.locator('[data-host-screen="codes"] button.primary').click();
-  await page.locator('[data-action="goHome"]').first().click();
+  await page.locator('[data-action="goHome"]:visible').first().click();
+  await page.locator('[data-action="n99.skip"]').click(); // F22: the walk-out, once
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'home');
   // in the app, no reload: You → Settings
   await page.locator('[data-action="tb.go"]', { hasText: 'You' }).click();

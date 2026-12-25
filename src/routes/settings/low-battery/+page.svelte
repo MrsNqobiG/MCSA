@@ -1,12 +1,12 @@
 <!-- ST-03 Low battery (first drafted by Gemini, batch 09; recovered 22 Dec 2026, G36). Reads the real battery where the
      browser shares it (on the phone only) and switches through the app's real phone mode. It never switches by itself.
-     The sheet that would offer this from any screen is not built. -->
+     F44: a low battery is offered this page from any screen but help (battery.ts whenLow, AppNotice). -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { MODES } from '$lib/phone-mode.js';
-  import { look, chooseMode } from '$lib/look/mode.svelte.js';
+  import { look, mixed, chooseMode } from '$lib/look/mode.svelte.js';
   import { readBattery, isLow, type Battery } from '$lib/battery';
 
   let battery = $state<Battery | null | undefined>(undefined); // undefined: still asking
@@ -29,7 +29,8 @@
     <section class="panel" aria-labelledby="st03-saver">
       <h2 id="st03-saver">Battery saver</h2>
       <p>{saver?.gets} {saver?.tradeOff}</p>
-      {#if look.mode === 'saver'}<p><strong>Battery saver is on.</strong></p>
+      {#if mixed()}<p>Your own changes to your mode go.</p>{/if}
+      {#if look.mode === 'saver' && !mixed()}<p><strong>Battery saver is on.</strong></p>
       {:else}<button type="button" class="lk-btn wide" data-action="st03.switch" disabled={battery === undefined} onclick={() => (said = chooseMode('saver'))}>Switch to Battery saver</button>{/if}
       <p class="said" role="status" aria-live="polite">{said}</p>
     </section>

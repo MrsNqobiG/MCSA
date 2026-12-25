@@ -49,8 +49,8 @@ describe.skipIf(!HAVE_DB)('majita rally (Tier 1)', () => {
     expect(p.ok).toBe(true);
     const postId = (p as { postId: string }).postId;
     // the author's own request was recorded by createPost; a peer asks too; asking twice is once
-    expect(await rally.requestRally(peer.accountId, postId, true)).toEqual({ ok: true, asked: 2, mine: true });
-    expect(await rally.requestRally(peer.accountId, postId, true)).toEqual({ ok: true, asked: 2, mine: true });
+    expect(await rally.requestRally(peer.accountId, postId, true)).toEqual({ ok: true, asked: 1, mine: true });
+    expect(await rally.requestRally(peer.accountId, postId, true)).toEqual({ ok: true, asked: 1, mine: true });
     expect(await rally.requestRally(peer.accountId, 'not-a-uuid', true)).toEqual({ ok: false, reason: 'not_found' });
     expect(await rally.rallyView(peer.accountId, postId)).toBeNull(); // not open yet
     const queue = await rally.openRallyRequests();
@@ -85,6 +85,83 @@ describe.skipIf(!HAVE_DB)('majita rally (Tier 1)', () => {
     expect(await rally.decideRally({ accountId: mod.id, role: 'moderator' }, id2, 'declined')).toEqual({ ok: true });
     expect(await rally.rallyView(author.accountId, id2)).toBeNull();
     expect((await rally.openRallyRequests()).some((q) => q.id === id2)).toBe(false);
+  });
+
+  it('F6: a brother asks: the man is asked once, privately; nothing opens without his yes, and his no is never shown', async () => {
+    const [feed, one, notifs, rights] = await Promise.all([import('../../src/lib/server/feed'), import('../../src/lib/server/one-post'), import('../../src/lib/server/notifications'), import('../../src/lib/server/rights')]);
+    const man = await account(), b = await account(), c = await account(), blocked = await account();
+    const mod = { accountId: (await owner.query(`SELECT id FROM operational.accounts WHERE role = 'moderator' LIMIT 1`)).rows[0].id, role: 'moderator' };
+    const make = async () => (await posts.createPost({ accountId: man.accountId, roomId: 'father', body: 'F6 ' + handle('') }) as { postId: string }).postId;
+    const queued = async (p: string) => (await rally.openRallyRequests()).find((q) => q.id === p);
+    const p = await make();
+    expect(await rally.answerRally(man.accountId, p, true)).toEqual({ ok: false, reason: 'not_found' }); // nobody asked yet
+    await owner.query('INSERT INTO operational.dm_blocks (blocker_id, blocked_id) VALUES ($1, $2)', [man.accountId, blocked.accountId]);
+    expect(await rally.requestRally(blocked.accountId, p, true)).toEqual({ ok: false, reason: 'not_found' });
+    for (const m of [b, c, b]) expect(await rally.requestRally(m.accountId, p, true)).toEqual({ ok: true, asked: 1, mine: true });
+    await new Promise((r) => setTimeout(r, 150));
+    const lines = (await notifs.listNotifications(man.accountId)).filter((n) => n.why === 'rally_ask');
+    expect(lines).toHaveLength(1);
+    expect(lines[0].href).toBe('/rally/confirm?post=' + p);
+    expect(JSON.stringify(lines)).not.toContain(b.handle);
+    expect((await one.onePost(man.accountId, p))!.own!.rally).toEqual({ asked: true, answer: null });
+    // the moderator sees it at once, but can't open it; other men don't see that anyone asked
+    expect(await queued(p)).toMatchObject({ asked: 2, byAuthor: false, saidYes: false });
+    expect(await rally.decideRally(mod, p, 'opened')).toEqual({ ok: false, reason: 'decided' });
+    const inFeed = async (who: string) => (await feed.feedFor(who, { limit: 200 })).find((x) => x.id === p)!;
+    expect(await inFeed(man.accountId)).toMatchObject({ rallyAsked: 0, myRallyRequest: false });
+    expect(await inFeed(b.accountId)).toMatchObject({ rallyAsked: 1, myRallyRequest: true });
+    // only he can answer; his no takes it off the moderators' list, and the men who asked see what they saw before
+    expect(await rally.answerRally(b.accountId, p, true)).toEqual({ ok: false, reason: 'not_found' });
+    const before = await one.onePost(b.accountId, p);
+    expect(await rally.answerRally(man.accountId, p, false)).toEqual({ ok: true });
+    expect(await one.onePost(b.accountId, p)).toEqual(before);
+    expect(await queued(p)).toBeUndefined();
+    expect(await rally.decideRally(mod, p, 'opened')).toEqual({ ok: false, reason: 'decided' });
+    expect((await rights.exportData(man.accountId)).posts.find((x: { id: string }) => x.id === p)).toMatchObject({ rally_answer: 'no' });
+    // asks after his no look like any other ask, and he is not asked again
+    const late = await account();
+    for (const m of [b, late]) expect(await rally.requestRally(m.accountId, p, true)).toEqual({ ok: true, asked: 1, mine: true });
+    await new Promise((r) => setTimeout(r, 100));
+    expect((await notifs.listNotifications(man.accountId)).filter((n) => n.why === 'rally_ask')).toHaveLength(1);
+    expect(await queued(p)).toBeUndefined();
+    expect(await inFeed((await account()).accountId)).toMatchObject({ rallyAsked: 0, myRallyRequest: false }); // a man who had no part in it
+    await rally.requestRally(late.accountId, p, false);
+    // he changes his mind; the brothers have since taken their asks back, and his yes still stands
+    for (const m of [b, c]) await rally.requestRally(m.accountId, p, false);
+    expect(await rally.answerRally(man.accountId, p, true)).toEqual({ ok: true });
+    expect(await queued(p)).toMatchObject({ asked: 0, saidYes: true });
+    expect(await rally.decideRally(mod, p, 'opened')).toEqual({ ok: true });
+    expect(await rally.answerRally(man.accountId, p, false)).toEqual({ ok: false, reason: 'decided' });
+    // his own ask is his yes, and taking it back takes the yes back
+    const q = await make();
+    await rally.requestRally(man.accountId, q, true);
+    expect(await queued(q)).toMatchObject({ byAuthor: true, saidYes: true });
+    await rally.requestRally(man.accountId, q, false);
+    expect(await rally.decideRally(mod, q, 'opened')).toEqual({ ok: false, reason: 'decided' });
+    // he asks, a brother asks, he takes his back: now he is asked; and his no takes his own ask with it
+    const t = await make();
+    await rally.requestRally(man.accountId, t, true);
+    await rally.requestRally(b.accountId, t, true);
+    await rally.requestRally(man.accountId, t, false);
+    expect((await one.onePost(man.accountId, t))!.own!.rally).toEqual({ asked: true, answer: null });
+    await rally.requestRally(man.accountId, t, true);
+    expect(await rally.answerRally(man.accountId, t, false)).toEqual({ ok: true });
+    expect((await one.onePost(man.accountId, t))!.rallyAsk).toBe('can');
+    // never opened on a post he deleted, or on words still being changed when the moderator tapped
+    const gone = await make();
+    await rally.requestRally(man.accountId, gone, true);
+    await one.deletePost(man.accountId, gone);
+    expect(await rally.decideRally(mod, gone, 'opened')).toEqual({ ok: false, reason: 'decided' });
+    const racing = await make();
+    await rally.requestRally(man.accountId, racing, true);
+    await owner.query('BEGIN');
+    await owner.query('SELECT 1 FROM operational.posts WHERE id = $1 FOR UPDATE', [racing]);
+    const opening = rally.decideRally(mod, racing, 'opened', 0);
+    await new Promise((r) => setTimeout(r, 200));
+    await owner.query(`INSERT INTO operational.post_edits (post_id, account_id, old_body) VALUES ($1, $2, 'before')`, [racing, man.accountId]);
+    await owner.query(`UPDATE operational.posts SET body = 'after', edited_at = now() WHERE id = $1`, [racing]);
+    await owner.query('COMMIT');
+    expect(await opening).toEqual({ ok: false, reason: 'decided' });
   });
 
   it('the rally module never names the clinical store', async () => {

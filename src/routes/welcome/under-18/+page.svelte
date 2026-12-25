@@ -20,7 +20,7 @@
   <p class="note" role="note">{copy.youthStatus}</p>
   <p class="note">{copy.zeroStorageNote}</p>
 
-  <p class="foot"><a class="link" href="/">{copy.backLabel}</a></p>
+  <p class="foot"><a class="link" href="/" data-sveltekit-reload>{copy.backLabel}</a></p>
 </main>
 
 <style>

@@ -1,0 +1,31 @@
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ MJ-24, F46. The words go by how many days he tapped, never by which face.",
+  "title": "Your week in check-ins",
+  "leadOff": "See the faces you tapped over the last 7 days, together in one picture.",
+  "points": [
+    "It is off until you turn it on.",
+    "The picture is kept on this phone only. MCSA never sends it to anyone.",
+    "It starts with your next check-in. Older ones are not added.",
+    "Turning it off, or logging out, clears it."
+  ],
+  "on": "Turn it on",
+  "off": "Turn it off and clear it",
+  "leadOn": "Kept on this phone only.",
+  "empty": "It starts with your next check-in.",
+  "one": "One day you stopped and asked yourself how you are.",
+  "some": "{n} days you stopped and asked yourself how you are.",
+  "many": "{n} days you were honest with yourself. That counts.",
+  "none": "Nothing here",
+  "unreadable": "Part of your week couldn't be read on this phone.",
+  "heavy": "Carrying something?",
+  "heavyLink": "Talk to a real person",
+  "nowOn": "It's on.",
+  "nowOff": "It's off, and the picture is cleared.",
+  "needConsent": "This shows how you felt, so it needs your yes to keep your check-ins. You can give it in the privacy centre.",
+  "toPrivacy": "Open the privacy centre",
+  "noAnswer": "MCSA didn't answer, so it is still off. Try again when you have signal.",
+  "away": "You're signed out here. Sign in to see your week.",
+  "notKept": "This phone wouldn't keep it, so it is still off.",
+  "notCleared": "This phone wouldn't clear it. Close other MCSA tabs and try again."
+}

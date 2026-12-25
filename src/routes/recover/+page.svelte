@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { owe, owes } from '$lib/log-out-owed.js';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   // The mock-up has no recovery screen (nor a sign-in one) — this follows the same idiom as
   // the host's handle step. Copy is new → ⟦COPY-UNREVIEWED⟧.
   let { form } = $props();
+  $effect(() => { if (form?.recovered || form?.codes) owe(owes('w') ? 'w' : ''); }); // F42: he is signed in anew here, so an older log-out has nothing left to end
 </script>
 
 <svelte:head><title>Get back in</title></svelte:head>

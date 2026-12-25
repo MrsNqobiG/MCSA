@@ -9,13 +9,13 @@ const store = privateStore('mcsa-goals');
 /** @typedef {import('./goals.js').Goal} Goal */
 /** @typedef {import('./goals.js').LookBack} LookBack */
 
-/** @returns {Promise<{ goals: { id: number, goal: Goal }[], lastLookBack: LookBack | null, unreadable: number }>} */
+/** @returns {Promise<{ goals: { id: number, goal: Goal }[], lastLookBack: LookBack | null, oldWords: LookBack[], unreadable: number }>} */
 export async function loadGoals() {
   const { records, unreadable } = await store.list();
   const goals = records.filter((r) => r.value?.kind === 'goal').map((r) => ({ id: r.id, goal: /** @type {Goal} */ (r.value.goal) }));
   const lbs = records.filter((r) => r.value?.kind === 'lookback').map((r) => /** @type {LookBack} */ (r.value.lb));
   const lastLookBack = lbs.sort((a, b) => (a.day < b.day ? 1 : -1))[0] ?? null;
-  return { goals, lastLookBack, unreadable };
+  return { goals, lastLookBack, oldWords: lbs.filter((l) => l.worked || l.next), unreadable };
 }
 
 /** @param {Goal} goal @returns {Promise<number>} */
@@ -27,6 +27,13 @@ export const addGoal = (goal) => store.add({ kind: 'goal', goal });
 export const changeGoal = (id, change) => store.update(id, (v) => ({ kind: 'goal', goal: change(/** @type {Goal} */ (v.goal)) }));
 /** @param {LookBack} lb */
 export const addLookBack = (lb) => store.add({ kind: 'lookback', lb });
+/** The words he wrote in look-backs before F16 (they were kept here, not in his journal); that he looked back stays. */
+export async function forgetOldWords() {
+  for (const r of (await store.list()).records) {
+    const lb = r.value?.kind === 'lookback' ? /** @type {LookBack} */ (r.value.lb) : null;
+    if (lb?.worked || lb?.next) await store.update(r.id, () => ({ kind: 'lookback', lb: { day: lb.day } }));
+  }
+}
 
 /** @typedef {import('./plans.js').PlanJournal} PlanJournal */
 

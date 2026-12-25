@@ -29,7 +29,7 @@ async function openHome(page: Page) {
 }
 
 const mine = async (page: Page, postId: string) =>
-  ((await call(page, '/api/feed')).json.posts as { id: string; respectN: number; solidarityN: number; myRespect: boolean }[]).find((p) => p.id === postId)!;
+  ((await call(page, '/api/feed')).json.posts as { id: string; respectN: number | null; solidarityN: number | null; myRespect: boolean }[]).find((p) => p.id === postId)!;
 
 test('Respect is saved: one man gives it, the author sees the count, it survives a reload, and it can be taken back', async ({ browser }) => {
   const a = await newMan(browser, 'xa');
@@ -43,18 +43,21 @@ test('Respect is saved: one man gives it, the author sees the count, it survives
   let saved = b.page.waitForResponse((r) => r.url().endsWith(`/api/posts/${postId}/react`));
   await respectOn(b.page).click();
   expect((await saved).status()).toBe(200);
-  expect(await mine(b.page, postId)).toMatchObject({ respectN: 1, myRespect: true });
+  expect(await mine(b.page, postId)).toMatchObject({ respectN: null, myRespect: true }); // F4: the count is the author's
   expect(await mine(a.page, postId)).toMatchObject({ respectN: 1, myRespect: false }); // the author sees it; it isn't his
 
-  await openHome(b.page); // reload: the design shows 1, not 2 (his own +1 isn't double-counted)
+  await openHome(b.page); // reload: his reaction is kept, with no number
   const first = respectOn(b.page);
-  await expect(first).toContainText('1');
-  await expect(first).not.toContainText('2');
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await expect(first).toHaveText('Respect');
+  await openHome(a.page);
+  await expect(respectOn(a.page)).toContainText('1');
 
   saved = b.page.waitForResponse((r) => r.url().endsWith(`/api/posts/${postId}/react`));
   await first.click(); // take it back
   await saved;
-  expect(await mine(b.page, postId)).toMatchObject({ respectN: 0, myRespect: false });
+  expect(await mine(b.page, postId)).toMatchObject({ respectN: null, myRespect: false });
+  expect(await mine(a.page, postId)).toMatchObject({ respectN: 0 });
 
   // there is no other kind of reaction
   expect((await call(b.page, `/api/posts/${postId}/react`, { kind: 'downvote', on: true })).status).toBe(400);

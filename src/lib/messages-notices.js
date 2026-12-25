@@ -4,7 +4,7 @@
 // use them (the appeals pages now carry their own honest "not connected" copy).
 import cfg from '../../config/messages-safety.v0.json';
 
-/** @typedef {'crew_huddle' | 'booking' | 'fireside_reply'} WhySourceKey */
+/** @typedef {keyof typeof cfg.ms24.sources} WhySourceKey */
 
 export const MESSAGES_NOTICES = cfg;
 

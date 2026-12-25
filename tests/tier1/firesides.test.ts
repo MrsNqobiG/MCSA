@@ -85,9 +85,11 @@ describe.skipIf(!HAVE_DB)('private Firesides', () => {
     expect(ev.map((e) => e.event_type)).toContain('room.joined'); // the same event as any room: not even "private" shows (L415)
     expect(ev.map((e) => e.event_type)).not.toContain('fireside.joined');
     for (const e of ev) expect(e.meta).toBe('{}');
-    // F69: a random id is hex, so it can spell "deaf" by chance (as L746); what we wrote is still read whole
+    // F69 (theirs): a random id is hex, so it can spell "deaf" by chance (as L746); what we wrote is still read whole.
+    // F117 (ours): and any other run of 8 or more hex letters (a crew's room id, "k-" and ten of them, held "deaf" on 24 Dec 2026). A real
+    // leak would be the Fireside's own id or name, "fs-deaf" or "Deaf": neither is a long hex run, so both are still caught.
     const any = (await audit.query(`SELECT meta FROM audit.log WHERE meta::text ~* '(fs-|lgbt|deaf|blind|wheelchair)'`)).rows;
-    expect(any.filter((r) => /fs-|lgbt|deaf|blind|wheelchair/i.test(withoutIds(r.meta)))).toEqual([]);
+    expect(any.filter((r) => /fs-|lgbt|deaf|blind|wheelchair/i.test(withoutIds(r.meta).replace(/[0-9a-f]{8,}/g, '')))).toEqual([]);
   });
 
   it('an 18+ Fireside refuses a man not known to be 18 or over', async () => {
@@ -248,19 +250,25 @@ describe.skipIf(!HAVE_DB)('private Firesides', () => {
     expect(await reactions.setReaction(c.accountId, parent.postId, 'respect', true)).toEqual({ ok: false, reason: 'not_found' });
     expect(await reactions.setReaction(b.accountId, parent.postId, 'respect', true)).toEqual({ ok: true });
   });
-  it('L417: a DM between two men who met only in a Fireside says "Met in a Fireside", never its name', async () => {
+  it('L417: messages between two men who met only in a Fireside, or in a sensitive room, never name it (Δ082)', async () => {
     const posts = await import('../../src/lib/server/posts');
     const dm = await import('../../src/lib/server/dm');
-    const a = await join();
-    const b = await join();
-    for (let i = 0; i < 2; i++) await posts.createPost({ accountId: a.accountId, roomId: 'father', body: 'unlock post ' + i }); // the earned unlock
-    for (const m of [a, b]) await fs.joinFireside(m.accountId, 'fs-lgbtq', { consented: true, adult: true });
-    await posts.createPost({ accountId: a.accountId, roomId: 'fs-lgbtq', body: 'inside a' });
-    await posts.createPost({ accountId: b.accountId, roomId: 'fs-lgbtq', body: 'inside b' });
-    const t = await dm.openThread(a.accountId, b.handle);
-    expect(t.ok, JSON.stringify(t)).toBe(true);
-    expect((t as { metIn: string }).metIn).toBe('a Fireside');
-    expect(JSON.stringify(t)).not.toMatch(/LGBTQ|fs-lgbtq/i);
+    const talk = await import('../../src/lib/server/talk');
+    for (const room of ['fs-lgbtq', 'bmj']) {
+      const a = await join(), b = await join();
+      for (let i = 0; i < 2; i++) await posts.createPost({ accountId: a.accountId, roomId: 'father', body: 'unlock post ' + i }); // the earned unlock
+      if (room !== 'bmj') for (const m of [a, b]) await fs.joinFireside(m.accountId, room, { consented: true, adult: true });
+      const top = (await posts.createPost({ accountId: a.accountId, roomId: room, body: 'inside a' })) as { postId: string };
+      const { setReaction } = await import('../../src/lib/server/reactions');
+      if (room === 'bmj') await op.query(`INSERT INTO operational.room_members (room_id, account_id) VALUES ($1, $2), ($1, $3) ON CONFLICT DO NOTHING`, [room, a.accountId, b.accountId]);
+      expect(await setReaction(b.accountId, top.postId, 'respect', true)).toEqual({ ok: true });
+      const s = await talk.standing(a.accountId, b.handle);
+      expect(s, JSON.stringify(s)).toMatchObject({ state: 'may_ask', met: 'fireside' });
+      const r = (await talk.ask(a.accountId, b.handle, '')) as { requestId: string };
+      const seen = await talk.request(b.accountId, r.requestId);
+      const yes = (await talk.answer(b.accountId, r.requestId, 'yes')) as { threadId: string };
+      expect(JSON.stringify([s, seen, await dm.messages(a.accountId, yes.threadId), await dm.threadInfo(b.accountId, yes.threadId), await dm.threads(b.accountId)])).not.toMatch(/LGBTQ|fs-lgbtq|bmj|Better Man Journey/i);
+    }
   });
 
   it('L417: a reply must answer a visible top-level post in the same room', async () => {
@@ -284,28 +292,5 @@ describe.skipIf(!HAVE_DB)('private Firesides', () => {
     await new Promise((res) => setTimeout(res, 500));
     const told = await op.query(`SELECT 1 FROM operational.notifications WHERE account_id = $1 AND created_at > now() - interval '1 minute'`, [a.accountId]);
     expect(told.rowCount, "only b's real reply notified the author").toBe(1);
-  });
-  it('L417: a shared open room is named before a Fireside; the GBV room (sensitive) is never named', async () => {
-    const posts = await import('../../src/lib/server/posts');
-    const dm = await import('../../src/lib/server/dm');
-    const a = await join();
-    const b = await join();
-    for (let i = 0; i < 2; i++) await posts.createPost({ accountId: a.accountId, roomId: 'father', body: 'unlock post ' + i });
-    for (const m of [a, b]) await fs.joinFireside(m.accountId, 'fs-deaf', { consented: true, adult: true });
-    await posts.createPost({ accountId: a.accountId, roomId: 'fs-deaf', body: 'in' });
-    await posts.createPost({ accountId: b.accountId, roomId: 'fs-deaf', body: 'in too' });
-    await posts.createPost({ accountId: b.accountId, roomId: 'father', body: 'and here' });
-    const t = await dm.openThread(a.accountId, b.handle);
-    expect(t.ok, JSON.stringify(t)).toBe(true);
-    expect((t as { metIn: string }).metIn).not.toMatch(/a Fireside|Deaf/); // the open room is preferred
-    const c = await join();
-    const d = await join();
-    for (let i = 0; i < 2; i++) await posts.createPost({ accountId: c.accountId, roomId: 'father', body: 'unlock ' + i });
-    await posts.createPost({ accountId: c.accountId, roomId: 'bmj', body: 'gbv room post c' });
-    await posts.createPost({ accountId: d.accountId, roomId: 'bmj', body: 'gbv room post d' });
-    // c and d share only bmj (c's father posts are not d's)
-    const u = await dm.openThread(c.accountId, d.handle);
-    expect(u.ok, JSON.stringify(u)).toBe(true);
-    expect((u as { metIn: string }).metIn).toBe('a room');
   });
 });

@@ -1,32 +1,32 @@
-<!-- N35 Download my data [B]. Reviewed 19 Dec 2026 from a Gemini draft (batch 11). Calls the EXISTING s23 export
-     (/api/me/export, rights.ts exportData: signed-in only, 5 an hour). The server asks for his passphrase first (SG3, confirm.ts), so
-     this page sends it, as the Privacy centre does (G47). The button is disabled until the
-     page's code runs (early-tap guard). Every call has a timeout and a plain error. -->
+<!-- N35 Download my data [B]. The s23 export (rights.ts exportData: signed-in only, 5 an hour). The server asks for his passphrase first
+     (SG3, confirm.ts). What he types lives in this page only and is cleared as it is sent. Disabled until the page's code runs. -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { Field } from '$lib/look/kit/index.js';
   import cfg from '../../../../config/settings-account.v0.json';
 
   const copy = cfg.n35;
   let mounted = $state(false);
   let busy = $state(false);
-  let passphrase = $state('');
   let errorText = $state('');
   let statusLine = $state('');
   let signedOut = $state(false);
+  let his = $state(''), again = false;
+  let field = $state<HTMLInputElement>();
+  const REFUSED: Record<string, string> = { // ⟦COPY-UNREVIEWED⟧
+    passphrase_needed: 'Type your passphrase first. Nothing was downloaded.',
+    passphrase_wrong: 'That passphrase is not right. Nothing was downloaded. Try again.',
+    rate_limited: 'Too many tries. Nothing was downloaded. Wait a while, an hour at most, then try again.'
+  };
 
   onMount(() => { mounted = true; });
 
-  const REFUSED: Record<string, string> = {
-    passphrase_needed: 'Type your passphrase first. Nothing was downloaded.',
-    passphrase_wrong: 'That passphrase is not right. Nothing was downloaded.'
-  };
-
-  async function download(e: SubmitEvent) {
-    e.preventDefault();
+  async function download(e?: SubmitEvent) {
+    e?.preventDefault();
     if (busy) return;
+    const passphrase = his;
+    his = '';
     errorText = '';
     statusLine = '';
     signedOut = false;
@@ -34,13 +34,13 @@
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 15_000);
     try {
-      const res = await fetch('/api/me/export', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ passphrase }), signal: ctrl.signal, credentials: 'same-origin' });
+      const init = { signal: ctrl.signal, credentials: 'same-origin' } as const;
+      const res = await fetch('/api/me/export', { ...init, method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ passphrase }) });
       if (res.status === 401) { signedOut = true; return; }
-      if (res.status === 429) { errorText = 'Too many tries, or 5 downloads this hour. Wait a while, then try again.'; return; }
-      if (res.status === 403) { errorText = REFUSED[(await res.json().catch(() => null))?.reason] ?? 'That did not work. Nothing was downloaded.'; return; }
+      const reason = res.ok ? null : String((await res.json().catch(() => null))?.reason);
+      if (reason && Object.hasOwn(REFUSED, reason)) { errorText = REFUSED[reason]; again = true; return; }
       if (!res.ok) { errorText = 'Could not prepare your file. Nothing was downloaded. Try again shortly.'; return; }
       const blob = await res.blob();
-      passphrase = '';
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -55,6 +55,7 @@
     } finally {
       clearTimeout(timer);
       busy = false;
+      if (again) { again = false; await tick(); field?.focus(); }
     }
   }
 </script>
@@ -73,9 +74,10 @@
       <p class="meta">{copy.limit}</p>
     </section>
 
-    <form class="lk-form" onsubmit={download} novalidate>
-      <Field bind:value={passphrase} label="Your passphrase, so we know it's you" name="passphrase" type="password" autocomplete="current-password" maxlength={200} />
-      <button type="submit" class="lk-btn wide" data-action="n35.download" disabled={!mounted || busy} aria-busy={busy}>
+    <form onsubmit={download}>
+      <label for="n35-pass">Type your passphrase, so we know it's you</label>
+      <input id="n35-pass" type="password" autocomplete="current-password" maxlength="200" bind:value={his} bind:this={field} aria-invalid={errorText ? 'true' : undefined} />
+      <button class="lk-btn wide" data-action="n35.download" disabled={!mounted} aria-disabled={busy} aria-busy={busy}>
         {busy ? 'Preparing your file…' : copy.downloadLabel}
       </button>
     </form>
@@ -98,10 +100,13 @@
   .dl-data { display: flex; flex-direction: column; gap: var(--rel-md); }
   .warn-box { margin: 0; padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
   .err { margin: 0; padding: 10px 12px; background: var(--t-wash); font-size: calc(14px * var(--lk-a)); font-weight: 600; }
   .status { margin: 0; font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
   .status a, .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); text-decoration: underline; }
+  form { display: flex; flex-direction: column; gap: 10px; }
+  label { font-weight: 700; }
+  input { min-height: 48px; padding: 12px 14px; border: 1px solid var(--t-line); border-radius: var(--lk-radius-btn); background: var(--t-surface); color: var(--t-text); font: inherit; font-size: max(16px, calc(16px * var(--lk-a))); }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
 </style>

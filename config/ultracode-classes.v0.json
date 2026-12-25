@@ -39,7 +39,7 @@
     "feature code": [
       "src/routes/+*", "src/routes/directory/**", "src/routes/api/bookings/**", "src/routes/api/dm/**", "src/routes/api/expert/**", "src/routes/api/experts/**", "src/routes/api/feed/**", "src/routes/api/health/**", "src/routes/api/learn/**", "src/routes/api/notifications/**", "src/routes/api/posts/**", "src/routes/api/profile/**", "src/routes/api/rally/**", "src/routes/api/reports/**", "src/routes/api/rooms/**", "src/routes/api/telemetry/**",
       "src/lib/server/bookings.ts", "src/lib/server/dm.ts", "src/lib/server/experts.ts", "src/lib/server/feed.ts", "src/lib/server/learn.ts", "src/lib/server/metrics.ts", "src/lib/server/rally.ts", "src/lib/server/reactions.ts", "src/lib/server/reports.ts",
-      "src/lib/avatar-describe.js", "src/lib/directory-schema.js", "config/avatar-presets.v0.json", "config/bookings.v0.json", "config/dm.v0.json", "config/directory*.json",
+      "src/lib/avatar-describe.js", "src/lib/avatar-match.js", "src/lib/directory-schema.js", "config/avatar-presets.v0.json", "config/bookings.v0.json", "config/dm.v0.json", "config/directory*.json",
       "tests/e2e/**"
     ],
     "generators": ["tools/gen-tokens.mjs", "tools/palette.mjs", "tools/convert-mockup.mjs", "tools/gen-i18n.mjs", "src/lib/mockup/**", "src/lib/generated/tokens.*", "docs/extracted/tokens.json", "docs/extracted/overrides/tokens.override.json", "docs/extracted/overrides/theme.website.json"],

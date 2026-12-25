@@ -1,0 +1,115 @@
+# What the full-features build needs from the Crisis & security builder
+
+This branch does not change the crisis path, sign-in, stores or consent. Each need below blocks a feature here.
+
+1. **Majita map (A13), its setting (ST-15) and "You're one of N majita" (ON-18).** They need a real count of today's check-ins.
+   - Needed: when a check-in is stored, add 1 to a daily count by province in the analytics store, with no account id
+     (design: `docs/plan/roles-walkthrough-2026-11-10.md`, "A13 map"). Decide how a man's second check-in that day avoids counting twice.
+   - Needed: a setting to leave the map, and his province if he gives one.
+   - For the operator: counted unless he opts out (19 Oct text) or only if he opts in (10 Nov design). Recommended: only if he opts in, because it is health information.
+   - Until then the map stays labelled as demo data.
+2. **Ask an expert (M5).** His questions and the answers can hold health information, so they belong in the clinical store, which needs a table there.
+3. **`tests/e2e/expert-queue-paging.spec.ts`** counts a queue that other tests also fill, so it can be off by one in a full run.
+4. **A consent record for showing a Plan to a brother (F12).** Today his yes, the time and the wording version are kept with the request, and in the audit log when he asks and when he takes it back.
+   - Needed if the lawyer wants it: a `plan_backer` purpose in the consent records, as the grootman share has.
+5. **`/recover`: a handle typed before the page is ready is wiped.** The field uses `value={...}`, which puts the starting value back when the page's script starts (proved on `/moderate` in F17, where the moderator's own words were lost).
+   - Fix: `defaultValue={form?.handle ?? ''}` in `src/routes/recover/+page.svelte`. Guard to copy: "what the moderator types before the page is ready is kept" in `tests/e2e/fireside-weekly.spec.ts`.
+
+## From F22 (22 Dec 2026)
+- `/recover` should link to `/recover/cant-get-in` (ON-25): the page exists and nothing leads to it. Recommended: one line under the form.
+- `/signin` should read `?next=` (checked with `buildSignInReturnHref` in `src/lib/welcome-recovery.js`), and a session that has ended should lead to `/session-expired` (N6), which already offers sign-in and Help.
+- The joining path remembers, for that browser tab only (`mcsa.quiet` in session storage, removed when he has joined or logs out), that a man opened Help from the app before joining, so he gets no fanfare. It can't tell when he opened `/help` by its address or from the story page.
+
+## From F34 (22 Dec 2026)
+- **Downloading his data (N35) and deleting his account (N36) must ask for his passphrase or passkey first** (Δ199). Needed: `POST /api/me/export` and `POST /api/me/delete` that check it on the server, with the sign-in limiter. The two pages are ready for one more field.
+- F34 added a `GET` to `/api/me/delete` (the day it becomes final) and two reads before the deletion for the goodbye page. If those fail, the deletion still goes through. Please look at them when you review the file.
+
+## From F35 (22 Dec 2026): consent receipts
+- **The app's own database login can change or delete a consent record and its wording.** Recommended: a migration that takes UPDATE and DELETE on `operational.consent_records` and `operational.consent_wordings` away from `mcsa_op_role`, as 0035 did elsewhere, with a Tier-1 test that both are refused and that deleting an account still works. Until then no screen says a receipt can't be changed.
+- **A change made with no signal is dated when it arrives.** Send `queuedSeconds` for `/api/consent` from the offline queue, bound it on the server, and store it as `captured_at`. The receipt says "When we got it" until then.
+- **The words kept are the server's words of that moment, not always the ones on his phone** (an old page, or a change that waited). Send the wording version with each answer and store that one if it is known.
+- **The same answer can be kept twice** when the reply is lost. A reference per answer with a unique index, as 0030 does, stops it.
+- `keptByPath` counts every man's kept items on a shared phone. A count for the signed-in man only would let the receipts page say whose change is waiting.
+
+## From F40 and F41 (22 Dec 2026): after a check-in, and where he is signed in
+- **`src/lib/server/checkin-today.ts` reads check-in times in the clinical store, never the feeling.** Please review it. `/api/me` now uses it too: "today" was counted from midnight UTC, so until 02:00 South African time yesterday's check-in counted as today's.
+- **`clinical.checkins` has no index on the man or the time.** Recommended: `(account_ref, at)` and `(at)`. The question is asked every time the app opens.
+- **How long a check-in waited on a phone is kept as text in `derived_from`.** A date column of its own would be safer than reading it back from the words.
+- **A man who takes back his yes to health data still counts in that day's rounded number.** Taking him out needs his consent, in one store, compared with his check-in, in another. He is told no number himself.
+- **A session holds no device name and no last use** (N39 asks for "Android phone, last used today"). Recommended: one word from a fixed list, set at sign-in, and the day it was last used. Never the browser's long line, an address or a place. The page tells him to go by the sign-in time until then.
+- `src/lib/server/my-sessions.ts` ends a man's other sessions. Please review it with the rest of sign-in.
+- **Please do this one first: a check-in can be lost on a phone that was signed out from elsewhere, or after the 12-hour session end.** `saveOrQueue` in `src/lib/MockupApp.svelte` treats a 401 as saved. Nothing is kept, the card says he checked in, and after the heaviest face no ticket reaches a person. The help numbers still show. The same goes for a consent change, a withdrawal included. The gap is older than F41, but signing out other phones makes it more likely.
+  - Recommended: treat 401 like no answer, keep it under his handle as `/not-safe` already does, and say "You are signed out. Kept on this phone; it goes when you sign in again."
+
+## From F42 to F44 (22 Dec 2026): log out, what waits, phone mode
+- **A log-out with no signal cannot end the session on the server.** The phone notes that it is owed and ends it the next time the app opens (`src/lib/log-out-owed.js`). Until then the session stays open for up to 12 hours, but the cookie is only on that phone. Please review the note's handling of `/recover`.
+- **`mcsa_named` is not set when he recovers his account.** Setting it in the recover action, as sign-in does, would let the phone tell his session from an owed log-out without help from the page.
+- **`keptByPath` counts every man's kept items on a shared phone** (also under F35). "Not sent yet" therefore lists nothing until it knows who he is.
+- **Battery saver never holds back** a request for a person, a check-in, a consent change, a block, a mute or a report. Only posts wait. Please check `src/lib/post-store.ts` `sendAll`.
+
+## From F45 (23 Dec 2026): his passphrase before a download or a deletion (your PR 23)
+- **The men's screens are ready for it and work with either server.** They show the passphrase field when the server answers `passphrase_needed`, and give the real reason for `passphrase_wrong` and `rate_limited`.
+- **`src/routes/api/me/delete/+server.ts` will conflict.** Keep our GET, `ref`, `as`, the goodbye ticket and `too_late`. Run the `as` check before `refuseUnlessHim`, so a page left open by another man never uses up this man's tries. Run `refuseUnlessHim` before `requestDeletion`.
+- **When it is merged:** take the 405 line out of `src/routes/settings/download-data/+page.svelte`, and give the tests that delete or export directly the passphrase: `leaving`, `delete-reply-lost`, `shared-phone`, `adversarial-api`, `privacy-checkin`, `settings-batch-11-part1`, `load-shed`.
+
+## Ask an expert (HP-20 to HP-23, PR-20, PR-21): a place in the clinical store (23 Dec 2026)
+- **Why it is with you:** what he asks a professional is health information (Data-Lifecycle type 7). It belongs in the clinical store, and only you add tables there. We did not put it in the operational store to get it done sooner. Until then the screens say plainly that nothing is sent.
+- **What is needed:** one table of questions: the man's and the professional's opaque references, the type of professional, the question and the answer (each sealed with its own field purpose in `crypto.ts`), asked, answered and withdrawn times, his phone's reference so a repeat is stored once, and the provenance columns. Also its lines in the data download and the deletion cascade.
+- **Rules to hold in the database:** at most 3 open for one man, each to a different type of professional (operator, 31 Oct); one answer each; only the professional he picked can open it, with no typed reason but logged each time (operator).
+- **What the men's side will build on it:** sending, waiting, reading the answer and My questions, with specific consent asked first.
+
+## From F46 (23 Dec 2026): Your week in check-ins (MJ-24)
+- **Nothing on the check-in's own path changed.** After his tap, `saveCheckin` in `MockupApp.svelte` also puts it in an encrypted store on his phone, only if he turned that on. The check-in never waits for it. Nothing new is read from the clinical store.
+- **Withdrawal:** taking the feelings consent back clears the picture at once on that phone, and on another phone at his next tap or when he opens the page.
+
+## From the merge of `gemini/screens-build` (23 Dec 2026)
+- **Builder notes on help pages.** Men can read "(§12.4)" on `/help/numbers` and on every error page, and "⟦CLINICIAN-UNSIGNED⟧" twice on `/help/someone-else`. The words are in `config/help-safety.v0.json`. Our check for builder notes (`tests/e2e/a11y.spec.ts`, from F22) fails on those pages, and `tests/e2e/help-numbers.spec.ts` line 35 asks for the marker, so the two disagree.
+  - Suggested: "Official source and date check pending." and "What to say (draft guidance)". Keep the marker in the file's `status`, and let that test read it there.
+  - Not changed here: help wording is the Crisis builder's.
+- **The numbers on error pages add about 2.9 kB to the first visit.** `help-lines.js` brings the whole help config with it. Taking only `checkNotes` from it, and the copy button only where it is used, would give most of that back. Not changed here.
+- **Settled by the merge of `main` (F51):** the app's own database login can no longer change or delete consent records. The passphrase before a download or a deletion is now asked by the real server.
+
+## ST-11 and ST-12: research consent (asked 23 Dec 2026)
+- The operator put ST-11 (Join a study) and ST-12 (Interview or group consent) back in the build on 23 Dec.
+- Both record a consent of their own, with a wording version, that he can withdraw (ST-13). Consent records are yours.
+- **Needed:** a consent purpose for each (a study, an interview or group), stored and withdrawn through the consent service, with the receipt (N34, ST-19). The wording is for the ethics reviewer and the lawyer.
+- **Until then:** this session builds the pages up to the consent step and marks them `blocked`, not `works`.
+
+## From the merge of `main` 83717f9 (23 Dec 2026)
+- **`saveOrQueue` in `src/lib/MockupApp.svelte` takes a third, optional argument** (`refused`, called with the server's reason when the answer is a refusal). Your F40 made a refusal return nothing, and the week picture (my F46) must know when a check-in was refused for consent, so it can clear itself. Nothing else calls it. Say if you would rather carry this another way.
+- **Consent receipts (`src/lib/server/receipts.ts`) are still my F35 version, as in the earlier merge.** I added your `ask_expert` label, and kept it off the list's titles (like a help request) so the list does not say he asked a professional something. Say if that is wrong.
+- **`config/ask-expert.v0.json` is yours now.** The copy for Gemini's demo screens that had that name moved to `config/ask-expert-screens.v0.json`; it goes when HP-20 to HP-23 are built on your store.
+
+## Safari's engine draws no frame on the crisis screen while the app's code is still arriving (measured 24 Dec 2026)
+- How: `/?screen=crisis` opened cold in Playwright's WebKit with every `/_app/immutable/**/*.js` held back. `requestAnimationFrame` did not fire in 6 s. The same on `/?screen=settings`, `/?screen=home`, `/?screen=help` and `/` fired at once.
+- What differs: the crisis screen has 144 letters of text at that moment; the others 383 to 1,477. Safari's engine holds back its first paint of a page with little on it while more files are expected. I have not proved that this is the reason.
+- Not measured: whether a man on a real iPhone on a slow line sees a blank screen there. A screenshot could not be taken (it waits for the same frame). Worth one look on a real iPhone with the line throttled.
+- My test that tripped on it (`tests/e2e/early-tap-counts.spec.ts`, F93) now sends its press without waiting for a frame (F97). Nothing of yours changed.
+
+## Two meanings of `operational.profiles.province` (found 24 Dec, merging main 4936ef19; F104)
+- Your 0055 uses `profiles.province` for the map count and erases it on a no. Our 0077 (F23, not on main yet) had used the same name for the province a man shows on his profile.
+- We renamed ours to `shown_province`; nothing of yours changed. Please keep `province` for the map only. `tests/tier1/profile-and-map-province.test.ts` holds the two apart.
+- The data download now gives both as `provinceOnProfile` and `provinceForTheMap` (`src/lib/server/rights.ts`). Your map test still passes.
+
+## A test of yours fails by chance (F112, 24 Dec)
+- `tests/tier1/ask-expert.test.ts`, "asks, opens, answers": it searched the sealed bytes for `/gp/i`. Random bytes hold those two letters about once in a hundred runs (seen in CI on PR 67). On the men's stack the sealed bytes are now searched for the words only, and the plain records still for "gp". Main still has the old line.
+
+## Your map-count test can miss the count on a slow machine (F113, 24 Dec)
+- `tests/tier1/map-count.test.ts` waited a fixed 150 ms for `countOnMap`, which runs after the check-in answers. Seen failing in CI on PR 59 (two tests; the late count also leaked into the next test). On the men's stack the test now follows each count to its end. Main still has the fixed wait. No product change is needed.
+
+## A yes to the map is saved in two steps (found F114, 24 Dec)
+- `setMap` records the consent, then updates `profiles.province` in a second query. `countOnMap` running between the two reads "on" with no province and counts him under `'none'` for the day. Seen in a test (two of eight men). Small: one man in the wrong row, nothing personal. One fix: write the province first, then the yes; or both in one transaction.
+
+## Game-day drill: the first request after the database drops every connection answered 500 (CI, PR 57, 24 Dec 22:12 UTC)
+- `drills` → gameday "connections dropped mid-claim (as in a database restart)": 5 app connections ended; the next request 500 in 7 ms; help with numbers, the claim and the sweep were all right. Eight other conditions passed. Seen once; not on the men's stack's diff. One reading: the pool hands out a connection the database has already closed, once. Yours to judge whether that first request should be tried again on a fresh connection.
+
+## On Safari in CI the member never saw "Sent to the on-call team" (PR 83, 25 Dec 03:18 UTC)
+- `tests/e2e/demo-rehearsal.spec.ts:75` on WebKit, part 1 of 2: after he tapped "not safe" the help numbers showed, but `[data-host="ticket-status"]` never appeared within 15 seconds. The server log at that minute shows `tier1_timeouts_swept` (3) and `tier1_unclaimed`/`fallback_fired` alerts, so tickets were being made around then.
+- Not shown locally: 4 of 4 on WebKit on the same head. The pull request it showed on touches only Edit profile picks. Cause not found. Seen once; listed here so it is not lost.
+
+## The private crew theme needs its own consent before it can come back (review of PR 5, F131, 25 Dec)
+- "Steadier habits & anger" (`config/crews-community.v0.json`, `sensitive: true`) says something about a man's health or conduct by his being in it. `matchCrew`, `joinCrew`/`addMan` and `requestCrew` wrote it with no specific consent. Consent records are yours, so I did not add a purpose: the theme is switched off (`"open": false`; refused on the server by every way in; men already in such a crew stay).
+- To bring it back: a specific, withdrawable consent purpose with its own wording version, checked on the server before each of those three writes; withdrawing it takes him out of the crew and drops his wait. The wording is for the lawyer.
+
+## Crew chat: nobody is alerted when a man without the crisis consent writes heavy words (review of PR 5, F131, 25 Dec)
+- `presortForReview` returns early without `crisis_features` consent. That is the rule (consent gates data use), and I did not widen it. The crew chat's own line now says so for that man ("Nobody at MCSA is alerted by what you write here: if you need a person now, open Help") and the help offer still shows on the phone. Named so you know the line exists and reads the consent through `hasConsent` (read only).

@@ -17,7 +17,7 @@ describe('unavailable booking times', () => {
     for (const t of times.filter((x) => x.off)) expect(t.fg).toBe('var(--t-muted)');
   });
   it('the button is disabled, named "not available" and struck through', () => {
-    expect(phone).toContain('<BookScreen {v} />');
+    expect(phone).toContain("import('../screens/BookScreen.svelte')"); // F26: fetched when it is opened
     expect(book).toContain('disabled={bt.off}');
     expect(book).toContain('aria-label={bt.off ? `${bt.label}, not available` : undefined}');
     expect(book).toContain('class:off={bt.off}');

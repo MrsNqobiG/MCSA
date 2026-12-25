@@ -12,6 +12,15 @@
   let { data } = $props();
   const course = $derived(data.course);
   const lesson = $derived(data.lesson);
+  import { goto } from '$app/navigation';
+  import { markDone } from '$lib/courses-store.js';
+  /** F14: his tap ticks it, on this phone. The next page says so if the phone would not keep it. */
+  async function finish(e: MouseEvent) {
+    e.preventDefault();
+    const href = (e.currentTarget as HTMLAnchorElement).href;
+    await markDone(course.id, lesson.id, Date.now()).catch(() => {});
+    await goto(href);
+  }
   let speaking = $state(false);
   let voiceMissing = $state(false);
 
@@ -52,7 +61,7 @@
   </article>
 
   <div class="acts">
-    <a class="lk-btn wide" href="/better-man/courses/{encodeURIComponent(course.id)}/complete?lesson={encodeURIComponent(lesson.id)}">Done with this lesson</a>
+    <a class="lk-btn wide" href="/better-man/courses/{encodeURIComponent(course.id)}/complete?lesson={encodeURIComponent(lesson.id)}" onclick={finish}>Done with this lesson</a>
     <a class="lk-btn ghost wide" href="/better-man/courses/{encodeURIComponent(course.id)}">Back to {course.title}</a>
   </div>
 </main>

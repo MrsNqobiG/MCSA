@@ -42,7 +42,7 @@
       </ul>
     {:else}<p role="status">Checking this phone…</p>{/if}
     <p>MCSA can't block screenshots, and anyone holding your unlocked phone can open your browser.</p>
-    <p class="small">Not built yet: quick exit, a neutral app icon, and an app that leaves no trace.</p>
+    <p class="small">Not available yet: quick exit, a neutral app icon, and an app that leaves no trace.</p>
     <p><a class="back" href="/?screen=settings">Back to Settings</a></p>
   </main>
 </LookPage>

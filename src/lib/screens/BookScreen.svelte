@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- R8: A24 Book a session in the approved look. Today's words, the way to talk, day and time choices (unavailable times
      stay disabled, struck through and named "not available"), the confirm button with its own state, and handlers (v). -->
 <script>

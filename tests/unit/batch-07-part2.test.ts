@@ -1,17 +1,7 @@
-// Batch 07, part 2: behaviour tests for crews-live.js + static guards across
+// Batch 07, part 2: static guards (the rules themselves: tests/tier1/crews.test.ts, crew-huddles.test.ts) across
 // N88, N89, MJ-33, N90, MJ-34, MJ-35, MJ-20, and MJ-21.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import {
-  GENTLE_CREW_STICKERS,
-  assignMonthlyHuddleAwards,
-  filterCrewGoalDoneTicks,
-  resolveCrewLeaveAction,
-  resolveCrewMergeChoice,
-  resolveHuddleOpener,
-  validateCrewChatMessage,
-  validateStartCrewRequest
-} from '../../src/lib/crews-live.js';
 
 const PART2_ROUTES = [
   'src/routes/crews/start/+page.svelte',
@@ -25,80 +15,6 @@ const PART2_ROUTES = [
 ] as const;
 
 describe('Batch 07 part 2: crew start, board, goal, huddle, awards, merge, and leave rules', () => {
-  it('validates N88 Start a crew with Δ085 default guide model and Δ006 shared-only invites', () => {
-    expect(validateStartCrewRequest({ name: 'ab', charter: 'Listen first always.' })).toEqual({
-      ok: false,
-      reason: 'name_invalid'
-    });
-    expect(
-      validateStartCrewRequest({ name: 'Cape Dads', charter: 'Listen first, keep it inside the crew.' })
-    ).toMatchObject({
-      ok: true,
-      guideChoice: 'rotating_with_grootman_backup',
-      requiresApproval: true,
-      invitesUnlockOnlySharedActions: true
-    });
-  });
-
-  it('enforces gentle stickers in sensitive crews, done-only MJ-33 ticks (Δ131), and Δ086/Δ145 huddle openers', () => {
-    const sens = validateCrewChatMessage({ body: 'Taking a breath tonight', sensitive: true });
-    expect(sens).toMatchObject({
-      ok: true,
-      ralliesAllowed: false,
-      allowedStickers: GENTLE_CREW_STICKERS
-    });
-
-    const ticks = filterCrewGoalDoneTicks([
-      { handle: 'A_demo', done: true, doneAt: 'Tue' },
-      { handle: 'B_demo', done: false }
-    ]);
-    expect(ticks.doneMembers.map((m) => m.handle)).toEqual(['A_demo']);
-    expect(ticks.showsNotYet).toBe(false);
-    expect(ticks.hasWinner).toBe(false);
-    expect(ticks.awardsManPower).toBe(false);
-
-    expect(
-      resolveHuddleOpener({
-        guideHandle: 'G',
-        backupHandle: 'B',
-        nextRotaHandle: 'R',
-        guideAbsent: true,
-        backupAbsent: false
-      })
-    ).toMatchObject({ openerHandle: 'B', countsForManPowerAfterMinutes: 15 });
-
-    expect(
-      resolveHuddleOpener({
-        guideHandle: 'G',
-        backupHandle: 'B',
-        nextRotaHandle: 'R',
-        guideAbsent: true,
-        backupAbsent: true
-      }).openerHandle
-    ).toBe('R');
-  });
-
-  it('assigns exactly one award per opted-in man (Δ185), blocks sensitive crews by default, and keeps merge/leave consensual & silent', () => {
-    const sensOff = assignMonthlyHuddleAwards({
-      optedInHandles: ['A', 'B'],
-      sensitiveCrew: true,
-      sensitiveAwardsEnabled: false
-    });
-    expect(sensOff.enabled).toBe(false);
-
-    const awards = assignMonthlyHuddleAwards({ optedInHandles: ['A', 'B', 'C'] });
-    expect(awards.enabled).toBe(true);
-    expect(awards.assignments).toHaveLength(3);
-    expect(awards.aiPicksAward).toBe(false);
-    expect(awards.hasWinner).toBe(false);
-    expect(awards.showsSuggestionCounts).toBe(false);
-
-    expect(resolveCrewMergeChoice('stay').moved).toBe(false);
-    expect(resolveCrewMergeChoice('join').requiresExplicitYes).toBe(true);
-    expect(resolveCrewLeaveAction('leave').notifiesCrewWhy).toBe(false);
-    expect(resolveCrewLeaveAction('move').notifiesCrewWhy).toBe(false);
-  });
-
   it('keeps HelpLink outside LookPage, enforces kit boundaries, tokens, scaled fonts, and zero typed numbers', () => {
     for (const file of PART2_ROUTES) {
       const src = fs.readFileSync(file, 'utf8');

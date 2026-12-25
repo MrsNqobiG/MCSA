@@ -22,15 +22,18 @@ async function newMan(browser: Browser) {
 test('Start a Fireside: the request is sent and shows as waiting', async ({ browser }) => {
   const m = await newMan(browser);
   await m.page.goto('/?screen=rooms');
-  await m.page.locator('[data-action="startFireside"]').click();
-  const panel = m.page.locator('[data-host-screen="fireside-request"]');
+  const start = m.page.getByRole('link', { name: 'Start a Fireside' });
+  expect((await start.boundingBox())!.width).toBeGreaterThan(200); // the operator: "tiny and squashed" (the old START ONE pill)
+  await start.click();
+  const panel = m.page.locator('main[data-screen-code="N7"]');
   const name = 'Night Shift ' + Math.random().toString(36).slice(2, 5);
-  await panel.getByLabel('Name').fill(name);
-  await panel.getByLabel('What it is for').fill('For men who work nights.');
-  const sent = m.page.waitForResponse((r) => r.url().endsWith('/api/firesides/requests') && r.request().method() === 'POST');
+  await panel.getByLabel('Fireside name').fill(name);
+  await panel.getByLabel('What is this Fireside for?').fill('For men who work nights.');
+  await m.page.locator('select[name="language"]').selectOption('English');
   await panel.getByRole('button', { name: 'Send request' }).click();
-  expect((await sent).status()).toBe(200);
-  await expect(panel.getByRole('list', { name: 'Your requests' })).toContainText(name + ' · waiting');
+  await expect(panel.locator('[data-request-status="pending"]')).toBeVisible();
+  await m.page.reload();
+  await expect(panel.getByRole('listitem').filter({ hasText: name })).toContainText('Waiting for an answer');
   await m.ctx.close();
 });
 
@@ -66,6 +69,10 @@ test('L621: a moderator approves a request on /moderate: the queue stays open, t
   const mine = (await call(m.page, '/api/firesides/requests')).json.requests as { name: string; status: string }[];
   expect(mine.find((q) => q.name === name)?.status).toBe('approved');
   expect(((await call(m.page, '/api/rooms/community')).json.rooms as { name: string }[]).some((r) => r.name === name)).toBe(true);
+  // F10: his own page says so and leads into it
+  await m.page.goto('/firesides/request');
+  await m.page.getByRole('listitem').filter({ hasText: 'it is open' }).getByRole('link', { name }).click();
+  await expect(m.page.locator('[data-screen-label="A10 Room"]')).toContainText(name);
   // security review (11 Nov): the room list is for signed-in men only
   const anon = await browser.newContext({ baseURL: BASE, ignoreHTTPSErrors: true });
   expect((await anon.request.get('/api/rooms/community')).status()).toBe(401);

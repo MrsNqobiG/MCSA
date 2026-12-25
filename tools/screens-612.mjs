@@ -98,7 +98,7 @@ function filesNamingShort(code, files) {
 const INV_MAP = { WORKS: 'works', PARTLY: 'partly', 'DEMO ONLY': 'demo' };
 const rows = entries.map((e) => {
   const o = cfg.entries?.[e.code];
-  if (o) return { ...e, status: o.status, how: 'set by hand', evidence: o.evidence ?? '', note: o.note ?? '' };
+  if (o) return { ...e, status: o.status, how: inv.has(e.code) ? 'mock-up inventory, set by hand' : 'set by hand', evidence: o.evidence ?? '', note: o.note ?? '' };
   if (/^(REMOVED|MERGED)/.test(e.disposition)) return { ...e, status: 'closed', how: 'list disposition', evidence: e.disposition, note: '' };
   if (e.tag === 'R') return { ...e, status: 'roadmap', how: 'list tag [R]', evidence: '', note: '' };
   if (inv.has(e.code)) return { ...e, status: INV_MAP[inv.get(e.code)], how: 'mock-up inventory', evidence: INVENTORY, note: '' };

@@ -1,5 +1,6 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import pg from 'pg';
+import fs from 'node:fs';
 
 /** F131: faults found by the supervisor's review of PR 5 (25 Dec 2026), each held by a test that failed first. */
 const send = (page: Page, method: string, path: string, body?: unknown) => page.evaluate(async ([m, p, b]) => {
@@ -61,4 +62,62 @@ test('an unfinished log-out never takes a man off a help page', async ({ page })
 test('"Is this normal?" says that no clinician has signed its cards', async ({ page }) => {
   await page.goto('/better-man/tools/is-this-normal');
   await expect(page.locator('main[data-screen-code="BM-39"]')).toContainText('No clinician has signed off these cards yet.');
+});
+
+test('deleting a Plan while signed out says the other man keeps his copy, and where to take it back', async ({ browser, baseURL, request }) => {
+  test.skip(!(await (await request.get('/api/health')).json()).accounts, 'NO DATABASE — this leg DID NOT RUN');
+  const a = await man(browser, baseURL!);
+  await a.page.goto('/?screen=home'); // the phone notes that a man is signed in here
+  await a.page.waitForResponse((r) => r.url().includes('/api/me')).catch(() => {});
+  await a.page.waitForTimeout(1000);
+  await a.page.goto('/better-man/plans/new');
+  await a.page.getByLabel('Body & fitness').check();
+  await a.page.getByLabel('Your goal, in your own words').fill('Synthetic plan to delete');
+  await a.page.getByLabel('When…').fill('Sunday comes');
+  await a.page.getByLabel('I will…').fill('walk with my son');
+  await a.page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(a.page).toHaveURL(/\/better-man\/plans\/\d+/);
+  const plan = a.page.url();
+  // his sign-in ends (not a log-out: the Plan stays on the phone)
+  await a.ctx.clearCookies();
+  await a.page.goto(plan);
+  await a.page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(a.page.getByRole('alert').filter({ hasText: 'Delete this Plan' })).toContainText('keeps his copy until you sign in and take it back under Plans to back');
+  await a.page.getByRole('button', { name: 'Yes, delete it' }).click();
+  await a.page.waitForURL((u) => u.pathname !== new URL(plan).pathname);
+  expect(a.page.url(), 'he is taken to where the copy is taken back (through sign-in), not left on a silent list').not.toMatch(/\/better-man\/plans$/);
+  await a.ctx.close();
+});
+
+test('Plans to back shows the "a copy may be left" warning even when he has no list to show', async ({ browser, baseURL, request }) => {
+  test.skip(!(await (await request.get('/api/health')).json()).accounts, 'NO DATABASE — this leg DID NOT RUN');
+  const a = await man(browser, baseURL!);
+  await a.page.goto('/cosign?left=1');
+  await expect(a.page.getByRole('alert').filter({ hasText: 'a copy you shared may not be' })).toBeVisible();
+  await a.ctx.close();
+});
+
+test('the help offer shows and stays when heavy words are sent as a reply, and when a post is edited to them', async ({ browser, baseURL, request }) => {
+  test.skip(!(await (await request.get('/api/health')).json()).accounts, 'NO DATABASE — this leg DID NOT RUN');
+  const HEAVY = `Synthetic test: ${JSON.parse(fs.readFileSync('config/lexicon.v1.json', 'utf8')).categories.distress.en[0]}`;
+  const a = await man(browser, baseURL!);
+  await send(a.page, 'POST', '/api/rooms/join', { roomId: 'father' });
+  const postId = (await send(a.page, 'POST', '/api/posts', { roomId: 'father', body: 'synthetic ordinary words ' + a.handle })).body.postId as string;
+  const offer = a.page.locator('main .heavy-offer a[href="/help"]');
+  await a.page.goto('/posts/' + postId);
+  const box = a.page.locator('textarea[name="replyBody"]');
+  await expect(offer).toHaveCount(0);
+  await box.fill(HEAVY);
+  await expect(offer).toBeVisible();
+  await a.page.locator('form', { has: box }).locator('button[type="submit"]').click();
+  await expect(box).toHaveValue('');
+  await expect(offer).toBeVisible(); // sent: it stays
+  await a.page.goto(`/posts/${postId}/edit`);
+  await expect(offer).toHaveCount(0);
+  await a.page.getByLabel('Your words').fill(HEAVY);
+  await expect(offer).toBeVisible();
+  await a.page.locator('form button[type="submit"]').click();
+  await expect(a.page.locator('main')).toHaveAttribute('data-state', 'done');
+  await expect(offer).toBeVisible(); // saved: it stays
+  await a.ctx.close();
 });

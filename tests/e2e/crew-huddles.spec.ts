@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import pg from 'pg';
+import fs from 'node:fs';
 import { signInAsDemoModerator } from './targets';
 
 /**
@@ -84,6 +85,47 @@ test.describe('with the database', () => {
     const ics = await (await import('node:fs/promises')).readFile((await file.path())!, 'utf8');
     expect(ics).toContain('SUMMARY:MCSA appointment');
     expect(ics).not.toContain(crew.name);
+  });
+
+  // F131 (the supervisor's review of PR 5): the chat's line is true for this man; the help offer stays when the huddle ends as he sends; leaving says what goes
+  test('crew chat says who reads it for THIS man; the heavy-words offer stays in chat and when the huddle ends as he sends; leaving names what is deleted', async ({ page: a, context }) => {
+    test.setTimeout(90_000);
+    const HEAVY = `Synthetic test: ${JSON.parse(fs.readFileSync('config/lexicon.v1.json', 'utf8')).categories.distress.en[0]}`;
+    const ha = 'hv_' + rnd();
+    await signup(a, ha);
+    const crew = await openCrew(db, [ha]);
+    const consent = (granted: boolean) => a.evaluate(async (g) => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: g }) })).status, granted);
+    expect(await consent(false)).toBe(200);
+    await a.goto('/crews/' + crew.id);
+    const chat = a.locator('form', { has: a.getByLabel('Message your crew') });
+    await expect(chat).toContainText('Nobody at MCSA is alerted by what you write here');
+    await expect(chat).not.toContainText('sound heavy');
+    expect(await consent(true)).toBe(200);
+    await a.reload();
+    await expect(chat).toContainText('or if its words sound heavy');
+    await expect(chat).not.toContainText('Nobody at MCSA is alerted');
+    await a.getByLabel('Message your crew').fill(HEAVY);
+    await expect(chat.locator('.heavy-offer a[href="/help"]')).toBeVisible();
+    await chat.getByRole('button', { name: 'Send to crew' }).click();
+    await expect(a.getByLabel('Message your crew')).toHaveValue('');
+    await expect(chat.locator('.heavy-offer a[href="/help"]')).toBeVisible(); // sent: the offer stays
+
+    await a.goto(`/crews/${crew.id}/huddle`);
+    await expect(a.locator('main')).toHaveAttribute('data-huddle', 'live');
+    await a.getByLabel('Say something').fill(HEAVY);
+    const offer = a.locator('main .heavy-offer a[href="/help"]');
+    await expect(offer).toBeVisible();
+    const other = await context.newPage(); // the same man on a second tab closes it, so it ends as the first tab sends
+    await other.goto(`/crews/${crew.id}/huddle`);
+    await other.locator('[data-action="n90.close"]').click();
+    await expect(other.locator('main')).toHaveAttribute('data-huddle', 'ended');
+    await a.getByRole('button', { name: 'Send to the huddle' }).click();
+    await expect(a.locator('main')).toHaveAttribute('data-huddle', 'ended');
+    await expect(offer).toBeVisible(); // it used to vanish with the form
+    await clean(a);
+
+    await a.goto(`/crews/${crew.id}/leave`);
+    await expect(a.locator('main')).toContainText('Your crew awards, your ticks on the crew goal and your huddle days in this crew are deleted.');
   });
 
   test('he comes early: the page opens the huddle by itself, and his presence is sent', async ({ page }) => {

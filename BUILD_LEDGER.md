@@ -7874,3 +7874,8 @@ GUARD: `tests/e2e/empty-store.spec.ts`
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)
 GUARD: `tests/e2e/profile-details.spec.ts`
+
+### F138 — Main's report test and the one-open-report rule agree (25 Dec 2026)
+Limits first: a test change only; no app code changed. Found when main was first tested with PR 5 in it: `tests/tier1/reports.test.ts` (F71) failed 4 of 4 times.
+F30 (PR 5): one man has one open report about another man; the same one again joins it, however he typed the name. The F71 test, merged from another branch, sent three reports from one man, two of them about the same man in different spellings, and expected three rows. Each branch passed alone. The test now uses one reporter for each spelling, so it still checks that no spelling is marked demo, and it also checks that a second spelling from the same man joins his open report.
+GUARD: `tests/tier1/reports.test.ts`

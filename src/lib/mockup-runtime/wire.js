@@ -61,9 +61,9 @@ import { LOCALES, STRINGS, INCOMPLETE, INCOMPLETE_SUFFIX, A11Y_KEYS } from '../g
 import copyDefaults from '../mockup/copy-defaults.json';
 import gbv from '../../../config/gbv.v0.json';
 import copyOverrides from '../../../config/copy-overrides.v0.json';
-import lexicon from '../../../config/lexicon.v1.json';
+import lexicon from '../../../config/lexicon.v2.json';
 import triage from '../../../config/triage.v0.json';
-import { presortWith } from '../lexicon.js';
+import { presortWith, termsIn } from '../lexicon.js';
 import { extraCrisisLines, labelOverrides, withdrawnLines } from '../generated/crisis-lines';
 import { mergeCrisisLines, dropWithdrawnNumbers } from '../crisis-merge.js';
 import { searchResults, SEARCH_HIDDEN_ROOMS } from './search.js';
@@ -410,10 +410,13 @@ export function wire(logic, host) {
     // HP-14: which of the three lines. Harm to him first, then to someone close, then his own worry.
     const kind = gbvHit ? /** @type {const} */ (['gbv_experiencing', 'gbv_witness', 'gbv_own_behaviour']).find((k) => hit.categories.includes(k)) : undefined;
     v.routeNote = gbvHit ? gbv.routingCard.note : (copyOverrides.overrides.routeNote?.value ?? copyDefaults.routeNote);
-    if (gbvHit) v.distress = true;
-    const cardKind = kind ?? (v.distress ? 'heavy' : '');
-    if (s.x_cardOff && s.x_cardOff === cardKind) v.distress = false; // he said Not now to this kind of card
-    v.cardNotNow = () => logic.setState({ x_cardOff: cardKind });
+    // F164: both help cards go by the app's one word list. The design's own copy of nine phrases showed no card for "kill myself"
+    v.distress = hit.categories.length > 0;
+    v.dmDistress = presortWith(lexicon, s.dmText ?? '').categories.length > 0;
+    // F166: Not now covers only the words on the list when he tapped it, so worse words bring the card back. On this phone, in memory only.
+    const heavy = v.distress ? termsIn(lexicon, s.text ?? '') : [];
+    if (Array.isArray(s.x_cardOff) && heavy.every((t) => s.x_cardOff.includes(t))) v.distress = false;
+    v.cardNotNow = () => logic.setState({ x_cardOff: heavy });
 
     // A8: operator-approved extra rows, same shape the mock-up gives its own
     if (Array.isArray(v.lines)) {

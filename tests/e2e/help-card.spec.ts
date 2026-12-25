@@ -242,7 +242,7 @@ test.describe('HP-14: help first in the composer', () => {
     await axeCheck(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
-  test('Not now closes it and keeps his words; other words of the same kind do not bring it back, another kind does', async ({ page }) => {
+  test('Not now closes it and keeps his words; ordinary words added after do not bring it back, another kind does', async ({ page }) => {
     await page.goto('/?screen=composer');
     await type(page, 'my wife hits me', 'being hurt');
     await page.locator('[data-action="cardNotNow"]').click();
@@ -252,6 +252,24 @@ test.describe('HP-14: help first in the composer', () => {
     await expect(page.locator('[data-host="home-card"]')).toHaveCount(0);
     await page.locator('textarea').first().fill('scared of my anger');
     await expect(page.locator('[data-host="home-card"]')).toBeVisible();
+  });
+  test('F166: Not now covers only what he had written; worse words of the same kind bring the card back', async ({ page }) => {
+    const box = page.locator('textarea').first(), off = page.locator('[data-action="cardNotNow"]');
+    await page.goto('/?screen=composer');
+    await expect(async () => { await box.fill(''); await box.fill('tired of load shedding'); await expect(off).toBeVisible({ timeout: 2000 }); }).toPass({ timeout: 15_000 });
+    await off.click();
+    await expect(off).toHaveCount(0);
+    await box.fill('tired of load shedding, eish. I want to kill mysel');
+    await expect(off).toHaveCount(0);
+    await box.fill('tired of load shedding, eish. I want to kill myself');
+    await expect(off).toBeVisible();
+    await expect(page.locator('[data-action="goCrisis"]')).toBeVisible();
+    await off.click(); await expect(off).toHaveCount(0);
+    // the same for the home-safety cards
+    await type(page, 'my wife hits me', 'being hurt');
+    await off.click(); await expect(off).toHaveCount(0);
+    await box.fill('my wife hits me and I am scared to go home');
+    await expect(page.locator('[data-host="home-card"]')).toContainText('being hurt');
   });
   test('the Fireside opens, and the ordinary heavy card can be closed too', async ({ page }) => {
     await page.goto('/?screen=composer');

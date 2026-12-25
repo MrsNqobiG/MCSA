@@ -240,8 +240,14 @@ export const actions = {
     const q = strip(fs.readFileSync(ask, 'utf8')).match(/export async function openQuestion\([\s\S]*?\n\}/)?.[0] ?? '';
     const order = ['await his(input.id, input.expertId)', "{ kind: 'question', subject: input.id }", 'if (!d.ok) return', 'open(Q'].map((x) => q.indexOf(x));
     expect(order.every((x, i) => x > (i ? order[i - 1] : -1)), `the order in ${ask}: ${order}`).toBe(true);
+    // The name and area he chose to share (F155, N28): one way for his professional to open them. Same order: his booking, the guard,
+    // the booking again (he may have stopped meanwhile), then the read. The store's own export for him is his own data (s23).
+    const details = 'src/lib/server/share-details.ts';
+    const n = strip(fs.readFileSync(details, 'utf8')).match(/export async function openDetails\([\s\S]*?\n\}/)?.[0] ?? '';
+    const steps = ['const first = await copyFor(expertId, bookingId)', "{ kind: 'details', subject: first.member }", 'if (!d.ok) return', 'const now = await copyFor(expertId, bookingId)', 'open(WHAT'].map((x) => n.indexOf(x));
+    expect(steps.every((x, i) => x > (i ? steps[i - 1] : -1)), `the order in ${details}: ${steps}`).toBe(true);
     for (const p of importers) {
-      if (p === care || p === ask) continue;
+      if (p === care || p === ask || p === details) continue;
       if (required.includes(p)) continue;
       expect(p, 'only admin page servers may import the guard').toMatch(/^src\/routes\/admin\/(.+\/)?\+page\.server\.ts$/);
       expect(everyHandlerIsAdminFirst(strip(fs.readFileSync(p, 'utf8'))), `${p}: every load and action must check the admin role before anything else`).toBe(true);

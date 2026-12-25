@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 197 |
-| partly works | 143 |
+| works (checked) | 198 |
+| partly works | 144 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 180 |
+| not found in code | 178 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -36,7 +36,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §8 Professional (pro) journey | 10 | 19 | 0 | 2 | 0 | 5 | 0 | 36 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 22 | 0 | 0 | 0 | 1 | 0 | 8 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 4 | 12 | 0 | 0 | 1 | 1 | 0 | 32 | 0 | 4 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 13 | 12 | 0 | 4 | 0 | 1 | 0 | 19 | 0 | 1 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 14 | 13 | 0 | 4 | 0 | 1 | 0 | 17 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -673,8 +673,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-25 | Consent receipt | [P] keep | not found in code | text search |  |
 | X-36 | Role consents (staff) | [D] NEW | partly works | set by hand | /staff/choices, /admin/pilot — tests/tier1/staff-choices.test.ts, tests/unit/staff-choices.test.ts, tests/e2e/staff-choices.spec.ts — F223: the same page for professionals, moderators and admins. Not for grootmen yet, and not forced as a step after screening |
 | X-37 | Make it work for me (staff customisation) | [D] NEW | partly works | set by hand | /staff/comfort — tests/e2e/access-no-code.spec.ts — F224: reading and hearing settings, phone alerts, his desk. Language: staff pages are in English only. Not for grootmen yet |
-| X-38 | Applicant waiting room | [D] NEW | not found in code | text search |  |
-| X-39 | Demo tour (applicants) | [D] NEW | not found in code | text search |  |
+| X-38 | Applicant waiting room | [D] NEW | partly works | set by hand | /expert/check — tests/e2e/expert-check.spec.ts, tests/e2e/applicant-wall.spec.ts — F235: glad to have him, which check, what happens next, the tour, about MCSA. Not built: the wall read-only (X-40), a last known status with no signal, and "refer a pro" (the list does not say which screen) |
+| X-39 | Demo tour (applicants) | [D] NEW | works (checked) | set by hand | /expert/tour — tests/e2e/expert-check.spec.ts, tests/unit/applicant-tour.test.ts — F235: five stops, made-up posts under DEMO DATA, leave at any stop |
 | X-40 | Public Majita wall (read-only, applicants) | [D] NEW | not found in code | text search |  |
 | X-41 | Flexes (team board, opt-in) | [D] NEW | not found in code | text search |  |
 | X-42 | Cross-role huddle | [D] NEW | partly works | set by hand | /staff/huddle — tests/e2e/staff-huddle.spec.ts, tests/tier1/staff-huddle.test.ts — F203: one huddle for all three; the outside line is not set up and it says so; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes) |

@@ -8934,3 +8934,14 @@ GUARD: `tests/tier1/pro-agreement.test.ts`, `tests/e2e/pro-agreement.spec.ts`, `
 - **DEFECTS FIXED:** (1) if one of twelve counts failed, the whole page failed, so the admin could reach none of the tools. Now each count stands alone, and one that fails says "We can't count this right now", never "nothing". (2) "Experts waiting for a check" counted everybody who had joined as a professional, also those who had sent nothing; now it counts the files `/verify` lists. (3) Registrations to look up again were not counted at all.
 - **BUILT:** "Waiting for you" stands first and holds only what waits; every other tool is in one of five groups. A tool stands in one place only.
 GUARD: `tests/tier1/admin-cockpit.test.ts`, `tests/e2e/admin-cockpit.spec.ts`
+
+### F235 — While a professional waits for the check (X-38 partly, X-39) (25 Dec 2026)
+- **Limits first:** the read-only wall for applicants (X-40) is not built. It shows real men's words to people who are not members, so the consent text and the line on the wall must say so first, and a lawyer must read the promise applicants tick. Those are not written. The page needs signal. How long a check takes is not known, and the page says that.
+- **BUILT:** once the file is sent, `/expert/check` says we are glad he wants to join, the three steps of the check, and what he can do meanwhile. `/expert/tour`: five stops of made-up posts, each marked DEMO DATA, from `config/applicant-tour.v0.json`; it reads no store.
+GUARD: `tests/e2e/expert-check.spec.ts`, `tests/unit/applicant-tour.test.ts`
+
+### F236 — DEFECT: a professional nobody had checked could read the men's wall (25 Dec 2026)
+- **What was wrong:** CLAUDE.md §4 says pending experts can reach no user content. That was held on the staff pages only. Anybody who signed up as a professional got the wall from the server, like a member (shown by the test failing on the old code). Rooms, Firesides and messages had no check for this either; they were not tried one by one on the old code. Found by F235's own test. Only synthetic data has ever been in the app.
+- **FIXED:** the server closes the community to a professional until a person has verified him, by the same closed-by-default list as a ban (F200): help, his care, his own data, settings and his own file stay open. A page sends him to `/expert/check`; the data behind it answers 403.
+- **For the operator:** the 26 Oct decision says a man who applies uses the men's side while he waits. An account made as a professional does not say if he is a man, so for now he needs a member account of his own for that.
+GUARD: `tests/e2e/applicant-wall.spec.ts`

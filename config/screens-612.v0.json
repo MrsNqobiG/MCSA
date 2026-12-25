@@ -1573,6 +1573,16 @@
       "status": "partly",
       "evidence": "/admin — tests/tier1/admin-cockpit.test.ts, tests/e2e/admin-cockpit.spec.ts",
       "note": "F234: what waits comes first with its count, then every tool that works, and today's status line. Not built: incidents (N63), rights requests (N65), published response hours, partners and the research console; no separate admin app; the 15-minute idle limit is the sign-in builder's"
+    },
+    "X-38": {
+      "status": "partly",
+      "evidence": "/expert/check — tests/e2e/expert-check.spec.ts, tests/e2e/applicant-wall.spec.ts",
+      "note": "F235: glad to have him, which check, what happens next, the tour, about MCSA. Not built: the wall read-only (X-40), a last known status with no signal, and \"refer a pro\" (the list does not say which screen)"
+    },
+    "X-39": {
+      "status": "works",
+      "evidence": "/expert/tour — tests/e2e/expert-check.spec.ts, tests/unit/applicant-tour.test.ts",
+      "note": "F235: five stops, made-up posts under DEMO DATA, leave at any stop"
     }
   }
 }

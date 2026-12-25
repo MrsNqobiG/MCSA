@@ -4,7 +4,7 @@ import { signInAsSyntheticAdmin, signInAsSyntheticExpert } from './targets';
 
 /** F186 — the plain pages follow the light or dark he chose, with contrast that passes; a care conversation stays as it is. */
 const ADMIN = ['/staff/status', '/staff/choices', '/staff/comfort', '/admin/pilot', '/admin/health', '/admin/transparency', '/admin/clinical', '/moderate/edits?why=synthetic', '/staff/look-again', '/admin/invites', '/staff/join/synthetic-link', '/admin/grootmen/settings', '/moderate/bans', '/moderate/held?why=look', '/moderate/burst?why=look', '/admin/access', '/admin/roles', '/admin/settings', '/admin/man-power', '/admin/approvals', '/admin/break-glass', '/admin/log?why=look', '/admin/events', '/admin/grootmen/support', '/staff/shift', '/staff/notice', '/staff/watch', '/staff/record', '/staff/guide', '/staff/practice', '/staff/ended', '/staff/goodbye', '/profile/aims'];
-const EXPERT = ['/expert/bookings', '/expert/handover', '/expert/welcome', '/expert/notice', '/expert/pause', '/expert/breaks', '/expert/reports', '/expert/edits', '/expert/referrals', '/expert/profile', '/expert/questions'];
+const EXPERT = ['/expert/bookings', '/expert/handover', '/expert/welcome', '/expert/notice', '/expert/check', '/expert/pause', '/expert/breaks', '/expert/reports', '/expert/edits', '/expert/referrals', '/expert/profile', '/expert/questions'];
 const page$ = (p: Page) => p.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
 async function sweep(p: Page, urls: string[]) {
   await p.goto('/help'); const wrong: string[] = [];

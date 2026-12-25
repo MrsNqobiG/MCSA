@@ -36,6 +36,9 @@ export function openToBanned(url: URL): boolean {
   if (CLOSED_PARTS.some((p) => path === p || path.startsWith(p + '/'))) return false;
   return OPEN_PAGES.includes(first) || first === '_app' || (!second && first.includes('.')); // the app's own files, at the root
 }
+/** F236: a professional nobody has checked yet reads nothing a man wrote (CLAUDE.md §4). The same list, and the staff pages, which each answer for themselves. */
+const STAFF_PARTS = ['expert', 'verify', 'moderate', 'review', 'admin'];
+export const openToApplicant = (url: URL): boolean => { const [, first = '', second = ''] = url.pathname.split('/'); return openToBanned(url) || STAFF_PARTS.includes(first === 'api' ? second : first); };
 export async function bannedNow(accountId: string): Promise<boolean> {
   return !!(await getPool('operational').query(`SELECT 1 FROM operational.bans b WHERE b.account_id = $1 AND ${HOLDS} LIMIT 1`, [accountId])).rowCount;
 }

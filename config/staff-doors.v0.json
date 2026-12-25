@@ -300,6 +300,7 @@
   ],
   "ownAccount": [
     "expert/agreement",
+    "expert/tour",
     "expert/alerts",
     "expert/breaks",
     "expert/check",

@@ -1,0 +1,10 @@
+{
+  "_note": "X-39 (F235). The tour for somebody whose check is not done. ⟦COPY-UNREVIEWED⟧ Everything a man says here is made up. Five stops at most; no real man's words ever go in here. Held by tests/unit/applicant-tour.test.ts.",
+  "stops": [
+    { "title": "The wall", "what": "Men write here under a name they made up. Others answer in words, or with Respect or Solidarity.", "show": [{ "by": "Demo_Themba", "said": "Three weeks at the new job. Still nervous every morning, but I go." }, { "by": "Demo_Pieter", "said": "Respect, boet. The first month is the hardest." }], "under": "Respect 6 · Solidarity 3" },
+    { "title": "Firesides", "what": "Smaller rooms, each about one thing: being a father, work and money, loss.", "show": [{ "by": "Demo_Sizwe", "said": "My son phoned me first this week. First time in a year." }], "under": "In the room about being a father" },
+    { "title": "Asking a professional", "what": "A man asks a question without his name on it. You answer in your own words. He can also ask for a session with you. You never write to him first.", "show": [{ "by": "A man asks", "said": "I sleep badly since we lost the baby. Where do I start?" }], "under": null },
+    { "title": "Rules of the house", "what": "Any man can report a post. A person reads the report and decides. A post that sounds like danger goes to a different list, and nobody is punished for it.", "show": [], "under": null },
+    { "title": "Help", "what": "The help button is at the top of every screen. It opens without an account and without signal. People answer it, not a computer.", "show": [], "under": null }
+  ]
+}

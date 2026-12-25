@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 197,
-    "partly": 143,
+    "works": 198,
+    "partly": 144,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 180,
+    "not-found": 178,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -6402,10 +6402,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/expert/check — tests/e2e/expert-check.spec.ts, tests/e2e/applicant-wall.spec.ts",
+      "note": "F235: glad to have him, which check, what happens next, the tour, about MCSA. Not built: the wall read-only (X-40), a last known status with no signal, and \"refer a pro\" (the list does not say which screen)"
     },
     {
       "code": "X-39",
@@ -6413,10 +6413,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/expert/tour — tests/e2e/expert-check.spec.ts, tests/unit/applicant-tour.test.ts",
+      "note": "F235: five stops, made-up posts under DEMO DATA, leave at any stop"
     },
     {
       "code": "X-40",

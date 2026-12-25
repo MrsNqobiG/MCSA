@@ -14,7 +14,8 @@ import { sweepTasks } from '$lib/server/grootman-task';
 import { closeGroups, sweepReminders } from '$lib/server/booking-followups';
 import { log } from './lib/server/log';
 import { ensureRooms } from './lib/server/posts';
-import { bannedNow, openToBanned } from './lib/server/bans';
+import { isPendingExpert } from './lib/server/authz';
+import { bannedNow, openToApplicant, openToBanned } from './lib/server/bans';
 import { sweepTalk } from './lib/server/talk';
 import { sweepShoutouts } from './lib/server/shoutouts';
 import { wipeDeletedPosts, retryPresort } from './lib/server/one-post';
@@ -159,13 +160,15 @@ export const handle: Handle = async ({ event, resolve }) => {
 
   // F200: a banned man. What stays open (help first) is decided before anything is looked up, so no fault here can close it.
   // When it can't be looked up, a page still opens (it holds nobody's words by itself) and the data behind it does not.
-  if (event.locals.session?.role === 'member' && !openToBanned(event.url)) {
-    const api = event.url.pathname.startsWith('/api/') || event.isDataRequest || event.request.method !== 'GET';
-    let banned: boolean | null;
-    try { banned = await bannedNow(event.locals.session.accountId); } catch { banned = null; log.error('ban_check_failed', {}); }
-    if (api && banned !== false && !event.isDataRequest) return secure(new Response(JSON.stringify({ ok: false, reason: banned ? 'banned' : 'busy', helpUrl: '/help' }), { status: banned ? 403 : 503, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'content-security-policy': PLAIN_CSP } }));
-    if (banned && event.isDataRequest) return secure(new Response(JSON.stringify({ type: 'redirect', location: '/banned' }), { headers: { 'content-type': 'application/json', 'cache-control': 'private, no-store' } })); // how the app's router is told to go somewhere
-    if (banned) return secure(new Response(null, { status: 303, headers: { location: '/banned', 'cache-control': 'no-store' } }));
+  // F236: a professional nobody has checked yet meets the same closed door; his session says so, nothing is looked up.
+  const applicant = isPendingExpert(event.locals.session);
+  if (applicant ? !openToApplicant(event.url) : event.locals.session?.role === 'member' && !openToBanned(event.url)) {
+    const api = event.url.pathname.startsWith('/api/') || event.isDataRequest || event.request.method !== 'GET', to = applicant ? '/expert/check' : '/banned';
+    let shut: boolean | null = applicant;
+    if (!applicant) try { shut = await bannedNow(event.locals.session!.accountId); } catch { shut = null; log.error('ban_check_failed', {}); }
+    if (api && shut !== false && !event.isDataRequest) return secure(new Response(JSON.stringify({ ok: false, reason: applicant ? 'not_checked' : shut ? 'banned' : 'busy', helpUrl: '/help' }), { status: shut ? 403 : 503, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'content-security-policy': PLAIN_CSP } }));
+    if (shut && event.isDataRequest) return secure(new Response(JSON.stringify({ type: 'redirect', location: to }), { headers: { 'content-type': 'application/json', 'cache-control': 'private, no-store' } })); // how the app's router is told to go somewhere
+    if (shut) return secure(new Response(null, { status: 303, headers: { location: to, 'cache-control': 'no-store' } }));
   }
 
   const response = await resolve(event);

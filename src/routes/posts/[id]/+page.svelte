@@ -13,6 +13,7 @@
   import PostActionsSheet from '$lib/components/PostActionsSheet.svelte';
   import ReportSheet from '$lib/components/ReportSheet.svelte';
   import { Field, Toaster, toast } from '$lib/look/kit/index.js';
+  import KeptWords from '$lib/look/KeptWords.svelte';
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import { POSTS_RALLY_WINS } from '$lib/posts-rally-wins.js';
   import { refForContent } from '$lib/client-ref.js';
@@ -26,6 +27,7 @@
   const post = $derived(got?.state === 'ok' ? got.post : null);
 
   let value = $state('');
+  let keeper = $state<ReturnType<typeof KeptWords>>(); // F124: an unsent reply stays on his phone, one per post
   let replyError = $state('');
   let sending = $state(false);
   let refFor = refForContent();
@@ -86,6 +88,7 @@
     const r = await reply(fetch, post, text, refFor(post.id, text)); // the same reply sent again after a lost answer lands once
     if (r.ok) {
       refFor = refForContent();
+      await keeper?.sent();
       value = '';
       toast(copy.replySent, { kind: 'done' });
       // his words exactly as the server holds them, wherever they fall in the thread
@@ -193,7 +196,7 @@
           {:else}
             <form class="lk-form" onsubmit={sendReply} novalidate>
               <Field bind:value name="replyBody" label={copy.replyLabel} hint={copy.replyHint} multiline maxlength={POSTS_RALLY_WINS.maxPostLength} error={replyError || undefined}/>
-              {#key shown}<HeavyOffer text={value}/>{/key}
+              {#key shown}{#if /^[a-z0-9_-]{1,80}$/i.test(shown ?? '')}<KeptWords bind:this={keeper} bind:value box={`reply:${shown}`} max={POSTS_RALLY_WINS.maxPostLength}/>{/if}<HeavyOffer text={value}/>{/key}
               <button type="submit" class="lk-btn wide" disabled={!mounted || sending}>{sending ? 'Posting…' : copy.replySendLabel}</button>
             </form>
           {/if}

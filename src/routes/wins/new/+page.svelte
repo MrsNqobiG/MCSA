@@ -6,6 +6,7 @@
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import KeptWords from '$lib/look/KeptWords.svelte';
   import HeavyOffer, { carryHelp } from '$lib/look/HeavyOffer.svelte';
   import { Field, Toggle, Toaster, toast } from '$lib/look/kit/index.js';
   import { CREWS_COMMUNITY } from '$lib/crews-community.js';
@@ -17,6 +18,7 @@
 
   const copy = CREWS_COMMUNITY.mj17;
   let value = $state('');
+  let keeper = $state<ReturnType<typeof KeptWords>>(); // F124: his unfinished words stay on his phone
   let theme = $state('');
   let checked = $state(false);
   let error = $state('');
@@ -45,11 +47,11 @@
     sending = true;
     if (to) {
       const c = await say(fetch, to, 'A win: ' + body, refFor(body, to));
-      if (c.ok) { carryHelp(body); await goto('/crews/' + to); toast('Your win is in the crew chat.', { kind: 'done' }); return; }
+      if (c.ok) { await keeper?.sent(); carryHelp(body); await goto('/crews/' + to); toast('Your win is in the crew chat.', { kind: 'done' }); return; }
       error = crewWhyNot('Your win was not posted. It is still here.', c.reason); sending = false; return;
     }
     const r = await postWin(fetch, { body, theme, othersCanTry: checked, clientRef: refFor(body, theme, checked) });
-    if (r.ok) { carryHelp(body); await goto('/wins'); toast('Your win is on the wall.', { kind: 'done' }); return; }
+    if (r.ok) { await keeper?.sent(); carryHelp(body); await goto('/wins'); toast('Your win is on the wall.', { kind: 'done' }); return; }
     error = whyNot('Your win was not posted. It is still here.', r.reason);
     sending = false;
   }
@@ -67,6 +69,7 @@
     <p class="lede">{copy.lead}</p>
     <form class="lk-form panel" onsubmit={submit} novalidate>
       <Field bind:value name="winLine" label={copy.lineLabel} hint={copy.lineHint} multiline maxlength={walls.wins.maxLength} error={error || undefined}/>
+      <KeptWords bind:this={keeper} bind:value box="win" max={walls.wins.maxLength}/>
       <HeavyOffer text={value}/>
       {#if crews.length || crewCheck === 'error'}
         <fieldset><legend>Who sees it?</legend><div class="chips">

@@ -638,7 +638,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
 | X-01 | Help route on every screen | [B] keep | works (checked) | set by hand | every screen — tests/e2e/crisis-path.spec.ts, tests/e2e/help-first.spec.ts (chromium, 22 Dec 2026) — the help route is first in focus order and within three taps |
-| X-02 | Back control | [B] keep | partly works | set by hand | the phone app — tests/e2e/post-offline.spec.ts (chromium, 22 Dec 2026) — an unfinished post and journal words are kept; other boxes are not |
+| X-02 | Back control | [B] keep | partly works | set by hand | the phone app, /wins/new, /shoutouts/new, /posts/[id] — tests/e2e/kept-words.spec.ts, tests/e2e/post-offline.spec.ts (chromium, 25 Dec 2026) — F124, F126: an unfinished post, journal words, a win, a shoutout line, a reply and a report note are kept on his phone and put back. Not kept, on purpose: a question to a professional (health information) and an edit (its time window closes). A rally request and a crew charter have no free text |
 | X-03 | Status line | [D] keep | partly works | set by hand | the line above the tabs — tests/e2e/waiting.spec.ts (chromium, 22 Dec 2026) — says what waits and links to it; no "up to date" claim |
 | N79 | Offline, queued, not sent | [D] changed | works (checked) | set by hand | /settings/waiting — tests/e2e/waiting.spec.ts (chromium, 22 Dec 2026) — F43: what waits on this phone, Send now, Take it back |
 | X-04 | Encrypted offline queue and sync | [D] changed | not found in code | text search |  |

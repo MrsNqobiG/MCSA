@@ -6019,8 +6019,8 @@
       "section": "§11 Screens and states that cut across every journey",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "the phone app — tests/e2e/post-offline.spec.ts (chromium, 22 Dec 2026)",
-      "note": "an unfinished post and journal words are kept; other boxes are not"
+      "evidence": "the phone app, /wins/new, /shoutouts/new, /posts/[id] — tests/e2e/kept-words.spec.ts, tests/e2e/post-offline.spec.ts (chromium, 25 Dec 2026)",
+      "note": "F124, F126: an unfinished post, journal words, a win, a shoutout line, a reply and a report note are kept on his phone and put back. Not kept, on purpose: a question to a professional (health information) and an edit (its time window closes). A rally request and a crew charter have no free text"
     },
     {
       "code": "X-03",

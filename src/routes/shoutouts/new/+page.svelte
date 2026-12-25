@@ -7,6 +7,7 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
+  import KeptWords from '$lib/look/KeptWords.svelte';
   import HeavyOffer, { carryHelp } from '$lib/look/HeavyOffer.svelte';
   import { Field, Toaster, toast } from '$lib/look/kit/index.js';
   import { CREWS_COMMUNITY } from '$lib/crews-community.js';
@@ -19,6 +20,7 @@
   let got = $state<Shoutouts | null>(null);
   let to = $state('');
   let value = $state('');
+  let keeper = $state<ReturnType<typeof KeptWords>>(); // F124: his unfinished line stays on his phone
   let reason = $state('');
   let toError = $state('');
   let error = $state('');
@@ -44,7 +46,7 @@
     sending = true;
     const what = { to: to.trim(), line, reason: reason || null };
     const r = await sendShoutout(fetch, { ...what, clientRef: refFor(what) }); // sent again after a lost answer, it lands once
-    if (r.ok) { carryHelp(line); await goto('/shoutouts'); toast('Sent. Only he can see it, unless he shows it.', { kind: 'done' }); return; }
+    if (r.ok) { await keeper?.sent(); carryHelp(line); await goto('/shoutouts'); toast('Sent. Only he can see it, unless he shows it.', { kind: 'done' }); return; }
     if (r.reason === 'not_allowed' || r.reason === 'bad_request') toError = `You can't send a shoutout to ${to.trim()}. Check the handle.`;
     else error = r.reason === 'daily_cap' ? copy.capReachedNotice : whyNot('Your shoutout was not sent. It is still here.', r.reason);
     sending = false;
@@ -80,6 +82,7 @@
         {#if got.anyone}<Field bind:value={to} name="to" label={got.people.length ? 'Or any man, by handle' : 'His handle'} maxlength={24} error={toError || undefined}/>
         {:else if toError}<p class="err" role="alert">{toError}</p>{/if}
         <Field bind:value name="shoutoutLine" label={copy.lineLabel} hint={copy.lineHint} multiline maxlength={walls.shoutouts.maxLength} error={error || undefined}/>
+        <KeptWords bind:this={keeper} bind:value box="shoutout" max={walls.shoutouts.maxLength}/>
         <HeavyOffer text={value}/>
         <fieldset>
           <legend>Reason (optional)</legend>

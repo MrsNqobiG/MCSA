@@ -8040,6 +8040,44 @@ Limits first: the page cannot tell why his sign-in ended (a time-out, a sign-out
 **CHECKS:** RED first (the ended words were missing). `tests/e2e/signed-out.spec.ts` 3/3; with every spec that reads the signed-out state, a11y, scan-steps and the N6 batch spec: 390/390 Chromium. Unit 2,230 passed. First load 133.67 kB of 140.
 GUARD: `tests/e2e/signed-out.spec.ts`
 GUARD: `tests/unit/was-signed-in.test.ts`
+
+### F124 — X-02: a win, a shoutout and a reply he was writing are kept on his phone (25 Dec 2026)
+Limits first: X-02 stays "partly". Five boxes still lose his words if he leaves: a rally request, a question to an expert, a crew charter, a report note, and the edit boxes. The test was written first, but its first run came after the build, so there is no recorded failing run for it. Kept only where a man is signed in on the phone. Checked on Chromium only. One store more on the phone (`mcsa-drafts`): OPERATOR, this follows the rule already used for an unfinished post and journal words (encrypted, his alone, wiped at Log out); say if these three should not be kept.
+
+**WHAT:** `src/lib/box-drafts.js` keeps the words of one named box, encrypted, in the private store `mcsa-drafts`. `src/lib/look/KeptWords.svelte` sits next to a box: it keeps what he writes a moment after he stops and when he leaves, puts it back on the next visit and tells him ("Your unfinished words were still on this phone."). The page calls `sent()` once the server has his words, so they are never offered again. A reply is kept per post.
+**WHERE:** Post a win (MJ-17), Send a shoutout (N102), the reply box on a post (N8).
+**SAFE SIDES:** a visitor's words are never written down (they could turn up as the next man's); the store is on the Log out and Delete-my-data wipe list; nothing in the file can send; a box name is a plain name only.
+**SAVED PAGES:** the two "new" pages now keep something on the phone, so the saved-pages rule put them on the list the phone saves (`config/saved-pages.v0.json`); saved scripts 493.96 kB of 520.
+**TESTS THAT WERE WRONG AT FIRST:** under load both new specs looked for the phone's "signed in" store, which exists a moment before the tag is written. They now wait for the tag itself (`tests/e2e/signed-in-noted.ts`); run twice each under load with four other specs: 442/442.
+**CHECKS:** `tests/e2e/kept-words.spec.ts` 3/3; 49 specs that touch these pages, Log out, saved pages, a11y, early-tap, scan-steps: 538 passed, the 2 failures were the two new specs above, then fixed. Unit 2,239 passed. First load 133.77 kB of 140.
+GUARD: `tests/e2e/kept-words.spec.ts`
+GUARD: `tests/unit/box-drafts.test.ts`
+
+### F125 — Firefox: the empty store left after log-out, cause found and fixed (25 Dec 2026)
+Limits first: the fix is on the top branch only (`build/men-kept-words`), so pull requests below it can still show this Firefox failure until the next merge from the base carries it down; I held it there because CI for eighteen pull requests was still queued and a push to all would have cancelled every run. Shown in Firefox here, not yet in CI. `week-checkins.spec.ts:100` (the same fault on `mcsa-week`) passed here before and after, so it is covered by reasoning and by the shared code, not by a failing run of its own.
+
+**THE FAULT (open since F116):** after log-out Firefox sometimes still listed `mcsa-messages`: version 1, no tables, no rows. Nothing of his was left, but the check "the store is gone" failed. F116 guessed at it and did not cure it (CI, pull request 59, 25 Dec).
+**SHOWN HERE:** `dm.spec.ts:410` on Firefox, six runs at once: 2 failed with exactly CI's words.
+**CAUSE:** a page that only looks for a store opens it and gives the new one up when it turns out not to exist. Chromium and Safari then keep nothing. Firefox can keep the empty shell. Just after log-out the browser may still list the old store while it is being deleted, so the F116 "not listed: do not open" check lets the look through, and the shell is what is left.
+**FIX:** `src/lib/private-store.js`: after a look gives a new store up, it looks once more; a store with no tables is nobody's (a real one gets its tables in the step that makes it) and is deleted; one with tables was made by another tab meanwhile and is left alone.
+**CHECKS:** Firefox `dm.spec.ts:410` 12 of 12 at once (before: 2 of 6 failed). Firefox, every spec that uses these stores, twice: 116/116. Chromium 63/63. Safari 38/38.
+GUARD: `tests/e2e/dm.spec.ts`
+
+### F126 — X-02: a report note is kept too; what is left out is left out on purpose (25 Dec 2026)
+Limits first: X-02 stays "partly", by choice. A question to a professional is not kept on the phone: it is health information, and the storage rule keeps none of that beyond the queue. An edit to a post is not kept: its time window closes, and old words would wait on the phone for nothing. F124's list of "boxes still to do" was wrong about two: a rally request and a crew charter have no free text. Chromium only.
+
+**WHAT:** the note on Report a post (N9) is kept per post with the same piece as F124, and forgotten once the report has gone or waits in the queue.
+**CHECKS:** `tests/e2e/kept-words.spec.ts` 4/4; unit test holds that Ask an expert does not use the kept-words piece.
+GUARD: `tests/e2e/kept-words.spec.ts`
+GUARD: `tests/unit/box-drafts.test.ts`
+
+### F127 — Safari contrast reading on For family: the cause, and the test now waits for the real page (25 Dec 2026)
+Limits first: on the top branch only, like F125, so lower pull requests can still show it until the next merge from the base. Two other Safari contrast readings stay open (`look-modes.spec.ts:30`, `passphrase-step.spec.ts:32`): not looked at here. The CI failure could not be made to happen here, so the proof is the cause in the code plus 40 of 40 passing runs on mobile Safari here.
+
+**THE FAILURE:** CI, pull request 57, mobile Safari: `messages-batch-08-part2.spec.ts:15` on `/for-family` (ON-32) read `color-contrast: button`.
+**CAUSE:** the page's one button, "Share MCSA with him", is off until the page's code runs (the early-tap guard) and then fades to its real colours. The test waited for running animations to end and then scanned; when the code ran just after that wait, the scan read the button mid-fade. The same thing was found and fixed for N10 in this file (G30).
+**FIX:** the test waits for that button to be on, then for animations, then scans. Nothing is skipped and no limit changed: it now measures the colours a man reads.
+GUARD: `tests/e2e/messages-batch-08-part2.spec.ts`
 ### F129 — A skipped test failed Safari on CI: the clipboard read-back now has its own Chromium-only file (25 Dec 2026)
 Limits first: my fault, from F115, and it was not caught locally because the spare-keys tests were run here on Chromium only. Every pull request from Spare keys upward failed on Firefox, Safari and both phone browsers for this one reason until this lands.
 

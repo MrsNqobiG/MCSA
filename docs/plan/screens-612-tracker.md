@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 196 |
+| works (checked) | 197 |
 | partly works | 142 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 182 |
+| not found in code | 181 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -33,7 +33,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 11 | 19 | 0 | 0 | 0 | 1 | 0 | 22 | 0 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 9 | 19 | 0 | 2 | 0 | 5 | 0 | 37 | 0 | 0 | 2 | 2 |
+| §8 Professional (pro) journey | 10 | 19 | 0 | 2 | 0 | 5 | 0 | 36 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 22 | 0 | 0 | 0 | 1 | 0 | 8 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 4 | 11 | 0 | 0 | 1 | 1 | 0 | 33 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 13 | 12 | 0 | 4 | 0 | 1 | 0 | 19 | 0 | 1 | 0 | 1 |
@@ -448,8 +448,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
-| PR-01 | Professional notice | [P] changed | works (checked) | set by hand | /expert/notice and in the app after he makes his account — tests/tier1/pro-notice.test.ts, tests/e2e/expert-onboarding.spec.ts — F232: the server takes no details and no paper before he has read the words as they are now; what he typed waits and goes after. Notice, not consent. Wording and lawful basis for the lawyer; how long most of it is kept is open. N42 (the agreement and ethics) comes after it and is not built |
-| N42 | Professional agreement and ethics | [P] changed | not found in code | text search |  |
+| PR-01 | Professional notice | [P] changed | works (checked) | set by hand | /expert/notice and in the app after he makes his account — tests/tier1/pro-notice.test.ts, tests/e2e/expert-onboarding.spec.ts — F232: the server takes no details and no paper before he has read the words as they are now; what he typed waits and goes after. Notice, not consent. Wording and lawful basis for the lawyer; how long most of it is kept is open. N42 (F233) comes after it |
+| N42 | Professional agreement and ethics | [P] changed | works (checked) | set by hand | /expert/agreement — tests/tier1/pro-agreement.test.ts, tests/e2e/expert-onboarding.spec.ts, tests/e2e/pro-agreement.spec.ts — F233: signed before a person gets his file, not before he types his details (the spec puts it between PR-01 and E1). Words not approved by a lawyer or clinician, and the page says so. Taking notes to his own system is not in the words: it is not built |
 | E1 | Professional onboarding (your practice) | [B] keep | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | E2 | Verify credentials | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | PR-02 | Prove it's you: ID, live selfie, reference | [D] keep | not found in code | text search |  |

@@ -138,6 +138,12 @@
       "name": "The questions in the staff huddle",
       "what": "How the team asks each other how they are.",
       "group": "staff"
+    },
+    {
+      "file": "pro-agreement",
+      "name": "What a professional signs",
+      "what": "How he works with a man in danger and in a session. A lawyer must sign it too.",
+      "group": "help"
     }
   ],
   "signed": [],

@@ -101,6 +101,7 @@ test('staff: expert verification (/verify) — the documents, a human decision w
       const u = await fetch('/api/expert/credentials', { method: 'POST', body: fd });
       if (u.status !== 200) return u.status;
     }
+    const words42 = /name="wording" value="([0-9a-f]{64})"/.exec(await (await fetch('/expert/agreement')).text())![1]; await fetch('/expert/agreement?/sign', { method: 'POST', body: new URLSearchParams({ wording: words42 }) }); // N42
     return (await fetch('/api/expert/status', { method: 'POST' })).status;
   }, [handle, [...PNG]] as const);
   expect(st).toBe(200);

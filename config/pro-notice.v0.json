@@ -2,7 +2,7 @@
   "_note": "PR-01 (F232). What MCSA writes down about a professional who asks to join, read before his details or papers leave his phone. Each line was checked against the code on 25 Dec 2026. ⟦COPY-UNREVIEWED⟧ ⟦LAWYER-UNSIGNED⟧ all of it: the lawful basis for the check is a lawyer's, and how long most of it is kept is not decided ⟦OPEN-OPERATOR⟧. The checks that watch staff come from staff-watch.ts and count as part of the words. A change needs a higher `version`, its hash in `wording` and a line in `changed`; tests/tier1/pro-notice.test.ts holds that.",
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md PR-01",
   "version": 1,
-  "wording": "2dfb5569e539873e0c0d720789848daf74d9402caf7a3ac3be167f26d35a9361",
+  "wording": "26e93f4fffcb800500b8173f3f2b23b5fa30bb914c5d977f5c48b2b3ea136654",
   "changed": {
     "1": ""
   },
@@ -34,6 +34,12 @@
       "kept": "Yes, no or \"we need more\", when, the words written to you, a note for staff, and what you say if you ask for a second look.",
       "who": "The moderators and admins who check professionals. You see the answer and the words written to you, and the staff note is in your data copy.",
       "long": "Until your account is deleted. Nothing more is decided yet."
+    },
+    {
+      "what": "The agreement you sign",
+      "kept": "Which words you signed, and when.",
+      "who": "You. The log has a line that you signed.",
+      "long": "Until your account is deleted. The line in the log stays."
     },
     {
       "what": "What you do once you are verified",

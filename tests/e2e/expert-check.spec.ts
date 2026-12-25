@@ -18,6 +18,7 @@ test('he reads what is missing and why it is a no, and somebody else answers his
     expect((await page.request.post('/api/expert/notice', { headers, data: { wording: (await (await page.request.get('/api/expert/notice')).json()).wording } })).ok()).toBeTruthy(); // PR-01
     expect((await page.request.post('/api/expert/profile', { headers, data: { profession: 'Psychologist', years: '3–5', registration: 'SYNTHETIC', languages: ['English'] } })).ok()).toBeTruthy();
     for (const kind of ['certificate', 'id_document', 'proof_of_practice']) { const r = await page.request.post('/api/expert/credentials', { headers, multipart: { kind, file: { name: `${kind}.png`, mimeType: 'image/png', buffer: PNG } } }); expect(r.ok(), await r.text()).toBeTruthy(); }
+    const agreed = /name="wording" value="([0-9a-f]{64})"/.exec(await (await page.request.get('/expert/agreement')).text())![1]; expect((await page.request.post('/expert/agreement?/sign', { headers, form: { wording: agreed } })).ok()).toBeTruthy(); // N42
     const send = async () => expect((await page.request.post('/api/expert/status', { headers })).ok()).toBeTruthy(); await send();
     const item = (p: Page) => p.locator('li.item', { hasText: handle }), answer = async (p: Page, button: RegExp, him: string) => { await p.goto('/verify?why=e2e'); await item(p).getByLabel(/^Your note/).fill('synthetic staff note'); if (him) await item(p).getByLabel(/^What he reads/).fill(him); await item(p).getByRole('button', { name: button }).click(); };
 

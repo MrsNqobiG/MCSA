@@ -240,6 +240,7 @@ export const MODERATOR_TARGETS: Target[] = [
 export const ADMIN_TARGETS: Target[] = [
   { name: '/admin/break-glass (signed in)', url: '/admin/break-glass', group: 'staff' }, // F192, AD-04
   { name: '/admin/approvals (signed in)', url: '/admin/approvals', group: 'staff' }, // F188, AD-02
+  { name: '/expert/agreement (signed in)', url: '/expert/agreement', group: 'staff' }, // F233, N42
   { name: '/expert/notice (signed in)', url: '/expert/notice', group: 'staff' }, // F232, PR-01
   { name: '/expert/check (signed in)', url: '/expert/check', group: 'staff' }, // F195, PR-03, PR-04
   { name: '/staff/goodbye (signed in)', url: '/staff/goodbye', group: 'staff' }, // F190, PR-45
@@ -451,6 +452,7 @@ export async function signInAsSyntheticExpert(page: Page, opts: { enrolCode?: bo
       const u = await fetch('/api/expert/credentials', { method: 'POST', body: fd });
       if (u.status !== 200) return u.status;
     }
+    const words42 = /name="wording" value="([0-9a-f]{64})"/.exec(await (await fetch('/expert/agreement')).text())![1]; await fetch('/expert/agreement?/sign', { method: 'POST', body: new URLSearchParams({ wording: words42 }) }); // N42
     const s = await fetch('/api/expert/status', { method: 'POST' });
     return s.status;
   }, handle);

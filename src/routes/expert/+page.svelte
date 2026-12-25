@@ -113,6 +113,7 @@
   {/if}
 
   <p class="alerts-link"><a href="/expert/welcome" data-sveltekit-reload>Welcome to the team</a></p>
+  <p class="alerts-link">{#if data.signDue}<b>Please read and sign this again. </b>{/if}<a href="/expert/agreement" data-sveltekit-reload>How professionals work here</a></p>
   <p class="alerts-link"><a href="/expert/profile" data-sveltekit-reload>What men read about you</a></p>
   <p class="alerts-link"><a href="/expert/huddle" data-sveltekit-reload>Professionals' huddle</a></p>
   <p class="alerts-link"><a href="/expert/breaks" data-sveltekit-reload>Your day, and a break</a></p>

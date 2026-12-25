@@ -1,10 +1,11 @@
 <svelte:options css="injected" />
 <!-- PR-01 (F232): the words of the notice for a professional who asks to join, on its page and in the app. ⟦COPY-UNREVIEWED⟧ ⟦LAWYER-UNSIGNED⟧ -->
 <script lang="ts">
-  interface Notice { why: string[]; items: { what: string; kept: string; who: string; long: string }[]; rights: string[]; watch: { name: string; reads: string; when: string; then: string }[] }
+  interface Notice { purpose: string; why: string[]; items: { what: string; kept: string; who: string; long: string }[]; rights: string[]; watch: { name: string; reads: string; when: string; then: string }[] }
   let { notice, changed = [] }: { notice: Notice; changed?: string[] } = $props();
 </script>
 
+<p class="purpose"><b>{notice.purpose}</b></p>
 {#each notice.why as t (t)}<p>{t}</p>{/each}
 {#if changed.length}<p><b>What changed since you read it:</b> {changed.join(' ')}</p>{/if}
 {#each notice.items as i (i.what)}

@@ -299,6 +299,7 @@
     "staff/status"
   ],
   "ownAccount": [
+    "expert/agreement",
     "expert/alerts",
     "expert/breaks",
     "expert/check",

@@ -33,6 +33,7 @@ test('one registration number at a time: hidden in the queue, revealed on reques
           const r = await fetch('/api/expert/credentials', { method: 'POST', body: fd });
           if (r.status !== 200) return r.status;
         }
+        const words42 = /name="wording" value="([0-9a-f]{64})"/.exec(await (await fetch('/expert/agreement')).text())![1]; await fetch('/expert/agreement?/sign', { method: 'POST', body: new URLSearchParams({ wording: words42 }) }); // N42
         return (await fetch('/api/expert/status', { method: 'POST' })).status;
       })).toBe(200);
     };

@@ -1562,7 +1562,12 @@
     "PR-01": {
       "status": "works",
       "evidence": "/expert/notice and in the app after he makes his account — tests/tier1/pro-notice.test.ts, tests/e2e/expert-onboarding.spec.ts",
-      "note": "F232: the server takes no details and no paper before he has read the words as they are now; what he typed waits and goes after. Notice, not consent. Wording and lawful basis for the lawyer; how long most of it is kept is open. N42 (the agreement and ethics) comes after it and is not built"
+      "note": "F232: the server takes no details and no paper before he has read the words as they are now; what he typed waits and goes after. Notice, not consent. Wording and lawful basis for the lawyer; how long most of it is kept is open. N42 (F233) comes after it"
+    },
+    "N42": {
+      "status": "works",
+      "evidence": "/expert/agreement — tests/tier1/pro-agreement.test.ts, tests/e2e/expert-onboarding.spec.ts, tests/e2e/pro-agreement.spec.ts",
+      "note": "F233: signed before a person gets his file, not before he types his details (the spec puts it between PR-01 and E1). Words not approved by a lawyer or clinician, and the page says so. Taking notes to his own system is not in the words: it is not built"
     }
   }
 }

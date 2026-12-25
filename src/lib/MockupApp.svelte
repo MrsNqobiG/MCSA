@@ -350,7 +350,7 @@
     submitExpert: async (resume) => {
       if (!signedIn && sessionKnown) { del = 'signin'; return; }
       sayPro('');
-      try { const r = await api('/api/expert/status', {}); if (r?.ok) { await loadExpertStatus(); resume?.(); } else sayPro(r?.reason === 'documents_missing' ? 'Attach all three documents first.' : r?.reason === 'no_profile' ? 'Your details are missing. Go back one page, fill them in and press Continue.' : 'Could not submit. Try again.'); }
+      try { const r = await api('/api/expert/status', {}); if (r?.ok) { await loadExpertStatus(); resume?.(); } else if (r?.reason === 'agreement_first') location.assign('/expert/agreement'); else sayPro(r?.reason === 'documents_missing' ? 'Attach all three documents first.' : r?.reason === 'no_profile' ? 'Your details are missing. Go back one page, fill them in and press Continue.' : 'Could not submit. Try again.'); }
       catch { sayPro('Could not reach us. Try again — the help button still works.'); }
     },
     openExpertView: () => { window.location.href = '/expert'; },

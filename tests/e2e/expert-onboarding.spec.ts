@@ -60,7 +60,11 @@ test('professional onboarding: E1 details → E2 documents → E3 wall → human
   }
   await expect(page.locator('[data-pro-line]')).toHaveText('');
   await page.getByRole('button', { name: 'Submit for review' }).click();
-  await expect(page.locator('[data-screen-label="E3 Verification status"]')).toBeVisible();
+  // N42 (F233): he signs how professionals work here before a person gets his file, and sends it himself
+  await page.waitForURL('**/expert/agreement'); await expect(page.locator('main')).toContainText('You are never paid for sending a man to somebody.'); await expect(page.getByRole('button', { name: 'Send my file' })).toHaveCount(0);
+  expect((await (await page.request.get('/api/expert/status')).json()).submittedAt).toBeNull();
+  await page.getByRole('button', { name: 'Sign', exact: true }).click(); await expect(page.getByRole('status').filter({ hasText: 'You signed this on' })).toBeVisible();
+  await page.getByRole('button', { name: 'Send my file' }).click(); await page.waitForURL('**/expert/check'); await expect(page.locator('main')).toContainText('You sent your file on');
   const status = await (await page.request.get('/api/expert/status')).json();
   expect(status).toMatchObject({ ok: true, status: 'pending', hasProfile: true });
   expect(status.attached.sort()).toEqual(['certificate', 'id_document', 'proof_of_practice']);

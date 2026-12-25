@@ -4,6 +4,7 @@ import pro from '../../../config/pro-notice.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { ABOUT_YOU } from './staff-watch';
+import huddles from '../../../config/staff-huddles.v0.json';
 
 /**
  * MD-01 (F180) and PR-01 (F232) — what MCSA writes down about a staff member, and about a professional who asks to join. Read once, and
@@ -14,7 +15,8 @@ export type Which = 'staff' | 'pro';
 const hash = (words: unknown) => createHash('sha256').update(JSON.stringify(words)).digest('hex');
 const watch = ABOUT_YOU.map(({ name, reads, when, then }) => ({ name, reads, when, then }));
 export const NOTICE = { version: staff.version, items: staff.items, rights: staff.rights };
-export const PRO_NOTICE = { version: pro.version, why: pro.why, items: pro.items, rights: pro.rights, watch };
+/** `purpose`: the operator's own line (26 Oct), which heads the way in for all staff; it is not part of what is written down */
+export const PRO_NOTICE = { version: pro.version, purpose: huddles.purpose, why: pro.why, items: pro.items, rights: pro.rights, watch };
 /** the exact words he had in front of him */
 export const WORDING = hash([staff.items, staff.rights]), PRO_WORDING = hash([pro.why, pro.items, pro.rights, watch]);
 const SET: Record<Which, { version: number; wording: string; changed: Record<string, string>; event: string }> = {

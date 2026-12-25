@@ -10,6 +10,7 @@ import { expertBookingsWithMembers, decideBooking, setOnCall, onCallState } from
 import { devicesOf, pushPublicKey } from '$lib/server/staff-push';
 import { recordStaffRead } from '$lib/server/staff-read';
 import { beforeDecrypt, isHeld } from '$lib/server/decrypt-guard';
+import { agreementDue } from '$lib/server/pro-agreement';
 import { queueMark, type QueueMark } from '$lib/server/queue-watch';
 
 /**
@@ -78,6 +79,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
       WHERE status = 'claimed' AND claimed_by = $1 ORDER BY claimed_at LIMIT 20`, [me.accountId])).rows;
   const returned = await returnedFor(me.accountId);
   return {
+    signDue: await agreementDue(me.accountId).catch(() => false), // N42: never stands between him and his tickets
     mark,
     tickets: rows.map((r: Record<string, any>) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })),
     mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, care: r.care === true, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),

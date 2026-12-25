@@ -47,8 +47,11 @@
       <p>No awards to show. They come from a crew: when awards are running there, the men who take part get one each month.</p>
       <a class="lk-btn wide" href="/crews">Find a crew</a>
     {/if}
-    <a class="quiet" href="/profile/milestones">My milestones</a>
-    <a class="quiet" href="/?screen=profile" data-sveltekit-reload>Back to my profile</a>
+    <!-- F78: not drawn while his awards load. They sat under the "loading" line and jumped down when the list came, so a tap aimed at one landed on plain text. -->
+    {#if got !== 'loading'}
+      <a class="quiet" href="/profile/milestones">My milestones</a>
+      <a class="quiet" href="/?screen=profile" data-sveltekit-reload>Back to my profile</a>
+    {/if}
   </main>
 </LookPage>
 

@@ -5,7 +5,7 @@
 <script lang="ts">
   import { onMount, tick as settle } from 'svelte';
   import { page } from '$app/state';
-  import { goto } from '$app/navigation';
+  import { goto, preloadCode } from '$app/navigation';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PlanReminder from '$lib/PlanReminder.svelte';
@@ -13,12 +13,14 @@
   import { changeGoal, loadPlanJournals, deletePlan } from '$lib/goals-store.js';
   import { cosignState, planIdOf, PLANS_COPY } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
+  import { WAITING, watchNews } from '$lib/plan-news';
   import { loadCopies, copiesOf, takeBackCopies } from '$lib/shares-client';
   import { signedInHint } from '$lib/offline-queue.js';
 
   import walls from '../../../../../config/walls.v0.json';
 
-  let { data } = $props();
+  let data = $state(WAITING); // F54: asked for after the page opens, so the page opens with no signal
+  onMount(() => watchNews((n) => (data = n)));
   const id = $derived(planIdOf(page.params.id));
   let view = $state<'loading' | 'ready' | 'missing' | 'unavailable'>('loading');
   let row = $state<PlanRow | null>(null);
@@ -29,6 +31,10 @@
   let edit = $state({ when: '', will: '' });
   let editError = $state('');
   let confirmDelete = $state(false);
+  /** where he goes once it is deleted; set the moment the delete is done, so he is told before the next page's code has come */
+  let gone = $state(''), deleted = $state(false);
+  /** the next page's code is fetched while he reads the question: on a weak signal the move after "Yes" then waits for nothing */
+  const askDelete = () => { confirmDelete = true; for (const to of ['/better-man/plans', '/cosign'] as const) void preloadCode(to).catch(() => {}); };
   const started = $derived(page.url.searchParams.get('started') === '1');
 
   const cs = $derived(row && data.signedIn ? cosignState(row.goal, data.shares) : { state: 'none' as const });
@@ -87,13 +93,17 @@
     try {
       const all = await loadPlans(), others = all.state === 'ready' ? all.rows.filter((r) => r.id !== id).map((r) => r.goal) : [];
       await deletePlan(id);
-      // the copies other men have go too. F131: asked every time, also when this page thinks he is signed out (it may be wrong, or late)
+      deleted = true; await settle(); document.getElementById('bm09-gone')?.focus(); // told now, whatever the copies and the next page take
+      let left = false; // the copies other men have go too
+      let unknown = false; // no answer at all (no signal): the page that lists his copies would not open either
+      // F131: asked every time, also when this page thinks he is signed out (it may be wrong, or late)
       const c = await loadCopies();
-      // signed out on a phone where no man ever signed in: there is no copy to speak of
-      const left = c.state === 'signed_out' ? !!(await signedInHint().catch(() => null)) : c.state !== 'ok' || !(await takeBackCopies(copiesOf(g, others, c)));
-      await goto(left ? '/cosign?left=1' : '/better-man/plans');
+      if (c.state === 'signed_out') left = !!(await signedInHint().catch(() => null)); // on a phone where no man ever signed in there is no copy to speak of
+      else { unknown = c.state === 'error'; left = c.state !== 'ok' || !(await takeBackCopies(copiesOf(g, others, c))); }
+      gone = unknown ? '/better-man/plans?left=1' : left ? '/cosign?left=1' : '/better-man/plans';
+      await goto(gone);
     }
-    catch { await say('That did not delete. Try again.'); }
+    catch { if (deleted) gone = '/better-man/plans?left=1'; else await say('That did not delete. Try again.'); }
     finally { busy = false; }
   }
 </script>
@@ -108,6 +118,11 @@
     <h1>Plan</h1><p role="status">Loading…</p>
   {:else if view === 'unavailable'}
     <h1>Plan</h1><p role="alert">This phone's browser won't open its private storage, so the Plan can't load here. <button type="button" class="lk-btn ghost sm" onclick={load}>Try again</button></p>
+  {:else if deleted}
+    <!-- F68: the Plan is gone from this phone already. He is told now; the list opens when its code is here (Safari in CI: 5 s on the deleted Plan, no word). -->
+    <h1 id="bm09-gone" tabindex="-1">Plan deleted</h1>
+    <p role="status">It is off this phone. {gone ? 'Taking you to your Plans…' : 'Taking back any copy you shared…'}</p>
+    {#if gone}<a class="lk-btn ghost wide" href={gone} data-sveltekit-reload>Go to my Plans</a>{/if}
   {:else if view === 'missing' || !row}
     <h1>Plan not found</h1><p>This Plan isn't on this phone. It may have been deleted.</p>
   {:else}
@@ -166,6 +181,8 @@
       <h2 id="bm09-cosign">Co-signer</h2>
       {#if !data.signedIn}
         <p>Sign in to ask someone to co-sign. Your Plan works without one.</p>
+      {:else if data.waiting}
+        <p role="status">Checking the co-sign news…</p>
       {:else if data.sharesFailed}
         <p role="status">The co-sign news can't load right now.</p>
       {:else if cs.state === 'none'}
@@ -197,13 +214,13 @@
         <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={() => change((x) => setPaused(x, true), 'Paused. Nothing breaks.')}>Pause</button>
       {/if}
       {#if confirmDelete}
-        <p role="alert">Delete this Plan and its journal from this phone?{!data.signedIn || data.sharesFailed ? ' We can\'t see now whether you shared it. If you did, your grootman or the crew brother you shared it with keeps his copy until you sign in and take it back under Plans to back.' : cs.state === 'none' ? '' : ' The copy you shared goes too.'} This can't be undone.</p>
+        <p role="alert">Delete this Plan and its journal from this phone?{!data.signedIn && !data.waiting ? ' We can\'t see now whether you shared it. If you did, your grootman or the crew brother you shared it with keeps his copy until you sign in and take it back under Plans to back.' : data.waiting || data.sharesFailed ? ' If you shared a copy, we try to take it back too, and tell you if that did not work.' : cs.state === 'none' ? '' : ' The copy you shared goes too.'} This can't be undone.</p>
         <div class="row">
           <button type="button" class="lk-btn" disabled={busy} onclick={remove}>Yes, delete it</button>
           <button type="button" class="lk-btn ghost" onclick={() => (confirmDelete = false)}>Keep it</button>
         </div>
       {:else}
-        <button type="button" class="lk-btn ghost wide" onclick={() => (confirmDelete = true)}>Delete</button>
+        <button type="button" class="lk-btn ghost wide" onclick={askDelete}>Delete</button>
       {/if}
     </section>
   {/if}

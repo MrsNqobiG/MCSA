@@ -7,8 +7,11 @@
   import LookPage from '$lib/look/LookPage.svelte';
   import { planIdOf, cosignState } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
+  import { WAITING, watchNews } from '$lib/plan-news';
 
-  let { data, form } = $props();
+  let { form } = $props();
+  let data = $state(WAITING); // F54: asked for after the page opens, so the page opens with no signal
+  onMount(() => watchNews((n) => (data = n)));
   const id = $derived(planIdOf(page.url.searchParams.get('plan')));
   let view = $state<'loading' | 'ready' | 'missing' | 'unavailable'>('loading');
   let row = $state<PlanRow | null>(null);
@@ -32,8 +35,10 @@
   {#if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
   {#if !data.signedIn}
     <p>Sign in to see your co-sign requests. <a href="/signin">Sign in</a></p>
+  {:else if data.waiting}
+    <p role="status">Checking the co-sign news…</p>
   {:else if data.sharesFailed}
-    <p role="alert">No connection to the server right now, so the request can't load. Your Plan carries on.</p>
+    <p role="alert">The co-sign news can't load right now, so the request can't show. Your Plan carries on.</p>
   {:else if view === 'loading'}
     <p role="status">Loading…</p>
   {:else if view === 'unavailable'}

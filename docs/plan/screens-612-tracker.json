@@ -1377,7 +1377,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/e2e/plans-offline.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
       "note": "F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages"
     },
     {
@@ -1388,7 +1388,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/e2e/plans-offline.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
       "note": "F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages"
     },
     {
@@ -1399,7 +1399,7 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/e2e/plans-offline.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
       "note": "F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages"
     },
     {

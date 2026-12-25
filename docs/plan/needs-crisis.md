@@ -80,6 +80,9 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 - **Consent receipts (`src/lib/server/receipts.ts`) are still my F35 version, as in the earlier merge.** I added your `ask_expert` label, and kept it off the list's titles (like a help request) so the list does not say he asked a professional something. Say if that is wrong.
 - **`config/ask-expert.v0.json` is yours now.** The copy for Gemini's demo screens that had that name moved to `config/ask-expert-screens.v0.json`; it goes when HP-20 to HP-23 are built on your store.
 
+## A test of yours that can fail by chance (seen on CI, 24 Dec 2026)
+- `tests/tier1/ask-expert.test.ts:86` checks that the sealed bytes do not match `/synthetic|knee|gp/i`. Sealed bytes are random, and the two letters "gp" turn up in them now and then: on PR 43 (`131c190`) the bytes held "£GPrj" and the test failed. Nothing was leaked.
+- **Suggested:** check for the whole words that were typed (longer than two letters), or check the bytes are not the plain text. I have not changed your test.
 ## Safari's engine draws no frame on the crisis screen while the app's code is still arriving (measured 24 Dec 2026)
 - How: `/?screen=crisis` opened cold in Playwright's WebKit with every `/_app/immutable/**/*.js` held back. `requestAnimationFrame` did not fire in 6 s. The same on `/?screen=settings`, `/?screen=home`, `/?screen=help` and `/` fired at once.
 - What differs: the crisis screen has 144 letters of text at that moment; the others 383 to 1,477. Safari's engine holds back its first paint of a page with little on it while more files are expected. I have not proved that this is the reason.

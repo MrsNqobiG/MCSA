@@ -50,14 +50,17 @@
   // F13 (BM-11 "draft kept"): words he hasn't saved are kept on this phone, encrypted like the entries, until he saves or clears them
   let timer: ReturnType<typeof setTimeout> | undefined;
   let kept = { prompt: null as string | null, text: '' };
+  // F84: whether the words in the box are on the phone yet ('kept') or still on their way ('waiting'). Not shown; tests read it.
+  let draft = $state<'kept' | 'waiting'>('kept');
   async function keepNow() {
     clearTimeout(timer);
     const his = onlyStart() ? '' : text; // erased back to the start: what he took out goes too
-    if (saving || (his === kept.text && (!his || prompt === kept.prompt))) return;
-    kept = { prompt, text: his };
+    if (saving || (his === kept.text && (!his || prompt === kept.prompt))) { draft = 'kept'; return; }
+    const mine = (kept = { prompt, text: his });
     await keepDraft(kept).catch(() => {}); // storage refused: the box still has his words, and Save says so
+    if (kept === mine) draft = 'kept';
   }
-  $effect(() => { void text; void prompt; if (!mounted) return; clearTimeout(timer); timer = setTimeout(keepNow, 300); });
+  $effect(() => { void text; void prompt; if (!mounted) return; draft = 'waiting'; clearTimeout(timer); timer = setTimeout(keepNow, 300); });
   // F40: from "Want to talk about it?" the box has a start. On its own it is not his words: never kept, never saved, and not there again on Back or a reload.
   const START = 'What is on my mind today: ', onlyStart = () => text.trim() === START.trim();
   onMount(() => {
@@ -160,7 +163,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="journal" data-screen-code="N119" data-state={view}>
+<main class="journal" data-screen-code="N119" data-state={view} data-draft={draft}>
   <div class="top">
     <h1>Journal</h1>
     <button type="button" class="lk-btn ghost sm" onclick={leave}>Leave now</button>

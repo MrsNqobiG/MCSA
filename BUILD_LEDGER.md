@@ -7260,6 +7260,17 @@ GUARD: `tests/unit/saved-pages.test.ts`, `tests/e2e/saved-pages.spec.ts`
 - **Checks:** the four specs in Chromium: 24 of 24. Type ratchet and the no-JavaScript guard pass.
 GUARD: `tests/e2e/phone-mode.spec.ts`, `tests/e2e/week-checkins.spec.ts`, `tests/e2e/saved-pages.spec.ts`, `tests/e2e/targets.ts`
 
+### F54 — His Plans open and work with no signal (N91, N92, BM-09) (23 Dec 2026)
+- **Limitation first:** the count does not change: these three entries already worked with signal. With no signal he can't ask for a co-signer, see an answer or take a request back; the pages say the co-sign news can't load. One Plan's own page is not kept for a cold open (that would show the next man on the phone that there is a Plan 1): it opens from the list. The signed-in answer of the new address is tested only where there is a database. Firefox and WebKit: CI only.
+- **The fault:** his Plans are on his phone, but every Plans page asked the server for co-sign news before it opened, so with no signal none opened unless he was already on one.
+- **What works now:** the pages open first and ask after (`GET /api/cosign/news`, his own only, never stored). Until the answer comes they say "Checking the co-sign news…", and nothing says "sign in", "nobody co-signs" or "not co-signed" as a guess. The list and the page for a new Plan are kept on every phone at install; as served they hold nothing of his, signed in or not. The news is asked for again when signal returns or the browser brings the page back.
+- **Deleting a Plan with no signal** keeps him in his Plans and says a copy he shared may still be with the other man. Before, it sent him to a page that could not open.
+- **Fixed after review (6 findings):** a signed-out man who deleted a Plan before the news answered was sent to the sign-in page; the delete question left out that a shared copy goes too while the news was unknown; nothing asked again on a page left open; three lines blamed "no connection" for any failure; two tests could pass with the waiting state broken. Not done: a test of the signed-in answer without a database.
+- **A fault of mine caught by the size check:** a validation library in the new browser code added 23 kB to every phone. Replaced with plain checks; the saved total is 464 of 520 kB.
+- **Checks:** Chromium: the Plans, co-sign, goals, Better Man, kept-pages, accessibility, crisis-path, look and text-spacing specs, 312 tests: all pass but the five help-wording failures (F51). Unit and database tests 2,810 passed, 2 skipped, on the version before the review fixes; the changed unit tests ran again after. 27 of 27 audits, before the review fixes. First visit 131.91 of 132 kB. No full Chromium run for this unit.
+GUARD: `tests/e2e/plans-offline.spec.ts`, `tests/unit/plan-news.test.ts`, `tests/unit/sw-kept-pages.test.ts`
+
+
 ### F56 — What CI said about `c6f8696` in Firefox and Safari, and the test faults it showed (23 Dec 2026)
 - **Limitation first:** nothing here could be run in Firefox or Safari on this machine. Three faults stay open with their cause unknown: the log-out panel's code does not load in Safari (every run), the messages database is still listed after log-out in Firefox (one run), and the Safari browser crashed twice in two of four runs, on different tests each time.
 - **Firefox ran to the end for the first time:** 1,182 passed, 6 failed (the five help-wording failures of F51 and the log-out one above). The F49 Firefox fixes hold.
@@ -7480,6 +7491,12 @@ GUARD: `tests/e2e/waiting.spec.ts`, `tests/unit/phone-mode.test.ts`
 - **Not ours, seen in the same CI job:** the container scan reports a HIGH finding in the base image's `libc6` with no fixed version yet. That is for the Integration & CI builder.
 GUARD: `tests/unit/late-styles.test.ts`, `tests/e2e/first-paint.spec.ts`
 
+### F68 — A deleted Plan stayed on screen with no word while the next page's code came (23 Dec 2026)
+- **Limitation first:** the mechanism is proven, the reason CI's Safari was slow at that moment is not. On a real phone I have not seen it; a weak signal would produce it.
+- **The fault (CI, Safari, twice: `plans-offline.spec.ts:71` on PR 43 and `plans-batch-12-part2.spec.ts:80` on PR 47):** after "Yes, delete it" the page was still on the Plan 5 s later. Measured in the Safari engine (installed in this session with the operator's yes, 23 Dec): the move to the Plans list waits for one script file, the list page's code. Held for 6 s, the page showed the deleted Plan for 6.4 s, its button off, saying nothing. Holding the server's data or the API made no difference (0.15 s).
+- **Fix:** the moment the Plan is deleted the page says "Plan deleted. It is off this phone." with focus on that heading, and a plain link to his Plans once it knows where he goes. The next page's code is fetched while he reads the question, not after his answer. A failure after the delete no longer says "That did not delete".
+- **Checks:** `tests/e2e/plans-batch-12-part2.spec.ts` (new test: code held 3 s, told within 1.5 s) and `tests/e2e/plans-offline.spec.ts` pass in the Safari engine, 11 of 11; a wider Safari run of this session's fixes (waiting, log-out, contrast, scene, dead-zone, sponsor code, first paint, free sessions, a11y) passed 229 with the five builder-note pages failing and one course vote test failing once (a link tap that did not move the page; 8 of 8 on its own, cause not found).
+GUARD: `tests/e2e/plans-batch-12-part2.spec.ts`
 ### F70 — `main` (83717f9: PRs 31, 34, 41, 49 to 53) merged in (23 Dec 2026)
 - **Limitation first:** Chromium only before the push; Firefox, Safari and the phone sizes are for CI. Three things here touch the Crisis builder's files and are written up for that builder in `docs/plan/needs-crisis.md` (below). Entries F63 and F64 were F60 and F61 until this merge; main had taken those numbers. This entry is numbered after the ones waiting on the branches stacked above (F65 to F69).
 - **Fifteen files conflicted. How each was settled:**
@@ -7529,6 +7546,108 @@ GUARD: `tests/e2e/app-notice.spec.ts`
 - **How it showed:** CI, Chrome phone size, `passphrase-step.spec.ts:27` on `ee08bec`: "color-contrast .primary" on the delete panel, straight after it opened. 1,262 other tests passed.
 - **Fix:** the test's check waits for the panel to finish easing in (`settled()`), as the other contrast checks do. 24 of 24 on the Chrome phone size.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
+
+### F77 — DEFECT: what a man did in a phone's first moment with no signal was not kept (24 Dec 2026)
+- **Limitation first:** found from three Firefox failures on CI (`protect-offline.spec.ts:134` and `:207`, `today-card.spec.ts:89`). Firefox is not installed here, so the proof is in Chromium, where the same moment is held open on purpose. For `today-card` the cause is inferred, not proven: its fix is a wait in the test only. The same one line was added for messages (`act`), which has no test of its own.
+- **The fault:** the first time a man opens the app on a phone (or after a log-out), the phone asks the server who he is and records it. Until that record is written, nothing can be kept. A report, block, mute or post made in that moment with no signal was answered "we can't say if it was sent" or "Not posted", when waiting a few hundredths of a second would have kept it. Slow Firefox on CI stretched the moment enough to hit it.
+- **Fix:** `src/lib/message-store.ts` `namedSoon`: a report, block, mute, message or post waits for that record, for at most 1.5 seconds, before it is kept. If the record never comes it is told as before; nothing is claimed.
+- **Checks:** two new tests hold the server's "who he is" answer back until after he has pressed: `protect-offline.spec.ts` (report) and `post-offline.spec.ts` (post). Both fail without the fix, with CI's exact words, and pass with it. `today-card.spec.ts` now waits until the saved posts can be found with no signal before it goes on.
+GUARD: `tests/e2e/protect-offline.spec.ts`, `tests/e2e/post-offline.spec.ts`
+
+### F78 — DEFECT: links under "My awards" moved as the list loaded, so a tap could land on nothing (24 Dec 2026)
+- **Limitation first:** fixed on My awards only. At least 18 other pages have a "Back to…" link under a part that loads and so can move in the same way; they are not changed here. It belongs with the shared loading states, as one rule for all pages.
+- **The fault (CI, Safari and Safari phone size, three times: `course-votes.spec.ts:27`):** the links at the foot of My awards were drawn under the "loading" line. When his awards arrived they jumped down, and a tap aimed at "Course awards" landed on plain text. The page stayed where it was.
+- **Fix:** those links are drawn only once the list has been read (also when it fails or he is signed out). The help link is not one of them and is always there.
+- **Checks:** `tests/e2e/crew-huddles.spec.ts` (new test: the list is held; no link while it loads, help still there; links after).
+GUARD: `tests/e2e/crew-huddles.spec.ts`
+
+### F79 — Two contrast checks of ours read a screen mid-fade on Safari; Firefox's lost presses traced and handed over (24 Dec 2026)
+- **Limitation first:** the Firefox failures are not fixed. Their cause is in the test driver, the test setup is the CI builder's, and the one setting tried did not help. Until that is settled a Firefox run can still fail on one to three tests by chance. A wrong lead cost time first: an explicit close of a cancelled storage connection made no difference and was taken out again.
+- **Safari (CI, `delete-reply-lost.spec.ts:33` three times, `profile-details.spec.ts:21` once):** "color-contrast" on a panel or button just after it appeared. The same mid-fade reading as F75. Both checks now wait for the screen to settle. Safari's engine here: 39 of 39.
+- **Firefox (CI, `goals.spec.ts:50` and `:99`, `week-checkins.spec.ts:100`):** reproduced here, 2 to 4 failures in 180 under load. A listener on the page showed the failed press arrived as a finger-up with no finger-down, 25 to 80 ms after the driver scrolled the button into view. The app was ready and its storage answered at once. Written up with the numbers in `docs/plan/needs-ci.md`.
+GUARD: `tests/e2e/delete-reply-lost.spec.ts`, `tests/e2e/profile-details.spec.ts`; for the Firefox presses: none possible — the fault is in the test driver, not in code this session may change (`docs/plan/needs-ci.md`)
+
+### F80 — Two no-signal tests cut the signal before the phone had asked who he is (24 Dec 2026)
+- **Limitation first:** this corrects F77. F77 closed a real gap (proven in Chromium), but it was not what CI's Firefox was hitting: `protect-offline.spec.ts:134` failed again with F77 in place (`135a164`). The same early cut may sit in other no-signal tests that have not failed yet; only the two that failed on CI are changed.
+- **Cause, measured in Firefox on two CPU cores (1 failure in about 45 runs):** a probe in the app showed the test cut the signal 250 ms after the phone began asking the server who he is, and the answer came back as an error. The tests waited for "network quiet", which on a slow machine arrives before that question is sent. With no answer the phone cannot keep anything for him, by design, and it said so honestly.
+- **For a real man:** this needs the signal to drop within about a second of his first ever Home on a phone. He is told "we can't say if it was sent. Check your signal and try again." Nothing is lost or claimed. No app change.
+- **Fix (tests only):** the two tests wait for the server's answer itself before cutting the signal. Firefox on two cores: 120 of 120 after, in four rounds.
+GUARD: `tests/e2e/protect-offline.spec.ts`
+
+### F81 — Two more tests of ours raced the app on CI's Firefox (24 Dec 2026)
+- **Limitation first:** each was seen once on CI and neither was reproduced here; the causes are read from the code and CI's output, not measured. Other tests open a phone store the same unguarded way (about fifteen places) and are unchanged.
+- **`delete-reply-lost.spec.ts:43` (waited 120 s for "Check again"):** the checking panel shows while the app is still looking. The test gave the signal back at that moment, so the look itself got the server's answer and the panel moved on with no button left. The test now waits for the look to end first. No app fault: the app found out the truth sooner.
+- **`dm.spec.ts:337` ("'entries' is not a known object store name"):** the test's helper opened the message store just after the app's own look-without-making had ended, so the helper created an empty store itself and then could not read it. The helper now refuses to create one and reports nothing kept.
+GUARD: `tests/e2e/delete-reply-lost.spec.ts`, `tests/e2e/dm.spec.ts`
+
+### F82 — The scene test signed him out before the page knew he was signed in (24 Dec 2026)
+- **Limitation first:** seen once (Chromium on CI, `e3c9bdb`) and not reproduced here; the cause is read from CI's page snapshot and the code. Two other failures in that run are not fixed: `today-card.spec.ts:20` got "too many sign-ups" (429) from the test server, which waits on the operator's answer about the test-only sign-up limit, and Safari read a heading's size unchanged after large text was set (`native-look.spec.ts:31`, not this session's test, seen once).
+- **`profile-scene.spec.ts:92`:** the page asks the server who he is as it opens. The test cleared his cookies while that question was still on its way, so the answer was "signed out" and the page kept his pick on the phone and moved on, which is right for a signed-out man. The test now waits until the page knows he is signed in.
+GUARD: `tests/e2e/profile-scene.spec.ts`
+
+### F83 — The post tests cut the signal before the phone knew who he is, as F80 (24 Dec 2026)
+- **Limitation first:** seen once (Firefox on CI, PR 60 `7700013`, `post-offline.spec.ts:291`) and not reproduced here; the cause is taken from F80, where the same thing was measured. Only a first Home through this file's `toHome` helper is covered; the few tests that open Home directly are unchanged.
+- **What happened:** the post was refused honestly ("Not posted. Your words are still here.") instead of kept, because the signal was cut before the server had told the phone who he is. No app change.
+- **Fix (tests only):** on a first Home after joining, `toHome` waits for that answer. A first try that waited on every Home broke eight tests, because later visits do not ask again; it was narrowed before anything was pushed. Firefox on two cores: 26 of 26. Chromium with the two sister files: 23 of 23.
+GUARD: `tests/e2e/post-offline.spec.ts`
+
+### F84 — "Leave now" in the journal can lose the last words on a slow phone; said plainly, and the test no longer asks for more than is promised (24 Dec 2026)
+- **Limitation first, and a decision for the operator:** "Leave now" is the quick way out of the journal. By design it waits at most 200 ms for his unsaved words to reach the phone, then leaves. Words typed more than about a third of a second before are already kept. Words typed in the last moment before the press can be lost on a slow phone, with no message, because he has already left. This was true before today; the test hid it by passing on fast machines. Waiting longer would keep the words and make the quick way out slower. Recommended: leave it as it is.
+- **What CI showed (mobile Safari, PR 47 `95df1f5`, `journal.spec.ts:214`):** the test typed and pressed "Leave now" in the same instant, and on that machine the encrypted write took longer than 200 ms, so the draft was not there on return.
+- **Change:** the journal marks, for tests only and not shown, whether the words in the box are on the phone yet (`data-draft`). The test waits for that before pressing "Leave now", so it proves what is promised: words on the phone survive the quick way out. No change to what a man sees or to the 200 ms.
+- Safari's engine: 22 of 22. Chromium with the accessibility run: 196 of 196. Types unchanged at 233.
+GUARD: `tests/e2e/journal.spec.ts`
+
+### F85 — The Goals tests no longer lose a press in Firefox (24 Dec 2026)
+- **Limitation first:** this covers only the presses in `goals.spec.ts` and the "Save my goal" press in four other test files. Every other test can still lose a press in Firefox the same way; a fix for all of them belongs in the test setup (`docs/plan/needs-ci.md`). `week-checkins.spec.ts:101` still failed once in 180 here, at a page load inside a poll (line 103), which is a different fault and stays open.
+- **Cause (measured, F79):** when the driver scrolls a button into view and presses in one step, Firefox can deliver the finger-up with no finger-down, and nothing is pressed. CI hit it again on the Goals form (`goals.spec.ts:109` on PR 43 `e9073c1`, `journeys.spec.ts:53` on PR 59).
+- **Fix (tests only):** a helper, `pressInView`, scrolls the button into view, lets two frames pass, then presses once. No retry and no longer timeout.
+- **Measured in Firefox, the same mix that failed 2 to 4 times in 180 before:** with only "Save my goal" covered, 1 in 180 (a different, uncovered press in the same file); with every press in the Goals file covered, 0 lost presses in 180.
+GUARD: `tests/e2e/targets.ts` (`pressInView`), `tests/e2e/goals.spec.ts`
+
+### F86 — The journal test waits for the page "Leave now" sends him to before opening the next one (24 Dec 2026)
+- **Limitation first:** not reproduced here; the fix follows from where the fault sits, and the fault is rare (once on CI: Firefox 2/3, PR 58 commit `743b8c2`, `journal.spec.ts:216`). Other tests that open a page straight after the app itself has sent the browser somewhere can still hit it.
+- **What failed:** `page.goto: <unknown error>` in Firefox. Until now every sighting was the first page opened after the sign-in form (seven times). This one was the first page opened after "Leave now", which also sends the browser to another page (`location.replace('/')`). So the common cause is wider than sign-in: Firefox refuses a goto that arrives while an earlier move to another page is still under way. The test had only checked that the address had changed, not that the page had arrived.
+- **Fix (test only):** wait for that page to load, then open the next. No retry, no longer timeout. The same reading is passed to the CI builder for the sign-in helper (`docs/plan/needs-ci.md`).
+GUARD: `tests/e2e/journal.spec.ts`
+
+### F87 — The "what you earned" line no longer disappears when a man taps through a lesson quickly (24 Dec 2026)
+- **Limitation first:** shown by a test that holds one answer back on purpose; the real-world case (a slow or uneven connection) was seen once on CI and not on a real phone. The points themselves were never lost: only the line that tells him.
+- **What failed on CI:** `challenges.spec.ts:88` (BM-25), mobile Chrome, PR 57 commit `7d1b730`: he finished a track and no "+5 Man Power for learning." line appeared.
+- **Cause (in the app, F9):** each lesson step sends its own save. The answer to every step but the last says "nothing earned". The page copied every answer into the line, so when the answer to step 3 arrived after the answer to the last step, it wiped the line he had just been shown.
+- **Fix:** an answer that earned nothing no longer touches the line (`src/lib/MockupApp.svelte`, `saveLessonProgress`).
+- **Test first:** a new test holds the answer to step 3 back until the line is on screen, then lets it through and checks the line is still there. It failed before the fix and passes after. Chromium `challenges learn a11y`: 194 of 194. Types unchanged at 233.
+GUARD: `tests/e2e/challenges.spec.ts` (F87)
+
+### F88 — The no-signal Home test no longer breaks the phone store it is about to test (24 Dec 2026)
+- **Limitation first:** the cause is read from the code and from the same fault measured in F81, not reproduced for this test (it needs the test's look to land before the app's first save, which happened on CI's Firefox and not here). 16 other places in the tests still open a phone store with nothing to stop the browser making one; each can do the same harm if it runs early. F77's fix for this test was aimed at the wrong cause and is superseded.
+- **What failed on CI:** `today-card.spec.ts:90`, Firefox 3/3, PR 46 commit `9308b97`: with no signal, Home said "We could not get the posts" for 15 s and never showed the posts the phone had last seen.
+- **Cause (the test):** before going offline the test opens the phone's message store to check that nothing readable is in it. Its open had nothing to stop the browser creating the store. When it ran before the app had made its own, it left an empty store with no shelves; the app then found a store already there, could put nothing in it, and so had no posts to show.
+- **Fix (test only):** wait until the app's store is there, and make the test's own open create nothing. No retry, no longer timeout.
+- **Checked:** Firefox on 2 cores, `today-card` ×4: 16 of 16.
+GUARD: `tests/e2e/today-card.spec.ts`
+
+### F89 — Two "post with no signal" tests no longer act before the app has got there (24 Dec 2026)
+- **Limitation first:** neither failure was reproduced here; both fixes follow from reading the test against the app, on a CI run where the machine was unusually slow (other jobs of that hour stalled for 28 minutes). My first try for the second test (wait for the "who is here" answer on the second man's Home) was wrong: that question is not asked there, the test hung here, and it was never pushed.
+- **What failed on CI (Firefox 3/3, PR 57 commit `039e9ce`):** `post-offline.spec.ts:243`, the refusal notice never showed; `post-offline.spec.ts:133`, the "something waits" mark was still set for the second man.
+- **Cause of :243 (the test):** it holds the post at the server's door and lets it go by calling `answer()`. On a slow machine `answer()` was called before the post had been sent; it did nothing, and the post then waited for ever. Now the test waits until the post is at the door.
+- **Cause of :133 (the test):** the mark is worked out again for the man now here when the phone next tries to send, behind the page. The test read it at once. Nothing of the first man's is shown or sent to the second man (the test checks both before this line); the mark itself shows him nothing. Now the test waits for the mark to go.
+- **Checked:** Firefox on 2 cores, `post-offline` ×3: 39 of 39.
+GUARD: `tests/e2e/post-offline.spec.ts`
+
+### F90 — The test-only sign-up limit is doubled, by the operator's decision (24 Dec 2026)
+- **Limitation first:** this buys room, it does not remove the cause. The Chromium job signs up a new synthetic man in most of its ~1,300 tests from one address; at the present growth it will reach the new ceiling too. The lasting answer (tests sharing a signed-in man where the test does not need a new one, or the job split in two) is the Integration & CI builder's to choose. The two files changed here are theirs; the change was made on the operator's direct yes and is listed for them in `docs/plan/needs-ci.md`.
+- **Decision:** operator, 24 Dec 2026, in answer to "May the test-only sign-up multiplier go from 10 to 20, with the live app's limit unchanged?": "Raise test limit".
+- **What changed:** `RATE_LIMIT_MULTIPLIER` from 10 to 20 in `.github/workflows/ci.yml` and `playwright.config.ts`. Tests now get 1,200 sign-ups an hour from one address instead of 600.
+- **What did not change:** the live limit (60 an hour per address, `src/routes/api/auth/signup/+server.ts`), and the rule that a production server refuses to start with any multiplier (`src/lib/server/env.ts`), which its test still proves. No test reads the multiplier's value to expect a refusal (checked by search: the e2e tests that expect a 429 stub the answer themselves).
+- **Why:** measured on 24 Dec: the Chromium job (about 1,300 tests, 21 minutes, one address) passed 600 sign-ups and one test failed on a 429 in five runs that day, a different test each time.
+GUARD: `tests/tier1/shared-limits.test.ts` (production refuses the multiplier)
+
+### F92 — Seven more of my tests can no longer make an empty phone store (24 Dec 2026)
+- **Limitation first:** a guard on tests, not a fix to the app, and no failure was traced to these seven places. The help queue's store (`mcsa-queue`) is opened the same unguarded way in six of the Crisis builder's tests; those are theirs and are unchanged.
+- **Why:** F81 and F88 showed that a test which opens one of the app's phone stores before the app has made it creates an empty one, after which the app can save nothing there. The same open stood in `contact`, `courses`, `goals`, `journal` (twice), `post-offline` and `week-checkins` specs.
+- **What changed:** each of those opens now refuses to create the store (`onupgradeneeded` aborts) and fails at once with "the app has not made this store" where it could only have hung before.
+GUARD: `tests/e2e/journal.spec.ts` (and the five other specs named: the open that refuses to create)
 ### F64 — The page-load failure report names the sent form and anything left unanswered (23 Dec; PR 31, Firefox, asked by the supervisor)
 - **What happened:** `tests/e2e/expert-refresh.spec.ts` stopped once in CI after a verifier pressed "Verify": no "load" in 30 seconds. Firefox's lines show the new `/verify` page had arrived and was waiting for its seven script files, so the server had answered. **Why those files did not come is not known.** 240 presses under load here did not repeat it. Nothing in the app was changed for it.
 - **DEFECT in the report:** it printed the last 60 server lines, about two seconds on a busy run, so the press itself could not be seen. It now also prints every form sent to a page and every request with no answer when the test gave up.
@@ -7578,6 +7697,11 @@ GUARD: `tests/e2e/signed-out-help.spec.ts` (F67: two tests failed first; a third
 - **The two early-press features together (asked by the Crisis builder):** this branch replays the last button tapped before the code ran; main keeps an early "I'm not safe right now" and asks him. They cannot both act: the replay never records a button that belongs to a form, and that button belongs to the help form. New test below proves it; main's own tests of the question (asked once, sent only on Yes) pass on the merged code, 32 of 32 over two rounds.
 GUARD: `tests/e2e/early-tap-counts.spec.ts` (F93: an early "I'm not safe right now" is never kept to be pressed again)
 
+### F94 — The messages test scanned a sheet that was still fading in (24 Dec 2026)
+- **Limitation first:** a fault in my test, seen once (mobile Safari, PR 47 commit `ea60280`, 1 failed of 676); not reproduced here. Two other contrast readings on Safari's engine the same day (the composer's button in `look-modes.spec.ts`, a button on /for-family) are NOT explained by this: neither has a fade, and they stay open.
+- **What happened:** `tests/e2e/dm.spec.ts` waited a fixed 0.4 s for a sheet to finish coming in, then ran the contrast scan. On a slow CI machine the sheet (which fades in, `src/lib/look/look.css`) was not finished, and the scan read `color-contrast` on it.
+- **Fix:** the test waits until nothing on the page is still moving (`settled`, `tests/e2e/targets.ts`), not for a fixed time.
+GUARD: `tests/e2e/dm.spec.ts` (`clean` waits with `settled` before the scan)
 ### F97 — My F93 test could not press the button on Safari's engine (24 Dec 2026)
 - **Limitation first:** I ran F93's new test in Chromium only before pushing it. It failed on CI in WebKit and mobile Safari (PR 5, `f392bbb`), and fails the same way here.
 - **DEFECT (test):** `tests/e2e/early-tap-counts.spec.ts` "F93: an early I'm not safe right now…" timed out at its click. Cause, measured: while the page's code is held back, Safari's engine gives the crisis screen no animation frame (none in 6 s; Settings, Home, Help and the landing page each get one at once), and Playwright's click waits for a frame. The crisis screen has 144 letters of text; the others have 383 or more. The test now sends the press straight to the button. What it proves is unchanged: the button belongs to the `help-now` form and the early press is not kept to be pressed again.

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { settled } from './targets';
 import { openGate } from './gate';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
@@ -154,7 +155,7 @@ test('Not now tells the man who asked nothing, and may become a yes; Withdraw ta
 });
 
 const clean = async (page: Page) => {
-  await page.waitForTimeout(400); // a sheet has finished coming in: axe reads its real colours
+  await settled(page); // F94: a sheet has finished coming in, however slow the machine: axe reads its real colours (a fixed 0.4 s was not always enough in CI)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
 };
@@ -336,7 +337,9 @@ test('MS-25: removing a conversation takes it out of his inbox only', async ({ p
 /** what is in the phone's message store, as stored (sealed), and how many */
 const kept = (p: Page) => p.evaluate(async () => {
   if (!(await indexedDB.databases()).some((d) => d.name === 'mcsa-messages')) return { n: 0, raw: '' };
-  const d: IDBDatabase = await new Promise((ok) => { const r = indexedDB.open('mcsa-messages'); r.onsuccess = () => ok(r.result); });
+  // F81: if the app's store vanished between the look above and this open, the open would MAKE an empty one; it is refused instead
+  const d: IDBDatabase | null = await new Promise((ok) => { const r = indexedDB.open('mcsa-messages'); r.onupgradeneeded = () => r.transaction?.abort(); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); });
+  if (!d) return { n: 0, raw: '' };
   const all: { iv: Uint8Array; ct: Uint8Array }[] = await new Promise((ok) => { const r = d.transaction('entries').objectStore('entries').getAll(); r.onsuccess = () => ok(r.result); });
   d.close(); return { n: all.length, raw: all.map((x) => JSON.stringify(x, (_, v) => (v instanceof Uint8Array ? new TextDecoder('latin1').decode(v) : v))).join('') };
 });
@@ -443,10 +446,9 @@ test('F20: a message that waits goes only as the man who wrote it, a refused one
   // an empty one made again by the signed-out page is not the same fault as his messages left behind.
   try { await expect.poll(async () => page.evaluate(async () => (await indexedDB.databases()).some((d) => d.name === 'mcsa-messages'))).toBe(false); }
   catch (e) {
-    // F132: opening it to look would itself make an empty one, so "no stores" could not tell "gone by now" from "left empty".
-    // List once more first: if it is no longer listed, the delete was only slow, and the failure says so.
-    const inside = await page.evaluate(() => new Promise<string>(async (done) => {
-      if (!(await indexedDB.databases()).some((d) => d.name === 'mcsa-messages')) { done('no longer listed: the delete took more than 5 s'); return; }
+    // What the browser lists BEFORE the probe opens it (the open below makes an empty version 1 itself if none is there).
+    const listed = await page.evaluate(async () => JSON.stringify((await indexedDB.databases()).filter((d) => d.name?.startsWith('mcsa-messages'))));
+    const inside = listed + ' then ' + await page.evaluate(() => new Promise<string>((done) => {
       const r = indexedDB.open('mcsa-messages');
       r.onerror = () => done('could not be opened'); r.onblocked = () => done('blocked');
       r.onsuccess = () => {

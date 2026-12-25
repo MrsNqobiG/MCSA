@@ -462,7 +462,7 @@
       const back = (/** @type {string} */ box) => [body, box].filter((w) => w?.trim()).join('\n');
       logic.setState((/** @type {any} */ st) => (st.x_rallyFor === postId ? { comment: back(st.comment) } : { x_rallyText: { ...st.x_rallyText, [postId]: back(st.x_rallyText?.[postId]) } }));
     },
-    saveLessonProgress: (trackId, done) => { api('/api/learn/progress', { trackId, done }).then((r) => logic.setState({ x_earned: r?.manPower })).catch(() => {}); },
+    saveLessonProgress: (trackId, done) => { api('/api/learn/progress', { trackId, done }).then((r) => { if (r?.manPower) logic.setState({ x_earned: r.manPower }); }).catch(() => {}); }, // F87: an earlier step's answer, landing late, earned nothing and must not wipe the line
     setOnCall: async (active) => {
       try { const r = await api('/api/expert/oncall', { active }); if (r?.ok) logic.setState({ x_onCall: { active: r.active, isBackup: r.isBackup }, onCall: r.active }); }
       catch { /* unchanged on failure */ }

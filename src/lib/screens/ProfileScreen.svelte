@@ -31,7 +31,11 @@
     </div>
     <div class="lk-card lk-rows list">
       <button class="lk-row" data-action="goBigBro" onclick={v.goBigBro}><img class="lk-av" src="/avatars/a9.png" alt="" width="44" height="44" /><span class="tx"><b>My grootman</b><small>{v.profileName ? 'The man who walks beside you' : 'James · next call Thursday'}</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
-      <button class="lk-row" data-action="goMap" onclick={v.goMap}><span class="lead"><Icon name="map" /></span><span class="tx"><b>Majita across SA</b></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
+      {#if v.profileName}<!-- F105: signed in, the row opens the real count; signed out it stays the design's sample screen -->
+        <a class="lk-row" href="/majita/map" data-action="goMap" data-map-link><span class="lead"><Icon name="map" /></span><span class="tx"><b>Majita across SA</b></span><span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span></a>
+      {:else}
+        <button class="lk-row" data-action="goMap" onclick={v.goMap}><span class="lead"><Icon name="map" /></span><span class="tx"><b>Majita across SA</b></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
+      {/if}
       <button class="lk-row" data-action="goExperts" onclick={v.goExperts}><span class="lead"><Icon name="badge" /></span><span class="tx"><b>Find an expert</b><small>Verified, free, funded by MCSA</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
       <a class="lk-row" href="/profile/edit" data-edit-link><span class="lead"><Icon name="user" /></span><span class="tx"><b>Edit profile</b><small>Your avatar, and which rooms others see</small></span><span class="chev"><Icon name="chevron" size={18} /></span></a>
       {#each [['calendar', '/profile/days', 'Days you showed up'], ['flag', '/profile/milestones', 'My milestones'], ['heart', '/profile/awards', 'My awards'], ['star', '/profile/man-power', 'My Man Power'], ['user', '/profile/preview', 'How others see me']] as [icon, href, name]}<a class="lk-row" {href}><span class="lead"><Icon name={icon} /></span><span class="tx"><b>{name}</b></span><span class="chev"><Icon name="chevron" size={18} /></span></a>{/each}

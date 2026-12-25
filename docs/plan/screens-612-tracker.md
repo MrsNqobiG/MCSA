@@ -8,9 +8,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 161 |
-| partly works | 63 |
-| demo only | 6 |
+| works (checked) | 164 |
+| partly works | 61 |
+| demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 20 |
@@ -27,11 +27,11 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | not started (set by hand) | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | §1 A man's first visit: install, welcome and onboarding | 13 | 13 | 0 | 0 | 4 | 2 | 8 | 3 | 1 | 0 | 0 | 5 |
-| §2 Majita: the brotherhood | 48 | 4 | 2 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 1 |
+| §2 Majita: the brotherhood | 49 | 4 | 1 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 16 | 18 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 0 | 6 |
 | §4 Help: the human safety net | 12 | 4 | 0 | 0 | 4 | 3 | 1 | 29 | 0 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
-| §6 Profile and Settings | 30 | 14 | 0 | 0 | 0 | 1 | 0 | 10 | 0 | 2 | 0 | 2 |
+| §6 Profile and Settings | 32 | 12 | 0 | 0 | 0 | 1 | 0 | 10 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 51 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 6 | 1 | 0 | 2 | 0 | 4 | 0 | 59 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 0 | 3 |
@@ -108,7 +108,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MJ-23 | Your week | [D] NEW | works (checked) | set by hand | /majita/week — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3: real; Plan steps are added on the phone. "Can we talk?" joins the backed count with M18 |
 | MJ-24 | Your week in check-ins (opt-in) | [D] NEW | works (checked) | set by hand | /majita/week/check-ins — tests/e2e/week-checkins.spec.ts (chromium, 23 Dec 2026) — F46: opt-in, on this phone only, encrypted, with his health consent |
 | MJ-03 | Heavy-day help card (heaviest face) | [D] changed | not found in code | text search |  |
-| A13 | Majita map | [B] changed | demo only | mock-up inventory, set by hand | /majita/map — tests/e2e/majita-batch-05-part1.spec.ts (chromium pass 19 Dec 2026, production build) — synthetic aggregates; mood layer is the open mood-ring question |
+| A13 | Majita map | [B] changed | works (checked) | mock-up inventory, set by hand | /majita/map — tests/e2e/majita-map.spec.ts (his yes, province, counted once, change, no signal, stop; Chromium, mobile Safari, Firefox 24 Dec 2026), tests/tier1/map-count.test.ts, tests/tier1/profile-and-map-province.test.ts — F105: the real count from /api/map, rounded, hidden under 10; shown after his check-in or Not today; his yes, province and no are saved. No moods (operator question open). Wording unreviewed; consent words lawyer-unsigned |
 | A11 | Find a Fireside | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N7 | Start a Fireside (request) [B as a button; flow P] | [-] changed | works (checked) | set by hand | /firesides/request — tests/e2e/screens-firesides.spec.ts (ask, reload, waiting; a moderator approves and it opens), tests/tier1/firesides-community.test.ts — F10. The language list is the app's five |
 | A10 | Fireside (room view) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
@@ -368,7 +368,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N34 | Consent receipts | [P] keep | works (checked) | set by hand | /privacy/receipts — tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026) — F35: every yes and no, with the date we got it. The date of a change made with no signal, and locking the records, are in docs/plan/needs-crisis.md |
 | ST-19 | Receipt detail | [P] keep | works (checked) | set by hand | /privacy/receipts/[n] — tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026) — F35: the answer, whether it still counts, the words kept with it, and a file to keep |
 | N37 | Blocked list | [B] changed | works (checked) | set by hand | /settings/blocked — tests/e2e/protect-offline.spec.ts, tests/e2e/recovered-batch-1.spec.ts (22 Dec 2026) — F30: his real list; with no signal the last one this phone saw, with what still waits |
-| N35 | Download my data | [B] changed | partly works | set by hand | /settings/download-data — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — real /api/me/export; no re-confirm step |
+| N35 | Download my data | [B] changed | works (checked) | set by hand | /settings/download-data — tests/e2e/settings-batch-11-part1.spec.ts (no passphrase, a wrong one, then his real file), tests/e2e/passphrase-step.spec.ts, tests/tier1/confirm-himself.test.ts (Chromium, mobile Safari, Firefox 24 Dec 2026) — F107: the server asks for his passphrase before the file is made (SG3, from main). Wording unreviewed |
 | ST-20 | Sponsor code | [D] changed | works (checked) | set by hand | /settings/sponsor-code, /admin/sponsors — tests/e2e/sponsor-code.spec.ts, tests/tier1/sponsor-codes.test.ts (chromium, 23 Dec 2026) — F65: he types a code and that sponsor is saved for him; booking does not draw on the sponsor's pool yet; sessions a year is typed by the admin per sponsor (per contract, open) |
 | ST-21 | PIN and quick exit | [D] changed | not found in code | text search |  |
 | ST-22 | Shared phone check-up | [P] changed | partly works | set by hand | /settings/shared-phone — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — real state per row; the PIN is not asked for, and quick exit, neutral icon and leave-no-trace are not built, so no 'all done' line |
@@ -378,7 +378,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N41 | About and legal | [B] keep | partly works | set by hand | /settings/about — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — company and IO details NEEDS-SOURCE |
 | ST-27 | Contact us | [P] NEW | works (checked) | set by hand | /settings/contact, /admin/contact — tests/e2e/contact.spec.ts, tests/tier1/contact.test.ts (22 Dec 2026) — F38: he writes, an admin answers in the app, he reads it and can delete it; with no signal it waits encrypted. The promise "within two working days" is left out until a staff owner is named |
 | N38 | Log out | [B] keep | works (checked) | set by hand | the Log out panel — tests/e2e/log-out.spec.ts (chromium, 22 Dec 2026) — F42: says what goes and what has not been sent; a log-out the server did not answer is finished later |
-| N36 | Delete my account | [B] changed | partly works | set by hand | Privacy centre and /settings/keep-account — tests/e2e/leaving.spec.ts, tests/tier1/goodbye.test.ts, tests/e2e/privacy-checkin.spec.ts (22 Dec 2026) — F34: he can come back within the 30 days and keep his account, with the date shown. Left: asking for his passphrase before he deletes (docs/plan/needs-crisis.md); the lawyer sets the length |
+| N36 | Delete my account | [B] changed | works (checked) | set by hand | Privacy centre and /settings/keep-account — tests/e2e/leaving.spec.ts, tests/e2e/passphrase-step.spec.ts, tests/e2e/privacy-checkin.spec.ts, tests/tier1/goodbye.test.ts, tests/tier1/confirm-himself.test.ts (Chromium, mobile Safari, Firefox 24 Dec 2026) — F107: the server asks for his passphrase before he deletes (SG3, from main); he can come back within the 30 days and keep his account. The lawyer sets the length |
 | ST-23 | Deletion pending | [D] changed | works (checked) | set by hand | Privacy centre, after Delete — tests/e2e/delete-reply-lost.spec.ts, tests/tier1/goodbye.test.ts (22 Dec 2026) — F36: when the reply is lost the app finds out and tells him; the phone is cleared only when the server confirms. The end date is on the page he sees when he signs in again |
 | N104 | Goodbye | [D] changed | works (checked) | set by hand | /goodbye — tests/e2e/leaving.spec.ts, tests/tier1/goodbye.test.ts (22 Dec 2026) — F34: his own counts only if he asks, one question answered without his name and read by an admin, and how to come back. The words are not reviewed |
 | BM-26 | Awards (in Profile) | [D] moved from §3; renamed | works (checked) | set by hand | /profile/awards — tests/tier1/crew-huddles.test.ts, tests/e2e/crew-huddles.spec.ts (chromium, 23 Dec 2026) — F47: his crews' awards, for him alone. Course awards are not built |

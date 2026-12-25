@@ -7861,12 +7861,28 @@ Limits first: no screen uses the map count yet; A13 still shows demo numbers wit
 - Checks: full unit and tier-1 run 2,985 passed, 2 skipped, 1 todo; audits 27 of 27; Chromium profile, progress, a11y, crisis-path, privacy, map, after-checkin 274 of 274.
 GUARD: `tests/tier1/profile-and-map-province.test.ts`, `tests/tier1/map-count.test.ts`
 
+### F105 — The Majita map shows the real count, and he can say yes, give a province, or stop (A13, 24 Dec 2026)
+Limits first: wording unreviewed, and the words of the yes are lawyer-unsigned (they come from the server's config). No moods on the map: whether other men may see moods is still the operator's open question, so ST-15 is not built. ON-18 (the first reveal) is not built. The phone-shell sample map (`/?screen=map`) is still the design's demo; signed in, his profile row now opens the real page instead. Not seen on a real phone.
+- `/majita/map` reads `GET /api/map` (the Crisis builder's, main PR 63). Numbers are shown as they arrive, already hidden under 10 and rounded to 5; the page never works on them. "Too few to show" is never a zero. The demo label and the sample numbers are gone.
+- He sees today's numbers after he has checked in, or after "Not today" (operator, 19 Oct). The server does not enforce that; the page does.
+- "Count me on the map": off by default. The words of the yes are shown exactly as the server gives them. A province is his choice and can be left out. Each save sends the whole setting, so his province is never cleared by accident. "Stop counting me" erases his province. A link goes to his receipts.
+- States: loading, signed out, error with another try, saving, saved, too many changes, and no signal ("nothing changed", focus on the line).
+**DEFECT (found by the new test before push):** at double text size on a 320 px screen the province table ran off the side. Fixed in the page (fixed table layout, words may break).
+- Checks: `majita-map.spec.ts` and `majita-batch-05-part1.spec.ts` 6 of 6 on Chromium, mobile Safari and Firefox; Chromium majita, a11y, scan-steps, crisis-path, profile, native-look, early-tap, privacy 512 of 512; unit 2,205 passed, 2 skipped.
+GUARD: `tests/e2e/majita-map.spec.ts`
 ### F106 — The look test could read a screen before the app had started, then catch it easing in (24 Dec 2026)
 Limits first: a test change only. Not reproduced here; the cause is read from the code, and it is the same kind as F102. If the reading comes back, the failure line now says what was on screen (colours, any see-through layer, anything moving), so it can be settled from the log.
 **DEFECT (CI, PR 5 `bd2b21b`, mobile Safari; the fourth such contrast reading on Safari's engine):** `tests/e2e/look-modes.spec.ts:30` read one accent button on the composer as under 4.5:1. The test waited for the screen to stop moving, but before the app's code runs nothing moves, so that wait ended at once. The code then put the screen in with its 180 ms ease-in, and the scan read it part-faded.
 - The test now waits until the app's code is running (`html[data-ready]`), then for the screen to stop moving. No time limit was changed and nothing is retried.
 GUARD: `tests/e2e/look-modes.spec.ts`
 
+### F107 — Download my data and Delete my account: the passphrase step is there, so both are marked working (N35, N36, 24 Dec 2026)
+Limits first: no code changed here. The passphrase step was built by the Crisis builder (SG3, on main) and came in with F104; this entry only checks it and updates the list. A passkey is not offered, only the passphrase. Wording unreviewed; the lawyer still sets how long a deletion waits.
+- N35: with no passphrase or a wrong one he gets nothing and is told why; with the right one his real file downloads and the box is cleared.
+- N36: a wrong passphrase deletes nothing and he stays signed in; the right one deletes; he can come back within the 30 days.
+- Checks: `settings-batch-11-part1`, `passphrase-step` 12 of 12 and `leaving`, `privacy-checkin` 9 of 9, each on Chromium, mobile Safari and Firefox; `confirm-himself` and `goodbye` tier-1 14 of 14.
+- `docs/plan/needs-crisis.md`: that request is marked done.
+GUARD: `tests/e2e/passphrase-step.spec.ts`
 ### F111 — A message notice could be written just after he removed the conversation (24 Dec 2026)
 Limits first: the timing was not reproduced here; it showed once in CI. The fix closes it by rule, and the new test plays the late notice by hand.
 **DEFECT (CI, PR 68 `build-audit-test`, `tests/tier1/dm.test.ts` MS-25):** the notice for a new message is written after the message is saved and is not waited for. If he removed the conversation in that moment, the removal cleared his notices first and the late one landed after it: a notice for a conversation he had just removed. The same could happen when the message was deleted or he had already read it.

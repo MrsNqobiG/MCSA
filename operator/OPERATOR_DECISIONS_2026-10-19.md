@@ -1072,3 +1072,7 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **Now:** the app has its own dark colours, brighter and warmer than the website's, a thin warm edge on each card and one warm light at the top of the screen. The values are in `docs/extracted/overrides/theme.website.json` (`darkDeparture`), next to the website's own dark column, which is kept.
 - **This replaces, for dark mode only,** the 10 Nov rule that every dark value is the website's own.
 - **Not changed:** light mode, type on photographs, and every plain help and crisis screen or card.
+
+## 25 Dec — On a shared phone, log-out clears only the leaving man's records (operator, in chat with the full-features builder)
+- Asked: "on a shared phone, should log-out clear only the leaving man's journal and goals, instead of every man's?" Answer: "Clear only his".
+- This changes the device storage policy for log-out only. Deleting an account still clears the whole phone. Built as F135.

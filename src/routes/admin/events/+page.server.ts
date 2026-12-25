@@ -1,0 +1,43 @@
+import { fail, redirect } from '@sveltejs/kit';
+import { z } from 'zod';
+import type { Actions, PageServerLoad } from './$types';
+import { requireStaff } from '$lib/server/authz';
+import { callOffEvent, EVENT_KINDS, postEvent, staffEvents, type EventKind } from '$lib/server/events';
+import { PROVINCES } from '$lib/profile-settings.js';
+
+// plain page: the app's own code is not loaded here
+export const csr = false;
+const admin = (locals: App.Locals) => requireStaff(locals, ['admin'], 'admin role');
+
+/** N12 (F173), the staff side: post an event, call one off. Counts only, never who. */
+export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
+  setHeaders({ 'cache-control': 'no-store' });
+  const me = admin(locals), base = { kinds: Object.entries(EVENT_KINDS), provinces: PROVINCES, saved: url.searchParams.get('saved') };
+  try { return { ...base, down: false, events: await staffEvents(me.role) }; } catch { return { ...base, down: true, events: [] }; }
+};
+const sast = z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/, 'Give the day and time it starts and ends.').transform((s) => new Date(`${s}:00+02:00`)).refine((d) => !Number.isNaN(d.getTime()), 'Give the day and time it starts and ends.');
+const line = (min: number, max: number, say: string) => z.string().trim().min(min, say).max(max, say);
+const Post = z.object({
+  kind: z.enum(Object.keys(EVENT_KINDS) as [EventKind, ...EventKind[]], 'Pick a type.'), title: line(3, 80, 'Give it a name of 3 to 80 letters.'), about: line(10, 800, 'Say what it is in 10 to 800 letters.'), host: line(2, 80, 'Say who runs it.'),
+  province: z.union([z.literal(''), z.enum(PROVINCES as [string, ...string[]])], 'Pick a province, or online.'), place: z.string().trim().max(160, 'The place is too long.'),
+  tickets: z.union([z.literal(''), z.url({ protocol: /^https$/ }).max(300)], 'The tickets link must start with https://'), from: sast, to: sast
+}).refine((e) => !e.province || e.place.length >= 3, 'Say where it is.').refine((e) => e.to > e.from, 'It must end after it starts.').refine((e) => e.to.getTime() - e.from.getTime() <= 14 * 86_400_000, 'It can last 14 days at most.')
+  .refine((e) => e.from.getTime() > Date.now(), 'It must start later than now.');
+const Off = z.object({ id: z.uuid(), reason: z.string().trim().min(3).max(200) });
+export const actions: Actions = {
+  post: async ({ locals, request }) => {
+    const me = admin(locals), f = Object.fromEntries(await request.formData()), p = Post.safeParse(f);
+    const typed = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, String(v).slice(0, 1000)])) as Record<string, string>;
+    if (!p.success) return fail(400, { typed, message: `${p.error.issues[0].message} Nothing was posted.` });
+    const { province, place, tickets, ...e } = p.data;
+    try { await postEvent(me, { ...e, province: province || null, place: province ? place : null, tickets: tickets || null }); } catch { return fail(503, { typed, message: 'MCSA could not save that. Nothing was posted. Try again.' }); }
+    throw redirect(303, '/admin/events?saved=posted');
+  },
+  off: async ({ locals, request }) => {
+    const me = admin(locals), p = Off.safeParse(Object.fromEntries(await request.formData()));
+    if (!p.success) return fail(400, { message: 'Say why in 3 to 200 letters: the men read it. Nothing changed.' });
+    let ok; try { ok = await callOffEvent(me, p.data.id, p.data.reason); } catch { return fail(503, { message: 'MCSA could not save that. Open this page again to see if it went through.' }); }
+    if (!ok) return fail(409, { message: 'That event is over or was already called off.' });
+    throw redirect(303, '/admin/events?saved=off');
+  }
+};

@@ -7,6 +7,7 @@ import { sweepTimeouts } from './lib/server/triage';
 import { settle } from '$lib/server/challenges';
 import { finishStepBacks } from '$lib/server/grootman-step-back';
 import { sweepCheckIns } from '$lib/server/grootman-check-in';
+import { forgetWhoCame } from '$lib/server/events';
 import { sweepTasks } from '$lib/server/grootman-task';
 import { closeGroups, sweepReminders } from '$lib/server/booking-followups';
 import { log } from './lib/server/log';
@@ -66,6 +67,7 @@ function initOnce() {
       finishStepBacks().catch(() => { log.error('step_back_sweep_failed', {}); }); // F151: GM-35
       sweepCheckIns().catch(() => { log.error('check_in_sweep_failed', {}); }); // F153: GM-13
       sweepTasks().catch(() => { log.error('task_sweep_failed', {}); }); // F157: GM-47
+      forgetWhoCame().catch(() => { log.error('event_sweep_failed', {}); }); // F173: N12
       settle().catch(() => { log.error('challenge_settle_failed', {}); });
     }, 5 * 60_000).unref();
   }

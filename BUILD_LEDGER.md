@@ -8534,3 +8534,11 @@ Limits first. "A healthier body" and "closer to my faith" are left out: they nee
 - What others see comes from one place, for his public profile and for his own preview. His picks are in his data copy. Migration 0099.
 GUARD: `tests/tier1/aims.test.ts`
 GUARD: `tests/e2e/aims.spec.ts`
+
+### F173 — Events that are real (N12) (25 Dec 2026)
+Limits first. No event is posted, so men still see the samples, now under a line that says so; the samples go the moment staff post one. Crew link-ups are still samples. Events need signal. There is no check-in on the day. Keeping the names for a week after an event is our stand-in until the lawyer decides. The staff page is for admins only. "Before you go" is our own wording.
+- `/admin/events`: an admin posts an event or calls it off with a reason. He sees how many men are coming, never who.
+- `/events` and `/events/on/[id]`: anyone may read. "I'm coming" is private to the man; the calendar file has nothing about him in it. If it is called off he is told, and it stays on the list so nobody travels for nothing.
+- What he said yes to is in his data copy and goes with his account. Migration 0100.
+GUARD: `tests/tier1/events.test.ts`
+GUARD: `tests/e2e/events.spec.ts`

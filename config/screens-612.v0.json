@@ -1248,6 +1248,11 @@
       "status": "partly",
       "evidence": "/profile/aims — tests/e2e/aims.spec.ts, tests/tier1/aims.test.ts",
       "note": "F172: ten picks, who sees them, and where each leads. Waits for the lawyer: health and faith picks. Not built: \"Something else\" in his own words, asking when he joins, keeping it with no signal"
+    },
+    "N12": {
+      "status": "partly",
+      "evidence": "/events, /events/on/[id], /admin/events — tests/e2e/events.spec.ts, tests/tier1/events.test.ts",
+      "note": "F173: staff post events, he says he's coming (only he sees it), calendar, tickets, directions, called off is told. No event is posted yet, so he sees labelled samples. Crew link-ups are still samples; not kept for no signal; no check-in on the day (BM-19)"
     }
   }
 }

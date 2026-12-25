@@ -1,0 +1,75 @@
+import { getPool } from './db';
+import { auditEvent } from './audit';
+import { lines, notify } from './notifications';
+
+/** F173 (N12) — events staff post. OPERATIONAL store. Who is coming is his own business: he sees his own mark, staff see a count. */
+export const EVENT_KINDS = { conference: 'Conference', talk: 'Talk', braai: 'Braai', watch: 'Watch together', play: 'Play together', walk: 'Walk' } as const;
+export type EventKind = keyof typeof EVENT_KINDS;
+export interface EventIn { kind: EventKind; title: string; about: string; host: string; province: string | null; place: string | null; tickets: string | null; from: Date; to: Date }
+export interface EventCard { id: string; kind: string; title: string; about: string; host: string; province: string | null; place: string | null; tickets: string | null; from: string; to: string; off: string | null; coming: boolean }
+type Row = { id: string; kind: EventKind; title: string; about: string; host: string; province: string | null; place: string | null; tickets_url: string | null; starts_at: Date; ends_at: Date; off_reason: string | null; mine?: boolean };
+const COLS = 'e.id, e.kind, e.title, e.about, e.host, e.province, e.place, e.tickets_url, e.starts_at, e.ends_at, e.off_reason';
+const card = (r: Row): EventCard => ({ id: r.id, kind: EVENT_KINDS[r.kind], title: r.title, about: r.about, host: r.host, province: r.province, place: r.place, tickets: r.tickets_url, from: r.starts_at.toISOString(), to: r.ends_at.toISOString(), off: r.off_reason, coming: r.mine === true });
+const MINE = 'EXISTS (SELECT 1 FROM operational.event_coming x WHERE x.event_id = e.id AND x.account_id = $1) AS mine';
+const staff = (role: string) => { if (role !== 'admin') throw new Error('forbidden'); };
+
+/** What is still to come, his province's and online first; conferences first on a day. An event that is off stays, so nobody travels for nothing. */
+export async function nextEvents(me: string | null, province: string | null, kind: EventKind | null): Promise<EventCard[]> {
+  return (await getPool('operational').query(
+    `SELECT ${COLS}, ${MINE} FROM operational.events e WHERE e.ends_at > now() AND ($2::text IS NULL OR e.province = $2 OR e.province IS NULL) AND ($3::text IS NULL OR e.kind = $3)
+      ORDER BY (e.starts_at AT TIME ZONE 'Africa/Johannesburg')::date, e.kind <> 'conference', e.starts_at, e.id LIMIT 100`, [me, province, kind])).rows.map(card);
+}
+export async function anyEvents(): Promise<boolean> { return (await getPool('operational').query('SELECT 1 FROM operational.events WHERE ends_at > now() LIMIT 1')).rowCount === 1; }
+export async function oneEvent(me: string | null, id: string): Promise<EventCard | null> {
+  const r = (await getPool('operational').query(`SELECT ${COLS}, ${MINE} FROM operational.events e WHERE e.id = $2`, [me, id])).rows[0];
+  return r ? card(r) : null;
+}
+export async function setComing(me: string, id: string, on: boolean): Promise<boolean> {
+  const op = getPool('operational');
+  if (!on) { await op.query('DELETE FROM operational.event_coming WHERE event_id = $1 AND account_id = $2', [id, me]); return true; }
+  // the row is locked, so a man who says yes while staff call it off is either told or refused
+  return (await op.query(
+    `WITH e AS (SELECT id FROM operational.events WHERE id = $1 AND off_at IS NULL AND ends_at > now() FOR SHARE), i AS (INSERT INTO operational.event_coming (event_id, account_id) SELECT id, $2 FROM e ON CONFLICT DO NOTHING)
+     SELECT 1 FROM e`, [id, me])).rowCount === 1;
+}
+
+/* ---- staff: an admin posts and calls off ---- */
+export async function postEvent(admin: { accountId: string; role: string }, e: EventIn): Promise<string> {
+  staff(admin.role);
+  const id = (await getPool('operational').query(
+    `INSERT INTO operational.events (kind, title, about, host, province, place, tickets_url, starts_at, ends_at, posted_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+    [e.kind, e.title, e.about, e.host, e.province, e.place, e.tickets, e.from, e.to, admin.accountId])).rows[0].id as string;
+  await auditEvent(admin.accountId, 'event.posted', { eventId: id });
+  return id;
+}
+export async function callOffEvent(admin: { accountId: string; role: string }, id: string, reason: string): Promise<boolean> {
+  staff(admin.role);
+  const op = getPool('operational');
+  const r = (await op.query('UPDATE operational.events SET off_at = now(), off_reason = $2 WHERE id = $1 AND off_at IS NULL AND ends_at > now() RETURNING title', [id, reason])).rows[0];
+  if (!r) return false;
+  await auditEvent(admin.accountId, 'event.called_off', { eventId: id }); // never the reason
+  for (const m of (await op.query('SELECT account_id FROM operational.event_coming WHERE event_id = $1', [id])).rows) void notify(m.account_id, 'System', lines.eventOff(r.title), id, 'eventOff').catch(() => {});
+  return true;
+}
+export async function staffEvents(role: string): Promise<(EventCard & { count: number })[]> {
+  staff(role);
+  return (await getPool('operational').query(
+    `SELECT ${COLS}, (SELECT count(*)::int FROM operational.event_coming x WHERE x.event_id = e.id) AS n FROM operational.events e WHERE e.ends_at > now() - interval '7 days' ORDER BY e.starts_at, e.id LIMIT 200`)).rows.map((r) => ({ ...card(r), count: r.n }));
+}
+/** Who came to what is not kept: a week after an event ends, the names go. */
+export async function forgetWhoCame(): Promise<number> {
+  return (await getPool('operational').query(`DELETE FROM operational.event_coming x USING operational.events e WHERE e.id = x.event_id AND e.ends_at < now() - interval '7 days'`)).rowCount ?? 0;
+}
+/** s23 */
+export async function eventsExport(me: string): Promise<{ event: string; on: string; saidOn: string }[]> {
+  return (await getPool('operational').query('SELECT e.title, e.starts_at, x.captured_at FROM operational.event_coming x JOIN operational.events e ON e.id = x.event_id WHERE x.account_id = $1 ORDER BY e.starts_at', [me]))
+    .rows.map((r) => ({ event: r.title, on: r.starts_at.toISOString(), saidOn: r.captured_at.toISOString() }));
+}
+/** The event as a calendar file (RFC 5545). No account, no link back to him. */
+export function calendarFile(e: EventCard): string {
+  const at = (iso: string) => iso.replace(/[-:]|\.\d{3}/g, ''), text = (s: string) => s.replace(/[\\;,]/g, (c) => '\\' + c).replace(/\r?\n/g, '\\n');
+  /** lines are at most 75 bytes; a longer one carries on after a space */
+  const fold = (l: string) => { let out = '', n = 0; for (const ch of l) { const b = Buffer.byteLength(ch); if (n + b > 73) { out += '\r\n '; n = 1; } out += ch; n += b; } return out; };
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MCSA//Events//EN', 'BEGIN:VEVENT', `UID:${e.id}`, `DTSTAMP:${at(new Date().toISOString())}`, `DTSTART:${at(e.from)}`, `DTEND:${at(e.to)}`, `SUMMARY:${text(e.title)}`,
+    ...(e.place ? [`LOCATION:${text(`${e.place}, ${e.province}`)}`] : []), ...(e.off ? ['STATUS:CANCELLED'] : []), 'END:VEVENT', 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+}

@@ -59,6 +59,7 @@ export const lines = {
   grootPaused: () => 'Your grootman role is paused while a person looks at something. Open it to see what that means.',
   grootOpenAgain: () => 'Your grootman role is open again.',
   grootRoleEnded: () => 'Your grootman role has ended. Open it to see what that means.',
+  eventOff: (title: string) => `${title} is called off. Open it to see why.`,
   grootOver: (handle: string) => `You and ${handle} no longer walk together. It is not about you. You can ask for another grootman.`,
   grootBack: (handle: string) => `${handle} is back.`,
   grootEnded: (handle: string) => `You and ${handle} no longer walk together. It happens. Nothing is held against you.`,
@@ -168,6 +169,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'talk_ask': return ref ? `/messages/requests/${ref}` : '/messages';
     case 'talk_yes': case 'message': return ref ? `/messages/${ref}` : '/messages';
     case 'contact': return '/settings/contact';
+    case 'eventOff': return ref ? `/events/on/${ref}` : '/events';
     case 'fund': return '/better-man/brothers-fund';
     case 'backAnswer': return '/better-man/plans';
     case 'welcome': return '/majita/new-brothers';

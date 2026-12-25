@@ -40,7 +40,7 @@ const samples: Record<keyof typeof lines, () => string[]> = {
   checkInAsked: () => [lines.checkInAsked('Thabo_Rise')], checkInYes: () => [lines.checkInYes('Thabo_Rise')], checkInOff: () => [lines.checkInOff('Thabo_Rise')], checkInSoon: () => [lines.checkInSoon()],
   grootStepped: () => [lines.grootStepped('Thabo_Rise')],
   grootPaused: () => [lines.grootPaused()], grootOpenAgain: () => [lines.grootOpenAgain()],
-  grootRoleEnded: () => [lines.grootRoleEnded()], grootOver: () => [lines.grootOver('Thabo_Rise')],
+  grootRoleEnded: () => [lines.grootRoleEnded()], eventOff: () => [lines.eventOff('Braai at the park')], grootOver: () => [lines.grootOver('Thabo_Rise')],
   grootEnded: () => [lines.grootEnded('Thabo_Rise')], grootPaired: () => [lines.grootPaired('Thabo_Rise')], grootPairedHis: () => [lines.grootPairedHis('Thabo_Rise')],
   grootOffer: () => [lines.grootOffer()], grootOfferHis: () => [lines.grootOfferHis()], grootNoMatch: () => [lines.grootNoMatch()], grootStillLooking: () => [lines.grootStillLooking()],
   backAsked: () => [lines.backAsked('Thabo_Rise')],

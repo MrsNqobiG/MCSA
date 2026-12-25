@@ -10,8 +10,10 @@
   import LookPage from '$lib/look/LookPage.svelte';
   import EmptyState from '$lib/look/EmptyState.svelte';
   import { AREA_STORAGE_KEY, PROVINCES, areaFromStorage } from '$lib/profile-settings.js';
+  import RealEvents from '$lib/look/RealEvents.svelte';
   import { BETTER_MAN_MORE, filterEventsCatalogue } from '$lib/better-man-more.js';
 
+  let { data } = $props();
   const provinces = ['All', ...PROVINCES];
   const kinds = ['All', 'In-person indaba', 'Online audio workshop', 'Community walk'];
 
@@ -48,8 +50,15 @@
 <HelpLink/>
 <LookPage>
   <main class="events-list" data-screen-code="N12" data-uses-gps="false">
+    {#if data.real !== 'none'}
+    <h1>Events</h1>
+    {#if data.real === 'down'}<p class="notice" role="alert">Events could not be loaded. Open this page again in a moment.</p>
+    {:else}<RealEvents {data}/>{/if}
+    <a class="lk-btn ghost wide" href="/events/linkups">Crew link-ups</a>
+    {:else}
     <p class="lk-label demo-chip" role="note">DEMO DATA · ZERO GPS</p>
     <h1>Events &amp; indabas</h1>
+    <p class="notice" role="status">No event is planned yet. These are samples, not real events.</p>
     <p class="lede">
       In-person indabas, community walks, and low-data audio workshops across South Africa.
     </p>
@@ -110,6 +119,8 @@
           </li>
         {/each}
       </ul>
+    {/if}
+
     {/if}
 
     <nav class="acts" aria-label="More in Better Man">

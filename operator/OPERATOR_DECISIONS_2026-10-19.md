@@ -1073,6 +1073,13 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **Avatar do-over:** five yes votes within 7 days. **Open:** how often a man may ask.
 - **Free sessions:** three a year for each man, if sponsors fund them.
 - **Invites:** a link that fills in the code; he can also type it; each code works once.
-- **Grootman applicants:** three months as an active member, with one brother or staff member vouching. A person decides. **Open:** the 23 Dec section above says two references, checked by the coordinator. The supervisor is asking the operator which one holds.
+- **Grootman applicants:** three months as an active member, with one brother or staff member vouching. A person decides. **25 Dec:** the two references of 23 Dec hold as well (section below).
 - **Community partners:** registered non-profits, clinics and faith or sports groups; two founders check each one and record it.
 - **json-render:** a small trial (three screens, three variations each) outside the app. OpenUI is not used: it needs an AI model running.
+
+## 25 Dec — Grootman applicants: both rules apply
+
+Asked by the MCSA supervisor on 25 Dec: "Should a grootman need one man vouching to apply, plus two references we check?" The operator answered: "Yes, both". Passed on to the builder by the supervisor.
+- **To apply:** three months as an active member, and one brother or staff member who vouches for him (24 Dec).
+- **Before he is matched with anyone:** two references, checked by the coordinator (23 Dec).
+- **Still open for the lawyer:** which background checks are allowed.

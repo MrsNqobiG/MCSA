@@ -1128,7 +1128,8 @@
         {
           "h": "Who can apply",
           "text": [
-            "Active for three months, with one man who vouches for him."
+            "Active for three months, with one brother or staff member who vouches for him.",
+            "Before he’s matched with anyone, you check two references."
           ]
         }
       ],
@@ -1150,6 +1151,10 @@
             [
               "Vouched for",
               "Yes"
+            ],
+            [
+              "Two references",
+              "To check before he’s matched"
             ],
             [
               "Talk",

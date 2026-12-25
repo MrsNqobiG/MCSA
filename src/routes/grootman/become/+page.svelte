@@ -26,6 +26,7 @@
       <h2 id="gm01-is">What it asks of you</h2>
       <ul>
         <li>Three months as an active member, and one brother or staff member who vouches for you.</li>
+        <li>Two references, which the coordinator checks before you're matched with anyone.</li>
         <li>Training before you're matched with anyone.</li>
         <li>An agreement on how you'll treat the men you walk with.</li>
         <li>Regular check-ins with the coordinator.</li>
@@ -41,6 +42,7 @@
           <li>The coordinator reads your application.</li>
           <li>You talk to the coordinator.</li>
           <li>We check who you are. A lawyer still has to say which checks are allowed.</li>
+          <li>The coordinator checks your two references. You aren't matched with anyone before that.</li>
           <li>You train, and a person looks at your answers.</li>
         </ol>
         <button type="button" class="lk-btn ghost wide" onclick={() => (done = false)}>Back to the form</button>

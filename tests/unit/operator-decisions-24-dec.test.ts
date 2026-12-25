@@ -13,6 +13,14 @@ describe('G60: decided on 24 Dec 2026', () => {
     ['avatar/do-over/vote', 'five yes votes in 7 days'],
     ['grootman/become', 'Three months as an active member']
   ])('%s says "%s"', (r, words) => expect(page(r)).toContain(words));
+  it('grootman, 25 Dec: one man vouches to apply, and two references are checked before he is matched', () => {
+    const become = page('grootman/become'), admin = fs.readFileSync('config/admin-demo.v0.json', 'utf8');
+    expect(become).toContain('one brother or staff member who vouches for you');
+    expect(become).toContain('<li>Two references, which the coordinator checks before');
+    expect(become).toContain('<li>The coordinator checks your two references.');
+    expect(admin).toContain('one brother or staff member who vouches for him');
+    expect(admin).toContain('you check two references');
+  });
   it('partners: registered, checked by two founders, and none real yet', () => {
     expect(JSON.parse(fs.readFileSync('config/partners.v0.json', 'utf8')).copy.demoNote).toMatch(/No real partner is listed yet.*registered group that two of our founders have checked/);
   });

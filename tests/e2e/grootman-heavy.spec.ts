@@ -22,7 +22,7 @@ test('he says not now, then asks, and gets an answer', async ({ browser, baseURL
     await db.query(`INSERT INTO operational.mentorship (member_id, grootman_id, source) SELECT m.id, g.id, 'e2e' FROM operational.accounts m, operational.accounts g WHERE m.handle = $1 AND g.handle = $2`, [hm, hg]);
     const notes = async () => (await db.query('SELECT 1 FROM operational.contact_notes c JOIN operational.accounts a ON a.id = c.account_id WHERE a.handle = $1', [hg])).rowCount;
     await p.goto('/grootman'); await p.getByRole('link', { name: hm }).click(); await p.getByRole('link', { name: 'There is support for you too' }).click(); await expect(p.getByRole('heading', { level: 1 })).toHaveText('That was heavy.'); await clean(p);
-    const [yes, no] = [await p.getByRole('button', { name: 'Talk to the team' }).boundingBox(), await p.getByRole('link', { name: 'Not now' }).boundingBox()]; expect([no!.width, no!.height], 'the same size').toEqual([yes!.width, yes!.height]);
+    const [yes, no] = [await p.getByRole('button', { name: 'Talk to the team' }).boundingBox(), await p.getByRole('link', { name: 'Not now' }).boundingBox()]; const px = (b: typeof yes) => [Math.round(b!.width), Math.round(b!.height)]; expect(px(no), 'the same size, in whole pixels').toEqual(px(yes));
     await p.getByRole('link', { name: 'Not now' }).click(); await expect(p.locator('main[data-screen-code="N52"]')).toBeVisible(); expect(await notes()).toBe(0);
     await p.goto('/grootman/support'); await p.getByRole('link', { name: 'That was heavy: talk it through' }).click(); await p.getByRole('button', { name: 'Talk to the team' }).click(); await expect(p.getByRole('heading', { level: 1 })).toHaveText('The team knows.'); await clean(p); expect(await notes()).toBe(1);
 

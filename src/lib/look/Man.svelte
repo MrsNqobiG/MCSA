@@ -7,10 +7,17 @@
   let { who, side = 'none' } = $props();
   let lost = $state(''); // a photograph that did not come: the drawn man stands there
   const src = $derived(((/** @type {string} */ s) => (s === lost ? drawn(who) : s))(picture(who, photos())));
+  // G17: written as onerror={…}, Svelte puts it in the server's page as inline script, which the page's security policy blocks
+  const watch = (/** @type {string} */ now) => (/** @type {HTMLImageElement} */ img) => {
+    const fail = () => { lost = now; };
+    if (img.complete && !img.naturalWidth && img.currentSrc) fail();
+    img.addEventListener('error', fail);
+    return () => img.removeEventListener('error', fail);
+  };
 </script>
 
 <span class="slot {side}" aria-hidden="true">
-  <img {src} alt="" height="160" draggable="false" onerror={() => { lost = src; }} />
+  <img {src} alt="" height="160" draggable="false" {@attach watch(src)} />
   {#if side !== 'none'}<i style:--him="url({src})"></i>{/if}
 </span>
 

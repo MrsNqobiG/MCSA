@@ -6353,6 +6353,15 @@ GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, t
 - **Fix:** before the second try, `tools/install-browser.mjs` changes that address to Ubuntu's own server in the job's apt settings. Playwright refreshes the package lists on every try, so it takes effect. Only the install is ever tried twice, never a test.
 - **GUARD:** `tests/unit/install-browser.test.ts` (the second try's server; it failed first).
 
+## L763 — a man could still be told about a message in a conversation he had just removed (25 Dec 2026)
+**Limits first:** the order was forced by hand in the tests; in CI it showed once (job 160104353760 on main, `tests/tier1/dm.test.ts` MS-25), and once in 400 tries in a load test here with the old query. Only message notices are covered. Other notices are also written after the act and not waited for; they were not checked for the same gap.
+- **DEFECT:** F111 made a late notice check that an unread message still waits for him. That check held nothing. If he removed the conversation, read it, or the message was deleted while the notice was being saved, his notices were cleared first and this one landed after: an unread notice for something already gone. All three were shown.
+- **Fix:** `notifyMessage` in `src/lib/server/notifications.ts` holds the message it is about until the notice is saved. Those three acts change the message first and clear the notice after, so they now wait for it and then clear it. No table changed.
+- **Can it lock anyone out?** Two earlier versions could, and were changed: one took the message before his account, which the deletion job takes the other way round (shown by a test); one could hold several messages at once (shown under load). It now takes his account (the weakest lock, which saving a notice always took), then one message, then the notice. Everything else takes them in that order.
+- **Under load,** one conversation, 12 s each: with removals and deletes, 8,590 notices, no deadlock, longest lock wait 7.7 ms; with reads and deletes, 14,870 notices, no deadlock, longest 5.4 ms. On one machine, not a capacity claim.
+- **Still open, older than this and not fixed here:** opening a conversation and removing it at the same moment can lock each other out, because both change several messages, each in its own order. The database ends it after a second and one of the two gets an error. Seen about 10 times in 12 s of hammering, with the old query and the new.
+- **GUARD:** `tests/tier1/dm.test.ts`
+
 ## L757 — a hung browser install could not be retried in CI, because apt kept its lock (25 Dec 2026)
 **Limits first:** why apt hangs is not known; this makes the second try able to work. The install log of the three failed jobs could not be read from here, so that apt is what hung in them is worked out from the times, not seen.
 - **What was seen:** three browser jobs (159787720030, 159788071053, 159788331517; WebKit and Firefox) failed in the install step after 5 minutes and a few seconds: the first try ran out its 5 minutes, the second failed at once. No test ran.
@@ -6367,6 +6376,12 @@ GUARD: `tests/unit/install-browser.test.ts` (failed first; in CI it uses a real 
 - **DEFECT:** the page read `form.renew` from answers that do not all have it.
 - **Fix:** it asks whether the answer has `renew` first.
 GUARD: `scripts/audit/type-ratchet.mjs` (fails on PR 2 merged with main without this line, passes with it).
+
+## L764 — an audit entry saved while the backup queue was being replayed was lost, uncounted (25 Dec 2026)
+**Limits first:** found by reading the code and shown by a test, not seen in use; how often it happened, if ever, is not known. Lost entries cannot be recovered. A server that stops part-way through a replay can still write an entry twice (as before): twice, never lost.
+- **DEFECT:** when the audit store cannot be written, entries wait in a file and are replayed every 30 seconds. The replay read the file, waited for the store, then wrote the file back from its old copy, so an entry added during that wait was wiped. It needs a store that fails on and off, which is when the queue matters. The entry was not counted as lost, so no alert would show it.
+- **Fix:** the file is read again just before it is written, and only the replayed entries, always the oldest, are taken off. `remaining` now counts what is really in the file.
+GUARD: `tests/tier1/audit-queue.test.ts` (the replay test failed first).
 
 ## L762 — a check-in could go missing from the audit trail with the tests still green (25 Dec 2026)
 **Limits first:** the app's code was right and is unchanged; only the test was missing. The score below was measured before the new test, so the baseline is 86.4, not a guess at the higher one.
@@ -7970,7 +7985,9 @@ GUARD: `tests/e2e/passphrase-step.spec.ts`
 - **THE FIRE:** drawn on the phone, fetched only for Home, stopped when out of view. It never shows how a man feels or who is online. Best experience: a photograph and sparks when the server has saved a reaction. Offline-ready: no photograph. Battery saver, Calm screen, reduced motion, no WebGL or a phone that can't keep up: one still flame.
 - **GUARD CHANGED ON PURPOSE:** `two-queues.mjs` refused every pointer handler, though its rule is "no gesture-only action". It now lets `FireRing.svelte` alone be dragged, and only while it carries a button each way and the arrow keys; without one of them it fails (tried). `look-kit.test.ts`: the "no jump after load" check moved from the check-in card, which has no photograph now, to the fire.
 - **FOUND, not changed (on main before this):** at 200% text on a 320 px phone the Help button in the tab bar is cut at the right edge. Help controls are the Crisis builder's.
+- **FOUND BY THE FULL RUN, fixed:** the glow behind the fire was 480px wide on a 320px phone (`text-spacing.spec.ts`). `look-modes.spec.ts` now names the evening photo behind the fire, because the old card's photo is gone from Home; what it checks is the same.
 GUARD: `tests/e2e/fire-home.spec.ts`, `tests/unit/fire-ring.test.ts`, `scripts/audit/two-queues.mjs`
+- **Firefox in CI (25 Dec):** three fire tests wanted the live flame and got the still one. That browser gave no live fire; the tests now ask it whether it has WebGL. If not, the still flame is required and nothing may draw. If it has, the live fire is still required: with the shader broken on purpose the test fails.
 
 ### G88 — The check-in: bring the man who looks like today to the fire (25 Dec 2026)
 - **Limits first:** seen only in Chromium on a computer: no real cheap Android, no TalkBack, no man has tried it. The five men are drawn stand-ins until the operator's pictures come; putting in a photograph is tested as a rule in code, not with a real photograph. The lines under the men and "Who are you today? Bring him to the fire." are new: ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧.
@@ -7980,6 +7997,8 @@ GUARD: `tests/e2e/fire-home.spec.ts`, `tests/unit/fire-ring.test.ts`, `scripts/a
 - **TESTS CHANGED ON PURPOSE:** the other four now wait for "Check in", so twelve test files press it once more after the man is picked. In `heavy-tap-help.spec.ts` only the test about the *other* faces has that extra press; every test of Heavy is unchanged. `look-kit.test.ts` asks for a man beside his word, no longer a face.
 - **THE FIRE** is one piece now (`Flame.svelte`), used by Home and here. No pick can lower it under 0.7, so no pick looks as if it puts the fire out. `two-queues.mjs` lets this file be dragged only while it has the buttons and the arrow keys.
 GUARD: `tests/e2e/fire-checkin.spec.ts`, `tests/e2e/heavy-tap-help.spec.ts`, `tests/unit/men-at-the-fire.test.ts`, `scripts/audit/two-queues.mjs`
+- **Found by the full run (25 Dec):** the drawn man who stands in for a photograph that didn't come was asked for with `onerror`, which Svelte writes into the server's page as inline script; the page's security policy blocks it. It is attached in the browser now, as the avatar gallery does (G17).
+GUARD: `tests/e2e/csp.spec.ts`
 
 ### G89 — The rally: stand with him (25 Dec 2026)
 - **Limits first:** seen only in Chromium on a computer. The men are drawn stand-ins until the operator's pictures come. At most eight men are drawn (him, six others and the viewer); past that only the words beside them say how many. When the author keeps his counts private (F4), another man sees only the author and himself. New words are ⟦COPY-UNREVIEWED⟧: "Stand with him", "Step back", "He's not standing alone." and the two lines for a save that failed.
@@ -7987,4 +8006,7 @@ GUARD: `tests/e2e/fire-checkin.spec.ts`, `tests/e2e/heavy-tap-help.spec.ts`, `te
 - **WHAT:** the man, his fire, and beside him only the men the server names. "Stand with him" is the Solidarity that was already there; "Step back" takes it away. His own man walks in after the server has saved it. If it is not saved, nobody walks in and the page says so. The author's yes, who may open a rally, the review of words and "In review" are as they were. He has no "Stand with him" on his own rally: the old button there let a man back himself.
 - **SERVER:** the rally's answer now also says whether the viewer stands there, whether it is his own rally, and who the *others* are. Nothing new is stored, and it names nobody it did not name before.
 - **DEFECT, found by the new test before it went out:** after coming back to a rally, his own man was drawn twice, because the page did not know his name yet. The server leaves him out of the others now.
+- **Photographs in Best experience (operator, 25 Dec, later: "no avatars"):** two men on a bakkie before; on "Stand with him", after the server's yes, it fades to men standing together. The second (17 KB) is fetched only when he stands. The picture never counts anyone: the words do. If the first photograph doesn't come, the men are drawn. Offline-ready and Battery saver keep the drawn men. Both photographs are the design's stand-ins until the operator's come.
+- **Not built, needs the operator:** the bright photograph for good news. Nothing in the app says whether a rally is for hard times or good news, and guessing it from a man's words is not allowed (§2). Until then every rally shows the first pair.
+- **Found by the new test, fixed:** opened by its address, the page never turned photographs on, because only `Photo.svelte` did that and it is no longer here.
 GUARD: `tests/e2e/fire-rally.spec.ts`, `tests/tier1/reactions-membership.test.ts`, `tests/unit/wire-screens.test.ts`, `tests/unit/men-at-the-fire.test.ts`

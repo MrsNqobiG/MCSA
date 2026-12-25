@@ -7,7 +7,8 @@ const RALLY = '[data-screen-label="A12 Rally moment"]';
 const call = (page: Page, path: string, body: unknown, method = 'POST') => page.evaluate(async ([p, b, m]) => { const r = await fetch(p as string, { method: m as string, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }); return { status: r.status, ...(await r.json().catch(() => ({}))) }; }, [path, body, method] as const);
 const stand = (page: Page) => page.locator('[data-action="rallyPost.solidarity"]');
 const men = (page: Page, n: number) => expect(page.locator(`${RALLY} [data-men]`)).toHaveAttribute('data-men', String(n));
-async function man(browser: Browser, store: Record<string, string> = {}, size = { width: 390, height: 844 }) {
+// the drawn men show in Offline-ready and Battery saver; Best experience has photographs (its own test below)
+async function man(browser: Browser, store: Record<string, string> = { 'mcsa.mode.v1': 'offline' }, size = { width: 390, height: 844 }) {
   const ctx = await browser.newContext({ ignoreHTTPSErrors: true, serviceWorkers: 'block', viewport: size }), page = await ctx.newPage();
   await page.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, store);
   await page.goto('/help'); const handle = 'line_' + Math.random().toString(36).slice(2, 9);
@@ -70,12 +71,35 @@ test('when the author keeps his counts private, nobody else is drawn and no numb
   await open(author.page, marker); await men(author.page, 2); await expect(stand(author.page)).toHaveCount(0);
 });
 
+test('Best experience: a photograph and no drawn men; the second is fetched only when he stands and the server has said yes, and goes when he steps back', async ({ browser }) => {
+  const { marker } = await rally(browser), { page } = await man(browser, {}), got: string[] = [], shot = page.locator(`${RALLY} [data-photo]`);
+  page.on('request', (r) => { if (/\/(look\/rally|men\/)/.test(r.url())) got.push(new URL(r.url()).pathname); });
+  await open(page, marker); await expect(shot).toHaveAttribute('data-photo', 'before'); await expect(page.locator(`${RALLY} [data-men]`)).toHaveCount(0);
+  await expect.poll(() => got).toContain('/look/rally-hard.avif');
+  await page.route('**/react', (r) => r.fulfill({ status: 500, json: { ok: false } })); await stand(page).click();
+  await expect(page.locator(`${RALLY} .told`)).toContainText('did not save'); await expect(shot).toHaveAttribute('data-photo', 'before'); await page.unroute('**/react');
+  expect(got.filter((u) => /together|\/men\//.test(u))).toEqual([]);
+  await stand(page).click(); await expect(shot).toHaveAttribute('data-photo', 'together'); await expect(page.locator(RALLY)).toContainText('1 majita have his back'); // the words count, not the picture
+  await stand(page).click(); await expect(shot).toHaveAttribute('data-photo', 'before');
+});
+
+test('Best experience, the page opened by its address: the photograph shows, not the drawn men', async ({ page }) => {
+  await page.goto('/?screen=rally'); await expect.poll(() => page.locator('[data-photo] img').first().evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(720);
+  await page.waitForTimeout(500); await expect(page.locator('[data-men]')).toHaveCount(0);
+});
+
+test('Best experience, but the photograph does not come: the men are drawn', async ({ browser }) => {
+  const { marker } = await rally(browser), { page } = await man(browser, {});
+  await page.route('**/look/rally-*', (r) => r.abort()); await open(page, marker); await men(page, 1); await stand(page).click(); await men(page, 2);
+});
+
 for (const [theme, width, height, text, mode] of [['light', 320, 568, 1, 'best'], ['dark', 320, 640, 2, 'offline'], ['light', 390, 844, 1.5, 'saver']] as const)
   test(`${theme}, ${width}x${height}, text at ${text * 100}%, ${mode}: nothing is cut off, axe finds nothing, and the keyboard can stand with him`, async ({ browser }) => {
     const { marker } = await rally(browser);
     const { page } = await man(browser, { 'mcsa.theme.v1': theme, 'mcsa.mode.v1': mode, 'mcsa.access.v1': JSON.stringify({ textScale: text }) }, { width, height });
     await open(page, marker);
-    await stand(page).focus(); await page.keyboard.press('Enter'); await men(page, 2); await settled(page); await page.waitForTimeout(400);
+    await stand(page).focus(); await page.keyboard.press('Enter');
+    if (mode === 'best') await expect(page.locator(`${RALLY} [data-photo]`)).toHaveAttribute('data-photo', 'together'); else await men(page, 2); await settled(page); await page.waitForTimeout(400);
     if (mode === 'saver') expect(await page.locator('[data-men]').evaluate((e) => e.getAnimations({ subtree: true }).length)).toBe(0);
     expect(await page.locator(RALLY).evaluate((root) => { const w = document.documentElement.clientWidth, out: string[] = [];
       for (const e of root.querySelectorAll<HTMLElement>('button, .lk-title, p, input')) { const b = e.getBoundingClientRect(); if (b.left < -1 || b.right > w + 1) out.push('cut: ' + e.textContent?.trim()); if (e.matches('button') && b.height < 47.5) out.push(`small: ${e.textContent?.trim()} ${b.height}`); }

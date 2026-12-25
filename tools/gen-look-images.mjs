@@ -38,13 +38,16 @@ export const SLOTS = {
   'room-bmj': ['open-hand.webp', 720, 360],
   'learn-head': ['mountain-dusk.webp', 720, 520],
   'profile-band': ['candle-table.webp', 720, 400],
-  'mode-best': ['flight-rooftop-sm.webp', 112, 112]
+  'mode-best': ['flight-rooftop-sm.webp', 112, 112],
+  // from this repository (a path, not a name): stand-ins until the operator's own rally photographs come (25 Dec)
+  'rally-hard': ['docs/design/fire-2026-12-25/img/rally-hard.webp', 720, 680],
+  'rally-together': ['docs/design/fire-2026-12-25/img/rally-together.webp', 720, 680]
 };
 
 fs.mkdirSync(OUT, { recursive: true });
 const manifest = { generatedBy: 'tools/gen-look-images.mjs', source: 'Projects/mcsaworld/public/editorial/cut (the website\'s generated photographs; no real person)', formats: ['avif q45', 'webp q62'], slots: {} };
 for (const [slot, [file, w, h]] of Object.entries(SLOTS)) {
-  const base = sharp(path.join(SRC, file)).resize(w, h, { fit: 'cover', position: 'attention' });
+  const base = sharp(file.includes('/') ? path.join(ROOT, file) : path.join(SRC, file)).resize(w, h, { fit: 'cover', position: 'attention' });
   await base.clone().avif({ quality: 45, effort: 6 }).toFile(path.join(OUT, `${slot}.avif`));
   await base.clone().webp({ quality: 62 }).toFile(path.join(OUT, `${slot}.webp`));
   manifest.slots[slot] = { from: file, width: w, height: h, avifBytes: fs.statSync(path.join(OUT, `${slot}.avif`)).size, webpBytes: fs.statSync(path.join(OUT, `${slot}.webp`)).size };

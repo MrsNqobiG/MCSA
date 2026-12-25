@@ -7,7 +7,6 @@
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
-  import Photo from '$lib/look/Photo.svelte';
   import RallyLine from '$lib/look/RallyLine.svelte';
   let { v } = $props();
   // a real rally says who stands there; the design's sample one shows its sample men, under the demo banner
@@ -26,12 +25,11 @@
 <div class="lk" data-screen-label="A12 Rally moment">
   <div class="lk-scroll body" tabindex="0">
     <div class="scene lk-dark-zone">
-      <div class="night" aria-hidden="true"><Photo slot="room-faith" w={340} h={420} /></div>
-      <header class="head">
+      <div class="top"><header class="head">
         <button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button>
         <div class="titles"><div class="lk-title" role="heading" aria-level="1">Majita rally</div><p class="lk-meta">{v.rallyTimingLabel}</p><p class="lk-meta">{v.rallyOrigin}</p></div>
       </header>
-      <RallyLine others={r.others} stood={r.stood} />
+      <RallyLine others={r.others} stood={r.stood} /></div>
       <div class="said">
         <p class="post">{v.rallyPost.text}</p>
         <p class="lk-meta"><b class="nm">{v.rallyPost.name}</b> · {v.rallyPost.room} · {v.rallyPost.time}</p>
@@ -65,7 +63,7 @@
   .body { display: flex; flex-direction: column; padding: 0 0 calc(96px * var(--lk-a)); }
   .words { margin-inline: 20px; }
   .scene { flex: none; padding-bottom: 14px; position: relative; isolation: isolate; }
-  .night { position: absolute; z-index: -1; inset: 0 0 45%; opacity: 0.4; -webkit-mask: linear-gradient(black 30%, transparent); mask: linear-gradient(black 30%, transparent); }
+  .top { position: relative; }
   .head { display: flex; align-items: flex-start; gap: var(--rel-xs); padding: 52px 12px 0 8px; }
   .titles { min-width: 0; padding-top: 8px; }
   .said { padding: 0 20px; text-align: center; }

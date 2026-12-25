@@ -395,16 +395,17 @@ describe.skipIf(!HAVE_DB)('direct messages with the safety design (Tier 1)', () 
     await unlock(a); await reply(a, b);
     const threadId = await agree(a, b);
     const notices = async () => (await owner.query(`SELECT 1 FROM operational.notifications WHERE account_id = $1 AND why = 'message'`, [a.accountId])).rowCount;
-    const late = () => notifyMessage(a.accountId, threadId, { id: b.accountId, handle: b.handle });
-    await dm.send(b.accountId, threadId, 'one');
+    let about = '';
+    const late = () => notifyMessage(a.accountId, threadId, about, { id: b.accountId, handle: b.handle });
+    about = ((await dm.send(b.accountId, threadId, 'one')) as { id: string }).id;
     await expect.poll(notices).toBe(1); // the ordinary case still tells him
     expect(await dm.removeThread(a.accountId, threadId)).toBe(true);
     await late(); expect(await notices()).toBe(0);
     const { id } = (await dm.send(b.accountId, threadId, 'two')) as { id: string };
-    await expect.poll(notices).toBe(1);
+    about = id; await expect.poll(notices).toBe(1);
     await dm.deleteMessage(b.accountId, threadId, id);
     await late(); expect(await notices()).toBe(0);
-    await dm.send(b.accountId, threadId, 'three');
+    about = ((await dm.send(b.accountId, threadId, 'three')) as { id: string }).id;
     await expect.poll(notices).toBe(1);
     await dm.messages(a.accountId, threadId); // he reads it
     await owner.query(`DELETE FROM operational.notifications WHERE account_id = $1 AND why = 'message'`, [a.accountId]);
@@ -430,6 +431,49 @@ describe.skipIf(!HAVE_DB)('direct messages with the safety design (Tier 1)', () 
     expect(free.rowCount, 'and holds none of the others meanwhile').toBe(4);
     const left = await owner.query(`SELECT 1 FROM operational.dm_messages WHERE id = ANY($1) AND ${what === 'his phone fetches them' ? 'delivered_at' : 'read_at'} IS NULL`, [ids]);
     expect(left.rowCount).toBe(0);
+  });
+
+  it.each(['removes the conversation', 'reads it', 'the message is deleted'])('a notice already being written while he or she acts leaves nothing behind: %s', async (what) => {
+    const { notifyMessage } = await import('../../src/lib/server/notifications');
+    const a = await account(), b = await account();
+    await unlock(a); await reply(a, b);
+    const threadId = await agree(a, b);
+    const unread = async () => (await owner.query(`SELECT 1 FROM operational.notifications WHERE account_id = $1 AND why = 'message' AND read_at IS NULL`, [a.accountId])).rowCount;
+    const { id } = (await dm.send(b.accountId, threadId, 'one')) as { id: string };
+    await expect.poll(unread).toBe(1);
+    await owner.query(`DELETE FROM operational.notifications WHERE account_id = $1 AND why = 'message'`, [a.accountId]);
+    // the same line, held open and then dropped: the notice has looked at the message and waits here to be saved
+    await owner.query('BEGIN');
+    await owner.query(`INSERT INTO operational.notifications (account_id, kind, text, ref, why) VALUES ($1, 'Mentions', 'x', $2, 'message')`, [a.accountId, threadId]);
+    const notice = notifyMessage(a.accountId, threadId, id, { id: b.accountId, handle: b.handle });
+    await new Promise((r) => setTimeout(r, 300));
+    const act = what === 'reads it' ? dm.messages(a.accountId, threadId) : what === 'the message is deleted' ? dm.deleteMessage(b.accountId, threadId, id) : dm.removeThread(a.accountId, threadId);
+    await new Promise((r) => setTimeout(r, 300));
+    await owner.query('ROLLBACK');
+    await Promise.all([notice, act]);
+    expect(await unread()).toBe(0);
+  });
+
+  it('a notice being saved and the removal of his whole account never lock each other out', async () => {
+    const { notifyMessage } = await import('../../src/lib/server/notifications');
+    const a = await account(), b = await account();
+    await unlock(a); await reply(a, b);
+    const threadId = await agree(a, b);
+    const { id } = (await dm.send(b.accountId, threadId, 'one')) as { id: string };
+    const lines = async () => (await owner.query(`SELECT 1 FROM operational.notifications WHERE account_id = $1`, [a.accountId])).rowCount;
+    await expect.poll(async () => (await owner.query(`SELECT 1 FROM operational.notifications WHERE account_id = $1 AND why = 'message'`, [a.accountId])).rowCount).toBe(1);
+    await owner.query(`DELETE FROM operational.notifications WHERE account_id = $1`, [a.accountId]);
+    await owner.query('BEGIN'); // as the deletion job does: his account first, then all that hangs from it
+    await owner.query(`SELECT 1 FROM operational.accounts WHERE id = $1 FOR UPDATE`, [a.accountId]);
+    const notice = notifyMessage(a.accountId, threadId, id, { id: b.accountId, handle: b.handle });
+    await new Promise((r) => setTimeout(r, 300));
+    // whoever waits longest is dropped by the database when two wait for each other; the deletion must never be able to be
+    await owner.query(`SET LOCAL lock_timeout = '500ms'`);
+    const gone = await owner.query(`DELETE FROM operational.accounts WHERE id = $1`, [a.accountId]).then(() => 'gone', (e) => e.code);
+    await owner.query(gone === 'gone' ? 'COMMIT' : 'ROLLBACK');
+    await notice;
+    expect(gone).toBe('gone');
+    expect(await lines()).toBe(0);
   });
 
   it('MS-08: an edit still landing when he deletes leaves no old words behind; a deleted message takes its notice with it', async () => {

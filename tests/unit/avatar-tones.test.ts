@@ -5,7 +5,7 @@ import cfg from '../../config/avatar-presets.v0.json';
 import { presetSrc, PRESET_KEY } from '../../src/lib/avatar-describe.js';
 import { matchAvatars } from '../../src/lib/avatar-match.js';
 import { readPng } from '../../tools/png-lite.mjs';
-import { retone, TONES } from '../../tools/gen-avatar-tones.mjs';
+import { retone, warm, TONES } from '../../tools/gen-avatar-tones.mjs';
 
 /**
  * L183 — a wider avatar set (operator, 9 Nov: "All 40"). The ten first-party pictures, plus each in three more skin
@@ -14,6 +14,7 @@ import { retone, TONES } from '../../tools/gen-avatar-tones.mjs';
  */
 type Preset = { n: number; src: string; alt: string; tags: string[]; from?: number };
 const presets = cfg.presets as Preset[];
+const kept = (n: number) => `tools/avatar-src/a${n}.png`;
 const byN = (n: number) => presets.find((p) => p.n === n) as Preset;
 const meanLight = (img: { data: Buffer }) => { let s = 0; for (let i = 0; i < img.data.length; i += 4) s += img.data[i] + img.data[i + 1] + img.data[i + 2]; return s / img.data.length; };
 
@@ -23,7 +24,8 @@ const TONE_WORDS: Record<number, { tags: string[]; alt: string }> = {
   2: { tags: ['light', 'lighter', 'brown', 'tan'], alt: 'light brown skin' },
   3: { tags: ['fair', 'pale', 'lightest'], alt: 'fair skin' }
 };
-// the ten first-party pictures as committed before L183: the generator must never touch them
+// the ten first-party pictures as committed before L183, kept in tools/avatar-src since their backdrops were warmed (operator,
+// 25 Dec: the fire design): the generators must never touch them
 const ORIGINAL_SHA = [
   '53e0d264283c84a04ac08ce1ac46c2bb7f3bc5015372fac8e205fb981a3eeda7', '66cb627517bdd1d3cbfa967ef30c6b1e1270cfe899a874631fbcf946133ad9e9',
   '68df3670d42bc1a9af5607db3e0f12dea401e350bb3d5d95ccd0bc5ac1dbfdec', 'd84bf4510ec652bac646c02a24f7a420661fd497206fe857205ade9fd8131869',
@@ -36,13 +38,25 @@ describe('forty pictures: the ten originals and three tones of each', () => {
   it('numbers 1–40, each once (the save route accepts 0–40)', () => {
     expect(presets.map((p) => p.n).sort((a, b) => a - b)).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
   });
-  it('the ten originals are untouched, carry their own skin words, and name their skin tone for screen readers', () => {
+  it('the ten originals are kept untouched, carry their own skin words, and name their skin tone for screen readers', () => {
     for (let n = 1; n <= 10; n++) {
       const p = byN(n);
       expect(p.src).toBe(`/avatars/a${n}.png`);
-      expect(crypto.createHash('sha256').update(fs.readFileSync('static' + p.src)).digest('hex')).toBe(ORIGINAL_SHA[n - 1]);
+      expect(crypto.createHash('sha256').update(fs.readFileSync(kept(n))).digest('hex')).toBe(ORIGINAL_SHA[n - 1]);
       for (const w of ORIGINAL_SKIN) expect(p.tags).toContain(w);
       expect(p.alt.endsWith(', dark brown skin')).toBe(true);
+    }
+  });
+  it('every backdrop is warm: no purple, bright yellow, blue, green or teal; nothing but the backdrop changed (operator, 25 Dec)', () => {
+    for (const src of [...presets.map((p) => p.src), '/avatars/hero.png']) {
+      const img = readPng('static' + src), i = ((img.h >> 1) * img.w + 6) * 4, [r, g, b] = img.data.subarray(i, i + 3);
+      expect(r, src).toBeGreaterThan(b); expect(g, src).toBeGreaterThanOrEqual(b); expect(g - r, src).toBeLessThan(6); // tan, stone or brown
+      expect(Math.max(r, g, b) - Math.min(r, g, b), src).toBeLessThan(110); // and never bright
+    }
+    for (let n = 1; n <= 10; n++) {
+      const was = readPng(kept(n)), now = readPng(`static/avatars/a${n}.png`); let same = 0;
+      for (let i = 0; i < was.data.length; i += 4) { expect(now.data[i + 3]).toBe(was.data[i + 3]); if (was.data[i + 3] && was.data.compare(now.data, i, i + 4, i, i + 4) === 0) same++; }
+      expect(same / (was.w * was.h), `#${n}: the man himself`).toBeGreaterThan(0.3);
     }
   });
   it('the limit is written beside them', () => {
@@ -55,15 +69,15 @@ describe('forty pictures: the ten originals and three tones of each', () => {
         const p = byN(n), src = byN(from);
         expect(p.src).toBe(`/avatars/tones/a${from}-t${k}.png`);
         expect(p.from).toBe(from);
-        const file = readPng('static' + p.src), orig = readPng('static' + src.src);
+        const file = readPng('static' + p.src), orig = readPng('static' + src.src), was = readPng(kept(from));
         expect([file.w, file.h]).toEqual([orig.w, orig.h]);
-        expect(Buffer.compare(file.data, retone(orig, TONES[k - 1]).data)).toBe(0); // not hand-made
+        expect(Buffer.compare(file.data, warm(retone(was, TONES[k - 1]), was, orig).data)).toBe(0); // not hand-made
         // the background: every pixel the colour of the four inner-corner samples of the circle is unchanged
         const at = (x: number, y: number) => (y * orig.w + x) * 4;
-        const bg = orig.data.subarray(at(6, orig.h >> 1), at(6, orig.h >> 1) + 3);
+        const bg = was.data.subarray(at(6, orig.h >> 1), at(6, orig.h >> 1) + 3);
         let same = 0, changed = 0;
         for (let i = 0; i < orig.data.length; i += 4) {
-          if (Math.hypot(orig.data[i] - bg[0], orig.data[i + 1] - bg[1], orig.data[i + 2] - bg[2]) > 12) continue;
+          if (Math.hypot(was.data[i] - bg[0], was.data[i + 1] - bg[1], was.data[i + 2] - bg[2]) > 12) continue;
           if (orig.data.compare(file.data, i, i + 4, i, i + 4) === 0) same++; else changed++;
         }
         expect(same).toBeGreaterThan(500);

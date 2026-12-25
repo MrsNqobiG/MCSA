@@ -45,7 +45,21 @@ for (const [name, store, reduced] of [['Battery saver', { 'mcsa.mode.v1': 'saver
     await page.waitForTimeout(800); await expect(page.locator('.rays')).not.toHaveClass(/live/); expect(got.filter((u) => /rays\.[\w-]+\.js/.test(u))).toEqual([]);
   });
 
+test('the live light is only for a phone with a graphics chip: the processor is never made to draw it', async ({ page }) => {
+  await page.goto('/'); await page.waitForTimeout(1500);
+const soft = await page.evaluate(() => { const g = document.createElement('canvas').getContext('webgl', { failIfMajorPerformanceCaveat: true }); const d = g?.getExtension('WEBGL_debug_renderer_info');
+    return !g || (!!d && /swiftshader|llvmpipe|software/i.test(String(g.getParameter(d.UNMASKED_RENDERER_WEBGL)))); });
+  if (soft) await expect(page.locator('.rays')).not.toHaveClass(/live/);
+  await expect(page.locator('.sun')).toBeVisible();
+});
+
 test('the live light shows where the browser can draw it, and goes when it is lost; the name stays', async ({ page }) => {
+  // test machines have no graphics chip: let the drawing itself be seen here all the same
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext as any, ext = WebGLRenderingContext.prototype.getExtension as any;
+    (HTMLCanvasElement.prototype as any).getContext = function (k: string, o: any) { return get.call(this, k, { ...o, failIfMajorPerformanceCaveat: false }); };
+    (WebGLRenderingContext.prototype as any).getExtension = function (n: string) { return n === 'WEBGL_debug_renderer_info' ? null : ext.call(this, n); };
+  });
   await page.goto('/');
   const can = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl')), light = page.locator('.rays');
   if (can) { await expect(light).toHaveClass(/live/); await light.evaluate((c: HTMLCanvasElement) => c.getContext('webgl')!.getExtension('WEBGL_lose_context')!.loseContext()); }

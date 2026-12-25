@@ -31,8 +31,8 @@
   <div class="sky"><div class="sun" class:under={live}></div><canvas class="rays" class:live bind:this={sky} width="420" height="420"></canvas></div>
   <div class="all">
     <div class="emblem">
-      <img class="on-light" src="/brand/mcsa-emblem.webp" alt="" loading="lazy" decoding="async" />
-      <img class="on-dark" src="/brand/mcsa-emblem-light.webp" alt="" loading="lazy" decoding="async" />
+      <img class="on-light" src="/brand/mcsa-emblem.webp" alt="" loading="lazy" fetchpriority="high" />
+      <img class="on-dark" src="/brand/mcsa-emblem-light.webp" alt="" loading="lazy" fetchpriority="high" />
     </div>
     <div class="lines">
       {#each NAME as l, i}
@@ -56,7 +56,7 @@
   :global([data-theme="dark"]) .on-dark { display: block !important; }
   :global([data-theme="dark"]) .on-light { display: none !important; }
   .lines { width: 4.32em; margin-top: 0.34em; font-size: var(--s); }
-  .line { width: 1em; display: flex; align-items: flex-end; height: 1em; margin-bottom: 0.04em; line-height: 1; white-space: nowrap; }
+  .line { display: flex; align-items: flex-end; height: 1em; margin-bottom: 0.04em; line-height: 1; white-space: nowrap; }
   .cut { flex: none; height: 1em; overflow: hidden; color: var(--w-ember); }
   .cut svg { display: block; height: 0.72em; margin-top: 0.14em; fill: currentColor; overflow: visible; }
   .rest { margin-left: 0.05em; font: italic 500 1.06em/1 "MCSA Name", "Cormorant Garamond", Georgia, serif; font-synthesis: none; }
@@ -77,20 +77,21 @@
     :global(html:not([data-mode="saver"], [data-still], [data-access-calm], [data-hi])) .name {
       .sun { animation: glow 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) both; }
       .emblem { animation: rise 1.1s 0.1s cubic-bezier(0.25, 0.46, 0.45, 0.94) both, settle 1s 2s cubic-bezier(0.45, 0, 0.55, 1) both; }
-      .line { animation: open 1s calc(2s + var(--i) * 0.05s) cubic-bezier(0.45, 0, 0.55, 1) both; }
+      .cut { animation: open 1s calc(2s + var(--i) * 0.05s) cubic-bezier(0.45, 0, 0.55, 1) both; }
       .cut svg { animation: up 0.8s calc(0.55s + var(--i) * 0.1s) cubic-bezier(0.25, 0.46, 0.45, 0.94) both; }
       .rest { animation: write 0.5s calc(2.8s + var(--i) * 0.22s) cubic-bezier(0.25, 0.46, 0.45, 0.94) both; }
       .line2 { animation: show 0.5s 3.4s linear both; }
     }
   }
   @keyframes glow { from { opacity: 0; transform: scale(0.35); } }
-  @keyframes rise { from { opacity: 0; translate: 0 90px; } }
+  /* faintly there from the first paint: he never opens on an empty page */
+  @keyframes rise { from { opacity: 0.25; translate: 0 90px; } }
   /* from the middle, at full size, to its place above the name */
   @keyframes settle { from { transform: translateY(calc(var(--s) * 1.54 + var(--h) * 0.02)) scale(1.613); } }
   /* from one word, M C S Λ, to four lines */
   @keyframes open { from { transform: translate(calc(var(--at) * 1em), calc(var(--e) * 0.19 + var(--h) * 0.02 + 1.62em - var(--i) * 1.04em)); } }
   @keyframes up { from { transform: translateY(125%); } }
-  /* folded to nothing until its turn: while the letters travel it would reach past a narrow phone's edge */
-  @keyframes write { from { opacity: 0; transform: scale(0); } 0.1% { opacity: 0; clip-path: inset(-10% 100% -25% -4%); transform: translateX(-24px); } to { opacity: 1; clip-path: inset(-10% -10% -25% -4%); transform: none; } }
+  /* it stands in its place from the start, wiped in when its letter is home; only the letters travel */
+  @keyframes write { from { clip-path: inset(-10% 110% -25% 0); transform: translateX(-24px); } to { clip-path: inset(-10% -10% -25% -4%); transform: none; } }
   @keyframes show { from { opacity: 0; } }
 </style>

@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 184 |
-| partly works | 127 |
+| works (checked) | 186 |
+| partly works | 129 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 209 |
+| not found in code | 205 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -35,8 +35,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §7 Grootman (mentor) journey | 11 | 19 | 0 | 0 | 0 | 1 | 0 | 22 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 6 | 15 | 0 | 2 | 0 | 5 | 0 | 44 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 3 | 20 | 0 | 0 | 0 | 1 | 0 | 13 | 0 | 0 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 1 | 7 | 0 | 0 | 1 | 1 | 0 | 40 | 0 | 4 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 10 | 7 | 0 | 4 | 0 | 1 | 0 | 27 | 0 | 1 | 0 | 1 |
+| §10 Admin, partners, sponsors and research | 2 | 9 | 0 | 0 | 1 | 1 | 0 | 37 | 0 | 4 | 1 | 3 |
+| §11 Screens and states that cut across every journey | 11 | 7 | 0 | 4 | 0 | 1 | 0 | 26 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -582,7 +582,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | AD-04 | Break-glass record | [P] changed | partly works | set by hand | /admin/break-glass — tests/tier1/break-glass.test.ts, tests/e2e/break-glass.spec.ts — F192: an admin's visits to the distress queue with his typed reason, reads during a lockdown, told to the other admins, looked at by a different one. No sealed emergency account (not designed), and there is no clinical lead account to tell |
 | /verify | Verify professionals | [B] changed | named in code, no test (unchecked) | route exists | src/routes/verify/+page.svelte |
 | AD-05 | Credential re-check queue | [P] keep | partly works | set by hand | /admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts — F171: due every six months, the number shown with a logged reason, the result kept. What follows a bad result is the operator's to decide |
-| N112 | Professional ratings oversight | [D] changed | not found in code | text search |  |
+| N112 | Professional ratings oversight | [D] changed | partly works | set by hand | /admin/sessions — tests/tier1/booking-followups.test.ts — F21: ratings and thanks per professional, in full groups of ten, admins only. No alert: the line below which he cannot go on is not decided |
 | AD-06 | Grootman coordination | [-] MERGED into GM-36 | removed or merged | list disposition | MERGED into GM-36 |
 | AD-07 | Audit log viewer | [P] keep | partly works | set by hand | /admin/log — tests/e2e/admin-log.spec.ts, tests/tier1/log-viewer.test.ts — F177: staff and system entries, by kind, role and day, with a reason to open it. Men's own entries are left out. The name behind a mark needs two admins (AD-02, F188) |
 | N73 | Audit chain verify [B tool; P screen] | [-] keep | not found in code | text search |  |
@@ -599,8 +599,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | AD-10 | Content and course sign-off [D rule; P screen] | [-] changed | not found in code | text search |  |
 | AD-11 | Man Power catalogue | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | AD-12 | Man Power code issuance | [-] REMOVED | removed or merged | list disposition | REMOVED |
-| AD-13 | Man Power earn rules [D rules] | [-] changed | not found in code | text search |  |
-| AD-14 | Config | [P] changed | not found in code | text search |  |
+| AD-13 | Man Power earn rules [D rules] | [-] changed | works (checked) | set by hand | /admin/man-power — tests/e2e/admin-settings.spec.ts, tests/unit/app-settings.test.ts — F213: to read only, from the settings the app pays out by |
+| AD-14 | Config | [P] changed | partly works | set by hand | /admin/settings — tests/e2e/admin-settings.spec.ts, tests/unit/app-settings.test.ts — F213: every number, and whether it is decided, a stand-in or open. Changing one here is not built |
 | N67 | System health [B monitors; D views] | [-] keep | not found in code | text search |  |
 | N66 | Roster and staffing | [D] changed | not found in code | text search |  |
 | AD-15 | Load-shedding plan [D design; R build] | [-] keep | not found in code | text search |  |
@@ -666,7 +666,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-17 | Read-aloud control | [D] keep | partly works | set by hand | src/lib/look/ReadAloud.svelte — tests/e2e/read-aloud.spec.ts, tests/unit/read-aloud.test.ts — F146: play, pause, carry on, stop and speed on eight pages, with the phone's own voice only; the voice itself was stood in for, no real phone heard yet. English only. The journal and the spare keys have read and stop, no pause |
 | X-18 | Voice input and first-use notice [D voice; P notice] | [-] changed | not found in code | text search |  |
 | X-19 | Accessibility baseline [B/D] | [-] changed | not found in code | text search |  |
-| X-33 | Offline placeholder art | [D] keep | not found in code | text search |  |
+| X-33 | Offline placeholder art | [D] keep | works (checked) | set by hand | every face, in the service worker — tests/e2e/offline-cold-open.spec.ts — a plain circle stands in for a face that is not saved, and is never kept in its place, so the real one still comes. Photographs keep their plain tone |
 | X-20 | Notification badge (batched) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | X-21 | Toasts and confirmations | [D] changed | not found in code | text search |  |
 | X-22 | "Did that help?" sheet | [D] changed | partly works | set by hand | after a tool, a course, a Fireside and a crew huddle — tests/e2e/tools.spec.ts, tests/e2e/courses.spec.ts, tests/e2e/fireside-weekly.spec.ts, tests/e2e/crew-huddles.spec.ts — one answer set everywhere. The answers after a tool and a course are kept, on his phone only; nothing is counted together yet (the research switch), and the day-after question for a Net call is not built |

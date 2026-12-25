@@ -1428,6 +1428,26 @@
       "status": "partly",
       "evidence": "the shared waiting state — tests/e2e/stuck-connection.spec.ts, tests/e2e/firesides.spec.ts",
       "note": "F211: said after five seconds, the page gives up by itself, one press tries again. Pages with their own waiting line do not have it yet"
+    },
+    "X-33": {
+      "status": "works",
+      "evidence": "every face, in the service worker — tests/e2e/offline-cold-open.spec.ts",
+      "note": "a plain circle stands in for a face that is not saved, and is never kept in its place, so the real one still comes. Photographs keep their plain tone"
+    },
+    "AD-13": {
+      "status": "works",
+      "evidence": "/admin/man-power — tests/e2e/admin-settings.spec.ts, tests/unit/app-settings.test.ts",
+      "note": "F213: to read only, from the settings the app pays out by"
+    },
+    "AD-14": {
+      "status": "partly",
+      "evidence": "/admin/settings — tests/e2e/admin-settings.spec.ts, tests/unit/app-settings.test.ts",
+      "note": "F213: every number, and whether it is decided, a stand-in or open. Changing one here is not built"
+    },
+    "N112": {
+      "status": "partly",
+      "evidence": "/admin/sessions — tests/tier1/booking-followups.test.ts",
+      "note": "F21: ratings and thanks per professional, in full groups of ten, admins only. No alert: the line below which he cannot go on is not decided"
     }
   }
 }

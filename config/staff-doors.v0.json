@@ -254,7 +254,9 @@
   ],
   "nothingPrivate": [
     "admin",
+    "admin/man-power",
     "admin/roles",
+    "admin/settings",
     "admin/awards",
     "admin/events",
     "admin/goodbyes",

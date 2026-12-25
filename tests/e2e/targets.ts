@@ -226,6 +226,8 @@ export const ADMIN_TARGETS: Target[] = [
   { name: '/admin/approvals (signed in)', url: '/admin/approvals', group: 'staff' }, // F188, AD-02
   { name: '/expert/check (signed in)', url: '/expert/check', group: 'staff' }, // F195, PR-03, PR-04
   { name: '/staff/goodbye (signed in)', url: '/staff/goodbye', group: 'staff' }, // F190, PR-45
+  { name: '/admin/settings (signed in)', url: '/admin/settings', group: 'staff' }, // F213, AD-14
+  { name: '/admin/man-power (signed in)', url: '/admin/man-power', group: 'staff' }, // F213, AD-13
   { name: '/admin/roles (signed in)', url: '/admin/roles', group: 'staff' }, // F187, AD-01
   { name: '/admin/grootmen/settings (signed in)', url: '/admin/grootmen/settings', group: 'staff' }, // F204, GM-46
   { name: '/admin/grootmen/support (signed in)', url: '/admin/grootmen/support', group: 'staff' }, // F175, GM-43

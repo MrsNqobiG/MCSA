@@ -29,6 +29,7 @@ import { hasConsent, recordConsent } from './identity';
 import { lines, notify } from './notifications';
 import { repeatRef } from './care';
 
+export const MOST_OPEN = 3; // the operator, 31 Oct; the database holds it too (0053)
 const Q = 'expert.question.content';
 const A = 'expert.answer.content';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -80,7 +81,7 @@ export async function askExpert(input: { accountId: string; expertHandle: string
   const openTypes = (await cl.query(`SELECT pro_type FROM clinical.expert_questions WHERE asked_by = $1 AND ${OPEN}`, [input.accountId])).rows.map((r) => r.pro_type);
   // F70: the open one may be this very question, sent twice by his phone and stored since the look above
   if (openTypes.includes(type)) return (await sent()) ?? { ok: false, reason: 'one_open' };
-  if (openTypes.length >= 3) return { ok: false, reason: 'three_open' };
+  if (openTypes.length >= MOST_OPEN) return { ok: false, reason: 'three_open' };
   if (!(await hasConsent(input.accountId, 'ask_expert'))) await recordConsent(input.accountId, 'ask_expert', true);
 
   const id = randomUUID();

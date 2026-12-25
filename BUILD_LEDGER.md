@@ -8791,3 +8791,10 @@ GUARD: `tests/e2e/who-runs-it.spec.ts` (failed before)
 - **DEFECT:** joining, leaving and writing in a private Fireside had no time limit. On a stuck connection the buttons stayed off for ever. They now stop after 12 seconds.
 - **DEFECT:** when an answer got lost there, he was told "Not sent" or "Nothing was sent", which could be wrong, and pressing Send again put his words up twice. He is now told that nobody knows, and the same words land once.
 GUARD: `tests/e2e/stuck-connection.spec.ts`, `tests/e2e/firesides.spec.ts` (both failed before)
+
+### F213 — An admin reads the numbers the app runs on, and how men earn Man Power (AD-13; AD-14 partly) (25 Dec 2026)
+- **Limits first:** to read only. The list wants an admin to change these numbers here, with a second admin for the sensitive ones. That is not built: a number is changed in the settings files, where who and when is kept. Most of the numbers are the build's stand-ins, and the page says so ("For now"). Four are open and show OPEN. The words are not reviewed.
+- `/admin/settings` reads each number from where the app reads it, so the page cannot drift. It says whether AI is on, and that the rules for help requests are not set there.
+- `/admin/man-power` shows what earns points, what never does, and the most a man can earn in a day. It says plainly that a real-life action earns nothing yet, because the app cannot confirm one. A test holds that line to the code: the day it starts to pay, the test fails until the page changes.
+- N112 checked: ratings already show to admins in full groups of ten on `/admin/sessions` (F21). The line below which a professional cannot go on is still not decided, so there is no alert.
+GUARD: `tests/unit/app-settings.test.ts`, `tests/e2e/admin-settings.spec.ts`, `tests/tier1/staff-doors.test.ts`

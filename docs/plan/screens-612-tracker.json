@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 184,
-    "partly": 127,
+    "works": 186,
+    "partly": 129,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 209,
+    "not-found": 205,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -5456,10 +5456,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/admin/sessions — tests/tier1/booking-followups.test.ts",
+      "note": "F21: ratings and thanks per professional, in full groups of ten, admins only. No alert: the line below which he cannot go on is not decided"
     },
     {
       "code": "AD-06",
@@ -5643,10 +5643,10 @@
       "tag": "-",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/admin/man-power — tests/e2e/admin-settings.spec.ts, tests/unit/app-settings.test.ts",
+      "note": "F213: to read only, from the settings the app pays out by"
     },
     {
       "code": "AD-14",
@@ -5654,10 +5654,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/admin/settings — tests/e2e/admin-settings.spec.ts, tests/unit/app-settings.test.ts",
+      "note": "F213: every number, and whether it is decided, a stand-in or open. Changing one here is not built"
     },
     {
       "code": "N67",
@@ -6325,10 +6325,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "every face, in the service worker — tests/e2e/offline-cold-open.spec.ts",
+      "note": "a plain circle stands in for a face that is not saved, and is never kept in its place, so the real one still comes. Photographs keep their plain tone"
     },
     {
       "code": "X-20",

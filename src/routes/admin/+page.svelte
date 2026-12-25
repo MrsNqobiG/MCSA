@@ -32,6 +32,7 @@
     { href: '/moderate/bans', title: 'Bans', what: data.bans ? `${data.bans} waiting for an admin.` : 'Nothing is waiting.', live: data.bans > 0 },
     { href: '/admin/approvals', title: 'Things that need two admins', what: data.approvals ? `${data.approvals} waiting for a yes or a no.` : 'Nothing is waiting.', live: data.approvals > 0 },
     { href: '/admin/access', title: 'Who has access', what: data.looksWaiting ? `${data.looksWaiting} asking for a second look at a role that was taken away.` : 'Every staff role, when it was last used, and registrations to look up again.', live: data.looksWaiting > 0 },
+    { href: '/admin/settings', title: 'Numbers the app runs on', what: 'Limits and waiting times, what is still open, and how men earn Man Power.', live: false },
     { href: '/staff/shift', title: 'Your shift', what: 'Start and end a shift, what is waiting, and notes from earlier shifts.', live: false },
     { href: '/staff/record', title: 'My record', what: 'What is written down about your own work.', live: false },
     { href: '/expert/alerts', title: 'Phone alerts', what: 'Your own phones, and who on call has none set up.', live: false }

@@ -2,7 +2,7 @@
 
 **Limits first:** `index.html` is a picture you can tap, not app code. Its people, posts and counts are made up. Its fire ran only on a computer without a graphics chip, never on a real phone. Its photos are AI-made stand-ins; new ones are coming from the operator.
 
-Open `index.html` in a browser from this folder. Start with Home and Rooms.
+Open `index.html` in a browser from this folder. Start with Home and Rooms. **The newest section below wins over older ones.**
 
 ## The idea
 One live fire runs through the app and answers what a man does. Each screen has one strong thing on it. Everything else is type, space and thin lines. Photos are for places and moments; drawings are for people.
@@ -51,6 +51,28 @@ The prototype (`index.html#check`, `index.html#rally`) is the look and feel. The
 - Draw the men in code (one jointed figure, no image download) until the Gemini pictures arrive. Stay inside the size budgets. Stop drawing when the screen is hidden. Measure on a slowed-down phone profile.
 - Vibration is short and only answers a touch. No sound.
 - Help stays in its place on both screens. The help and crisis screens are not touched.
+
+## First page, colours, accessibility and rally photos (operator, 25 Dec, later)
+The operator said "Yes, build it" to the first page and colours, then changed three things: light colours, the pill, and no avatars in the rally.
+
+**First page (`#hi`)**
+- It is the website's own logo moment (mcsaworld `LogoMoment.tsx`), moved by scroll: light behind, the emblem rises, M C S Λ opens into Men's Conference South Africa.
+- **Opens in the light colours**, because light is the app's default. Dark only if he picked dark.
+- "Pull up a chair" and "I need help now" never move and are there from the first moment. The help press works before anything has loaded.
+- "Make it easier to read or hear" is a pill with an icon, 48px high. This pill is the one exception to 3px corners.
+- **Keep everything the landing page does today:** "MCSA is for men 18 and over", the "I'm 18 or older" step, "I'm under 18", "What is MCSA?", "I'm here for someone else", the five languages, "Help is always one tap away", the form fallback on the help button. The prototype leaves these out to show the look; the app must not. The 18+ step has to stay on the landing before any content, so "Pull up a chair" can't replace it. If the sticky area can't hold them all at 320px and large text, put the secondary links under the reveal.
+- Reduced motion, Battery saver and Calm screen: the finished logo and full name, still. No WebGL: the CSS light.
+- The light shader is the one in mcsaworld `fx/godrays.ts`, a port of MIT "Shaders" (© 2026 Shader Effects Inc.). Keep that credit and read the licence before it goes in.
+- Two font files are new here (Montserrat 500, Cormorant Garamond 500 italic). Read each file's licence and record it before adding it, and stay in the first-visit budget. Use fonts the app already has if they don't fit.
+
+**Colours**
+Cream #f7f0e6, sand #d8c8b4, copper #cf9c74 (fill) and #e2b78f (words on dark), ink #0c0806, raised #1d1510 and #2a1f17, brown #6a432b (accent on light). Change them in the tokens override, never in a component. Avatar backdrops and photo skies are graded warm: no purple, bright yellow or teal. Contrast was measured on this prototype only; run the app's own check.
+
+**Rally: photos, no avatars in Best experience**
+- This replaces the row of avatars. Hard times: one photo before, and on "Stand with him" (after the server says yes) it fades to men standing together. Good news: one bright photo.
+- The photo is a scene. It never claims to show the men who stood; the words say how many did.
+- Today's photos are stand-ins from the website. The operator is making three: rally-hard-alone, rally-hard-together, rally-good.
+- Offline-ready and Battery saver have no photo, so they keep the drawn men, and those show only men who really stood.
 
 ## The three phone modes
 - **Best experience:** photos, live fire, sparks.

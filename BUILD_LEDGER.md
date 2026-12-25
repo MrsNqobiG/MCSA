@@ -6353,13 +6353,27 @@ GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, t
 - **Fix:** before the second try, `tools/install-browser.mjs` changes that address to Ubuntu's own server in the job's apt settings. Playwright refreshes the package lists on every try, so it takes effect. Only the install is ever tried twice, never a test.
 - **GUARD:** `tests/unit/install-browser.test.ts` (the second try's server; it failed first).
 
+## L767 — a delete test gave the signal back too soon (25 Dec 2026)
+**Limits first:** the cause below was reproduced in Chromium, not in Firefox. The page CI saved for the failure was another test's (a crew huddle): Playwright saves the first window still open in that worker, and a test that opens its own windows and leaves them open can be the one saved. So a saved page can mislead; check that it belongs to the failed test.
+- **DEFECT:** `delete-reply-lost.spec.ts:26` waited 2 minutes for "Check again" (PR 99, firefox 1/3, job 160128344824). A test fault: the checking panel shows while the app is still asking the server. The test gave the signal back in that gap, so the app got its answer, said "Done." and had no button left to press.
+- **Shown:** with that question held back 1.5 seconds the old test failed the same way, with "Done." on screen; the new one passes.
+- **Fix:** the test waits for the button first, as F81 on the build/men branches already does. Two more tests in the file give the signal back the same way and now wait too; they did not fail under the delay, so that is a precaution.
+- **GUARD:** `tests/e2e/delete-reply-lost.spec.ts`
+
+## L766 — opening and removing a conversation at once could fail one of them (25 Dec 2026)
+**Limits first:** the load run used the notice fix (L763) and this one together, on one machine with synthetic data. An act can still wait for another one on the same messages; it no longer waits both ways.
+- **DEFECT:** fetching, opening and removing each update several messages, and each took them in whatever order the database found them. Two at once could each hold what the other needed; the database then ended one with an error after about a second. Seen under load only: about 10 in 12 seconds of both acts on one conversation.
+- **Fix:** all three (`src/lib/server/dm.ts`) now take the messages in the order of their ids before changing them.
+- **Under load** (notices, reads, removals and deletions on one conversation, 12 seconds): 12 lock-outs, 11 of them shown to the caller as errors, and waits of about a second before; none after, longest lock wait 25.7 ms. Every act got through about four times as often.
+- **GUARD:** `tests/tier1/dm.test.ts` holds the first message and checks that the act waits for it while holding none of the others; it failed for all three acts before the fix.
+
 ## L763 — a man could still be told about a message in a conversation he had just removed (25 Dec 2026)
 **Limits first:** the order was forced by hand in the tests; in CI it showed once (job 160104353760 on main, `tests/tier1/dm.test.ts` MS-25), and once in 400 tries in a load test here with the old query. Only message notices are covered. Other notices are also written after the act and not waited for; they were not checked for the same gap.
 - **DEFECT:** F111 made a late notice check that an unread message still waits for him. That check held nothing. If he removed the conversation, read it, or the message was deleted while the notice was being saved, his notices were cleared first and this one landed after: an unread notice for something already gone. All three were shown.
 - **Fix:** `notifyMessage` in `src/lib/server/notifications.ts` holds the message it is about until the notice is saved. Those three acts change the message first and clear the notice after, so they now wait for it and then clear it. No table changed.
 - **Can it lock anyone out?** Two earlier versions could, and were changed: one took the message before his account, which the deletion job takes the other way round (shown by a test); one could hold several messages at once (shown under load). It now takes his account (the weakest lock, which saving a notice always took), then one message, then the notice. Everything else takes them in that order.
 - **Under load,** one conversation, 12 s each: with removals and deletes, 8,590 notices, no deadlock, longest lock wait 7.7 ms; with reads and deletes, 14,870 notices, no deadlock, longest 5.4 ms. On one machine, not a capacity claim.
-- **Still open, older than this and not fixed here:** opening a conversation and removing it at the same moment can lock each other out, because both change several messages, each in its own order. The database ends it after a second and one of the two gets an error. Seen about 10 times in 12 s of hammering, with the old query and the new.
+- **Still open here, fixed in L766:** opening a conversation and removing it at the same moment can lock each other out, because both change several messages, each in its own order. The database ends it after a second and one of the two gets an error. Seen about 10 times in 12 s of hammering, with the old query and the new.
 - **GUARD:** `tests/tier1/dm.test.ts`
 
 ## L757 — a hung browser install could not be retried in CI, because apt kept its lock (25 Dec 2026)
@@ -6377,11 +6391,26 @@ GUARD: `tests/unit/install-browser.test.ts` (failed first; in CI it uses a real 
 - **Fix:** it asks whether the answer has `renew` first.
 GUARD: `scripts/audit/type-ratchet.mjs` (fails on PR 2 merged with main without this line, passes with it).
 
+## L768 — the help card says in one line what it is (25 Dec 2026)
+**Limits first:** the line is new wording and no one has signed it off (⟦COPY-UNREVIEWED⟧). English only. It is one of the few changes ever made to the card, so it is its own reviewed step (L90); the operator asked for it as its own PR.
+- DEFECT: the card had no description, the line a search engine or a shared link shows under the title, and Lighthouse gave it 90 of 100 for search. Added in `tools/gen-crisis-card.mjs`: "Crisis lines, police and ambulance in South Africa. Tap a number to call. You don't need an account."
+- Reviewed diff: that one line in the page's head, the same in the served card, the kept copy and the error page. No number, link, colour or visible word changed; no JavaScript; 6,091 bytes of 51,200. Pin updated.
+GUARD: `tests/unit/crisis-card-pin.test.ts` (one description of 50 to 160 characters with no phone number; the pinned bytes; the two copies identical).
+
 ## L764 — an audit entry saved while the backup queue was being replayed was lost, uncounted (25 Dec 2026)
 **Limits first:** found by reading the code and shown by a test, not seen in use; how often it happened, if ever, is not known. Lost entries cannot be recovered. A server that stops part-way through a replay can still write an entry twice (as before): twice, never lost.
 - **DEFECT:** when the audit store cannot be written, entries wait in a file and are replayed every 30 seconds. The replay read the file, waited for the store, then wrote the file back from its old copy, so an entry added during that wait was wiped. It needs a store that fails on and off, which is when the queue matters. The entry was not counted as lost, so no alert would show it.
 - **Fix:** the file is read again just before it is written, and only the replayed entries, always the oldest, are taken off. `remaining` now counts what is really in the file.
 GUARD: `tests/tier1/audit-queue.test.ts` (the replay test failed first).
+
+## L763 — first mutation scores for the lock, the sign-in, the account and the AI helper, and tests for what got through (25 Dec 2026)
+**Limits first:** the app's code was right and is unchanged; only tests were missing. The scores were taken before the new tests, so each baseline is the measured number, not a guess at the higher one. One exception: `session-life` was already in `identity`'s list when it was measured. `identity` was measured in two halves (174 and 117 planted bugs) because one run is limited to two hours.
+- **Scores:** `crypto` **90.6%** (96 of 106), `auth` **84.5%** (98 of 116), `identity` **69.1%** (201 of 291), `moderation-assist` **58.9%** (66 of 112). They are now the baselines. The test lists in `tools/mutation-run.mjs` had missed files that test these modules; those are in, and so are the new ones.
+- **DEFECT (tests):** bugs like these passed every test: a session living longer than its 12 hours; a wrong recovery code, a recovery or a change of consent leaving nothing on the audit trail; one recovery code working twice at the same moment; a man's old codes lost when new ones could not be saved; the wrong time on the one-time yes in a crisis; a removed post sent to the AI; "keep" shown to the moderator as nothing.
+- **Fix:** `session-life`, `consent-trail`, `recovery-trail` and `ai-suggestion-record` are new; `signin-step` checks the exact waits. The bugs that got through were planted again: the new tests catch 13 of 18 for `auth`, 78 of 90 for `identity` and 45 of 46 for `moderation-assist`.
+- **Still not caught:** the 10 of `crypto` and the other 18 look harmless on reading: a default written out, one millisecond at a limit, an empty list that finds nothing anyway, a message's wording, or something refused one step later.
+- **OPEN:** `audit`, `chain-check` and `audit-queue` have no score yet.
+GUARD: `tests/tier1/session-life.test.ts`, `tests/tier1/signin-step.test.ts`, `tests/tier1/consent-trail.test.ts`, `tests/tier1/recovery-trail.test.ts`, `tests/tier1/ai-suggestion-record.test.ts`.
 
 ## L762 — a check-in could go missing from the audit trail with the tests still green (25 Dec 2026)
 **Limits first:** the app's code was right and is unchanged; only the test was missing. The score below was measured before the new test, so the baseline is 86.4, not a guess at the higher one.
@@ -7950,6 +7979,17 @@ Limits first: nobody has seen this happen by itself; the empty store is made by 
 **FIX (`src/lib/offline-queue.js`):** a write that finds tables missing opens the next version, which adds them in one step. It never deletes, unlike F133: a delete could take a request that another tab had just kept. A look treats an empty store as none, so "Nothing is waiting" shows instead of an error. `static/early-help.js` closes an empty store at once, so it can't hold up the mend. A whole queue opens as before, with no added wait; the numbers never wait for any of it.
 **CHECKS:** its 4 tests in all 5 browser projects; 237 neighbouring offline, help, log-out and early-press tests in Chromium and WebKit, 0 failed; 2,208 unit tests; 27 of 27 audits; sizes pass. The full Chromium set and Tier 1 were not run for this change (nothing on the server changed).
 GUARD: `tests/e2e/queue-repair.spec.ts` (on main's code 3 of its 4 fail; the fourth holds the mend's own time limit)
+
+### F164 — The word list knows direct suicide and self-harm wording, and both help cards use it (25 Dec 2026; found by the full build, asked for by the MCSA supervisor)
+Limits first: every new term is ⟦CLINICIAN-UNSIGNED⟧. A list will always miss some wording: spellings and text-speak it does not hold, a double space or line break inside a phrase, hints ("the kids would be better off without me"), and every language but English (isiXhosa and isiZulu stay ⟦NEEDS-SOURCE⟧, Setswana and Afrikaans have no list). The Help button and the report control stay the safety net. A post reaches the queue only with his crisis-features consent, as before. Room and rally replies still show no card, though they do reach the queue. The card still says "Heavy day?", which is the design's wording, not a clinician's.
+
+**DEFECT 1:** the "distress" list held only the design's nine phrases, so "I want to kill myself" matched nothing: no card, no person.
+**DEFECT 2:** the cards in the composer and the design's message screen did not use the config list at all, but the design's own copy of the nine phrases (`src/lib/mockup/logic.js`), so new words alone would have shown no card there.
+**FIX:** `config/lexicon.v2.json`, 47 new English terms after the nine; the last version is kept as `config/lexicon.v1.superseded.json`. Every reader uses version 2, and `src/lib/mockup-runtime/wire.js` decides both cards by it. The matching itself is unchanged.
+**A match does more than ask for a glance:** by the operator's F1 decision it also closes replies on that post, so a false alarm does too.
+**False alarms accepted, for a clinician to read** (all in `tests/fixtures/presort/direct.v2.json`): "kill myself laughing", "wanted to die" from embarrassment, "don't want to die", running "suicides" in training, "Suicide Squad", "take my life seriously", "shoot myself in the foot", "overdose on the pap". Not a false alarm, but the same effect: a man who lost someone to suicide has replies to his post closed. The questions for the clinician are in `docs/quality/signoff/clinician-crisis-path.md`.
+**Left out on purpose, for a clinician to decide:** "kms" and "kys" (here "kms" is kilometres), "cut myself" and "hurt myself" alone (shaving, sport), "don't want to live" alone ("in the city"), "unalive", "don't want to be here anymore", and a man writing about someone else ("he wants to die").
+GUARD: `tests/unit/lexicon-v2.test.ts`, `tests/tier1/lexicon-v2.test.ts`, `tests/e2e/direct-words.spec.ts`
 
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.

@@ -2,7 +2,7 @@ import { test, expect, type Browser, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { settled } from './targets';
 
-/** G87 "Pull up to the fire" (operator, 25 Dec 2026: docs/design/fire-2026-12-25): Home's ring and fire. */
+/** G87 "Pull up to the fire" (operator, 25 Dec 2026: docs/design/fire-2026-12-25): Home's ring and fire, and the room bands. */
 test.use({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
 const HOME = '[data-screen-label="A4 Home feed"]';
 const send = (page: Page, path: string, body: unknown) => page.evaluate(async ([p, b]) => (await fetch(p as string, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).status, [path, body] as const);
@@ -121,8 +121,8 @@ for (const [theme, width, text, mode] of [['light', 320, 1, 'best'], ['dark', 32
   test(`${theme}, ${width}px, text at ${text * 100}%, ${mode}: nothing is cut off, every control is 48px, axe finds nothing`, async ({ page }) => {
     await page.setViewportSize({ width, height: 640 });
     await setUp(page, { 'mcsa.theme.v1': theme, 'mcsa.mode.v1': mode, 'mcsa.access.v1': JSON.stringify({ textScale: text }) });
-    for (const [screen, label] of [['home', 'A4 Home feed']]) {
-      await page.goto('/?screen=' + screen); await expect(front(page)).toBeVisible();
+    for (const [screen, label] of [['home', 'A4 Home feed'], ['rooms', 'A11 Room discovery'], ['room', 'A10 Room']]) {
+      await page.goto('/?screen=' + screen); if (screen === 'home') await expect(front(page)).toBeVisible();
       await settled(page); await page.waitForTimeout(500);
       const at = page.locator(`[data-screen-label="${label}"]`);
       const bad = await at.evaluate((root) => { const w = document.documentElement.clientWidth, out: string[] = []; if (document.documentElement.scrollWidth > w) out.push('page scrolls sideways');
@@ -130,6 +130,19 @@ for (const [theme, width, text, mode] of [['light', 320, 1, 'best'], ['dark', 32
           if (b.left < -1 || b.right > w + 1) out.push('off the side: ' + e.textContent?.trim().slice(0, 30)); if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') out.push('cut: ' + e.textContent?.trim().slice(0, 30));
           if (e.matches('button, a') && (b.height < 47.5 || b.width < 47.5)) out.push(`small ${Math.round(b.width)}x${Math.round(b.height)}: ` + (e.getAttribute('aria-label') ?? e.textContent?.trim().slice(0, 30))); } return out; });
       expect(bad, screen).toEqual([]);
+      if (screen === 'room') expect(await at.locator('.nm').evaluate((e) => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight))), 'a word of the room name is broken').toBeLessThanOrEqual((await at.locator('.nm').textContent())!.trim().split(/\s+/).length);
       expect((await new AxeBuilder({ page }).include(`[data-screen-label="${label}"]`).analyze()).violations.map((v) => v.id + ' ' + v.nodes[0]?.target), screen).toEqual([]);
     }
   });
+
+test('a room: the band he taps opens it, and Help answers while it moves', async ({ page }) => {
+  await page.goto('/?screen=rooms');
+  await page.locator('[data-action="r.open"]', { hasText: 'Mental Health' }).click();
+  await page.locator('[data-action="tb.go"], a[href="/help"]').last().waitFor();
+  await expect(page.locator('[data-screen-label="A10 Room"]')).toContainText('Mental Health');
+  await page.goto('/?screen=rooms');
+  expect(await page.evaluate(async () => { // a press on Help in the middle of it reaches Help, not the moving picture
+    document.querySelector<HTMLElement>('[data-action="r.open"]')!.click(); await new Promise((ok) => setTimeout(ok, 120));
+    return getComputedStyle(document.documentElement, '::view-transition').pointerEvents;
+  })).toBe('none');
+});

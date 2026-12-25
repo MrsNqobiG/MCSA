@@ -233,3 +233,11 @@ html[data-mode] .lk-photo-bg-scrim { display: none; }
 .lk-act[aria-pressed="true"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .lk-act[aria-pressed="true"] svg { fill: color-mix(in srgb, var(--w-ember) 45%, transparent); rotate: -8deg; }
 .lk-act .n { font-weight: 500; color: var(--t-muted); font-variant-numeric: tabular-nums; }
+/* a full-width picture band: a room in the list, and the head of the room it opens. No photograph: warm brand tones */
+.lk-band { position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(70% 130% at 86% 100%, color-mix(in srgb, var(--z-glow) 62%, var(--z-ink)), color-mix(in srgb, var(--z-glow) 26%, var(--z-ink)) 48%, var(--z-ink)); }
+.lk-band .lk-photo img { object-position: 50% 30%; }
+.lk-band .lk-scrim { background: linear-gradient(90deg, color-mix(in srgb, var(--z-ink) 88%, transparent), color-mix(in srgb, var(--z-ink) 60%, transparent) 55%, color-mix(in srgb, var(--z-ink) 16%, transparent)), linear-gradient(transparent 30%, color-mix(in srgb, var(--z-ink) 66%, transparent)); }
+/* the band he taps grows into the room's head. Every tap still lands while it moves, the Help button's first of all */
+::view-transition { pointer-events: none; }
+::view-transition-group(lk-room) { animation-duration: 0.36s; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+::view-transition-old(lk-room), ::view-transition-new(lk-room) { height: 100%; object-fit: cover; }

@@ -7971,3 +7971,8 @@ GUARD: `tests/e2e/passphrase-step.spec.ts`
 - **GUARD CHANGED ON PURPOSE:** `two-queues.mjs` refused every pointer handler, though its rule is "no gesture-only action". It now lets `FireRing.svelte` alone be dragged, and only while it carries a button each way and the arrow keys; without one of them it fails (tried). `look-kit.test.ts`: the "no jump after load" check moved from the check-in card, which has no photograph now, to the fire.
 - **FOUND, not changed (on main before this):** at 200% text on a 320 px phone the Help button in the tab bar is cut at the right edge. Help controls are the Crisis builder's.
 GUARD: `tests/e2e/fire-home.spec.ts`, `tests/unit/fire-ring.test.ts`, `scripts/audit/two-queues.mjs`
+
+### G90 — "Pull up to the fire": Rooms and the head of a room (25 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer. The room photographs are 340 pixels wide, so they look soft across a whole screen until the new ones come.
+- One full-width band a room; the band he taps becomes the room's head. Help answers while it moves. Search, words, faces, "Start a Fireside" and the messages below the head are as they were. A room's name is no longer broken inside a word at 200% text (it was, in the first draft of this; the test would catch it).
+GUARD: `tests/e2e/fire-home.spec.ts` (the two tests that open Rooms)

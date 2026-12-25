@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 191 |
-| partly works | 140 |
+| works (checked) | 193 |
+| partly works | 141 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 189 |
+| not found in code | 186 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -33,8 +33,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 11 | 19 | 0 | 0 | 0 | 1 | 0 | 22 | 0 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 7 | 18 | 0 | 2 | 0 | 5 | 0 | 40 | 0 | 0 | 2 | 2 |
-| §9 Moderators | 4 | 22 | 0 | 0 | 0 | 1 | 0 | 10 | 0 | 0 | 0 | 3 |
+| §8 Professional (pro) journey | 8 | 19 | 0 | 2 | 0 | 5 | 0 | 38 | 0 | 0 | 2 | 2 |
+| §9 Moderators | 5 | 22 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 3 | 10 | 0 | 0 | 1 | 1 | 0 | 35 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 13 | 12 | 0 | 4 | 0 | 1 | 0 | 19 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
@@ -501,8 +501,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-28 | Export notes to my practice system | [D] keep | not found in code | text search |  |
 | PR-29 | His request for his notes | [D] keep | not found in code | text search |  |
 | PR-30 | Correction request from him | [P] keep | not found in code | text search |  |
-| PR-31 | Ask for edit history | [D] keep | not found in code | text search |  |
-| PR-32 | Edit history received | [D] keep | not found in code | text search |  |
+| PR-31 | Ask for edit history | [D] keep | partly works | set by hand | /expert/edits?post= — tests/tier1/edit-asks.test.ts, tests/e2e/edit-asks.spec.ts — F227: for a post or a reply. Not for a private message (messages keep no earlier versions), and the way in is the post itself, not a care thread (PR-13 is the Crisis builder's) |
+| PR-32 | Edit history received | [D] keep | works (checked) | set by hand | /expert/edits/[id] — tests/tier1/edit-asks.test.ts, tests/e2e/edit-asks.spec.ts — F227: 7 days, a stand-in the operator sets |
 | PR-33 | Refer out | [D] keep | partly works | set by hand | /expert/referrals, /bookings/pass-on/[id] — tests/tier1/referrals.test.ts, tests/e2e/referrals.spec.ts — F222: to a colleague on MCSA, only after the man says yes, and only his chosen name. Not built: an outside service (the directory is empty until a person has checked one). A man asks for a grootman himself. A lawyer has not signed the consent words |
 | PR-34 | My referrals | [D] keep | works (checked) | set by hand | /expert/referrals, /bookings/pass-on/[id] — tests/tier1/referrals.test.ts, tests/e2e/referrals.spec.ts — F222: waiting, said no, told, read, booked, closed. No session time is shown |
 | PR-35 | Sponsor-funded sessions | [-] REMOVED | removed or merged | list disposition | REMOVED |
@@ -551,8 +551,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-28 | Live talk moderation | [P] NEW | not found in code | text search |  |
 | MD-13 | Next-shift review of auto-opened words | [D] keep | not found in code | text search |  |
 | MD-14 | Worried-flag marker (staff view) | [D] keep | not found in code | text search |  |
-| MD-15 | Edit history (staff only) | [D] keep | partly works | set by hand | /moderate/report/[id] — tests/e2e/report-detail.spec.ts, tests/tier1/report-detail.test.ts — F169: earlier versions with their times; sending them to a professional (MD-16) is not built, and how long they are kept is not decided |
-| MD-16 | Send edit history to a professional | [D] changed | not found in code | text search |  |
+| MD-15 | Edit history (staff only) | [D] keep | partly works | set by hand | /moderate/report/[id] — tests/e2e/report-detail.spec.ts, tests/tier1/report-detail.test.ts — F169: earlier versions with their times. Sending them is MD-16 (F227). How long they are kept is not decided |
+| MD-16 | Send edit history to a professional | [D] changed | works (checked) | set by hand | /moderate/edits, /moderate/edits/[id] — tests/tier1/edit-asks.test.ts, tests/e2e/edit-asks.spec.ts — F227: he reads exactly what would be sent, gives a reason, and sends or says no |
 | N56 | Appeals queue ("Ask for a second look") | [D] changed | works (checked) | set by hand | /moderate (Second looks) — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) — never the moderator who decided; support line for a changed call waits for MD-03 |
 | N57 | QA second review | [D] changed | not found in code | text search |  |
 | D3 | Escalation | [B] changed | partly works | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |

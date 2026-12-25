@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 191,
-    "partly": 140,
+    "works": 193,
+    "partly": 141,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 189,
+    "not-found": 186,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -4675,10 +4675,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/expert/edits?post= — tests/tier1/edit-asks.test.ts, tests/e2e/edit-asks.spec.ts",
+      "note": "F227: for a post or a reply. Not for a private message (messages keep no earlier versions), and the way in is the post itself, not a care thread (PR-13 is the Crisis builder's)"
     },
     {
       "code": "PR-32",
@@ -4686,10 +4686,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/expert/edits/[id] — tests/tier1/edit-asks.test.ts, tests/e2e/edit-asks.spec.ts",
+      "note": "F227: 7 days, a stand-in the operator sets"
     },
     {
       "code": "PR-33",
@@ -5173,7 +5173,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/moderate/report/[id] — tests/e2e/report-detail.spec.ts, tests/tier1/report-detail.test.ts",
-      "note": "F169: earlier versions with their times; sending them to a professional (MD-16) is not built, and how long they are kept is not decided"
+      "note": "F169: earlier versions with their times. Sending them is MD-16 (F227). How long they are kept is not decided"
     },
     {
       "code": "MD-16",
@@ -5181,10 +5181,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/moderate/edits, /moderate/edits/[id] — tests/tier1/edit-asks.test.ts, tests/e2e/edit-asks.spec.ts",
+      "note": "F227: he reads exactly what would be sent, gives a reason, and sends or says no"
     },
     {
       "code": "N56",

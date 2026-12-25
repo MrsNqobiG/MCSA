@@ -31,7 +31,9 @@
         "moderate/decisions",
         "moderate/held",
         "moderate/burst",
-        "moderate/report/[id]"
+        "moderate/report/[id]",
+        "moderate/edits",
+        "moderate/edits/[id]"
       ]
     },
     {
@@ -101,6 +103,18 @@
       "doors": [
         "expert/questions",
         "expert/questions/[id]"
+      ]
+    },
+    {
+      "name": "What a post said before it was changed, when a professional asked for it",
+      "men": "Him. He sees in his own log that it was read, not why.",
+      "expert": "own",
+      "moderator": "no",
+      "admin": "no",
+      "note": "Only the professional who asked, only after a moderator read them and said yes, for 7 days.",
+      "doors": [
+        "expert/edits",
+        "expert/edits/[id]"
       ]
     },
     {

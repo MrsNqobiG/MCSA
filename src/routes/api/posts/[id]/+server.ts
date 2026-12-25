@@ -12,7 +12,9 @@ const Change = z.union([z.strictObject({ body: z.string().max(MAX_BODY) }), z.st
 export const GET: RequestHandler = async ({ locals, params, url }) => {
   if (!locals.session) return signedOut();
   const post = await onePost(locals.session.accountId, params.id, url.searchParams.get('after'));
-  return json(post ? { ok: true, post } : { ok: false, reason: 'not_found' }, { status: post ? 200 : 404, headers: { 'cache-control': 'no-store' } });
+  // F227 (PR-31): only a verified professional is offered the way to ask for what it said before
+  const askEdits = !!post?.edited && !post.mine && locals.session.role === 'expert' && locals.session.expertStatus === 'verified';
+  return json(post ? { ok: true, post: askEdits ? { ...post, askEdits } : post } : { ok: false, reason: 'not_found' }, { status: post ? 200 : 404, headers: { 'cache-control': 'no-store' } });
 };
 
 /** MJ-12 / MJ-11 — the author changes his words, or turns replies off or on, or shows his counts. */

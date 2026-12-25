@@ -127,6 +127,7 @@ export const lines = {
   postLive: () => 'A person looked at your post. The other men can see it now.',
   passOnAsked: () => 'A professional asks if they may give your name to a colleague. You decide.',
   passedToYou: () => 'A man said yes to being passed on to you. Open this to see who.',
+  editsAnswered: () => 'The team has answered you about the earlier versions you asked for.',
   sideAsked: () => 'The team wants to hear your side of something. Open this to read it and to answer.',
   sideGiven: () => 'A professional has answered what the team asked.',
   sideClosed: () => 'The team has finished with what they asked you about. Open this to read it.',
@@ -202,6 +203,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'expert_file': return '/expert/check';
     case 'pass_on': return ref ? `/bookings/pass-on/${ref}` : '/bookings';
     case 'passed_to_you': return '/expert/referrals';
+    case 'edits_answered': return '/expert/edits';
     case 'side_asked': return '/expert/reports';
     case 'side_given': return '/moderate'; // he gives his reason there first: every reading is logged with one
     case 'breakGlass': return '/admin/break-glass';

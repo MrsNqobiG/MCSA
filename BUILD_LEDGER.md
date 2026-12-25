@@ -8888,3 +8888,8 @@ GUARD: `tests/tier1/system-health.test.ts`
 - **Limits first:** closing a report does not take the mark away by itself: an admin does that on "Who has which role". There is no half-way step such as a pause made by an admin. The words are ⟦COPY-UNREVIEWED⟧.
 - **BUILT:** the operator's answer of 25 Dec, "Keep the mark up", passed on by the supervisor. The app already worked this way, so what is new is the test that holds it there, and one line each for the professional and the moderator.
 GUARD: `tests/tier1/report-account.test.ts`
+
+### F227 — Earlier versions of a post, for a professional who asks (PR-31, PR-32, MD-16) (25 Dec 2026)
+- **Limits first:** posts and replies only: private messages keep no earlier versions. Seven days to read them and three asks about one post are stand-ins for the operator. A professional can copy what he reads; the page only asks him not to. All words are ⟦COPY-UNREVIEWED⟧, and a lawyer has not looked at passing these words on. Moderators are not notified of a new ask: it shows as a number on the reports page.
+- **BUILT:** migration 0144 and `edit-asks.ts`. "Ask for the earlier versions" shows on a changed post only to a verified professional who can open it. A moderator sees the reason and every word that would go, types a reason, and sends or says no. The versions are never copied: the professional reads them where they are, up to the last one the moderator read. If the man changes the post while the moderator reads, nothing goes. It ends after 7 days, when the man deletes the post, or when the role ends. The man sees each reading in his own log, in the same neutral words as any other check. A moderator never decides about his own post.
+GUARD: `tests/tier1/edit-asks.test.ts`

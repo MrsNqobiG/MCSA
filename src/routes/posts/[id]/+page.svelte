@@ -158,6 +158,7 @@
         </div>
         {#if post.own?.rally.asked}<a class="lk-btn ghost wide" href="/rally/confirm?post={post.id}" data-action="n8.rallyAnswer">{post.own.rally.answer ? 'Your answer about a rally' : 'Brothers want to back you'}</a>{/if}
         {#if post.counts}<p class="meta" data-counts={post.own ? 'own' : 'shown'}>{post.counts.respectN} Respect · {post.counts.solidarityN} Solidarity{#if post.own}{post.own.showCounts ? '. You show these to everyone.' : `. ${copy.ownCounts}`}{/if}</p>{/if}
+        {#if post.askEdits}<a class="lk-btn ghost wide" href="/expert/edits?post={post.id}">Ask for the earlier versions</a>{/if}
       </article>
 
       {#if post.parentId}

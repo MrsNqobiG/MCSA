@@ -1277,7 +1277,7 @@
     "MD-15": {
       "status": "partly",
       "evidence": "/moderate/report/[id] — tests/e2e/report-detail.spec.ts, tests/tier1/report-detail.test.ts",
-      "note": "F169: earlier versions with their times; sending them to a professional (MD-16) is not built, and how long they are kept is not decided"
+      "note": "F169: earlier versions with their times. Sending them is MD-16 (F227). How long they are kept is not decided"
     },
     "MD-19": {
       "status": "partly",
@@ -1528,6 +1528,21 @@
       "status": "partly",
       "evidence": "/admin/health — tests/tier1/system-health.test.ts, tests/e2e/admin-health.spec.ts",
       "note": "F225: what the checks found, the help card on phones for 7 days, the log, and what was left out when busy. Not built: outage by province (men would have to opt in) and what waits on phones (the server cannot see it). A problem cannot be closed from the page"
+    },
+    "MD-16": {
+      "status": "works",
+      "evidence": "/moderate/edits, /moderate/edits/[id] — tests/tier1/edit-asks.test.ts, tests/e2e/edit-asks.spec.ts",
+      "note": "F227: he reads exactly what would be sent, gives a reason, and sends or says no"
+    },
+    "PR-31": {
+      "status": "partly",
+      "evidence": "/expert/edits?post= — tests/tier1/edit-asks.test.ts, tests/e2e/edit-asks.spec.ts",
+      "note": "F227: for a post or a reply. Not for a private message (messages keep no earlier versions), and the way in is the post itself, not a care thread (PR-13 is the Crisis builder's)"
+    },
+    "PR-32": {
+      "status": "works",
+      "evidence": "/expert/edits/[id] — tests/tier1/edit-asks.test.ts, tests/e2e/edit-asks.spec.ts",
+      "note": "F227: 7 days, a stand-in the operator sets"
     }
   }
 }

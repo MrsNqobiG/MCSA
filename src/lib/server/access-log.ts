@@ -30,6 +30,7 @@ const PURPOSE: Record<Kind, string> = {
   distress_review: CHECKING,
   report_review: CHECKING,
   rally_review: CHECKING,
+  edit_history: CHECKING, // F227: the same neutral words, for the same reason
   report_filed: 'read a report you made, to decide on it',
   booking: 'saw your session request, to answer it',
   expert_file: 'read your professional details, to check them',

@@ -27,7 +27,7 @@ export interface Reply { id: string; handle: string; body: string; createdAt: st
   canMark: boolean; helpful: boolean }
 export interface OnePost {
   id: string; parentId: string | null; handle: string; roomId: string; roomName: string; body: string; /** F108: 'help' or 'tool:<id>' under words he chose to share */ card: string | null; createdAt: string;
-  edited: boolean; mine: boolean; myRespect: boolean; mySolidarity: boolean; mySaved: boolean; rallyOpen: boolean;
+  edited: boolean; /** F227: set by the API for a verified professional */ askEdits?: boolean; mine: boolean; myRespect: boolean; mySolidarity: boolean; mySaved: boolean; rallyOpen: boolean;
   /** what he may still do about a rally here: ask, wait for the answer, or nothing (a moderator said no) */
   rallyAsk: 'can' | 'asked' | 'closed';
   maxLength: number; replies: 'open' | 'closed'; items: Reply[]; more: string | null;

@@ -24,6 +24,9 @@
       html[data-slow]:not([data-ready]) body:has(div > script) #not-ready { max-height: none; visibility: visible; padding: 8px 12px; }
     </style>
     <div id="not-ready">This page has not finished loading, so some buttons may not work yet. Help still works. To try again, load the page again.</div>
+    <!-- F73: Safari's engine draws nothing of a page with few words (the crisis screen has 114 letters) while files are still
+         arriving, unless it holds a picture of more than 32 by 32 pixels. This one is empty: nothing to see, read out or tap. -->
+    <svg width="48" height="48" aria-hidden="true" style="position:absolute;visibility:hidden"></svg>
     <div style="display: contents">%sveltekit.body%</div>
   </body>
 </html>

@@ -55,6 +55,12 @@ describe('a page load that failed explains itself', () => {
     const early = '2026-12-23T01:11:45.000Z #7 GET /never-answered arrived'; // 115 s before the end of a 120 s test
     expect(sentOrStuck(early, END, 120_000).join()).toContain('#7 GET /never-answered arrived');
   });
+  it('L784: a request never answered is not pushed out by the forms sent after it', () => {
+    const forms = Array.from({ length: 200 }, (_, i) => `2026-12-23T01:13:${String(10 + Math.floor(i / 10)).padStart(2, '0')}.000Z #${i + 10} POST /verify 200 after 5 ms`);
+    const got = sentOrStuck(['2026-12-23T01:11:45.000Z #7 GET /never-answered arrived', ...forms].join('\n'), END, 120_000);
+    expect(got[0]).toContain('NO ANSWER 2026-12-23T01:11:45.000Z #7 GET /never-answered');
+    expect(got).toHaveLength(61);
+  });
   it('says nothing for another kind of failure, or for a pass', () => {
     expect(told('Error: expect(locator).toBeVisible() failed')).toBe('');
     expect(told('page.goto: x', 'passed')).toBe('');

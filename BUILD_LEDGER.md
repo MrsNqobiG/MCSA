@@ -7983,3 +7983,7 @@ Limits first. Asked for by the Crisis builder from reading the code: "the second
 - **FIX (`src/lib/private-store.js`):** one tab clears at a time, and each looks again when its turn comes; a store with tables is left alone. After the fix: 900 rounds, 2,400 saves, none lost, none refused, in all three.
 - Not the Crisis builder's way (adding the missing tables): that needs a new version number for eight stores, and a page still open from before the update could then not open them. Taking turns needs no new version.
 GUARD: `tests/e2e/empty-store.spec.ts`
+
+### F212 — The lost-delete contrast check waits for the panel to settle (25 Dec 2026)
+Limits first: a test change only, and the same fault as F79, whose fix is on a branch not merged yet. It failed this pull request once on Safari in CI (`e2e-browsers (webkit 1/2)`, 688 others passed): the panel was read half-way through its fade-in, when its words are paler than they end. The check still runs on the colours he ends up seeing.
+GUARD: `tests/e2e/delete-reply-lost.spec.ts`

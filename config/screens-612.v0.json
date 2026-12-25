@@ -973,6 +973,11 @@
       "status": "works",
       "evidence": "/settings/sponsor-code, /admin/sponsors — tests/e2e/sponsor-code.spec.ts, tests/tier1/sponsor-codes.test.ts (chromium, 23 Dec 2026)",
       "note": "F65: he types a code and that sponsor is saved for him; booking does not draw on the sponsor's pool yet; sessions a year is typed by the admin per sponsor (per contract, open)"
+    },
+    "ST-17": {
+      "status": "works",
+      "evidence": "/settings/dead-zone — tests/e2e/dead-zone.spec.ts, tests/unit/dead-zone.test.ts (chromium, 23 Dec 2026)",
+      "note": "F66: forecast only (operator, 23 Dec): it says when his signal usually drops, learned on the phone; it does not save things ahead (X-09 stays not built)"
     }
   }
 }

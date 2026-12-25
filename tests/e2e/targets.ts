@@ -115,6 +115,7 @@ export const TARGETS: Target[] = [
   { name: '/profile/awards', url: '/profile/awards', group: 'native' }, // F47
   { name: '/profile/awards/vote', url: '/profile/awards/vote', group: 'native' }, // F55: BM-27 and BM-28
   { name: '/settings/sponsor-code', url: '/settings/sponsor-code', group: 'native' }, // F65: ST-20
+  { name: '/settings/dead-zone', url: '/settings/dead-zone', group: 'native' }, // F66: ST-17
   { name: '/profile/days', url: '/profile/days', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/profile/milestones', url: '/profile/milestones', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/profile/preview', url: '/profile/preview', group: 'native' }, // Gemini screens review 19 Dec (route with no id)

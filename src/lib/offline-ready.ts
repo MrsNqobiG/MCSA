@@ -25,6 +25,7 @@ export const PARTS = [
   { path: '/settings/phone-mode', label: 'Phone mode' },
   { path: '/settings/phone-mode/mix', label: 'Fine-tuning your mode' },
   { path: '/settings/low-battery', label: 'Battery saver' },
+  { path: '/settings/dead-zone', label: 'The dead-zone forecast' },
   { path: '/majita/week/check-ins', label: 'Your week in check-ins' },
   { path: '/settings/download-data', label: 'Download my data' },
   { path: '/access', label: 'Accessibility settings' },

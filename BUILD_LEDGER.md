@@ -6299,6 +6299,14 @@ DEFECT: main's run 51372065031 went red on "the delay never reaches the audit lo
 Left as they are: the checks for a 7-digit registration number. Seven given digits turning up by chance in a random id is far too rare to matter.
 GUARD: `tests/unit/without-ids.test.ts` (that exact id passes; a real 4321 beside it, as a number, in words, as a key or joined to an id is still caught), used by `tests/tier1/offline-queue.test.ts`, `tests/tier1/f009-late-ticket.test.ts` and `tests/tier1/firesides.test.ts`.
 
+## L752 — two test runs in one folder no longer share a database by accident (24 Dec 2026)
+DEFECT: SvelteKit 3 writes the environment, the database addresses included, into its generated folder when a run starts, and the tests read it from there. A second run in the same folder on another database moved the first onto it halfway through. Reproduced on main: a run of four Tier 1 files failed one `dm` test as soon as a second run started. On 23 Dec the same thing gave hundreds of false failures.
+- `tools/vite/test-kit-dir.mjs`, used by `vite.config.ts`: in a test run only, each set of database addresses gets its own generated folder, named by a hash. Dev, build and type check keep `.svelte-kit`.
+- First tried: refusing the second run. Dropped, because `mutation-run --workers` runs several databases at once on purpose and counts a refused run as a caught mutant.
+- Checked: all of Tier 1 in three parts and the unit tests, at the same time in one folder on four databases, pass. The type check gives the same count after a test run as after a fresh sync.
+- Limits: two runs on the same database still disturb each other, and so does sharing the default audit queue file (`scripts/dev/README.md`). Mutation scores taken with `--workers` since the SvelteKit 3 upgrade (L722) may be wrong for the same reason; not checked or re-run here.
+GUARD: `tests/unit/test-kit-dir.test.ts` (another database is another folder, no address in its name, and this very run reads its own). Broken on purpose: with the setting taken out of `vite.config.ts` it is red.
+
 ## L749 — a sign-in code test could fail on the half minute (23 Dec 2026)
 DEFECT: the replay check in `tests/tier1/mfa.test.ts` failed once in PR 2's CI: a code it expected to be refused opened a session. The fault was the test's. It enrolled with one code, made a second and took it to be the same; when a new 30-second step began in between, the second was a new code, rightly accepted. Reported by the supervisor session.
 - Confirmed by moving the clock to the next step between the two: the old test failed at that line every time. The used code itself was refused at every point tried: the same step, the next step (where a slightly late code is still allowed) and the one after.

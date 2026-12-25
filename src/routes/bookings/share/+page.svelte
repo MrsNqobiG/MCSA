@@ -1,7 +1,8 @@
 <!-- HP-30 Share how it went (22 Dec 2026). Only from a tap of his own: nothing on MCSA asks for it, and it is never offered after
      Help or a heavy check-in. One place at a time, and before he shares the page says who will see it and that it shows he got
      help. The professional is never named here: his words are checked for the names of the ones he booked. Naming one to a brother
-     waits for the lawyer. In a message with no signal it waits on this phone like any other; elsewhere his words stay in the box. -->
+     waits for the lawyer. With no signal a message, and since F109 a share to a Fireside or the wall, waits on this phone and goes by itself;
+     since F110 a share to his crew does too. -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import { page } from '$app/state';
@@ -11,17 +12,21 @@
   import EmptyState from '$lib/look/EmptyState.svelte';
   import { loadRoomSwitches, read, send } from '$lib/recovered-client';
   import { loadInbox, why } from '$lib/talk-client';
-  import { loadMine, crewWhyNot, say as sayInCrew } from '$lib/crews-client';
+  import { loadMine, crewWhyNot } from '$lib/crews-client';
   import { whyNot } from '$lib/post-client';
   import { act, mark, onlyFor } from '$lib/message-store';
+  import { share as keepAndPost } from '$lib/post-store';
   import { namesAPro, SHARE } from '$lib/bookings-flow.js';
   import { toolById } from '$lib/better-man-tools.js';
   import { newClientRef } from '$lib/client-ref.js';
+  import { cardLink } from '$lib/share-card.js';
 
   type Kind = 'brother' | 'crew' | 'fireside' | 'wall';
   type Place = { id: string; name: string };
   const tool = $derived(toolById(page.url.searchParams.get('tool') ?? ''));
   const MAX = 1000;
+  // F108: the card under his words: the tool he used, or Help. A fixed mark, never an address.
+  const card = $derived(tool ? `tool:${tool.id}` : 'help');
   let view = $state<'loading' | 'ok' | 'signed_out' | 'error'>('loading');
   let me = $state(''), pros = $state<string[]>([]), places = $state<Record<Kind, Place[]>>({ brother: [], crew: [], fireside: [], wall: [] });
   let words = $state(''), kind = $state<Kind | ''>(''), to = $state(''), busy = $state(false), said = $state('');
@@ -64,15 +69,26 @@
     busy = true; said = '';
     let line = '', href = '', unsure = false;
     if (k === 'brother') {
-      const r = await act(fetch, { kind: 'send', who: me, thread: p.id, handle: p.name, at: Date.now(), ref: ref(k, p.id, body) ?? '', body });
+      const r = await act(fetch, { kind: 'send', who: me, thread: p.id, handle: p.name, at: Date.now(), ref: ref(k, p.id, body) ?? '', body, card });
       href = `/messages/${encodeURIComponent(p.id)}`;
       if (r.state === 'done') done = { href, line: `Sent to ${p.name}.` };
       else if (r.state === 'waits') done = { href, line: `Not sent yet. It is kept on this phone and goes when you open your messages with signal.` };
       else { unsure = r.state === 'unkept'; line = unsure ? why(r.reason === 'gone' ? 'gone' : 'offline') : `Not sent. ${why(r.reason)}`; }
     } else {
-      const r = k === 'crew' ? await sayInCrew(fetch, p.id, body, ref(k, p.id, body)) : await send(fetch, 'POST', '/api/posts', { roomId: p.id, body, visibility: k === 'wall' ? 'public' : 'room', clientRef: ref(k, p.id, body) });
-      if (r.ok) done = { href: k === 'crew' ? `/crews/${encodeURIComponent(p.id)}` : `/posts/${encodeURIComponent(String(r.body.postId))}`, line: 'Shared.' };
-      else { unsure = r.reason === 'offline'; line = unsure ? why('offline') : k === 'crew' ? crewWhyNot('Not shared.', r.reason) : whyNot('Not shared.', r.reason); }
+      // F109, F110: a Fireside, the wall or his crew. Kept on this phone first, then sent, like a post from Home: with no signal it
+      // waits and goes by itself, once. A crew's talk is a post in its own room, so it goes by the same road.
+      const crew = k === 'crew', no = (reason: string) => crew ? crewWhyNot('Not shared.', reason) : whyNot('Not shared.', reason);
+      const post = { roomId: p.id, body, visibility: k === 'wall' ? 'public' : 'room', clientRef: ref(k, p.id, body) ?? '', card };
+      const seen = (id: string) => crew ? `/crews/${encodeURIComponent(p.id)}` : `/posts/${encodeURIComponent(id)}`;
+      const r = await keepAndPost(fetch, post, me, p.name, () => false);
+      if (r.state === 'done') done = { href: seen(r.id), line: 'Shared.' };
+      else if (r.state === 'waits' || r.state === 'held') done = { href: '/?screen=home', line: 'Not shared yet. It is kept on this phone and goes when you open MCSA with signal.' };
+      else if (r.state === 'refused') line = !crew && r.message ? r.message : no(r.reason === 'bad_room' && crew ? 'not_found' : r.reason);
+      else { // this phone could not keep it: sent straight, as before
+        const s = await send(fetch, 'POST', '/api/posts', post);
+        if (s.ok) done = { href: seen(String(s.body.postId)), line: 'Shared.' };
+        else { unsure = s.reason === 'offline'; line = unsure ? why('offline') : no(s.reason); }
+      }
     }
     busy = false; await tick();
     if (done) document.getElementById('share-done')?.focus();
@@ -89,7 +105,7 @@
     <p class="said" role="status">{said}</p>
     {#if done}
       <h2 id="share-done" tabindex="-1">{done.line}</h2>
-      <a class="lk-btn" href={done.href}>See it</a>
+      <a class="lk-btn" href={done.href}>{done.href === '/?screen=home' ? 'Go to Home' : 'See it'}</a>
       <a class="lk-btn ghost" href="/bookings">See my bookings</a>
     {:else if view === 'ok' && !kinds.length}
       <EmptyState icon="users" text="Nowhere to share it yet. Join a Fireside or a crew, or talk to a brother first." />
@@ -100,6 +116,7 @@
         <label for="share-words">Your words</label>
         <textarea id="share-words" rows="4" maxlength={MAX} bind:value={words} aria-describedby="share-name"></textarea>
         <p id="share-name" class="small">Leave the professional's name out.</p>
+        <p class="small" data-card-line>Under your words goes one link: {cardLink(card)?.help ? 'to Help' : `to the tool, ${tool?.name}`}.</p>
         <fieldset>
           <legend>Where does it go?</legend>
           {#each kinds as k (k)}<label class="pick"><input type="radio" name="kind" value={k} checked={kind === k} onchange={() => pick(k)} />{SHARE.kinds[k].label}</label>{/each}

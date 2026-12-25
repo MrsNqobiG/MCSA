@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 164 |
-| partly works | 61 |
+| works (checked) | 165 |
+| partly works | 60 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
@@ -29,7 +29,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §1 A man's first visit: install, welcome and onboarding | 13 | 13 | 0 | 0 | 4 | 2 | 8 | 3 | 1 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 49 | 4 | 1 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 16 | 18 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 0 | 6 |
-| §4 Help: the human safety net | 12 | 4 | 0 | 0 | 4 | 3 | 1 | 29 | 0 | 0 | 0 | 2 |
+| §4 Help: the human safety net | 13 | 3 | 0 | 0 | 4 | 3 | 1 | 29 | 0 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 32 | 12 | 0 | 0 | 0 | 1 | 0 | 10 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 51 | 0 | 0 | 1 | 0 |
@@ -273,7 +273,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | HP-28 | Reschedule or cancel | [P] keep | works (checked) | set by hand | /bookings/change?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21: one booking moves to a new time in one step; the old time is never lost to a time someone else took; the professional is told and must confirm again |
 | N30 | Session (member side) [D hybrid; R in-app] | [-] changed | not found in code | text search |  |
 | HP-29 | After the session ("How was it?") | [P] changed | partly works | set by hand | /bookings/after?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21: how it was, for staff only, in closed groups of ten. Refer a brother (N110) waits for the lawyer |
-| HP-30 | Share how it went | [D] NEW | partly works | set by hand | /bookings/share — tests/e2e/bookings-native.spec.ts, tests/unit/batch-02-part2.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21: to one brother, a crew, a Fireside or the wall. Missing: the card has words only, no link to Help or the tool; a crew huddle; only a message to a brother waits with no signal |
+| HP-30 | Share how it went | [D] NEW | works (checked) | set by hand | /bookings/share — tests/e2e/bookings-native.spec.ts (to a brother, a Fireside, the wall and his crew; the link saved and shown; with no signal each waits on the phone and lands once; Chromium, mobile Safari, Firefox 24 Dec 2026), tests/unit/share-card.test.ts — F21, F108 to F110: one link under his words to Help or the tool; every place waits on the phone with no signal. Naming the professional to one brother is not built: it waits for the lawyer. In the feed and room lists the link shows once the post is opened. Wording unreviewed |
 | N111 | Rate a professional | [-] MERGED into HP-29 | removed or merged | list disposition | MERGED into HP-29 |
 | N110 | Refer a brother to this professional | [D] keep | not found in code | text search |  |
 | /directory | Free services directory | [B] changed | named in code, no test (unchecked) | route exists | src/routes/directory/+page.svelte |

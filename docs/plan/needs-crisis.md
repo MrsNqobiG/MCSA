@@ -136,6 +136,13 @@ This branch does not change the crisis path, sign-in, stores or consent. Each ne
 - We renamed ours to `shown_province`; nothing of yours changed. Please keep `province` for the map only. `tests/tier1/profile-and-map-province.test.ts` holds the two apart.
 - The data download now gives both as `provinceOnProfile` and `provinceForTheMap` (`src/lib/server/rights.ts`). Your map test still passes.
 
+## Moods on the Majita map (operator, 24 Dec: "i want it populated with individual mood dots")
+- **Recorded in** `operator/OPERATOR_DECISIONS_2026-10-19.md`, 24 Dec section. The operator answered one on 24 Dec: dots only in a province where 10 or more men checked in that day ("Only 10 or more"). The second too, on 24 Dec: a dot is placed by province only, never closer ("Province only"). Nothing is open with the operator now.
+- **Needed from the Crisis and security builder (both questions are answered):**
+  - `GET /api/map` to give, for each province with 10 or more counted men that day and no other, the moods of that day's counted check-ins (a list of mood words, shuffled, no times, no ids). The rule is kept on the server, so the moods of a small province never leave it.
+  - A new consent wording that names his mood, with its own version, so a man who said yes to the count alone is not shown with a mood he never agreed to share. LAWYER-UNSIGNED.
+  - The count is in the analytics store and the mood in the clinical one: the mood must be de-identified at capture, as the count is.
+- **This session will build** the dots on `/majita/map` from that answer, each dot with its mood word as well as its colour. Nothing is built on the screen until the server has it.
 ## A test of yours fails by chance (F112, 24 Dec)
 - `tests/tier1/ask-expert.test.ts`, "asks, opens, answers": it searched the sealed bytes for `/gp/i`. Random bytes hold those two letters about once in a hundred runs (seen in CI on PR 67). On the men's stack the sealed bytes are now searched for the words only, and the plain records still for "gp". Main still has the old line.
 

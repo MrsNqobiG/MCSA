@@ -222,19 +222,39 @@ test('HP-30: he shares how it went in one place he picks, sees who will see it, 
   await page.getByRole('radio', { name: 'The Majita wall' }).check();
   await expect(page.locator('.who')).toContainText('every man on MCSA'); await expect(page.locator('.who')).toContainText('It shows you got help.');
   await share.click(); await expect(page.getByText(/That has the name of a professional you booked/)).toBeVisible();
-  // the Fireside; the first answer is lost, the same words again arrive once
+  // F109: the Fireside with no signal. It is kept on this phone, nothing is on the server, and it goes by itself from Home, once
+  const inRoom = async (words: string) => ((await (await page.request.get('/api/rooms/father/posts')).json()).posts as { id: string; body: string }[]).filter((x) => x.body === words);
   await page.getByLabel('Your words').fill(mine);
   await page.getByRole('radio', { name: 'A Fireside' }).check(); await expect(page.locator('.who')).toContainText('any man who opens');
+  await page.route('**/api/posts', (r) => r.abort());
+  await share.click(); await expect(page.getByRole('heading', { name: /^Not shared yet\. It is kept on this phone/ })).toBeFocused();
+  expect(await inRoom(mine)).toHaveLength(0);
+  await page.unrouteAll(); await page.getByRole('link', { name: 'Go to Home' }).click();
+  await expect.poll(async () => (await inRoom(mine)).length, { timeout: 20_000 }).toBe(1);
+  // the answer is lost on the way back: it did land, the phone tries again, and it is still there once
+  const lost = mine + ' again';
+  await page.goto('/bookings/share'); await page.getByLabel('Your words').fill(lost); await page.getByRole('radio', { name: 'A Fireside' }).check();
   await page.route('**/api/posts', async (r) => { await r.fetch(); await r.abort(); });
-  await share.click(); await expect(page.getByText(/Your words are still here/)).toBeVisible();
-  // he tries another place that says no, then goes back to the first: still once
-  await page.unrouteAll(); await page.route('**/api/posts', (r) => r.fulfill({ status: 429, json: { ok: false, reason: 'rate_limited' } }));
-  await page.getByRole('radio', { name: 'The Majita wall' }).check(); await share.click(); await expect(page.getByText(/^Not shared\./)).toBeVisible();
-  await page.unrouteAll(); await page.getByRole('radio', { name: 'A Fireside' }).check(); await share.click();
+  await share.click(); await expect(page.getByRole('heading', { name: /^Not shared yet/ })).toBeVisible();
+  await page.unrouteAll(); await page.getByRole('link', { name: 'Go to Home' }).click();
+  await page.waitForTimeout(3000); expect(await inRoom(lost)).toHaveLength(1);
+  // the server says no: he is told why, his words stay in the box, and nothing is left waiting on the phone
+  await page.goto('/bookings/share'); await page.getByLabel('Your words').fill(mine + ' no'); await page.getByRole('radio', { name: 'The Majita wall' }).check();
+  await page.route('**/api/posts', (r) => r.fulfill({ status: 403, json: { ok: false, reason: 'paused', message: 'Not posted: a moderator paused your posting in this room for now. Your words are still here.' } }));
+  await share.click(); await expect(page.getByText(/a moderator paused your posting/)).toBeVisible(); await expect(page.getByLabel('Your words')).toHaveValue(mine + ' no');
+  await page.unrouteAll(); await page.goto('/?screen=home'); await page.waitForTimeout(2500); expect(await inRoom(mine + ' no')).toHaveLength(0);
+  // with signal it is shared at once
+  const now = mine + ' now';
+  await page.goto('/bookings/share'); await page.getByLabel('Your words').fill(now); await page.getByRole('radio', { name: 'A Fireside' }).check(); await share.click();
   await expect(page.getByRole('heading', { name: 'Shared.' })).toBeFocused();
-  await page.getByRole('link', { name: 'See it' }).click(); await expect(page.getByText(mine)).toBeVisible();
-  const room = await (await page.request.get('/api/rooms/father/posts')).json();
-  expect(JSON.stringify(room).split(mine).length - 1).toBe(1);
+  await page.getByRole('link', { name: 'See it' }).click(); await expect(page.getByText(now)).toBeVisible();
+  // F108: the words carry one link, to Help (he came from a session, not a tool); the server kept a fixed mark, not an address
+  await expect(page.locator('[data-share-card="help"]')).toHaveAttribute('href', '/help');
+  await expect(page.locator('[data-share-card]')).toHaveCount(1);
+  const shared = page.url().split('/posts/')[1];
+  expect((await (await page.request.get('/api/posts/' + shared)).json()).post.card).toBe('help');
+  // the one that waited kept its link too
+  expect((await (await page.request.get('/api/posts/' + (await inRoom(mine))[0].id)).json()).post.card).toBe('help');
   // one brother, with no signal: it waits like any other message, then lands once
   await page.goto('/bookings/share'); await page.getByLabel('Your words').fill(mine + ' too'); await page.getByRole('radio', { name: 'One brother' }).check();
   await expect(page.locator('.who')).toContainText(`only ${bro}`);
@@ -243,5 +263,67 @@ test('HP-30: he shares how it went in one place he picks, sees who will see it, 
   await page.unrouteAll(); await page.getByRole('link', { name: 'See it' }).click();
   await expect(page.locator('.words', { hasText: mine + ' too' })).toBeVisible();
   await expect.poll(async () => JSON.stringify(await (await b.request.get('/api/dm/' + threadId)).json()).split(mine + ' too').length - 1).toBe(1);
+  // F108: the link waited on the phone with the words, and his brother sees it under them
+  await b.goto('/messages/' + threadId);
+  await expect(b.locator('li', { hasText: mine + ' too' }).locator('[data-share-card="help"]')).toHaveAttribute('href', '/help');
+  await expect(b.locator('[data-share-card]')).toHaveCount(1); // the "hi" above it has none
+  for (const theme of ['light', 'dark']) { // the link is readable in his brother's thread in both looks, at 320 px
+    await b.setViewportSize({ width: 320, height: 640 }); await b.evaluate((t) => localStorage.setItem('mcsa.theme.v1', t), theme); await b.reload();
+    await expect(b.locator('[data-share-card="help"]')).toBeVisible();
+    expect((await new AxeBuilder({ page: b }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${theme} ${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
+    expect(await b.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  }
+
+  // F108: from a tool, the link goes to that tool; the page says so before he shares
+  await page.goto('/bookings/share?tool=grounding');
+  await expect(page.locator('[data-card-line]')).toContainText('to the tool');
+  const tooled = 'The pause helped ' + Math.random().toString(36).slice(2, 10);
+  await page.getByLabel('Your words').fill(tooled); await page.getByRole('radio', { name: 'A Fireside' }).check(); await share.click();
+  await page.getByRole('link', { name: 'See it' }).click(); await expect(page.getByText(tooled)).toBeVisible();
+  await expect(page.locator('[data-share-card="tool"]')).toHaveAttribute('href', '/better-man/tools/grounding');
+  await shell(page, 'N8', true);
+  // the server takes a fixed mark only: an address is refused, a tool this build does not have is dropped, and a reply never carries one
+  expect((await page.request.post('/api/posts', { headers, data: { roomId: 'father', body: 'x', card: 'https://example.org' } })).status()).toBe(400);
+  const none = await post(page, '/api/posts', { roomId: 'father', body: 'no such tool', card: 'tool:not-a-tool' });
+  expect((await (await page.request.get('/api/posts/' + none.postId)).json()).post.card).toBeNull();
+  const rep = await post(b, '/api/posts', { roomId: 'father', body: 'a reply with a mark', parentId: top.postId, card: 'help' });
+  expect((await (await b.request.get('/api/posts/' + rep.postId)).json()).post.card).toBeNull();
+  expect((await page.request.post('/api/dm/' + threadId, { headers, data: { body: 'x', card: 'tel:123' } })).status()).toBe(400);
   await ex.context().close(); await b.context().close();
+});
+
+test('HP-30 (F110): a share to his crew with no signal waits on the phone, lands once with its link, and his crew sees it', async ({ page }) => {
+  test.skip(!process.env.PG_URL_OWNER, 'NO OWNER DATABASE — this test DID NOT RUN');
+  await page.setViewportSize({ width: 320, height: 640 });
+  const me = 'hc_' + Math.random().toString(36).slice(2, 10), crew = 'k-' + crypto.randomUUID().replaceAll('-', '').slice(0, 10);
+  await page.goto('/help');
+  expect(await page.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) })).status, me)).toBe(200);
+  const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect();
+  try {
+    await db.query(`INSERT INTO operational.crews (id, name, theme, language, huddle_time, status, code, charter_version, huddle_weekday, huddle_minute) VALUES ($1, 'Share crew', 'fatherhood', 'English', 'Evening', 'open', upper(translate(substr($1::text, 3, 8), '01', 'GH')), 't', 0, 960)`, [crew]);
+    await db.query(`INSERT INTO operational.crew_members (crew_id, account_id, charter_version) SELECT $1, id, 't' FROM operational.accounts WHERE handle = $2`, [crew, me]);
+    await db.query(`INSERT INTO operational.rooms (id, name, description, minors, sensitive, tier) VALUES ($1, 'Share crew', 'A crew', false, true, 'crew')`, [crew]);
+    await db.query(`INSERT INTO operational.room_members (room_id, account_id) SELECT $1, id FROM operational.accounts WHERE handle = $2`, [crew, me]);
+    const saved = async (words: string) => (await db.query(`SELECT card FROM operational.posts WHERE room_id = $1 AND body = $2`, [crew, words])).rows;
+    const words = 'The pause helped ' + Math.random().toString(36).slice(2, 10);
+    await page.goto('/bookings/share?tool=grounding');
+    await page.getByLabel('Your words').fill(words); await page.getByRole('radio', { name: 'My crew' }).check();
+    await expect(page.locator('.who')).toContainText('Share crew');
+    await page.route('**/api/posts', (r) => r.abort());
+    await page.getByRole('button', { name: 'Share' }).click();
+    await expect(page.getByRole('heading', { name: /^Not shared yet\. It is kept on this phone/ })).toBeFocused();
+    expect(await saved(words)).toHaveLength(0);
+    await page.unrouteAll(); await page.getByRole('link', { name: 'Go to Home' }).click();
+    await expect.poll(async () => (await saved(words)).length, { timeout: 20_000 }).toBe(1);
+    expect((await saved(words))[0].card).toBe('tool:grounding');
+    await page.goto('/crews/' + crew);
+    await expect(page.locator('.chat li', { hasText: words }).locator('[data-share-card="tool"]')).toHaveAttribute('href', '/better-man/tools/grounding');
+    // with signal: at once, and "See it" opens his crew
+    const now = words + ' now';
+    await page.goto('/bookings/share'); await page.getByLabel('Your words').fill(now); await page.getByRole('radio', { name: 'My crew' }).check();
+    await page.getByRole('button', { name: 'Share' }).click(); await expect(page.getByRole('heading', { name: 'Shared.' })).toBeFocused();
+    await page.getByRole('link', { name: 'See it' }).click();
+    await expect(page.locator('.chat li', { hasText: now }).locator('[data-share-card="help"]')).toHaveAttribute('href', '/help');
+    expect(await saved(now)).toHaveLength(1);
+  } finally { await db.end(); }
 });

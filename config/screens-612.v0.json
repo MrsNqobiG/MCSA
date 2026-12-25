@@ -816,11 +816,7 @@
       "evidence": "/bookings/after?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
       "note": "F21: how it was, for staff only, in closed groups of ten. Refer a brother (N110) waits for the lawyer"
     },
-    "HP-30": {
-      "status": "partly",
-      "evidence": "/bookings/share — tests/e2e/bookings-native.spec.ts, tests/unit/batch-02-part2.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
-      "note": "F21: to one brother, a crew, a Fireside or the wall. Missing: the card has words only, no link to Help or the tool; a crew huddle; only a message to a brother waits with no signal"
-    },
+    "HP-30": {"status": "works", "evidence": "/bookings/share — tests/e2e/bookings-native.spec.ts (to a brother, a Fireside, the wall and his crew; the link saved and shown; with no signal each waits on the phone and lands once; Chromium, mobile Safari, Firefox 24 Dec 2026), tests/unit/share-card.test.ts", "note": "F21, F108 to F110: one link under his words to Help or the tool; every place waits on the phone with no signal. Naming the professional to one brother is not built: it waits for the lawyer. In the feed and room lists the link shows once the post is opened. Wording unreviewed"},
     "A16": {
       "status": "partly",
       "evidence": "Search — tests/e2e/screens-search.spec.ts, tests/tier1/search-posts.test.ts, tests/unit/search.test.ts (22 Dec 2026)",

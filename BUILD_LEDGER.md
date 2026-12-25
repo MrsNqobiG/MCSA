@@ -7883,6 +7883,28 @@ Limits first: no code changed here. The passphrase step was built by the Crisis 
 - Checks: `settings-batch-11-part1`, `passphrase-step` 12 of 12 and `leaving`, `privacy-checkin` 9 of 9, each on Chromium, mobile Safari and Firefox; `confirm-himself` and `goodbye` tier-1 14 of 14.
 - `docs/plan/needs-crisis.md`: that request is marked done.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
+
+### F108 — "Share how it went" now carries one link, to Help or to the tool he used (HP-30, 24 Dec 2026)
+Limits first: HP-30 stays "partly". With no signal only a message to a brother waits on the phone; a share to a Fireside, a crew or the wall does not (his words stay in the box and the page says so). Naming the professional to one brother still waits for the lawyer. In the Home feed and room lists the link shows only once the post is opened. Wording unreviewed ("Help is here", "Try it: …"). Not seen on a real phone.
+- The server keeps a fixed mark with the words, never an address: `help`, or `tool:<id>`. A rule in the database holds the same pattern (`0084_share_card.sql`, on posts and messages). The page turns the mark into the link; a tool this build does not have, or anything else, shows nothing. A reply never carries one.
+- Shown under the words on the post page, in a crew's messages and huddle, and in a message thread. The link to Help opens with a full page load, like every road to Help. A deleted message shows no link.
+- The share page says before he shares which link goes under his words. A message that waits with no signal keeps its link.
+**DEFECT (mine, caught by the test before any commit):** the message insert named five values and was given four, so every message would have failed to save. Fixed in `src/lib/server/dm.ts`.
+- Checks: `bookings-native.spec.ts` 5 of 5 on Chromium, mobile Safari and Firefox (link saved, shown to his brother in light and dark at 320 px, an address refused with 400, an unknown tool dropped, a reply's mark dropped); Chromium dm, crews, messages, posts, bookings, better-man, a11y, crisis-path and more 344 of 344; full unit and database tests 1,939 + 1,128 passed.
+GUARD: `tests/e2e/bookings-native.spec.ts`
+
+### F109 — A share to a Fireside or the wall waits on the phone with no signal; the operator's mood-dots decision recorded (HP-30, A13, 24 Dec 2026)
+Limits first: HP-30 stays "partly": a share to a crew still does not wait (his words stay in the box and the page says so), and naming the professional waits for the lawyer. The mood dots are recorded, not built: they need a server change that is the Crisis builder's, new consent words for the lawyer, and two answers from the operator. Not seen on a real phone.
+- A share to a Fireside or the wall is now kept on this phone first and then sent, by the same road as a post from Home (`post-store.ts`). With no signal he is told "Not shared yet. It is kept on this phone and goes when you open MCSA with signal." and it goes by itself, once, link included. If the answer is lost on the way back it is still there once. If the server says no he is told why, his words stay in the box and nothing is left waiting.
+- Operator, 24 Dec: "No, i want it populated with individual mood dots" (the map). Written into `operator/OPERATOR_DECISIONS_2026-10-19.md` with what it changes and what is open, and into `docs/plan/needs-crisis.md` with what the server needs. The map stays as F105 until then.
+- Checks: `bookings-native.spec.ts` 5 of 5 on Chromium, mobile Safari and Firefox; Chromium bookings, post-offline, own-post, home-real, log-out, a11y, dm, messages 259 of 259; unit 2,213 passed, 2 skipped.
+GUARD: `tests/e2e/bookings-native.spec.ts`
+
+### F110 — A share to his crew waits on the phone too; "Share how it went" marked working (HP-30, 24 Dec 2026)
+Limits first: naming the professional to one brother is not built; it waits for the lawyer. In the Home feed and room lists the link under shared words shows only once the post is opened. A share that waits shows on Home with its room or crew name, like any post of his that waits. Wording unreviewed. Not seen on a real phone.
+- A crew's talk is a post in its own room, so a share to his crew now goes by the same road as F109: kept on the phone, sent when there is signal, once, link included. "See it" opens his crew.
+- Checks: `bookings-native.spec.ts` 6 of 6 on Chromium, mobile Safari and Firefox (the new test reads the saved post and its link from the database); Chromium bookings, crews, post-offline, home-real, a11y, after-checkin 226 of 226; unit 2,213 passed, 2 skipped.
+GUARD: `tests/e2e/bookings-native.spec.ts`
 ### F111 — A message notice could be written just after he removed the conversation (24 Dec 2026)
 Limits first: the timing was not reproduced here; it showed once in CI. The fix closes it by rule, and the new test plays the late notice by hand.
 **DEFECT (CI, PR 68 `build-audit-test`, `tests/tier1/dm.test.ts` MS-25):** the notice for a new message is written after the message is saved and is not waited for. If he removed the conversation in that moment, the removal cleared his notices first and the late one landed after it: a notice for a conversation he had just removed. The same could happen when the message was deleted or he had already read it.

@@ -5,7 +5,7 @@ import type { Standing, TalkRequest } from './server/talk';
 export type Row = { id: string; handle: string; expert: boolean; lastAt: string; last: string; unread: boolean };
 type Waiting = { id: string; handle: string; mine: boolean; at: string };
 export type Inbox = { state: 'ok'; me: string; unlocked: boolean; marks: boolean[]; threads: Row[]; requests: Waiting[]; canAsk: boolean } | Failed;
-export type Message = { id: string; mine: boolean; body: string; createdAt: string; edited: boolean; deleted: boolean; mark: 'sent' | 'delivered' | 'read' | null; editFor: number; editUntil: number };
+export type Message = { id: string; mine: boolean; body: string; card?: string | null; createdAt: string; edited: boolean; deleted: boolean; mark: 'sent' | 'delivered' | 'read' | null; editFor: number; editUntil: number };
 export type Thread = { state: 'ok'; me: string; threadId: string; handle: string; met: string | null; blocked: boolean; readOnly: boolean; earlier: boolean; messages: Message[] } | Failed;
 export type Stand = { state: 'ok'; stand: Standing & { handle?: string } } | Failed;
 export type OneRequest = { state: 'ok'; request: TalkRequest } | Failed;
@@ -28,7 +28,7 @@ export const openThread = (f: typeof fetch, handle: string): Promise<Sent> => se
 export const askToTalk = (f: typeof fetch, handle: string, note: string): Promise<Sent> => send(f, 'POST', '/api/dm/requests', { handle, note });
 export const answerRequest = (f: typeof fetch, id: string, say: 'yes' | 'not_now' | 'withdrawn'): Promise<Sent> => send(f, 'POST', `/api/dm/requests/${e(id)}`, { say });
 /** `as`: whose message this is. The server refuses it if someone else is signed in by the time it goes. */
-export const sendMessage = (f: typeof fetch, id: string, body: string, clientRef: string, as: string): Promise<Sent> => hour(send(f, 'POST', `/api/dm/${e(id)}`, { body, clientRef, as }));
+export const sendMessage = (f: typeof fetch, id: string, body: string, clientRef: string, as: string, card?: string): Promise<Sent> => hour(send(f, 'POST', `/api/dm/${e(id)}`, { body, clientRef, as, ...(card ? { card } : {}) }));
 
 /** these limits run out in an hour, not a day */
 const hour = async (s: Promise<Sent>): Promise<Sent> => { const r = await s; return !r.ok && r.reason === 'rate_limited' ? { ...r, reason: 'this_hour' } : r; };

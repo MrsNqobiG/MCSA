@@ -1,3 +1,4 @@
+import { CARD, knownCard } from '$lib/share-card.js';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
@@ -15,11 +16,11 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
 export const POST: RequestHandler = async ({ locals, params, request }) => {
   if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401 });
   if (await limited(`dm-send:${locals.session.accountId}`, 60, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 });
-  const parsed = z.object({ body: z.string().min(1).max(2000), clientRef: z.string().uuid().optional(), as: z.string().max(24).optional() }).safeParse(await request.json().catch(() => null));
+  const parsed = z.object({ body: z.string().min(1).max(2000), clientRef: z.string().uuid().optional(), card: z.string().regex(CARD).optional(), as: z.string().max(24).optional() }).safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ ok: false, reason: 'bad_request' }, { status: 400 });
   // F20: a message that waited on the phone goes only as the man who wrote it
   if (parsed.data.as !== undefined && parsed.data.as !== locals.session.handle) return json({ ok: false, reason: 'other_man' }, { status: 409 });
-  const res = await send(locals.session.accountId, params.id, parsed.data.body, parsed.data.clientRef ?? null);
+  const res = await send(locals.session.accountId, params.id, parsed.data.body, parsed.data.clientRef ?? null, knownCard(parsed.data.card) ? parsed.data.card : null);
   return json(res, { status: res.ok ? 200 : res.reason === 'not_found' ? 404 : res.reason === 'rate_limited' ? 429 : 400 });
 };
 

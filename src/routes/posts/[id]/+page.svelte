@@ -2,6 +2,7 @@
      GET /api/posts/[id]; every action says done only once the server said so. Reaction counts are the author's alone
      (operator, 25 Oct). Replies closed looks the same to a reader whatever the reason (src/lib/server/one-post.ts). -->
 <script lang="ts">
+  import ShareCard from '$lib/look/ShareCard.svelte';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
@@ -141,6 +142,7 @@
           <button type="button" class="dots" data-action="n8.more" aria-label={post.mine ? 'Options for your post' : `Options for ${post.handle}'s post`} onclick={() => options({ id: post.id, handle: post.handle, mine: post.mine, isPost: true, canEdit: !!post.own?.canEdit })}><Icon name="ellipsis" size={22}/></button>
         </header>
         <p class="body">{post.body}</p>
+        <ShareCard card={post.card} />
         <div class="bar">
           <button type="button" class="chip" aria-pressed={post.myRespect} data-action="n8.respect" onclick={() => toggleReaction('respect')}><Icon name={post.myRespect ? 'check' : 'flame'} size={16}/> {copy.respectLabel}</button>
           <button type="button" class="chip" aria-pressed={post.mySolidarity} data-action="n8.solidarity" onclick={() => toggleReaction('solidarity')}><Icon name={post.mySolidarity ? 'check' : 'heart-handshake'} size={16}/> {copy.solidarityLabel}</button>

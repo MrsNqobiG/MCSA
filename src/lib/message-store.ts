@@ -26,7 +26,7 @@ export type Safe = { kind: 'block' | 'mute'; who: string; at: number; handle: st
 type Men = { kind: 'men'; who: string; at: number; list: 'block' | 'mute'; handles: string[] };
 /** F31 (A4): the newest page of Home as he last saw it, without rooms that say something about him */
 type Posts = { kind: 'posts'; who: string; at: number; list: { handle: string; roomId: string }[] };
-export type Waiting = { kind: 'send'; who: string; thread: string; handle: string; at: number; ref: string; body: string; no?: string }
+export type Waiting = { kind: 'send'; who: string; thread: string; handle: string; at: number; ref: string; body: string; /** F108: the share card goes with the words, also when they wait */ card?: string; no?: string }
   | { kind: 'delete'; who: string; thread: string; handle: string; at: number; message: string; no?: string }
   | { kind: 'receipts'; who: string; at: number; on: boolean; no?: string };
 export type Kept = Waiting & { id: number };
@@ -41,7 +41,7 @@ const guard = async <T>(job: () => Promise<T>): Promise<T> => {
   try { return await job(); } catch (e) { if (e instanceof Error && e.message === 'no answer') dead = true; throw e; }
 };
 /** F32: a post on its way (`no`: the server's reason; `tried`: it may have landed; `gone`: he took it back after that), and the one he has not finished. post-store.ts */
-export type Post = { kind: 'post'; who: string; at: number; post: { roomId: string; body: string; rally?: boolean; visibility?: string; repliesClosed?: boolean; clientRef: string }; room: string; no?: string; tried?: boolean; gone?: boolean };
+export type Post = { kind: 'post'; who: string; at: number; post: { roomId: string; body: string; rally?: boolean; visibility?: string; repliesClosed?: boolean; clientRef: string; /** F108: the share card */ card?: string }; room: string; no?: string; tried?: boolean; gone?: boolean };
 export type Draft = { kind: 'draft'; who: string; at: number; text: string; room: string | null; visibility: string; closed: boolean; rally: boolean };
 type Any = Seen | Known | Out | Waiting | Safe | Men | Posts | Post | Draft;
 export const rows = () => guard(async () => (await store.list()).records as unknown as { id: number; value: Any }[]);
@@ -249,7 +249,7 @@ export async function men(list: Men['list']): Promise<{ who: string; at: number;
 /** a clear "no" about the thing itself. Any other answer (busy, a fault, a limit) leaves it waiting. */
 const FINAL = new Set(['unavailable', 'blocked', 'book_first', 'not_found', 'too_long', 'empty', 'bad_request', 'bad_ref']);
 const STOP = new Set(['offline', 'signed_out', 'other_man']);
-const once = (f: typeof fetch, w: Waiting) => w.kind === 'send' ? sendMessage(f, w.thread, w.body, w.ref, w.who)
+const once = (f: typeof fetch, w: Waiting) => w.kind === 'send' ? sendMessage(f, w.thread, w.body, w.ref, w.who, w.card)
   : w.kind === 'delete' ? deleteMessage(f, w.thread, w.message, w.who) : setReceipts(f, w.on, w.who);
 const FIRST = { receipts: 0, delete: 1, send: 2 }; // what he reads next must follow his switch; a delete must not wait behind a message
 

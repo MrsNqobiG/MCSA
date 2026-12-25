@@ -7992,3 +7992,13 @@ GUARD: `tests/unit/safety-kept-early.test.ts` (10 of 14 failed before), `tests/e
 Limits first: a test change only; the half-faded button itself was not reproduced here. At rest the button is 5.71:1 in light mode and 4.88:1 in dark (4.5:1 is the floor). Seen once: PR 84, firefox 3/3, `passphrase-step.spec.ts:32`, contrast on the panel's button.
 The panel's code is fetched when he presses Delete. The test's first look ("no alert") is also true with no panel at all, and `settled()` then found nothing moving. Shown with that code 0.4 s late: no panel on the page when the contrast check starts, so it can meet the button half-way through its fade. The test now waits for the passphrase box first. Nothing it checks was taken away, no time limit changed.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
+
+### F199 — He asks the brothers for a new avatar (ON-21, ON-22, ON-23) (25 Dec 2026)
+Operator, 25 Dec 2026, asked how many brothers must say yes: "3 in 7 days" (recorded on `design/fire-brief`, 10e8b615).
+Limits first. **No new avatar can be made:** no picture provider is approved. The page says so before he asks; a yes is kept for him and the ready-made gallery is offered. Any member may ask, although the design says "a man who has used his attempts": nobody has a made avatar yet. The card is on its own page, linked from My avatar and New majita; the one on Home is the Screens builder's. How soon he may ask again is open: for now, as soon as the last one has ended. A yes given with no signal is not kept to send later: he is told it was not counted. The words are drafts.
+- Three different men, counted by the database; the ask is held while a yes is counted, so two at one moment cannot both be the third. Never himself, never twice.
+- No "no", no count, no Man Power. He is never told who said yes or how many; the page says it to both sides.
+- Blocks work both ways and a mute takes him off the list, as in the feed. Report files a report about the member.
+- 3 and 7 are in `config/avatar-vote.v0.json`. No words are asked of him, so nothing of his is stored but the day.
+GUARD: `tests/tier1/avatar-vote.test.ts`
+GUARD: `tests/e2e/avatar-vote.spec.ts`

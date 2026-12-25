@@ -958,6 +958,21 @@
       "status": "works",
       "evidence": "the low-battery bar — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026)",
       "note": "the same offer as ST-03"
+    },
+    "ON-21": {
+      "status": "works",
+      "evidence": "/avatar/ask — tests/tier1/avatar-vote.test.ts, tests/e2e/avatar-vote.spec.ts",
+      "note": "F199: he asks, reads how it stands, takes it back. No description or reason is asked: no picture can be made yet, so there is nothing to describe"
+    },
+    "ON-22": {
+      "status": "partly",
+      "evidence": "/avatar/votes — tests/tier1/avatar-vote.test.ts, tests/e2e/avatar-vote.spec.ts",
+      "note": "F199: three different men within 7 days. The card is on its own page; the one on Home is the Screens builder's. A yes with no signal is not kept to send later"
+    },
+    "ON-23": {
+      "status": "partly",
+      "evidence": "/avatar/ask — tests/tier1/avatar-vote.test.ts, tests/e2e/avatar-vote.spec.ts",
+      "note": "F199: yes or not this time, and he is told. 'Make my new avatar' waits for a picture provider (operator)"
     }
   }
 }

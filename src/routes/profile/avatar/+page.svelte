@@ -1,5 +1,5 @@
-<!-- PF-02 My avatar. F3 (22 Dec 2026): his own saved picture at the three sizes the app uses. F26: his scene behind it. A generated picture and
-     do-overs are not built (they need the picture service, a §12.2 stop). -->
+<!-- PF-02 My avatar. F3 (22 Dec 2026): his own saved picture at the three sizes the app uses. F26: his scene behind it. F199: he can ask the brothers
+     for a new one. A generated picture is not built (it needs the picture service, a §12.2 stop). -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -31,6 +31,7 @@
       <a class="lk-btn wide" href="/?screen=avatar">{presetSrc(got.face.avatarRecipe) ? 'Change my avatar' : 'Pick my avatar'}</a>
       <a class="lk-btn ghost wide" href="/avatar/scene?from=avatar">{got.face.scene ? 'Change my scene' : 'Pick a scene'}</a>
       <a class="quiet" href="/avatar/gallery?from=avatar">Pick a ready-made one</a>
+      <a class="quiet" href="/avatar/ask">Ask the brothers for a new avatar</a>
     {:else}
       <PageState state={got?.state ?? 'loading'} what="your avatar" retry={load}/>
     {/if}

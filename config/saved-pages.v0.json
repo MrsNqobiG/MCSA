@@ -51,6 +51,8 @@
     "/settings/low-battery",
     "/settings/download-data",
     "/profile/avatar",
+    "/avatar/ask",
+    "/avatar/votes",
     "/profile/days",
     "/profile/milestones",
     "/profile/preview",

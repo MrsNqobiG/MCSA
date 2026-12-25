@@ -60,6 +60,7 @@
       {#if got.card.standing === 'open' && !got.card.shared}<a class="lk-btn ghost wide" href="/welcome/card">See your own card</a>{/if}
     {:else if got?.state === 'members_only'}<p class="panel" role="status">Welcome cards are for members.</p>
     {:else}<PageState state={got?.state ?? 'loading'} what="the new majita" retry={load}/>{/if}
+    <p class="meta"><a href="/avatar/votes">Who wants a new look</a></p>
     <p class="meta"><a href="/?screen=home">Back to Majita</a></p>
   </main>
 </LookPage>

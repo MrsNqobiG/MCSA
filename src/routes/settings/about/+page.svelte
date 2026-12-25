@@ -39,6 +39,7 @@
         <a class="inline-link" href="/?screen=popia">Privacy notice</a>
         <a class="inline-link" href="/?screen=privacy">Privacy centre</a>
         <a class="inline-link" href="/privacy/access">Who has seen your record</a>
+        <a class="inline-link" href="/numbers">How our numbers are made</a>
       </div>
     </section>
 

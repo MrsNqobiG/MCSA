@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 199,
+    "works": 200,
     "partly": 148,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 173,
+    "not-found": 172,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -5951,10 +5951,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/numbers — tests/tier1/numbers-page.test.ts, tests/e2e/numbers.spec.ts",
+      "note": "F242: open to anyone, signed in or not. Every number is read from what the app works with. The page that should lead to it (N74) is not built, so About MCSA links it. The rules wait for a lawyer and a clinician"
     },
     {
       "code": "RS-05",

@@ -30,6 +30,7 @@ export const TARGETS: Target[] = [
   { name: '/signin', url: '/signin', group: 'native' },
   { name: '/recover', url: '/recover', group: 'native' },
   { name: '/directory', url: '/directory', group: 'native' },
+  { name: '/numbers', url: '/numbers', group: 'native' }, // F242: N77
   { name: '/access', url: '/access', group: 'native' }, // L403: the accessibility settings (N31)
   { name: '/tools', url: '/tools', group: 'native' }, // L406: Better Man tools
   { name: '/tools/box', url: '/tools/box', group: 'native' },

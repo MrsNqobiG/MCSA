@@ -1608,6 +1608,11 @@
       "status": "partly",
       "evidence": "/grootman/heavy — tests/tier1/grootman-heavy.test.ts, tests/e2e/grootman-heavy.spec.ts",
       "note": "F241: an offer, one press asks the team, \"Not now\" the same size and never written down. He opens it himself from the man's page or his support page: the hand-off pages that should lead to it (GM-24, GM-25) are the Crisis builder's. The outside line is not set up, and it says so. Needs signal"
+    },
+    "N77": {
+      "status": "works",
+      "evidence": "/numbers — tests/tier1/numbers-page.test.ts, tests/e2e/numbers.spec.ts",
+      "note": "F242: open to anyone, signed in or not. Every number is read from what the app works with. The page that should lead to it (N74) is not built, so About MCSA links it. The rules wait for a lawyer and a clinician"
     }
   }
 }

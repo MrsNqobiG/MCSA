@@ -54,6 +54,7 @@
       {/if}
     </section>{:else}<p>None yet.</p>{/each}
   {/if}
+  <a class="back" href="/numbers">What we tell men about our numbers</a>
   <a class="back" href="/admin/approvals">Things that need two admins</a>
   <a class="back" href="/admin">Admin home</a>
 </main>

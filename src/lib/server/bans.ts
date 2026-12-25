@@ -26,7 +26,7 @@ const text = (s: string, most: number) => { const t = s.trim(); return t && t.le
  */
 const OPEN_API = ['auth', 'crisis', 'consent', 'me', 'checkin', 'health', 'telemetry', 'passkeys', 'notices', 'notifications', 'contact', 'bookings', 'experts', 'share-details', 'alerts', 'goodbye', 'learn'];
 const OPEN_PAGES = ['help', 'banned', 'care', 'safety', 'safety-plan', 'for-family', 'worried', 'directory', 'bookings', 'tools', 'journal', 'goals', 'better-man', 'privacy', 'settings', 'signin', 'recover', 'session-expired', 'mfa', 'goodbye',
-  'appeals', 'access', 'lock', 'system', 'staff'];
+  'appeals', 'access', 'lock', 'system', 'staff', 'numbers'];
 const CLOSED_PARTS = ['/better-man/brothers-fund', '/better-man/tasks', '/better-man/plans/cosign', '/better-man/challenges'];
 const COMMUNITY_SCREENS = new Set(['', 'landing', 'home', 'feed', 'rooms', 'room', 'map', 'dms', 'dm', 'rally', 'member', 'search', 'saved']);
 export function openToBanned(url: URL): boolean {

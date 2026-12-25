@@ -169,6 +169,14 @@
       "blockingForProduction": true,
       "signedOff": false,
       "source": { "file": "operator/OPERATOR_DECISIONS_2026-10-19.md", "quote": "a lawyer must approve the consent wording and how long the details are kept" }
+    },
+    {
+      "id": "papers-second-server",
+      "title": "Before a second server is ever run: a deleted professional's papers must go from every server's disk, not only the one that runs the clean-up",
+      "owner": "Operator",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": {"file": "BUILD_LEDGER.md", "quote": "each server has its own disk, so with two servers only the papers on the one that runs the clean-up go"}
     }
   ]
 }

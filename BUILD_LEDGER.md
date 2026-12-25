@@ -8974,3 +8974,9 @@ GUARD: `tests/tier1/breach.test.ts`, `tests/tier1/incidents.test.ts`, `tests/e2e
 - **Limits first:** the hand-off pages that should lead to it belong to the crisis builder and are not on this branch, so he opens it himself. There is no outside support line yet, and the page says so. Asking needs signal. No clinician has read the words. Nobody has promised how fast the team answers, so the page promises nothing.
 - **BUILT:** `/grootman/heavy`: "That was heavy. Want to talk it through?", "Talk to the team" and "Not now", the same size. "Not now" is never written down (Δ154: offered, never forced). One press sends the team a message in fixed words, so nothing about the man he walks with goes along. It uses the contact desk that exists: he reads the answer in the app and can take it back. A grootman who waits comes first on the support page.
 GUARD: `tests/tier1/grootman-heavy.test.ts`, `tests/e2e/grootman-heavy.spec.ts`
+
+### F242 — How our numbers are made (N77), and one launch item (26 Dec 2026)
+- **Limits first:** the numbers and the rules are stand-ins until a lawyer and a clinician sign them, and the page says so. The public indicators (N74) that should lead here are not built, and no report is published. Two counts do not follow the rules and the page says it: the real count under a post, and what staff see for their work.
+- **BUILT:** `/numbers`, for anyone, signed in or not, also a man who is banned and a professional who waits. Each number on it is read from the setting the app works with. The test counts real groups with those settings, so the page and the app can't drift apart.
+- **LAUNCH LIST:** `papers-second-server` (asked for by the supervisor, from PR 124): with two servers, a deleted professional's papers go from one disk only. It blocks production until a person signs it.
+GUARD: `tests/tier1/numbers-page.test.ts`, `tests/e2e/numbers.spec.ts`, `scripts/audit/prelaunch-gates.mjs`

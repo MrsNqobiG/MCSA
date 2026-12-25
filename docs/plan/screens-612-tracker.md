@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 199 |
+| works (checked) | 200 |
 | partly works | 148 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 173 |
+| not found in code | 172 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -35,7 +35,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §7 Grootman (mentor) journey | 11 | 20 | 0 | 0 | 0 | 1 | 0 | 21 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 10 | 19 | 0 | 2 | 0 | 5 | 0 | 36 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 22 | 0 | 0 | 0 | 1 | 0 | 8 | 0 | 0 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 5 | 15 | 0 | 0 | 1 | 1 | 0 | 28 | 0 | 4 | 1 | 3 |
+| §10 Admin, partners, sponsors and research | 6 | 15 | 0 | 0 | 1 | 1 | 0 | 27 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 14 | 13 | 0 | 4 | 0 | 1 | 0 | 17 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
@@ -627,7 +627,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N68 | Data releases | [D] changed | not found in code | text search |  |
 | N78 | Public release register and transparency report | [D] changed | not found in code | text search |  |
 | N74 | Open indicators (Tier 0) | [D] changed | not found in code | text search |  |
-| N77 | Methodology and disclosure policy | [D] keep | not found in code | text search |  |
+| N77 | Methodology and disclosure policy | [D] keep | works (checked) | set by hand | /numbers — tests/tier1/numbers-page.test.ts, tests/e2e/numbers.spec.ts — F242: open to anyone, signed in or not. Every number is read from what the app works with. The page that should lead to it (N74) is not built, so About MCSA links it. The rules wait for a lawyer and a clinician |
 | RS-05 | Consent tiers overview | [P] keep | not found in code | text search |  |
 | RS-06 | Research ID custodian [D separation; P screen] | [-] keep | not found in code | text search |  |
 | RS-07 | R9 sub-study governance | [D] changed | not found in code | text search |  |

@@ -38,6 +38,15 @@
     });
   }
 
+  // At very large text the tab bar is wider than a small phone, and the page behind can be pushed sideways, taking this sheet with it
+  // and cutting off its left edge. While the sheet is up, the page stays put.
+  /** @param {HTMLElement} sheet */
+  function steady(sheet) {
+    const page = /** @type {HTMLElement} */ (sheet.parentElement), back = () => { page.scrollLeft = 0; };
+    back(); page.addEventListener('scroll', back);
+    return () => page.removeEventListener('scroll', back);
+  }
+
   // dragging: one more way to press his button, never the only one. Off when the sheet has to scroll (very large text)
   let tall = $state(0), room = $state(0);
   const drags = $derived(tall <= room + 1);
@@ -68,7 +77,7 @@
   }
 </script>
 
-<div class="lk veil lk-dark-zone" class:near data-screen-label="A9 Daily check-in">
+<div class="lk veil lk-dark-zone" class:near data-screen-label="A9 Daily check-in" {@attach steady}>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="checkin-title" bind:clientHeight={room}>
     <div class="all" bind:clientHeight={tall}>
       <div class="night" aria-hidden="true"><Photo slot="room-faith" w={340} h={420} /></div>

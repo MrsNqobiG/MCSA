@@ -2,7 +2,7 @@
      the message box and every handler come from the same view model (v); only the look is new. -->
 <script>
   import '$lib/look/look.css';
-  import Icon from '$lib/look/Icon.svelte';
+  import Icon from '$lib/look/FirstIcon.svelte';
   let { v } = $props();
 </script>
 

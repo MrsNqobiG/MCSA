@@ -8062,3 +8062,12 @@ GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
 - DEFECT: no page had a description, the line a search engine or a shared link shows under the title. Lighthouse marked every public page down for it (search 90 or 91 of 100, main at cdc8bee0).
 GUARD: `tests/unit/page-descriptions.test.ts` — every page the Lighthouse tools open except the help card, and the other public help and about pages, must have exactly one line, of its own, 50 to 160 characters, with nothing filled in and no phone number.
+
+### G102 — The first visit is 7 kB lighter (25 Dec 2026)
+- **Limits first:** measured on the build output and in Chromium here, not on a real phone. The room is for work that is waiting: the limit stays 140 kB (operator, 23 Dec).
+- **Why:** the Crisis builder measured 138.4 kB once ten approved PRs are in, and the first page, Home, Rooms and the rally would have gone over the limit.
+- **Out of the first visit:** the icons only other pages use (`FirstIcon.svelte` draws the base set alone; `Icon.svelte` is the same for every other page), and Notifications, which has to wait for the server anyway. It loads when opened, as 20 other screens do; a signed-in man's phone fetches it quietly while he is on Home. It is still saved for no signal.
+- **Tried and put back:** You and Settings loaded later too, for 2 kB more. Opened directly on a slow phone they then came empty, and an early tap on a phone mode was lost (`early-tap-counts.spec.ts` caught it).
+- **Found by the new guard:** the My awards row on You asked for a `heart` icon that was in neither set, so it showed an empty circle. It is there now; the guard also checks names kept in lists.
+- **Not touched:** the help button, the help pages, the crisis card, the check-in and everything on their path.
+- GUARD: `tests/unit/icon-names.test.ts`

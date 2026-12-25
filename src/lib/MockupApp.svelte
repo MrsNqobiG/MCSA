@@ -17,7 +17,7 @@
   import retryCfg from '../../config/crisis-retry.v0.json';
   import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
-  import { toWeek, wipeAllPrivate } from './private-wipe.js';
+  import { toWeek, wipeAllPrivate, clearLocal, wipeAfter, leavingMan } from './private-wipe.js';
   import { createHelpRequester } from './help-request.js';
   import { classifyAnswer } from './server-answer.js';
   import { newClientRef } from './client-ref.js';
@@ -587,12 +587,12 @@
     helpRequester.cancel(); // L93: sign-out and deletion stop any help request still being retried
     sync.cancelAll(); // O4: and every kept write's timers and lines
     refusedKinds.clear();
-    try { localStorage.clear(); sessionStorage.clear(); } catch { /* storage may be blocked */ }
+    const place = clearLocal(keepCrisisCard); // F135: a log-out keeps the other men's list of whose records are whose; a deletion keeps nothing
     await hintWrite; // L309 review: a hint still being written must land before the wipe, not after it
     await wipeQueue(); // G1: unsent consent changes and check-ins, and their key, go too
     // K4: his encrypted journal and goals go now too, not only the next time a store is opened (the marker cleared above
     // stays the backstop). A store another tab holds open is waited for 3 s at most, so log-out can never hang on it.
-    await Promise.race([wipeAllPrivate(), new Promise((r) => setTimeout(r, 3000))]);
+    await Promise.race([keepCrisisCard ? wipeAfter(place) : wipeAllPrivate(), new Promise((r) => setTimeout(r, 3000))]);
     if (keepCrisisCard || !('caches' in window)) return;
     for (const k of await caches.keys()) await caches.delete(k);
     for (const r of await navigator.serviceWorker?.getRegistrations?.() ?? []) await r.unregister();
@@ -618,6 +618,7 @@
   async function logOut() {
     const before = asking();
     owe('ow'); // before anything: closing the app now does not undo it
+    await leavingMan(myHandle); // F135: whose records go is written down too
     const out = await api('/api/auth/signout', {}).then((r) => r?.ok === true, () => false);
     owe(out ? 'w' : 'ow');
     if (out) { signedIn = hinted = false; dropTicket(); }

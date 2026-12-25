@@ -178,8 +178,9 @@ test('the panel can not be fetched and nothing answers: he is still asked, and s
 });
 
 // F131 (the supervisor's review of PR 5): a log-out or an account deletion clears every man's journal and goals on a shared phone.
-// Both panels now say so before he confirms; a man alone on his phone is not told about anybody else.
-test('on a phone two men have used, log-out and "Delete your data" both say the other man\'s journal and goals go too', async ({ page, context }) => {
+// Both panels said so before he confirmed. F135 (operator, 25 Dec): a log-out now clears only the leaving man's records, so only
+// "Delete your data", which still clears the whole phone, says it. A man alone on his phone is not told about anybody else.
+test('on a phone two men have used, "Delete your data" says the other man\'s journal and goals go too; log-out does not, because they stay', async ({ page, context }) => {
   await join(page); await write(page, 'The first man\'s synthetic line.');
   await settings(page);
   await page.locator('[data-action="logOut"]').click();
@@ -189,7 +190,8 @@ test('on a phone two men have used, log-out and "Delete your data" both say the 
   await join(page); await write(page, 'The second man\'s synthetic line.');
   await settings(page);
   await page.locator('[data-action="logOut"]').click();
-  await expect(panel(page).locator('[data-others]')).toHaveText('Another man has signed in on this phone too. Any journal, goals and Plans he keeps here are deleted for good as well. His account is safe.');
+  await expect(panel(page).locator('[data-others]')).toHaveCount(0); // F135: his log-out no longer touches the other man's records, so it says nothing about him
+  await expect(panel(page)).toContainText('Everything else MCSA kept on this phone for you goes too');
   await clean(page);
   await page.goto('/?screen=privacy');
   await page.locator('[data-action="deleteData"]').click();

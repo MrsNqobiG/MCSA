@@ -17,6 +17,7 @@ import { myNotes } from './contact';
 import { choicesExport } from './staff-choices';
 import { passOnExport } from './referrals';
 import { askEditsExport } from './edit-asks';
+import { againExport } from './look-again';
 import { mySides } from './report-account';
 import { fundExport, keepYesesOf } from './brothers-fund';
 import { detailsExport } from './share-details';
@@ -201,7 +202,7 @@ export async function exportData(accountId: string) {
     generatedAt: new Date().toISOString(),
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.',
     nameAndAreaYouShared, account, profile, consentHistory, rooms, roomSettings, posts, heldPosts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, courseVotes, sponsorCode, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
-    passedOnToAnotherProfessional: await passOnExport(accountId), reportsYouWereAskedAbout: await mySides(accountId), earlierVersionsYouAskedFor: await askEditsExport(accountId), questionsAskedOnce: await askedExport(accountId), staffShifts: await shiftsExport(accountId), registrationChecks: await recheckExport(accountId), eventsHeIsComingTo: await eventsExport(accountId),
+    passedOnToAnotherProfessional: await passOnExport(accountId), reportsYouWereAskedAbout: await mySides(accountId), secondReadingsOfDecisions: await againExport(accountId), earlierVersionsYouAskedFor: await askEditsExport(accountId), questionsAskedOnce: await askedExport(accountId), staffShifts: await shiftsExport(accountId), registrationChecks: await recheckExport(accountId), eventsHeIsComingTo: await eventsExport(accountId),
     postsShownToAReviewer: reviewed, grootman, staffNotice, staffChoices: await choicesExport(accountId), staffHuddle: await myHuddleWords(accountId), bans: await myBans(accountId), staffRoleEnded: await myRoleEnded(accountId), staffRolesAskedFor: await rolesAskedFor(accountId), staffStepBacks: await staffStepBacks(accountId), expertFile, staffAlerts,
     whoHasSeenYourRecord, accessLog
   };

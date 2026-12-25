@@ -1543,6 +1543,11 @@
       "status": "works",
       "evidence": "/expert/edits/[id] — tests/tier1/edit-asks.test.ts, tests/e2e/edit-asks.spec.ts",
       "note": "F227: 7 days, a stand-in the operator sets"
+    },
+    "N57": {
+      "status": "works",
+      "evidence": "/staff/look-again — tests/tier1/look-again.test.ts, tests/e2e/look-again.spec.ts",
+      "note": "F228: blind, newest first, 3 a week each (a stand-in: the sample size is open). Posts and replies only. Private to the first moderator; no score"
     }
   }
 }

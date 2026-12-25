@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 193,
+    "works": 194,
     "partly": 141,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 186,
+    "not-found": 185,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -5203,10 +5203,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/staff/look-again — tests/tier1/look-again.test.ts, tests/e2e/look-again.spec.ts",
+      "note": "F228: blind, newest first, 3 a week each (a stand-in: the sample size is open). Posts and replies only. Private to the first moderator; no score"
     },
     {
       "code": "D3",

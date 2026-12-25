@@ -52,6 +52,7 @@
     {/if}
   {/if}
   <a class="back" href="/staff/guide">Rules and guidance</a>
+  <a class="back" href="/staff/look-again">Would you decide the same?</a>
   <a class="back" href="/staff/practice">Practise on made-up reports</a>
   <a class="back" href="/staff/notice">{data.notice === 'read' ? 'What is written down about you' : data.notice === 'changed' ? 'What is written down about you has changed. Read it' : 'Read what is written down about you'}</a>
   <a class="back" href="/staff/record">My record</a>

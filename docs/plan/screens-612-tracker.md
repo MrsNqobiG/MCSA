@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 193 |
+| works (checked) | 194 |
 | partly works | 141 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 186 |
+| not found in code | 185 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -34,7 +34,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 11 | 19 | 0 | 0 | 0 | 1 | 0 | 22 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 8 | 19 | 0 | 2 | 0 | 5 | 0 | 38 | 0 | 0 | 2 | 2 |
-| §9 Moderators | 5 | 22 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 0 | 0 | 3 |
+| §9 Moderators | 6 | 22 | 0 | 0 | 0 | 1 | 0 | 8 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 3 | 10 | 0 | 0 | 1 | 1 | 0 | 35 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 13 | 12 | 0 | 4 | 0 | 1 | 0 | 19 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
@@ -554,7 +554,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-15 | Edit history (staff only) | [D] keep | partly works | set by hand | /moderate/report/[id] — tests/e2e/report-detail.spec.ts, tests/tier1/report-detail.test.ts — F169: earlier versions with their times. Sending them is MD-16 (F227). How long they are kept is not decided |
 | MD-16 | Send edit history to a professional | [D] changed | works (checked) | set by hand | /moderate/edits, /moderate/edits/[id] — tests/tier1/edit-asks.test.ts, tests/e2e/edit-asks.spec.ts — F227: he reads exactly what would be sent, gives a reason, and sends or says no |
 | N56 | Appeals queue ("Ask for a second look") | [D] changed | works (checked) | set by hand | /moderate (Second looks) — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) — never the moderator who decided; support line for a changed call waits for MD-03 |
-| N57 | QA second review | [D] changed | not found in code | text search |  |
+| N57 | QA second review | [D] changed | works (checked) | set by hand | /staff/look-again — tests/tier1/look-again.test.ts, tests/e2e/look-again.spec.ts — F228: blind, newest first, 3 a week each (a stand-in: the sample size is open). Posts and replies only. Private to the first moderator; no score |
 | D3 | Escalation | [B] changed | partly works | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N55 | Statutory report | [D] changed | not found in code | text search |  |
 | MD-17 | Request-abuse queue ("Something feels off") | [P] keep | not found in code | text search |  |

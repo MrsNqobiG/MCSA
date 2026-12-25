@@ -106,6 +106,17 @@
       ]
     },
     {
+      "name": "Posts another moderator decided about, read again to learn",
+      "men": "Him. He sees in his own log that it was read, not why.",
+      "expert": "no",
+      "moderator": "yes",
+      "admin": "yes",
+      "note": "One at a time, 3 a week, without the man's name. No reason is typed: the log says it was a second reading.",
+      "doors": [
+        "staff/look-again"
+      ]
+    },
+    {
       "name": "What a post said before it was changed, when a professional asked for it",
       "men": "Him. He sees in his own log that it was read, not why.",
       "expert": "own",

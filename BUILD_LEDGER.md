@@ -7999,3 +7999,5 @@ GUARD: `tests/e2e/fire-home.spec.ts`, `tests/unit/fire-ring.test.ts`, `scripts/a
 GUARD: `tests/e2e/fire-checkin.spec.ts`, `tests/e2e/heavy-tap-help.spec.ts`, `tests/unit/men-at-the-fire.test.ts`, `scripts/audit/two-queues.mjs`
 - **Found by the full run (25 Dec):** the drawn man who stands in for a photograph that didn't come was asked for with `onerror`, which Svelte writes into the server's page as inline script; the page's security policy blocks it. It is attached in the browser now, as the avatar gallery does (G17).
 GUARD: `tests/e2e/csp.spec.ts`
+- **Safari in CI (25 Dec):** the contrast check in the lost-delete test began while the panel was still fading in (seen running: opacity, 67 of 180 ms). It waits for the fade now, like the other screen checks. Not a page this branch changes.
+GUARD: `tests/e2e/delete-reply-lost.spec.ts` (waits with `settled`)

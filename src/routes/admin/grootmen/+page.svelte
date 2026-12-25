@@ -100,6 +100,7 @@
     {/each}</ul>
   {:else}<p role="status">Nobody is on a break.</p>{/if}
   <p><a href="/admin/grootmen/support">Support talks with grootmen</a></p>
+  <p><a href="/admin/grootmen/settings">Grootman settings</a></p>
   <p><a href="/admin">Admin home</a></p>
 </main>
 </LookPage>

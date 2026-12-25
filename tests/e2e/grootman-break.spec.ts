@@ -69,11 +69,12 @@ test('he takes a break with a day, changes it, and comes back; his man is told a
     await expect.poll(() => told('grootAway')).toBe(1);
 
     // the team: an admin sees which man has nobody; a member never can
-    expect((await man.request.get('/admin/grootmen')).status()).toBe(403);
+    expect((await man.request.get('/admin/grootmen')).status()).toBe(403); expect((await man.request.get('/admin/grootmen/settings')).status()).toBe(403);
     const desk = await browser.newContext({ ...VP, baseURL: origin });
     try {
       const ad = await desk.newPage();
       if (await signInAsSyntheticAdmin(ad)) {
+        await ad.goto('/admin/grootmen/settings'); await expect(ad.locator('[data-state="open"]')).toContainText('Hours for messages'); await expect(ad.locator('[data-state="decided"]')).toContainText('3 at most to start');
         await ad.goto('/admin/grootmen');
         const row = ad.locator('li', { hasText: hg });
         await expect(row).toContainText(`Back on ${words(first)}.`);

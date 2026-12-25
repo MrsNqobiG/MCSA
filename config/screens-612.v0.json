@@ -1064,6 +1064,11 @@
       "evidence": "/crews/[id]/huddle — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts",
       "note": "F201: he opens and closes the crew's huddle as its backup; a low turnout line and reports he sees as a guide are not built"
     },
+    "GM-46": {
+      "status": "partly",
+      "evidence": "/admin/grootmen/settings — tests/e2e/grootman-break.spec.ts, tests/unit/grootman-settings.test.ts",
+      "note": "F204: every number, as decided, a stand-in or OPEN, read from where the app reads it; setting one on the page is not built, as each needs the operator's word"
+    },
     "GM-34": {
       "status": "works",
       "evidence": "/grootman/break — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts",
@@ -1342,7 +1347,7 @@
     "GM-36": {
       "status": "partly",
       "evidence": "/admin/grootmen — tests/e2e/grootman-pause.spec.ts, tests/e2e/grootman-support.spec.ts",
-      "note": "reports about grootmen first, then men waiting, stepping back, on a break, and the support talks. Not built: applications (GM-37), training (GM-39) and settings (GM-46), which wait on who may apply (GM-01)"
+      "note": "reports about grootmen first, then men waiting, stepping back, on a break, and the support talks. Not built: applications (GM-37) and training (GM-39), which wait on who may apply (GM-01)"
     },
     "MD-01": {
       "status": "partly",

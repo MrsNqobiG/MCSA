@@ -8750,3 +8750,8 @@ GUARD: `tests/tier1/crew-huddles.test.ts`, `tests/e2e/crew-huddles.spec.ts`
 - **The monthly question:** optional. A skip is his own: no log, no count, nobody told (operator, 26 Oct).
 - **DEFECT (F200, on an unmerged branch):** the table of who can open what said the bans page asks for a reason first. It does not: a moderator sees only the bans he asked for, an admin sees all, and each opening is written down. The table now says that.
 GUARD: `tests/tier1/staff-huddle.test.ts`, `tests/e2e/staff-huddle.spec.ts`, `tests/tier1/staff-doors.test.ts`
+
+### F204 — Grootman settings: what is decided, a stand-in, or open (GM-46, partly; 25 Dec 2026)
+- **Limits first:** to read only. A number changes in the settings file when the operator decides it. Applications (GM-37) and training (GM-39) are not built: who may apply and what the training is are the operator's.
+- **Built:** `/admin/grootmen/settings`, admins only. One number is decided (3 men to start), six are stand-ins the build picked, four are OPEN and show no number. It reads the values from where the app reads them.
+GUARD: `tests/unit/grootman-settings.test.ts`, `tests/e2e/grootman-break.spec.ts`

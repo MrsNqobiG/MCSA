@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { netExport } from './net';
+import { practiceOf } from './practice';
 import { accessLogFor } from './access-log';
 import { countsDefault, mutedMen } from './mutes';
 import { askedExport, bookingsExport, forgetBookingNotices } from './booking-followups';
@@ -154,6 +155,7 @@ export async function exportData(accountId: string) {
   const careMessages = careRows.map((r) => ({ ticketId: r.ticket_id, from: r.sender_role === 'member' ? 'you' : 'the on-call expert', at: r.created_at, kind: r.kind, text: openField('care.message.content', r.id, r.body_enc) }));
   const expertQuestions = await myQuestions(accountId); // his questions and the answers he was given (s23)
   const yourNet = await netExport(accountId);
+  const practiceShifts = await practiceOf(accountId);
   const worriesYouSent = await worriesSentBy(accountId);
   const checkInsOfferedToYou = await checkInsOffered(accountId);
   // PR-18: that a note exists, and when. Its words are staff's words about him: whether they belong here is the lawyer's ⟦LAWYER-UNSIGNED: s23⟧
@@ -177,7 +179,7 @@ export async function exportData(accountId: string) {
   return {
     generatedAt: new Date().toISOString(),
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.',
-    yourNet, account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions, worriesYouSent, checkInsOffered: checkInsOfferedToYou,
+    yourNet, practiceShifts, account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions, worriesYouSent, checkInsOffered: checkInsOfferedToYou,
     questionsAskedOnce: await askedExport(accountId),
     // the same words for every man, so they say nothing about him: naming a worry here could show him who sent it ⟦LAWYER-UNSIGNED: s23⟧ ⟦COPY-UNREVIEWED⟧
     notListed: 'If someone told our on-call team he was worried about you, that is not listed here, to protect the man who told us. This note is the same for everyone.',

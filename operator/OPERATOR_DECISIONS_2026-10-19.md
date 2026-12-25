@@ -1072,3 +1072,10 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **Nobody can claim a worry during a lockdown.** If his claim ends or he puts it back, he can no longer read it. A held account reads nothing.
 - **The build's reading, for the operator to correct:** a worry he claimed before the lockdown but had not opened yet can also be opened.
 - **Accepted risk, as told to the operator:** if his account is the one broken into, the worries he has claimed could be read. For the auditor to confirm.
+
+## 25 Dec — Number checks, grootman lines, practice records (operator)
+The operator's words, in chat with the Crisis and security builder, in the order of the four questions asked: "The system logs all occurances / all the lines applicable / recommend / keep records".
+- **Who may record that a help number was checked:** "The system logs all occurances". The build's reading, for the operator to correct: whoever records a check is logged with the time, and admins are the ones who can. A person still makes the check (31 Oct); the system does not dial.
+- **Which outside line a grootman is offered:** "all the lines applicable". The build's reading: every support line already on the help card. Police and ambulance are left out there because they are for danger, and the hand-off page still shows them. No new number was added.
+- **Limits for a man's Net:** "recommend". Not decided: the build recommends, and the Net stays off until the operator says yes.
+- **Practice shift:** "keep records". Kept: who, when, how far, finished or not. Never what he typed. Seen by him and the admins. How long it is kept is OPEN (lawyer).

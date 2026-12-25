@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { PageProps } from './$types';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
   let { data, form }: Omit<PageProps, 'params'> = $props();
 </script>
 
@@ -18,5 +19,6 @@
     <p>The team gets this note, with your handle and nothing about him: <q>{data.words}</q></p>
     <form method="POST"><input type="hidden" name="ref" value={data.ref} /><button>Ask to talk to the coordinator</button></form>
   {:else}<a class="back" href="/signin">Sign in to ask</a>{/if}
+  <PlainNumbersBlock lines={data.lines} heading="Or talk to someone outside MCSA" showCopy={false} />
   <a class="back" href="/grootman">Not now</a>
 </main>

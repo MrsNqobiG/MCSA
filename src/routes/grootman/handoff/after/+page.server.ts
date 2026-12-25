@@ -3,14 +3,14 @@ import { error, fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import cfg from '../../../../../config/grootman-handoff.v0.json';
-import { askToTalk } from '$lib/server/grootman-handoff';
+import { askToTalk, supportLines } from '$lib/server/grootman-handoff';
 
 export const csr = false;
 
 /** GM-26. An offer and nothing more: "Not now" is a link, and nothing is noted. */
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   setHeaders({ 'cache-control': 'private, no-store' });
-  return { signedIn: Boolean(locals.session), words: cfg.ask, ref: randomUUID() };
+  return { signedIn: Boolean(locals.session), words: cfg.ask, lines: supportLines, ref: randomUUID() };
 };
 export const actions: Actions = {
   default: async ({ locals, request }) => {

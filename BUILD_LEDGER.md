@@ -6336,16 +6336,16 @@ GUARD: `tests/tier1/follow-up.test.ts`, `tests/e2e/follow-up.spec.ts`, `tests/un
 
 ### F160 — FEAT: who checked which number, and a practice shift (25 Dec; operator: "Build pieces 3 to 9", piece 5)
 **Limits first.**
-- **Recording a check is switched OFF** (`config/number-checks.v0.json` recordBy is empty): who may do it is the operator's to say. No check is on file, so every line shows "Not yet checked".
+- **Admins can record a check** (operator, 25 Dec: "The system logs all occurrences"). The build's reading: the system logs who recorded it and when. A person still makes the check. No check is on file yet, so every line shows "Not yet checked".
 - **No "Publish" button.** A check recorded here changes no number, no label and no help card. That stays a change by hand in the build, with its source (§12.4). A failed check tells the admin to tell the operator; the line stays until it is withdrawn there.
 - The card's own line about a check on 4 September is not touched here. Nothing on file proves that check.
 - A check is not kept on the phone when there is no signal. AD-19 (blind re-dial sample) is not built.
-- The practice shift keeps no practice log: a record of how a professional did in training is new personal information, so it waits for the operator. Its wording is ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧.
+- **The practice shift keeps a record** (operator, 25 Dec: "keep records"): when, how far, finished or not. It is not a score: no step has a right or wrong answer. How long it is kept is OPEN (lawyer). Its wording is ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧.
 
 **What it does**
 - **AD-08, AD-09:** police and ambulance only against an official source with its name and date; every other line only by a person who called or messaged it. The app can add a check, never change or remove one. A check belongs to the number it was made on, so a changed number starts at "Not yet checked".
-- **PR-19:** links from one made-up page to the next. It has no form that posts, no store and no log to reach the real queue with.
-GUARD: `tests/tier1/number-checks.test.ts`, `tests/unit/practice-shift.test.ts`, `tests/e2e/number-checks.spec.ts`.
+- **PR-19:** one made-up page to the next. It has no way to reach the real queue. What he types is never sent; the page tells him what is kept and who sees it. Admins see the list at `/admin/practice`; it is in his own download and goes with his account.
+GUARD: `tests/tier1/number-checks.test.ts`, `tests/tier1/practice-log.test.ts`, `tests/unit/practice-shift.test.ts`, `tests/e2e/number-checks.spec.ts`.
 
 ### F162 — FEAT: his Net (25 Dec; operator: "Build pieces 3 to 9", piece 8)
 **Limits first.**
@@ -6369,7 +6369,7 @@ GUARD: `tests/tier1/net.test.ts`, `tests/e2e/net.spec.ts`.
 **Limits first.**
 - **The ready-made message is switched OFF** (`config/grootman-handoff.v0.json` messageOn) until a clinician signs it (operator, 25 Oct). Until then the page tells him what to say.
 - When it is on, it goes only where the two can already write to each other. A grootman who has not earned messages reads that it was not sent.
-- **No outside support line:** ⟦NEEDS-SOURCE: an outside confidential support line⟧.
+- **Outside lines** (operator, 25 Dec: "all the lines applicable"): GM-26 shows every support line on the help card, from there, each with its own "not yet checked" note. Police and ambulance stay on GM-25. None of these lines is for grootmen only, and the page does not say so.
 - "The coordinator" is the MCSA team's inbox, because the founders coordinate for now (operator, 19 Oct). Nobody is alerted at once, and the page does not say so.
 - The page needs signal; the help card does not. The link is on the grootman's worry page only: the full-features build is changing the grootman pages, so the link there is theirs to add.
 - All wording is ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧.

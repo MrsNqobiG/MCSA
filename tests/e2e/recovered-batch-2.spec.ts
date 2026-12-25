@@ -125,12 +125,14 @@ for (const state of ['none', 'saving', 'partly', 'ready', 'unsupported']) {
     const main = page.locator('main'), link = page.locator('[data-custom-link]');
     await expect(main).toHaveAttribute('data-state', 'checking');
     await link.scrollIntoViewIfNeeded();
-    const box = (await link.boundingBox())!;
+    // where the link sits, less its own press (a pressed button sinks and shrinks: 1.5 px here, which left half a pixel of the limit)
+    const sits = () => link.evaluate((e: HTMLElement) => { const m = new DOMMatrix(getComputedStyle(e).transform); return e.getBoundingClientRect().top - m.f - e.offsetHeight * (1 - m.d) / 2; });
+    const box = (await link.boundingBox())!, top = await sits();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.evaluate(() => (window as any).endCheck());
     await expect(main).toHaveAttribute('data-state', state);
-    expect(Math.abs((await link.boundingBox())!.y - box.y), 'the link moved').toBeLessThan(2); // a pressed button sinks by under 1 px
+    expect(Math.abs((await sits()) - top), 'the link moved').toBeLessThan(2);
     await page.mouse.up();
     await expect(page).toHaveURL(/\/welcome\/customise$/);
   });

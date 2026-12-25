@@ -8166,3 +8166,10 @@ GUARD: `tests/unit/safety-kept-early.test.ts` (10 of 14 failed before), `tests/e
 Limits first: a test change only; the half-faded button itself was not reproduced here. At rest the button is 5.71:1 in light mode and 4.88:1 in dark (4.5:1 is the floor). Seen once: PR 84, firefox 3/3, `passphrase-step.spec.ts:32`, contrast on the panel's button.
 The panel's code is fetched when he presses Delete. The test's first look ("no alert") is also true with no panel at all, and `settled()` then found nothing moving. Shown with that code 0.4 s late: no panel on the page when the contrast check starts, so it can meet the button half-way through its fade. The test now waits for the passphrase box first. Nothing it checks was taken away, no time limit changed.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
+
+### G95 — The "link moved" test measures the link, not its press (25 Dec 2026)
+- **Limits first:** the exact CI number (2.277 px) did not come back here in 30 runs; the cause is read from the measurements below.
+- **SEEN:** Chromium on PR 74 (`dcbe4c99`): 2 of 1,439 failed, `recovered-batch-2.spec.ts:116` (ON-03, "none" and "partly"), 2.277 px against a limit of 2.
+- **CAUSE:** the test took the button's place before the press and again while it was held down. The press itself moves it 1.55 px (the comment said under 1), so half a pixel was left. The page is steady: at the test's width the link moves 0.00 px in all five states.
+- **FIX:** the test takes the press out of the sum. Same limit of 2 px; the largest move in 25 runs is now 0.16. With the old fault put back (the list missing until the check ends) all five still fail, by about 1,330 px.
+GUARD: `tests/e2e/recovered-batch-2.spec.ts` (ON-03, "a tap that is under way when the check ends")

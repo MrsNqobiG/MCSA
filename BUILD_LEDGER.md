@@ -8470,10 +8470,17 @@ GUARD: `tests/tier1/booking-expert.test.ts`
 GUARD: `tests/e2e/expert-bookings.spec.ts`
 
 ### F164 — Staff can read what is written down about their own work (PR-42, MD-22) (25 Dec 2026)
-Limits first. The page that says what the system watches for (MD-21) is not built, so it is not linked; the team board (Flexes) waits on the lawyer. The words are not reviewed. A correction is a note to the team: the log itself can't be changed.
+Limits first. The team board (Flexes) waits on the lawyer. The words are not reviewed. A correction is a note to the team: the log itself can't be changed.
 - **My record**, one page for professionals, moderators and admins, linked from each desk. His own entries only, newest first, 50 at a time, in plain words, with the reason he gave when he opened something private. No man is named, no id is shown, and there is no score.
 - **When his reading was stopped** by the check on many private reads: from when, to when, and what the admin wrote.
 - An entry with no words yet is still shown, by the name it is recorded under, so nothing is kept from him. A test fails when the code writes a new kind of staff entry that has no words.
 GUARD: `tests/unit/staff-record-words.test.ts`
 GUARD: `tests/tier1/staff-record.test.ts`
+GUARD: `tests/e2e/staff-record.spec.ts`
+
+### F165 — What the system watches (MD-21) (25 Dec 2026)
+Limits first. The numbers are first settings, tried on made-up data only; a security reviewer still has to check them, and the page says so. There is no saved copy for no signal. Grootmen keep their own page (GM-31).
+- One page for all staff: each check, what it reads, when it goes off, and what happens then. The numbers are read from the config the checks run on. It says plainly that one check is a computer model that learned from made-up days and never acts, and that one thing does happen by itself: reading stops after many private reads in an hour.
+- A test fails when a check is added that the page leaves out.
+GUARD: `tests/unit/staff-watch.test.ts`
 GUARD: `tests/e2e/staff-record.spec.ts`

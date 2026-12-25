@@ -1182,12 +1182,17 @@
     "PR-42": {
       "status": "partly",
       "evidence": "/staff/record — tests/e2e/staff-record.spec.ts, tests/tier1/staff-record.test.ts",
-      "note": "F164: his own entries in plain words, the reason he gave, and when his reading was stopped; no link to what the system watches (MD-21 is not built), no notice acknowledgements, no Flexes"
+      "note": "F164, F165: his own entries in plain words, the reason he gave, when his reading was stopped, and a link to what the system watches; no notice acknowledgements, no Flexes"
     },
     "MD-22": {
       "status": "partly",
       "evidence": "/staff/record — tests/e2e/staff-record.spec.ts, tests/tier1/staff-record.test.ts",
-      "note": "F164: his own entries in plain words, the reason he gave, and when his reading was stopped; no link to what the system watches (MD-21 is not built), no notice acknowledgements, no Flexes"
+      "note": "F164, F165: his own entries in plain words, the reason he gave, when his reading was stopped, and a link to what the system watches; no notice acknowledgements, no Flexes"
+    },
+    "MD-21": {
+      "status": "partly",
+      "evidence": "/staff/watch — tests/e2e/staff-record.spec.ts, tests/unit/staff-watch.test.ts",
+      "note": "F165: every check in words, with the numbers in use; needs signal (no saved copy), and grootmen have their own page (GM-31)"
     }
   }
 }

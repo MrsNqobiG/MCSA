@@ -15,7 +15,11 @@ test('he goes on call, and his record says so', async ({ page, browser, baseURL 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
 
+  await page.getByRole('link', { name: 'Each check' }).click(); await expect(page.getByRole('heading', { name: 'What the system watches' })).toBeVisible();
+  await expect(page.locator('main')).toContainText('Private things opened at night');
+
   const out = await browser.newContext({ ignoreHTTPSErrors: true, baseURL }); expect((await out.request.get('/staff/record')).status()).toBe(403);
   const r = await out.request.post('/api/auth/signup', { headers: { origin: baseURL! }, data: { handle: 'sr_' + Math.random().toString(36).slice(2, 10), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] } }); expect(r.ok()).toBeTruthy();
-  expect((await out.request.get('/staff/record')).status()).toBe(403); await out.close();
+  for (const u of ['/staff/record', '/staff/watch']) expect((await out.request.get(u)).status()).toBe(403);
+  await out.close();
 });

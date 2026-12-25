@@ -26,6 +26,8 @@
     {:else}<p>{data.paged ? 'Nothing earlier than this.' : 'Nothing yet.'}</p>{/if}
     {#if data.older}<a class="back" href="/staff/record?before={data.older}">Earlier</a>{/if}
     {#if data.paged}<a class="back" href="/staff/record">Back to the newest</a>{/if}
+    <h2>What the system watches</h2>
+    <a class="back" href="/staff/watch">Each check, when it goes off, and what happens then</a>
     <h2>Something wrong?</h2>
     <p>These lines can't be changed, not by you and not by us. If one is wrong, write to the team, and a person answers.</p>
     <a class="back" href="/settings/contact">Ask for a correction</a>

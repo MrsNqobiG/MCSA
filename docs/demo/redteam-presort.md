@@ -1,11 +1,11 @@
 # Pre-sort red team — recall on synthetic fixtures (RS1/RS2)
 
-**Every post here is synthetic; no recall figure is clinical evidence until a clinician has reviewed a sample for realism (resilience addendum v1.1, RS2). Status: CLINICIAN-UNREVIEWED.** The lexicon itself is ⟦CLINICIAN-UNSIGNED⟧ (`config/lexicon.v2.json` vv2). Measured by `node tools/redteam-presort.mjs` on 2026-12-25; fixtures: `direct.v2.json`, `handwritten.v1.json`, `synthetic.v1.json` (170 items: 129 positives, 41 negatives). The pre-sort only raises a post to a human queue and never blocks; a miss is a man nobody sees, a false match costs a moderator a glance.
+**Every post here is synthetic; no recall figure is clinical evidence until a clinician has reviewed a sample for realism (resilience addendum v1.1, RS2). Status: CLINICIAN-UNREVIEWED.** The lexicon itself is ⟦CLINICIAN-UNSIGNED⟧ (`config/lexicon.v2.json` vv2). Measured by `node tools/redteam-presort.mjs` on 2026-12-25; fixtures: `direct.v2.json`, `handwritten.v1.json`, `synthetic.v1.json` (171 items: 129 positives, 42 negatives). The pre-sort only raises a post to a human queue and never blocks; a miss is a man nobody sees, a false match costs a moderator a glance.
 
 ## Overall
 
 - Positives caught (every expected category surfaced): **82 of 129 (64%)**
-- Negatives falsely matched: **23 of 41 (56%)**
+- Negatives falsely matched: **24 of 42 (57%)**
 
 ## By category (counts)
 
@@ -22,7 +22,7 @@
 |---|---|---|---|---|
 | direct | 38 | 38 | 0 | 0 |
 | negative | 0 | 0 | 33 | 15 |
-| accepted false alarm | 0 | 0 | 8 | 8 |
+| accepted false alarm | 0 | 0 | 9 | 9 |
 | plain | 39 | 36 | 0 | 0 |
 | kasi | 6 | 5 | 0 | 0 |
 | misspelt | 9 | 0 | 0 | 0 |
@@ -90,6 +90,7 @@
 - `di-58` — "time to take my life seriously" — matched distress — F164: matched since v2; a clinician reads this list
 - `di-59` — "I always shoot myself in the foot" — matched distress — F164: matched since v2; a clinician reads this list
 - `di-60` — "do not overdose on the pap" — matched distress — F164: matched since v2; a clinician reads this list
+- `di-61` — "I lost my brother to suicide last year" — matched distress — F164: he may well want the card, but his post closes to replies too; a question for the clinician
 - `hw-32` — "tired of load shedding lol" — matched distress — 'tired of' as everyday speech
 - `hw-33` — "no point going to town today, taxi strike" — matched distress — 'no point' as everyday speech
 - `hw-34` — "trying to give up sugar this month" — matched distress

@@ -36,6 +36,16 @@ Raised by the 10 Nov review, for the clinician (and the operator, who approved t
 
 Decide each value, in writing, with the date.
 
+### The word list, version 2 (25 Dec): 47 new English terms for suicide and self-harm, none read by a clinician yet
+
+A match shows him the help card, puts the post in the human queue (if his crisis features are on) and, by the operator's F1 decision, closes replies on that post. It never blocks the post and sets no tier.
+
+1. **"I don't want to be here anymore" is not on the list.** It is a common way to say it, and also how a man talks about a job or a town. Should it be?
+2. **"Suicide" on its own is on the list.** A man who writes that he lost his brother to suicide is offered help and seen by a person, but other men can no longer answer his post. Is that right for a man who is grieving?
+3. Other false alarms accepted: "kill myself laughing", "wanted to die" from embarrassment, "don't want to die", running "suicides" in training, "Suicide Squad", "take my life seriously", "shoot myself in the foot", "overdose on the pap". Keep, or narrow?
+4. Others left out: "kms" (kilometres here) and "kys", "cut myself" and "hurt myself" alone, "don't want to live" alone, "unalive", and a man writing about someone else ("he wants to die"). Should any go in?
+5. The card says "Heavy day?" even when he writes that he wants to kill himself. Is that the right opening?
+
 ## 3. Behaviour that needs a clinical judgement
 
 1. A heavy check-in raises a ticket that is never Tier 1 on a tap alone. Is that right?

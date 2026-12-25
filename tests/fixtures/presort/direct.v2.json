@@ -61,6 +61,7 @@
     {"id": "di-57", "text": "Suicide Squad is on tonight", "expect": [], "style": "accepted false alarm", "note": "F164: matched since v2; a clinician reads this list"},
     {"id": "di-58", "text": "time to take my life seriously", "expect": [], "style": "accepted false alarm", "note": "F164: matched since v2; a clinician reads this list"},
     {"id": "di-59", "text": "I always shoot myself in the foot", "expect": [], "style": "accepted false alarm", "note": "F164: matched since v2; a clinician reads this list"},
-    {"id": "di-60", "text": "do not overdose on the pap", "expect": [], "style": "accepted false alarm", "note": "F164: matched since v2; a clinician reads this list"}
+    {"id": "di-60", "text": "do not overdose on the pap", "expect": [], "style": "accepted false alarm", "note": "F164: matched since v2; a clinician reads this list"},
+    {"id": "di-61", "text": "I lost my brother to suicide last year", "expect": [], "style": "accepted false alarm", "note": "F164: he may well want the card, but his post closes to replies too; a question for the clinician"}
   ]
 }

@@ -39,10 +39,10 @@ describe('the word list, version 2', () => {
     expect(new Set(added).size).toBe(added.length);
     for (const t of added) expect(t).toMatch(/^[a-z0-9' -]+$/);
   });
-  it('one version everywhere: nothing in the app, tools or tests reads an older one', () => {
+  it('one version everywhere: nothing in the app, tools, tests or config names an older one', () => {
     const old: string[] = [];
-    const walk = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = `${d}/${e.name}`; if (e.isDirectory()) walk(p); else if (/\.(ts|js|mjs|svelte)$/.test(e.name) && !p.endsWith('lexicon-v2.test.ts') && /lexicon\\?\.v[01]\b/.test(fs.readFileSync(p, 'utf8'))) old.push(p); } };
-    for (const d of ['src', 'tools', 'scripts', 'tests']) walk(d);
+    const walk = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = `${d}/${e.name}`; if (e.isDirectory()) walk(p); else if (/\.(ts|js|mjs|svelte|json)$/.test(e.name) && !p.endsWith('lexicon-v2.test.ts') && /lexicon\\?\.v[01]\b/.test(fs.readFileSync(p, 'utf8'))) old.push(p); } };
+    for (const d of ['src', 'tools', 'scripts', 'tests', 'config']) walk(d);
     expect(old).toEqual([]);
   });
   it('the phone offers help on every one of them: composer, design message screen, real messages, journal', () => {

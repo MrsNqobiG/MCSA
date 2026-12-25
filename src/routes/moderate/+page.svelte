@@ -236,6 +236,7 @@
         {/if}
         {#if item.grootman}<p class="meta" data-grootman><strong>He walks with men as their grootman. That role is paused until you decide, and opens again when you do.</strong> If it should not open again, an admin can end it on the Grootmen page. Speak to one before you decide.</p>{/if}
         {#if item.reason}<p class="reason">Reporter wrote: {item.reason}</p>{/if}
+        <p><a href="/moderate/report/{item.id}?why={encodeURIComponent(data.why)}" aria-describedby="report-{item.id}">{item.kind === 'post' ? 'Read it in its thread' : 'What was decided before'}</a></p>
         {#if data.ai && item.kind === 'post'}
           {@const s = data.suggestions[item.id]}
           <!-- L75: advice from an AI model, labelled as such; the decision below is the moderator's -->

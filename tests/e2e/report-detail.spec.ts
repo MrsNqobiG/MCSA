@@ -1,0 +1,33 @@
+import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { signInAsDemoModerator } from './targets';
+
+/** F169 (MD-08, MD-15) — a moderator opens one report from the queue, reads it in its thread, and goes back to decide. Real screens. */
+const clean = async (page: Page) => {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), page.url()).toBe(true);
+  expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
+};
+test('the reported reply is read with the post it answers, and the men whose words he read can see that', async ({ page, browser, baseURL }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 320, height: 640 });
+  test.skip(!(await signInAsDemoModerator(page)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+  const headers = { origin: baseURL! }, tag = Math.random().toString(36).slice(2, 10);
+  const men = await Promise.all(['a', 'b', 'c'].map(async (x) => { const c = await browser.newContext({ ignoreHTTPSErrors: true, baseURL, serviceWorkers: 'block' });
+    expect((await c.request.post('/api/auth/signup', { headers, data: { handle: `rd${x}_${tag}`, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] } })).ok()).toBeTruthy(); return c; }));
+  try {
+    const say = async (i: number, data: object) => { const r = await men[i].request.post('/api/posts', { headers, data }); expect(r.ok(), await r.text()).toBeTruthy(); return (await r.json()).postId as string; };
+    const top = await say(0, { roomId: 'father', body: `synthetic first post ${tag}` }), bad = await say(1, { roomId: 'father', parentId: top, body: `synthetic reply ${tag}` });
+    expect((await men[2].request.post('/api/reports', { headers, data: { kind: 'post', ref: bad, roomId: 'father', reason: `synthetic reason ${tag}` } })).ok()).toBeTruthy();
+
+    await page.goto('/moderate?why=e2e%20one%20report');
+    await page.locator('article.item', { hasText: `synthetic reply ${tag}` }).getByRole('link', { name: 'Read it in its thread' }).click();
+    const main = page.locator('main'); await expect(page.getByRole('heading', { name: 'Report about a post' })).toBeVisible();
+    await expect(main).toContainText(`synthetic reply ${tag}`); await expect(main).toContainText(`synthetic first post ${tag}`); await expect(main).toContainText(`synthetic reason ${tag}`);
+    await expect(main).not.toContainText(`rdc_${tag}`); await clean(page); // who reported it is never shown
+    const here = new URL(page.url()).pathname; expect((await men[2].request.get(`${here}?why=me`)).status()).toBe(403);
+    await page.getByRole('link', { name: 'Decide, on the reports page' }).click(); await expect(page.locator('article.item', { hasText: `synthetic reply ${tag}` })).toBeVisible();
+    await page.goto(here); await expect(page).toHaveURL(/\/moderate$/); // no reason given: he is asked for one first
+
+    const a = await men[0].newPage(); await a.goto('/privacy/access'); await expect(a.locator('main')).toContainText('read something of yours, while checking posts and profiles'); // the author of the first post sees the read too
+  } finally { await Promise.all(men.map((m) => m.close())); }
+});

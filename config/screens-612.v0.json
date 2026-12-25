@@ -1213,6 +1213,16 @@
       "status": "partly",
       "evidence": "/staff/shift — tests/e2e/staff-shift.spec.ts, tests/tier1/shifts.test.ts",
       "note": "F168: the note, on the same page. Nothing is claimed by one moderator today, so nothing is released; an offline note is not queued"
+    },
+    "MD-08": {
+      "status": "partly",
+      "evidence": "/moderate/report/[id] — tests/e2e/report-detail.spec.ts, tests/tier1/report-detail.test.ts",
+      "note": "F169: the post in its thread, the room's rules, earlier decisions. He decides on the reports page. Not built: member actions (MD-10), claiming a report"
+    },
+    "MD-15": {
+      "status": "partly",
+      "evidence": "/moderate/report/[id] — tests/e2e/report-detail.spec.ts, tests/tier1/report-detail.test.ts",
+      "note": "F169: earlier versions with their times; sending them to a professional (MD-16) is not built, and how long they are kept is not decided"
     }
   }
 }

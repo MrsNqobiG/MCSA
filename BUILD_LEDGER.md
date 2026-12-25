@@ -8506,3 +8506,10 @@ Limits first. No count yet of how much distress one moderator has read, and no p
 - A note that holds a man's handle is refused, and what was typed stays on the page. The note is encrypted and never in a log. His shifts and notes are in his own data copy. Migration 0097.
 GUARD: `tests/tier1/shifts.test.ts`
 GUARD: `tests/e2e/staff-shift.spec.ts`
+
+### F169 — One report, read in its thread (MD-08, MD-15) (25 Dec 2026)
+Limits first. It is for reading: he still decides on the reports page. There is no panel yet to act on a man (MD-10), no claiming of a report, and no way to send earlier versions to a professional (MD-16). The words are not reviewed.
+- From the queue, a moderator opens one report and sees the post it answers, the nearest replies, the earlier versions with their times, that Fireside's rules, and what was decided about it before.
+- Never shown: who reported it, anything else the man wrote, a private message, or a post shared only with trusted men. He must have given a reason first, the opening is logged, and every man whose words were on the page can see that a moderator read them.
+GUARD: `tests/tier1/report-detail.test.ts`
+GUARD: `tests/e2e/report-detail.spec.ts`

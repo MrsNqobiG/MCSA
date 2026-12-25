@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 181 |
-| partly works | 85 |
+| partly works | 87 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 20 |
 | named in a test only | 11 |
-| not found in code | 249 |
+| not found in code | 247 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 8 |
 | roadmap, not in scope now | 4 |
@@ -34,7 +34,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 10 | 14 | 0 | 0 | 0 | 1 | 0 | 28 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 6 | 7 | 0 | 2 | 0 | 4 | 0 | 53 | 0 | 0 | 2 | 2 |
-| §9 Moderators | 2 | 5 | 0 | 0 | 0 | 1 | 0 | 28 | 0 | 1 | 0 | 3 |
+| §9 Moderators | 2 | 7 | 0 | 0 | 0 | 1 | 0 | 26 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 1 | 0 | 0 | 0 | 1 | 1 | 1 | 46 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 9 | 4 | 0 | 4 | 0 | 1 | 0 | 31 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
@@ -543,7 +543,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N60 | Room requests approval | [P] changed | not found in code | text search |  |
 | D2 | Moderator queue (mock-up) | [-] MERGED into /moderate | removed or merged | list disposition | MERGED into /moderate |
 | /moderate | Reports queue | [B] changed | named in code, no test (unchecked) | route exists | src/routes/moderate/+page.svelte |
-| MD-08 | Report detail | [D] changed | not found in code | text search |  |
+| MD-08 | Report detail | [D] changed | partly works | set by hand | /moderate/report/[id] — tests/e2e/report-detail.spec.ts, tests/tier1/report-detail.test.ts — F169: the post in its thread, the room's rules, earlier decisions. He decides on the reports page. Not built: member actions (MD-10), claiming a report |
 | MD-09 | Decision sheet (keep or remove, with reason) | [D] changed | not found in code | text search |  |
 | MD-10 | Member actions panel [D/P] | [-] keep | not found in code | text search |  |
 | MD-11 | Timeout sheet | [D] changed | not found in code | text search |  |
@@ -551,7 +551,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-28 | Live talk moderation | [P] NEW | not found in code | text search |  |
 | MD-13 | Next-shift review of auto-opened words | [D] keep | not found in code | text search |  |
 | MD-14 | Worried-flag marker (staff view) | [D] keep | not found in code | text search |  |
-| MD-15 | Edit history (staff only) | [D] keep | not found in code | text search |  |
+| MD-15 | Edit history (staff only) | [D] keep | partly works | set by hand | /moderate/report/[id] — tests/e2e/report-detail.spec.ts, tests/tier1/report-detail.test.ts — F169: earlier versions with their times; sending them to a professional (MD-16) is not built, and how long they are kept is not decided |
 | MD-16 | Send edit history to a professional | [D] changed | not found in code | text search |  |
 | N56 | Appeals queue ("Ask for a second look") | [D] changed | works (checked) | set by hand | /moderate (Second looks) — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) — never the moderator who decided; support line for a changed call waits for MD-03 |
 | N57 | QA second review | [D] changed | not found in code | text search |  |

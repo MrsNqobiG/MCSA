@@ -1,3 +1,4 @@
+import type { PoolClient } from 'pg';
 import { openToMen } from './expert-pause';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -37,19 +38,35 @@ export function sniff(buf: Buffer): 'application/pdf' | 'image/jpeg' | 'image/pn
   return null;
 }
 
+/** SQL: when anything a person checks on this file (`p`, his profile row) last changed, exact to the microsecond */
+const FILE_AS_OF = `(SELECT greatest(p.updated_at, max(c.uploaded_at)) FROM operational.expert_credentials c WHERE c.account_id = p.account_id)::text`;
+/** F167: his file may change only while nobody has approved it. The lock makes a change and an approval wait for each other. */
+async function whileUnchecked<T>(accountId: string, job: (q: PoolClient) => Promise<T>): Promise<T | 'not_expert' | 'already_checked'> {
+  const c = await getPool('operational').connect();
+  try {
+    await c.query('BEGIN');
+    const acc = (await c.query(`SELECT role, expert_status FROM operational.accounts WHERE id = $1 FOR UPDATE`, [accountId])).rows[0];
+    const no = !acc || acc.role !== 'expert' ? 'not_expert' as const : acc.expert_status === 'verified' ? 'already_checked' as const : null;
+    const out = no ?? await job(c);
+    await c.query(no ? 'ROLLBACK' : 'COMMIT');
+    return out;
+  } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+}
+
 export type ProfileInput = { profession: string; years: string; registration: string; languages: string[] };
 
 export async function saveProfile(accountId: string, p: ProfileInput): Promise<{ ok: true } | { ok: false; reason: string }> {
-  const op = getPool('operational');
-  const acc = (await op.query(`SELECT role FROM operational.accounts WHERE id = $1`, [accountId])).rows[0];
-  if (!acc || acc.role !== 'expert') return { ok: false, reason: 'not_expert' };
-  await op.query(
-    `INSERT INTO operational.expert_profiles (account_id, profession, years_band, languages, registration_number_enc, updated_at)
-     VALUES ($1, $2, $3, $4, $5, now())
-     ON CONFLICT (account_id) DO UPDATE SET profession = EXCLUDED.profession, years_band = EXCLUDED.years_band, languages = EXCLUDED.languages,
-       registration_number_enc = EXCLUDED.registration_number_enc, updated_at = now()`,
-    [accountId, p.profession, p.years, p.languages, p.registration ? encryptField(p.registration) : null]
-  );
+  const no = await whileUnchecked(accountId, async (q) => {
+    await q.query(
+      `INSERT INTO operational.expert_profiles (account_id, profession, years_band, languages, registration_number_enc, updated_at)
+       VALUES ($1, $2, $3, $4, $5, now())
+       ON CONFLICT (account_id) DO UPDATE SET profession = EXCLUDED.profession, years_band = EXCLUDED.years_band, languages = EXCLUDED.languages,
+         registration_number_enc = EXCLUDED.registration_number_enc, updated_at = now()`,
+      [accountId, p.profession, p.years, p.languages, p.registration ? encryptField(p.registration) : null]
+    );
+    return null;
+  });
+  if (no) return { ok: false, reason: no };
   await auditEvent(accountId, 'expert.profile_saved', {}); // never the values
   return { ok: true };
 }
@@ -62,25 +79,26 @@ export async function addCredential(accountId: string, kind: CredentialKind, ori
   const claimed = MIME_BY_EXT[ext];
   const actual = sniff(buf);
   if (!claimed || !actual || claimed !== actual) return { ok: false, reason: 'bad_type' };
-  const op = getPool('operational');
-  const acc = (await op.query(`SELECT role FROM operational.accounts WHERE id = $1`, [accountId])).rows[0];
-  if (!acc || acc.role !== 'expert') return { ok: false, reason: 'not_expert' };
   const id = randomUUID();
   const rel = path.join(accountId, `${id}.${ext === 'jpeg' ? 'jpg' : ext}`);
   const abs = path.join(credentialDir(), rel);
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   fs.writeFileSync(abs, buf, { mode: 0o600 });
   const sha256 = createHash('sha256').update(buf).digest('hex');
-  // one current document per kind: the previous row (and file) is replaced, never silently kept twice
-  const prev = (await op.query(`SELECT storage_path FROM operational.expert_credentials WHERE account_id = $1 AND kind = $2`, [accountId, kind])).rows[0];
-  await op.query(
-    `INSERT INTO operational.expert_credentials (id, account_id, kind, original_name, mime, bytes, sha256, storage_path)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-     ON CONFLICT (account_id, kind) DO UPDATE SET id = EXCLUDED.id, original_name = EXCLUDED.original_name, mime = EXCLUDED.mime,
-       bytes = EXCLUDED.bytes, sha256 = EXCLUDED.sha256, storage_path = EXCLUDED.storage_path, uploaded_at = now()`,
-    [id, accountId, kind, originalName.slice(0, 200), actual, buf.length, sha256, rel]
-  );
-  if (prev?.storage_path && prev.storage_path !== rel) { try { fs.unlinkSync(path.join(credentialDir(), prev.storage_path)); } catch { /* already gone */ } }
+  const prev = await whileUnchecked(accountId, async (q) => {
+    // one current document per kind: the previous row (and file) is replaced, never silently kept twice
+    const was = (await q.query(`SELECT storage_path FROM operational.expert_credentials WHERE account_id = $1 AND kind = $2`, [accountId, kind])).rows[0];
+    await q.query(
+      `INSERT INTO operational.expert_credentials (id, account_id, kind, original_name, mime, bytes, sha256, storage_path)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       ON CONFLICT (account_id, kind) DO UPDATE SET id = EXCLUDED.id, original_name = EXCLUDED.original_name, mime = EXCLUDED.mime,
+         bytes = EXCLUDED.bytes, sha256 = EXCLUDED.sha256, storage_path = EXCLUDED.storage_path, uploaded_at = now()`,
+      [id, accountId, kind, originalName.slice(0, 200), actual, buf.length, sha256, rel]
+    );
+    return { storage_path: (was?.storage_path ?? null) as string | null };
+  }).catch((e) => { fs.rmSync(abs, { force: true }); throw e; });
+  if (typeof prev === 'string') { fs.rmSync(abs, { force: true }); return { ok: false, reason: prev }; }
+  if (prev.storage_path && prev.storage_path !== rel) { try { fs.unlinkSync(path.join(credentialDir(), prev.storage_path)); } catch { /* already gone */ } }
   await auditEvent(accountId, 'expert.credential_uploaded', { kind, bytes: buf.length }); // never the name
   return { ok: true, id };
 }
@@ -112,7 +130,7 @@ export async function myStatus(accountId: string) {
 export async function pendingExperts() {
   const op = getPool('operational');
   const rows = (await op.query(
-    `SELECT a.id, a.handle, a.expert_status, p.profession, p.years_band, p.languages, p.registration_number_enc, p.submitted_at
+    `SELECT a.id, a.handle, a.expert_status, p.profession, p.years_band, p.languages, p.registration_number_enc, p.submitted_at, ${FILE_AS_OF} AS seen
        FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
       WHERE a.role = 'expert' AND a.expert_status IN ('pending', 'declined') AND p.submitted_at IS NOT NULL
       ORDER BY p.submitted_at LIMIT 50`)).rows;
@@ -120,7 +138,7 @@ export async function pendingExperts() {
   for (const r of rows) {
     const docs = (await op.query(`SELECT id, kind, mime, bytes, uploaded_at FROM operational.expert_credentials WHERE account_id = $1 ORDER BY kind`, [r.id])).rows;
     out.push({ accountId: r.id, handle: r.handle, status: r.expert_status, profession: r.profession, years: r.years_band, languages: r.languages,
-      hasRegistration: r.registration_number_enc != null, submittedAt: r.submitted_at, documents: docs }); // L362: nothing decrypted here
+      hasRegistration: r.registration_number_enc != null, submittedAt: r.submitted_at, seen: r.seen as string, documents: docs }); // L362: nothing decrypted here
   }
   return out;
 }
@@ -155,7 +173,7 @@ export async function credentialFile(id: string): Promise<{ mime: string; bytes:
 }
 
 /** A PERSON's decision. Rotates every session of the account (privilege change); on 'verified' the expert gets an inactive on-call row. */
-export async function decideVerification(staff: { accountId: string; role: string }, accountId: string, decision: 'verified' | 'declined', note: string)
+export async function decideVerification(staff: { accountId: string; role: string }, accountId: string, decision: 'verified' | 'declined', note: string, seen: string)
   : Promise<{ ok: true } | { ok: false; reason: string }> {
   if (!['moderator', 'admin'].includes(staff.role)) return { ok: false, reason: 'forbidden' };
   if (!note.trim() || note.length > 300) return { ok: false, reason: 'note_required' };
@@ -165,6 +183,8 @@ export async function decideVerification(staff: { accountId: string; role: strin
     await client.query('BEGIN');
     const acc = (await client.query(`SELECT role, expert_status FROM operational.accounts WHERE id = $1 FOR UPDATE`, [accountId])).rows[0];
     if (!acc || acc.role !== 'expert') { await client.query('ROLLBACK'); return { ok: false, reason: 'not_expert' }; }
+    // F167: only what the moderator read can be approved. If he changed a detail or a paper since, nobody has checked it
+    if (decision === 'verified' && (await client.query(`SELECT ${FILE_AS_OF} AS seen FROM operational.expert_profiles p WHERE p.account_id = $1`, [accountId])).rows[0]?.seen !== seen) { await client.query('ROLLBACK'); return { ok: false, reason: 'changed' }; }
     await client.query(`INSERT INTO operational.verification_decisions (account_id, decided_by, decision, note) VALUES ($1, $2, $3, $4)`, [accountId, staff.accountId, decision, note.trim()]);
     await client.query(`UPDATE operational.accounts SET expert_status = $2 WHERE id = $1`, [accountId, decision]);
     await client.query(`DELETE FROM operational.sessions WHERE account_id = $1`, [accountId]); // sessions rotate on any privilege change (§2)
@@ -184,7 +204,32 @@ export async function decideVerification(staff: { accountId: string; role: strin
 /** A22/A23 — what MEMBERS may see of an expert: handle, profession, languages, the outlined badge. Never a name, never a registration. */
 export async function listVerifiedExperts() {
   const { rows } = await getPool('operational').query(
-    `SELECT a.handle, p.profession, p.languages FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
+    `SELECT a.handle, p.profession, p.languages, p.bio, p.how, p.session_modes FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
       WHERE a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL AND ${openToMen('a.id')} ORDER BY a.handle LIMIT 100`);
-  return rows.map((r) => ({ handle: r.handle, profession: r.profession, languages: r.languages as string[], verified: true }));
+  return rows.map((r) => ({ handle: r.handle, profession: r.profession, languages: r.languages as string[], bio: r.bio as string | null, how: r.how as string | null, modes: r.session_modes as string[], verified: true }));
 }
+
+/** N49 (F167): what he may change himself after he was checked. Never his profession, his registration or his handle. */
+export const EXPERT_LANGUAGES = ['English', 'isiZulu', 'isiXhosa', 'Sesotho', 'Afrikaans', 'Setswana'] as const; // the list on E1
+export const OWN_WORDS = 300;
+export interface OwnProfile { bio: string; how: string; languages: string[]; modes: string[] }
+/** words that would take a man out of the app: a number, a link, an address, a handle elsewhere */
+export const leadsOut = (t: string): boolean => /(?:\d[\s().-]?){7,}|https?:|www\.|\S@\S|(?:^|\s)@\w|\b[\w-]+\.(?:co\.za|com|org|net|africa|me)\b|whats\s?app|telegram/i.test(t);
+export async function ownProfile(me: string): Promise<(OwnProfile & { profession: string }) | null> {
+  const r = (await getPool('operational').query(`SELECT profession, languages, bio, how, session_modes FROM operational.expert_profiles WHERE account_id = $1`, [me])).rows[0];
+  return r ? { profession: r.profession, languages: r.languages, bio: r.bio ?? '', how: r.how ?? '', modes: r.session_modes } : null;
+}
+export async function saveOwnProfile(me: string, p: OwnProfile): Promise<{ ok: true } | { ok: false; reason: 'leads_out' | 'too_long' | 'pick_one' | 'not_verified' }> {
+  const bio = p.bio.trim(), how = p.how.trim();
+  const languages = EXPERT_LANGUAGES.filter((l) => p.languages.includes(l)), modes = ['Call', 'Video', 'Text'].filter((m) => p.modes.includes(m));
+  if (bio.length > OWN_WORDS || how.length > OWN_WORDS) return { ok: false, reason: 'too_long' };
+  if (leadsOut(bio) || leadsOut(how)) return { ok: false, reason: 'leads_out' };
+  if (!languages.length || !modes.length) return { ok: false, reason: 'pick_one' };
+  const r = await getPool('operational').query(
+    `UPDATE operational.expert_profiles p SET bio = NULLIF($2, ''), how = NULLIF($3, ''), languages = $4, session_modes = $5, updated_at = now()
+       FROM operational.accounts a WHERE p.account_id = $1 AND a.id = p.account_id AND a.role = 'expert' AND a.expert_status = 'verified'`, [me, bio, how, languages, modes]);
+  if (!r.rowCount) return { ok: false, reason: 'not_verified' };
+  await auditEvent(me, 'expert.words_saved', {}); // never the words
+  return { ok: true };
+}
+

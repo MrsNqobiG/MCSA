@@ -45,6 +45,7 @@ export async function requestBooking(memberId: string, expertHandle: string, slo
   const ex = (await op.query(`SELECT id, handle FROM operational.accounts WHERE lower(handle) = lower($1) AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL AND ${openToMen('accounts.id')}`, [expertHandle])).rows[0];
   if (!ex) return { ok: false, reason: 'no_such_expert' };
   if (ex.id === memberId) return { ok: false, reason: 'self' };
+  if ((await op.query('SELECT 1 FROM operational.expert_profiles WHERE account_id = $1 AND NOT ($2 = ANY(session_modes))', [ex.id, slot.mode])).rowCount) return { ok: false, reason: 'bad_mode' }; // F167: he doesn't hold sessions that way
   const open = (await op.query(`SELECT count(*)::int n FROM operational.bookings WHERE member_account_id = $1 AND status = 'requested' AND (starts_at IS NULL OR starts_at > now())`, [memberId])).rows[0].n; // F21: one nobody answered in time no longer blocks him
   if (open >= 3) return { ok: false, reason: 'too_many_open' };
   // L97: the unique indexes are the double-booking guard — two requests for one moment cannot both land, even at once

@@ -8491,3 +8491,11 @@ Limits first. Stepping back for good is not built: it needs the handover of open
 - It never changes the on-call switch or a ticket he holds, so nobody drops off the crisis roster by pausing. The page says if he is on call. Migration 0095.
 GUARD: `tests/tier1/booking-expert.test.ts`
 GUARD: `tests/e2e/expert-bookings.spec.ts`
+
+### F167 — A professional writes what men read about him (N49), and a check that could be got round (25 Dec 2026)
+Limits first. Not built: his real name and council on the member's page, focus areas, an in-person area, and gender for the men's filter (a lawyer's question). The words he may not write are caught by a simple pattern; a person can still find a way round it. Nobody reads his words before men do. The page's own words are not reviewed.
+- `/expert/profile`: about him, how he works, his languages, and how he holds sessions, with a preview as a man sees it. Men see only the session types he picked, and the server refuses the others. Phone numbers, links and other apps are refused. Migration 0096.
+- Found and fixed: a professional could change his profession or swap a paper after a person had checked him, and still show as verified. Both are now refused once he is approved.
+- Found and fixed: he could also change them between a moderator reading his file and approving it. The approval now goes through only for the file as the moderator read it; otherwise nothing is decided and the moderator is asked to look again.
+GUARD: `tests/tier1/experts.test.ts`
+GUARD: `tests/e2e/expert-bookings.spec.ts`

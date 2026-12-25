@@ -64,7 +64,7 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
     await owner.query(`UPDATE operational.accounts SET expert_status = 'verified' WHERE id = $1`, [e.accountId]);
     const list = await ex.listVerifiedExperts();
     const mine = list.find((x) => x.handle === e.handle);
-    expect(mine).toEqual({ handle: e.handle, profession: 'Psychologist', languages: ['English', 'isiZulu'], verified: true });
+    expect(mine).toEqual({ handle: e.handle, profession: 'Psychologist', languages: ['English', 'isiZulu'], bio: null, how: null, modes: ['Call', 'Video', 'Text'], verified: true });
     expect(JSON.stringify(list)).not.toContain('9876543');
     expect(JSON.stringify(await feed.feedFor(e.accountId))).not.toContain('9876543');
     const st = await ex.myStatus(e.accountId);
@@ -94,6 +94,50 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
     expect((await owner.query(`SELECT count(*)::int n FROM operational.expert_credentials WHERE account_id = $1`, [e.accountId])).rows[0].n).toBe(1);
   });
 
+  it('F167: what a person approves is what he read: a change after he opened the list stops the approval, and nothing checked changes afterwards', async () => {
+    const e = await newExpert(), p = (profession: string) => ({ profession, years: '6–10', registration: REG, languages: ['English'] });
+    await ex.saveProfile(e.accountId, p('Social worker')); for (const k of ex.CREDENTIAL_KINDS) await ex.addCredential(e.accountId, k, `${k}.png`, PNG); await ex.submitForReview(e.accountId);
+    const mod = { accountId: (await owner.query(`SELECT id FROM operational.accounts WHERE role = 'moderator' LIMIT 1`)).rows[0].id as string, role: 'moderator' };
+    const seen = async () => (await ex.pendingExperts()).find((x) => x.accountId === e.accountId)!.seen;
+    const decide = (d: 'verified' | 'declined', at: string) => ex.decideVerification(mod, e.accountId, d, 'synthetic', at);
+    const status = async () => (await owner.query(`SELECT expert_status FROM operational.accounts WHERE id = $1`, [e.accountId])).rows[0].expert_status;
+    const first = await seen(); await ex.saveProfile(e.accountId, p('Psychologist'));
+    expect(await decide('verified', first)).toEqual({ ok: false, reason: 'changed' });
+    const second = await seen(); await ex.addCredential(e.accountId, 'certificate', 'other.pdf', PDF);
+    expect(await decide('verified', second)).toEqual({ ok: false, reason: 'changed' }); expect(await decide('verified', '')).toEqual({ ok: false, reason: 'changed' });
+    expect(await status()).toBe('pending'); expect((await owner.query(`SELECT 1 FROM operational.verification_decisions WHERE account_id = $1`, [e.accountId])).rowCount).toBe(0);
+    expect(await decide('declined', first)).toEqual({ ok: true }); await ex.submitForReview(e.accountId); // a no needs no such check
+    // an approval and a change at the same moment: whichever comes second is refused
+    const now = await seen(), [yes, change] = await Promise.all([decide('verified', now), ex.saveProfile(e.accountId, p('Psychiatrist'))]);
+    expect([yes.ok, change.ok].filter(Boolean)).toHaveLength(1);
+    if (!yes.ok) expect(await decide('verified', await seen())).toEqual({ ok: true });
+    const files = async () => (await owner.query(`SELECT kind, sha256 FROM operational.expert_credentials WHERE account_id = $1 ORDER BY kind`, [e.accountId])).rows, before = await files();
+    const onDisk = () => fs.readdirSync(path.join(process.env.CREDENTIAL_DIR!, e.accountId)).length, n = onDisk();
+    expect(await ex.saveProfile(e.accountId, p('Surgeon'))).toEqual({ ok: false, reason: 'already_checked' });
+    expect(await ex.addCredential(e.accountId, 'certificate', 'swap.png', PNG)).toEqual({ ok: false, reason: 'already_checked' });
+    expect(await files()).toEqual(before); expect(onDisk()).toBe(n); // the refused paper is not left behind
+  });
+
+  it('F167 (N49): he writes what men read, never past the check, and picks how he holds sessions', async () => {
+    const e = await newExpert(); await ex.saveProfile(e.accountId, { profession: 'Psychologist', years: '3–5', registration: REG, languages: ['English'] });
+    const words = { bio: 'I work with men on grief and work stress. 15 years, 3 days a week.', how: 'We talk. You choose the pace.', languages: ['isiZulu', 'Klingon', 'English'], modes: ['Text', 'Fax'] };
+    expect(await ex.saveOwnProfile(e.accountId, words)).toEqual({ ok: false, reason: 'not_verified' });
+    await owner.query(`UPDATE operational.accounts SET expert_status = 'verified' WHERE id = $1`, [e.accountId]);
+    expect(await ex.saveOwnProfile(e.accountId, words)).toEqual({ ok: true });
+    const mine = async () => (await ex.listVerifiedExperts()).find((x) => x.handle === e.handle);
+    expect(await mine()).toEqual({ handle: e.handle, profession: 'Psychologist', bio: words.bio, how: words.how, languages: ['English', 'isiZulu'], modes: ['Text'], verified: true });
+    for (const bio of ['call 000 000 0000', 'see https://example.invalid', 'mail me a@example.invalid', 'find me @someone', 'on WhatsApp', 'mypractice.co.za'])
+      expect(await ex.saveOwnProfile(e.accountId, { ...words, bio }), bio).toEqual({ ok: false, reason: 'leads_out' });
+    expect(await ex.saveOwnProfile(e.accountId, { ...words, how: 'x'.repeat(301) })).toEqual({ ok: false, reason: 'too_long' });
+    expect(await ex.saveOwnProfile(e.accountId, { ...words, modes: [] })).toEqual({ ok: false, reason: 'pick_one' });
+    expect((await mine())!.bio).toBe(words.bio); // a refused save changes nothing
+    const bk = await import('../../src/lib/server/bookings'), man = await newExpert(); await owner.query(`UPDATE operational.accounts SET role = 'member' WHERE id = $1`, [man.accountId]);
+    const d = new Date(Date.now() + 4 * 86_400_000), slot = { day: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()], time: '12:00' };
+    expect(await bk.requestBooking(man.accountId, e.handle, { ...slot, mode: 'Call' })).toEqual({ ok: false, reason: 'bad_mode' });
+    expect((await bk.requestBooking(man.accountId, e.handle, { ...slot, mode: 'Text' })).ok).toBe(true);
+    expect(JSON.stringify((await au.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'expert.words_saved'`, [e.accountId])).rows)).toBe('[{"meta":{}}]'); // never the words
+  });
+
   it('submit needs all three documents; verification is a logged human decision that rotates sessions and keeps the documents', async () => {
     const e = await newExpert();
     await ex.saveProfile(e.accountId, { profession: 'Social worker', years: '6–10', registration: REG, languages: ['English'] });
@@ -107,12 +151,13 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
     // a member cannot decide; a moderator can — with a note
     const member = await id.signUp({ handle: handle(), passphrase: 'correct horse battery', role: 'member', acks: ALL, consents: [true, true, false, false] });
     const ms = (await auth.getSession((member as { sessionId: string }).sessionId))!;
-    expect(await ex.decideVerification({ accountId: ms.accountId, role: ms.role }, e.accountId, 'verified', 'x')).toEqual({ ok: false, reason: 'forbidden' });
+    expect(await ex.decideVerification({ accountId: ms.accountId, role: ms.role }, e.accountId, 'verified', 'x', '')).toEqual({ ok: false, reason: 'forbidden' });
     const mod = (await owner.query(`SELECT id FROM operational.accounts WHERE role = 'moderator' LIMIT 1`)).rows[0];
     expect(mod, 'a seeded moderator').toBeTruthy();
+    const seen = async () => (await ex.pendingExperts()).find((p) => p.accountId === e.accountId)!.seen;
     expect(await ex.revealRegistration({ accountId: mod.id, role: 'moderator' }, e.accountId, 'council check (synthetic)')).toEqual({ ok: true, registration: REG });
-    expect(await ex.decideVerification({ accountId: mod.id, role: 'moderator' }, e.accountId, 'verified', '')).toEqual({ ok: false, reason: 'note_required' });
-    expect(await ex.decideVerification({ accountId: mod.id, role: 'moderator' }, e.accountId, 'verified', 'Council confirmed by phone (synthetic).')).toEqual({ ok: true });
+    expect(await ex.decideVerification({ accountId: mod.id, role: 'moderator' }, e.accountId, 'verified', '', '')).toEqual({ ok: false, reason: 'note_required' });
+    expect(await ex.decideVerification({ accountId: mod.id, role: 'moderator' }, e.accountId, 'verified', 'Council confirmed by phone (synthetic).', await seen())).toEqual({ ok: true });
 
     expect(await auth.getSession(e.sid)).toBeNull(); // his old session is gone: privilege changed
     const acc = (await owner.query(`SELECT expert_status FROM operational.accounts WHERE id = $1`, [e.accountId])).rows[0];

@@ -1198,6 +1198,11 @@
       "status": "partly",
       "evidence": "/expert/pause — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts",
       "note": "F166: the pause and coming back; stepping back for good, with the handover, is not built"
+    },
+    "N49": {
+      "status": "partly",
+      "evidence": "/expert/profile — tests/e2e/expert-bookings.spec.ts, tests/tier1/experts.test.ts",
+      "note": "F167: about, how he works, languages, session types and a preview. Not built: real name and council shown to men, focus areas, in-person area, gender (lawyer)"
     }
   }
 }

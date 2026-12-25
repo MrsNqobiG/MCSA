@@ -1,0 +1,35 @@
+import { fail, redirect } from '@sveltejs/kit';
+import type { Actions, PageServerLoad } from './$types';
+import { requireStaff, isPendingExpert } from '$lib/server/authz';
+import { EXPERT_LANGUAGES, OWN_WORDS, ownProfile, saveOwnProfile } from '$lib/server/experts';
+import { limited } from '$lib/server/ratelimit';
+
+// plain page: the app's own code is not loaded here
+export const csr = false;
+
+/** N49 (F167). His own only, and only what he may change without a new check. */
+const expert = (locals: App.Locals) => requireStaff(locals, ['expert'], 'verified expert role');
+const base = { all: EXPERT_LANGUAGES, most: OWN_WORDS };
+export const load: PageServerLoad = async ({ locals, setHeaders }) => {
+  setHeaders({ 'cache-control': 'no-store' });
+  if (isPendingExpert(locals.session)) throw redirect(303, '/?screen=pro3');
+  const me = expert(locals);
+  try { return { ...base, down: false, handle: me.handle, now: await ownProfile(me.accountId) }; } catch { return { ...base, down: true, handle: me.handle, now: null }; }
+};
+const WHY = {
+  leads_out: 'Leave out phone numbers, links, email addresses and other apps. Men reach you here. Nothing was saved.',
+  too_long: `Each part can be at most ${OWN_WORDS} letters. Nothing was saved.`,
+  pick_one: 'Pick at least one language and one way to talk. Nothing was saved.',
+  not_verified: 'You can change this once a person has checked you. Nothing was saved.'
+};
+export const actions: Actions = {
+  default: async ({ locals, request }) => {
+    const me = expert(locals), f = await request.formData();
+    const p = { bio: String(f.get('bio') ?? ''), how: String(f.get('how') ?? ''), languages: f.getAll('lang').map(String), modes: f.getAll('mode').map(String) };
+    if (await limited(`expert-words:${me.accountId}`, 30, 60 * 60 * 1000)) return fail(429, { message: 'That was a lot at once. Nothing was saved. Try again in an hour.', kept: p });
+    try {
+      const r = await saveOwnProfile(me.accountId, p);
+      return r.ok ? { saved: true, message: 'Saved. Men can see it within a minute.' } : fail(400, { message: WHY[r.reason], kept: p });
+    } catch { return fail(503, { message: 'MCSA could not save that. Nothing changed. Try again.', kept: p }); }
+  }
+};

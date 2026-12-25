@@ -54,6 +54,7 @@
         </ul>
         <form method="POST" action="?/decide" class="decide">
           <input type="hidden" name="accountId" value={item.accountId} />
+          <input type="hidden" name="seen" value={item.seen} />
           <label for="note-{item.accountId}">Your note (logged with your decision)</label>
           <input id="note-{item.accountId}" name="note" required maxlength="300" />
           <div class="row">

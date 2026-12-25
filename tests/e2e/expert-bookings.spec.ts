@@ -53,3 +53,26 @@ test('F166: he pauses and men no longer find him; he comes back', async ({ brows
     await e.getByRole('button', { name: "I'm back" }).click(); await expect(e.getByRole('heading', { name: 'Pause for a while' })).toBeVisible(); expect(await open()).toBe(200);
   } finally { await ec.close(); }
 });
+
+test('F167: he writes what men read about him, and a man sees it with only the ways he holds sessions', async ({ browser, baseURL }) => {
+  test.setTimeout(90_000);
+  const origin = baseURL!, VP = { viewport: { width: 320, height: 640 }, ignoreHTTPSErrors: true, serviceWorkers: 'block' as const, baseURL: origin };
+  const ec = await browser.newContext(VP), mc = await browser.newContext(VP);
+  try {
+    const e = await ec.newPage(), expert = await signInAsSyntheticExpert(e);
+    test.skip(!expert, 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+    await e.goto('/expert'); await e.getByRole('link', { name: 'What men read about you' }).click(); await clean(e);
+    await e.getByLabel('About you').fill('Find me on WhatsApp'); await e.getByLabel('How you work').fill('We take it slowly.');
+    await e.getByRole('button', { name: 'Save' }).click(); await expect(e.getByRole('alert')).toContainText('Nothing was saved'); await clean(e);
+    await expect(e.getByLabel('How you work')).toHaveValue('We take it slowly.'); // what he typed is still there
+    await e.getByLabel('About you').fill('I work with men on grief.'); await e.getByLabel('Call', { exact: true }).uncheck(); await e.getByLabel('Video', { exact: true }).uncheck();
+    await e.getByRole('button', { name: 'Save' }).click(); await expect(e.getByRole('status')).toContainText('Saved.');
+    await expect(e.locator('[data-preview]')).toContainText('I work with men on grief.'); await expect(e.locator('[data-preview]')).toContainText('Sessions by text.'); await clean(e);
+
+    expect((await mc.request.post('/api/auth/signup', { headers: { origin }, data: { handle: 'ew_' + Math.random().toString(36).slice(2, 10), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] } })).ok()).toBeTruthy();
+    const m = await mc.newPage(); await m.goto('/?screen=experts'); await m.getByText(expert as string).first().click();
+    const about = m.locator('[data-screen-label="A23 Expert profile"]'); await expect(about).toContainText('I work with men on grief.'); await expect(about).toContainText('We take it slowly.');
+    await about.getByRole('button', { name: 'Book a session' }).click();
+    await expect(m.locator('[data-action="bm.pick"]')).toHaveText(['Text']); await expect(m.locator('[data-action="bm.pick"]')).toHaveAttribute('aria-pressed', 'true');
+  } finally { await ec.close(); await mc.close(); }
+});

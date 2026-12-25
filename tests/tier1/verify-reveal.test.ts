@@ -126,7 +126,7 @@ describe.skipIf(!HAVE_DB)('verify queue: one registration number at a time, thro
   it('a verified expert is no longer in review: no reveal; a declined one, resubmitted, still can be', async () => {
     const e = await pendingExpert();
     const decider = (await owner.query(`SELECT id FROM operational.accounts WHERE role = 'moderator' LIMIT 1`)).rows[0];
-    expect(await ex.decideVerification({ accountId: decider.id, role: 'moderator' }, e, 'verified', 'synthetic')).toEqual({ ok: true });
+    expect(await ex.decideVerification({ accountId: decider.id, role: 'moderator' }, e, 'verified', 'synthetic', (await ex.pendingExperts()).find((p) => p.accountId === e)!.seen)).toEqual({ ok: true });
     expect(await ex.revealRegistration(mod(), e, 'after verification (synthetic)')).toEqual({ ok: false, reason: 'not_found' });
   });
 

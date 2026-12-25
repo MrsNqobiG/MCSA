@@ -41,7 +41,8 @@ test('asked, agreed, read, and taken back after a second look', async ({ page: m
     for (const p of ['/api/feed', '/api/rooms/father/posts', '/api/dm']) expect((await hc.request.get(p)).status(), p).toBe(403);
     expect((await hc.request.post('/api/posts', { headers, data: { roomId: 'father', body: 'x' } })).status()).toBe(403);
     for (const p of ['/', '/firesides', '/wins', '/grootman']) { await his.goto(p); await expect(his, p).toHaveURL(/\/banned$/); }
-    for (const p of ['/help', '/care', '/settings/contact', '/?screen=privacy', '/api/me/export']) { const g = await hc.request.get(p, { maxRedirects: 0 }); expect(g.status(), p).toBe(200); }
+    for (const p of ['/help', '/care', '/settings/contact', '/?screen=privacy']) { const g = await hc.request.get(p, { maxRedirects: 0 }); expect(g.status(), p).toBe(200); }
+    expect((await hc.request.post('/api/me/export', { headers, data: { passphrase: 'correct horse battery' } })).status(), 'his own data').toBe(200);
     await his.goto('/settings/contact'); await expect(his.locator('main')).toBeVisible();
 
     await his.goto('/banned'); await his.getByLabel('What should they know?').fill('synthetic: that was not me\nI lost my phone'); await his.getByRole('button', { name: 'Ask for a second look' }).click();

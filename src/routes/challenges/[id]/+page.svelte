@@ -34,14 +34,18 @@
     return o;
   });
   const part = $derived(!c ? '' : [c.me.play && `You're playing for ${c.sides[c.me.play].name}.`, c.me.cheer && `You're cheering for ${c.sides[c.me.cheer].name}.`].filter(Boolean).join(' '));
-  async function run(work: () => ReturnType<typeof takePart>, what: string, done: string) {
+  async function run(work: () => ReturnType<typeof takePart>, what: string, done: string, undo?: () => void) {
     if (busy) return;
     busy = true; error = '';
     const r = await work();
-    if (r.ok) { changing = false; await fresh(); await tick(); head?.focus(); if (done) toast(done, { kind: 'done' }); } else { error = challengeWhyNot(what, r.reason); if (r.reason === 'too_late') await fresh(); }
+    if (r.ok) { changing = false; await fresh(); await tick(); head?.focus(); if (done) toast(done, { kind: 'done', action: undo ? { label: 'Undo', run: undo } : undefined }); } else { error = challengeWhyNot(what, r.reason); if (r.reason === 'too_late') await fresh(); }
     busy = false;
   }
-  const choose = (o: { label: string; play: Side | null; cheer: Side | null }) => run(() => takePart(fetch, id, o.play, o.cheer), 'That was not saved.', o.play || o.cheer ? "You're in." : 'You are out of this one.');
+  /** F221: Undo puts back exactly what the server held before, also "not in it" */
+  const choose = (o: { play: Side | null; cheer: Side | null }, undoing = false) => {
+    const was = { play: c?.me.play ?? null, cheer: c?.me.cheer ?? null };
+    return run(() => takePart(fetch, id, o.play, o.cheer), undoing ? 'Nothing changed.' : 'That was not saved.', undoing ? 'Undone.' : o.play || o.cheer ? "You're in." : 'You are out of this one.', undoing ? undefined : () => void choose(was, true));
+  };
   async function noThanks() {
     if (busy) return;
     busy = true; error = '';
@@ -94,7 +98,7 @@
         {:else}<section class="panel" aria-labelledby="mj27-h"><h2 id="mj27-h">Play or cheer</h2>
             <p>Men in MCSA will see your name here for the 7 days, unless you hide that Fireside on your profile.</p>
             {#each choices as o (o.label)}<button type="button" class="lk-btn wide" class:ghost={!o.play} disabled={busy} onclick={() => choose(o)}>{o.label}</button>{/each}
-            {#if inIt}<button type="button" class="lk-btn ghost wide" disabled={busy} onclick={() => choose({ label: '', play: null, cheer: null })}>Step out</button><button type="button" class="lk-btn ghost wide" onclick={() => (changing = false)}>Leave it as it is</button>{/if}
+            {#if inIt}<button type="button" class="lk-btn ghost wide" disabled={busy} onclick={() => choose({ play: null, cheer: null })}>Step out</button><button type="button" class="lk-btn ghost wide" onclick={() => (changing = false)}>Leave it as it is</button>{/if}
           </section>{/if}
         {#each SIDES as s (s)}{@const x = c.sides[s]}
           <section class="panel" aria-label={x.name} data-side={s}><h2>{x.name}</h2>

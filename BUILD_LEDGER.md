@@ -8850,3 +8850,9 @@ GUARD: `tests/tier1/staff-invites.test.ts`, `tests/e2e/staff-invites.spec.ts`
 - **Limits first:** the page shows how things were when it was opened; it does not change by itself and announces nothing while it is open. The line that leads to it is on the shift page and the admin page only. The on-call desk belongs to the Crisis builder (written up in `docs/plan/needs-crisis.md`). "A minute" for a stuck alert and "five seconds" for a shared look are stand-ins. It is a page to look at, not an alarm: the alarms are the alerts themselves.
 - **BUILT:** six parts in plain words: who is on call, alerts to phones, urgent help requests, posts to look at, the log, and the app's own checks. Counts only. A part that gives no answer in two seconds says "Can't tell", never "Working". It says plainly that alerts reach no real phone while sending is switched off. It reads the crisis counts and changes nothing there.
 GUARD: `tests/unit/staff-status.test.ts`, `tests/tier1/staff-status.test.ts`, `tests/e2e/staff-status.spec.ts`
+
+### F221 — "Undo" on the side he picks in a challenge (X-21) (25 Dec 2026)
+- **Limits first:** saying yes to a challenge for his Fireside has no Undo, because it starts the week for other men too. Muting has none: "Unmute" is on the same screen. Following a man is not in the app.
+- **BUILT:** after he plays, cheers, changes or steps out, Undo puts back exactly what the server held before, also "not in it".
+- **Checked:** the full audits and tests ran on `1c0d87af` (F218): 26 of 27 audits, and all tests but two. One audit was two unused exports (F219). One test was a page left out of git (F218). One is F71, which PR 89 fixes on main.
+GUARD: `tests/e2e/challenges.spec.ts`

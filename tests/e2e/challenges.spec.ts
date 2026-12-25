@@ -215,6 +215,18 @@ test.describe('with the database', () => {
     await expect(a.locator('main')).toHaveAttribute('data-phase', 'invited');
   });
 
+  test('F221: the side he picked by mistake goes back with Undo: to the side before, and to none at all', async ({ page: a, browser, baseURL }) => {
+    const b = await (await browser.newContext({ baseURL, ignoreHTTPSErrors: true })).newPage(), [ha, hb] = ['pa_' + rnd(), 'pb_' + rnd()]; await signup(a, ha); await signup(b, hb);
+    const mine = await fireside(ha), rival = await fireside(hb), { id } = await (await a.request.post('/api/challenges', { data: { from: mine.id, to: rival.id, theme: 'rugby' }, headers: { origin: baseURL! } })).json();
+    await b.goto('/challenges/' + id); await b.locator('[data-action="mj26.accept"]').click(); await expect(main(b, 'MJ-27')).toBeVisible(); await a.goto('/challenges/' + id);
+    const undo = a.locator('[data-kit="toaster"]').getByRole('button', { name: 'Undo' }), stored = async () => (await db.query(`SELECT p.part || ' ' || p.side AS p FROM operational.challenge_parts p JOIN operational.accounts x ON x.id = p.account_id WHERE x.handle = $1 AND p.challenge_id = $2 ORDER BY 1`, [ha, id])).rows.map((r) => r.p);
+    await a.getByRole('button', { name: `Play for ${mine.name}` }).click(); await expect(main(a, 'MJ-28')).toBeVisible(); expect(await stored()).toEqual(['play from']); await clean(a);
+    await undo.click(); await expect(main(a, 'MJ-27')).toBeVisible(); await expect(a.locator('[data-kit="toaster"]')).toContainText('Undone.'); expect(await stored()).toEqual([]);
+    await a.getByRole('button', { name: `Play for ${mine.name}` }).click(); await expect(main(a, 'MJ-28')).toBeVisible(); await a.locator('[data-action="mj28.change"]').click(); await a.getByRole('button', { name: `Cheer for ${mine.name}` }).click();
+    await expect(a.locator('[data-part]')).toContainText(`You're cheering for ${mine.name}.`); await undo.last().click(); await expect(a.locator('[data-part]')).toContainText(`You're playing for ${mine.name}.`); expect(await stored()).toEqual(['play from']);
+    await b.context().close();
+  });
+
   test('the server cannot be reached: the page says so and can try again', async ({ page }) => {
     await signup(page, 'pd_' + rnd());
     await page.route('**/api/challenges*', (r) => r.abort());

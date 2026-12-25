@@ -6349,8 +6349,8 @@
       "section": "§11 Screens and states that cut across every journey",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "src/lib/look/kit/Toaster.svelte — tests/e2e/toast-undo.spec.ts",
-      "note": "F217: Undo on a post (saved, replies, counts) and on where a shoutout shows; the line waits while he is on it. No Undo on a challenge side, following or muting yet; \"saved, not sent yet\" stays on N79"
+      "evidence": "src/lib/look/kit/Toaster.svelte — tests/e2e/toast-undo.spec.ts, tests/e2e/challenges.spec.ts",
+      "note": "F217, F221: Undo on a post (saved, replies, counts), on where a shoutout shows and on the side he picks in a challenge. Muting keeps its own button on the same screen. Not checked against every action in the app"
     },
     {
       "code": "X-22",

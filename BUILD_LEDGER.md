@@ -7958,3 +7958,22 @@ Limits first: a change to a test, not to the app. Main's first own full run (`b4
 - The page asks who he is as it opens. The test cleared his session before that answer had come, so the page rightly took him for a visitor and had no sign-out to tell him about. Shown by slowing that answer by 1.5 s: the old test failed in the same place with the same message, the new one passed.
 - The test now waits until his own picture shows, then signs him out. Nothing it checks was taken away.
 GUARD: `tests/e2e/profile-scene.spec.ts`
+
+### G80 — "Leave now" no longer cuts off the keeping of his journal words (25 Dec 2026)
+- **Limits first:** shown in Chromium by slowing the phone's encryption by 0.9 s, not on a real phone. A phone that needs more than two seconds still loses what was not yet written: getting him off the page wins over his words.
+- **DEFECT (on main):** "Leave now" waited 0.2 s for the encrypted write and then left the page, which stops a write that is still going. If the app was already keeping his words it did not wait at all. After Save and then "Leave now" the whole entry was lost, not only a draft. Found by a red Safari job on PR 91 (`journal.spec.ts:206`), a pull request that only changes colours.
+- **FIX (`src/routes/journal/+page.svelte`):** the press takes his words, the page and the word "Journal" in the tab's title off the screen at once; Help stays. Then the page waits for whatever is being written, up to two seconds, and leaves.
+- PRs 67 and 68 change the same page. In a merge keep `leaving`, `keeping` and the form's submit line from here, and `stopSpeaking()` (68) as the first line of `leave()`.
+GUARD: `tests/e2e/journal.spec.ts` (the three G80 tests; all failed before)
+
+### G81 — What he does just after the app opens is kept: report, block, mute, post, message (25 Dec 2026)
+- **Limits first:** shown in Chromium by slowing the step that works out whose phone it is by 1.5 s, not on a real phone. The report and the post are tested in the browser; block, mute and a message on the store's own functions with a stand-in store. A phone that needs longer than the wait still says it could not keep it.
+- **DEFECT (on main):** a page may keep nothing until the server's name for him has been sorted out on the phone (that rule stops one man's things landing in another's). A press before that was treated like a press after log-out: not kept. With no signal he read "MCSA didn't answer, so we can't say if it was sent". A post read "Not posted" and a message "not sent"; those words stayed in the box. Found by a red Safari job on PR 91 (`protect-offline.spec.ts:134`) and a red Firefox job on PR 84 (`post-offline.spec.ts:110`).
+- **FIX (`src/lib/message-store.ts`):** `actSafe()`, `act()` and `share()` (`post-store.ts`) wait for the sorting that is already going on, up to 2.5 seconds. If it takes longer he gets the same honest line as before.
+- **DEFECT (older, found by the new tests):** once the server had named another man, a page still open for the first could keep his report there. The server would have refused it. Now nothing is kept for a man who is not the one last named.
+GUARD: `tests/unit/safety-kept-early.test.ts` (10 of 14 failed before), `tests/e2e/protect-offline.spec.ts` and `tests/e2e/post-offline.spec.ts` (both G81 tests failed before)
+
+### G82 — The passphrase test waits for the panel before it reads its colours (25 Dec 2026)
+Limits first: a test change only; the half-faded button itself was not reproduced here. At rest the button is 5.71:1 in light mode and 4.88:1 in dark (4.5:1 is the floor). Seen once: PR 84, firefox 3/3, `passphrase-step.spec.ts:32`, contrast on the panel's button.
+The panel's code is fetched when he presses Delete. The test's first look ("no alert") is also true with no panel at all, and `settled()` then found nothing moving. Shown with that code 0.4 s late: no panel on the page when the contrast check starts, so it can meet the button half-way through its fade. The test now waits for the passphrase box first. Nothing it checks was taken away, no time limit changed.
+GUARD: `tests/e2e/passphrase-step.spec.ts`

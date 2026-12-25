@@ -6354,7 +6354,7 @@ GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, t
 - **GUARD:** `tests/unit/install-browser.test.ts` (the second try's server; it failed first).
 
 ## L767 — a delete test gave the signal back too soon (25 Dec 2026)
-**Limits first:** the page CI recorded at the failure was another test's (a crew huddle); why is not explained. The cause below was reproduced in Chromium, not in Firefox.
+**Limits first:** the cause below was reproduced in Chromium, not in Firefox. The page CI saved for the failure was another test's (a crew huddle): Playwright saves the first window still open in that worker, and a test that opens its own windows and leaves them open can be the one saved. So a saved page can mislead; check that it belongs to the failed test.
 - **DEFECT:** `delete-reply-lost.spec.ts:26` waited 2 minutes for "Check again" (PR 99, firefox 1/3, job 160128344824). A test fault: the checking panel shows while the app is still asking the server. The test gave the signal back in that gap, so the app got its answer, said "Done." and had no button left to press.
 - **Shown:** with that question held back 1.5 seconds the old test failed the same way, with "Done." on screen; the new one passes.
 - **Fix:** the test waits for the button first, as F81 on the build/men branches already does. Two more tests in the file give the signal back the same way and now wait too; they did not fail under the delay, so that is a precaution.

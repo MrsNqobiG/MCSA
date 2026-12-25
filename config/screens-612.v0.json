@@ -1199,6 +1199,26 @@
       "evidence": "/staff/goodbye — tests/e2e/staff-goodbye.spec.ts, tests/tier1/staff-step-back.test.ts",
       "note": "F190: thanks, sessions held and men helped, for him only. No letter of appreciation, and hours on call are not kept, so they are not shown"
     },
+    "AD-04": {
+      "status": "partly",
+      "evidence": "/admin/break-glass — tests/tier1/break-glass.test.ts, tests/e2e/break-glass.spec.ts",
+      "note": "F192: an admin's visits to the distress queue with his typed reason, reads during a lockdown, told to the other admins, looked at by a different one. No sealed emergency account (not designed), and there is no clinical lead account to tell"
+    },
+    "MD-09": {
+      "status": "partly",
+      "evidence": "/moderate — tests/e2e/reports.spec.ts, tests/tier1/reports.test.ts, tests/tier1/notices.test.ts",
+      "note": "Keep or remove, the rule he reads, a note that is always asked for, the notice and the second look. The moderator can't yet read the man's notice before he sends it"
+    },
+    "MD-11": {
+      "status": "partly",
+      "evidence": "/moderate — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts",
+      "note": "One room, a length, the reason he reads. Only together with removing a post; a pause on its own is not built. The lengths wait for the moderation lead"
+    },
+    "MD-12": {
+      "status": "partly",
+      "evidence": "/moderate — tests/e2e/rally.spec.ts",
+      "note": "The request, his private yes first, words open or stickers only, words in review. No quiet check on him, and no opening by itself when no moderator is on shift (the wait is not decided)"
+    },
     "PR-45": {
       "status": "partly",
       "evidence": "/expert/pause, /staff/goodbye — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts, tests/e2e/staff-goodbye.spec.ts",

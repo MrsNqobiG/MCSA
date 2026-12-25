@@ -8667,3 +8667,13 @@ GUARD: `tests/e2e/staff-goodbye.spec.ts`
 Limits first. No private page was found that a browser kept; what was missing was the rule for two answers of the app (a professional's bookings, and if he is on call), which hold details about men. The sign-in steps are not under this rule.
 - Found by the dark-mode test in Safari's engine: `/staff/guide` came back from the browser's own copy. The pages under `/staff` and the answers under `/api/expert` and `/api/verify` are now never kept, by the one rule in `hooks.server.ts`. A new staff page outside the rule fails the build.
 GUARD: `tests/tier1/staff-doors.test.ts`
+
+### F192 — When something normally closed was opened (25 Dec 2026)
+Limits first. AD-04 counts as partly. There is no sealed emergency account: it has not been designed. The clinical lead is not told, because no such account exists. Somebody reading a ticket in a lockdown is not asked to type why (that page belongs to the Crisis builder). Only admins who are admins now are counted, so visits by somebody whose role ended are read in the log instead. The page looks at the newest 5,000 entries. The 24 hours come from the screens list.
+- `/admin/break-glass`, linked from the admin page with a count: each admin's visits to the distress queue with the reason he typed, and tickets read during a lockdown. A role and a mark, never a name, a man or a ticket.
+- Checked every few minutes: the other admins are told once, and not again until somebody has looked. He is never told about himself.
+- A different admin writes what he found. His own is refused by the page, the server and the database. A visit that came after the page was opened is not marked as looked at.
+- Found by the test, before anything was committed: the list was sorted by the entry number as text, so entry 10 came before entry 9 and an old visit could pass as the newest. No other query has this.
+- Tracker: MD-09, MD-11 and MD-12 were listed as not found. They exist in part on the moderator desk, so they now say partly, with what is missing.
+GUARD: `tests/tier1/break-glass.test.ts`
+GUARD: `tests/e2e/break-glass.spec.ts`

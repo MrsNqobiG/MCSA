@@ -1,0 +1,74 @@
+import { getPool } from './db';
+import { auditEvent } from './audit';
+import { LOG_ROLES, markOf, type LogRole } from './log-viewer';
+import { lines, notify } from './notifications';
+
+/**
+ * F192 (AD-04) — the times somebody opened what is normally closed to him: an admin the distress queue (he writes why first), or a
+ * professional his own ticket during a lockdown. Read from the audit log, which nobody can change; OPERATIONAL holds who was told and what
+ * a different admin has looked at. A role and a mark, never a name (a name needs two admins, AD-02). Never a post, a man or a ticket.
+ */
+export const REVIEW_HOURS = 24;
+type Kind = 'distress_queue' | 'lockdown';
+interface Group { actor: string; role: LogRole; kind: Kind; uses: { id: string; at: Date; reason: string | null }[] }
+export interface Use { key: string; kind: Kind; role: string; mark: string; mine: boolean; count: number; first: string; last: string; upto: string; reasons: string[]; late: boolean }
+
+/** what nobody has looked at yet, by person and kind. An admin's visits are counted for whoever is an admin now. */
+async function open(): Promise<Group[]> {
+  const op = getPool('operational');
+  const staff = new Map((await op.query(`SELECT id::text, role FROM operational.accounts WHERE role IN ('admin', 'moderator', 'expert')`)).rows.map((r) => [r.id as string, r.role as LogRole]));
+  const seen = new Map((await op.query('SELECT actor_id::text AS a, kind, max(upto)::text AS upto FROM operational.break_glass_reviews GROUP BY 1, 2')).rows.map((r) => [`${r.kind}:${r.a}`, BigInt(r.upto)]));
+  const admins = [...staff].filter(([, r]) => r === 'admin').map(([id]) => id);
+  const { rows } = await getPool('audit').query(
+    `SELECT id::text, at, actor, event_type AS type, meta->>'reason' AS reason FROM audit.log
+      WHERE (event_type = 'review.queue_viewed' AND actor = ANY($1)) OR (event_type = 'lockdown.break_glass' AND actor = ANY($2)) ORDER BY log.id DESC LIMIT 5000`, [admins, [...staff.keys()]]);
+  const groups = new Map<string, Group>();
+  for (const r of rows) {
+    const kind: Kind = r.type === 'lockdown.break_glass' ? 'lockdown' : 'distress_queue', key = `${kind}:${r.actor}`;
+    if (BigInt(r.id) <= (seen.get(key) ?? 0n)) continue;
+    const g = groups.get(key) ?? { actor: r.actor, role: staff.get(r.actor)!, kind, uses: [] }; g.uses.push({ id: r.id, at: r.at, reason: r.reason }); groups.set(key, g);
+  }
+  return [...groups.values()];
+}
+const lateAt = (g: Group) => g.uses[g.uses.length - 1].at.getTime() < Date.now() - REVIEW_HOURS * 3_600_000;
+
+export async function toLookAt(admin: { accountId: string; role: string }): Promise<Use[]> {
+  if (admin.role !== 'admin') throw new Error('forbidden');
+  return (await open()).map((g) => ({
+    key: `${g.kind}:${markOf(g.actor)}`, kind: g.kind, role: LOG_ROLES[g.role], mark: markOf(g.actor), mine: g.actor === admin.accountId, count: g.uses.length,
+    first: g.uses[g.uses.length - 1].at.toISOString(), last: g.uses[0].at.toISOString(), upto: g.uses[0].id, reasons: [...new Set(g.uses.map((u) => u.reason?.trim()).filter((r): r is string => !!r))].slice(0, 10), late: lateAt(g)
+  })).sort((a, b) => a.first.localeCompare(b.first));
+}
+/** `upto`: the newest use on his screen, so one that came after is never marked as looked at */
+export async function lookedAt(admin: { accountId: string; role: string }, key: string, upto: string, note: string): Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'bad_note' | 'own' | 'gone' }> {
+  if (admin.role !== 'admin') return { ok: false, reason: 'forbidden' };
+  const words = note.trim(); if (!words || words.length > 300) return { ok: false, reason: 'bad_note' };
+  const g = (await open()).find((x) => `${x.kind}:${markOf(x.actor)}` === key), uses = g?.uses.filter((u) => /^\d{1,18}$/.test(upto) && BigInt(u.id) <= BigInt(upto)) ?? [];
+  if (!g || !uses.length) return { ok: false, reason: 'gone' };
+  if (g.actor === admin.accountId) return { ok: false, reason: 'own' };
+  const r = await getPool('operational').query('INSERT INTO operational.break_glass_reviews (actor_id, kind, upto, uses, note, reviewed_by) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING', [g.actor, g.kind, uses[0].id, uses.length, words, admin.accountId]);
+  if (!r.rowCount) return { ok: false, reason: 'gone' };
+  await auditEvent(admin.accountId, 'break_glass.reviewed', { kind: g.kind, uses: uses.length, upto: uses[0].id });
+  return { ok: true };
+}
+export interface Looked { kind: Kind; mark: string; uses: number; at: string; by: string | null; note: string }
+export async function lookedAtBefore(admin: { role: string }): Promise<Looked[]> {
+  if (admin.role !== 'admin') throw new Error('forbidden');
+  return (await getPool('operational').query('SELECT * FROM operational.break_glass_reviews ORDER BY reviewed_at DESC LIMIT 30')).rows
+    .map((r) => ({ kind: r.kind, mark: markOf(r.actor_id), uses: r.uses, at: r.reviewed_at.toISOString(), by: r.reviewed_by ? markOf(r.reviewed_by) : null, note: r.note }));
+}
+/** Every few minutes (hooks.server.ts): the other admins are told, once until somebody has looked. */
+export async function tellBreakGlass(): Promise<number> {
+  const op = getPool('operational'); let told = 0;
+  for (const g of await open()) {
+    // told before and not looked at since: the same line would only be noise
+    const r = await op.query(
+      `INSERT INTO operational.break_glass_told AS t (actor_id, kind, told_to) VALUES ($1, $2, $3) ON CONFLICT (actor_id, kind) DO UPDATE SET told_to = EXCLUDED.told_to, captured_at = now()
+        WHERE t.told_to < $4`, [g.actor, g.kind, g.uses[0].id, g.uses[g.uses.length - 1].id]);
+    if (!r.rowCount) continue;
+    told++;
+    for (const a of (await op.query(`SELECT id FROM operational.accounts WHERE role = 'admin' AND id <> $1 AND deletion_requested_at IS NULL`, [g.actor])).rows) void notify(a.id, 'System', lines.breakGlass(), null, 'breakGlass').catch(() => {});
+  }
+  return told;
+}
+export async function breakGlassWaiting(): Promise<{ n: number; late: boolean }> { const g = await open(); return { n: g.length, late: g.some(lateAt) }; }

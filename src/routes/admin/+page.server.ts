@@ -6,6 +6,7 @@ import { contactWaiting } from '$lib/server/contact';
 import { menWithoutGrootman } from '$lib/server/grootman-break';
 import { menWaiting } from '$lib/server/grootman-match';
 import { goodbyes } from '$lib/server/goodbye';
+import { breakGlassWaiting } from '$lib/server/break-glass';
 import { approvalsWaiting } from '$lib/server/approvals';
 import { looksWaiting } from '$lib/server/role-removal';
 import { getPool } from '$lib/server/db';
@@ -27,7 +28,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
 
   return {
     pendingExperts,
-    approvals: await approvalsWaiting(),
+    approvals: await approvalsWaiting(), breakGlass: await breakGlassWaiting(),
     looksWaiting: await looksWaiting(),
     fundWaiting: await fundWaiting(),
     contactWaiting: await contactWaiting(),

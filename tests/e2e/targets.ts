@@ -215,6 +215,7 @@ export const MODERATOR_TARGETS: Target[] = [
 ];
 /** L351/L352: the admin pages — visited signed in as a synthetic admin (signInAsSyntheticAdmin; needs the database). */
 export const ADMIN_TARGETS: Target[] = [
+  { name: '/admin/break-glass (signed in)', url: '/admin/break-glass', group: 'staff' }, // F192, AD-04
   { name: '/admin/approvals (signed in)', url: '/admin/approvals', group: 'staff' }, // F188, AD-02
   { name: '/staff/goodbye (signed in)', url: '/staff/goodbye', group: 'staff' }, // F190, PR-45
   { name: '/admin/roles (signed in)', url: '/admin/roles', group: 'staff' }, // F187, AD-01

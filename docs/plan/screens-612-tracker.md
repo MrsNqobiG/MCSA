@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 181 |
-| partly works | 108 |
+| partly works | 112 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 230 |
+| not found in code | 226 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -34,8 +34,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 10 | 16 | 0 | 0 | 0 | 1 | 0 | 26 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 6 | 11 | 0 | 2 | 0 | 5 | 0 | 48 | 0 | 0 | 2 | 2 |
-| §9 Moderators | 2 | 13 | 0 | 0 | 0 | 1 | 0 | 21 | 0 | 0 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 1 | 6 | 0 | 0 | 1 | 1 | 0 | 41 | 0 | 4 | 1 | 3 |
+| §9 Moderators | 2 | 16 | 0 | 0 | 0 | 1 | 0 | 18 | 0 | 0 | 0 | 3 |
+| §10 Admin, partners, sponsors and research | 1 | 7 | 0 | 0 | 1 | 1 | 0 | 40 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 9 | 4 | 0 | 4 | 0 | 1 | 0 | 31 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
@@ -544,10 +544,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | D2 | Moderator queue (mock-up) | [-] MERGED into /moderate | removed or merged | list disposition | MERGED into /moderate |
 | /moderate | Reports queue | [B] changed | named in code, no test (unchecked) | route exists | src/routes/moderate/+page.svelte |
 | MD-08 | Report detail | [D] changed | partly works | set by hand | /moderate/report/[id] — tests/e2e/report-detail.spec.ts, tests/tier1/report-detail.test.ts — F169: the post in its thread, the room's rules, earlier decisions. He decides on the reports page. Not built: member actions (MD-10), claiming a report |
-| MD-09 | Decision sheet (keep or remove, with reason) | [D] changed | not found in code | text search |  |
+| MD-09 | Decision sheet (keep or remove, with reason) | [D] changed | partly works | set by hand | /moderate — tests/e2e/reports.spec.ts, tests/tier1/reports.test.ts, tests/tier1/notices.test.ts — Keep or remove, the rule he reads, a note that is always asked for, the notice and the second look. The moderator can't yet read the man's notice before he sends it |
 | MD-10 | Member actions panel [D/P] | [-] keep | not found in code | text search |  |
-| MD-11 | Timeout sheet | [D] changed | not found in code | text search |  |
-| MD-12 | Rally requests | [D] changed | not found in code | text search |  |
+| MD-11 | Timeout sheet | [D] changed | partly works | set by hand | /moderate — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts — One room, a length, the reason he reads. Only together with removing a post; a pause on its own is not built. The lengths wait for the moderation lead |
+| MD-12 | Rally requests | [D] changed | partly works | set by hand | /moderate — tests/e2e/rally.spec.ts — The request, his private yes first, words open or stickers only, words in review. No quiet check on him, and no opening by itself when no moderator is on shift (the wait is not decided) |
 | MD-28 | Live talk moderation | [P] NEW | not found in code | text search |  |
 | MD-13 | Next-shift review of auto-opened words | [D] keep | not found in code | text search |  |
 | MD-14 | Worried-flag marker (staff view) | [D] keep | not found in code | text search |  |
@@ -579,7 +579,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | AD-01 | Role permissions matrix | [P] changed | partly works | set by hand | /admin/roles — tests/e2e/admin-roles.spec.ts, tests/tier1/staff-doors.test.ts — F187: what each role can see, held to the app by a test that opens every staff page as every role. Read only: changing who may open what is a change to the app. No cached copy with no signal |
 | AD-02 | Two-person approvals | [P] keep | partly works | set by hand | /admin/approvals — tests/tier1/approvals.test.ts, tests/e2e/admin-approvals.spec.ts — F188: a moderator or admin role, and the name behind a mark in the log, need a yes from a different admin; the database refuses the asker's own yes. Bulk exports and key operations still need one admin |
 | AD-03 | Access review (join, move, leave) | [P] keep | partly works | set by hand | /admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts — F171: every staff role, last use, second step, and a line when a role is not used. F183: one admin can take a role away, with a reason |
-| AD-04 | Break-glass record | [P] changed | not found in code | text search |  |
+| AD-04 | Break-glass record | [P] changed | partly works | set by hand | /admin/break-glass — tests/tier1/break-glass.test.ts, tests/e2e/break-glass.spec.ts — F192: an admin's visits to the distress queue with his typed reason, reads during a lockdown, told to the other admins, looked at by a different one. No sealed emergency account (not designed), and there is no clinical lead account to tell |
 | /verify | Verify professionals | [B] changed | named in code, no test (unchecked) | route exists | src/routes/verify/+page.svelte |
 | AD-05 | Credential re-check queue | [P] keep | partly works | set by hand | /admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts — F171: due every six months, the number shown with a logged reason, the result kept. What follows a bad result is the operator's to decide |
 | N112 | Professional ratings oversight | [D] changed | not found in code | text search |  |

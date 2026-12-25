@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 181,
-    "partly": 108,
+    "partly": 112,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 230,
+    "not-found": 226,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -5093,10 +5093,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/moderate — tests/e2e/reports.spec.ts, tests/tier1/reports.test.ts, tests/tier1/notices.test.ts",
+      "note": "Keep or remove, the rule he reads, a note that is always asked for, the notice and the second look. The moderator can't yet read the man's notice before he sends it"
     },
     {
       "code": "MD-10",
@@ -5115,10 +5115,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/moderate — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts",
+      "note": "One room, a length, the reason he reads. Only together with removing a post; a pause on its own is not built. The lengths wait for the moderation lead"
     },
     {
       "code": "MD-12",
@@ -5126,10 +5126,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/moderate — tests/e2e/rally.spec.ts",
+      "note": "The request, his private yes first, words open or stickers only, words in review. No quiet check on him, and no opening by itself when no moderator is on shift (the wait is not decided)"
     },
     {
       "code": "MD-28",
@@ -5423,10 +5423,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/admin/break-glass — tests/tier1/break-glass.test.ts, tests/e2e/break-glass.spec.ts",
+      "note": "F192: an admin's visits to the distress queue with his typed reason, reads during a lockdown, told to the other admins, looked at by a different one. No sealed emergency account (not designed), and there is no clinical lead account to tell"
     },
     {
       "code": "/verify",

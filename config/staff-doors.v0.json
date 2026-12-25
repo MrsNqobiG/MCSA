@@ -162,7 +162,8 @@
       "admin": "yes",
       "note": "A name behind a mark is shown only to the admin who asked, for a day.",
       "doors": [
-        "admin/approvals"
+        "admin/approvals",
+        "admin/break-glass"
       ]
     },
     {

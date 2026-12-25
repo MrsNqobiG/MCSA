@@ -17,6 +17,7 @@ export const DID: Record<string, string> = {
   'oncall.on': 'You went on call', 'oncall.off': 'You went off call', 'staff.alert_device_added': 'You added a phone for alerts', 'staff.alert_device_removed': 'You removed a phone for alerts',
   'question.answered': 'You answered a question', 'booking.confirmed': 'You confirmed a session', 'booking.declined': "You said you couldn't make a session", 'booking.colleague_named': 'You named a colleague to men with a session', 'booking.called_off': 'You called off a session',
   'staff.step_back': 'You stepped back from the team', 'staff.step_back_undone': 'You chose to stay after all',
+  'break_glass.reviewed': 'You looked at why a colleague opened something closed',
   'role.look_answered': 'You answered a second look at a role',
   'approval.asked': 'You asked for something that needs two admins', 'approval.approved': "You said yes to another admin's request", 'approval.declined': "You said no to another admin's request", 'approval.withdrawn': 'You took your own request back',
   'role.taken_away': 'You took a staff role away', 'access.list_viewed': 'You opened the list of who has access', 'expert.rechecked': "You looked up a professional's registration again",

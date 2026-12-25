@@ -44,6 +44,7 @@
       "roleGiven": "You see this because you were given a staff role.",
       "staffLeaving": "You see this because you are an admin.",
       "staffThanks": "You see this because you stepped back from the team.",
+      "breakGlass": "You see this because you are an admin.",
       "lookAsked": "You see this because you are an admin.",
       "lookAnswered": "You see this because you asked for a second look.",
       "approvalAsked": "You see this because you are an admin.",

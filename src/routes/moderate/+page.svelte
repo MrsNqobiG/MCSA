@@ -25,6 +25,9 @@
   const act = (name: string) => `?why=${encodeURIComponent(data.why)}&/${name}`;
 </script>
 
+<!-- L791: a list that is full says so; the numbers are the lists' own limits -->
+{#snippet full(n: number, cap: number)}{#if n >= cap}<p>This list stops at {cap}, so more may be waiting. Decide some of these to see them.</p>{/if}{/snippet}
+
 <svelte:head><title>Reports queue</title></svelte:head>
 
 <HelpLink />
@@ -57,6 +60,7 @@
     <!-- F7 (N88, MJ-21): new crews, and men who asked to be moved out of a crew you hold -->
     <h2 class="section">New crews</h2>
     {#if data.crews.length === 0}<p class="empty">No new crews.</p>{/if}
+    {@render full(data.crews.length, 50)}
     {#each data.crews as q (q.id)}
       <article class="item crew">
         <h3>{q.name} · asked by {q.handle}</h3>
@@ -70,12 +74,14 @@
         </form>
       </article>
     {/each}
+    {@render full(data.crewsAlone.length, 50)}
     {#each data.crewsAlone as w (w.id)}
       <article class="item">
         <p>{w.name} has no moderator, so nobody new can join.</p>
         <form method="POST" action={act('crewHold')}><input type="hidden" name="id" value={w.id} /><button>Take over {w.name}</button></form>
       </article>
     {/each}
+    {@render full(data.moves.length, 50)}
     {#each data.moves as m (m.id + m.handle)}
       <article class="item move">
         <p>{m.handle} would like to move out of {m.name}. Nobody in the crew knows.</p>
@@ -105,6 +111,7 @@
          Names are life-and-interest words, never diagnosis (Δ138): that is your call, not the app's. -->
     <h2 class="section">Fireside requests</h2>
     {#if data.requests.length === 0}<p class="empty">No Fireside requests.</p>{/if}
+    {@render full(data.requests.length, 50)}
     {#each data.requests as fr (fr.id)}
       <article class="item">
         <h3>{fr.name} · asked by {fr.handle} · {fr.language}</h3>
@@ -169,6 +176,7 @@
     <!-- M5.3: the design's D2 queue for real — rally requests (Open words / Keep it to stickers) -->
     <h2 class="section">Rally requests</h2>
     {#if data.rallies.length === 0}<p class="empty">No rally requests.</p>{/if}
+    {@render full(data.rallies.length, 50)}
     {#each data.rallies as rq (rq.id)}
       <article class="item rally">
         <h3>{rq.handle} · {rq.room} · {rq.asked} {rq.asked === 1 ? 'man' : 'majita'} asked{rq.byAuthor ? ' (including him)' : ''}</h3>
@@ -184,6 +192,7 @@
     <h2 class="section">Rally words in review</h2>
     <p class="demo">A peer's word on an open rally shows as "In review" until you have seen it. You can only show it here; a report is how a word is removed.</p>
     {#if data.words.length === 0}<p class="empty">No words waiting.</p>{/if}
+    {@render full(data.words.length, 100)}
     {#each data.words as w (w.id)}
       <article class="item">
         <h3>{w.handle} on "{w.postExcerpt}"</h3>
@@ -198,6 +207,7 @@
     <h2 class="section">Second looks</h2>
     {#if data.looks.items.length === 0}<p class="empty">Nothing waiting for you.</p>{/if}
     {#if data.looks.waitingForAnother}<p class="demo" data-waiting-another>{data.looks.waitingForAnother} waiting for another moderator: you decided on {data.looks.waitingForAnother === 1 ? 'it, or it is' : 'them, or they are'} about you.</p>{/if}
+    {@render full(data.looks.items.length, 100)}
     {#each data.looks.items as l (l.id)}
       <article class="item" data-look={l.id}>
         <h3>{l.handle}: {l.kind === 'timeout' ? `paused in ${l.room} until ${l.until ? whenSA(l.until) : ''}` : `${l.what} removed${l.room ? ` in ${l.room}` : ''}`}</h3>

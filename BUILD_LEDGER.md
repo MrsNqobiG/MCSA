@@ -8181,7 +8181,8 @@ GUARD: `tests/unit/load-failure-reporter.test.ts`
 GUARD: `tests/unit/ci-report-step.test.ts` (the new case failed first)
 
 ## L791 — a moderator is told when more reports are open than his page shows (25 Dec 2026)
-**Limits first:** found while checking a test tool, not seen in use. The page still shows 50 at a time, with no "next" button: he sees the rest by deciding the first ones. The other staff lists (rally asks, words in review, crews, moves, room requests, second looks) also stop at 50 or 100 without a word; they are not changed here. The new line is unreviewed copy.
+**Limits first:** found while checking a test tool, not seen in use. The page still shows 50 at a time, with no "next" button: he sees the rest by deciding the first ones. The other seven lists on that page say only that they are full, not how many wait. The list of crews a man can be moved to (100) and the rooms he holds (50) still stop without a word. The new lines are unreviewed copy.
 - **DEFECT:** `/moderate` shows the oldest 50 open reports and said nothing of any others. The staff summary's count stopped at 200, whatever the real number.
+- **The same fault** in seven more lists there (new crews, moves, crews nobody holds, Fireside requests, rally requests, rally words, second looks): each stopped at 50 or 100 in silence. A full one now says so.
 - **Fix:** the page says "Showing the oldest 50 of 73 open reports. Decide some of these to see the rest." The summary now counts every open report, and no longer reads their words to do it.
 GUARD: `tests/tier1/reports-edges.test.ts` (failed first), `tests/unit/moderate-more-reports.test.ts`

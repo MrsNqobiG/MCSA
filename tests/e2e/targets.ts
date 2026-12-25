@@ -196,6 +196,8 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/expert/profile (signed in)', url: '/expert/profile', group: 'staff' }, // F167, N49
   { name: '/expert/handover (signed in)', url: '/expert/handover', group: 'staff' }, // F182, PR-46
   { name: '/expert/pause (signed in)', url: '/expert/pause', group: 'staff' }, // F166, PR-45
+  { name: '/staff/choices (signed in)', url: '/staff/choices', group: 'staff' }, // F223, MD-02
+  { name: '/admin/pilot (signed in)', url: '/admin/pilot', group: 'staff' }, // F223
   { name: '/staff/status (signed in)', url: '/staff/status', group: 'staff' }, // F220, PR-06
   { name: '/admin/invites (signed in)', url: '/admin/invites', group: 'staff' }, // F219, MD-26
   { name: '/staff/join/[code]', url: '/staff/join/synthetic-link', group: 'native' }, // F219, MD-26: opened by anybody

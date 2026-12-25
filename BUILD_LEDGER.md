@@ -8863,3 +8863,10 @@ GUARD: `tests/e2e/challenges.spec.ts`
 - **Kept:** his yes with the time and the version of the words; ids only in the audit log; his copy of his data has it; each page showing his name is in his "who has seen my record".
 - **DEFECT:** the list of sessions was wider than a 320 px screen. Found by the browser test before the first push. GUARD: `tests/e2e/referrals.spec.ts`
 GUARD: `tests/tier1/referrals.test.ts`
+
+### F223 — What staff may say yes to, and lose nothing by refusing (MD-02, X-36) (25 Dec 2026)
+- **Limits first:** one choice only, being asked how the pilot is going. "Join Flexes" is not offered because there is no team board. Not for grootmen yet. Which other choices each role gets is not decided. The words are not signed by a lawyer.
+- **BUILT:** `0143_staff_choices.sql`, `staff-choices.ts`, `/staff/choices` (off at first, change it any time) and `/admin/pilot`, which lists only the people who say yes today. A no is never shown to anybody, and the log says only that he answered. A yes to older words does not count for new ones.
+- **Refusing changes nothing about his work:** no other server file can read the choices (a test holds that), and the browser test opens five staff pages after a no.
+- **Also:** the staff notice has a new line for this, so it is version 2 and every staff member is asked to read it again.
+GUARD: `tests/unit/staff-choices.test.ts`

@@ -15,6 +15,7 @@ export const DID: Record<string, string> = {
   'question.paused': 'Opening questions was paused for you: many in a short time', 'details.paused': 'Opening shared details was paused for you: many in a short time',
   'ticket.claimed': 'You took a ticket', 'ticket.progress': 'You wrote down a step on a ticket', 'ticket.returned': 'A ticket went back to the queue', 'clinical.care_read': 'You opened a care conversation', 'clinical.care_posted': 'You wrote in a care conversation', 'clinical.care_closed': 'You closed a care conversation',
   'oncall.on': 'You went on call', 'oncall.off': 'You went off call', 'staff.alert_device_added': 'You added a phone for alerts', 'staff.alert_device_removed': 'You removed a phone for alerts',
+  'staff.choice': 'You answered one of your own choices', 'admin.pilot_viewed': 'You opened the list of people to ask about the pilot',
   'referral.asked': 'You asked a man if you may pass him on', 'referral.closed': 'You closed a man you passed on, or who was passed to you',
   'question.answered': 'You answered a question', 'booking.confirmed': 'You confirmed a session', 'booking.declined': "You said you couldn't make a session", 'booking.colleague_named': 'You named a colleague to men with a session', 'booking.called_off': 'You called off a session',
   'staff.step_back': 'You stepped back from the team', 'staff.step_back_undone': 'You chose to stay after all',

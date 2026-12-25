@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 191,
-    "partly": 136,
+    "partly": 138,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 193,
+    "not-found": 191,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -4961,10 +4961,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/staff/choices, /admin/pilot — tests/tier1/staff-choices.test.ts, tests/unit/staff-choices.test.ts, tests/e2e/staff-choices.spec.ts",
+      "note": "F223: one choice, being asked about the pilot. \"Join Flexes\" waits for the team board (X-41), which is not built. No queue when there is no signal: a staff page needs signal. A lawyer has not signed the words"
     },
     {
       "code": "MD-03",
@@ -6380,10 +6380,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/staff/choices, /admin/pilot — tests/tier1/staff-choices.test.ts, tests/unit/staff-choices.test.ts, tests/e2e/staff-choices.spec.ts",
+      "note": "F223: the same page for professionals, moderators and admins. Not for grootmen yet, and not forced as a step after screening"
     },
     {
       "code": "X-37",

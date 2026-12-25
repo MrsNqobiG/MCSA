@@ -187,7 +187,8 @@
       "admin": "yes",
       "note": "",
       "doors": [
-        "admin/access"
+        "admin/access",
+        "admin/pilot"
       ]
     },
     {
@@ -276,6 +277,7 @@
     "expert/profile",
     "expert/reports",
     "expert/welcome",
+    "staff/choices",
     "staff/notice",
     "staff/record",
     "staff/watch",

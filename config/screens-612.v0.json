@@ -1508,6 +1508,16 @@
       "status": "works",
       "evidence": "/expert/referrals, /bookings/pass-on/[id] — tests/tier1/referrals.test.ts, tests/e2e/referrals.spec.ts",
       "note": "F222: waiting, said no, told, read, booked, closed. No session time is shown"
+    },
+    "MD-02": {
+      "status": "partly",
+      "evidence": "/staff/choices, /admin/pilot — tests/tier1/staff-choices.test.ts, tests/unit/staff-choices.test.ts, tests/e2e/staff-choices.spec.ts",
+      "note": "F223: one choice, being asked about the pilot. \"Join Flexes\" waits for the team board (X-41), which is not built. No queue when there is no signal: a staff page needs signal. A lawyer has not signed the words"
+    },
+    "X-36": {
+      "status": "partly",
+      "evidence": "/staff/choices, /admin/pilot — tests/tier1/staff-choices.test.ts, tests/unit/staff-choices.test.ts, tests/e2e/staff-choices.spec.ts",
+      "note": "F223: the same page for professionals, moderators and admins. Not for grootmen yet, and not forced as a step after screening"
     }
   }
 }

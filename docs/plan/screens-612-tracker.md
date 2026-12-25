@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 191 |
-| partly works | 136 |
+| partly works | 138 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 193 |
+| not found in code | 191 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -34,9 +34,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 11 | 19 | 0 | 0 | 0 | 1 | 0 | 22 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 7 | 18 | 0 | 2 | 0 | 5 | 0 | 40 | 0 | 0 | 2 | 2 |
-| §9 Moderators | 4 | 21 | 0 | 0 | 0 | 1 | 0 | 11 | 0 | 0 | 0 | 3 |
+| §9 Moderators | 4 | 22 | 0 | 0 | 0 | 1 | 0 | 10 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 3 | 9 | 0 | 0 | 1 | 1 | 0 | 36 | 0 | 4 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 13 | 10 | 0 | 4 | 0 | 1 | 0 | 21 | 0 | 1 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 13 | 11 | 0 | 4 | 0 | 1 | 0 | 20 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -532,7 +532,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N61 | Moderator onboarding and training [D/P] | [-] changed | not found in code | text search |  |
 | MD-26 | Join by invite link | [D] NEW | partly works | set by hand | /staff/join/[code], /admin/invites — tests/tier1/staff-invites.test.ts, tests/e2e/staff-invites.spec.ts — F219: works once, for 7 days (stand-in); a second admin still agrees. Not built: two kinds of moderator (staff and room), the app has one |
 | MD-01 | Staff notice (read and acknowledge) | [P] changed | partly works | set by hand | /staff/notice — tests/e2e/staff-notice.spec.ts, tests/tier1/staff-notice.test.ts — F180: read once and again when the words change, with the hash of the words; never a yes and closes nothing. It is a link on the shift page and in My record; the invite path that would open it by itself (MD-26) is not built. Wording for the lawyer; how long things are kept is open |
-| MD-02 | Optional staff consents | [P] changed | not found in code | text search |  |
+| MD-02 | Optional staff consents | [P] changed | partly works | set by hand | /staff/choices, /admin/pilot — tests/tier1/staff-choices.test.ts, tests/unit/staff-choices.test.ts, tests/e2e/staff-choices.spec.ts — F223: one choice, being asked about the pilot. "Join Flexes" waits for the team board (X-41), which is not built. No queue when there is no signal: a staff page needs signal. A lawyer has not signed the words |
 | MD-03 | Shift hub (Today) | [P] changed | partly works | set by hand | /staff/shift — tests/e2e/staff-shift.spec.ts, tests/tier1/shifts.test.ts — F168: counts, who is on, is a professional on call, start and end, earlier notes. Not built: exposure budget (N58), appeals count, next-shift words, support line (operator), weekly thank-you |
 | D1 | Room health | [B] keep | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | MD-04 | Room rules, pins and auto-rules | [D] changed | partly works | set by hand | /moderate (Rooms you hold) — tests/tier1/held-posts.test.ts, tests/e2e/held-posts.spec.ts — F196: rules, pins and two fixed auto-rules (web links, listed phrases). New accounts and near-copies wait for the moderation lead's numbers; no reorder or preview |
@@ -671,7 +671,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-21 | Toasts and confirmations | [D] changed | partly works | set by hand | src/lib/look/kit/Toaster.svelte — tests/e2e/toast-undo.spec.ts, tests/e2e/challenges.spec.ts — F217, F221: Undo on a post (saved, replies, counts), on where a shoutout shows and on the side he picks in a challenge. Muting keeps its own button on the same screen. Not checked against every action in the app |
 | X-22 | "Did that help?" sheet | [D] changed | partly works | set by hand | after a tool, a course, a Fireside and a crew huddle — tests/e2e/tools.spec.ts, tests/e2e/courses.spec.ts, tests/e2e/fireside-weekly.spec.ts, tests/e2e/crew-huddles.spec.ts — one answer set everywhere. The answers after a tool and a course are kept, on his phone only; nothing is counted together yet (the research switch), and the day-after question for a Net call is not built |
 | X-25 | Consent receipt | [P] keep | not found in code | text search |  |
-| X-36 | Role consents (staff) | [D] NEW | not found in code | text search |  |
+| X-36 | Role consents (staff) | [D] NEW | partly works | set by hand | /staff/choices, /admin/pilot — tests/tier1/staff-choices.test.ts, tests/unit/staff-choices.test.ts, tests/e2e/staff-choices.spec.ts — F223: the same page for professionals, moderators and admins. Not for grootmen yet, and not forced as a step after screening |
 | X-37 | Make it work for me (staff customisation) | [D] NEW | not found in code | text search |  |
 | X-38 | Applicant waiting room | [D] NEW | not found in code | text search |  |
 | X-39 | Demo tour (applicants) | [D] NEW | not found in code | text search |  |

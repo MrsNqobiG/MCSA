@@ -1,0 +1,11 @@
+{
+  "_note": "MD-02, X-36 (F223). What a staff member may say yes to. Each is off until he turns it on, and refusing all of them changes nothing about his work: tests/unit/staff-choices.test.ts holds that no other server file reads them. ⟦COPY-UNREVIEWED⟧ ⟦LAWYER-UNSIGNED⟧. 'Join Flexes (team board)' is not here because there is no team board yet (X-41); it stays hidden for professionals until the lawyer's HPCSA check (Δ019), and who has not joined may never be shown to anyone (Δ152).",
+  "source": "handoff/docs/claude/MCSA_Screens_List_v1.md MD-02, X-36",
+  "choices": [
+    {
+      "id": "pilot_contact",
+      "title": "Ask me how the pilot is going",
+      "words": "An admin may ask me what works and what does not. Admins see my name in a list of the people who said yes."
+    }
+  ]
+}

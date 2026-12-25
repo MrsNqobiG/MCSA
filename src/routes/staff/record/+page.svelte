@@ -26,6 +26,7 @@
     {:else}<p>{data.paged ? 'Nothing earlier than this.' : 'Nothing yet.'}</p>{/if}
     {#if data.older}<a class="back" href="/staff/record?before={data.older}">Earlier</a>{/if}
     {#if data.paged}<a class="back" href="/staff/record">Back to the newest</a>{/if}
+    <a class="back" href="/staff/choices">Your choices</a>
     <a class="back" href="/staff/notice">All that is written down about you, and who sees it</a>
     <h2>What the system watches</h2>
     <a class="back" href="/staff/watch">Each check, when it goes off, and what happens then</a>

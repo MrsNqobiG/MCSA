@@ -27,6 +27,7 @@
   <h2>Your rights</h2>
   {#each data.notice.rights as t (t)}<p>{t}</p>{/each}
   <a class="back" href="/staff/record">My record</a>
+  <a class="back" href="/staff/choices">Your choices</a>
   <a class="back" href="/staff/watch">What the system watches you for</a>
   <a class="back" href="/settings/contact">Ask for a correction, or write to us</a>
   <a class="back" href="/?screen=privacy">The privacy centre</a>

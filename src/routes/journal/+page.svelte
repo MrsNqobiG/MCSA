@@ -3,11 +3,12 @@
   // nothing sent. Help comes first. The heavy-words card is his alone: nothing is sent, flagged or read by anyone.
   // States, as the 7 Nov rules ask: loading (words), empty (what is missing, why, a way out), saving, saved, a specific
   // error. Focus never falls to the page body when a button removes itself (review, L430).
-  import { onMount, tick } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { PROMPTS, PRIVACY_NOTE, CHECK_NOTE, BACKUP_LINE, journalCheck, exportText, newestFirst, when } from '$lib/journal.js';
+  import { PROMPTS, PRIVACY_NOTE, CHECK_NOTE, BACKUP_LINE, journalCheck, exportText, newestFirst, when, spokenParts } from '$lib/journal.js';
+  import { load as loadAccess, speakLines, stopSpeaking } from '$lib/access-prefs.js';
   import { addEntry, listEntries, deleteEntry, wipeJournal, loadDraft, keepDraft } from '$lib/journal-store.js';
 
   type Entry = { id: number; at: number; prompt: string | null; text: string };
@@ -120,6 +121,7 @@
 
   async function remove(id: number) {
     try {
+      if (reading === id) stopReading();
       await deleteEntry(id);
       confirming = null;
       await load();
@@ -131,6 +133,7 @@
   }
 
   async function removeAll() {
+    stopReading();
     const gone = await wipeJournal();
     confirming = null;
     if (gone) { card = null; text = ''; prompt = null; kept = { prompt: null, text: '' }; }
@@ -153,11 +156,27 @@
     await focusId('export');
   }
 
+  /** F100 (BM-11): the phone reads one entry aloud. Only a voice that lives on this phone is used, so his words are not
+   *  sent anywhere to be spoken; where the phone has none, the page says so. One entry at a time; Stop is the same button. */
+  let reading = $state<number | null>(null);
+  let voiceNote = $state('');
+  function readAloud(e: Entry) {
+    if (reading === e.id) { stopReading(); return; }
+    const r = speakLines(spokenParts(e.text), loadAccess(), { lang: 'en', userContent: true, onEnd: () => { if (reading === e.id) reading = null; } });
+    reading = r.ok ? e.id : null;
+    voiceNote = r.ok ? '' : r.reason === 'no-voice'
+      ? "This phone has no voice of its own for English, so it can't read this aloud. We don't send your words away to be read."
+      : "This phone can't read aloud.";
+  }
+  function stopReading() { stopSpeaking(); reading = null; }
+  onDestroy(() => { if (typeof window !== 'undefined') stopSpeaking(); });
+
   /** BM-12 "Not now": the card goes; his entry is already saved. Focus lands on his list, never nowhere. */
   async function notNow() { card = null; await focusId('past'); }
 
   /** quick exit (spec §4 "his control"): leave without a Back step into the journal */
   async function leave() {
+    stopSpeaking(); // the voice stops first: nobody hears another word
     await Promise.race([keepNow(), new Promise((r) => setTimeout(r, 200))]); // never held up by a slow phone
     location.replace('/');
   }
@@ -212,6 +231,8 @@
       <p>Nothing written yet. Write a line when you want: it stays here, and only you see it.</p>
     {:else}
       {#if unreadable}<p>{unreadable} older {unreadable === 1 ? 'entry' : 'entries'} could not be opened on this phone.</p>{/if}
+      <p class="small">"Read it to me" plays through this phone's speaker or earphones. People near you can hear it.</p>
+      {#if voiceNote}<p id="voice-note" role="status">{voiceNote}</p>{/if}
       <ul>
         {#each entries as e (e.id)}
           <li>
@@ -222,6 +243,7 @@
               <button type="button" class="lk-btn ghost sm" onclick={() => remove(e.id)}>Yes, delete this entry</button>
               <button type="button" class="lk-btn ghost sm" onclick={cancel}>Keep it</button>
             {:else}
+              <button type="button" class="lk-btn ghost sm" data-read={e.id} aria-label="{reading === e.id ? 'Stop reading' : 'Read it to me'}, {when(e.at)}" onclick={() => readAloud(e)}>{reading === e.id ? 'Stop reading' : 'Read it to me'}</button>
               <button type="button" class="lk-btn ghost sm" id="del-{e.id}" aria-label="Delete this entry, {when(e.at)}" onclick={() => ask(e.id)}>Delete this entry</button>
             {/if}
           </li>

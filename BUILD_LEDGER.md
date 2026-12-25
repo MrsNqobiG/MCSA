@@ -7809,6 +7809,16 @@ Limits first: 40 files conflicted and were settled by hand, not by a tool. Check
 - Checks: unit 2,138 passed, 2 skipped; audits 27 of 27; Chromium 417 of 417 (early-tap, wins, look-kit, settings, notifications, a11y); first visit 132.38 of 140 kB.
 GUARD: `tests/e2e/early-tap-held.spec.ts`, `tests/unit/no-builder-notes.test.ts`
 
+### F100 — The journal reads an entry aloud, with the phone's own voice only (BM-11, 24 Dec 2026)
+Limits first: not heard on a real phone; the tests use a stand-in voice, so how it sounds, and whether a given phone has an English voice of its own, is unproven. BM-11 stays "partly works": there is no voice input, on purpose. On most phones speech-to-text sends his voice to a company's servers, and the journal's promise is that nothing is sent. That is the operator's call to change, not the build's.
+- Each saved entry has "Read it to me". The same button becomes "Stop reading". One entry at a time; when the voice finishes, the button goes back by itself.
+- Only a voice that lives on the phone is used (`userContent: true` in `src/lib/access-prefs.js`). Where the phone has none, the page says so and reads nothing: "We don't send your words away to be read."
+- A line above the list says it plays through the speaker or earphones and people nearby can hear it.
+- The voice stops on "Leave now" (before anything else), when he deletes the entry he is hearing, when he deletes the journal, and when he leaves the page.
+- His speed and voice choices from Settings are used. His words are cut into sentences so Android does not cut a long entry short; nothing is added or dropped (`spokenParts`).
+- `speakLines` gained an optional `onEnd`. Pages that do not pass it behave as before.
+- Checks: `journal.spec.ts` 13 of 13 on Chromium, mobile Safari and Firefox; Chromium journal, a11y, better-man, access, native-look 264 of 264; unit 2,199 passed, 2 skipped; audits 27 of 27; first visit 133.02 of 140 kB.
+GUARD: `tests/e2e/journal.spec.ts`, `tests/unit/journal.test.ts`, `tests/unit/access-prefs.test.ts`
 ### F101 — The Goals fix for Firefox (F85) brought down to PR 5 (24 Dec 2026)
 Limits first: this is the same test change as F85 on PR 43, copied here; nothing in the app changed. It was on PR 43 only, so PR 5's own Firefox run still lost the press.
 **DEFECT (CI, PR 5 `1e3c15f`, Firefox):** `tests/e2e/goals.spec.ts:99` pressed "Save my goal" and no "saved" line came. Seen here too: 1 of 32 on Firefox before the change, in the same file.

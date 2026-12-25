@@ -13,8 +13,8 @@ const call = (page: Page, path: string, body?: unknown) =>
     return { status: res.status, json: await res.json().catch(() => null) };
   }, [path, body] as const);
 
-async function newMan(browser: Browser) {
-  const ctx = await browser.newContext({ baseURL: BASE, ignoreHTTPSErrors: true });
+async function newMan(browser: Browser, over: { serviceWorkers?: 'block' } = {}) {
+  const ctx = await browser.newContext({ baseURL: BASE, ignoreHTTPSErrors: true, ...over });
   const page = await ctx.newPage();
   const health = await (await page.request.get('/api/health')).json();
   test.skip(!health.accounts || !process.env.PG_URL_OPERATIONAL, 'NO DATABASE — this test DID NOT RUN');
@@ -141,4 +141,23 @@ test('L415: members talk in the Fireside; a non-member sees nothing and cannot p
   } finally {
     for (const m of [a, b, c]) await m.ctx.close();
   }
+});
+
+test('F211: the server got his words but the answer never came: he is told so, and pressing Send again does not send them twice', async ({ browser }) => {
+  const a = await newMan(browser, { serviceWorkers: 'block' }), words = 'e2e stuck ' + Math.random().toString(36).slice(2, 8);
+  const db = new pg.Client({ connectionString: process.env.PG_URL_OPERATIONAL }); await db.connect();
+  const landed = async () => (await db.query('SELECT count(*)::int AS n FROM operational.posts WHERE body = $1', [words])).rows[0].n;
+  try {
+    await call(a.page, '/api/firesides'); await hold(['fs-lgbtq'], a.handle);
+    expect((await call(a.page, '/api/firesides/join', { roomId: 'fs-lgbtq', consented: true })).json.ok).toBe(true);
+    await a.page.reload();
+    await a.page.getByRole('listitem').filter({ hasText: 'LGBTQ+ men' }).getByRole('button', { name: 'Open the conversation' }).click();
+    const box = a.page.getByLabel('Write to the Fireside'), send = a.page.getByRole('button', { name: 'Send' });
+    await a.page.route('**/api/posts', async (r) => { await r.fetch(); await new Promise(() => {}); }); // it lands, and the answer is lost
+    await box.fill(words); await send.click(); await expect(send).toBeDisabled();
+    await expect(a.page.getByText("MCSA didn't answer, so it may not be sent.").first()).toBeVisible({ timeout: 20_000 }); // the page gives up after 12 s
+    expect(await landed()).toBe(1); await expect(box).toHaveValue(words); await expect(send).toBeEnabled();
+    await a.page.unrouteAll({ behavior: 'ignoreErrors' }); await send.click();
+    await expect(a.page.getByText('Sent to the Fireside.').first()).toBeVisible(); await expect(box).toHaveValue(''); expect(await landed()).toBe(1);
+  } finally { await hold(['fs-lgbtq'], null); await db.end(); await a.ctx.close(); }
 });

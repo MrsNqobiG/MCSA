@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 184,
-    "partly": 126,
+    "partly": 127,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 210,
+    "not-found": 209,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -6072,10 +6072,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "the shared waiting state — tests/e2e/stuck-connection.spec.ts, tests/e2e/firesides.spec.ts",
+      "note": "F211: said after five seconds, the page gives up by itself, one press tries again. Pages with their own waiting line do not have it yet"
     },
     {
       "code": "X-06",

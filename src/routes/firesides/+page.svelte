@@ -1,5 +1,7 @@
 <script lang="ts">
   import { fileReport } from '$lib/report-client';
+  import { send as ask } from '$lib/recovered-client';
+  import { refForContent } from '$lib/client-ref.js';
   import LookPage from '$lib/look/LookPage.svelte';
   // L407 — private Firesides: discover, join only after his explicit yes, leave. The tab title never names a Fireside.
   // No member counts. L415: members read and write the conversation here.
@@ -28,17 +30,15 @@
   }
   onMount(load);
 
+  // F211: an answer that never comes ends after 12 seconds; then nobody knows if it went through, and that is what he is told
   async function post(path: string, body: unknown) {
     busy = true;
-    try {
-      const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-      return (await r.json().catch(() => ({ ok: false }))) as { ok: boolean; reason?: string; held?: boolean; message?: string };
-    } catch { return { ok: false, reason: 'offline' }; } finally { busy = false; }
+    try { return await ask(fetch, 'POST', path, body); } finally { busy = false; }
   }
   async function join(f: F) {
     const r = await post('/api/firesides/join', { roomId: f.id, consented: true });
     asking = null;
-    said = r.ok ? 'You joined. No member outside it can see that you are here.' : r.reason === 'offline' ? 'No connection. Nothing was sent; try again when you have signal.' : 'That did not work. Nothing was saved.';
+    said = r.ok ? 'You joined. No member outside it can see that you are here.' : r.reason === 'offline' ? "MCSA didn't answer, so we don't know if you joined. Look again when you have signal." : 'That did not work. Nothing was saved.';
     await load();
   }
   // L415: the conversation, for members only (the server refuses anyone else). Sent means the server said so; nothing
@@ -48,6 +48,7 @@
   let posts = $state<P[]>([]);
   let threadPhase = $state<'loading' | 'ready' | 'error'>('loading');
   let draft = $state('');
+  const ref = refForContent(); // the same words pressed again after a lost answer land once
   async function openThread(f: F) {
     open = f.id; threadPhase = 'loading';
     try {
@@ -62,16 +63,16 @@
   async function send(f: F) {
     const body = draft.trim();
     if (!body) return;
-    const r = await post('/api/posts', { roomId: f.id, body });
-    if (r.ok) { draft = ''; said = r.held ? r.message ?? '' : 'Sent to the Fireside.'; await openThread(f); }
-    else said = r.reason === 'offline' ? 'Not sent: no connection. Your words are still in the box.' : 'Not sent. Your words are still in the box.';
+    const r = await post('/api/posts', { roomId: f.id, body, clientRef: ref(f.id, body) });
+    if (r.ok) { draft = ''; said = r.body.held === true ? String(r.body.message ?? '') : 'Sent to the Fireside.'; await openThread(f); }
+    else said = r.reason === 'offline' ? "MCSA didn't answer, so it may not be sent. Your words are still in the box. Press Send again: it never lands twice." : 'Not sent. Your words are still in the box.';
   }
   async function report(postId: string, roomId: string) {
     said = (await fileReport(fetch, 'post', postId, roomId, null)).line; // F30: with no signal it waits on this phone
   }
   async function leave(f: F) {
     const r = await post('/api/firesides/leave', { roomId: f.id });
-    said = r.ok ? 'You left. Your membership is deleted.' : 'That did not work. You are still in it.';
+    said = r.ok ? 'You left. Your membership is deleted.' : r.reason === 'offline' ? "MCSA didn't answer, so you may still be in it. Look again when you have signal." : 'That did not work. You are still in it.';
     await load();
   }
 </script>

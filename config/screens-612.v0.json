@@ -1423,6 +1423,11 @@
       "status": "partly",
       "evidence": "after a tool, a course, a Fireside and a crew huddle — tests/e2e/tools.spec.ts, tests/e2e/courses.spec.ts, tests/e2e/fireside-weekly.spec.ts, tests/e2e/crew-huddles.spec.ts",
       "note": "one answer set everywhere. The answers after a tool and a course are kept, on his phone only; nothing is counted together yet (the research switch), and the day-after question for a Net call is not built"
+    },
+    "X-05": {
+      "status": "partly",
+      "evidence": "the shared waiting state — tests/e2e/stuck-connection.spec.ts, tests/e2e/firesides.spec.ts",
+      "note": "F211: said after five seconds, the page gives up by itself, one press tries again. Pages with their own waiting line do not have it yet"
     }
   }
 }

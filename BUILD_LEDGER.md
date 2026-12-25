@@ -8784,3 +8784,10 @@ GUARD: `tests/tier1/expert-breaks.test.ts`, `tests/e2e/expert-breaks.spec.ts`
 - **Limits first:** the registered name and number are still unknown and are not made up. The privacy notice says "company registration in progress", as it did.
 - **DEFECT:** the operator decided the company is a (Pty) Ltd, and that the "NPC" line is wrong. The wrong line had been replaced where men read it, but the About page never said (Pty) Ltd. It does now, and a test opens seven pages and looks for "NPC" on each.
 GUARD: `tests/e2e/who-runs-it.spec.ts` (failed before)
+
+### F211 — Connected, but nothing gets through (X-05) (25 Dec 2026)
+- **Limits first:** tried by holding answers back in the browser, not on a real stuck network or phone. The line shows on every page that loads through the shared waiting state (`PageState`). Pages with a waiting line of their own, the first page among them, do not have it. A Fireside conversation is still not kept on the phone when nothing gets through: his words stay in the box while the page is open.
+- He waits five seconds, then reads that the connection is slow or stuck, and that Help opens without it. The page gives up by itself after its own limit and offers "Try again", as before.
+- **DEFECT:** joining, leaving and writing in a private Fireside had no time limit. On a stuck connection the buttons stayed off for ever. They now stop after 12 seconds.
+- **DEFECT:** when an answer got lost there, he was told "Not sent" or "Nothing was sent", which could be wrong, and pressing Send again put his words up twice. He is now told that nobody knows, and the same words land once.
+GUARD: `tests/e2e/stuck-connection.spec.ts`, `tests/e2e/firesides.spec.ts` (both failed before)

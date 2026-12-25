@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 184 |
-| partly works | 126 |
+| partly works | 127 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 210 |
+| not found in code | 209 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -36,7 +36,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §8 Professional (pro) journey | 6 | 15 | 0 | 2 | 0 | 5 | 0 | 44 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 3 | 20 | 0 | 0 | 0 | 1 | 0 | 13 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 1 | 7 | 0 | 0 | 1 | 1 | 0 | 40 | 0 | 4 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 10 | 6 | 0 | 4 | 0 | 1 | 0 | 28 | 0 | 1 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 10 | 7 | 0 | 4 | 0 | 1 | 0 | 27 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -643,7 +643,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N79 | Offline, queued, not sent | [D] changed | works (checked) | set by hand | /settings/waiting — tests/e2e/waiting.spec.ts (chromium, 22 Dec 2026) — F43: what waits on this phone, Send now, Take it back |
 | X-04 | Encrypted offline queue and sync | [D] changed | not found in code | text search |  |
 | N80 | Needs signal | [D] keep | not found in code | text search |  |
-| X-05 | Connected but nothing gets through ("lie-fi") | [P] keep | not found in code | text search |  |
+| X-05 | Connected but nothing gets through ("lie-fi") | [P] keep | partly works | set by hand | the shared waiting state — tests/e2e/stuck-connection.spec.ts, tests/e2e/firesides.spec.ts — F211: said after five seconds, the page gives up by itself, one press tries again. Pages with their own waiting line do not have it yet |
 | X-06 | Cold open with no signal [D fix] | [-] changed | not found in code | text search |  |
 | X-07 | Phone mode indicator | [D] keep | works (checked) | set by hand | the line above the tabs — tests/e2e/phone-mode.spec.ts, tests/e2e/look-modes.spec.ts (chromium, 22 Dec 2026) — his mode, or "Your mix" |
 | X-08 | Low-battery offer | [D] keep | works (checked) | set by hand | the low-battery bar — tests/e2e/phone-mode.spec.ts (chromium, 22 Dec 2026) — the same offer as ST-03 |

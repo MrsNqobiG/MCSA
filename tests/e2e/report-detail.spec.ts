@@ -21,7 +21,7 @@ test('the reported reply is read with the post it answers, and the men whose wor
 
     await page.goto('/moderate?why=e2e%20one%20report');
     await page.locator('article.item', { hasText: `synthetic reply ${tag}` }).getByRole('link', { name: 'Read it in its thread' }).click();
-    const main = page.locator('main'); await expect(page.getByRole('heading', { name: 'Report about a post' })).toBeVisible();
+    const main = page.locator('main'); await expect(page.getByRole('heading', { level: 1, name: 'Report about a post' })).toBeVisible();
     await expect(main).toContainText(`synthetic reply ${tag}`); await expect(main).toContainText(`synthetic first post ${tag}`); await expect(main).toContainText(`synthetic reason ${tag}`);
     await expect(main).not.toContainText(`rdc_${tag}`); await clean(page); // who reported it is never shown
     const here = new URL(page.url()).pathname; expect((await men[2].request.get(`${here}?why=me`)).status()).toBe(403);

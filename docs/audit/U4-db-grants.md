@@ -19,7 +19,7 @@
 
 ## Matrix
 
-### `mcsa_op` (store: operational) — 115 relations
+### `mcsa_op` (store: operational) — 123 relations
 
 | Relation | Kind | Privileges |
 |---|---|---|
@@ -57,6 +57,7 @@
 | `operational.dm_messages` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.dm_removed` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.dm_threads` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.edit_asks` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.event_coming` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.events` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.expert_credentials` | table | SELECT, INSERT, UPDATE, DELETE |
@@ -82,6 +83,7 @@
 | `operational.lesson_progress` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.lockdown_unlocks` | table | SELECT, INSERT |
 | `operational.lockdowns` | table | SELECT, INSERT |
+| `operational.look_agains` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.man_power` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.man_power_earned` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.mentorship` | table | SELECT, INSERT, UPDATE, DELETE |
@@ -102,7 +104,9 @@
 | `operational.rating_groups` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.reactions` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.recovery_codes` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.referrals` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.register_checks` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.report_accounts` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.reports` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.role_removals` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.room_auto_rules` | table | SELECT, INSERT, UPDATE, DELETE |
@@ -118,19 +122,23 @@
 | `operational.shoutout_sends` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.shoutouts` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.show_up_days` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.spam_bursts` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.sponsor_codes` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.sponsor_members` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.sponsors` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.staff_alert_devices` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.staff_alert_phones` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.staff_choices` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.staff_holds` | table | SELECT, INSERT |
 | `operational.staff_huddle_skips` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.staff_huddle_words` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.staff_invites` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.staff_notice_read` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.staff_notices` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.staff_shifts` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.staff_step_backs` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.talk_requests` | table | SELECT, INSERT, UPDATE, DELETE |
+| `operational.transparency_reports` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.verification_decisions` | table | SELECT, INSERT |
 | `operational.verification_second_looks` | table | SELECT, INSERT, UPDATE, DELETE |
 | `operational.webauthn_challenges` | table | SELECT, INSERT, UPDATE, DELETE |

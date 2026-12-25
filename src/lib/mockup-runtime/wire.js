@@ -334,6 +334,17 @@ export function wire(logic, host) {
             solidarity: () => { const on = !(logic.state.reacted[s.rallyId] ?? {}).sol; logic.setState({ reacted: { ...logic.state.reacted, [s.rallyId]: { ...(logic.state.reacted[s.rallyId] ?? {}), sol: on } } }); Promise.resolve(host.react(postId, 'solidarity', on)).then(() => host.openRally(postId)); } // the count comes back from the server
           };
         }
+        // G89: who stands with him in the picture. Only men the server names; his own man only once the server has saved it
+        v.rally = {
+          others: x.post.others ?? [], stood: !!x.post.stood, own: !!x.post.mine,
+          stand: async (/** @type {boolean} */ on) => {
+            const r = await host.react(postId, 'solidarity', on);
+            if (!r?.ok) return false;
+            logic.setState((/** @type {any} */ st) => ({ reacted: { ...st.reacted, [s.rallyId]: { ...(st.reacted[s.rallyId] ?? {}), sol: on } }, ...(st.x_rallyFor === postId && st.x_rally ? { x_rally: { ...st.x_rally, post: { ...st.x_rally.post, stood: on } } } : {}) }));
+            host.openRally(postId); // the count and the men come back from the server
+            return true;
+          }
+        };
         v.sendComment = () => {
           const text = (s.comment ?? '').trim();
           if (!text) return;

@@ -7972,6 +7972,15 @@ GUARD: `tests/e2e/passphrase-step.spec.ts`
 - **FOUND, not changed (on main before this):** at 200% text on a 320 px phone the Help button in the tab bar is cut at the right edge. Help controls are the Crisis builder's.
 GUARD: `tests/e2e/fire-home.spec.ts`, `tests/unit/fire-ring.test.ts`, `scripts/audit/two-queues.mjs`
 
+### G88 — The check-in: bring the man who looks like today to the fire (25 Dec 2026)
+- **Limits first:** seen only in Chromium on a computer: no real cheap Android, no TalkBack, no man has tried it. The five men are drawn stand-ins until the operator's pictures come; putting in a photograph is tested as a rule in code, not with a real photograph. The lines under the men and "Who are you today? Bring him to the fire." are new: ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧.
+- **WHY:** the operator approved it on 25 Dec ("Yes, build both", `operator/OPERATOR_DECISIONS_2026-10-19.md`, last section; `docs/design/fire-2026-12-25/`, "Check-in and rally").
+- **WHAT:** five men in poses, each with his word. A tap, a drag up to the fire or the keyboard brings one to the fire; the same man again takes the pick back. "Check in" saves it. "Not today" saves nothing. No streak marks on this sheet any more ("no points, streaks or counts"). The scale, the consent gate, what is stored and where each pick leads are as they were.
+- **HEAVY (operator, 25 Dec, in this session: "Help at once"):** picking Heavy opens the help page straight away and saves, as before, with no "Check in" in between. His button is still a `help-now` button, so it also works before the app has loaded. Dragging him presses that same button. The arrow keys only move between the men, so passing Heavy opens nothing.
+- **TESTS CHANGED ON PURPOSE:** the other four now wait for "Check in", so twelve test files press it once more after the man is picked. In `heavy-tap-help.spec.ts` only the test about the *other* faces has that extra press; every test of Heavy is unchanged. `look-kit.test.ts` asks for a man beside his word, no longer a face.
+- **THE FIRE** is one piece now (`Flame.svelte`), used by Home and here. No pick can lower it under 0.7, so no pick looks as if it puts the fire out. `two-queues.mjs` lets this file be dragged only while it has the buttons and the arrow keys.
+GUARD: `tests/e2e/fire-checkin.spec.ts`, `tests/e2e/heavy-tap-help.spec.ts`, `tests/unit/men-at-the-fire.test.ts`, `scripts/audit/two-queues.mjs`
+
 ### G90 — "Pull up to the fire": Rooms and the head of a room (25 Dec 2026)
 - **Limits first:** seen only in Chromium on a computer. The room photographs are 340 pixels wide, so they look soft across a whole screen until the new ones come.
 - One full-width band a room; the band he taps becomes the room's head. Help answers while it moves. Search, words, faces, "Start a Fireside" and the messages below the head are as they were. A room's name is no longer broken inside a word at 200% text (it was, in the first draft of this; the test would catch it).

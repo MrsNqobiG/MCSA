@@ -36,7 +36,7 @@ for (const [mood, index] of [['the heaviest', 0], ['an ordinary', 2]] as const) 
     const { mounted } = await routeMe(page, async (route) => { held++; await gate; await route.continue(); });
     await page.goto('/?screen=home&overlay=checkin');
     await mounted;
-    await page.locator('[data-action="m.pickAndClose"]').nth(index).click();
+    await page.locator('[data-action="m.pickAndClose"]').nth(index).click(); if (index) await page.locator('[data-action="checkIn"]').click();
     expect(held, 'the session check was still waiting when he tapped').toBeGreaterThan(0);
     const saved = page.waitForRequest((r) => r.url().endsWith('/api/checkin'));
     release();
@@ -54,7 +54,7 @@ test('an early tap stays checked in once the session check answers: no second ta
   const { mounted } = await routeMe(page, async (route) => { await gate; await route.continue(); });
   await page.goto('/?screen=home&overlay=checkin');
   await mounted;
-  await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
+  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); await page.locator('[data-action="checkIn"]').click();
   const answered = page.waitForResponse((r) => r.url().endsWith('/api/me'));
   release();
   await answered;
@@ -69,7 +69,7 @@ test('signed in, the session check fails: the tap is not lost silently, he is to
   const { mounted } = await routeMe(page, (route) => route.abort());
   await page.goto('/?screen=home&overlay=checkin');
   await mounted;
-  await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
+  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); await page.locator('[data-action="checkIn"]').click();
   await expect(page.locator('body')).toContainText(NOT_SENT);
 });
 
@@ -78,7 +78,7 @@ test('the session check answers with an error body: that is not "signed out", he
   const { mounted } = await routeMe(page, (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"server"}' }));
   await page.goto('/?screen=home&overlay=checkin');
   await mounted;
-  await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
+  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); await page.locator('[data-action="checkIn"]').click();
   await expect(page.locator('body')).toContainText(NOT_SENT);
 });
 
@@ -103,7 +103,7 @@ test('signed out, a tap sends nothing: the wait never turns into a request under
   const { mounted } = await routeMe(page, async (route) => { await gate; await route.continue(); });
   await page.goto('/?screen=home&overlay=checkin');
   await mounted;
-  await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
+  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); await page.locator('[data-action="checkIn"]').click();
   await expect(page.locator('[data-action="m.pickAndClose"]'), 'the tap landed: the check-in closed').toHaveCount(0);
   const answered = page.waitForResponse((r) => r.url().endsWith('/api/me'));
   release();
@@ -121,7 +121,7 @@ test('signed in, the session check never answers: after its own timeout he is to
   const { mounted } = await routeMe(page, () => { /* held for the whole test */ });
   await page.goto('/?screen=home&overlay=checkin');
   await mounted;
-  await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
+  await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); await page.locator('[data-action="checkIn"]').click();
   await expect(page.locator('body')).toContainText(NOT_SENT, { timeout: 20_000 }); // api()'s 12 s abort, then the waiter
   expect(posts).toEqual([]);
 });

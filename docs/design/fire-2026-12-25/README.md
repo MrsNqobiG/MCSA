@@ -56,11 +56,13 @@ The prototype (`index.html#check`, `index.html#rally`) is the look and feel. The
 The operator said "Yes, build it" to the first page and colours, then changed three things: light colours, the pill, and no avatars in the rally.
 
 **First page (`#hi`)**
-- It is the website's own logo moment (mcsaworld `LogoMoment.tsx`), moved by scroll: light behind, the emblem rises, M C S Λ opens into Men's Conference South Africa.
+- It is the website's own logo moment (mcsaworld `LogoMoment.tsx`). **It plays by itself when the app opens; nothing depends on a swipe or scroll** (operator, 25 Dec, later; this replaces the scroll version): light behind, the emblem rises, M C S Λ opens into Men's Conference South Africa.
 - **Opens in the light colours**, because light is the app's default. Dark only if he picked dark.
-- "Pull up a chair" and "I need help now" never move and are there from the first moment. The help press works before anything has loaded.
-- "Make it easier to read or hear" is a pill with an icon, 48px high. This pill is the one exception to 3px corners.
-- **Keep everything the landing page does today:** "MCSA is for men 18 and over", the "I'm 18 or older" step, "I'm under 18", "What is MCSA?", "I'm here for someone else", the five languages, "Help is always one tap away", the form fallback on the help button. The prototype leaves these out to show the look; the app must not. The 18+ step has to stay on the landing before any content, so "Pull up a chair" can't replace it. If the sticky area can't hold them all at 320px and large text, put the secondary links under the reveal.
+- It takes about 4 seconds. "I need help now" is there from the first moment and works before anything has loaded; it never waits for the animation. "Pull up a chair" and "Make it easier to read or hear" arrive as the full name lands.
+- A tap or a key finishes it early. It does not replay when he comes back from Help or the reading settings. If the script fails or is slow, all the buttons show.
+- The light slows down and stops within a minute, to spare the battery.
+- "Make it easier to read or hear" now matches "I need help now": same width, border, font and 3px corners, with a small icon (operator, 25 Dec, later: "blend in more with the other buttons"; the pill is gone).
+- **Keep everything the landing page does today:** "MCSA is for men 18 and over", the "I'm 18 or older" step, "I'm under 18", "What is MCSA?", "I'm here for someone else", the five languages, "Help is always one tap away", the form fallback on the help button. The prototype leaves these out to show the look; the app must not. The 18+ step has to stay on the landing before any content, so "Pull up a chair" can't replace it. If one screen can't hold them all at 320px and large text, let the page scroll and put the secondary links under the reveal.
 - Reduced motion, Battery saver and Calm screen: the finished logo and full name, still. No WebGL: the CSS light.
 - The light shader is the one in mcsaworld `fx/godrays.ts`, a port of MIT "Shaders" (© 2026 Shader Effects Inc.). Keep that credit and read the licence before it goes in.
 - Two font files are new here (Montserrat 500, Cormorant Garamond 500 italic). Read each file's licence and record it before adding it, and stay in the first-visit budget. Use fonts the app already has if they don't fit.

@@ -12,6 +12,13 @@
 
 <HelpLink />
 
+{#snippet newCodes(look: string, words: string)}
+  <form method="POST" action="?/regenerate" class="fields">
+    <label>Your passphrase <input name="passphrase" type="password" autocomplete="current-password" required /></label>
+    <button class={look}>{words}</button>
+  </form>
+{/snippet}
+
 <LookPage>
 <main class="native">
   {#if form?.codes}
@@ -21,6 +28,11 @@
       {#each form.codes as c (c)}<li>{c}</li>{/each}
     </ol>
     <a class="primary" href="/?screen=home" data-sveltekit-reload>I've saved them — take me in</a>
+  {:else if form && 'renew' in form}
+    <h1>New recovery codes</h1>
+    <p class="err" role="alert">{form.message}</p>
+    {@render newCodes('primary', 'Give me five new codes')}
+    <a class="quiet" href="/?screen=home" data-sveltekit-reload>Not now</a>
   {:else if form?.recovered}
     <h1>You're back in.</h1>
     <p class="sub">Your passphrase is changed and every other device has been signed out. That code is used up.</p>
@@ -29,11 +41,11 @@
     </p>
     {#if form.remaining <= 1}
       <p class="sub">Get a fresh set now, so you're never locked out.</p>
-      <form method="POST" action="?/regenerate"><button class="primary">Give me five new codes</button></form>
+      {@render newCodes('primary', 'Give me five new codes')}
       <a class="quiet" href="/?screen=home" data-sveltekit-reload>Not now</a>
     {:else}
       <a class="primary" href="/?screen=home" data-sveltekit-reload>Take me to majita</a>
-      <form method="POST" action="?/regenerate"><button class="ghost">Give me five new codes instead</button></form>
+      {@render newCodes('ghost', 'Give me five new codes instead')}
     {/if}
   {:else}
     <h1>Get back in</h1>

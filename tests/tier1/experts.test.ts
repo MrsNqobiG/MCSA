@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import pg from 'pg';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -54,6 +54,16 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
     return { handle: h, sid, accountId: s.accountId };
   }
 
+  it('his papers leave the disk when his account is deleted for good, and nobody else\'s; a disk that fails keeps him for the next run', async () => {
+    const rights = await import('../../src/lib/server/rights'), [me, other] = [await newExpert(), await newExpert()], dir = (a: string) => path.join(process.env.CREDENTIAL_DIR!, a);
+    for (const e of [me, other]) expect((await ex.addCredential(e.accountId, 'id_document', 'id.png', PNG)).ok).toBe(true); expect(fs.readdirSync(dir(me.accountId))).toHaveLength(1);
+    await rights.requestDeletion(me.accountId); await rights.purgeDueDeletions(); expect(fs.existsSync(dir(me.accountId))).toBe(true); // his days to change his mind
+    const due = new Date(Date.now() + (rights.deletionGraceDays() + 1) * 86_400_000), left = async () => (await owner.query('SELECT 1 FROM operational.accounts WHERE id = $1', [me.accountId])).rowCount;
+    const broken = vi.spyOn(fs, 'rmSync').mockImplementationOnce(() => { throw new Error('disk'); });
+    expect((await rights.purgeDueDeletions(due)).purged).not.toContain(me.accountId); broken.mockRestore(); expect(await left()).toBe(1);
+    expect((await rights.purgeDueDeletions(due)).purged).toContain(me.accountId); expect(await left()).toBe(0);
+    expect(fs.existsSync(dir(me.accountId))).toBe(false); expect(fs.readdirSync(dir(other.accountId))).toHaveLength(1);
+  });
   it('the registration number is encrypted at rest and never leaves the identified store to a member', async () => {
     const e = await newExpert();
     expect(await ex.saveProfile(e.accountId, { profession: 'Psychologist', years: '3–5', registration: REG, languages: ['English', 'isiZulu'] })).toEqual({ ok: true });

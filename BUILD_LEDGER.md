@@ -6353,6 +6353,12 @@ GUARD: `tests/unit/install-browser.test.ts` (a hang then a success, two hangs, t
 - **Fix:** before the second try, `tools/install-browser.mjs` changes that address to Ubuntu's own server in the job's apt settings. Playwright refreshes the package lists on every try, so it takes effect. Only the install is ever tried twice, never a test.
 - **GUARD:** `tests/unit/install-browser.test.ts` (the second try's server; it failed first).
 
+## L766 — opening and removing a conversation at once could fail one of them (25 Dec 2026)
+**Limits first:** the full database run and the load run on this change are still to come; only `dm.test.ts` has run on it. An act can still wait for another one on the same messages; it no longer waits both ways.
+- **DEFECT:** fetching, opening and removing each update several messages, and each took them in whatever order the database found them. Two at once could each hold what the other needed; the database then ended one with an error after about a second. Seen under load only: about 10 in 12 seconds of both acts on one conversation.
+- **Fix:** all three (`src/lib/server/dm.ts`) now take the messages in the order of their ids before changing them.
+- **GUARD:** `tests/tier1/dm.test.ts` holds the first message and checks that the act waits for it while holding none of the others; it failed for all three acts before the fix.
+
 ## L757 — a hung browser install could not be retried in CI, because apt kept its lock (25 Dec 2026)
 **Limits first:** why apt hangs is not known; this makes the second try able to work. The install log of the three failed jobs could not be read from here, so that apt is what hung in them is worked out from the times, not seen.
 - **What was seen:** three browser jobs (159787720030, 159788071053, 159788331517; WebKit and Firefox) failed in the install step after 5 minutes and a few seconds: the first try ran out its 5 minutes, the second failed at once. No test ran.

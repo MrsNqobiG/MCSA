@@ -411,6 +411,27 @@ describe.skipIf(!HAVE_DB)('direct messages with the safety design (Tier 1)', () 
     await late(); expect(await notices()).toBe(0);
   });
 
+  it.each(['his phone fetches them', 'he opens the conversation', 'he removes the conversation'])('L766: several messages are always taken in the same order, so two acts at once never lock each other out: %s', async (what) => {
+    const a = await account(), b = await account();
+    await unlock(a); await reply(a, b);
+    const threadId = await agree(a, b);
+    // written so that the order they lie in is the opposite of the order of their ids
+    const ids = Array.from({ length: 5 }, () => crypto.randomUUID()).sort().reverse();
+    for (const id of ids) await owner.query(`INSERT INTO operational.dm_messages (id, thread_id, sender_id, body, delivered_at) VALUES ($1, $2, $3, 'x', $4)`, [id, threadId, b.accountId, what === 'his phone fetches them' ? null : new Date()]);
+    const other = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await other.connect();
+    await owner.query('BEGIN');
+    await owner.query(`SELECT 1 FROM operational.dm_messages WHERE id = $1 FOR UPDATE`, [ids.at(-1)]); // the first one in that order is taken
+    const act = what === 'his phone fetches them' ? dm.threads(a.accountId) : what === 'he opens the conversation' ? dm.messages(a.accountId, threadId) : dm.removeThread(a.accountId, threadId);
+    await new Promise((r) => setTimeout(r, 400));
+    const free = await other.query(`SELECT 1 FROM operational.dm_messages WHERE id = ANY($1) FOR UPDATE SKIP LOCKED`, [ids]);
+    const waiting = (await other.query(`SELECT 1 FROM pg_locks WHERE NOT granted`)).rowCount;
+    await owner.query('ROLLBACK'); await act; await other.end();
+    expect(waiting, 'the act is waiting for the one that is taken').toBeGreaterThan(0);
+    expect(free.rowCount, 'and holds none of the others meanwhile').toBe(4);
+    const left = await owner.query(`SELECT 1 FROM operational.dm_messages WHERE id = ANY($1) AND ${what === 'his phone fetches them' ? 'delivered_at' : 'read_at'} IS NULL`, [ids]);
+    expect(left.rowCount).toBe(0);
+  });
+
   it('MS-08: an edit still landing when he deletes leaves no old words behind; a deleted message takes its notice with it', async () => {
     const a = await account(), b = await account();
     await unlock(a); await reply(a, b);

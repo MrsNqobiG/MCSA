@@ -17,7 +17,7 @@
   import retryCfg from '../../config/crisis-retry.v0.json';
   import { enqueue, flush, removeWhere, wipe as wipeQueue, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
-  import { toWeek, wipeAllPrivate } from './private-wipe.js';
+  import { toWeek, wipeAllPrivate, clearLocal, wipeAfter, leavingMan } from './private-wipe.js';
   import { createHelpRequester } from './help-request.js';
 import { createRequestWatch } from './request-watch.js';
   import { classifyAnswer } from './server-answer.js';
@@ -592,19 +592,27 @@ import { createRequestWatch } from './request-watch.js';
 
   // Device storage policy (Gate 0.5, approved): log-out wipes everything user-linked but KEEPS
   // the crisis card + app shell (they hold no personal data); account deletion wipes the lot.
+  let clearing = 0;
   async function wipeDevice({ keepCrisisCard }) {
     helpRequester.cancel(); // L93: sign-out and deletion stop any help request still being retried
     sync.cancelAll(); // O4: and every kept write's timers and lines
     refusedKinds.clear();
-    try { localStorage.clear(); sessionStorage.clear(); } catch { /* storage may be blocked */ }
+    const place = clearLocal(keepCrisisCard); // F135: a log-out keeps the other men's list of whose records are whose; a deletion keeps nothing
     await hintWrite; // L309 review: a hint still being written must land before the wipe, not after it
     await wipeQueue(); // G1: unsent consent changes and check-ins, and their key, go too
     // K4: his encrypted journal and goals go now too, not only the next time a store is opened (the marker cleared above
     // stays the backstop). A store another tab holds open is waited for 3 s at most, so log-out can never hang on it.
-    await Promise.race([wipeAllPrivate(), new Promise((r) => setTimeout(r, 3000))]);
-    if (keepCrisisCard || !('caches' in window)) return;
+    // F206: not done in time: whoever called keeps the clearing written down (this returns 'w'), so closing the app cannot lose it.
+    // It is crossed off when the deletes do finish, or by the next open.
+    const mine = ++clearing, gone = keepCrisisCard ? wipeAfter(place) : wipeAllPrivate();
+    let late = 'w', waited = false;
+    void gone.then(() => { late = ''; if (waited && mine === clearing) setTimeout(() => owe(owes('o') ? 'o' : '')); });
+    await Promise.race([gone, new Promise((r) => setTimeout(r, 3000))]);
+    waited = true;
+    if (keepCrisisCard || !('caches' in window)) return late;
     for (const k of await caches.keys()) await caches.delete(k);
     for (const r of await navigator.serviceWorker?.getRegistrations?.() ?? []) await r.unregister();
+    return late;
   }
 
   /** @type {any} F42: loaded when he asks to log out */
@@ -627,6 +635,7 @@ import { createRequestWatch } from './request-watch.js';
   async function logOut() {
     const before = asking();
     owe('ow'); // before anything: closing the app now does not undo it
+    await leavingMan(myHandle); // F135: whose records go is written down too
     const out = await api('/api/auth/signout', {}).then((r) => r?.ok === true, () => false);
     owe(out ? 'w' : 'ow');
     if (out) { signedIn = hinted = false; dropTicket(); }
@@ -636,7 +645,7 @@ import { createRequestWatch } from './request-watch.js';
       return;
     }
     const wiped = wipeDevice({ keepCrisisCard: true }); // it clears the note above at once, so it is written again
-    owe(out ? 'w' : 'ow'); await wiped; owe(out ? '' : 'o');
+    owe(out ? 'w' : 'ow'); const late = await wiped; owe((out ? '' : 'o') + late);
     if (out) { await offHelpNow(); window.location.href = '/'; return; }
     signedIn = hinted = false; half = true; myHandle = '';
     if (!onHelp()) { if (Out) del = 'logout'; else { infoTitle = 'Log out'; infoNotice = "This phone is cleared, but MCSA didn't answer: your sign-in here ends when MCSA is next opened with signal."; } }
@@ -644,7 +653,7 @@ import { createRequestWatch } from './request-watch.js';
   }
   /** who is here? a log-out still owed goes first, and until it has gone nobody is */
   async function askMe() {
-    if (owes('w')) { const o = owes('o') ? 'o' : '', wiped = wipeDevice({ keepCrisisCard: true }); owe(o + 'w'); await wiped; owe(o); }
+    if (owes('w')) { const o = owes('o') ? 'o' : '', wiped = wipeDevice({ keepCrisisCard: true }); owe(o + 'w'); owe(o + (await wiped)); }
     await settleOut();
     if (owes('o')) throw new Error('log-out owed');
     return api('/api/me');
@@ -661,7 +670,7 @@ import { createRequestWatch } from './request-watch.js';
       const m = await import('./leave-check');
       Leave = m.LeavePanel;
       [del, notice] = await m.run(api, press ? myHandle : null, me, () => [del, logic.state.screen], () => (del = 'checking'),
-        () => { signedIn = sessionFailed = false; return wipeDevice({ keepCrisisCard: false }); }, pass);
+        () => { signedIn = sessionFailed = false; return wipeDevice({ keepCrisisCard: false }).then(owe); }, pass);
     } catch { if (press) notice = 'Could not reach us. Try again — the help page still works.'; }
     finally { busy = false; }
   }

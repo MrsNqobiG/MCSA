@@ -53,12 +53,15 @@
   let kept = { prompt: null as string | null, text: '' };
   // F84: whether the words in the box are on the phone yet ('kept') or still on their way ('waiting'). Not shown; tests read it.
   let draft = $state<'kept' | 'waiting'>('kept');
-  async function keepNow() {
+  /** the writes still on their way to the phone: his unsaved words, and an entry he just saved (F150: "Leave now" waits for both) */
+  let running: Promise<void> = Promise.resolve(), storing: Promise<void> = Promise.resolve();
+  async function keepNow(): Promise<void> {
     clearTimeout(timer);
     const his = onlyStart() ? '' : text; // erased back to the start: what he took out goes too
-    if (saving || (his === kept.text && (!his || prompt === kept.prompt))) { draft = 'kept'; return; }
+    if (saving || (his === kept.text && (!his || prompt === kept.prompt))) return running.then(() => { if (his === kept.text) draft = 'kept'; });
     const mine = (kept = { prompt, text: his });
-    await keepDraft(kept).catch(() => {}); // storage refused: the box still has his words, and Save says so
+    running = keepDraft(kept).then(() => {}, () => {}); // storage refused: the box still has his words, and Save says so
+    await running;
     if (kept === mine) draft = 'kept';
   }
   $effect(() => { void text; void prompt; if (!mounted) return; draft = 'waiting'; clearTimeout(timer); timer = setTimeout(keepNow, 300); });
@@ -85,9 +88,11 @@
     box?.focus();
   }
 
-  async function save(e: SubmitEvent) {
+  function save(e: SubmitEvent) {
     e.preventDefault();
-    if (saving) return;
+    if (!saving) storing = keepEntry();
+  }
+  async function keepEntry() {
     if (!text.trim() || onlyStart()) { empty = true; await say('Write something first. Even one line is fine.'); box?.focus(); return; }
     empty = false;
     saving = true;
@@ -157,17 +162,21 @@
   async function notNow() { card = null; await focusId('past'); }
 
   /** quick exit (spec §4 "his control"): leave without a Back step into the journal */
+  let leaving = $state(false);
   async function leave() {
-    await Promise.race([keepNow(), new Promise((r) => setTimeout(r, 200))]); // never held up by a slow phone
+    leaving = true; // F150: his words are off the screen first; only then does it wait for them to reach the phone
+    (document.activeElement as HTMLElement | null)?.blur(); // the keyboard goes too
+    const safe = storing.then(keepNow);
+    await Promise.race([safe, new Promise((r) => setTimeout(r, 2000))]); // a save that never ends holds him no longer than this
     location.replace('/');
   }
 </script>
 
-<svelte:head><title>Journal · Men's Conference SA</title></svelte:head>
+<svelte:head><title>{leaving ? '' : 'Journal · '}Men's Conference SA</title></svelte:head>
 
 <HelpLink />
 <LookPage>
-<main class="journal" data-screen-code="N119" data-state={view} data-draft={draft}>
+<main class="journal" class:leaving data-screen-code="N119" data-state={view} data-draft={draft}>
   <div class="top">
     <h1>Journal</h1>
     <button type="button" class="lk-btn ghost sm" onclick={leave}>Leave now</button>
@@ -250,6 +259,8 @@
 </LookPage>
 
 <style>
+  /* F150: nothing of the journal is seen or read out while his words are kept; the help route stays */
+  .leaving, .leaving :global(*) { visibility: hidden !important; transition: none !important; animation: none !important; }
   .top { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .meta { margin: 0; color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }
   .about-backup { display: inline-flex; align-items: center; align-self: flex-start; min-height: 48px; }

@@ -6385,6 +6385,13 @@ GUARD: `scripts/audit/type-ratchet.mjs` (fails on PR 2 merged with main without 
 - **OPEN:** `crypto`, `auth`, `identity` and `moderation-assist` have no score yet.
 GUARD: `tests/tier1/dg1-idempotency.test.ts` (each of the 5 planted bugs turns it red).
 
+## L765 — one slow answer could refuse a test's sign-up at random (25 Dec 2026)
+**Limits first:** this gives the tests room; it does not make the shared count faster. How many sign-ups each part really reaches will show in CI from now on (the new check prints it); it is not known yet. The live limit is unchanged.
+- **DEFECT:** mobile-chrome failed on main (job 160104353741, 1 of 1,316 tests: `protect-offline.spec.ts:207`), a sign-up answered 429. All of a part's sign-ups come from one address. When the shared count takes over 300 ms the server counts alone and halves the limit (L98): 600 becomes 300 for the tests.
+- **Shown on main's code:** with 301 sign-ups counted, an ordinary one passed, one made while the count was held back 450 ms was refused, and the next passed. The same delay with few sign-ups counted refused nobody.
+- **Fix:** `RATE_LIMIT_MULTIPLIER` from 10 to 20 in `ci.yml` and `playwright.config.ts`, the two lines the operator approved on 24 Dec ("Raise test limit", F90 on build/men-review). Tests get 1,200 an hour, 600 when halved. A production server still refuses to start with any multiplier.
+- **GUARD:** `scripts/audit/e2e-signups.mjs` reads the server's own count after every browser part and fails above 480 (80% of the halved limit), or if it finds no count; `tests/unit/e2e-signups.test.ts`.
+
 ## L756 — a call for help could lose its urgency level with the tests still green (25 Dec 2026)
 **Limits first:** the app's code was right and is unchanged; only the tests were missing. The 10 bugs below were picked by hand, not a full list, and were not tried against the browser tests. The levels themselves are the clinician's and still unsigned.
 - **What was seen:** the first mutation score ever taken for `triage` was 36.9% (92 of 249). Part of that was an old test list in `tools/mutation-run.mjs`. Of 18 serious bugs planted by hand, newer tests caught 8.

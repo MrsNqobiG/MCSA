@@ -22,6 +22,7 @@
     </form>
   {:else}
     {#if data.items.length === 0}<p class="empty">Nothing waiting.</p>{/if}
+    {#if data.open > data.items.length}<p>Showing the oldest {data.items.length} of {data.open} waiting. Mark some of these reviewed to see the rest.</p>{/if}
     {#each data.items as item (item.id)}
       <article class="item" data-legal-open={item.legalOpen}>
         {#if item.legalOpen}<p class="legal" role="note">{data.legalOpenBanner}</p>{/if}

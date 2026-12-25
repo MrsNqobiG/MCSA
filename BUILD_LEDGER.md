@@ -8187,3 +8187,11 @@ GUARD: `tests/unit/ci-report-step.test.ts` (the new case failed first)
 - **Fix:** the page says "Showing the oldest 50 of 73 open reports. Decide some of these to see the rest." The summary now counts every open report, and no longer reads their words to do it.
 - **DEFECT (test):** `tests/e2e/ai-assist.spec.ts` looked for its reported post by its first 40 letters, the same in every run, so a second run on one database found the first run's post and waited three minutes for a button that was used. It now looks for the whole text.
 GUARD: `tests/tier1/reports-edges.test.ts` (failed first), `tests/unit/moderate-more-reports.test.ts` (failed first), `tests/e2e/ai-assist.spec.ts` (run twice on one database)
+
+## L794 — a new expert can no longer be pushed off the list by old declines; the distress queue says when more are waiting (25 Dec 2026)
+**Limits first:** found by reading, not seen in use. Both pages still show 50 at a time, with no "next" button. An expert's own claimed tickets still stop at 20 without a word (`/expert`; the open queue there has pages and a true total). The new lines are unreviewed copy.
+- **DEFECT:** `/verify` lists the 50 oldest applications, and a declined man stays on that list. After 50 declines no new expert could ever appear on it.
+- **DEFECT:** the same page wrote "resubmitted after a decline" beside a man who had not applied again. One who does is simply waiting.
+- **DEFECT:** `/review`, the distress queue, showed the oldest 50 and said nothing of any others.
+- **Fix:** those still waiting come first on `/verify`, and a declined man is called "declined, has not applied again". Both pages say how many there are in all when they show fewer. Nothing about who may see or decide is changed.
+GUARD: `tests/tier1/experts.test.ts`, `tests/tier1/own-post.test.ts`, `tests/unit/staff-lists-say-more.test.ts` (all failed first)

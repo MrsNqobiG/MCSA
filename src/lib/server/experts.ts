@@ -107,14 +107,20 @@ export async function myStatus(accountId: string) {
   return { status: acc.expert_status as 'none' | 'pending' | 'verified' | 'declined', hasProfile: !!prof, submittedAt: prof?.submitted_at ?? null, attached: docs, decidedAt: last?.decided_at ?? null };
 }
 
-/** For the verification staff page: who is waiting, with a profile summary and the documents' metadata. Nothing is decrypted here (L362): the verifier reveals one registration number at a time with revealRegistration(). */
+const ON_LIST = `a.role = 'expert' AND a.expert_status IN ('pending', 'declined') AND p.submitted_at IS NOT NULL`;
+/** L794: everyone on that list, however many it shows. */
+export async function pendingExpertCount(): Promise<number> {
+  return (await getPool('operational').query(`SELECT count(*)::int AS n FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id WHERE ${ON_LIST}`)).rows[0].n;
+}
+
+/** L794: those waiting come first: a declined man stays on the list, and must never push a new one off it. For the verification staff page: who is waiting, with a profile summary and the documents' metadata. Nothing is decrypted here (L362): the verifier reveals one registration number at a time with revealRegistration(). */
 export async function pendingExperts() {
   const op = getPool('operational');
   const rows = (await op.query(
     `SELECT a.id, a.handle, a.expert_status, p.profession, p.years_band, p.languages, p.registration_number_enc, p.submitted_at
        FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
-      WHERE a.role = 'expert' AND a.expert_status IN ('pending', 'declined') AND p.submitted_at IS NOT NULL
-      ORDER BY p.submitted_at LIMIT 50`)).rows;
+      WHERE ${ON_LIST}
+      ORDER BY (a.expert_status = 'pending') DESC, p.submitted_at LIMIT 50`)).rows;
   const out = [];
   for (const r of rows) {
     const docs = (await op.query(`SELECT id, kind, mime, bytes, uploaded_at FROM operational.expert_credentials WHERE account_id = $1 ORDER BY kind`, [r.id])).rows;

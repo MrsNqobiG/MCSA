@@ -28,10 +28,20 @@
       "note": "With the replies around the post. Asks for rallies and Firesides wait here too.",
       "doors": [
         "moderate",
-        "moderate/bans",
         "moderate/decisions",
         "moderate/held",
         "moderate/report/[id]"
+      ]
+    },
+    {
+      "name": "Bans that were asked for",
+      "men": "He sees his own ban, once it holds, and never who asked.",
+      "expert": "no",
+      "moderator": "own",
+      "admin": "yes",
+      "note": "A moderator sees only the bans he asked for. Each opening is written down.",
+      "doors": [
+        "moderate/bans"
       ]
     },
     {

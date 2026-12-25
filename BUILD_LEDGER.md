@@ -8735,3 +8735,10 @@ Limits first. **The reasons and the length are the moderation lead's and still o
 - A banned grootman is paused, the same way as one with a report open about him.
 GUARD: `tests/tier1/bans.test.ts`
 GUARD: `tests/e2e/ban.spec.ts`
+
+### F205 — What the browser tests found in the bans work (25 Dec 2026)
+- **DEFECT:** two buttons on the bans page were read out with other words than they show ("Yes, ban him", "End this ban"). They now start with the words on the button.
+- **DEFECT:** the table of who can open what said the bans page asks for a reason first. It does not: a moderator sees only the bans he asked for, an admin sees all, and each opening is written down. The table says that now.
+- **DEFECT:** four type errors since F196: the page where he edits a post, and the kept posts, did not name "held" as an answer. Nothing broke on screen.
+- **Tests only:** `held-posts.spec.ts` made up a room id in a shape the app never gives, so it passed only when something else had just loaded the rooms. It uses a real shape now. `report-detail.spec.ts` names which of two "The rule" lists it means, now that the ban form is there too.
+GUARD: `tests/e2e/ban.spec.ts`, `tests/tier1/staff-doors.test.ts`, `scripts/audit/type-ratchet.mjs`, `tests/e2e/held-posts.spec.ts`

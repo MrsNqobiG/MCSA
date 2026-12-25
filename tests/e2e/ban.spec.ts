@@ -30,7 +30,7 @@ test('asked, agreed, read, and taken back after a second look', async ({ page: m
 
     const row = admin.locator(`[data-ban="${handle}"]`);
     await admin.goto('/admin'); await admin.getByRole('link', { name: /^Bans/ }).click(); await expect(row).toContainText('synthetic: third time'); await clean(admin);
-    await row.getByRole('button', { name: `Yes, ban ${handle}` }).click(); await expect(admin.getByRole('status')).toContainText('He is banned, signed out, and told why.'); await expect(row).toHaveAttribute('data-state', 'holds');
+    await row.getByRole('button', { name: `Yes, ban him: ${handle}` }).click(); await expect(admin.getByRole('status')).toContainText('He is banned, signed out, and told why.'); await expect(row).toHaveAttribute('data-state', 'holds');
 
     expect((await (await hc.request.get('/api/me')).json()).signedIn).toBe(false); // out everywhere
     await his.goto('/signin'); await his.locator('input[name="handle"]').fill(handle); await his.locator('input[name="passphrase"]').fill('correct horse battery'); await his.locator('form button').first().click();

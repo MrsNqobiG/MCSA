@@ -32,7 +32,7 @@
           <form method="POST" action="?/back"><input type="hidden" name="id" value={b.id} /><button class="ghost" aria-label="Take it back: {b.handle}">Take it back</button></form>
         {:else if data.admin}
           <p>If you say yes, he is signed out at once. He reads the rule and the line, not your name.</p>
-          <form method="POST" action="?/yes"><input type="hidden" name="id" value={b.id} /><button aria-label="Yes, ban {b.handle}">Yes, ban him</button></form>
+          <form method="POST" action="?/yes"><input type="hidden" name="id" value={b.id} /><button aria-label="Yes, ban him: {b.handle}">Yes, ban him</button></form>
           <form method="POST" action="?/no" class="fields"><input type="hidden" name="id" value={b.id} /><label>Why not (the one who asked can read this)<input name="note" required maxlength={data.most} /></label><button class="ghost" aria-label="No ban for {b.handle}">No ban</button></form>
         {/if}
       {/if}
@@ -48,7 +48,7 @@
             <label>Why (he reads this)<input name="note" required maxlength={data.most} /></label><button aria-label="Send the answer about {b.handle}">Send the answer</button></form>
         {:else if data.admin && !b.look.outcome && b.state === 'holds'}<p>You asked for this ban or agreed to it, so a different admin answers.</p>{/if}
       {/if}
-      {#if data.admin && b.state === 'holds'}<form method="POST" action="?/end"><input type="hidden" name="id" value={b.id} /><button class="ghost" aria-label="End the ban of {b.handle}">End this ban</button></form>{/if}
+      {#if data.admin && b.state === 'holds'}<form method="POST" action="?/end"><input type="hidden" name="id" value={b.id} /><button class="ghost" aria-label="End this ban: {b.handle}">End this ban</button></form>{/if}
     </li>{/each}</ul>
   {:else}<p>{data.admin ? 'Nobody has asked for a ban.' : 'You have not asked for a ban.'}</p>{/if}
   <a class="back" href="/moderate">Back to the reports</a>

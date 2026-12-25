@@ -86,6 +86,23 @@
   let myHandle = '';
 
   const whenKnown = (/** @type {() => void} */ fn) => { if (sessionKnown) fn(); else sessionWaiters.push(fn); };
+  let asks = 0;
+  /**
+   * G98: may he do this as himself? "Sign in first" is said only once the server has said he is signed out. A press while the
+   * answer is late waits for it; when the check failed it is asked once more; with still no answer he is told so. Of two
+   * presses the last counts, and nothing opens over a page he has moved on to.
+   * @param {string} what the heading, if there is no answer
+   */
+  async function isHim(what) {
+    if (signedIn) return true;
+    const mine = ++asks, at = logic.state.screen;
+    await new Promise((ok) => whenKnown(() => ok(null)));
+    if (!signedIn && sessionFailed) await again();
+    if (mine !== asks || at !== logic.state.screen) return false;
+    if (signedIn) return true;
+    if (sessionFailed) { infoTitle = what; infoNotice = 'Could not reach us. Try again — the help page still works.'; } else del = 'signin';
+    return false;
+  }
   const lostPosts = new Map(); // F1: words that got no answer keep their one-time reference, so sending them again cannot post them twice
   const sameWords = (/** @type {any} */ p) => JSON.stringify([p.roomId, p.parentId, p.visibility, p.repliesClosed, p.body]);
   /** @param {string} postId */
@@ -339,7 +356,7 @@
     // M3: the professional path. Profile → server (registration encrypted there); documents through a
     // real file picker (never a gesture, never a camera); status back into the design's E3 wall.
     saveExpertProfile: (profile) => { api('/api/expert/profile', profile).then(() => loadExpertStatus()).catch(() => {}); },
-    pickCredential: (kind) => { if (!signedIn) { del = 'signin'; return; } credKind = kind; credInput?.click(); },
+    pickCredential: async (kind) => { if (!(await isHim('Documents'))) return; credKind = kind; credInput?.click(); },
     submitExpert: async (resume) => {
       try { const r = await api('/api/expert/status', {}); if (r?.ok) { await loadExpertStatus(); resume?.(); } else notice = r?.reason === 'documents_missing' ? 'Attach all three documents first.' : 'Could not submit. Try again.'; }
       catch { notice = 'Could not reach us. Try again — the help button still works.'; }
@@ -352,7 +369,7 @@
     refreshStaffSummary: () => loadStaffSummary(),
     // M3.6/M3.7: a session request (A24) and the on-call switch (E4)
     requestBooking: async (b) => {
-      if (!signedIn) { del = 'signin'; return; }
+      if (!(await isHim('Session'))) return;
       try {
         const r = await api('/api/bookings', b);
         bookNotice = r?.ok ? copyOverrides.additions.bookingRequested.value : r?.reason === 'slot_taken' ? copyOverrides.additions.bookingSlotTaken.value : copyOverrides.additions.bookingFailed.value;
@@ -417,7 +434,7 @@
     markNotificationsRead: () => { api('/api/notifications', {}).catch(() => {}); },
     // F17: a signed-in man's messages are their own pages (/messages); the server decides who may write to whom
     openInbox: () => { location.assign('/messages'); },
-    openDm: (handle) => { if (!signedIn) { del = 'signin'; return; } location.assign('/messages/ask?handle=' + encodeURIComponent(handle)); },
+    openDm: async (handle) => { if (await isHim('Message')) location.assign('/messages/ask?handle=' + encodeURIComponent(handle)); },
     blockDm: async (handle, on) => {
       if (on) { location.assign('/safety/block?handle=' + encodeURIComponent(handle)); return true; } // F19: the block page says what it does, and asks about a crew they share (N10, MS-13)
       if (!myHandle) { location.assign('/settings/blocked/unblock?handle=' + encodeURIComponent(handle)); return true; } // F30: that page finds out who he is
@@ -439,7 +456,7 @@
     },
     // M5.3: the majita rally — ask, read, write a word (words are ordinary replies: same path, same pre-sort)
     requestRally: async (postId, on, undo) => {
-      if (!signedIn) { undo?.(); del = 'signin'; return; }
+      if (!(await isHim('Rally'))) { undo?.(); return; }
       const r = await api('/api/rally/' + encodeURIComponent(postId), { on }).catch(() => null);
       if (r?.ok) return;
       undo?.(); // F131: the button never says "Rally asked" for an ask MCSA does not have
@@ -456,9 +473,7 @@
     },
     // F5: a word that was not saved goes back in its box and he is told why, the same as a post
     sendRallyWord: async (postId, roomId, body) => {
-      await new Promise((ok) => whenKnown(() => ok(null)));
-      if (!signedIn) del = 'signin';
-      else if (await sendPost({ roomId, body, parentId: postId })) { readRally(postId); return; }
+      if (await isHim('Rally') && await sendPost({ roomId, body, parentId: postId })) { readRally(postId); return; }
       const back = (/** @type {string} */ box) => [body, box].filter((w) => w?.trim()).join('\n');
       logic.setState((/** @type {any} */ st) => (st.x_rallyFor === postId ? { comment: back(st.comment) } : { x_rallyText: { ...st.x_rallyText, [postId]: back(st.x_rallyText?.[postId]) } }));
     },
@@ -500,8 +515,8 @@
     // through the SAME offline-aware consent queue (pushConsent), so an offline move says "not sent yet", never "withdrawn".
     // Help is never gated by this consent. The re-grant is explicit: the A2 sentence, a tick (feelingsTicked), a button.
     loadFeelingsConsent: () => loadFeelingsConsent(),
-    askWithdrawFeelings: () => { if (!signedIn) { del = 'signin'; return; } feelings = 'withdraw'; },
-    askGrantFeelings: () => { if (!signedIn) { del = 'signin'; return; } feelingsTicked = false; feelings = 'grant'; },
+    askWithdrawFeelings: async () => { if (await isHim('Your feelings')) feelings = 'withdraw'; },
+    askGrantFeelings: async () => { if (!(await isHim('Your feelings'))) return; feelingsTicked = false; feelings = 'grant'; },
     // L91 DG1: one ref per check-in; the queued copy keeps it, so a lost reply + retry lands once
     saveCheckin: (moodId) => {
       const at = Date.now();
@@ -520,19 +535,18 @@
     // L302: a post, a lesson step or the avatar, the same; once per page, so it never covers every tap (review, 10 Nov)
     choiceNotSent: (always = false) => { if (sessionFailed && (always || !choiceNoticeShown)) { choiceNoticeShown = true; queuedNotice = NOT_SENT_LINE; } },
     downloadData: async () => {
-      await new Promise((ok) => whenKnown(() => ok(null)));
-      if (!signedIn) { del = 'signin'; return; }
+      if (!(await isHim('Download my data'))) return;
       location.assign('/settings/download-data'); // F45: one place to download, where he can type his passphrase and see what went wrong
     },
-    requestDelete: () => whenKnown(async () => {
+    requestDelete: async () => {
       notice = '';
-      if (!signedIn) { del = 'signin'; return; }
+      if (!(await isHim('Delete your data'))) return;
       try { Leave = (await import('./leave-check')).LeavePanel; if (!onHelp()) del = 'confirm'; }
       catch { infoTitle = 'Delete your data'; infoNotice = 'Could not reach us. Try again — the help page still works.'; }
-    }),
-    needSignIn: () => { del = 'signin'; },
+    },
+    needSignIn: async (then, what) => { if (await isHim(what)) then(); },
     // M6: a visible button on every post/message/profile/thread files a report; never a gesture
-    report: (target) => { if (signedIn) report(target); else del = 'signin'; },
+    report: async (target) => { if (await isHim('Report')) report(target); },
     reportDemo: () => { report('demo'); },
     // A7: a Tier-1 ticket alongside the numbers (never instead of them); best-effort, timed out, silent on failure
     // L93 (F-009 A+B): the numbers are already on screen; the request is kept encrypted on the phone and retried on a
@@ -735,6 +749,7 @@
     api('/api/notifications').then((r) => { if (r?.ok) logic.setState({ x_notifs: (r.notifications ?? []).map((n) => ({ ...n, time: sinceLabel(n.createdAt) })) }); }).catch(() => {});
     api('/api/learn/progress').then((r) => { if (r?.ok && r.progress) logic.setState({ x_learn: true, lessonDone: { ...Object.fromEntries(Object.keys(logic.state.lessonDone ?? {}).map((k) => [k, 0])), ...r.progress } }); }).catch(() => {});
   }
+  /** @type {() => unknown} */
   let again = () => {}; // asks who he is once more (set at start-up)
   async function loadCommunity() { try { const r = await api('/api/rooms/community'); if (!r?.ok) throw 0; addCommunityRooms(r.rooms ?? []); logic.setState({ x_rooms: 'ok' }); } catch { logic.setState({ x_rooms: 'failed' }); } }
   const roomReads = /** @type {Record<string, number>} */ ({}); // only the newest answer for a room counts
@@ -900,11 +915,11 @@
       window.addEventListener('online', recheck, { once: true }); // ask again when signal returns (the browser's own event; no polling)
     };
     again = recheck;
-    let rechecking = false;
+    /** @type {Promise<void> | null} */
+    let rechecking = null;
     function recheck() {
-      if (signedIn || rechecking) return;
-      rechecking = true;
-      askMe().then(onMe, afterFailedCheck).catch(() => {}).finally(() => { rechecking = false; }); // a fault in onMe is not a failed check
+      if (signedIn) return;
+      return rechecking ??= askMe().then(onMe, afterFailedCheck).catch(() => {}).finally(() => { rechecking = null; }); // a fault in onMe is not a failed check
     }
     const onMe = (/** @type {any} */ me) => { // /api/me's answer, as untyped as `api()` returns it
       // L302: a sign-up that already succeeded on this page (submitJoin) is never undone by a late start-up answer

@@ -8006,3 +8006,9 @@ GUARD: `tests/unit/safety-kept-early.test.ts` (10 of 14 failed before), `tests/e
 Limits first: a test change only; the half-faded button itself was not reproduced here. At rest the button is 5.71:1 in light mode and 4.88:1 in dark (4.5:1 is the floor). Seen once: PR 84, firefox 3/3, `passphrase-step.spec.ts:32`, contrast on the panel's button.
 The panel's code is fetched when he presses Delete. The test's first look ("no alert") is also true with no panel at all, and `settled()` then found nothing moving. Shown with that code 0.4 s late: no panel on the page when the contrast check starts, so it can meet the button half-way through its fade. The test now waits for the passphrase box first. Nothing it checks was taken away, no time limit changed.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
+
+### G98 — "Sign in first" is said only to a man the server has said is signed out (25 Dec 2026)
+- **Limits first:** shown in Chromium by holding back or failing the app's first question to the server, not on a real phone. While the answer is late (up to 12 seconds) his press waits and the page doesn't say that it is waiting. An offline report from these buttons is still not kept; he is told it could not reach us.
+- **DEFECT (on main, found by the CI builder):** on a slow phone, or when the app's first check failed, a signed-in man who pressed Delete was told "Sign in first" instead of being asked for his passphrase. Report, Message, booking, rally, the feelings consent, room messages, stickers and room settings said the same, most of them while the answer was still coming.
+- **FIX (`isHim()` in `MockupApp.svelte`, used by every one of them):** the press waits for the answer; if the check failed it is asked once more; with still no answer: "Could not reach us. Try again". The last of two presses counts, and nothing opens over a page he has moved on to. Help waits for none of this.
+GUARD: `tests/e2e/late-answer.spec.ts` (4 of 6 failed before)

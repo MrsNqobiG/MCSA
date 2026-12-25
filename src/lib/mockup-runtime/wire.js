@@ -153,7 +153,7 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  *           saveConsent: (purpose: string, granted: boolean) => void, consentNotSent: () => void, choiceNotSent: (always?: boolean) => void,
  *           saveCheckin: (moodId: string) => void, checkinNotSent: () => void,
  *           downloadData: () => void, requestDelete: () => void, logOut: () => void,
- *           openRoom: (roomId: string) => void, needSignIn: () => void,
+ *           openRoom: (roomId: string) => void, needSignIn: (then: () => void, what: string) => void,
  *           setMembership: (roomId: string, member: boolean) => void,
  *           react: (postId: string, kind: 'respect' | 'solidarity', on: boolean) => void,
  *           loadSaved: () => void, setSaved: (postId: string, on: boolean) => void,
@@ -581,9 +581,9 @@ export function wire(logic, host) {
       const target = (s.posts ?? []).find((/** @type {any} */ p) => p.id === s.stickerFor);
       v.stickers = v.stickers.map((/** @type {any} */ st) => ({
         ...st,
-        send: () => {
+        send: function send() {
           if (!target?.real) return st.send();
-          if (!host.signedIn()) { host.needSignIn(); return; }
+          if (!host.signedIn()) { host.needSignIn(send, 'Stickers'); return; }
           if (s.x_role && s.x_role !== 'member' && s.x_role !== 'moderator') { host.info(copyOverrides.additions.stickersStaff.value, 'Stickers'); return; }
           const [category, n] = String(st.label).split(' · ');
           st.send(); // the design's own close
@@ -662,7 +662,7 @@ export function wire(logic, host) {
         const key = st.roomId ?? ROOMS[0].id;
         const body = (st.x_roomText?.[key] ?? '').trim();
         if (!body) return;
-        if (!host.signedIn()) { host.needSignIn(); return; }
+        if (!host.signedIn()) { host.needSignIn(v.sendRoomMsg, 'Room'); return; }
         const all = st.x_roomPosts ?? {};
         const said = {}; // this very line, until the server gives it an id
         logic.setState({
@@ -671,14 +671,13 @@ export function wire(logic, host) {
         });
         host.savePost({ roomId: key, body }, undefined, said);
       };
-      v.toggleRoomMembership = () => { host.whenSessionKnown(() => {
-        if (!host.signedIn()) { host.needSignIn(); return; }
+      v.toggleRoomMembership = () => host.needSignIn(() => {
         const key = logic.state.roomId ?? ROOMS[0].id;
-        host.setMembership(key, !(logic.state.x_myRooms ?? []).includes(key)); });
-      };
+        host.setMembership(key, !(logic.state.x_myRooms ?? []).includes(key));
+      }, 'Room');
       v.joinRoom = () => {
         const id = logic.state.roomId ?? ROOMS[0].id; // F25: a tap before the server has said who he is waits for that answer
-        host.whenSessionKnown(() => { if (host.signedIn()) host.setMembership(id, true); else host.needSignIn(); });
+        host.needSignIn(() => host.setMembership(id, true), 'Room');
       };
       // Respect / Solidarity on REAL posts: the design's own toggle runs, then it is saved.
       // (Seeded demo posts keep the mock-up's local behaviour — there is nothing to save to.)
@@ -782,7 +781,7 @@ export function wire(logic, host) {
         const m = /** @type {{ state?: string, blocked?: boolean, said?: string, busy?: boolean, about?: string, scene?: string | null, shoutouts?: { id: string, from: string, line: string, reason: string | null }[] } | undefined} */ (own(s.x_member, realMember));
         const signed = host.signedIn();
         v.member.blockLabel = m?.blocked ? add.dmUnblock.value : add.dmBlock.value;
-        v.member.block = () => { if (!host.signedIn()) { host.needSignIn(); return; } if (m?.state !== 'ok' || m.busy) return; host.blockDm(realMember, !m.blocked); };
+        v.member.block = () => { if (!host.signedIn()) { host.needSignIn(() => {}, 'Block'); return; } /* once he is known his page loads, and the button with it */ if (m?.state !== 'ok' || m.busy) return; host.blockDm(realMember, !m.blocked); };
         v.member.blockReady = !signed || (m?.state === 'ok' && !m.busy);
         v.member.scene = signed ? m?.scene : null;
         v.member.meta = signed && m?.state === 'ok' ? m.about ?? '' : ''; // F23, N14: the province and languages he chose to show
@@ -821,7 +820,7 @@ export function wire(logic, host) {
           const on = key === null ? r.knobLeft === '23px' : key === 'showOnProfile' && hidden ? false : p ? p[key] : i === 1 ? false : r.knobLeft === '23px';
           const look = { trackBg: on ? 'var(--t-text)' : 'var(--t-wash)', knobLeft: on ? '23px' : '3px' }; // the design's INK / WASH tokens
           const toggle = () => {
-            if (!host.signedIn()) { host.needSignIn(); return; }
+            if (!host.signedIn()) { host.needSignIn(toggle, 'Room settings'); return; }
             if (key === null) { host.info(add.roomDmSwitch.value); return; }
             if (key === 'showOnProfile' && hidden) { host.info(add.roomNeverOnProfile.value); return; }
             if (!p) return; // his switches have not loaded yet: nothing is guessed

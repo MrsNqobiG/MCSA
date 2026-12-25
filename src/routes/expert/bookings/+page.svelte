@@ -1,0 +1,76 @@
+<script lang="ts">
+  import '$lib/plain-page.css';
+  import HelpLink from '$lib/HelpLink.svelte';
+  import { WHEN } from '$lib/sa-time';
+  let { data, form } = $props();
+  type B = (typeof data.requests)[number];
+  const at = (b: B) => (b.startsAt ? WHEN.format(new Date(b.startsAt)) : `${b.day} ${b.time}`);
+  // a past time does not prove the session happened, so it never says so
+  const was = (b: B) => (b.status === 'confirmed' ? 'It was confirmed.' : b.status === 'requested' ? 'It was not answered in time.' : b.status === 'cancelled' ? 'He cancelled it.' : 'You could not make it.');
+</script>
+
+<!-- N46 Bookings list, PR-22, PR-23 in part (F163). ⟦COPY-UNREVIEWED⟧ Plain (an expert surface). Server-only (csr = false). -->
+<svelte:head><title>Your sessions</title></svelte:head>
+<HelpLink />
+<main class="plain-page" data-screen-code="N46">
+  <h1>Your sessions</h1>
+  {#if form?.message}<p class="box" role={form.ok ? 'status' : 'alert'}>{form.message}</p>{/if}
+  <p>Names men chose for themselves, and times. Sessions are free to the man. What he wants to talk about is not kept here.</p>
+  <nav class="row" aria-label="Show">
+    <a class="back" href="/expert/bookings" aria-current={data.mode ? undefined : 'page'}>All</a>
+    {#each data.modes as m (m)}<a class="back" href="/expert/bookings?mode={m}" aria-current={data.mode === m ? 'page' : undefined}>{m}</a>{/each}
+  </nav>
+  {#if data.down}
+    <p class="box" role="alert">Your sessions could not be loaded. Open this page again in a moment.</p>
+  {:else}
+    <h2>Requests</h2>
+    {#if data.requests.length}
+      <ul>{#each data.requests as b (b.id)}
+        <li data-booking={b.id}>
+          <h3>{b.memberHandle}</h3><p>{at(b)} · {b.mode}</p>
+          <form method="POST" class="row">
+            <input type="hidden" name="id" value={b.id} /><input type="hidden" name="at" value={b.startsAt ?? ''} />
+            <button name="what" value="confirmed" aria-label="Confirm {b.memberHandle}, {at(b)}">Confirm</button>
+            <button name="what" value="declined" class="ghost" aria-label="I can't make it: {b.memberHandle}, {at(b)}">I can't make it</button>
+          </form>
+        </li>
+      {/each}</ul>
+    {:else}<p>No man is waiting for an answer{data.mode ? ` for ${data.mode}` : ''}.</p>{/if}
+
+    <h2>Coming up</h2>
+    {#if data.upcoming.length}
+      <ul>{#each data.upcoming as b (b.id)}
+        <li data-booking={b.id}>
+          <h3>{b.memberHandle}</h3><p>{at(b)} · {b.mode}</p>
+          {#if b.shared}<a class="back" href="/expert/bookings/{b.id}">{b.memberHandle} shared his name and area: open it</a>{/if}
+          {#if b.startsAt}
+            <a class="back" href="/expert/bookings/{b.id}/calendar" aria-label="Add to my calendar: {b.memberHandle}, {at(b)}">Add to my calendar</a>
+            <details>
+              <summary>Can't make it any more?</summary>
+              <form method="POST">
+                <input type="hidden" name="id" value={b.id} /><input type="hidden" name="at" value={b.startsAt} />
+                <p>He is told that you can't make it after all, that it is not about him, and that he can pick another time. You can't undo this.</p>
+                <button name="what" value="off" aria-label="Call it off: {b.memberHandle}, {at(b)}">Call it off</button>
+              </form>
+            </details>
+          {/if}
+        </li>
+      {/each}</ul>
+    {:else}<p>Nothing coming up{data.mode ? ` for ${data.mode}` : ''}.</p>{/if}
+
+    <h2>Past</h2>
+    {#if data.past.length}
+      <ul>{#each data.past as b (b.id)}<li data-booking={b.id}><h3>{b.memberHandle}</h3><p>{at(b)} · {b.mode}. {was(b)}</p></li>{/each}</ul>
+      {#if data.past.length === 50}<p>The latest 50 are shown.</p>{/if}
+    {:else}<p>Nothing yet{data.mode ? ` for ${data.mode}` : ''}.</p>{/if}
+  {/if}
+  <a class="back" href="/expert">Back to the on-call desk</a>
+</main>
+
+<style>
+  nav a { padding: 0 12px; }
+  nav a[aria-current] { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 3px; }
+  nav a:not([aria-current]) { text-decoration: none; }
+  summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; }
+  details form { display: flex; flex-direction: column; gap: 10px; }
+</style>

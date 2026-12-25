@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 181,
-    "partly": 75,
+    "partly": 80,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 20,
     "test-only": 11,
-    "not-found": 259,
+    "not-found": 254,
     "stub": 3,
     "not-started": 8,
     "blocked": 0,
@@ -4499,10 +4499,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts",
+      "note": "F163: requests, coming up, past; by how they talk; a calendar file per session. No Funded or Waitlisted tag; calendar sync is roadmap"
     },
     {
       "code": "PR-22",
@@ -4510,10 +4510,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts",
+      "note": "F163: confirm, or say he can't make it and the man is asked to pick another; the professional can't put forward a time himself"
     },
     {
       "code": "PR-23",
@@ -4521,10 +4521,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts",
+      "note": "F163: a confirmed session can be called off until it starts, and the man is told it is not about him; no no-show mark (pay for one is OPEN)"
     },
     {
       "code": "PR-24",
@@ -4829,10 +4829,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/staff/record — tests/e2e/staff-record.spec.ts, tests/tier1/staff-record.test.ts",
+      "note": "F164: his own entries in plain words, the reason he gave, and when his reading was stopped; no link to what the system watches (MD-21 is not built), no notice acknowledgements, no Flexes"
     },
     {
       "code": "PR-43",
@@ -5313,10 +5313,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/staff/record — tests/e2e/staff-record.spec.ts, tests/tier1/staff-record.test.ts",
+      "note": "F164: his own entries in plain words, the reason he gave, and when his reading was stopped; no link to what the system watches (MD-21 is not built), no notice acknowledgements, no Flexes"
     },
     {
       "code": "MD-23",

@@ -112,8 +112,10 @@
     <p class="empty">No open tickets.</p>
   {/if}
 
+  <p class="alerts-link"><a href="/staff/record" data-sveltekit-reload>My record: what is written down about your work</a></p>
   <!-- M3.6: session requests from members (handle, slot, mode — nothing else is stored) -->
   <h2 class="section">Session requests</h2>
+  <p><a class="shared" href="/expert/bookings" data-sveltekit-reload>All your sessions: requests, coming up, past</a></p>
   {#if data.bookings.length === 0}<p class="empty">No session requests.</p>{/if}
   <ul class="tickets">
   {#each data.bookings as b (b.id)}

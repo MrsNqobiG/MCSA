@@ -1,0 +1,53 @@
+import { getPool } from './db';
+
+/**
+ * F164 (PR-42, MD-22) — what MCSA records about a staff member's own work, for him to read. AUDIT store, his own entries only: the
+ * session decides whose. Newest first. Nobody else's name, no id and no words of a man: the log never held the words, and an id that is
+ * in it is left out here. An entry this list has no words for is still shown, by the name it is recorded under: nothing is kept from him.
+ */
+export const DID: Record<string, string> = {
+  'account.created': 'You opened your account', 'auth.signin': 'You signed in', 'auth.failed': 'A sign-in did not work', 'auth.recovered': 'You used a recovery code',
+  'auth.recovery_failed': 'A recovery code did not work', 'auth.recovery_codes_regenerated': 'You made new recovery codes', 'auth.signout_others': 'You signed out your other phones',
+  'auth.mfa_enrolled': 'You set up the second step', 'auth.mfa_ok': 'You passed the second step', 'auth.mfa_failed': 'The second step did not work', 'auth.passkey_enrolled': 'You added a passkey', 'auth.passkey_ok': 'You used a passkey',
+  'clinical.decrypt': 'You opened a help request', 'registration.decrypt': "You opened a professional's registration number", 'question.decrypt': 'You opened a question', 'details.decrypt': 'You opened a name and area a man shared',
+  'credential.viewed': "You opened a professional's document", 'decrypt.refused_held': 'You tried to open something while your reading was stopped', 'decrypt.released': "You let a colleague's reading start again",
+  'decrypt.held': 'Your reading was stopped: many private things opened in a short time',
+  'question.paused': 'Opening questions was paused for you: many in a short time', 'details.paused': 'Opening shared details was paused for you: many in a short time',
+  'ticket.claimed': 'You took a ticket', 'ticket.progress': 'You wrote down a step on a ticket', 'ticket.returned': 'A ticket went back to the queue', 'clinical.care_read': 'You opened a care conversation', 'clinical.care_posted': 'You wrote in a care conversation', 'clinical.care_closed': 'You closed a care conversation',
+  'oncall.on': 'You went on call', 'oncall.off': 'You went off call', 'staff.alert_device_added': 'You added a phone for alerts', 'staff.alert_device_removed': 'You removed a phone for alerts',
+  'question.answered': 'You answered a question', 'booking.confirmed': 'You confirmed a session', 'booking.declined': "You said you couldn't make a session", 'booking.called_off': 'You called off a session',
+  'expert.profile_saved': 'You saved your professional details', 'expert.credential_uploaded': 'You sent in a document', 'expert.submitted_for_review': 'You asked to be checked', 'expert.verified': 'You approved a professional', 'expert.declined': 'You turned down a professional', 'verify.queue_viewed': 'You opened the list of professionals to check',
+  'report.decided': 'You decided a report', 'second_look.decided': 'You decided a second look', 'moderate.queue_viewed': 'You opened the reports', 'moderate.decisions_viewed': 'You opened the list of decisions', 'review.queue_viewed': 'You opened the review queue', 'review.marked_reviewed': 'You marked a post as looked at',
+  'rally.opened': 'You opened a rally', 'rally.declined': 'You said no to a rally', 'rally.word_reviewed': 'You looked at words on a rally', 'crew.decided': 'You decided about a crew', 'crew.held': 'You held a crew', 'crew.move_offered': 'You offered a man another crew', 'crew.award_name_decided': "You decided a crew's award name",
+  'fireside.request_decided': 'You decided about a new Fireside', 'room.rules_set': "You changed a Fireside's rules", 'fund.decided': 'You decided about the fund', 'fund.money': "You wrote down the fund's money", 'contact.answered': 'You answered a message to the team', 'goodbye.removed': 'You removed what a man wrote when he left',
+  'grootman.suggested': 'You suggested a grootman', 'grootman.suggestion_withdrawn': 'You took back a suggestion', 'grootman.role_ended': "You ended a grootman's role", 'grootman.role_given_back': 'You gave a grootman his role back',
+  'sponsor.added': 'You added a sponsor', 'sponsor.code_issued': 'You made a sponsor code', 'sponsor.code_taken_back': 'You took back a sponsor code', 'sponsor.pool_set': "You set a sponsor's sessions", 'award.period_opened': 'You opened an award', 'award.period_closed': 'You closed an award',
+  'evidence.exported': 'You exported the evidence file', 'audit.chain_checked': 'You checked the log', 'sessions.desk_viewed': 'You opened the sessions page', 'lockdown.started': 'You started a security lockdown', 'lockdown.not_started': 'You tried to start a lockdown', 'lockdown.ended': 'You ended a lockdown', 'lockdown.unlock_vote': 'You voted to end a lockdown', 'room.weekly_opened': 'You opened a weekly thread', 'room.weekly_closed': 'You closed a weekly thread',
+  'lockdown.break_glass': 'You opened something during a lockdown'
+};
+/** Pages that show other people: which one, in words, and how many he saw. */
+const SEEN: Record<string, string> = {
+  distress_review: 'the review queue', report_review: 'the reports', report_filed: 'who sent the reports', rally_review: 'the rally requests', booking: 'the sessions', expert_file: "a professional's file", fireside_request: 'the Fireside requests',
+  second_look: 'the second looks', crew_request: 'the crew requests', fund_request: 'the fund requests', contact_note: 'the messages to the team', grootman_break: 'the grootmen page', grootman_away: 'the grootmen page', grootman_match: 'the grootmen page', grootman_leaving: 'the grootmen page'
+};
+const PAGE = 50;
+export interface RecordLine { at: string; did: string; reason: string | null }
+export async function myStaffRecord(me: string, before: string | null = null): Promise<{ lines: RecordLine[]; older: string | null }> {
+  const { rows } = await getPool('audit').query(
+    `SELECT l.id::text AS place, l.at, l.event_type AS type, l.meta->>'reason' AS reason, l.meta->>'what' AS what, jsonb_array_length(CASE WHEN jsonb_typeof(l.meta->'subjects') = 'array' THEN l.meta->'subjects' ELSE '[]' END) AS men
+       FROM audit.log l WHERE l.actor = $1 AND ($2::bigint IS NULL OR l.id < $2::bigint) ORDER BY l.id DESC LIMIT $3`, [me, before, PAGE + 1]);
+  const lines = rows.slice(0, PAGE);
+  return {
+    lines: lines.map((r) => ({
+      at: r.at.toISOString(),
+      did: r.type === 'record.read' ? `You opened ${(r.what && SEEN[r.what]) || 'a staff page'}, with ${r.men === 1 ? '1 person' : `${r.men} people`} on it` : (DID[r.type] ?? `Recorded as "${r.type}"`),
+      reason: /\.decrypt$/.test(r.type) && r.reason ? String(r.reason).slice(0, 300) : null // the reason he gave himself, and only that
+    })),
+    older: rows.length > PAGE ? lines[PAGE - 1].place : null
+  };
+}
+/** The times his reading was stopped, and when it started again. OPERATIONAL store. Who let it start again is not said: he can ask. */
+export async function myHolds(me: string): Promise<{ from: string; until: string | null; note: string | null }[]> {
+  const { rows } = await getPool('operational').query('SELECT held_at, released_at, release_note FROM operational.staff_holds WHERE account_id = $1 ORDER BY held_at DESC LIMIT 20', [me]);
+  return rows.map((r) => ({ from: r.held_at.toISOString(), until: r.released_at?.toISOString() ?? null, note: r.release_note }));
+}

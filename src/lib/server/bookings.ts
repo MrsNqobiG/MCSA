@@ -104,6 +104,42 @@ export async function decideBooking(expertId: string, bookingId: string, decisio
   return { ok: true };
 }
 
+/**
+ * PR-23 (F163): a professional can't make a session he had confirmed. Until it starts, and only for the time on his screen. The man
+ * reads that the time can't happen and that it is not about him; his row says the same as a time that was never possible.
+ */
+export async function callOffBooking(expertId: string, bookingId: string, seen: string): Promise<{ ok: true } | { ok: false; reason: 'moved' | 'started' | 'not_yours_or_done' }> {
+  const op = getPool('operational');
+  const r = await op.query(
+    `UPDATE operational.bookings SET status = 'declined', decided_at = now() WHERE id = $1 AND expert_account_id = $2 AND status = 'confirmed' AND starts_at > now() AND date_trunc('milliseconds', starts_at) = $3::timestamptz
+     RETURNING member_account_id AS member, day, time`, [bookingId, expertId, seen]);
+  if (!r.rowCount) {
+    const b = (await op.query(`SELECT status, starts_at AS at FROM operational.bookings WHERE id = $1 AND expert_account_id = $2`, [bookingId, expertId])).rows[0];
+    if (b?.status === 'confirmed' && b.at && b.at.getTime() <= Date.now()) return { ok: false, reason: 'started' };
+    return { ok: false, reason: b && ['requested', 'confirmed'].includes(b.status) ? 'moved' : 'not_yours_or_done' };
+  }
+  await auditEvent(expertId, 'booking.called_off', { bookingId });
+  void notify(r.rows[0].member, 'Mentions', lines.bookingCalledOff(await handleOf(expertId), r.rows[0].day, r.rows[0].time), bookingId, 'booking');
+  return { ok: true };
+}
+
+/** N46: his own sessions. Handles and times only; `memberId` is for each man's own access log and never leaves the server. */
+export async function expertCalendar(expertId: string, mode: Mode | null): Promise<{ requests: DeskBooking[]; upcoming: DeskBooking[]; past: DeskBooking[] }> {
+  const pick = (when: string, order: string, most: number) => getPool('operational').query(
+    `SELECT b.id, a.handle AS "memberHandle", b.member_account_id::text AS "memberId", b.mode, b.day, b.time, b.starts_at AS "startsAt", b.status, b.created_at AS "createdAt"
+       FROM operational.bookings b JOIN operational.accounts a ON a.id = b.member_account_id
+      WHERE b.expert_account_id = $1 AND ($2::text IS NULL OR b.mode = $2) AND ${when} ORDER BY ${order} LIMIT ${most}`, [expertId, mode]).then((r) => r.rows as DeskBooking[]);
+  const [requests, upcoming, past] = await Promise.all([
+    pick(`b.status = 'requested' AND (b.starts_at IS NULL OR b.starts_at > now())`, 'b.starts_at NULLS LAST, b.id', 100),
+    pick(`b.status = 'confirmed' AND (b.starts_at IS NULL OR b.starts_at > now())`, 'b.starts_at NULLS LAST, b.id', 100),
+    pick(`(b.starts_at <= now() OR b.status IN ('declined', 'cancelled'))`, 'b.starts_at DESC NULLS LAST, b.id', 50)]);
+  return { requests, upcoming, past };
+}
+/** the start of one confirmed session of his, for his own calendar */
+export async function confirmedStart(expertId: string, bookingId: string): Promise<Date | null> {
+  return (await getPool('operational').query(`SELECT starts_at AS at FROM operational.bookings WHERE id = $1 AND expert_account_id = $2 AND status = 'confirmed'`, [bookingId, expertId])).rows[0]?.at ?? null;
+}
+
 /** HP-28: until it starts. The professional is told; no reason is asked and nothing counts against him. */
 export async function cancelBooking(memberId: string, bookingId: string): Promise<{ ok: true } | { ok: false; reason: string }> {
   const op = getPool('operational');

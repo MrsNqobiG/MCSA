@@ -8460,3 +8460,20 @@ Limits first. Two steps by two people: an admin ends the role, a moderator decid
 - **The note** is encrypted, never in the log, and is in his own data copy. Migration 0094.
 GUARD: `tests/tier1/grootman-pause.test.ts`
 GUARD: `tests/e2e/grootman-pause.spec.ts`
+
+### F163 — A professional sees all his sessions and can call one off (N46, PR-22, PR-23) (25 Dec 2026)
+Limits first. He can't suggest another time himself, mark a man who did not come, or see if a session is paid for by a sponsor. The past list says what was agreed, never that a session happened, and shows the latest 50. The words are not reviewed.
+- **Your sessions:** requests, coming up and past, with a filter for call, video or text. Handles and times only. Each man on the page has the read in his own log.
+- **He can't make it any more:** until the start, he can call off a session he confirmed. The man is told at once that it is not about him and that he can pick another time, and that time is free again. If the man moved the time first, nothing happens until the professional has seen the new one.
+- **His calendar:** one file per confirmed session. It says "MCSA appointment" and the start, never a name.
+GUARD: `tests/tier1/booking-expert.test.ts`
+GUARD: `tests/e2e/expert-bookings.spec.ts`
+
+### F164 — Staff can read what is written down about their own work (PR-42, MD-22) (25 Dec 2026)
+Limits first. The page that says what the system watches for (MD-21) is not built, so it is not linked; the team board (Flexes) waits on the lawyer. The words are not reviewed. A correction is a note to the team: the log itself can't be changed.
+- **My record**, one page for professionals, moderators and admins, linked from each desk. His own entries only, newest first, 50 at a time, in plain words, with the reason he gave when he opened something private. No man is named, no id is shown, and there is no score.
+- **When his reading was stopped** by the check on many private reads: from when, to when, and what the admin wrote.
+- An entry with no words yet is still shown, by the name it is recorded under, so nothing is kept from him. A test fails when the code writes a new kind of staff entry that has no words.
+GUARD: `tests/unit/staff-record-words.test.ts`
+GUARD: `tests/tier1/staff-record.test.ts`
+GUARD: `tests/e2e/staff-record.spec.ts`

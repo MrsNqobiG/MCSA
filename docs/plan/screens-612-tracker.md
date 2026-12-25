@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 181 |
-| partly works | 75 |
+| partly works | 80 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 20 |
 | named in a test only | 11 |
-| not found in code | 259 |
+| not found in code | 254 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 8 |
 | roadmap, not in scope now | 4 |
@@ -33,8 +33,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 10 | 14 | 0 | 0 | 0 | 1 | 0 | 28 | 0 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 6 | 1 | 0 | 2 | 0 | 4 | 0 | 59 | 0 | 0 | 2 | 2 |
-| §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 32 | 0 | 1 | 0 | 3 |
+| §8 Professional (pro) journey | 6 | 5 | 0 | 2 | 0 | 4 | 0 | 55 | 0 | 0 | 2 | 2 |
+| §9 Moderators | 2 | 2 | 0 | 0 | 0 | 1 | 0 | 31 | 0 | 1 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 1 | 0 | 0 | 0 | 1 | 1 | 1 | 46 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 9 | 4 | 0 | 4 | 0 | 1 | 0 | 31 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
@@ -485,9 +485,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-19 | Practice shift | [D] keep | not found in code | text search |  |
 | PR-20 | Ask an expert inbox | [D] changed | works (checked) | set by hand | /expert/questions — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026) — F95: when each was asked, no words, nothing about the man |
 | PR-21 | Answer a question | [D] keep | works (checked) | set by hand | /expert/questions/[id] — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026) — F95: opened by his press (counted and logged by the store), answered once; what to do when a question shows danger is not decided (clinician) |
-| N46 | Bookings list | [P] changed | not found in code | text search |  |
-| PR-22 | Booking request detail | [P] keep | not found in code | text search |  |
-| PR-23 | Reschedule, cancel or no-show | [P] keep | not found in code | text search |  |
+| N46 | Bookings list | [P] changed | partly works | set by hand | /expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts — F163: requests, coming up, past; by how they talk; a calendar file per session. No Funded or Waitlisted tag; calendar sync is roadmap |
+| PR-22 | Booking request detail | [P] keep | partly works | set by hand | /expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts — F163: confirm, or say he can't make it and the man is asked to pick another; the professional can't put forward a time himself |
+| PR-23 | Reschedule, cancel or no-show | [P] keep | partly works | set by hand | /expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts — F163: a confirmed session can be called off until it starts, and the man is told it is not about him; no no-show mark (pay for one is OPEN) |
 | PR-24 | Details he shared with you | [D] changed | not found in code | text search |  |
 | PR-48 | Request journal entries | [D] NEW | not found in code | text search |  |
 | PR-49 | Shared journal entries | [D] NEW | not found in code | text search |  |
@@ -515,7 +515,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N48 | Supervision | [P] keep | not found in code | text search |  |
 | PR-53 | Pro huddle | [D] NEW | not found in code | text search |  |
 | PR-41 | What the system watches | [-] MERGED into MD-21 | removed or merged | list disposition | MERGED into MD-21 |
-| PR-42 | My record | [D] changed | not found in code | text search |  |
+| PR-42 | My record | [D] changed | partly works | set by hand | /staff/record — tests/e2e/staff-record.spec.ts, tests/tier1/staff-record.test.ts — F164: his own entries in plain words, the reason he gave, and when his reading was stopped; no link to what the system watches (MD-21 is not built), no notice acknowledgements, no Flexes |
 | PR-43 | Exposure and breaks | [D] keep | not found in code | text search |  |
 | PR-44 | Awards and ratings (professional view) | [P] changed | not found in code | text search |  |
 | N50 | CPD course | [D] changed | not found in code | text search |  |
@@ -564,7 +564,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-19 | Policy library and runbook | [P] keep | not found in code | text search |  |
 | MD-20 | Practice shift | [P] keep | not found in code | text search |  |
 | MD-21 | What the system watches you for | [P] changed | not found in code | text search |  |
-| MD-22 | My record | [P] changed | not found in code | text search |  |
+| MD-22 | My record | [P] changed | partly works | set by hand | /staff/record — tests/e2e/staff-record.spec.ts, tests/tier1/staff-record.test.ts — F164: his own entries in plain words, the reason he gave, and when his reading was stopped; no link to what the system watches (MD-21 is not built), no notice acknowledgements, no Flexes |
 | MD-23 | Moderation log (audit trail view) | [P] keep | not found in code | text search |  |
 | MD-24 | Moderator alert settings | [P] changed | not found in code | text search |  |
 | MD-25 | Access paused or removed | [P] keep | not found in code | text search |  |

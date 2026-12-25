@@ -96,6 +96,7 @@ export const lines = {
   secondLook: () => 'A second moderator has looked again. The answer is in Staff notices.',
   bookingConfirmed: (expert: string, day: string, time: string) => `${expert} confirmed ${day}, ${time}.`,
   bookingDeclined: (expert: string) => `${expert} could not make that time. Pick another.`,
+  bookingCalledOff: (expert: string, day: string, time: string) => `${expert} can't make ${day}, ${time} after all. It is not about you. You can pick another time.`,
   bookingRequested: (member: string, day: string, time: string) => `${member} asked for a session: ${day}, ${time}.`,
   bookingMoved: (member: string, day: string, time: string) => `${member} moved his session. New time to answer: ${day}, ${time}.`,
   bookingCancelled: (member: string, day: string, time: string) => `${member} cancelled: ${day}, ${time}.`,
@@ -171,6 +172,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'backAnswer': return '/better-man/plans';
     case 'welcome': return '/majita/new-brothers';
     case 'booking': return '/profile/pros';
+    case 'booking_for_you': return '/expert/bookings';
     case 'booking_reminder': return ref ? `/bookings/confirmation?id=${ref}` : '/bookings';
     default: return null;
   }

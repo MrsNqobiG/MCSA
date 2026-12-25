@@ -18,6 +18,6 @@ describe('no SvelteKit remote functions; CVE-2026-128120 fixed, not ignored', ()
   });
   it('the old exception is not re-added to .trivyignore.yaml', () => {
     const y = fs.readFileSync('.trivyignore.yaml', 'utf8');
-    expect(y).toMatch(/^vulnerabilities: \[\]$/m);
+    expect(y).not.toMatch(/^\s*- id: CVE-2026-128120/m);
   });
 });

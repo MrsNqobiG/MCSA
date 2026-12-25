@@ -7908,3 +7908,13 @@ Limits first: a change to a test, not to the app. Main's first own full run (`b4
 - The page asks who he is as it opens. The test cleared his session before that answer had come, so the page rightly took him for a visitor and had no sign-out to tell him about. Shown by slowing that answer by 1.5 s: the old test failed in the same place with the same message, the new one passed.
 - The test now waits until his own picture shows, then signs him out. Nothing it checks was taken away.
 GUARD: `tests/e2e/profile-scene.spec.ts`
+
+### G79 — A brighter, warmer dark mode (25 Dec 2026)
+- **Limits first:** checked in Chromium on a computer, not on a real phone or by a man. All 183 signed-out pages and states, and the staff and admin pages signed in, had their contrast read in dark mode at 320 px, once, by hand-run scripts; CI reads the main app screens in dark mode, the rest in light mode only.
+- **Operator, 25 Dec** (through the supervisor): "I want more contrast for the dark mode", then "Yes, build it". Dark cards were 1.04:1 on the page; now 1.19:1. No value moved from the ones he was shown.
+- **Built:** the values are recorded in `theme.website.json` as a dark departure and generated. `--lk-lift`, `--lk-hair` and a new `--lk-lamp` (the warm light) are dark only.
+- **Near miss:** as first written, the light was a background on `.lk`. The see-through layer behind sheets, menus and pop-ups is an `.lk` too, so in dark mode it would have covered the page. It is a variable now.
+- **Near miss:** the heavy-day cards inside dark screens take the dark theme's colours, and help and crisis screens take its accents. Both are pinned to the values they had.
+- **DEFECT (older):** in dark mode a link inside a sentence was told apart by colour alone (2.03:1; 3:1 is the floor) on the standalone pages. It is underlined now.
+- axe can't read contrast over a gradient and skips those words silently. The dark sweep turns the light off while it reads, and the words over the light are computed where it is strongest.
+GUARD: `tests/unit/website-palette.test.ts` (the recorded list, card against page at least 1.15:1, words over the light, help values pinned, no background on the dark rule), `tests/e2e/dark-mode.spec.ts` (help surfaces, sheets, links in sentences), `tests/e2e/look-modes.spec.ts`

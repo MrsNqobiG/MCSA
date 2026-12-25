@@ -1586,8 +1586,8 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/journal — tests/e2e/journal.spec.ts, tests/unit/journal.test.ts",
-      "note": "the card shows on his phone only and opens the help card; the numbers are not on the card itself, and N17 and N24 do not exist; wording CLINICIAN-UNSIGNED"
+      "evidence": "/journal — tests/e2e/journal.spec.ts (chromium, firefox, mobile Safari, 24 Dec 2026), tests/unit/journal.test.ts",
+      "note": "F98: the card shows on his phone only, with the help numbers on it (they show with no signal), a link to the help card and Not now. Call my net (N17) and My safety plan (N24) do not exist; wording CLINICIAN-UNSIGNED"
     },
     {
       "code": "BM-13",

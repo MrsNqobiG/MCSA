@@ -8484,3 +8484,10 @@ Limits first. The numbers are first settings, tried on made-up data only; a secu
 - A test fails when a check is added that the page leaves out.
 GUARD: `tests/unit/staff-watch.test.ts`
 GUARD: `tests/e2e/staff-record.spec.ts`
+
+### F166 — A professional pauses for a while (PR-45) (25 Dec 2026)
+Limits first. Stepping back for good is not built: it needs the handover of open work, and who keeps the clinical record is a lawyer's question. There is no day to come back on; he comes back himself. The words are not reviewed.
+- One press, no reason asked. Men no longer see him in the list and can't ask him for a session or a question. What was already agreed stands, and the page says what is still with him. One press brings him back.
+- It never changes the on-call switch or a ticket he holds, so nobody drops off the crisis roster by pausing. The page says if he is on call. Migration 0095.
+GUARD: `tests/tier1/booking-expert.test.ts`
+GUARD: `tests/e2e/expert-bookings.spec.ts`

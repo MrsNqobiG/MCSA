@@ -1,3 +1,4 @@
+import { openToMen } from './expert-pause';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
@@ -184,6 +185,6 @@ export async function decideVerification(staff: { accountId: string; role: strin
 export async function listVerifiedExperts() {
   const { rows } = await getPool('operational').query(
     `SELECT a.handle, p.profession, p.languages FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
-      WHERE a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL ORDER BY a.handle LIMIT 100`);
+      WHERE a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL AND ${openToMen('a.id')} ORDER BY a.handle LIMIT 100`);
   return rows.map((r) => ({ handle: r.handle, profession: r.profession, languages: r.languages as string[], verified: true }));
 }

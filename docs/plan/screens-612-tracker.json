@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 181,
-    "partly": 81,
+    "partly": 82,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 20,
     "test-only": 11,
-    "not-found": 253,
+    "not-found": 252,
     "stub": 3,
     "not-started": 8,
     "blocked": 0,
@@ -4873,10 +4873,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/expert/pause — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts",
+      "note": "F166: the pause and coming back; stepping back for good, with the handover, is not built"
     },
     {
       "code": "PR-46",

@@ -112,6 +112,7 @@
     <p class="empty">No open tickets.</p>
   {/if}
 
+  <p class="alerts-link"><a href="/expert/pause" data-sveltekit-reload>Pause for a while, or come back</a></p>
   <p class="alerts-link"><a href="/staff/record" data-sveltekit-reload>My record: what is written down about your work</a></p>
   <!-- M3.6: session requests from members (handle, slot, mode — nothing else is stored) -->
   <h2 class="section">Session requests</h2>

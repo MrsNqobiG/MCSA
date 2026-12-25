@@ -1193,6 +1193,11 @@
       "status": "partly",
       "evidence": "/staff/watch — tests/e2e/staff-record.spec.ts, tests/unit/staff-watch.test.ts",
       "note": "F165: every check in words, with the numbers in use; needs signal (no saved copy), and grootmen have their own page (GM-31)"
+    },
+    "PR-45": {
+      "status": "partly",
+      "evidence": "/expert/pause — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts",
+      "note": "F166: the pause and coming back; stepping back for good, with the handover, is not built"
     }
   }
 }

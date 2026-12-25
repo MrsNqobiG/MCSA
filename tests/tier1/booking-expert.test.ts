@@ -44,6 +44,22 @@ describe.skipIf(!HAVE_DB)("the professional's sessions (Tier 1, F163)", () => {
     const log = (await owner.query(`SELECT meta::text AS meta FROM audit.log WHERE actor = $1 AND event_type = 'booking.called_off'`, [e.id])).rows; expect(log).toHaveLength(1); expect(log[0].meta).not.toContain(m.id);
   });
 
+  it('F166 (PR-45): paused, men cannot find him, ask for a session, move one to him or ask a question; what was agreed stands; back, it all opens', async () => {
+    const [ps, ex, aq] = await Promise.all([import('../../src/lib/server/expert-pause'), import('../../src/lib/server/experts'), import('../../src/lib/server/ask-expert')]);
+    const m = await account('member'), e = await account('expert'), b = await ask(m, e, 48); await bk.decideBooking(e.id, b, 'confirmed'); await bk.setOnCall(e.id, true);
+    await owner.query(`INSERT INTO operational.expert_profiles (account_id, profession, years_band, languages) VALUES ($1, 'Counsellor', '3–5', '{English}') ON CONFLICT DO NOTHING`, [e.id]);
+    const listed = async () => (await ex.listVerifiedExperts()).some((x) => x.handle === e.handle);
+    expect(await ps.pausedSince(e.id)).toBeNull();
+    await Promise.all([ps.pause(e.id), ps.pause(e.id)]); const since = await ps.pausedSince(e.id); expect(since).toBeTruthy(); await ps.pause(e.id); expect(await ps.pausedSince(e.id)).toBe(since);
+    expect(await listed()).toBe(false); expect((await bk.availability(e.handle)).ok).toBe(false);
+    expect(await bk.requestBooking(m.id, e.handle, { mode: 'Call', day: slot(72).day, time: slot(72).time })).toEqual({ ok: false, reason: 'no_such_expert' });
+    expect(await bk.moveBooking(m.id, b, slot(96))).toEqual({ ok: false, reason: 'no_such_expert' });
+    expect(await aq.askExpert({ accountId: m.id, expertHandle: e.handle, text: 'synthetic question', consented: true })).toEqual({ ok: false, reason: 'not_available' });
+    expect((await row(b)).status).toBe('confirmed'); expect((await bk.onCallState(e.id))!.active).toBe(true); // a pause never takes anyone off call
+    await ps.comeBack(e.id); await ps.comeBack(e.id); expect(await ps.pausedSince(e.id)).toBeNull(); expect((await bk.availability(e.handle)).ok).toBe(true); await ask(m, e, 72);
+    expect((await owner.query(`SELECT event_type FROM audit.log WHERE actor = $1 AND event_type LIKE 'expert.%' ORDER BY id`, [e.id])).rows.map((x) => x.event_type)).toEqual(['expert.paused', 'expert.back']);
+  });
+
   it('a session that has started cannot be called off', async () => {
     const m = await account('member'), e = await account('expert'), b = await ask(m, e, 48); await bk.decideBooking(e.id, b, 'confirmed'); await at(b, '-1 minute');
     expect(await bk.callOffBooking(e.id, b, (await row(b)).starts_at.toISOString())).toEqual({ ok: false, reason: 'started' }); expect((await row(b)).status).toBe('confirmed');

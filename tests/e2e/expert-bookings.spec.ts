@@ -38,3 +38,18 @@ test('a request is confirmed, saved to his calendar and called off, and the man 
     await m.goto('/?screen=notifs'); await expect(m.locator('main')).toContainText('It is not about you. You can pick another time.');
   } finally { await ec.close(); await mc.close(); }
 });
+
+test('F166: he pauses and men no longer find him; he comes back', async ({ browser, baseURL }) => {
+  const VP = { viewport: { width: 320, height: 640 }, ignoreHTTPSErrors: true, serviceWorkers: 'block' as const, baseURL };
+  const ec = await browser.newContext(VP);
+  try {
+    const e = await ec.newPage(), expert = await signInAsSyntheticExpert(e);
+    test.skip(!expert, 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+    const open = async () => (await e.request.get(`/api/experts/${expert}/availability`)).status();
+    expect(await open()).toBe(200);
+    await e.goto('/expert'); await e.getByRole('link', { name: 'Pause for a while, or come back' }).click(); await clean(e);
+    await e.getByRole('button', { name: 'Pause now' }).click(); await expect(e.getByRole('heading', { name: 'You are paused' })).toBeVisible(); await clean(e);
+    expect(await open()).toBe(404);
+    await e.getByRole('button', { name: "I'm back" }).click(); await expect(e.getByRole('heading', { name: 'Pause for a while' })).toBeVisible(); expect(await open()).toBe(200);
+  } finally { await ec.close(); }
+});

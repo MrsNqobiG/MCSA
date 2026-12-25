@@ -16,6 +16,7 @@
  * NOT built: what a professional does when a question shows danger ⟦CLINICIAN-UNSIGNED⟧, how long an answer may take, and
  * how long questions are kept (config/retention.v0.json).
  */
+import { openToMen } from './expert-pause';
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import cfg from '../../../config/ask-expert.v0.json';
@@ -62,7 +63,7 @@ export async function askExpert(input: { accountId: string; expertHandle: string
   if (input.consented !== true) return { ok: false, reason: 'consent' };
   const pro = (await getPool('operational').query(
     `SELECT a.id, p.profession FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
-      WHERE lower(a.handle) = $1 AND a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL`,
+      WHERE lower(a.handle) = $1 AND a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL AND ${openToMen('a.id')}`,
     [canonicalHandle(input.expertHandle)])).rows[0] as { id: string; profession: string } | undefined;
   const type = pro && Object.hasOwn(TYPES, pro.profession) ? TYPES[pro.profession] : null;
   if (!pro || !type || pro.id === input.accountId) return { ok: false, reason: 'not_available' };

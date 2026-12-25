@@ -1,6 +1,7 @@
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { notify, lines } from './notifications';
+import { openToMen } from './expert-pause';
 import timeCfg from '../../../config/bookings.v0.json';
 
 /**
@@ -41,7 +42,7 @@ export async function requestBooking(memberId: string, expertHandle: string, slo
   const startsAt = nextSlot(slot.day, slot.time);
   if (!startsAt) return { ok: false, reason: 'bad_slot' };
   const op = getPool('operational');
-  const ex = (await op.query(`SELECT id, handle FROM operational.accounts WHERE lower(handle) = lower($1) AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL`, [expertHandle])).rows[0];
+  const ex = (await op.query(`SELECT id, handle FROM operational.accounts WHERE lower(handle) = lower($1) AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL AND ${openToMen('accounts.id')}`, [expertHandle])).rows[0];
   if (!ex) return { ok: false, reason: 'no_such_expert' };
   if (ex.id === memberId) return { ok: false, reason: 'self' };
   const open = (await op.query(`SELECT count(*)::int n FROM operational.bookings WHERE member_account_id = $1 AND status = 'requested' AND (starts_at IS NULL OR starts_at > now())`, [memberId])).rows[0].n; // F21: one nobody answered in time no longer blocks him
@@ -172,7 +173,7 @@ export async function moveBooking(memberId: string, bookingId: string, to: { day
          FROM operational.accounts a
         WHERE b.id = $1 AND b.member_account_id = $2 AND b.status IN ('requested', 'confirmed') AND b.starts_at IS DISTINCT FROM $5::timestamptz
           AND (b.starts_at IS NULL OR b.starts_at > now() + make_interval(mins => $6))
-          AND a.id = b.expert_account_id AND a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL
+          AND a.id = b.expert_account_id AND a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL AND ${openToMen('a.id')}
        RETURNING b.expert_account_id AS expert`, [bookingId, memberId, to.day.slice(0, 12), to.time.slice(0, 8), startsAt, timeCfg.leadMinutes]);
   } catch (e) {
     if ((e as { code?: string }).code === '23505') return { ok: false, reason: 'slot_taken' };
@@ -218,7 +219,7 @@ export type AvailDay = { dow: string; d: string; date: string; times: { time: st
  */
 export async function availability(expertHandle: string, now: Date = new Date()): Promise<{ ok: true; days: AvailDay[] } | { ok: false; reason: 'no_such_expert' }> {
   const op = getPool('operational');
-  const ex = (await op.query(`SELECT id FROM operational.accounts WHERE lower(handle) = lower($1) AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL`, [expertHandle])).rows[0];
+  const ex = (await op.query(`SELECT id FROM operational.accounts WHERE lower(handle) = lower($1) AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL AND ${openToMen('accounts.id')}`, [expertHandle])).rows[0];
   if (!ex) return { ok: false, reason: 'no_such_expert' };
   const off = timeCfg.utcOffsetMinutes * 60_000;
   const local = new Date(now.getTime() + off);

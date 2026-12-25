@@ -8816,6 +8816,8 @@ GUARD: `tests/e2e/empty-states.spec.ts`
 GUARD: `tests/e2e/needs-signal.spec.ts` (the first four failed before), `tests/unit/form-sends.test.ts`, `tests/tier1/firesides-community.test.ts`
 - **Also:** in the inbox, "Remove" on words that could not be sent took them away for good on one press. It asks first now. GUARD: `tests/e2e/dm.spec.ts`
 - **MY MISS (F156):** the older messages test still expected half-typed words to stay after a log-out in another tab, which F156 changed on purpose. It failed 5 of 5; nobody had run it since. The app was right. The test now checks both: the page that hears of it goes blank, the page that has not heard keeps every check it had. GUARD: `tests/e2e/dm.spec.ts`
+- **DEFECT (Safari, found by its own run):** the 15-second limit did nothing on an iPhone. Safari calls every request that is given up "aborted", whatever the reason, and the framework says nothing after an abort, so the button waited for ever. The limit now runs on its own clock, and the form kit sends for itself. GUARD: `tests/e2e/needs-signal.spec.ts` (failed on Safari before)
+- **DEFECT:** "Saved." from the press before stayed on the page beside a press that did not go. GUARD: `tests/e2e/needs-signal.spec.ts`
 
 ### F216 — "Ask for changes" on a Fireside request (N60, N7) (25 Dec 2026)
 - **Limits first:** when no moderator is free the request simply stays in the queue; nothing chases it. The words on the screens are not reviewed. A request sent back waits for the man with no end date.

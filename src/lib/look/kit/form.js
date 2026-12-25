@@ -4,7 +4,7 @@
 // gets the same honest states: idle → waiting → done or a plain error, and no double send.
 import { superForm } from 'sveltekit-superforms';
 import { writable } from 'svelte/store';
-import { giveUp } from '$lib/enhance';
+import { post } from '$lib/enhance';
 
 /**
  * @template {Record<string, unknown>} T
@@ -14,14 +14,12 @@ import { giveUp } from '$lib/enhance';
 export function kitForm(data, o = {}) {
   // F215: no answer (no signal, or 15 seconds of nothing): the page stays, his words stay, and `lost` lets it say so
   const lost = writable(false);
-  /** @type {ReturnType<typeof setTimeout> | undefined} */ let t;
   const f = superForm(data, {
     dataType: 'form', // plain form posts: works before JavaScript loads, and with the existing CSRF origin check
     resetForm: false,
     multipleSubmits: 'prevent', // a double tap can't send twice
     delayMs: 300, // "Sending…" only shows when it is really taking a moment
-    onSubmit: ({ controller }) => { lost.set(false); clearTimeout(t); t = giveUp(controller); }, // every network call has an explicit timeout (CLAUDE.md §4)
-    onResult: () => clearTimeout(t),
+    onSubmit: ({ customRequest }) => { lost.set(false); customRequest(({ action, formData }) => post(action, formData)); }, // every network call has an explicit timeout (CLAUDE.md §4)
     onError: () => lost.set(true),
     taintedMessage: null,
     onUpdated: ({ form }) => { if (form.valid) o.onDone?.(); }

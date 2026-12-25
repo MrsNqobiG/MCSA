@@ -41,7 +41,7 @@ describe.skipIf(!HAVE_DB)('taking a staff role away', () => {
     await expect.poll(async () => (await n.listNotifications(pro.id)).map((x) => x.why)).toContain('roleEnded');
     const mine = await r.myRoleEnded(pro.id); expect(mine).toEqual([{ id: expect.any(String), asked: null, answer: null, was: 'professional', at: expect.any(String), reason: why }]); expect(await r.myRoleEnded(a.id)).toEqual([]);
     expect((await (await import('../../src/lib/server/rights')).exportData(pro.id)).staffRoleEnded).toEqual(mine);
-    expect((await r.rolesTaken(admin))[0]).toMatchObject({ handle: pro.handle, was: 'professional', by: admin.handle, reason: why }); await expect(r.rolesTaken({ role: 'moderator' })).rejects.toThrow('forbidden');
+    expect((await r.rolesTaken(admin))[0]).toMatchObject({ handle: pro.handle, was: 'professional', by: admin.handle, reason: why }); await expect(r.rolesTaken({ accountId: a.id, role: 'moderator' })).rejects.toThrow('forbidden');
     expect((await owner.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'role.taken_away'`, [admin.id])).rows).toEqual([{ meta: { accountId: pro.id, was: 'expert', reason: why } }]);
     expect(await r.takeRoleAway(admin, pro.id, 'expert', 'again')).toEqual({ ok: false, reason: 'changed' });
   });

@@ -83,15 +83,26 @@ for (const [name, mode, reduced] of [['Offline-ready', 'offline', false], ['Batt
     }
   });
 
+// At 200% on a 320 px phone the tab bar behind is wider than the phone (on main, the Crisis builder's), so Home can be pushed 27 px sideways.
+test('text at 200%: when the page behind is pushed sideways, the check-in stays where he can read it', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('mcsa.access.v1', JSON.stringify({ textScale: 2 })));
+  await page.goto('/?screen=home'); await page.locator('[data-action="openCheckin"]').first().waitFor();
+  const push = () => page.evaluate(() => { const box = document.querySelector('.tabbar')!.parentElement!; box.scrollLeft = 99; });
+  await push(); await page.locator('[data-action="openCheckin"]').first().evaluate((b: HTMLElement) => b.click()); await expect(page.locator(SHEET)).toBeVisible();
+  const left = () => page.locator(SHEET).evaluate((e) => Math.round(e.getBoundingClientRect().left));
+  await expect.poll(left).toBe(0);
+  await push(); await expect.poll(left).toBe(0);
+});
+
 for (const [theme, width, height, text, mode] of [['light', 320, 568, 1, 'best'], ['dark', 320, 640, 2, 'offline'], ['light', 390, 844, 1.5, 'saver']] as const)
   test(`${theme}, ${width}x${height}, text at ${text * 100}%: nothing is cut off, everything can be reached, axe finds nothing`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.addInitScript(([t, m, a]) => { localStorage.setItem('mcsa.theme.v1', t); localStorage.setItem('mcsa.mode.v1', m); localStorage.setItem('mcsa.access.v1', a); }, [theme, mode, JSON.stringify({ textScale: text })] as const);
     await open(page); await man(page, 'Low').click(); await settled(page); await page.waitForTimeout(500);
-    // measured against the panel: at 200% Home behind it can slip sideways, because the tab bar is 27 px wider than a 320 px phone (on main, reported to the Crisis builder)
-    expect(await page.locator(SHEET).evaluate((root) => { const { left: x0, right: w } = root.getBoundingClientRect(), out: string[] = [];
-      for (const e of root.querySelectorAll<HTMLElement>('button, .told *, .lk-title, p')) { const b = e.getBoundingClientRect(); if (b.left < x0 - 1 || b.right > w + 1 || !e.matches('.f') && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') out.push('cut: ' + e.textContent?.trim()); if (e.matches('button') && (b.height < 47.5 || b.width < 47.5)) out.push(`small ${b.width}x${b.height} ${e.textContent}`); } 
-      for (const e of root.querySelectorAll('.men img')) { const b = e.getBoundingClientRect(); if (b.left < x0 || b.right > w) out.push('a man off the side'); } return out; })).toEqual([]);
+    expect(await page.locator(SHEET).evaluate((root) => { const w = document.documentElement.clientWidth, out: string[] = [];
+      for (const e of root.querySelectorAll<HTMLElement>('button, .told *, .lk-title, p')) { const b = e.getBoundingClientRect(); if (b.left < -1 || b.right > w + 1 || !e.matches('.f') && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') out.push('cut: ' + e.textContent?.trim()); if (e.matches('button') && (b.height < 47.5 || b.width < 47.5)) out.push(`small ${b.width}x${b.height} ${e.textContent}`); } 
+      for (const e of root.querySelectorAll('.men img')) { const b = e.getBoundingClientRect(); if (b.left < 0 || b.right > w) out.push('a man off the side'); } return out; })).toEqual([]);
     if (text === 1) await expect(page.locator(`${SHEET} [data-action="closeOverlay"]`)).toBeInViewport({ ratio: 1 }); // "Not today" is always there
     expect((await new AxeBuilder({ page }).include(SHEET).analyze()).violations.map((x) => x.id + ' ' + x.nodes[0]?.target)).toEqual([]);
     await save(page).scrollIntoViewIfNeeded(); await save(page).click(); await expect(page.locator(SHEET)).toHaveCount(0);

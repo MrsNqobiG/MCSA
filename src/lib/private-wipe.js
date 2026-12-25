@@ -60,7 +60,10 @@ export function clearLocal(keepOthers) {
         else if (now < SLOTS) men[now] = '';
         if (men.some(Boolean)) {
           slot = now; week = localStorage.getItem(KEEPS_WEEK);
-          back = JSON.stringify({ now, men, used: w.used, gone: [...new Set([...(Array.isArray(w.gone) ? w.gone : []), now])] });
+          // the marker is renewed at every log-out, so the other men's sets are proved theirs by the markers they were made under
+          const mark = localStorage.getItem('mcsa.journal.mark.v1');
+          const marks = men.map((/** @type {string} */ m, /** @type {number} */ i) => (m ? [...new Set([...(w.marks?.[i] ?? []), ...(mark ? [mark] : [])])] : []));
+          back = JSON.stringify({ now, men, used: w.used, marks, gone: [...new Set([...(Array.isArray(w.gone) ? w.gone : []), now])] });
         }
       }
     }

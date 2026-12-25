@@ -169,3 +169,18 @@ test('the Delete page of the last man, still open, never deletes the next man\'s
   expect(r).toEqual([409, 'other_man']);
   expect(await page.evaluate(async () => (await (await fetch('/api/me')).json()).signedIn)).toBe(true);
 });
+
+// F135 (found reading the change again): when the WHOLE phone is cleared and a delete does not finish, no list says whose the
+// leftovers are. They must still go before the next man's first page, as they did before log-out kept the other men's records.
+test('leftovers of a whole-phone clear that did not finish are never the next man\'s', async ({ page }) => {
+  test.setTimeout(90_000);
+  await join(page, name()); await home(page, 1, 0);
+  await write(page, 'Words of the first man');
+  await page.context().clearCookies();
+  await page.evaluate(() => localStorage.clear()); // the lists and the marker are gone; his store is still on the phone
+  await join(page, name()); await home(page, 1, 0);
+  await page.goto('/journal');
+  await expect(page.getByLabel('Write what you want')).toBeEnabled();
+  await write(page, 'Words of the next man');
+  await expect(page.locator('main')).not.toContainText('Words of the first man');
+});

@@ -7874,3 +7874,12 @@ GUARD: `tests/e2e/empty-store.spec.ts`
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)
 GUARD: `tests/e2e/profile-details.spec.ts`
+
+### F135 — On a shared phone, log-out clears only the leaving man's records (25 Dec 2026)
+Operator, 25 Dec 2026, asked whether log-out should clear only the leaving man's journal and goals instead of every man's: "Clear only his".
+Limits first: account deletion still clears the whole phone and still says so (not asked). Settings kept outside his encrypted records (dark mode, sounds, language) start again for everyone, and the panel says it. Things waiting to be sent still go for the whole phone, as before. Where the phone cannot tell who is leaving, everything is cleared, as before. If a delete takes longer than 3 s he is told he is out while the encrypted records are still on the disk; they are deleted before anything in that place is opened or given to a man.
+- Log-out writes down who is leaving before anything else, so closing the app half-way clears the right man's records later. His name comes off the phone's list; his place is marked until its delete has finished.
+- Found reading the change again, before any push: a first version trusted a man's name on a place. After a whole-phone clear that had not finished, the next man was shown the last man's words (`leftovers of a whole-phone clear` failed). A kept set is now proved by the marker it was made under, written down at the log-out; anything else is deleted.
+- The log-out panel no longer says that the other man's records go. "Delete your data" still does.
+GUARD: `tests/e2e/shared-phone.spec.ts`
+GUARD: `tests/e2e/log-out.spec.ts`

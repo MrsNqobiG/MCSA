@@ -49,7 +49,8 @@ function phoneMark() {
 const NAMED = 'mcsa_named';
 /** F135: `now` may be SLOTS, a place of nobody's, after a log-out by a man who kept nothing here while every set was another man's.
  *  `gone`: places a log-out emptied whose delete is not yet known to have finished.
- *  @returns {{ now: number, men: string[], used: number[], gone?: number[] }} */
+ *  `marks`: for each place, the markers its man's stores were made under before somebody else logged out.
+ *  @returns {{ now: number, men: string[], used: number[], gone?: number[], marks?: string[][] }} */
 function whose() {
   try {
     const w = JSON.parse(localStorage.getItem(WHOSE) ?? '');
@@ -96,6 +97,7 @@ const isHere = (tag) => inTurn(WHOSE, async () => {
   // more men than sets: the one who has been away longest makes room
   if (now < 0) for (const old of w.used.map((at, i) => ({ at, i })).sort((a, b) => a.at - b.at)) if (await wipeSlot(old.i)) { now = old.i; break; }
   if (now < 0) throw new Error('could not clear an old store');
+  if (w.men[now] !== tag && w.marks) w.marks[now] = []; // another man's place now: nothing made before is his
   w.men[now] = tag; w.used[now] = Date.now();
   localStorage.setItem(WHOSE, JSON.stringify({ ...w, now }));
   moved(now);
@@ -210,9 +212,9 @@ export function privateStore(name) {
       const stored = await done(db.transaction(KEYS).objectStore(KEYS).get('mark'));
       // a different marker means localStorage was wiped (log-out) since this store was made: delete it first.
       // (L430 review: two tabs opening at once share one marker, so the second never wipes the first's records.)
-      // F135: a log-out now renews the marker and keeps the other men's records: a set that still has its man is his, whatever
-      // marker it was made under. A place with no man (the one who logged out, or nobody yet) is cleared as before.
-      const his = name !== 'mcsa-messages' && !!whose().men[bound ?? whose().now];
+      // F135: a log-out renews the marker and keeps the other men's sets: one is still his when it was made under a marker that
+      // log-out wrote down for his place. Anything else, a man's name on the place included, is left from before: it goes.
+      const his = name !== 'mcsa-messages' && !!whose().marks?.[bound ?? whose().now]?.includes(stored);
       if (mark && stored && stored !== mark && !his) {
         db.close();
         if (!(await wipeDb(db.name))) throw new Error('could not clear an old store');

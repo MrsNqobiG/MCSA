@@ -15,6 +15,7 @@
   import { loadPlans, type PlanRow } from '$lib/plans-client';
   import { WAITING, watchNews } from '$lib/plan-news';
   import { loadCopies, copiesOf, takeBackCopies } from '$lib/shares-client';
+  import { signedInHint } from '$lib/offline-queue.js';
 
   import walls from '../../../../../config/walls.v0.json';
 
@@ -95,7 +96,10 @@
       deleted = true; await settle(); document.getElementById('bm09-gone')?.focus(); // told now, whatever the copies and the next page take
       let left = false; // the copies other men have go too
       let unknown = false; // no answer at all (no signal): the page that lists his copies would not open either
-      if (data.signedIn) { const c = await loadCopies(); if (c.state !== 'signed_out') { unknown = c.state === 'error'; left = c.state !== 'ok' || !(await takeBackCopies(copiesOf(g, others, c))); } } // signed out: nobody has a copy
+      // F131: asked every time, also when this page thinks he is signed out (it may be wrong, or late)
+      const c = await loadCopies();
+      if (c.state === 'signed_out') left = !!(await signedInHint().catch(() => null)); // on a phone where no man ever signed in there is no copy to speak of
+      else { unknown = c.state === 'error'; left = c.state !== 'ok' || !(await takeBackCopies(copiesOf(g, others, c))); }
       gone = unknown ? '/better-man/plans?left=1' : left ? '/cosign?left=1' : '/better-man/plans';
       await goto(gone);
     }
@@ -210,7 +214,7 @@
         <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={() => change((x) => setPaused(x, true), 'Paused. Nothing breaks.')}>Pause</button>
       {/if}
       {#if confirmDelete}
-        <p role="alert">Delete this Plan and its journal from this phone?{data.waiting || data.sharesFailed ? ' If you shared a copy, it goes too.' : cs.state === 'none' ? '' : ' The copy you shared goes too.'} This can't be undone.</p>
+        <p role="alert">Delete this Plan and its journal from this phone?{!data.signedIn && !data.waiting ? ' We can\'t see now whether you shared it. If you did, your grootman or the crew brother you shared it with keeps his copy until you sign in and take it back under Plans to back.' : data.waiting || data.sharesFailed ? ' If you shared a copy, we try to take it back too, and tell you if that did not work.' : cs.state === 'none' ? '' : ' The copy you shared goes too.'} This can't be undone.</p>
         <div class="row">
           <button type="button" class="lk-btn" disabled={busy} onclick={remove}>Yes, delete it</button>
           <button type="button" class="lk-btn ghost" onclick={() => (confirmDelete = false)}>Keep it</button>

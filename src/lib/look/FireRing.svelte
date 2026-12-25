@@ -120,7 +120,7 @@
 
 <style>
   .stage { --h: clamp(188px, 29vh, 262px); position: relative; height: var(--h); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-  .glow { position: absolute; left: 50%; top: 62%; width: 480px; height: 180px; translate: -50% -50%; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--z-glow) 78%, transparent), color-mix(in srgb, var(--z-glow) 30%, transparent) 46%, transparent); }
+  .glow { position: absolute; inset-inline: 0; top: 62%; height: 180px; translate: 0 -50%; pointer-events: none; /* as wide as the screen, never wider */ background: radial-gradient(240px 90px at 50% 50%, color-mix(in srgb, var(--z-glow) 78%, transparent), color-mix(in srgb, var(--z-glow) 30%, transparent) 46%, transparent); }
   .fire { position: absolute; z-index: 2; left: 50%; bottom: 33%; height: calc(var(--h) * 0.74); aspect-ratio: 126 / 160; translate: -50% 0; pointer-events: none; }
   .fire > * { position: absolute; inset: 0; width: 100%; height: 100%; }
   .gone { visibility: hidden; }

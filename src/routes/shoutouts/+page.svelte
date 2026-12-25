@@ -25,12 +25,13 @@
   async function load() { got = null; got = await loadShoutouts(fetch); }
   onMount(() => { void load(); });
 
-  async function show(s: Shoutout, on: ShownOn, done: string) {
+  async function show(s: Shoutout, on: ShownOn, done: string, undoing = false) {
     if (busy || s.shownOn === on) return;
+    const was = s.shownOn;
     busy = s.id;
     const r = await showShoutout(fetch, s.id, on);
     busy = '';
-    if (r.ok) { s.shownOn = on; toast(done, { kind: 'done' }); }
+    if (r.ok) { s.shownOn = on; if (undoing) toast(`Undone. ${done}`, { kind: 'done' }); else toast(done, { kind: 'done', action: { label: 'Undo', run: () => void show(s, was, PLACES.find((p) => p[0] === was)?.[2] ?? '', true) } }); } // F217
     else toast(whyNot('Nothing changed.', r.reason === 'not_found' ? 'error' : r.reason), { kind: 'error' });
   }
   async function remove() {

@@ -61,20 +61,22 @@
     const key = kind === 'respect' ? 'myRespect' : 'mySolidarity', on = !post[key], count = kind === 'respect' ? 'respectN' : 'solidarityN';
     void act(kind, () => react(fetch, post.id, kind, on), () => set({ [key]: on, counts: post.counts && { ...post.counts, [count]: post.counts[count] + (on ? 1 : -1) } }), "That didn't save.");
   }
-  function toggleSaved() {
+  /** F217 (X-21): the line that says what happened carries the way back; going back says so too, and offers nothing more */
+  const told = (text: string, undoing: boolean, back: () => void) => undoing ? toast('Undone.', { kind: 'done' }) : toast(text, { kind: 'done', action: { label: 'Undo', run: back } });
+  function toggleSaved(undoing = false) {
     if (!post) return;
     const on = !post.mySaved;
-    void act('save', () => save(fetch, post.id, on), () => { set({ mySaved: on }); toast(on ? `Saved. ${copy.savedLine}` : 'Taken out of your saved posts.', { kind: 'done' }); }, "That didn't save.");
+    void act('save', () => save(fetch, post.id, on), () => { set({ mySaved: on }); told(on ? `Saved. ${copy.savedLine}` : 'Taken out of your saved posts.', undoing, () => toggleSaved(true)); }, "That didn't save.");
   }
-  function toggleReplies() {
+  function toggleReplies(undoing = false) {
     if (!post) return;
     const to = post.replies === 'open' ? 'closed' : 'open';
-    void act('replies', () => switchReplies(fetch, post.id, to), () => { set({ replies: to }); toast(to === 'closed' ? 'Replies are off.' : 'Replies are on.', { kind: 'done' }); }, 'Nothing changed.');
+    void act('replies', () => switchReplies(fetch, post.id, to), () => { set({ replies: to }); told(to === 'closed' ? 'Replies are off.' : 'Replies are on.', undoing, () => toggleReplies(true)); }, 'Nothing changed.');
   }
-  function toggleCounts() {
+  function toggleCounts(undoing = false) {
     if (!post?.own) return;
     const own = post.own, on = !own.showCounts;
-    void act('counts', () => showCounts(fetch, post.id, on), () => { set({ own: { ...own, showCounts: on } }); toast(on ? 'Everyone who sees this post now sees the counts.' : 'Only you see the counts now.', { kind: 'done' }); }, 'Nothing changed.');
+    void act('counts', () => showCounts(fetch, post.id, on), () => { set({ own: { ...own, showCounts: on } }); told(on ? 'Everyone who sees this post now sees the counts.' : 'Only you see the counts now.', undoing, () => toggleCounts(true)); }, 'Nothing changed.');
   }
   async function sendReply(event: SubmitEvent) {
     event.preventDefault();
@@ -147,7 +149,7 @@
         <div class="bar">
           <button type="button" class="chip" aria-pressed={post.myRespect} data-action="n8.respect" onclick={() => toggleReaction('respect')}><Icon name={post.myRespect ? 'check' : 'flame'} size={16}/> {copy.respectLabel}</button>
           <button type="button" class="chip" aria-pressed={post.mySolidarity} data-action="n8.solidarity" onclick={() => toggleReaction('solidarity')}><Icon name={post.mySolidarity ? 'check' : 'heart-handshake'} size={16}/> {copy.solidarityLabel}</button>
-          <button type="button" class="chip" aria-pressed={post.mySaved} data-action="n8.save" onclick={toggleSaved}><Icon name={post.mySaved ? 'check' : 'bookmark'} size={16}/> {post.mySaved ? copy.savedLabel : copy.saveLabel}</button>
+          <button type="button" class="chip" aria-pressed={post.mySaved} data-action="n8.save" onclick={() => toggleSaved()}><Icon name={post.mySaved ? 'check' : 'bookmark'} size={16}/> {post.mySaved ? copy.savedLabel : copy.saveLabel}</button>
           {#if post.rallyOpen}
             <a class="chip" href="/?screen=home"><Icon name="megaphone" size={16}/> A rally is open. See it on the feed</a>
           {:else if post.rallyAsk !== 'closed'}
@@ -211,8 +213,8 @@
 {#if post && about && sheet === 'actions'}
   <PostActionsSheet bind:open postId={about.id} authorHandle={about.handle} isOwn={about.mine} isReply={!about.isPost}
     saved={about.isPost && post.mySaved} repliesLocked={!post.own?.canReopen} repliesClosed={post.replies === 'closed'}
-    canEdit={about.canEdit} countsShown={!!post.own?.showCounts} onToggleCounts={about.isPost ? toggleCounts : undefined}
-    onToggleSave={about.isPost ? toggleSaved : undefined} onToggleReplies={about.isPost && !post.parentId && !post.rallyOpen ? toggleReplies : undefined}
+    canEdit={about.canEdit} countsShown={!!post.own?.showCounts} onToggleCounts={about.isPost ? () => toggleCounts() : undefined}
+    onToggleSave={about.isPost ? () => toggleSaved() : undefined} onToggleReplies={about.isPost && !post.parentId && !post.rallyOpen ? () => toggleReplies() : undefined}
     onOpenReport={() => { sheet = 'report'; open = true; }}
     onBlockAuthor={() => { void goto(`/safety/block?handle=${encodeURIComponent(about?.handle ?? '')}`); }} onCopyLink={copyLink}/>
 {:else if about && sheet === 'report'}

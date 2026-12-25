@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 190,
-    "partly": 130,
+    "partly": 131,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 200,
+    "not-found": 199,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -6347,10 +6347,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "src/lib/look/kit/Toaster.svelte — tests/e2e/toast-undo.spec.ts",
+      "note": "F217: Undo on a post (saved, replies, counts) and on where a shoutout shows; the line waits while he is on it. No Undo on a challenge side, following or muting yet; \"saved, not sent yet\" stays on N79"
     },
     {
       "code": "X-22",

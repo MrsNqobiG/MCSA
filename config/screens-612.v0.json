@@ -1473,6 +1473,11 @@
       "status": "works",
       "evidence": "the first page and Settings — tests/e2e/languages.spec.ts, tests/e2e/settings-batch-11-part1.spec.ts",
       "note": "five languages, the unfinished ones marked \"· EN\"; what is missing shows in English. Only five strings exist in another language, none signed by a native speaker"
+    },
+    "X-21": {
+      "status": "partly",
+      "evidence": "src/lib/look/kit/Toaster.svelte — tests/e2e/toast-undo.spec.ts",
+      "note": "F217: Undo on a post (saved, replies, counts) and on where a shoutout shows; the line waits while he is on it. No Undo on a challenge side, following or muting yet; \"saved, not sent yet\" stays on N79"
     }
   }
 }

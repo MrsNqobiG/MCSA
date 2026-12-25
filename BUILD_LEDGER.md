@@ -8824,3 +8824,9 @@ GUARD: `tests/e2e/needs-signal.spec.ts` (the first four failed before), `tests/u
 - **BUILT:** staff can send a request back with a note. The man reads the note, changes his own words and sends the same request again; it goes back to the queue with the note, so the next reader knows what was asked. While staff are reading it he can't change it. Two presses, or a lost answer, send it once. The log keeps ids only.
 - **DEFECT:** the notice "Your Fireside request was approved" (or not) opened nothing when he tapped it. It opens his requests now. GUARD: `tests/unit/notification-lines.test.ts`
 GUARD: `tests/tier1/firesides-community.test.ts`, `tests/e2e/screens-firesides.spec.ts`
+
+### F217 — "Undo" on the line that says what happened (X-21) (25 Dec 2026)
+- **Limits first:** on a post (saved, replies, counts) and on where a shoutout shows. Not on a challenge side, following or muting. After ten seconds the line goes, and he changes it back by hand as before. Not tried with TalkBack.
+- **BUILT:** Undo sends the change back to the server and says "Undone." only when the server said yes. With no answer it says so, and the screen keeps showing what the server holds.
+- **DEFECT:** a line with a button left after 6 seconds, also while he was reading it with a finger, pointer or keyboard on it. It has ten seconds now and waits while he is on it. After the press he is back at the button he came from.
+GUARD: `tests/e2e/toast-undo.spec.ts`

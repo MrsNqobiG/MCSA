@@ -32,13 +32,13 @@ export const MODULES = {
   triage: { file: 'src/lib/server/triage.ts', tests: [T('crisis-spine'), T('claim-lease'), T('crisis-ticket-model'), T('sweep-backlog'), T('audit-failopen'), T('rights-checkin'),
     T('claim-repeat'), T('dg1-idempotency'), T('held-handback'), T('triage-routing'), U('triage-routing')] }, // L756: the tests written since this list was made
   checkin: { file: 'src/lib/server/checkin.ts', tests: [T('rights-checkin'), T('offline-queue'), T('identity-consent'), T('dg1-idempotency'), T('map-count')] },
-  crypto: { file: 'src/lib/server/crypto.ts', tests: [T('mcs2-format'), T('crisis-spine'), T('rights-checkin'), T('dm')] },
+  crypto: { file: 'src/lib/server/crypto.ts', tests: [T('mcs2-format'), T('crisis-spine'), T('rights-checkin'), T('dm'), T('ask-expert'), T('care-conversation')] },
   authz: { file: 'src/lib/server/authz.ts', tests: [T('staff-authz'), T('mfa')] },
-  auth: { file: 'src/lib/server/auth.ts', tests: [T('identity-consent'), T('mfa'), T('passkeys'), T('staff-authz'), T('recovery-feed')] },
+  auth: { file: 'src/lib/server/auth.ts', tests: [T('identity-consent'), T('mfa'), T('passkeys'), T('staff-authz'), T('recovery-feed'), T('signin-step'), T('my-sessions'), T('expert-live'), T('session-life')] },
   mfa: { file: 'src/lib/server/mfa.ts', tests: [T('mfa'), T('passkeys'), U('mfa-limit')] },
   passkeys: { file: 'src/lib/server/passkeys.ts', tests: [T('passkeys')] },
-  identity: { file: 'src/lib/server/identity.ts', tests: [T('identity-consent'), T('rights-checkin'), T('recovery-feed'), T('crisis-spine'), T('staff-authz')] },
-  'moderation-assist': { file: 'src/lib/server/ai/moderation-assist.ts', tests: [T('ai-moderation')] },
+  identity: { file: 'src/lib/server/identity.ts', tests: [T('identity-consent'), T('rights-checkin'), T('recovery-feed'), T('crisis-spine'), T('staff-authz'), T('consent-integrity'), T('consent-receipts'), T('crisis-ask-now'), T('session-life'), T('consent-trail'), T('recovery-trail')] },
+  'moderation-assist': { file: 'src/lib/server/ai/moderation-assist.ts', tests: [T('ai-moderation'), T('ai-suggestion-record')] },
   dm: { file: 'src/lib/server/dm.ts', tests: [T('dm')] }, // F17, F18
   talk: { file: 'src/lib/server/talk.ts', tests: [T('dm')] },
   mutes: { file: 'src/lib/server/mutes.ts', tests: [T('mutes')] } // F19

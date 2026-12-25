@@ -7018,3 +7018,10 @@ GUARD: `scripts/audit/type-ratchet.mjs`, `tests/e2e/honest-pages.spec.ts`, `test
 - **No conflicts.** This brings PR 2's review fixes (G70, G71) and MrsNqobiG/MCSA#77, 78 and 79. The pull request now goes to `main`.
 - **Size limits on this branch:** 140 kB for the first visit, 600 kB of scripts and 115 kB of styles in all (operator, 23 and 24 Dec: G48, G63).
 GUARD: `.size-limit.cjs`, `tests/unit/demo-pages.test.ts`, `tests/tier1/demo-pages-gate.test.ts`
+
+### G74 — "Ready without signal": the links no longer jump away from his thumb (25 Dec 2026)
+- **Limits first:** seen on CI's WebKit, proved here in Chromium. At the biggest text size the words above can still grow by a line or two and move the links a little.
+- **DEFECT:** on `/welcome/ready` the list of saved pages appeared only when the check ended, and pushed the links below it about 400 px down. A tap under way at that moment was lost: the link looked pressed and nothing opened.
+- **Found by** `recovered-batch-5.spec.ts` (ON-29), which timed out on `94ea208d`. The test was right and is unchanged. The service worker is not the cause: it gives up on a file after 20 seconds.
+- **Now:** the list is there from the start, each line saying "Checking", and the words above it keep their room.
+GUARD: `tests/e2e/recovered-batch-2.spec.ts` (a tap under way when the check ends, in all five states; failed first)

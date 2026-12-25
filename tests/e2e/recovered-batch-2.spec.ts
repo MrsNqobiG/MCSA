@@ -108,6 +108,31 @@ test.describe('with the service worker', () => {
   });
 });
 
+// G74: the check finishes under his thumb. The list used to push the links about 400 px down, and the tap was lost.
+for (const state of ['none', 'saving', 'partly', 'ready', 'unsupported']) {
+  test(`ON-03: a tap that is under way when the check ends (${state}) still opens the page he chose`, async ({ page }) => {
+    await page.addInitScript((state) => {
+      const gate = new Promise<void>((r) => { (window as any).endCheck = r; });
+      const worker = state === 'none' ? undefined : state === 'saving' ? { installing: {} } : { active: {} };
+      navigator.serviceWorker.getRegistration = async () => { await gate; if (state === 'unsupported') throw new Error('refused'); return worker as any; };
+      CacheStorage.prototype.keys = async () => ['mcsa-shell-x'];
+      CacheStorage.prototype.match = async (p) => (state === 'ready' || p === '/help' ? new Response('') : undefined);
+    }, state);
+    await page.goto('/welcome/ready');
+    const main = page.locator('main'), link = page.locator('[data-custom-link]');
+    await expect(main).toHaveAttribute('data-state', 'checking');
+    await link.scrollIntoViewIfNeeded();
+    const box = (await link.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.evaluate(() => (window as any).endCheck());
+    await expect(main).toHaveAttribute('data-state', state);
+    expect(Math.abs((await link.boundingBox())!.y - box.y), 'the link moved').toBeLessThan(2); // a pressed button sinks by under 1 px
+    await page.mouse.up();
+    await expect(page).toHaveURL(/\/welcome\/customise$/);
+  });
+}
+
 test('ST-16: reached from the journal, says there is no backup, and offers nothing to switch on', async ({ page }) => {
   await page.goto('/journal');
   await page.getByRole('link', { name: 'About backup' }).click();

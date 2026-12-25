@@ -7832,3 +7832,8 @@ Limits first: this removes the harm and the leftover; what makes the empty store
 **FIX (`src/lib/private-store.js`):** a store opened without its tables is deleted on the spot: a look then finds nothing, and keeping something makes a whole store once. The clean-up after a given-up look no longer opens a store the browser does not list (that open made one, and a page leaving at log-out might never get to delete it again: my best reading of the cause, not shown).
 **CHECKS:** `empty-store.spec.ts` failed 2 of 2 before, passes on Chromium, Firefox and the Safari engine; with dm, week-checkins, log-out and protect-offline 41 of 41 on Firefox and on the Safari engine; Chromium 287 of 287 across those, cosign, sync states, a11y and crisis-path, plus courses, goals and journal.
 GUARD: `tests/e2e/empty-store.spec.ts`
+
+### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
+Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
+A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)
+GUARD: `tests/e2e/profile-details.spec.ts`

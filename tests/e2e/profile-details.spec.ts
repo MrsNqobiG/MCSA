@@ -17,6 +17,9 @@ async function man(browser: Browser, baseURL: string) {
 }
 const sql = async (q: string, args: unknown[]) => { const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); try { return (await db.query(q, args)).rows; } finally { await db.end(); } };
 async function clean(page: Page) {
+  // F134: the screen eases in over 180 ms (look.css) and is read as it stands, not half-way (as look-modes.spec.ts, F106).
+  // On the Safari engine in CI the scan caught the brother's profile mid-ease: its first button read under 4.5:1.
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect?.getComputedTiming().iterations !== Infinity).map((x) => x.finished.catch(() => {}))));
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), page.url()).toBe(true);
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${page.url()} ${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
 }

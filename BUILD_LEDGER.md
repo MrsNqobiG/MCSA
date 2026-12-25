@@ -7991,3 +7991,11 @@ Limits first: PR 5 had no CI run since 17:46 UTC, because it clashed with its ba
 **CHECKS:** unit and tier-1, all of it: 2,994 passed. Audits 27 of 27 after the fix above. Chromium: `honest-pages`, `early-tap-held`, bookings, plans, cosign, goals, onboarding 73/73; a11y, early-tap, scan-steps, crisis-path, progress, crew-huddles, waiting 447/447. First load 132.39 kB.
 GUARD: `tests/e2e/honest-pages.spec.ts`
 GUARD: `tests/unit/honest-pages.test.ts`
+
+### F129 — A skipped test failed Safari on CI: the clipboard read-back now has its own Chromium-only file (25 Dec 2026)
+Limits first: my fault, from F115, and it was not caught locally because the spare-keys tests were run here on Chromium only. Every pull request from Spare keys upward failed on Firefox, Safari and both phone browsers for this one reason until this lands.
+
+**THE FAILURE:** CI, pull request 80, mobile Safari 2 of 2: 633 passed, and the gate failed on "1 of 634 tests did not pass": `spare-keys.spec.ts`, "N3 (Chromium): Copy all really puts the codes on the clipboard", skipped. The gate is right: a skip is not a pass.
+**FIX:** that test moved, unchanged, to `tests/e2e/spare-keys-clipboard.spec.ts`, listed for Chromium alone in `playwright.config.ts` with the reason (only Chromium lets a test read the clipboard). The other engines still run the rest of the spare-keys tests with a stand-in clipboard. No `test.skip` on a browser name is left in the e2e tests.
+GUARD: `tests/e2e/spare-keys-clipboard.spec.ts`
+GUARD: `tests/unit/no-browser-skips.test.ts`

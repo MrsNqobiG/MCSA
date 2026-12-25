@@ -179,9 +179,6 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/net/call', url: '/net/call', group: 'staff' }, // N17, HP-17
   { name: '/grootman/handoff', url: '/grootman/handoff', group: 'staff' }, // GM-25
   { name: '/grootman/handoff/after', url: '/grootman/handoff/after', group: 'staff' }, // GM-26
-  { name: '/admin/numbers (signed in)', url: '/admin/numbers', group: 'staff' }, // AD-08
-  { name: '/admin/numbers/check (signed in)', url: '/admin/numbers/check?line=0', group: 'staff' }, // AD-09
-  { name: '/admin/practice (signed in)', url: '/admin/practice', group: 'staff' },
   { name: '/expert/practice (signed in)', url: '/expert/practice', group: 'staff' }, // PR-19
   { name: '/expert/follow-ups (signed in)', url: '/expert/follow-ups', group: 'staff' }, // PR-17
   { name: '/expert/alert (signed in)', url: '/expert/alert', group: 'staff' }, // PR-07
@@ -202,6 +199,9 @@ export const MODERATOR_TARGETS: Target[] = [
 ];
 /** L351/L352: the admin pages — visited signed in as a synthetic admin (signInAsSyntheticAdmin; needs the database). */
 export const ADMIN_TARGETS: Target[] = [
+  { name: '/admin/numbers (signed in)', url: '/admin/numbers', group: 'staff' }, // AD-08
+  { name: '/admin/numbers/check (signed in)', url: '/admin/numbers/check?line=0', group: 'staff' }, // AD-09
+  { name: '/admin/practice (signed in)', url: '/admin/practice', group: 'staff' },
   { name: '/admin/chain (signed in)', url: '/admin/chain', group: 'staff' },
   { name: '/admin/decrypt (signed in)', url: '/admin/decrypt', group: 'staff' },
   { name: '/admin/security (signed in)', url: '/admin/security', group: 'staff' },

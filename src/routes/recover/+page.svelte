@@ -8,7 +8,7 @@
   $effect(() => { if (form?.recovered || form?.codes) owe(owes('w') ? 'w' : ''); }); // F42: he is signed in anew here, so an older log-out has nothing left to end
 </script>
 
-<svelte:head><title>Get back in</title></svelte:head>
+<svelte:head><title>Get back in</title><meta name="description" content="Lost your passphrase? Use one of your recovery codes to get back into your Men's Conference SA account." /></svelte:head>
 
 <HelpLink />
 

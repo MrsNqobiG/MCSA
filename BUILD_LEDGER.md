@@ -8614,3 +8614,9 @@ GUARD: `tests/e2e/role-removal.spec.ts`
 Limits first. My own slip on two pages (F170 and F175): the full unit run caught it, not the runs of single tests before each commit. So the quick unit tests about looks now run before every commit too.
 - `/staff/practice` and `/admin/grootmen/support` drew a 3 px line on the left of quoted words, which the operator ruled out on 23 Dec (G43). Both have a thin full outline now.
 GUARD: `tests/unit/no-accent-strips.test.ts`
+
+### F185 — A button with two names (25 Dec 2026)
+Limits first. Found by the first browser run of F175's page; the page had not been run in a browser before it was committed.
+- "Write down a talk, or plan one" was read out as something else by a screen reader, so a man who steers by voice could not have opened it by its words. It now starts with the words on the screen.
+- One line in the log's list of what happened did not read as English.
+GUARD: `tests/e2e/grootman-support.spec.ts`

@@ -24,7 +24,7 @@
         <p><b>{STATE[g.state]}.</b> {g.next ? `Next talk: ${dayOf(g.next)}.` : ''} Walks with {g.men === 1 ? '1 man' : `${g.men} men`}.{g.onBreak ? ' On a break.' : ''}</p>
         <p>{g.last ? `Last talk: ${dayOf(g.last.on)}${g.last.by ? `, by ${g.last.by}` : ''}.` : 'No talk is written down.'}</p>
         {#if g.last?.note}<blockquote>{g.last.note}</blockquote>{:else if g.last?.noteLost}<p>The note could not be read.</p>{/if}
-        <details open={!!mine}><summary aria-label="Write down a talk: {g.grootman}">Write down a talk, or plan one</summary>
+        <details open={!!mine}><summary aria-label="Write down a talk, or plan one: {g.grootman}">Write down a talk, or plan one</summary>
           <form method="POST" class="fields"><input type="hidden" name="grootman" value={g.grootman} />
             <label>Day you spoke<input type="date" name="talkedOn" min={data.first} max={data.today} value={mine?.talkedOn ?? ''} /></label>
             <label>Note about him<textarea name="note" rows="4" maxlength="600" value={mine?.note ?? ''}></textarea></label>

@@ -14,6 +14,6 @@ test('a reason first; then lines with no names; filters; clear', async ({ page }
   const lines = page.getByRole('list', { name: 'Log lines, newest first' }).getByRole('listitem'); await expect(lines).toHaveCount(0); await clean(page);
   await page.getByLabel('Why you are opening it').fill('synthetic weekly look'); await page.getByRole('button', { name: 'Show the log' }).click();
   await expect(lines.filter({ hasText: 'synthetic weekly look' }).first()).toContainText('Opened the log'); await expect(page.locator('main')).not.toContainText(admin as string); await clean(page);
-  await page.getByLabel('What happened').selectOption('Opened the log'); await page.getByLabel('Who').selectOption('Moderator'); await page.getByRole('button', { name: 'Show the log' }).click();
+  await page.getByLabel('What happened').selectOption('Opened the log'); await page.getByRole('combobox', { name: /^Who/ }).selectOption('Moderator'); await page.getByRole('button', { name: 'Show the log' }).click();
   await expect(page.getByRole('status')).toHaveText('Nothing like that is in the log.'); await page.getByRole('link', { name: 'Clear filters' }).click(); await expect(lines.first()).toBeVisible();
 });

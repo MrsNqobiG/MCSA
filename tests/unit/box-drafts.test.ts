@@ -19,6 +19,11 @@ describe('box-drafts', () => {
   it('a question to a professional is NOT kept: it is health information, and the phone keeps none beyond the queue', () => {
     expect(fs.readFileSync('src/routes/ask-expert/+page.svelte', 'utf8')).not.toMatch(/KeptWords|box-drafts/);
   });
+  it('F128: profile picks that got no answer are kept in the same wiped store, and only then', () => {
+    const src = fs.readFileSync('src/lib/components/ProfileDetails.svelte', 'utf8');
+    expect(src).toMatch(/r\.reason === 'offline' && \(await keep\(sent\)\) === 'kept'/); // never on a refusal from the server
+    expect(src).toMatch(/if \(r\.ok\) \{[^}]*keep\(null\)/); // saved: forgotten
+  });
   it('each page tells it when the server has his words, so they are not offered again', () => {
     for (const f of ['src/routes/wins/new/+page.svelte', 'src/routes/shoutouts/new/+page.svelte', 'src/routes/posts/[id]/+page.svelte', 'src/routes/posts/report/+page.svelte']) {
       const s = fs.readFileSync(f, 'utf8');

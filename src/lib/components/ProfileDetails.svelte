@@ -5,12 +5,18 @@
   import { read, send, type Failed } from '$lib/recovered-client';
   import { whyNot } from '$lib/post-client';
   import { Picker, SubmitButton } from '$lib/look/kit/index.js';
+  import { keepBox, loadBox } from '$lib/box-drafts.js';
 
   type Got = { state: 'ok'; provinces: string[]; languages: string[] };
   let got = $state<Got | Failed | null>(null);
   let province = $state(''), languages = $state<string[]>([]), saved = $state(''), busy = $state(false), said = $state(''), failed = $state('');
   const now = $derived(JSON.stringify([province, [...languages].sort()]));
   const changed = $derived(now !== saved);
+  // F128: picks MCSA gave no answer about stay on his phone (encrypted, gone at log-out) and go when the signal is back
+  const BOX = 'profile-picks';
+  let waits = $state(false);
+  const keep = (picks: string | null) => keepBox(BOX, picks).catch(() => 'none' as const);
+  $effect(() => { if (waits && !busy) void keep(changed ? now : null); }); // what he changes after that is what is kept
 
   async function load() {
     got = null;
@@ -20,15 +26,30 @@
     if (!c || !Array.isArray(r.body.languages)) { got = { state: 'error' }; return; }
     province = (r.body.province as string | null) ?? ''; languages = r.body.languages as string[];
     saved = now; got = { state: 'ok', ...c };
+    const kept = await loadBox(BOX).catch(() => null);
+    if (!kept) return;
+    try {
+      const [p, ls] = JSON.parse(kept) as [string, string[]];
+      if (kept === saved || (p && !c.provinces.includes(p)) || !ls.every((l) => c.languages.includes(l))) { void keep(null); return; }
+      province = p; languages = ls; waits = true;
+      failed = 'Your unsaved picks were still on this phone. Not saved yet: tap Save.';
+    } catch { void keep(null); }
   }
-  onMount(() => { void load(); });
-  async function save(e: SubmitEvent) {
-    e.preventDefault();
+  onMount(() => {
+    void load();
+    const back = () => { if (waits && changed && !busy) void save(); };
+    addEventListener('online', back);
+    return () => removeEventListener('online', back);
+  });
+  async function save(e?: SubmitEvent) {
+    e?.preventDefault();
     if (busy) return;
     if (!changed) { said = 'Nothing has changed.'; return; }
     busy = true; said = ''; failed = '';
     const sent = now, none = !province && !languages.length, r = await send(fetch, 'POST', '/api/profile/details', { province: province || null, languages });
-    if (r.ok) { saved = sent; said = none ? 'Saved. Neither one shows on your profile.' : 'Saved. Other men see this now.'; } else failed = whyNot('Not saved. Your picks are still here.', r.reason);
+    if (r.ok) { saved = sent; waits = false; void keep(null); said = none ? 'Saved. Neither one shows on your profile.' : 'Saved. Other men see this now.'; }
+    else if (r.reason === 'offline' && (await keep(sent)) === 'kept') { waits = true; failed = "MCSA didn't answer, so we can't say if that went through. Your picks are kept on this phone and go when the signal is back."; }
+    else failed = whyNot('Not saved. Your picks are still here.', r.reason);
     busy = false;
   }
 </script>

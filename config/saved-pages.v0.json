@@ -55,6 +55,7 @@
     "/profile/days",
     "/profile/milestones",
     "/profile/preview",
+    "/profile/edit",
     "/milestones/[id]",
     "/firesides",
     "/wins/new", "/wins",

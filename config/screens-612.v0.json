@@ -621,8 +621,8 @@
     },
     "N14": {
       "status": "partly",
-      "evidence": "/profile/edit — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
-      "note": "F23: avatar, rooms, province and languages are real. No bio (the data rules allow fixed choices only: operator to decide), no striving picks, and no saving without signal"
+      "evidence": "/profile/edit — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16); tests/e2e/profile-picks-kept.spec.ts (chromium, 25 Dec 2026)",
+      "note": "F23: avatar, rooms, province and languages are real. F128: province and language picks he could not save stay on his phone and go when the signal is back. No bio (the data rules allow fixed choices only: operator to decide), no striving picks; the room switches do not wait without signal"
     },
     "ST-22": {
       "status": "partly",

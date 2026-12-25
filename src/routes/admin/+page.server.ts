@@ -9,6 +9,7 @@ import { goodbyes } from '$lib/server/goodbye';
 import { breakGlassWaiting } from '$lib/server/break-glass';
 import { bansWaiting } from '$lib/server/bans';
 import { approvalsWaiting } from '$lib/server/approvals';
+import { reportsWaiting } from '$lib/server/transparency';
 import { looksWaiting } from '$lib/server/role-removal';
 import { statusLine } from '$lib/server/staff-status';
 import { getPool } from '$lib/server/db';
@@ -30,7 +31,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
 
   return {
     pendingExperts, status: await statusLine(),
-    approvals: await approvalsWaiting(), bans: await bansWaiting(), breakGlass: await breakGlassWaiting(),
+    approvals: (await approvalsWaiting()) + (await reportsWaiting()), bans: await bansWaiting(), breakGlass: await breakGlassWaiting(),
     looksWaiting: await looksWaiting(),
     fundWaiting: await fundWaiting(),
     contactWaiting: await contactWaiting(),

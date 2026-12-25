@@ -34,6 +34,7 @@
     { href: '/admin/break-glass', title: 'Opened when normally closed', what: data.breakGlass.n ? `${data.breakGlass.n} to look at.${data.breakGlass.late ? ' One has waited too long.' : ''}` : 'Nothing to look at.', live: data.breakGlass.n > 0 },
     { href: '/moderate/bans', title: 'Bans', what: data.bans ? `${data.bans} waiting for an admin.` : 'Nothing is waiting.', live: data.bans > 0 },
     { href: '/admin/approvals', title: 'Things that need two admins', what: data.approvals ? `${data.approvals} waiting for a yes or a no.` : 'Nothing is waiting.', live: data.approvals > 0 },
+    { href: '/admin/transparency', title: 'Transparency report', what: 'How often staff stepped in, one quarter at a time. Totals only.', live: false },
     { href: '/admin/access', title: 'Who has access', what: data.looksWaiting ? `${data.looksWaiting} asking for a second look at a role that was taken away.` : 'Every staff role, when it was last used, and registrations to look up again.', live: data.looksWaiting > 0 },
     { href: '/admin/pilot', title: 'Who to ask about the pilot', what: 'Staff who said yes to being asked.', live: false },
     { href: '/admin/settings', title: 'Numbers the app runs on', what: 'Limits and waiting times, what is still open, and how men earn Man Power.', live: false },

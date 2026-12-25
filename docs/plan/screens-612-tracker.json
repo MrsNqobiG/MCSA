@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 195,
-    "partly": 141,
+    "partly": 142,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 184,
+    "not-found": 183,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -5544,10 +5544,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/admin/transparency — tests/tier1/transparency.test.ts, tests/e2e/transparency.spec.ts",
+      "note": "F230: build, check, send, a second admin agrees. Publishing (N78) waits for the operator: the public, or funders only? Sending and agreeing are proved against the database, not yet by pressing the buttons in a browser"
     },
     {
       "code": "AD-08",

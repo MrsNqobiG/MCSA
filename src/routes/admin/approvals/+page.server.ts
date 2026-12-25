@@ -2,6 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
+import { reportsWaiting } from '$lib/server/transparency';
 import { NAME_HOURS, OPEN_DAYS, REASON_MOST, approve, askName, askRole, decided, decline, waiting, withdraw, type No } from '$lib/server/approvals';
 
 // plain page: the app's own code is not loaded here
@@ -12,7 +13,7 @@ const admin = (locals: App.Locals) => requireStaff(locals, ['admin'], 'admin rol
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
   const me = admin(locals), base = { most: REASON_MOST, days: OPEN_DAYS, hours: NAME_HOURS, did: url.searchParams.get('did') };
-  try { return { ...base, down: false, waiting: await waiting(me), decided: await decided(me) }; } catch { return { ...base, down: true, waiting: [], decided: [] }; }
+  try { return { ...base, down: false, waiting: await waiting(me), decided: await decided(me), reports: await reportsWaiting() }; } catch { return { ...base, down: true, waiting: [], decided: [], reports: 0 }; }
 };
 const why = z.string().trim().min(1).max(REASON_MOST), Id = z.object({ id: z.uuid() });
 const Role = z.object({ handle: z.string().trim().min(1).max(60), role: z.enum(['moderator', 'admin']), reason: why, agreed: z.literal('on') });

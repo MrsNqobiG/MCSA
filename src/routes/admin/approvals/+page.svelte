@@ -23,6 +23,7 @@
   {#if data.down}<p class="box" role="alert">The list could not be loaded. Open this page again in a moment.</p>
   {:else}
     <h2>Waiting</h2>
+    {#if data.reports}<a class="back" href="/admin/transparency">A transparency report waits for a second admin</a>{/if}
     {#if data.waiting.length}<ul class="rows">{#each data.waiting as r (r.id)}<li data-request={r.about}>
       <h3>{what(r)}</h3>
       <p>Why: {r.reason}</p>
@@ -35,7 +36,7 @@
         <form method="POST" action="?/yes"><input type="hidden" name="id" value={r.id} /><button aria-label="Say yes: {what(r)}">Say yes</button></form>
         <form method="POST" action="?/no" class="fields"><input type="hidden" name="id" value={r.id} /><label>Why not (the one who asked can read this)<input name="note" required maxlength={data.most} /></label><button class="ghost" aria-label="Say no: {what(r)}">Say no</button></form>
       {/if}
-    </li>{/each}</ul>{:else}<p>Nothing is waiting.</p>{/if}
+    </li>{/each}</ul>{:else if !data.reports}<p>Nothing is waiting.</p>{/if}
 
     <h2>Ask for something</h2>
     <details open={'handle' in kept}><summary>Give somebody a staff role</summary>
@@ -62,6 +63,7 @@
       {#if r.name}<p class="box">It is <b>{r.name}</b>. Only you see this, for {data.hours} hours after the yes.</p>{/if}
     </li>{/each}</ul>{:else}<p>Nothing yet.</p>{/if}
   {/if}
+  <a class="back" href="/admin/transparency">Transparency report</a>
   <a class="back" href="/admin/invites">Links to join as a moderator</a>
   <a class="back" href="/admin/access">Who has access</a>
   <a class="back" href="/admin">Back to the admin page</a>

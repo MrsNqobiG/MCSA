@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 195 |
-| partly works | 141 |
+| partly works | 142 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 184 |
+| not found in code | 183 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -35,7 +35,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §7 Grootman (mentor) journey | 11 | 19 | 0 | 0 | 0 | 1 | 0 | 22 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 8 | 19 | 0 | 2 | 0 | 5 | 0 | 38 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 22 | 0 | 0 | 0 | 1 | 0 | 8 | 0 | 0 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 4 | 10 | 0 | 0 | 1 | 1 | 0 | 34 | 0 | 4 | 1 | 3 |
+| §10 Admin, partners, sponsors and research | 4 | 11 | 0 | 0 | 1 | 1 | 0 | 33 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 13 | 12 | 0 | 4 | 0 | 1 | 0 | 19 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
@@ -590,7 +590,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N63 | Incident doc | [D] keep | not found in code | text search |  |
 | N64 | Breach flow | [D] keep | not found in code | text search |  |
 | N65 | Rights requests | [D] changed | not found in code | text search |  |
-| N69 | Transparency report builder | [D] changed | not found in code | text search |  |
+| N69 | Transparency report builder | [D] changed | partly works | set by hand | /admin/transparency — tests/tier1/transparency.test.ts, tests/e2e/transparency.spec.ts — F230: build, check, send, a second admin agrees. Publishing (N78) waits for the operator: the public, or funders only? Sending and agreeing are proved against the database, not yet by pressing the buttons in a browser |
 | AD-08 | Verified numbers list [P screen; D rule] | [-] changed | not found in code | text search |  |
 | AD-09 | Record a dial check | [P] changed | not found in code | text search |  |
 | AD-19 | Dial-check audit sample | [P] NEW | not found in code | text search |  |

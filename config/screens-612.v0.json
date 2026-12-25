@@ -1553,6 +1553,11 @@
       "status": "works",
       "evidence": "/admin/clinical — tests/unit/clinical-status.test.ts, tests/e2e/clinical-status.spec.ts",
       "note": "F229: 22 sets, none signed. Admins only: there is no clinical lead role yet. Stopping real use while rules are unsigned is a proposal, not built"
+    },
+    "N69": {
+      "status": "partly",
+      "evidence": "/admin/transparency — tests/tier1/transparency.test.ts, tests/e2e/transparency.spec.ts",
+      "note": "F230: build, check, send, a second admin agrees. Publishing (N78) waits for the operator: the public, or funders only? Sending and agreeing are proved against the database, not yet by pressing the buttons in a browser"
     }
   }
 }

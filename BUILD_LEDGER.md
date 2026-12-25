@@ -7989,7 +7989,7 @@ The panel's code is fetched when he presses Delete. The test's first look ("no a
 GUARD: `tests/e2e/passphrase-step.spec.ts`
 
 ### G96 — The fire design's colours, on top of the brighter dark mode (25 Dec 2026)
-- **Limits first:** not seen on a real phone. The one bright yellow sky, on the Faith room's photo, is replaced by the Home branch (PR 109), not here. The small faces on today's first page keep their old backdrops; the new first page has none.
+- **Limits first:** not seen on a real phone. The one bright yellow sky, on the Faith room's photo, is the design's warm one now. The small faces on today's first page keep their old backdrops; the new first page has none.
 - **Asked and answered (operator, 25 Dec):** "Build this first page and these colours in the real app?" "Yes, build it". Which dark cards, G79's or the new list's? "Use the new list's cards". That question called them darker and harder to tell from the page. That was wrong: the design's card is #2a1f17, 1.24:1 on the page, against G79's 1.19:1.
 - **Dark:** cards #2a1f17, buttons copper #cf9c74, small accent words #e2b78f, words cream #f7f0e6, body sand #d8c8b4. Chips on a card are 1.14:1 against it (the test's floor for a step above a card went from 1.15 to 1.13). Words on photographs take the same cream and light copper.
 - **Light:** one brown for buttons and accent words, #6a432b instead of #85573a. No surface or text colour changes. A link inside a sentence is then under 3:1 against the words around it (axe found it on /better-man/brothers-fund), so it is underlined, as dark mode already did.

@@ -189,7 +189,7 @@ html[data-mode] .lk-photo-bg-scrim { display: none; }
 .lk-page label:has(> :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select)) { display: flex; flex-direction: column; gap: 7px; font: 600 calc(13.5px * var(--lk-a)) / 1.3 "DM Sans", system-ui, sans-serif; color: var(--t-text); }
 .lk-page :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) { min-height: 52px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-surface); box-shadow: inset 0 0 0 1.5px var(--lk-hair); color: var(--t-text); font: 400 calc(16.5px * var(--lk-a)) / 1.3 "DM Sans", system-ui, sans-serif; }
 /* the :not()s only match the weight of the rule above, which otherwise left every text box one line high with no padding */
-.lk-page textarea:not([type="checkbox"]):not([type="radio"]) { padding: 12px 14px; min-height: 120px; }
+.lk-page textarea:not([type="checkbox"]):not([type="radio"]) { padding: 12px 14px; min-height: 120px; width: 100%; box-sizing: border-box; } /* F95: its own width (about 20 letters across) ran off a 320 px screen at large text */
 .lk-page :is(input, textarea, select):focus-visible { outline: 3px solid var(--w-glow); outline-offset: 1px; }
 .lk-page :is(.primary, .ghost, form > button:not([class])) { min-height: 54px; width: 100%; display: flex; align-items: center; justify-content: center; gap: var(--rel-sm); border: 0; border-radius: var(--lk-radius-btn); font: 700 calc(12.5px * var(--lk-a)) / 1 var(--lk-label); letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none; cursor: pointer; }
 .lk-page :is(.primary, form > button:not([class])) { background: var(--w-ember); color: var(--w-on-ember); }

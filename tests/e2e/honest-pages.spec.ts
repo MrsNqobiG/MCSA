@@ -106,15 +106,8 @@ test('weekly look-back: half saved is said, and trying again never writes the fi
 //  - the post link: the page says "Link copied" only after the copy worked, and what to do when the phone refuses
 //    (src/routes/posts/[id]/+page.svelte copyLink). NOT covered by a browser test on this branch yet.
 
-test('HP-20: the first question he writes gets the honest "not connected", not "you already have one"', async ({ page }) => {
-  await page.goto('/ask-expert');
-  const send = page.getByRole('button', { name: 'Send question' });
-  await expect(send).toBeEnabled();
-  await page.getByLabel('Your question').fill('Is this normal at my age?');
-  await send.click();
-  await expect(page.getByText('Ask an expert is not connected yet. Nothing was sent', { exact: false })).toBeVisible();
-  await expect(page.getByLabel('Your question')).toHaveValue('Is this normal at my age?');
-});
+// F122: G70's HP-20 test is not here. On this branch Ask an expert is real (F95): it reads his own saved questions, so a man who
+// has asked nothing is never told he has one waiting. Proved in tests/e2e/ask-expert-own.spec.ts and tests/e2e/ask-expert.spec.ts.
 
 test('HP-28: no answer to a cancel is never called "nothing changed"; the list is asked again', async ({ page }) => {
   const id = '11111111-1111-4111-8111-111111111111';

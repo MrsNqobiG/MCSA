@@ -8,12 +8,12 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 154 |
+| works (checked) | 160 |
 | partly works | 63 |
 | demo only | 7 |
 | built per the list on 1 Nov (unchecked since) | 8 |
-| named in code and tests (unchecked) | 15 |
-| named in code, no test (unchecked) | 22 |
+| named in code and tests (unchecked) | 11 |
+| named in code, no test (unchecked) | 20 |
 | named in a test only | 11 |
 | not found in code | 289 |
 | skeleton only: hidden, not built (still to do) | 5 |
@@ -29,11 +29,11 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §1 A man's first visit: install, welcome and onboarding | 13 | 13 | 0 | 0 | 4 | 2 | 8 | 3 | 1 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 48 | 4 | 2 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 16 | 18 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 0 | 6 |
-| §4 Help: the human safety net | 8 | 4 | 0 | 0 | 8 | 3 | 1 | 29 | 0 | 0 | 0 | 2 |
+| §4 Help: the human safety net | 12 | 4 | 0 | 0 | 4 | 3 | 1 | 29 | 0 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 29 | 14 | 1 | 0 | 0 | 1 | 0 | 10 | 0 | 2 | 0 | 2 |
 | §7 Grootman (mentor) journey | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 51 | 0 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 4 | 1 | 0 | 2 | 0 | 6 | 0 | 59 | 0 | 0 | 2 | 2 |
+| §8 Professional (pro) journey | 6 | 1 | 0 | 2 | 0 | 4 | 0 | 59 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 2 | 1 | 0 | 0 | 0 | 1 | 0 | 33 | 0 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 1 | 0 | 0 | 0 | 1 | 1 | 1 | 46 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 8 | 4 | 0 | 4 | 0 | 1 | 0 | 32 | 0 | 1 | 0 | 1 |
@@ -256,10 +256,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | HP-18 | Remove from Net / leave a Net | [D] keep | not found in code | text search |  |
 | N24 | My safety plan (view) | [D] keep | not found in code | text search |  |
 | HP-19 | Safety plan: create or edit a step | [D] keep | not found in code | text search |  |
-| HP-20 | Ask an expert: write a question | [D] changed | named in code and tests (unchecked) | text search | src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/unit/batch-02-part1.test.ts |
-| HP-21 | Question sent | [D] keep | named in code and tests (unchecked) | text search | src/routes/ask-expert/sent/+page.svelte, tests/unit/batch-02-part1.test.ts |
-| HP-22 | The expert's answer | [D] changed | named in code and tests (unchecked) | text search | src/routes/ask-expert/[id]/+page.svelte, tests/unit/batch-02-part1.test.ts |
-| HP-23 | My questions | [P] changed | named in code and tests (unchecked) | text search | src/lib/ask-expert.js, src/lib/server/ask-expert.ts, tests/unit/batch-02-part1.test.ts |
+| HP-20 | Ask an expert: write a question | [D] changed | works (checked) | set by hand | /ask-expert — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026) — F95: he picks one verified professional (one of the four kinds) and gives his yes on the form; no 'first available' and no 'prefer a man' (the store has neither); with no signal nothing is queued, his words stay in the box |
+| HP-21 | Question sent | [D] keep | works (checked) | set by hand | /ask-expert/sent — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026) — F95: says sent only for a question the store holds; no waiting time is promised (not decided) |
+| HP-22 | The expert's answer | [D] changed | works (checked) | set by hand | /ask-expert/[id] — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026) — F95: one question, one answer; he can take back one with no answer yet; an answer withdrawn by staff is not built (the store has none) |
+| HP-23 | My questions | [P] changed | works (checked) | set by hand | /ask-expert/mine — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026) — F95: waiting and answered lists; he takes his yes back here |
 | A22 | Find an expert (directory) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | A23 | Expert profile | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | HP-24 | Your free sessions and sponsor code | [D] changed | not found in code | text search |  |
@@ -336,7 +336,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PF-05 | How Man Power works | [D] changed | works (checked) | set by hand | /profile/man-power/how — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) — confirmed real-life actions earn nothing until they can be confirmed (M12) |
 | PF-06 | My milestones | [D] changed | works (checked) | set by hand | /profile/milestones — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3: real; first crew and finished challenge join with those features |
 | N103 | Shoutouts received | [D] keep | works (checked) | set by hand | /shoutouts — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026) — F2: real; private until he shows one |
-| PF-07 | My pros and bookings | [D] keep | partly works | set by hand | /profile/pros — tests/e2e/recovered-batch-1.spec.ts, tests/e2e/pros-free-sessions.spec.ts (chromium, 23 Dec 2026) — F21, F67: bookings, How was it? and free sessions left are real; Ask an expert is demo (waits for the Crisis builder's store); refer a brother is not built (lawyer) |
+| PF-07 | My pros and bookings | [D] keep | partly works | set by hand | /profile/pros — tests/e2e/recovered-batch-1.spec.ts, tests/e2e/pros-free-sessions.spec.ts (chromium, 23 Dec 2026) — F21, F67, F95: bookings, How was it?, free sessions left and Ask an expert are real; refer a brother is not built (lawyer) |
 | A17 | Saved | [B] NEW (in the mock-up; no Inventory v2 entry) | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | A25 | My grootman | [B] NEW (in the mock-up; no Inventory v2 entry) | demo only | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | S1 | Settings | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
@@ -483,8 +483,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-18 | Close or hand over | [D] changed | not found in code | text search |  |
 | PR-51 | Shift summary | [D] NEW | not found in code | text search |  |
 | PR-19 | Practice shift | [D] keep | not found in code | text search |  |
-| PR-20 | Ask an expert inbox | [D] changed | named in code, no test (unchecked) | text search | src/lib/server/ask-expert.ts |
-| PR-21 | Answer a question | [D] keep | named in code, no test (unchecked) | text search | src/lib/server/ask-expert.ts |
+| PR-20 | Ask an expert inbox | [D] changed | works (checked) | set by hand | /expert/questions — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026) — F95: when each was asked, no words, nothing about the man |
+| PR-21 | Answer a question | [D] keep | works (checked) | set by hand | /expert/questions/[id] — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026) — F95: opened by his press (counted and logged by the store), answered once; what to do when a question shows danger is not decided (clinician) |
 | N46 | Bookings list | [P] changed | not found in code | text search |  |
 | PR-22 | Booking request detail | [P] keep | not found in code | text search |  |
 | PR-23 | Reschedule, cancel or no-show | [P] keep | not found in code | text search |  |

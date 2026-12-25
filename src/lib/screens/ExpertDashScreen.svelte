@@ -52,6 +52,11 @@
       <span class="rtx"><b>Open my next session</b><small>Your session threads — he opens them, you never write first.</small></span>
       <Icon name="chevron" size={18} />
     </button>
+    <!-- PR-20: a native page, like the help queue: questions are opened and answered there, never on this screen -->
+    <a class="lk-card lk-pad row" href="/expert/questions" data-sveltekit-reload>
+      <span class="rtx"><b>Questions for you</b><small>Men who picked you to answer one question in writing.</small></span>
+      <Icon name="chevron" size={18} />
+    </a>
     <p class="lk-meta foot">Order and size on the real view reflect how long a man has waited and how the post was flagged. No triage colours. Targets are set against this roster, not hospital bands.</p>
   </div>
 </div>
@@ -75,7 +80,7 @@
   .mfa { display: flex; align-items: center; gap: var(--rel-xs); min-height: 48px; padding: 12px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); font-weight: 600; font-size: calc(14px * var(--lk-a)); text-decoration: none; }
   .q { display: flex; flex-direction: column; gap: 10px; }
   .q .lk-btn { margin-top: 2px; }
-  .row { display: flex; align-items: center; gap: var(--rel-md); text-align: left; color: var(--t-text); }
+  .row { display: flex; align-items: center; gap: var(--rel-md); text-align: left; color: var(--t-text); text-decoration: none; min-height: 48px; }
   .rtx { flex: 1; display: flex; flex-direction: column; gap: 2px; }
   .rtx b { font-weight: 600; font-size: calc(15px * var(--lk-a)); }
   .rtx small { color: var(--t-muted); font-size: calc(13px * var(--lk-a)); }

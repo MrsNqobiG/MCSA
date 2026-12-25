@@ -101,6 +101,8 @@ test('PF-07: his real booking shows as coming up, and a professional is listed o
   await page.locator('[data-pros-link]').click();
   await expect(page.getByRole('list', { name: 'Coming up' })).toContainText(ex as string);
   await expect(page.locator('main')).not.toContainText('Professionals who confirmed with you');
-  await expect(page.locator('main')).toContainText('Demo data');
+  await expect(page.locator('main')).not.toContainText('Demo data'); // F95: Ask an expert is real, so nothing here says demo
   await shell(page, 'PF-07');
+  await page.getByRole('link', { name: 'My questions' }).click();
+  await expect(page.locator('main[data-screen-code="HP-23"] [data-empty="waiting"]')).toBeVisible(); // his real, empty list
 });

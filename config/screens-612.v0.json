@@ -657,7 +657,7 @@
     "PF-07": {
       "status": "partly",
       "evidence": "/profile/pros — tests/e2e/recovered-batch-1.spec.ts, tests/e2e/pros-free-sessions.spec.ts (chromium, 23 Dec 2026)",
-      "note": "F21, F67: bookings, How was it? and free sessions left are real; Ask an expert is demo (waits for the Crisis builder's store); refer a brother is not built (lawyer)"
+      "note": "F21, F67, F95: bookings, How was it?, free sessions left and Ask an expert are real; refer a brother is not built (lawyer)"
     },
     "N101": {
       "status": "works",
@@ -978,6 +978,36 @@
       "status": "works",
       "evidence": "/settings/dead-zone — tests/e2e/dead-zone.spec.ts, tests/unit/dead-zone.test.ts (chromium, 23 Dec 2026)",
       "note": "F66: forecast only (operator, 23 Dec): it says when his signal usually drops, learned on the phone; it does not save things ahead (X-09 stays not built)"
+    },
+    "HP-20": {
+      "status": "works",
+      "evidence": "/ask-expert — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026)",
+      "note": "F95: he picks one verified professional (one of the four kinds) and gives his yes on the form; no 'first available' and no 'prefer a man' (the store has neither); with no signal nothing is queued, his words stay in the box"
+    },
+    "HP-21": {
+      "status": "works",
+      "evidence": "/ask-expert/sent — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026)",
+      "note": "F95: says sent only for a question the store holds; no waiting time is promised (not decided)"
+    },
+    "HP-22": {
+      "status": "works",
+      "evidence": "/ask-expert/[id] — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026)",
+      "note": "F95: one question, one answer; he can take back one with no answer yet; an answer withdrawn by staff is not built (the store has none)"
+    },
+    "HP-23": {
+      "status": "works",
+      "evidence": "/ask-expert/mine — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026)",
+      "note": "F95: waiting and answered lists; he takes his yes back here"
+    },
+    "PR-20": {
+      "status": "works",
+      "evidence": "/expert/questions — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026)",
+      "note": "F95: when each was asked, no words, nothing about the man"
+    },
+    "PR-21": {
+      "status": "works",
+      "evidence": "/expert/questions/[id] — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026)",
+      "note": "F95: opened by his press (counted and logged by the store), answered once; what to do when a question shows danger is not decided (clinician)"
     }
   }
 }

@@ -1,67 +1,21 @@
-<!-- HP-20 Ask an expert: write a question (first drafted by Gemini, batch 02; reviewed 19 Dec 2026).
-     Expert surface: plain voice. NOT CONNECTED: there is no server route for questions, so Send checks the question
-     and says honestly that nothing was sent. Demo professionals only, labelled. -->
+<!-- HP-20 Ask an expert: write a question. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ Plain voice (an expert surface).
+     A plain form: it works before the page's code runs and with JavaScript off. The store decides everything
+     (src/lib/server/ask-expert.ts); the consent words are shown exactly as config/ask-expert.v0.json has them. -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { tick } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { Field, Toggle } from '$lib/look/kit/index.js';
-  import {
-    ASK_EXPERT_CONFIG,
-    DEMO_PROS,
-    PRO_TYPES,
-    filterVerifiedPros,
-    resolveDefaultProId,
-    validateExpertQuestion,
-    verifiedCouncilBadge
-  } from '$lib/ask-expert.js';
-
-  type ProType = (typeof PRO_TYPES)[number];
-  const copy = ASK_EXPERT_CONFIG.hp20;
-
-  let proType = $state<ProType>(PRO_TYPES[0]);
-  let preferMan = $state(false);
-  let chosen = $state('first');
-  let value = $state('');
-  let errorText = $state('');
-  let status = $state('');
-  // Send works only once this code runs: before that a tap would reload the page and lose his words (early-tap guard)
-  let mounted = $state(false);
-  onMount(() => (mounted = true));
-
-  const filtered = $derived(filterVerifiedPros(DEMO_PROS, { preferMan }));
-  const pros = $derived(filtered.pros.filter((p) => p.proType === proType));
-  const fieldProps = $derived({
-    name: 'question',
-    label: copy.questionLabel,
-    hint: copy.questionHint,
-    multiline: true,
-    maxlength: ASK_EXPERT_CONFIG.maxQuestionLength,
-    required: true,
-    error: errorText || undefined
-  });
-
-  function pickType(t: ProType) {
-    proType = t;
-    errorText = '';
-    const id = resolveDefaultProId(filtered.pros.filter((p) => p.proType === t), null);
-    chosen = id || 'first';
-  }
-
-  function send(e: SubmitEvent) {
-    e.preventDefault();
-    errorText = '';
-    status = '';
-    const check = validateExpertQuestion({ proType, question: value, openQuestions: [] }); // F119: nothing of his is saved from this page, and the sample questions are not his
-    if (!check.ok) {
-      errorText =
-        check.reason === 'cap_reached' ? copy.capReachedNotice
-        : check.reason === 'duplicate_pro_type' ? copy.sameTypeNotice
-        : check.reason === 'too_long' ? copy.tooLongNotice
-        : copy.emptyNotice;
-      return;
-    }
-    status = ASK_EXPERT_CONFIG.notConnected;
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
+  import { CONSENT, KIND_NAME, MAX_LETTERS } from '$lib/ask-labels.js';
+  let { data, form } = $props();
+  const to = $derived(form?.to ?? data.to);
+  const waiting = (kind: string) => data.openKinds.includes(kind);
+  // No signal that the phone knows of: say so and keep his words, where the browser would show its own error page and
+  // might lose them. A phone that wrongly thinks it has signal still sends the plain form; the server answers either way.
+  let noSignal = $state(false);
+  function check(e: SubmitEvent) {
+    noSignal = typeof navigator !== 'undefined' && navigator.onLine === false;
+    if (noSignal) { e.preventDefault(); void tick().then(() => document.getElementById('ask-offline')?.focus()); } // shown first, then focused
   }
 </script>
 
@@ -69,52 +23,73 @@
 
 <HelpLink />
 <LookPage>
-  <main class="ask" data-screen-code="HP-20">
-    <p class="lk-label demo-chip" role="note">Demo data · not connected</p>
-    <h1>{copy.title}</h1>
-    <p class="lede">{copy.lead}</p>
-    <p class="help-out"><a href="/help" data-sveltekit-reload>Open the help numbers</a></p>
+  <main data-screen-code="HP-20">
+    <h1>Ask an expert</h1>
+    <p class="lede">One question to one professional you pick. They answer once, in writing. This is not a chat.</p>
+    <div class="now">
+      <p><b>This is not for right now.</b> Nobody is watching for new questions, and we can't say how soon an answer comes. If you need someone now, call.</p>
+      <PlainNumbersBlock heading="Need help right now? Call." showCopy={false} />
+    </div>
 
-    <form class="panel" onsubmit={send} novalidate>
-      <fieldset class="grp">
-        <legend>{copy.proTypeLabel}</legend>
-        <div class="chips">
-          {#each PRO_TYPES as t (t)}
-            <button type="button" class="chip" aria-pressed={proType === t} onclick={() => pickType(t)}>{t}</button>
+    {#if form?.message}<p class="box" role="alert" id="ask-said">{form.message}</p>{/if}
+
+    {#if !data.signedIn}
+      <p>Sign in to ask a question. The numbers above need no account.</p>
+      {#if form?.text}<p>What you wrote:</p><p class="words">{form.text}</p>{/if}
+      <a class="lk-btn wide" href="/signin">Sign in</a>
+    {:else if data.down}
+      <p class="box" role="alert">This page could not be loaded, so we can't show who you can ask. Nothing was sent. Open it again in a moment.</p>
+      <a class="lk-btn ghost wide" href="/ask-expert">Try again</a>
+    {:else if data.pros.length === 0}
+      <p class="box" role="status" data-empty>No professional can be asked yet. When one is verified, you can pick them here.</p>
+    {:else}
+      <form method="POST" novalidate onsubmit={check}>
+        <input type="hidden" name="ref" value={data.ref} />
+        <fieldset>
+          <legend>Who should answer?</legend>
+          <p class="small">Each one is verified by MCSA staff. You can have one question waiting with each kind of professional, and 3 in all.</p>
+          {#each data.pros as p (p.handle)}
+            <label class="pick">
+              <input type="radio" name="to" value={p.handle} checked={to === p.handle} required />
+              <span><b>{p.handle}</b><small>{p.profession} · Verified{p.languages.length ? ' · ' + p.languages.join(', ') : ''}{waiting(p.kind) ? ` · You have a question waiting with a ${KIND_NAME[p.kind] ?? p.profession}` : ''}</small></span>
+            </label>
           {/each}
+        </fieldset>
+
+        <div class="fld">
+          <label for="ask-text">Your question</label>
+          <span class="small" id="ask-hint">Plain words are enough. Up to {MAX_LETTERS} letters.</span>
+          <textarea id="ask-text" name="text" rows="6" maxlength={MAX_LETTERS} required aria-describedby={form?.message ? 'ask-hint ask-said' : 'ask-hint'}>{form?.text ?? ''}</textarea>
         </div>
-      </fieldset>
 
-      <Toggle bind:checked={preferMan} label={copy.preferManLabel} detail={copy.preferManDetail} />
+        <label class="pick yes">
+          <input type="checkbox" name="yes" required />
+          <span><b>{CONSENT.yes}</b><small>{CONSENT.wording}</small></span>
+        </label>
+        <p class="small">Your question and its answer are kept as a record. No AI reads or sorts them. How long they are kept is not decided yet; the privacy page says so too.</p>
+        <p class="box" id="ask-offline" role="alert" tabindex="-1" hidden={!noSignal}>{noSignal ? 'Not sent: your phone has no signal. Your words are still in the box. Send it again when you have signal.' : ''}</p>
+        <button type="submit" class="lk-btn wide">Send question</button>
+      </form>
+    {/if}
 
-      <fieldset class="grp">
-        <legend>{copy.proPickerLabel}</legend>
-        <div class="chips">
-          <button type="button" class="chip" aria-pressed={chosen === 'first'} onclick={() => (chosen = 'first')}>{copy.firstAvailableLabel}</button>
-          {#each pros as p (p.id)}
-            <button type="button" class="chip" aria-pressed={chosen === p.id} onclick={() => (chosen = p.id)}>{p.name} · {verifiedCouncilBadge(p)}</button>
-          {/each}
-        </div>
-      </fieldset>
-
-      <Field bind:value {...fieldProps} />
-      <p class="small">{copy.recordNotice}</p>
-      <button type="submit" class="primary" disabled={!mounted}>{copy.sendLabel}</button>
-    </form>
-
-    <p class="status" role="status" aria-live="polite">{status}</p>
-    <a class="ghost" href="/ask-expert/mine">See my questions</a>
+    {#if data.signedIn}<a class="quiet" href="/ask-expert/mine">See my questions</a>{/if}
   </main>
 </LookPage>
 
 <style>
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
-  .grp { border: 0; padding: 0; margin: 0; }
-  .grp legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { min-height: 48px; padding: 8px 12px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font-size: calc(13.5px * var(--lk-a)); text-align: left; cursor: pointer; }
-  .chip[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
-  .help-out a { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
-  .status { margin: 0; font-weight: 600; }
+  p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+  .now { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
+  .box { padding: 12px 14px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 600; }
+  form { display: flex; flex-direction: column; gap: 20px; }
+  .fld { display: flex; flex-direction: column; gap: 7px; }
+  .fld label { font-weight: 600; }
+  fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  legend { padding: 0 0 6px; font-weight: 700; }
+  .pick { display: flex; gap: 12px; align-items: flex-start; min-height: 48px; padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); cursor: pointer; }
+  .pick input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--t-text); }
+  .pick span { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .pick small, .small { color: var(--t-muted); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; overflow-wrap: anywhere; }
+  .pick:has(input:focus-visible) { outline: 2px solid var(--t-text); outline-offset: 2px; }
+  .words { white-space: pre-wrap; padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .quiet { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
 </style>

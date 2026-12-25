@@ -1,5 +1,5 @@
 <!-- PF-07 My pros and bookings (layout and wording first drafted by Gemini, batch 09; recovered 21 Dec 2026, G28). Bookings and
-     professionals come from his real GET /api/bookings (the newest 20). Ask an expert is demo and says so. Left out until
+     professionals come from his real GET /api/bookings (the newest 20). Ask an expert is real since F95 (its own pages). Left out until
      it exists: refer a brother. Free sessions left: his own count from GET /api/sponsor-code (ST-20, F65); booking does not
      draw on the sponsor's pool yet, and the page claims nothing about that. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
@@ -93,7 +93,7 @@
 
     <section class="panel" aria-labelledby="pf07-ask">
       <h2 id="pf07-ask">Ask an expert</h2>
-      <p class="lk-label demo-chip" role="note">Demo data · not connected</p>
+      <p>One question to a professional you pick. Not for right now: for that, use Help.</p>
       <a class="lk-btn ghost wide" href="/ask-expert/mine">My questions</a>
       <a class="lk-btn ghost wide" href="/ask-expert">Ask a new question</a>
     </section>
@@ -131,6 +131,5 @@
   .item .lk-btn { align-self: flex-start; min-height: 48px; }
   .who { font-weight: 700; overflow-wrap: anywhere; }
   .meta { font-size: calc(13.5px * var(--lk-a)); }
-  .demo-chip { align-self: flex-start; margin: 0; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
 </style>

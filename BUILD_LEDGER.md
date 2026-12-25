@@ -8542,3 +8542,10 @@ Limits first. No event is posted, so men still see the samples, now under a line
 - What he said yes to is in his data copy and goes with his account. Migration 0100.
 GUARD: `tests/tier1/events.test.ts`
 GUARD: `tests/e2e/events.spec.ts`
+
+### F174 — Checking in at an event (BM-19) (25 Dec 2026)
+Limits first. It needs signal; a code typed with no signal is not kept to send later. The code proves he saw it, not that he stayed: it works only from 15 minutes after the start, so a man has to be there by then or be told it. Crew link-ups have no code.
+- Each event gets a six-letter code. Only an admin reads it, on `/admin/events`, with how many men checked in. A man types it on the event's page: once per event, 10 tries an hour, no location. It counts as showing up if his Man Power is on.
+- Whether he was there goes with his yes a week after the event. Migration 0101.
+GUARD: `tests/tier1/events.test.ts`
+GUARD: `tests/e2e/events.spec.ts`

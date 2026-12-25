@@ -2,11 +2,11 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 181,
-    "partly": 93,
+    "partly": 94,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
-    "code-only": 20,
+    "code-only": 19,
     "test-only": 10,
     "not-found": 242,
     "stub": 3,
@@ -1730,7 +1730,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/events, /events/on/[id], /admin/events — tests/e2e/events.spec.ts, tests/tier1/events.test.ts",
-      "note": "F173: staff post events, he says he's coming (only he sees it), calendar, tickets, directions, called off is told. No event is posted yet, so he sees labelled samples. Crew link-ups are still samples; not kept for no signal; no check-in on the day (BM-19)"
+      "note": "F173: staff post events, he says he's coming (only he sees it), calendar, tickets, directions, called off is told. No event is posted yet, so he sees labelled samples. Crew link-ups are still samples; not kept for no signal"
     },
     {
       "code": "BM-45",
@@ -1760,10 +1760,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "code-only",
-      "how": "text search",
-      "evidence": "src/routes/events/+page.svelte",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/events/on/[id] — tests/e2e/events.spec.ts, tests/tier1/events.test.ts",
+      "note": "F174: the host's code works from 15 minutes after the start; once per event; counts as showing up if Man Power is on; no location. Needs signal: not kept to send later"
     },
     {
       "code": "BM-20",

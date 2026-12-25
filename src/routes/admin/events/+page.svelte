@@ -19,7 +19,8 @@
       <a href="/events/on/{e.id}">{e.title}</a>
       <span>{WHEN.format(new Date(e.from))} · {e.province ?? 'Online'}</span>
       {#if e.off}<span><b>Called off.</b> {e.off}</span>
-      {:else}<span>{e.count === 1 ? '1 man is' : `${e.count} men are`} coming.</span>
+      {:else}<span>{e.count === 1 ? '1 man is' : `${e.count} men are`} coming.{e.here ? ` ${e.here} checked in.` : ''}</span>
+        {#if e.code && e.checkIn !== 'over'}<span>Code to show from 15 minutes after the start: <b data-code>{e.code}</b></span>{/if}
         <details><summary>Call it off</summary><form method="POST" action="?/off" class="fields"><input type="hidden" name="id" value={e.id} /><label>Why (the men read this)<input name="reason" required maxlength="200" /></label><button>Call off {e.title}</button></form></details>{/if}
     </li>{:else}<li>No events yet.</li>{/each}</ul>
   {/if}

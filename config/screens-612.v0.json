@@ -1252,7 +1252,12 @@
     "N12": {
       "status": "partly",
       "evidence": "/events, /events/on/[id], /admin/events — tests/e2e/events.spec.ts, tests/tier1/events.test.ts",
-      "note": "F173: staff post events, he says he's coming (only he sees it), calendar, tickets, directions, called off is told. No event is posted yet, so he sees labelled samples. Crew link-ups are still samples; not kept for no signal; no check-in on the day (BM-19)"
+      "note": "F173: staff post events, he says he's coming (only he sees it), calendar, tickets, directions, called off is told. No event is posted yet, so he sees labelled samples. Crew link-ups are still samples; not kept for no signal"
+    },
+    "BM-19": {
+      "status": "partly",
+      "evidence": "/events/on/[id] — tests/e2e/events.spec.ts, tests/tier1/events.test.ts",
+      "note": "F174: the host's code works from 15 minutes after the start; once per event; counts as showing up if Man Power is on; no location. Needs signal: not kept to send later"
     }
   }
 }

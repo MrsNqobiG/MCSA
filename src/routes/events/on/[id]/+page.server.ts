@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
-import { oneEvent, setComing } from '$lib/server/events';
+import { checkInAt, oneEvent, setComing } from '$lib/server/events';
 import { limited } from '$lib/server/ratelimit';
 
 // plain page: the app's own code is not loaded here
@@ -16,9 +16,19 @@ export const load: PageServerLoad = async ({ locals, params, url, setHeaders }) 
   if (!e) throw error(404, 'That event is not here.');
   return { state: 'ok' as const, e, over: Date.parse(e.to) < Date.now(), signedIn: !!locals.session, saved: url.searchParams.has('saved') };
 };
+const Here = z.object({ code: z.string().trim().min(1).max(20) });
+const WHY_NOT = { wrong_code: 'That is not the code. Check the code at the venue, or ask the host.', not_open: 'Codes work from 15 minutes after the start until the end.', already: 'You are already checked in.' };
 const Form = z.object({ coming: z.enum(['yes', 'no']) });
 export const actions: Actions = {
-  default: async ({ locals, params, request }) => {
+  here: async ({ locals, params, request }) => {
+    if (!locals.session) return fail(401, { message: 'Sign in first. Nothing was saved.' });
+    const p = Here.safeParse(Object.fromEntries(await request.formData()));
+    if (!p.success || !known(params.id)) return fail(400, { message: 'Type the code the host shows. Nothing was saved.' });
+    if (await limited(`event-code:${locals.session.accountId}`, 10, 60 * 60 * 1000)) return fail(429, { message: 'Too many tries. Ask the host, and try again in an hour.' });
+    let r; try { r = await checkInAt(locals.session.accountId, params.id, p.data.code); } catch { return fail(503, { message: 'MCSA could not save that. Nothing changed. Try again.' }); }
+    return r.ok ? { here: true, earned: r.earned } : fail(r.reason === 'wrong_code' ? 400 : 409, { message: WHY_NOT[r.reason] });
+  },
+  coming: async ({ locals, params, request }) => {
     if (!locals.session) return fail(401, { message: 'Sign in first. Nothing was saved.' });
     const p = Form.safeParse(Object.fromEntries(await request.formData()));
     if (!p.success || !known(params.id)) return fail(400, { message: 'That did not work. Nothing was saved.' });

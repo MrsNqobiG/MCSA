@@ -51,6 +51,19 @@ describe.skipIf(!HAVE_DB)('events', () => {
     await owner.query('DELETE FROM operational.accounts WHERE id = $1', [n.accountId]); expect((await ev.staffEvents('admin')).find((e) => e.id === keep)!.count).toBe(1);
   });
 
+  it('the code: only while it runs and 15 minutes in, once, counts as showing up only if Man Power is on', async () => {
+    const id = await ev.postEvent(admin, made()), [a, b] = [await one('member'), await one('member')], code = (await ev.staffEvents('admin')).find((e) => e.id === id)!.code!; expect(code).toMatch(/^[A-HJ-NP-Z2-9]{6}$/);
+    expect(JSON.stringify(await ev.oneEvent(a.accountId, id))).not.toContain(code); // a man never gets the code from us
+    const at = (from: number, to: number) => owner.query(`UPDATE operational.events SET starts_at = now() + make_interval(mins => $2), ends_at = now() + make_interval(mins => $3) WHERE id = $1`, [id, from, to]);
+    expect(await ev.checkInAt(a.accountId, id, code)).toEqual({ ok: false, reason: 'not_open' }); await at(-10, 60); expect(await ev.checkInAt(a.accountId, id, code)).toEqual({ ok: false, reason: 'not_open' });
+    await at(-20, 60); expect(await ev.checkInAt(a.accountId, id, code === 'AAAAAA' ? 'BBBBBB' : 'AAAAAA')).toEqual({ ok: false, reason: 'wrong_code' });
+    await (await import('../../src/lib/server/man-power')).setManPower(a.accountId, { on: true });
+    expect(await ev.checkInAt(a.accountId, id, ` ${code.slice(0, 3).toLowerCase()}-${code.slice(3)}`)).toMatchObject({ ok: true, earned: { points: 5, did: 'showing up' } });
+    expect(await ev.checkInAt(a.accountId, id, code)).toEqual({ ok: false, reason: 'already' }); expect(await ev.checkInAt(b.accountId, id, code)).toEqual({ ok: true, earned: null });
+    expect((await ev.staffEvents('admin')).find((e) => e.id === id)).toMatchObject({ count: 2, here: 2 }); expect(await ev.eventsExport(b.accountId)).toMatchObject([{ wasThere: true }]);
+    await at(-90, -5); expect(await ev.checkInAt((await one('member')).accountId, id, code)).toEqual({ ok: false, reason: 'not_open' });
+  });
+
   it('the calendar file: safe text, short lines, nothing about him', async () => {
     const id = await ev.postEvent(admin, made({ title: 'Talk; about, work\\life ' + 'é'.repeat(50), place: 'Hall 1\nATTENDEE:x' })), m = await one('member'); await ev.setComing(m.accountId, id, true);
     const f = ev.calendarFile((await ev.oneEvent(m.accountId, id))!), all = f.replace(/\r\n /g, ''); expect(all).toContain('SUMMARY:Talk\\; about\\, work\\\\life'); expect(all.split('\r\n').some((l) => l.startsWith('ATTENDEE'))).toBe(false);

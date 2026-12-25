@@ -14,15 +14,19 @@
     <h1>Event</h1><p class="box" role="alert">This event could not be loaded. Open this page again in a moment.</p>
   {:else}
     <h1>{e.title}</h1>
-    {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}
+    {#if form && 'message' in form && form.message}<p class="box" role="alert">{form.message}</p>{/if}
+    {#if form && 'here' in form}<p class="box" role="status">You're checked in.{#if form.earned} +{form.earned.points} Man Power for {form.earned.did}.{/if}</p>{/if}
     {#if data.saved && !form}<p class="box" role="status">{e.coming ? "Saved. You're coming." : 'Saved. You are not on the list.'}</p>{/if}
     {#if e.off}<p class="box"><b>Called off.</b> {e.off}</p>{:else if data.over}<p class="box">This event is over.</p>{/if}
     <p class="about">{e.about}</p>
     <dl><dt>When</dt><dd>{WHEN.format(new Date(e.from))} to {WHEN.format(new Date(e.to))}</dd><dt>Where</dt><dd>{e.place ? `${e.place}, ${e.province}` : 'Online'}</dd><dt>Who runs it</dt><dd>{e.host}</dd></dl>
     {#if !e.off && !data.over}
-      {#if data.signedIn}
-        <form method="POST" class="fields"><button name="coming" value={e.coming ? 'no' : 'yes'}>{e.coming ? "I'm not coming any more" : "I'm coming"}</button></form>
-        <p>Only you see that you're coming. The people who run it see how many men, never who. Your name is taken off the list a week after the event.</p>
+      {#if data.signedIn && e.checkIn === 'open'}
+        {#if e.came}<p>✓ You're checked in.</p>{:else}
+          <form method="POST" action="?/here" class="fields"><label>The code the host shows<input name="code" required maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" /></label><button>Check in</button></form>{/if}
+      {:else if data.signedIn}
+        <form method="POST" action="?/coming" class="fields"><button name="coming" value={e.coming ? 'no' : 'yes'}>{e.coming ? "I'm not coming any more" : "I'm coming"}</button></form>
+        <p>Only you see that you're coming. The people who run it see how many men, never who. On the day, the host shows a code from 15 minutes after the start: type it here to check in. Your name is taken off the list a week after the event.</p>
       {:else}<p><a href="/signin">Sign in</a> to say you're coming.</p>{/if}
       <a class="back" href="/events/on/{e.id}/calendar" download>Add to my calendar</a>
       <p>Your calendar will show the event's name.</p>

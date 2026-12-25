@@ -3,12 +3,12 @@
   "status": "⟦COPY-UNREVIEWED⟧ ⟦LEGAL-UNSIGNED⟧ F9 (22 Dec 2026). Stand-in added after review: a result needs three men with Man Power on for each side, because with one man each the result would say whose total is higher; the man who sent a challenge cannot accept it. Points and rules: operator, 25 and 29 Oct. Stand-ins the operator has not decided: any man in a Fireside may send or accept a challenge; a man with Man Power off may take part and adds nothing; an invite is open for 3 days; the same rival can be asked again after 7 days; a season is a quarter of the year; no quiet month yet.",
   "kinds": [
     { "id": "action", "points": 10, "did": "a real-life action, confirmed", "how": "A real-life action that another man confirms" },
-    { "id": "showed_up", "points": 5, "did": "showing up", "how": "Showing up: 15 minutes at a crew huddle" },
+    { "id": "showed_up", "points": 5, "did": "showing up", "how": "Showing up: 15 minutes at a crew huddle or an event" },
     { "id": "backed", "points": 5, "did": "backing a brother", "how": "Backing a brother: he sends you a shoutout, or says your answer helped him" },
     { "id": "learned", "points": 5, "did": "learning", "how": "Learning: you finish a track in Learn" }
   ],
   "learnTracks": {"sleep": 4, "money": 4, "anger": 4, "debt": 4},
-  "notYet": "Real-life actions, link-ups, events and webinars can't be confirmed in the app yet, so they earn nothing for now.",
+  "notYet": "Real-life actions and link-ups can't be confirmed in the app yet, so they earn nothing for now.",
   "dayMax": 25,
   "what": "Man Power is optional and free. It has one use: your share of your Fireside's score in a challenge.",
   "never": "Check-ins, help, sessions, posts, research answers, tools and time in the app never earn it.",

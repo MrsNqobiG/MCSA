@@ -9,11 +9,11 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 181 |
-| partly works | 93 |
+| partly works | 94 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
-| named in code, no test (unchecked) | 20 |
+| named in code, no test (unchecked) | 19 |
 | named in a test only | 10 |
 | not found in code | 242 |
 | skeleton only: hidden, not built (still to do) | 3 |
@@ -28,7 +28,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | §1 A man's first visit: install, welcome and onboarding | 15 | 12 | 0 | 0 | 4 | 2 | 7 | 3 | 1 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 49 | 4 | 1 | 1 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 17 | 21 | 4 | 0 | 0 | 5 | 0 | 4 | 1 | 0 | 0 | 6 |
+| §3 Better Man: growth, learning and Man Power | 17 | 22 | 4 | 0 | 0 | 4 | 0 | 4 | 1 | 0 | 0 | 6 |
 | §4 Help: the human safety net | 16 | 3 | 0 | 0 | 4 | 3 | 1 | 26 | 0 | 0 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 31 | 14 | 0 | 0 | 0 | 1 | 0 | 9 | 0 | 2 | 0 | 2 |
@@ -208,10 +208,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | BM-17 | Live talk | [D] changed | named in code, no test (unchecked) | text search | src/routes/events/[id]/+page.svelte |
 | BM-18 | Recorded talk player | [D] keep | named in code, no test (unchecked) | text search | src/lib/better-man-more.js, src/routes/events/[id]/rsvp/+page.svelte |
 | BM-40 | Better Man: Pros | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
-| N12 | Events and conferences | [P] changed | partly works | set by hand | /events, /events/on/[id], /admin/events — tests/e2e/events.spec.ts, tests/tier1/events.test.ts — F173: staff post events, he says he's coming (only he sees it), calendar, tickets, directions, called off is told. No event is posted yet, so he sees labelled samples. Crew link-ups are still samples; not kept for no signal; no check-in on the day (BM-19) |
+| N12 | Events and conferences | [P] changed | partly works | set by hand | /events, /events/on/[id], /admin/events — tests/e2e/events.spec.ts, tests/tier1/events.test.ts — F173: staff post events, he says he's coming (only he sees it), calendar, tickets, directions, called off is told. No event is posted yet, so he sees labelled samples. Crew link-ups are still samples; not kept for no signal |
 | BM-45 | Ask the brother's fund (private) | [D] NEW | works (checked) | set by hand | /better-man/brothers-fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026) — F15: he asks, an admin decides, he reads the answer. Closed while the fund is empty. Not queued offline. No money moves in the app |
 | BM-46 | Nominate a brother (private) | [D] NEW | works (checked) | set by hand | /better-man/brothers-fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026) — F15: he names a crew brother, his grootman or his mentee; only a yes reaches the brother, never who named him. Not queued offline |
-| BM-19 | Event check-in (Man Power) | [P] changed | named in code, no test (unchecked) | text search | src/routes/events/+page.svelte |
+| BM-19 | Event check-in (Man Power) | [P] changed | partly works | set by hand | /events/on/[id] — tests/e2e/events.spec.ts, tests/tier1/events.test.ts — F174: the host's code works from 15 minutes after the start; once per event; counts as showing up if Man Power is on; no location. Needs signal: not kept to send later |
 | BM-20 | Man Power wallet | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | BM-21 | How Man Power works | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | BM-22 | Rewards catalogue | [-] REMOVED | removed or merged | list disposition | REMOVED |

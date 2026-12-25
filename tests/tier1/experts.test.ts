@@ -55,11 +55,11 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
   }
 
   it('his papers leave the disk when his account is deleted for good, and nobody else\'s; a disk that fails keeps him for the next run', async () => {
+    await owner.query(`INSERT INTO operational.accounts (handle, role, pass_hash, deletion_requested_at) VALUES ($1, 'member', 'x', now())`, [handle()]); // somebody else is due too, and goes first
     const rights = await import('../../src/lib/server/rights'), [me, other] = [await newExpert(), await newExpert()], dir = (a: string) => path.join(process.env.CREDENTIAL_DIR!, a);
     for (const e of [me, other]) expect((await ex.addCredential(e.accountId, 'id_document', 'id.png', PNG)).ok).toBe(true); expect(fs.readdirSync(dir(me.accountId))).toHaveLength(1);
     await rights.requestDeletion(me.accountId); await rights.purgeDueDeletions(); expect(fs.existsSync(dir(me.accountId))).toBe(true); // his days to change his mind
     const due = new Date(Date.now() + (rights.deletionGraceDays() + 1) * 86_400_000), left = async () => (await owner.query('SELECT 1 FROM operational.accounts WHERE id = $1', [me.accountId])).rowCount;
-    await owner.query(`UPDATE operational.accounts SET deletion_requested_at = now() - interval '900 days' WHERE id = $1`, [(await newExpert()).accountId]); // somebody else is due too, and goes first
     const rm = fs.rmSync, broken = vi.spyOn(fs, 'rmSync').mockImplementation((p, o) => { if (String(p) === dir(me.accountId)) throw new Error('disk'); rm(p, o); }); // his folder only
     expect((await rights.purgeDueDeletions(due)).purged).not.toContain(me.accountId); broken.mockRestore(); expect(await left()).toBe(1);
     expect((await rights.purgeDueDeletions(due)).purged).toContain(me.accountId); expect(await left()).toBe(0);

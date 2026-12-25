@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <!-- The rally's picture (operator, 25 Dec 2026: docs/design/fire-2026-12-25, "Check-in and rally"): one man, and beside him only men
      who really stood with him, up to what fits. The viewer's own man walks in when `stood` turns true, and the caller turns it
      true only after the server has said yes. Decoration: the words beside it say the same.

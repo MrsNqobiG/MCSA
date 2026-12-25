@@ -442,7 +442,14 @@
       return false;
     },
     // M5.3: the majita rally — ask, read, write a word (words are ordinary replies: same path, same pre-sort)
-    requestRally: (postId, on) => { if (!signedIn) { del = 'signin'; return; } api('/api/rally/' + encodeURIComponent(postId), { on }).catch(() => {}); },
+    requestRally: async (postId, on, undo) => {
+      if (!signedIn) { undo?.(); del = 'signin'; return; }
+      const r = await api('/api/rally/' + encodeURIComponent(postId), { on }).catch(() => null);
+      if (r?.ok) return;
+      undo?.(); // F131: the button never says "Rally asked" for an ask MCSA does not have
+      infoTitle = 'Rally';
+      infoNotice = on ? (r?.reason === 'daily_cap' ? 'Not sent. You have asked for as many rallies as one man can in a day.' : r?.reason === 'declined' || r?.reason === 'already_open' || r?.reason === 'not_found' ? 'Not sent. A rally can no longer be asked for on this post.' : 'Not sent. Your ask for a rally did not go through. Try again.') : 'Not saved. Your ask for a rally is still there. Try again.';
+    },
     openRally: (postId) => {
       logic.setState((/** @type {any} */ st) => { // F26: each rally has its own unsent words
         if (st.x_rallyFor === postId) return {};

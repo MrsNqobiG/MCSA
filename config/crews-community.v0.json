@@ -94,7 +94,9 @@
       {
         "id": "habits",
         "label": "Steadier habits & anger",
-        "sensitive": true
+        "sensitive": true,
+        "open": false,
+        "closedWhy": "F131 (review of PR 5, 25 Dec 2026): being in this crew says something about a man's health or conduct. It stays off until a specific, withdrawable consent is recorded and enforced on the server before any match, join or request (consent belongs to the Crisis & security builder: docs/plan/needs-crisis.md), and a lawyer has read its wording."
       }
     ],
     "languages": [

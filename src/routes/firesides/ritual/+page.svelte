@@ -69,10 +69,11 @@
               {#if w.state !== 'live'}<p><strong>The hour ended while you were writing.</strong> You can still send this. It goes into the Fireside.</p>{/if}
               <Field name="answer" label="Your answer" hint="Any of the three. Men who can see this Fireside can read it." multiline maxlength={2000} bind:value={text}/>
               {#if error}<p role="alert"><strong>{error}</strong></p>{/if}
-              <HeavyOffer {text}/>
               <button type="submit" class="lk-btn wide" data-action="n11.send" aria-disabled={busy}>{busy ? 'Sending…' : 'Send'}</button>
             </form>
           {/if}
+          <!-- F131: outside the form, which goes when the hour ends: the offer stays -->
+          <HeavyOffer {text}/>
           {#if w.state === 'ended'}
             <section class="panel" aria-labelledby="n11-h"><h2 id="n11-h">Did that help?</h2>
               <div id="n11-said" tabindex="-1" role="status">{#if helped}<p>{helped === 'Not really' ? 'Thanks for saying so. If something is still on your mind, a person can listen.' : 'Good. See you next week.'}</p>{/if}</div>

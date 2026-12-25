@@ -14,6 +14,7 @@
   // L433: the ONE thing a goal can do off the phone — a man may opt to share ONE goal with his grootman to co-sign it.
   // Nothing else is ever sent. The share needs his explicit yes (the consent wording below); the server records it.
   import { loadCopies, copiesOf, takeBackCopies, type Copies, type Share } from '$lib/shares-client';
+  import { signedInHint } from '$lib/offline-queue.js';
   import type { SubmitFunction } from './$types';
   import grootman from '../../../config/grootman.v0.json';
 
@@ -137,9 +138,14 @@
     if (!(await write(() => deletePlan(id), 'Goal deleted from this phone.', "Couldn't delete that goal. It is still here."))) return;
     confirming = null;
     await focusId('my-goals');
-    if (!g || copies.state === 'signed_out') return;
-    // F12: the copies other men have go too. Asked again now: the list may be old, or never have arrived.
+    if (!g) return;
+    // F12: the copies other men have go too. Asked again now: the list may be old, or never have arrived (F131: it starts as
+    // "signed out" before the first answer, which used to skip this in silence).
     copies = await loadCopies();
+    if (copies.state === 'signed_out') {
+      if (await signedInHint().catch(() => null)) { copyLeft = true; await say('Goal deleted from this phone. If you shared it, the other man keeps his copy until you sign in and take it back.'); }
+      return;
+    }
     const ids = copiesOf(g, rows.map((r) => r.goal), copies);
     copyLeft = copies.state !== 'ok' || !(await takeBackCopies(ids));
     if (copyLeft) await say('Goal deleted from this phone. If you shared it, that copy may still be there.');

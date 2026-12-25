@@ -7879,3 +7879,9 @@ GUARD: `tests/e2e/profile-details.spec.ts`
 Limits first: a test change only; no app code changed. Found when main was first tested with PR 5 in it: `tests/tier1/reports.test.ts` (F71) failed 4 of 4 times.
 F30 (PR 5): one man has one open report about another man; the same one again joins it, however he typed the name. The F71 test, merged from another branch, sent three reports from one man, two of them about the same man in different spellings, and expected three rows. Each branch passed alone. The test now uses one reporter for each spelling, so it still checks that no spelling is marked demo, and it also checks that a second spelling from the same man joins his open report.
 GUARD: `tests/tier1/reports.test.ts`
+
+### F143 — The scene test signs him out only once the page knows him (25 Dec 2026)
+Limits first: a change to a test, not to the app. Main's first own full run (`b43cbcae`) failed once on mobile Chrome in `profile-scene.spec.ts:75`; 1,314 others passed.
+- The page asks who he is as it opens. The test cleared his session before that answer had come, so the page rightly took him for a visitor and had no sign-out to tell him about. Shown by slowing that answer by 1.5 s: the old test failed in the same place with the same message, the new one passed.
+- The test now waits until his own picture shows, then signs him out. Nothing it checks was taken away.
+GUARD: `tests/e2e/profile-scene.spec.ts`

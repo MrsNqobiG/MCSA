@@ -657,7 +657,7 @@
     "PF-07": {
       "status": "partly",
       "evidence": "/profile/pros — tests/e2e/recovered-batch-1.spec.ts, tests/e2e/pros-free-sessions.spec.ts (chromium, 23 Dec 2026)",
-      "note": "F21, F67, F95: bookings, How was it?, free sessions left and Ask an expert are real; refer a brother is not built (lawyer)"
+      "note": "F21, F67, F95: bookings, How was it?, what his sponsor offers and Ask an expert are real (F136: free sessions left is not built: no booking records who paid); refer a brother is not built (lawyer)"
     },
     "N101": {
       "status": "works",
@@ -970,9 +970,9 @@
       "note": "the same offer as ST-03"
     },
     "ST-20": {
-      "status": "works",
-      "evidence": "/settings/sponsor-code, /admin/sponsors — tests/e2e/sponsor-code.spec.ts, tests/tier1/sponsor-codes.test.ts (chromium, 23 Dec 2026)",
-      "note": "F65: he types a code and that sponsor is saved for him; booking does not draw on the sponsor's pool yet; sessions a year is typed by the admin per sponsor (per contract, open)"
+      "status": "partly",
+      "evidence": "/settings/sponsor-code, /admin/sponsors — tests/e2e/sponsor-code.spec.ts, tests/tier1/sponsor-codes.test.ts (chromium, 25 Dec 2026)",
+      "note": "F65: he types a code and that sponsor is saved for him; F136: a sponsor's sessions can't be used for a booking yet (no booking records who paid), and the page says so; sessions a year is typed by the admin per sponsor (per contract, open)"
     },
     "ST-17": {
       "status": "works",

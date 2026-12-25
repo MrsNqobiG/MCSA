@@ -9,6 +9,7 @@ import { goodbyes } from './goodbye';
 import { menWithoutGrootman } from './grootman-break';
 import { menWaiting } from './grootman-match';
 import { incidentsOpen } from './incidents';
+import { rightsLate, rightsOpen } from './rights-requests';
 import { log } from './log';
 import { looksWaiting } from './role-removal';
 import { RECHECK_DUE } from './staff-access';
@@ -19,6 +20,8 @@ import { reportsWaiting } from './transparency';
 const count = async (sql: string): Promise<number> => (await getPool('operational').query(`SELECT count(*)::int AS n ${sql}`)).rows[0].n;
 const COUNTS = {
   incidents: incidentsOpen,
+  rights: rightsOpen,
+  rightsLate,
   breakGlass: async () => (await breakGlassWaiting()).n,
   breakGlassLate: async () => Number((await breakGlassWaiting()).late),
   bans: bansWaiting,

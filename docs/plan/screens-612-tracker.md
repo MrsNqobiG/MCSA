@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 199 |
-| partly works | 145 |
+| partly works | 146 |
 | demo only | 4 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 11 |
 | named in code, no test (unchecked) | 19 |
 | named in a test only | 9 |
-| not found in code | 176 |
+| not found in code | 175 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 7 |
 | roadmap, not in scope now | 4 |
@@ -35,7 +35,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §7 Grootman (mentor) journey | 11 | 19 | 0 | 0 | 0 | 1 | 0 | 22 | 0 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 10 | 19 | 0 | 2 | 0 | 5 | 0 | 36 | 0 | 0 | 2 | 2 |
 | §9 Moderators | 6 | 22 | 0 | 0 | 0 | 1 | 0 | 8 | 0 | 0 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 5 | 13 | 0 | 0 | 1 | 1 | 0 | 30 | 0 | 4 | 1 | 3 |
+| §10 Admin, partners, sponsors and research | 5 | 14 | 0 | 0 | 1 | 1 | 0 | 29 | 0 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 14 | 13 | 0 | 4 | 0 | 1 | 0 | 17 | 0 | 1 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 |
 
@@ -574,7 +574,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
-| N62 | Admin cockpit | [D] changed | partly works | set by hand | /admin — tests/tier1/admin-cockpit.test.ts, tests/e2e/admin-cockpit.spec.ts — F234: what waits comes first with its count, then every tool that works, and today's status line. Incidents (F237) and planned shifts somebody can't do (F238) are counted. Not built: rights requests (N65), published response hours, partners and the research console; no separate admin app; the 15-minute idle limit is the sign-in builder's |
+| N62 | Admin cockpit | [D] changed | partly works | set by hand | /admin — tests/tier1/admin-cockpit.test.ts, tests/e2e/admin-cockpit.spec.ts — F234: what waits comes first with its count, then every tool that works, and today's status line. Incidents (F237) and planned shifts somebody can't do (F238) are counted. Data requests are counted (F239). Not built: published response hours, partners and the research console; no separate admin app; the 15-minute idle limit is the sign-in builder's |
 | N72 | Staff and roles | [P] keep | partly works | set by hand | /admin/access — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts — F183: the staff list and taking a role away. A role is given on /admin/approvals by two admins (F188). F219: a moderator is invited by link; other roles are not |
 | AD-01 | Role permissions matrix | [P] changed | partly works | set by hand | /admin/roles — tests/e2e/admin-roles.spec.ts, tests/tier1/staff-doors.test.ts — F187: what each role can see, held to the app by a test that opens every staff page as every role. Read only: changing who may open what is a change to the app. No cached copy with no signal |
 | AD-02 | Two-person approvals | [P] keep | partly works | set by hand | /admin/approvals — tests/tier1/approvals.test.ts, tests/e2e/admin-approvals.spec.ts — F188: a moderator or admin role, and the name behind a mark in the log, need a yes from a different admin; the database refuses the asker's own yes. Bulk exports and key operations still need one admin |
@@ -589,7 +589,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | AD-18 | Decryption monitor | [P] NEW | named in code and tests (unchecked) | text search | src/lib/server/decrypt-guard.ts, src/routes/admin/decrypt/+page.server.ts, tests/e2e/admin-decrypt.spec.ts |
 | N63 | Incident doc | [D] keep | works (checked) | set by hand | /admin/incidents — tests/tier1/incidents.test.ts, tests/e2e/incidents.spec.ts — F237: open, steps with times, who leads and who mends, men's data touched or not, closed only with what stops it now. Opened by a person; the monitor does not open one by itself. The breach steps (N64) wait for the lawyer |
 | N64 | Breach flow | [D] keep | not found in code | text search |  |
-| N65 | Rights requests | [D] changed | not found in code | text search |  |
+| N65 | Rights requests | [D] changed | partly works | set by hand | /admin/rights — tests/tier1/rights-requests.test.ts, tests/e2e/rights-requests.spec.ts — F239: written down with the day it reached us, days left, steps, how it ended, counts by year. It never deletes or hands out data: the man does that himself, signed in. The deadline and what to do for a man who can't sign in wait for the lawyer. Not built: the progress of a deletion across the stores, and the second step and undo window (Δ199) |
 | N69 | Transparency report builder | [D] changed | partly works | set by hand | /admin/transparency — tests/tier1/transparency.test.ts, tests/e2e/transparency.spec.ts — F230: build, check, send, a second admin agrees. Publishing (N78) waits for the operator: the public, or funders only? Sending and agreeing are proved against the database, not yet by pressing the buttons in a browser |
 | AD-08 | Verified numbers list [P screen; D rule] | [-] changed | not found in code | text search |  |
 | AD-09 | Record a dial check | [P] changed | not found in code | text search |  |

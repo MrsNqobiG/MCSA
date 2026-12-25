@@ -28,6 +28,7 @@
     ] },
     { id: 'men', name: 'For the men', tools: [
       { href: '/admin/sessions', title: 'Sessions', what: 'Requests that wait too long for a professional.', waits: [['sessions', (n) => `${n} waiting too long for a professional.`]] },
+      { href: '/admin/rights', title: 'Data requests', what: 'Requests that reached us outside the app, and the days left.', waits: [['rights', (n) => `${n} open.`], ['rightsLate', (n) => `${n} late.`]] },
       { href: '/admin/contact', title: 'Messages to the team', what: 'What men wrote to us, and our answers.', waits: [['contact', (n) => `${n} waiting for an answer.`]] },
       { href: '/admin/fund', title: "Brother's fund", what: 'Requests, and the money in it.', waits: [['fund', (n) => `${n} waiting for an answer.`]] },
       { href: '/admin/goodbyes', title: 'What men said when they left', what: 'No names.', waits: [['goodbyes', (n) => `${n} to read.`]] },

@@ -11,7 +11,7 @@ test('a shift is planned, answered with a no, and taken off', async ({ page, bro
     expect((await new AxeBuilder({ page: p }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
     expect(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   };
-  await page.goto('/admin'); await page.getByRole('link', { name: /^Who is on duty/ }).click(); await page.getByRole('link', { name: 'Week after' }).click();
+  await page.goto('/admin'); await page.getByRole('link', { name: /^Who is on duty/ }).click(); await page.getByRole('link', { name: 'Week after' }).click(); await page.waitForURL(/week=/);
   const gaps = page.locator('[data-gaps="first"]'); await expect(gaps).toContainText(/\d/); await clean(page);
   // a moderator can't be put on call for men in danger; what was picked is kept
   const put = page.getByRole('button', { name: 'Put on the plan' }); await page.locator('select[name="who"]').selectOption('Mod_demo'); await page.locator('select[name="duty"]').selectOption('first'); await put.click();

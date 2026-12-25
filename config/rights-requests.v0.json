@@ -1,0 +1,6 @@
+{
+  "_note": "N65 (F239). How long we aim to take, and when a request counts as due soon. LEGAL-UNSIGNED: the real deadline is OPEN with the lawyer. 30 is the timer in the operator's screens list (N65), not a legal position. `soonDays` is a stand-in.",
+  "status": "LEGAL-UNSIGNED",
+  "answerWithinDays": 30,
+  "soonDays": 7
+}

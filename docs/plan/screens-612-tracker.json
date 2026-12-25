@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 199,
-    "partly": 145,
+    "partly": 146,
     "demo": 4,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 19,
     "test-only": 9,
-    "not-found": 176,
+    "not-found": 175,
     "stub": 3,
     "not-started": 7,
     "blocked": 0,
@@ -5371,7 +5371,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/admin — tests/tier1/admin-cockpit.test.ts, tests/e2e/admin-cockpit.spec.ts",
-      "note": "F234: what waits comes first with its count, then every tool that works, and today's status line. Incidents (F237) and planned shifts somebody can't do (F238) are counted. Not built: rights requests (N65), published response hours, partners and the research console; no separate admin app; the 15-minute idle limit is the sign-in builder's"
+      "note": "F234: what waits comes first with its count, then every tool that works, and today's status line. Incidents (F237) and planned shifts somebody can't do (F238) are counted. Data requests are counted (F239). Not built: published response hours, partners and the research console; no separate admin app; the 15-minute idle limit is the sign-in builder's"
     },
     {
       "code": "N72",
@@ -5533,10 +5533,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/admin/rights — tests/tier1/rights-requests.test.ts, tests/e2e/rights-requests.spec.ts",
+      "note": "F239: written down with the day it reached us, days left, steps, how it ended, counts by year. It never deletes or hands out data: the man does that himself, signed in. The deadline and what to do for a man who can't sign in wait for the lawyer. Not built: the progress of a deletion across the stores, and the second step and undo window (Δ199)"
     },
     {
       "code": "N69",

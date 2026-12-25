@@ -23,7 +23,7 @@
     <p><b>{one.it.closed ? `Closed, ${at(one.it.closed)}` : 'Open'}.</b> It went wrong around {at(one.it.started)}. Opened by {who(one.it.by)}, {at(one.it.opened)}.</p>
     <dl class="who"><div><dt>Leads and speaks for us</dt><dd data-lead>{one.it.lead ?? 'Nobody'}</dd></div><div><dt>Mends it</dt><dd data-ops>{one.it.ops ?? 'Nobody yet'}</dd></div>
       <div><dt>Men's data touched</dt><dd data-touched={one.it.data}>{{ unknown: 'Not known yet', maybe: 'Maybe', no: 'No' }[one.it.data]}</dd></div></dl>
-    {#if one.it.data === 'maybe'}<p class="box">The law sets rules for telling the Information Regulator and the men. Phone our lawyer now: our own steps for it are not written yet, and this app sends nothing.</p>{/if}
+    {#if one.it.data === 'maybe'}<p class="box">The law sets rules for telling the Information Regulator and the men. Phone our lawyer now: our own steps for it are a draft that no lawyer has checked, and this app sends nothing.</p>{/if}
 
     <h2>What happened when</h2>
     <ol class="rows">{#each one.steps as s (s.id)}<li data-step={s.kind}><span>{at(s.at)}, {who(s.by)}</span><b>{DID[s.kind]}{s.words ? ':' : ''}</b>{#if s.words}<p class="msg">{s.words}</p>{/if}</li>{/each}</ol>

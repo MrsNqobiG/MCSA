@@ -10,7 +10,7 @@ test('from "something is wrong" to closed, on the page itself', async ({ page, b
     expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   };
-  await page.goto('/admin'); await page.getByRole('link', { name: /^When something goes wrong/ }).click(); await clean();
+  await page.goto('/admin'); await page.getByRole('link', { name: /^When something goes wrong/ }).click(); await expect(main).toHaveAttribute('data-state', 'list'); await clean();
   const what = 'synthetic: alerts come late ' + Math.random().toString(36).slice(2, 8);
   await page.getByLabel(/^What is wrong/).fill(what); await page.getByRole('button', { name: 'Open it', exact: true }).click(); await expect(page.getByRole('heading', { level: 1 })).toHaveText(what); await expect(main).toHaveAttribute('data-state', 'open');
   // closing too early is refused, and what was typed is kept

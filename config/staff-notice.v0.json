@@ -2,7 +2,7 @@
   "_note": "MD-01 (F180). What MCSA writes down about staff, each line checked against the code on 25 Dec 2026. ⟦COPY-UNREVIEWED⟧ ⟦LAWYER-UNSIGNED⟧ all of it: the lawful basis for each is a lawyer's, and how long each is kept is not decided ⟦OPEN-OPERATOR⟧. A change to `items` or `rights` needs a higher `version`, its new `wording` hash and one plain line for it in `changed`; everybody is then asked to read again. tests/tier1/staff-notice.test.ts holds the words to their version.",
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md MD-01",
   "version": 4,
-  "wording": "d93fbb5e11cb72d7105f8499e178c54b9261a5c5f1a5e02e5d8b18ceec18c249",
+  "wording": "2e317eafc451f35c61fcf2dbf3e9941a457056630452cf4f9ff6350ebd00b819",
   "changed": {
     "1": "",
     "2": "Your choices are new on the list: what you said yes to, and who can see it.",
@@ -29,8 +29,8 @@
       "long": "Not decided yet."
     },
     {
-      "what": "When something goes wrong",
-      "kept": "If you are an admin: what you wrote down about it, when, and if you led it or mended it.",
+      "what": "When something goes wrong, and data requests",
+      "kept": "If you are an admin: what you wrote down about it, when, and if you took it on, led it or mended it.",
       "who": "Admins, with your name.",
       "long": "Not decided yet. The words are scrambled where they are stored."
     },

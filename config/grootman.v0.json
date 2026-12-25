@@ -8,6 +8,7 @@
   },
   "startsWithAtMost": 3,
   "stepBackUndoHours": 24,
+  "checkIn": { "_note": "stand-ins, for the operator: the earliest and latest hour to pick, how far ahead, and when the reminder comes", "fromHour": 7, "toHour": 20, "mostDaysAhead": 28, "remindMinutes": 60 },
   "notBuilt": [
     "Making a new grootman: references, checks and training (an operations task; the demo seeds the first pairs synthetically). Asking, suggesting and pairing are built (F149).",
     "Alerting the on-call team about another man (new crisis behaviour, no consent basis): the 'worried he's not safe' button opens the help options instead."

@@ -1052,7 +1052,7 @@
     "GM-11": {
       "status": "partly",
       "evidence": "/grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts",
-      "note": "F148: handle, together since, goals and what waits; no last message time, next check-in or tasks yet"
+      "note": "F148, F153: handle, together since, goals, what waits and the next time to talk; no last message time or tasks yet"
     },
     "GM-34": {
       "status": "works",
@@ -1103,6 +1103,16 @@
       "status": "works",
       "evidence": "/safety-plan — tests/e2e/safety-plan.spec.ts",
       "note": "F152: one step at a time, unsaved words kept, works with no signal; no voice input (operator has not decided)"
+    },
+    "GM-13": {
+      "status": "partly",
+      "evidence": "/grootman/check-in/[id] — tests/e2e/grootman-check-in.spec.ts, tests/tier1/grootman-check-in.test.ts",
+      "note": "F153: suggest, yes, another time, call off, opt-in reminder in the app; needs signal (no offline queue yet)"
+    },
+    "N53": {
+      "status": "partly",
+      "evidence": "/grootman/[id] — tests/e2e/grootman.spec.ts, tests/e2e/grootman-check-in.spec.ts, tests/tier1/grootman-check-in.test.ts",
+      "note": "L433, F153: goals he shared, plan a time to talk; no languages or province, wins, task or worried button yet"
     }
   }
 }

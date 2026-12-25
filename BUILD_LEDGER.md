@@ -8341,3 +8341,15 @@ Limits first: every title and prompt is our own wording and ⟦CLINICIAN-UNSIGNE
 GUARD: `tests/e2e/safety-plan.spec.ts`
 GUARD: `tests/unit/saved-pages.test.ts`
 GUARD: `tests/unit/journal.test.ts`
+
+### F153 — A grootman and his man plan a time to talk (25 Dec 2026)
+Limits first: it needs signal: a suggestion made without it is not kept, and the page says it may not have been saved. The hours to pick (07:00 to 20:00), 28 days ahead and the reminder 60 minutes before are stand-ins for the operator. The reminder is a line in the app: nothing reaches a closed phone. There are no voice calls. The wording is not reviewed.
+- **`/grootman/check-in/[id]` (GM-13):** one suggests a day and a time, the other says yes or picks another, either calls it off with no reason. On screen it is "a time to talk": "check-in" already means a man's mood check-in, which a grootman never sees.
+- **It opens nothing new:** only the two men of the pair can see it, and only a pair that may write to each other can plan. The earned inbox and blocks keep their rules; the page never says which of the two it is.
+- **A yes is only to the time he saw:** a new suggestion has a new id, so an old page can't agree to it.
+- **Little is kept:** the time and two reminder marks, one plan for each pair, gone the day after. A missed time is not counted. A break calls it off.
+- Shown on "My grootman", on "Your men" and on the man's page (N53). In both men's copies of their data; gone with either account.
+- Also fixed: "My grootman" told a man his inbox was shut when the two already had a conversation.
+- Migration `0089_grootman_check_ins.sql`, operational store.
+GUARD: `tests/tier1/grootman-check-in.test.ts`
+GUARD: `tests/e2e/grootman-check-in.spec.ts`

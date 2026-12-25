@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 179,
-    "partly": 64,
+    "partly": 66,
     "demo": 5,
     "listed-built": 8,
     "code+test": 11,
     "code-only": 20,
     "test-only": 11,
-    "not-found": 271,
+    "not-found": 269,
     "stub": 5,
     "not-started": 7,
     "blocked": 0,
@@ -3644,7 +3644,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts",
-      "note": "F148: handle, together since, goals and what waits; no last message time, next check-in or tasks yet"
+      "note": "F148, F153: handle, together since, goals, what waits and the next time to talk; no last message time or tasks yet"
     },
     {
       "code": "N53",
@@ -3652,10 +3652,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/grootman/[id] — tests/e2e/grootman.spec.ts, tests/e2e/grootman-check-in.spec.ts, tests/tier1/grootman-check-in.test.ts",
+      "note": "L433, F153: goals he shared, plan a time to talk; no languages or province, wins, task or worried button yet"
     },
     {
       "code": "GM-12",
@@ -3674,10 +3674,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/grootman/check-in/[id] — tests/e2e/grootman-check-in.spec.ts, tests/tier1/grootman-check-in.test.ts",
+      "note": "F153: suggest, yes, another time, call off, opt-in reminder in the app; needs signal (no offline queue yet)"
     },
     {
       "code": "GM-47",

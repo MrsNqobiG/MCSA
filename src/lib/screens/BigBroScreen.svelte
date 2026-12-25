@@ -12,7 +12,7 @@
 
   /** @type {'loading' | 'demo' | 'error' | 'none' | 'has'} */
   let view = $state('loading');
-  /** @type {{ handle: string, since: string, away: { backOn: string | null } | null } | null} */
+  /** @type {{ handle: string, since: string, away: { backOn: string | null } | null, pair: string | null, plan: { at: string, mine: boolean, accepted: boolean } | null } | null} */
   let groot = $state(null);
   let shared = $state(0), signed = $state(0);
   let inboxOpen = $state(false);
@@ -20,6 +20,8 @@
   let asked = $state(null);
   let turn = 0;
   const day = (/** @type {string} */ iso) => new Date(iso).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Johannesburg' });
+
+  const at = (/** @type {string} */ iso) => new Date(iso).toLocaleString('en-ZA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Africa/Johannesburg' });
 
   async function load() {
     const mine = ++turn;
@@ -74,6 +76,13 @@
           <p><b>He is on a break{groot.away.backOn ? ` until ${day(groot.away.backOn)}` : ''}.</b> It is not about you. What you shared stays, and your goals carry on.</p>
           <p>If you would rather walk with somebody else, you can ask.</p>
           <div class="btns"><a class="lk-btn sm" href="/grootman/ask" data-sveltekit-reload>Ask for another grootman</a><a class="lk-btn sm ghost" href="/crews" data-sveltekit-reload>My crew</a></div>
+        </div>
+      {/if}
+      {#if groot.pair && !groot.away}
+        <div class="lk-card lk-pad last" data-plan={groot.plan ? (groot.plan.accepted ? 'agreed' : groot.plan.mine ? 'waiting' : 'asked') : 'none'}>
+          <span class="lk-meta">A time to talk</span>
+          <p>{#if !groot.plan}Nothing planned. Either of you can suggest a time.{:else if groot.plan.accepted}<b>{at(groot.plan.at)}.</b> You both said yes.{:else if groot.plan.mine}You suggested <b>{at(groot.plan.at)}</b>. He hasn't answered yet.{:else}He suggested <b>{at(groot.plan.at)}</b>.{/if}</p>
+          <div class="btns"><a class="lk-btn sm" href="/grootman/check-in/{groot.pair}" data-sveltekit-reload>{!groot.plan ? 'Plan a time' : groot.plan.accepted || groot.plan.mine ? 'See the plan' : 'Answer him'}</a></div>
         </div>
       {/if}
       <div class="lk-card lk-pad last">

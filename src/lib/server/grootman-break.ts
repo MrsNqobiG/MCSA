@@ -57,6 +57,7 @@ export async function takeBreak(grootmanId: string, backOn: string | null): Prom
     if (!changed.rowCount) {
       await client.query('INSERT INTO operational.grootman_breaks (grootman_id, back_on) VALUES ($1, $2)', [grootmanId, backOn]);
       started = true;
+      await client.query('DELETE FROM operational.grootman_check_ins c USING operational.mentorship m WHERE m.id = c.mentorship_id AND m.grootman_id = $1', [grootmanId]); // F153: his rest is his; his men are told of the break
     }
     await client.query('COMMIT');
   } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; } finally { client.release(); }

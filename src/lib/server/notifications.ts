@@ -59,6 +59,10 @@ export const lines = {
   grootBack: (handle: string) => `${handle} is back.`,
   grootEnded: (handle: string) => `You and ${handle} no longer walk together. It happens. Nothing is held against you.`,
   grootStepped: (handle: string) => `${handle} has stepped back as a grootman. It is not about you. You can ask for another.`,
+  checkInAsked: (handle: string) => `${handle} suggested a time to talk. Say yes, or pick another.`,
+  checkInYes: (handle: string) => `${handle} said yes to the time you picked.`,
+  checkInOff: (handle: string) => `${handle} called off the time you planned. You can pick another.`,
+  checkInSoon: () => 'You planned to talk with somebody soon. Open it for the time.',
   grootOffer: () => 'We may have a grootman for you. Say yes or no.',
   grootOfferHis: () => 'A man asked for a grootman. Could you walk with him?',
   grootPaired: (handle: string) => `${handle} is your grootman now. You both said yes.`,
@@ -145,6 +149,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'backAsked': return '/cosign';
     case 'grootAway': case 'grootBack': case 'grootPaired': return '/?screen=bigbro';
     case 'grootOffer': case 'grootStillLooking': case 'grootStepped': return '/grootman/ask';
+    case 'checkInAsked': case 'checkInYes': case 'checkInOff': case 'checkInSoon': return ref ? `/grootman/check-in/${encodeURIComponent(ref)}` : null;
     case 'grootOfferHis': return '/grootman/match';
     case 'grootEnded': case 'grootPairedHis': case 'grootNoMatch': return '/grootman';
     case 'grootAsked': return '/grootman/requests';

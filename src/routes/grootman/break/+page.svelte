@@ -41,6 +41,7 @@
           <ul>
             <li>Your men see that you're on a break, and the day if you pick one. Nothing else.</li>
             <li>The team can see which men you walk with. Any of them can ask for another grootman while you rest.</li>
+            <li>A time you planned to talk with one of them is called off.</li>
             <li>What they shared with you stays. It waits, and nothing chases you.</li>
           </ul>
         </section>

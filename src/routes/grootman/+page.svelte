@@ -50,6 +50,7 @@
           <b>{m.handle}</b>
           <span>Together since {FMT_DAY.format(new Date(m.since))}</span>
           <span>{m.sharedGoals === 0 ? 'No goals shared yet' : `${m.sharedGoals} goal${m.sharedGoals === 1 ? '' : 's'} shared`}{m.toCosign ? ` · ${m.toCosign} to co-sign` : ''}</span>
+          {#if m.plan}<span>{m.plan.accepted ? `You talk ${WHEN.format(new Date(m.plan.at))}` : m.plan.mine ? `You suggested ${WHEN.format(new Date(m.plan.at))}` : `He suggested ${WHEN.format(new Date(m.plan.at))}. Say yes, or pick another.`}</span>{/if}
         </a></li>
       {/each}
     </ul>

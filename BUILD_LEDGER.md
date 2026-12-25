@@ -8827,6 +8827,7 @@ GUARD: `tests/tier1/firesides-community.test.ts`, `tests/e2e/screens-firesides.s
 
 ### F217 — "Undo" on the line that says what happened (X-21) (25 Dec 2026)
 - **Limits first:** on a post (saved, replies, counts) and on where a shoutout shows. Not on a challenge side, following or muting. After ten seconds the line goes, and he changes it back by hand as before. Not tried with TalkBack.
+- **Open:** on Safari `grootman-match.spec.ts` hung once (2.5 minutes, at the point where the browser is closed) during the wide run of the F215 change; 2 of 2 passed alone in 20 seconds each. Cause not shown.
 - **BUILT:** Undo sends the change back to the server and says "Undone." only when the server said yes. With no answer it says so, and the screen keeps showing what the server holds.
 - **DEFECT:** a line with a button left after 6 seconds, also while he was reading it with a finger, pointer or keyboard on it. It has ten seconds now and waits while he is on it. After the press he is back at the button he came from.
 GUARD: `tests/e2e/toast-undo.spec.ts`

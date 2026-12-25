@@ -29,7 +29,7 @@ async function tap(page: Page, word: string) {
   const was = await sealed(page);
   const sent = page.waitForResponse((r) => r.url().endsWith('/api/checkin'));
   await page.goto('/?screen=home'); await page.waitForLoadState('networkidle');
-  await page.locator('[data-action="openCheckin"]').first().click(); await page.locator('[data-action="m.pickAndClose"]', { hasText: word }).click(); await page.locator('[data-action="checkIn"]').click();
+  await page.locator('[data-action="openCheckin"]').first().click(); await page.locator('[data-action="m.pickAndClose"]', { hasText: word }).click(); if (word !== 'Heavy') await page.locator('[data-action="checkIn"]').click(); // Heavy goes straight to the numbers
   const status = (await sent).status();
   if (was) await expect.poll(() => sealed(page)).not.toBe(was); // it is kept a moment after the tap
   return status;

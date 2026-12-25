@@ -7987,6 +7987,8 @@ GUARD: `tests/e2e/passphrase-step.spec.ts`
 - **FOUND, not changed (on main before this):** at 200% text on a 320 px phone the Help button in the tab bar is cut at the right edge. Help controls are the Crisis builder's.
 - **FOUND BY THE FULL RUN, fixed:** the glow behind the fire was 480px wide on a 320px phone (`text-spacing.spec.ts`). `look-modes.spec.ts` now names the evening photo behind the fire, because the old card's photo is gone from Home; what it checks is the same.
 GUARD: `tests/e2e/fire-home.spec.ts`, `tests/unit/fire-ring.test.ts`, `scripts/audit/two-queues.mjs`
+- **Firefox in CI (25 Dec):** three fire tests wanted the live flame and got the still one. That browser gave no live fire; the tests now ask it whether it has WebGL. If not, the still flame is required and nothing may draw. If it has, the live fire is still required: with the shader broken on purpose the test fails.
+- **Android Chrome in CI (25 Dec):** the "phone that can't keep up" test looked for the live fire after it had already stepped down, as it should. The page now keeps what the fire showed, so live and then still are both proved.
 
 ### G88 — The check-in: bring the man who looks like today to the fire (25 Dec 2026)
 - **Limits first:** seen only in Chromium on a computer: no real cheap Android, no TalkBack, no man has tried it. The five men are drawn stand-ins until the operator's pictures come; putting in a photograph is tested as a rule in code, not with a real photograph. The lines under the men and "Who are you today? Bring him to the fire." are new: ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧.
@@ -7996,6 +7998,10 @@ GUARD: `tests/e2e/fire-home.spec.ts`, `tests/unit/fire-ring.test.ts`, `scripts/a
 - **TESTS CHANGED ON PURPOSE:** the other four now wait for "Check in", so twelve test files press it once more after the man is picked. In `heavy-tap-help.spec.ts` only the test about the *other* faces has that extra press; every test of Heavy is unchanged. `look-kit.test.ts` asks for a man beside his word, no longer a face.
 - **THE FIRE** is one piece now (`Flame.svelte`), used by Home and here. No pick can lower it under 0.7, so no pick looks as if it puts the fire out. `two-queues.mjs` lets this file be dragged only while it has the buttons and the arrow keys.
 GUARD: `tests/e2e/fire-checkin.spec.ts`, `tests/e2e/heavy-tap-help.spec.ts`, `tests/unit/men-at-the-fire.test.ts`, `scripts/audit/two-queues.mjs`
+- **Found by the full run (25 Dec):** the drawn man who stands in for a photograph that didn't come was asked for with `onerror`, which Svelte writes into the server's page as inline script; the page's security policy blocks it. It is attached in the browser now, as the avatar gallery does (G17).
+GUARD: `tests/e2e/csp.spec.ts`
+- **Safari in CI (25 Dec):** the contrast check in the lost-delete test began while the panel was still fading in (seen running: opacity, 67 of 180 ms). It waits for the fade now, like the other screen checks. Not a page this branch changes.
+GUARD: `tests/e2e/delete-reply-lost.spec.ts` (waits with `settled`)
 
 ### G90 — "Pull up to the fire": Rooms and the head of a room (25 Dec 2026)
 - **Limits first:** seen only in Chromium on a computer. The room photographs are 340 pixels wide, so they look soft across a whole screen until the new ones come.

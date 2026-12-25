@@ -85,17 +85,23 @@ test('Respect in the ring is the same Respect as in the list; the fire answers o
   await a.page.unrouteAll({ behavior: 'ignoreErrors' }); await a.ctx.close();
 });
 
-for (const [name, store, reduced, want] of [
+/** Can this browser draw at all? Asked with plain settings on a canvas of its own, so a fault in the app's fire still fails here. */
+const canDraw = (page: Page) => page.evaluate(() => { const g = document.createElement('canvas').getContext('webgl'); g?.getExtension('WEBGL_lose_context')?.loseContext(); return !!g; });
+
+for (const [name, store, reduced, best] of [
   ['Best experience', {}, false, 'live'], ['Offline-ready', { 'mcsa.mode.v1': 'offline' }, false, 'live'], ['Battery saver', { 'mcsa.mode.v1': 'saver' }, false, 'still'],
   ['Calm screen', { 'mcsa.access.v1': '{"calm":true}' }, false, 'still'], ['reduced motion', {}, true, 'still']
-] as const) test(`${name}: the fire is ${want}, and photographs come in Best experience only`, async ({ page }) => {
+] as const) test(`${name}: the fire is ${best}, and photographs come in Best experience only`, async ({ page }) => {
   const got: string[] = []; page.on('request', (r) => got.push(new URL(r.url()).pathname));
   await setUp(page, store); if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
   // the computer that runs this has no graphics chip: a slow frame here must not look like a slow phone
   await page.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); let t = 0; (window as any).__draws = 0; window.requestAnimationFrame = (f) => raf(() => f((t += 34))); const d = WebGLRenderingContext.prototype.drawArrays; WebGLRenderingContext.prototype.drawArrays = function (...a) { (window as any).__draws++; return d.apply(this, a as any); }; });
   await home(page);
+  // a browser with no WebGL (headless Firefox can be one) must show the still flame, like a phone without it
+  const want = best === 'live' && !(await canDraw(page)) ? 'still' : best;
+  if (want !== best) console.log(`${name}: this browser has no WebGL, so the still flame is what is checked`);
   const fire = page.locator('[data-fire]'), draws = () => page.evaluate(() => (window as any).__draws as number);
-  if (want === 'live') await expect(fire).toHaveAttribute('data-fire', 'live'); else { await page.waitForTimeout(1200); await expect(fire).toHaveAttribute('data-fire', 'still'); expect(await draws()).toBe(0); expect(got.some((g) => /fire\.[\w-]+\.js/i.test(g) && !/FireRing/.test(g))).toBe(false); }
+  if (want === 'live') await expect(fire).toHaveAttribute('data-fire', 'live'); else { await page.waitForTimeout(1200); await expect(fire).toHaveAttribute('data-fire', 'still'); expect(await draws()).toBe(0); if (best === 'still') expect(got.some((g) => /fire\.[\w-]+\.js/i.test(g) && !/FireRing/.test(g))).toBe(false); }
   await expect(fire.locator('img')).toBeVisible({ visible: want === 'still' });
   if (name === 'Best experience') expect(got.some((g) => g.startsWith('/look/'))).toBe(true); else if (store !== undefined && 'mcsa.mode.v1' in store) expect(got.filter((g) => g.startsWith('/look/'))).toEqual([]);
   if (want === 'live') { // out of view: it stops, and starts again
@@ -111,9 +117,12 @@ test('no WebGL, a lost picture or a phone that can\'t keep up: the still flame, 
   await expect(page.locator('[data-fire] img')).toBeVisible();
   const was = await front(page).getAttribute('data-ring-post'); await page.locator('[data-action="ring.next"]').click(); await expect(front(page)).not.toHaveAttribute('data-ring-post', was!);
   const ctx = await browser.newContext({ ignoreHTTPSErrors: true, serviceWorkers: 'block' }), slow = await ctx.newPage();
-  await slow.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); let t = 0; window.requestAnimationFrame = (f) => raf(() => f((t += 120))); });
+  await slow.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); let t = 0; window.requestAnimationFrame = (f) => raf(() => f((t += 120)));
+    // it is live for a dozen frames only, too short for a look from outside on a busy machine: the page keeps what it showed
+    const w = window as any; w.fires = []; new MutationObserver(() => { const f = document.querySelector('[data-fire]')?.getAttribute('data-fire'); if (f && f !== w.fires.at(-1)) w.fires.push(f); }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-fire'] }); });
   await home(slow); const fire = slow.locator('[data-fire]');
-  await expect(fire).toHaveAttribute('data-fire', 'live'); await expect(fire).toHaveAttribute('data-fire', 'still'); // it steps down by itself
+  if (await canDraw(slow)) await expect.poll(() => slow.evaluate(() => (window as any).fires.includes('live'))).toBe(true);
+  await expect(fire).toHaveAttribute('data-fire', 'still'); // it steps down by itself
   await ctx.close();
 });
 
